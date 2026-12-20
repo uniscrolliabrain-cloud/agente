@@ -1,4 +1,4 @@
-# 01. Sistema de diseño (borrador v0, a partir de 2 fotos)
+# 01. Sistema de diseño (borrador v1, a partir de 8 fotos)
 
 Referencia: `referencias/01-code-inicio-movil-REFERENCIA.jpg`, la interfaz de Agntia Code que gusta al responsable.
 Contraste: `referencias/02-chat-actual-movil-ANTES.jpg`, el chat normal actual.
@@ -50,3 +50,57 @@ Tipografía: sans geométrica (la actual sirve). Título de bienvenida de 40–4
 - Recibir el resto de mockups y fijar la paleta definitiva (el morado, moderado).
 - Escritorio: la barra lateral y el panel transversal todavía no tienen referencia.
 - Siguiente informe: `02-INVENTARIO.md` (dónde viven hoy estos estilos en `apps/web`).
+
+---
+## v1: ampliación con las fotos 03–07 y la de verificación
+
+La foto de verificación por código no se guarda en el repo porque muestra un correo personal; se describe aquí.
+
+### Correcciones a v0
+- **Fondo:** no es liso del todo. Lleva una **onda lavanda muy suave solo en la zona inferior**, detrás del compositor y de la barra (fotos 03, 05 y 07). La onda grande del chat actual (foto 02) sobra porque está demasiado arriba y demasiado saturada.
+- **El dorado se mantiene como segundo acento, no como color de cada botón.** Va en el CTA principal de los modales («Continuar»), en el borde del elemento activo del menú lateral, en el punto de «empresa» y en la etiqueta «LAIA» del encabezado del menú. El morado queda para la marca, los enlaces y los estados de proceso.
+
+### Tokens añadidos
+| Token | Valor aprox. | Uso |
+|---|---|---|
+| `--accent-gold` | `#C9A13A → #B8862A` (degradado) | CTA principal y borde activo |
+| `--brand-text` | `#8B5CF6` aprox., atenuado | «Pensando ···», enlaces y «Enviar» |
+| `--glass` | `rgba(255,255,255,.72)` + `backdrop-filter: blur(16px)` | cabecera en píldora y notificaciones |
+| `--lavender-wave` | `#F1ECF9 → transparente` | onda inferior |
+| `--radius-modal` | `24px` | modales y hojas |
+| `--mono` | monoespaciada, color `--brand-text` atenuado | rutas, ramas y código en línea |
+
+### Componentes nuevos
+- **Cabecera de conversación (03 y 05):** botón redondo «←» y una píldora de cristal con el logo, el separador y el título «1.codex · ☁ Cloud» (con subtítulo en una segunda línea, «Default · Cloud»). Después, los botones redondos ✎ (nuevo chat) y ⋮. Todo flota sobre el contenido, con sombra suave.
+- **Mensaje del usuario como tarjeta:** fondo lavanda muy claro, borde de 1 px lavanda y radio de 16 px. Admite contenido estructurado (etiqueta en negrita, separador y valor en mono).
+- **Pasos de herramienta (03):** lista compacta con icono pequeño de 16 px en lavanda y el texto en gris «Completado: …» truncado con «›» para expandir. El texto subordinado va sangrado y en gris más claro.
+- **Estado «Pensando ···»:** texto `--brand-text` con puntos animados. Mientras hay respuesta en curso, el botón del compositor se convierte en «detener» (cuadrado), con el círculo en el degradado morado-arena.
+- **Compositor (03 y 05):** píldora con «+» a la izquierda, el placeholder «Trabaja en Agntia» (en el chat normal: «Escribe a LAIA…»), 🎙 y el botón circular con degradado morado-arena (voz, enviar o detener según el estado).
+- **Barra inferior (03 y 05):** solo iconos; el activo va dentro de una **píldora lavanda**. Para el chat normal se mantienen las etiquetas de texto (foto 01), con el activo resaltado igual.
+- **Respuesta larga (05):**
+  - Texto de 17 px con interlineado de 1,5.
+  - Citas con barra izquierda lavanda de 3 px y sangría.
+  - Código en línea en mono lavanda, sin fondo.
+  - Enlaces en morado con subrayado punteado y «↗» si son externos.
+  - Botón de copiar como icono suelto bajo el mensaje.
+- **Hoja «Compartir en» (04):**
+  - Asa superior y título centrado, con la previsualización de la conversación en miniatura.
+  - Lista de empleados con avatar circular en degradado morado-arena (inicial en serif blanca), nombre, rol en gris y la acción «Enviar» como texto morado.
+  - Fila inferior de acciones redondas sobre la onda lavanda.
+- **Modal de verificación:**
+  - Tarjeta blanca de radio 24 sobre un fondo velado, con el logo grande y el título en ciruela oscuro.
+  - Texto en gris con el dato destacado en ciruela.
+  - 6 casillas OTP de radio 10 con borde lavanda y la validación «✓ Correcto» en verde.
+  - Enlace morado y CTA dorado a todo el ancho, con spinner.
+- **Notificación del sistema (06):** tarjeta de cristal translúcido con el logo, «Finalizada: 1.codex» y «Lista para revisar». Es el modelo para las notificaciones de las tareas y los chats terminados.
+- **Menú lateral (07):**
+  - Encabezado con «×» redondo, el logo y «AgntiaPro», con «LAIA» en versalitas doradas.
+  - Tarjeta de empresa: «Empresa · AGNTIA», «Sesión verificada» y el punto dorado.
+  - Navegación con iconos de línea de 24 px; el activo va con fondo blanco, borde dorado y radio de 16 px.
+  - Sección «CHATS» con búsqueda y la lista de conversaciones; **aquí van «Nuevo chat» y los chats en curso**.
+  - Pie con el avatar, el usuario, el punto verde y «Admin», y ⚙ en un círculo dorado suave.
+
+### Reglas de intensidad («a veces se pasan de morado»)
+- El morado saturado solo en el logo, en los avatares y en el botón circular del compositor.
+- Los fondos lavanda siempre por debajo del 8 % de saturación percibida.
+- El texto largo siempre en `--text` (ciruela casi negro), nunca en morado.
