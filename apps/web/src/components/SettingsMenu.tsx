@@ -26,8 +26,8 @@ interface Props {
   onLogout: () => void;
 }
 
-type Page = "home" | "account" | "google";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google" };
+type Page = "home" | "account" | "google" | "welabs";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", welabs: "WeLabs Studio" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -131,6 +131,7 @@ function SettingsDialog({
               </div>
             </div>
             <div className="aj-group">
+              {import.meta.env.VITE_UI_LAB === "true" && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs Studio", () => setPage("welabs"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
               {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
@@ -145,6 +146,7 @@ function SettingsDialog({
           </div>
         )}
 
+        {page === "welabs" && <div className="aj-body"><div className="aj-group">{["Versiones","Interfaces","Componentes","Branding","IAMotion","Generative UI","Experimentos","Proyectos"].map(label => <div key={label}>{row(<Compass size={20} aria-hidden="true" />, label, () => window.location.assign("./?studio=1&section="+encodeURIComponent(label)))}</div>)}</div></div>}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
       </div>
