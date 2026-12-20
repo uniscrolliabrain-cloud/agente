@@ -22,6 +22,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @agente/ui-lab build
       - run: test -s apps/ui-lab/dist/index.html && test -s apps/ui-lab/dist/full-app.html
+      - name: Smoke static server
+        run: |
+          node apps/ui-lab/scripts/serve-local.mjs apps/ui-lab/dist 5178 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:5178/ -o /tmp/welabs.html && break; sleep 1; done
+          test -s /tmp/welabs.html
+          curl -fsS http://127.0.0.1:5178/full-app.html -o /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/nonexistent)" = 404
+          test "$(curl -s -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/)" = 405
+      - run: cp apps/ui-lab/scripts/serve-local.mjs apps/ui-lab/dist/serve-local.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: welabs-local-dist
