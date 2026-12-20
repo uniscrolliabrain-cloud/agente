@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Pasos 006–009 verificados en CI; 010 implementado, corte pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. Siguiente paso 011.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -13,8 +13,8 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 007 | VERIFICADO | `65a8d3bd8bb5dee13ee8a1049f08ed91d37af508` | PG17/18 36 PASS cada uno, 0 skips, 2 TODO previstos; [run 50640881472](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640881472); typecheck NOT_RUN. |
 | 008 | VERIFICADO | `09b657c959ad24d958d50b601524de797bbbec49` | PG17/18 37 PASS cada uno, 2 TODO previstos, 0 skips; dump, catálogo/datos, autenticación fallida y herramienta ausente PASS; [run 50641304041](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50641304041). |
 | 009 | VERIFICADO | `12987e728772805e900d5d593fc0146395500cd4` | PG17/18 42 PASS cada uno, 0 TODO, 0 skips; [run 50642004514](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50642004514). |
-| 010 | IMPLEMENTADO | feat(termux): coordinación y publicación backup | bloqueo, staging, verificación, registro opt-in de escritores; CI/typecheck NOT_RUN; corte Codex pendiente. |
-| 011–015 | PENDIENTE | — | Pendiente del corte 010 |
+| 010 | VERIFICADO | `8d5933c` + `166275e` | Matriz PG17/PG18, typecheck, interrupción, retención y bloqueo verificados. El ensayo real en OPPO sigue pendiente. |
+| 011–015 | PENDIENTE | — | Siguiente 011 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
@@ -63,3 +63,13 @@ GLOBAL_BACKUP_V2 incluye `tenants/<id>/files`, legacy, clave de sesión y dump c
 ### 010 · Coordinación
 
 `TERMUX_BACKUP_GUARD=1 pnpm backup:create --maintenance --out DIR` exige registro local vacío y censo SQL sin otras sesiones antes y después. Los tres entrypoints registran escritores cuando el guard está activado y rechazan arranque durante backup. No detiene procesos automáticamente. Staging privado, verificación y rename en mismo filesystem, lock por raíz, sin reemplazo de destino ni poda automática global (decisión conservadora hasta política de recuperación certificada). Fallo de dump conserva copia previa y limpia staging propio; crash abrupto puede dejar lock/registro que requiere revisión manual. Consistencia sigue not_certified incluso con censo positivo porque el preparador y Widget reales no se han inspeccionado en el dispositivo y pueden existir escritores no enrolados. No afirmar parada global ni certificar backup del OPPO; 016 pendiente. Pruebas fixture con escritor activo, sesión SQL activa, reintento y copia previa. Corte 010: CI, typecheck, pruebas focales, revisar carrera de registros y coste de disco.
+
+
+### Corte Codex 010
+
+- [CI del relevo](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50642323867) PASS en PG17 y PG18 para `8d5933c0120099c90894e6b27c96a1da846b0d06`.
+- SHA certificado `166275edd088e4211e3e449c608d3e20080fc161`. [CI final](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50643097337), jobs PG17 y PG18 con 45 PASS cada uno, sin fallos, skips ni TODO. Pruebas focales locales 27 PASS y 3 SKIP cubiertos por la matriz dedicada. `pnpm typecheck` PASS.
+- Clasificación y DATA_DIR efectivo verificados. Dump lógico real en ambas versiones con datos sintéticos, catálogo válido y SHA-256. Documentos de dos empresas, raíces legacy, rechazo de enlaces y detección de alteración comprobados. Los clientes PostgreSQL reciben exclusivamente el entorno necesario y el pgpass privado. El dump se genera una sola vez en el staging de destino.
+- El bloqueo enfrenta el comienzo del backup y el registro de los entrypoints opt-in. CI cubre arranque bloqueado, registro ocupado, sesión SQL ajena, SIGTERM y reintento. El staging interrumpido se limpia y la copia publicada previa conserva su inventario. Un fallo abrupto como SIGKILL puede dejar marcas de mantenimiento que requieren comprobación local antes de retirarlas.
+- La poda del scheduler está limitada a sus propias copias filesystem antiguas de igual motor y cobertura en `DATA_DIR/backups/automatic`. Conserva dumps lógicos, copias manuales y la nueva copia, y una copia vacía no dispara poda. El scheduler no ejecuta pg_dump. Espacio y coste reales en Android NOT_RUN.
+- El manifiesto mantiene `consistency: not_certified`. El censo SQL y el registro opt-in no cubren escritores externos que no sigan el protocolo. Coordinación con Widget y consistencia conjunta en el OPPO NOT_RUN. Siguiente 011, restore en un destino separado.
