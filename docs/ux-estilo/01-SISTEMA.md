@@ -233,3 +233,14 @@ El menú lateral separa **«PESTAÑAS»** (secciones fijas, reordenables con pul
 
 ### Estado
 Hay referencias suficientes para el estilo móvil completo. Falta solo **escritorio** (sin referencia): se derivará adaptando el menú lateral fijo y las tarjetas en dos columnas. Siguiente informe: `02-INVENTARIO.md`.
+
+---
+## Corrección de contexto (aclaración del responsable)
+
+AgntiaPro es una herramienta **privada**: funciona solo en el móvil del responsable (Termux con PostgreSQL, frontend y backend) y no está publicada en internet. En consecuencia:
+
+- **Se retiran** las advertencias de cara a terceros:
+  - La declaración VERI\*FACTU como reclamación pública.
+  - El distintivo «IA» en la interfaz y la procedencia de las fotos de los empleados digitales. Son decisión personal del responsable.
+- **Se mantiene un solo punto**, por utilidad y no por cumplimiento: las cifras y los ✓ deben salir de datos reales, para que el panel no engañe al propio responsable al decidir.
+- **Única excepción futura:** si un empleado digital llama o escribe por WhatsApp a clientes reales, quien recibe el mensaje sí debe saber que habla con una IA. Eso ya no es estilo de la app.
