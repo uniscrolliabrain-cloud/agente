@@ -1,0 +1,7 @@
+# MT54 — Cartera y analítica, cierre parcial
+Base 7886ad840dd6ca40d1457e2bc940ea4679b825eb. Inspeccionadas rutas analytics, business, BusinessGraph, montaje app y consumidor RealAnalytics.
+## Entrega
+Proyección de cuatro recuentos adicionales ya disponibles: ejecución, espera de información/aprobación, incidencias y creación últimas 24 horas. Valida alcance, cobertura, límites y consistencia de subconjuntos. Sin porcentajes ni cifras financieras nuevas. Integración en interfaz queda condicionada a autorización de fuente.
+## Bloqueos
+AnalyticsOverview escanea toda la empresa y devuelve registros completos. La ruta examinada no invoca PDP/FieldFilter explícitos; revisar middleware y todos consumidores antes de modificar el contrato. No ampliar exposición ni conectar las nuevas métricas hasta certificar autorización de agregados. BusinessGraph se instancia con Store raíz y utiliza business-entities, mientras analítica lee business-records en TenantScopedStore; no asumir equivalencia, migrar ni duplicar datos. Los actores y fuentes de business-routes pueden venir del cuerpo; updateEntity usa put después de comprobación opcional y la ruta PATCH no admite version. Requiere revisión de autoridad y concurrencia antes de habilitar edición de clientes. Verificar productores reales y esquema publicado. No sumar pendingAmountEur como ingresos o caja.
+Pruebas escritas NOT_RUN. No merge ni despliegue. Los cuatro recuentos son una proyección preparada, aún sin consumidor nuevo.
