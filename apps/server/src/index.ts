@@ -124,6 +124,7 @@ function startBackupScheduler(): () => void {
     void import("./backup.ts")
       .then((mod) =>
         mod.runBackup({
+          automatic: true,
           retentionDays: config.backupRetentionDays ?? 0,
           // BACKUP_DATA_DIR_V1 - sin esto el backup busca /app/dist/.agente.
           dataDir: config.dataDir,

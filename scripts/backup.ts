@@ -12,14 +12,24 @@ async function main() {
   const retentionDays =
     retentionIdx >= 0 && args[retentionIdx + 1] ? Number(args[retentionIdx + 1]) : undefined;
 
+  const controller = new AbortController();
+  const cancel = () => controller.abort(Error("BACKUP_INTERRUPTED"));
+  process.on("SIGINT", cancel);
+  process.on("SIGTERM", cancel);
   try {
-    const result = await runBackup({ outDir, retentionDays, dataDir: readConfig().dataDir, includePostgresDump: true, requireMaintenance: args.includes("--maintenance") });
+    const result = await runBackup({
+      outDir, retentionDays, dataDir: readConfig().dataDir, includePostgresDump: true,
+      requireMaintenance: args.includes("--maintenance"), signal: controller.signal,
+    });
     const mb = (result.bytes / 1024 / 1024).toFixed(2);
     console.log(`Backup (${result.databaseCoverage}; restauración no certificada): ${result.outDir} (${mb} MB)`);
     if (result.pruned > 0) console.log(`Backups antiguos borrados: ${result.pruned}`);
   } catch (err) {
     console.error("Backup failed:", err);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
   }
 }
 

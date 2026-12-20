@@ -106,18 +106,21 @@ jobs:
           TERMUX_CLIENT_IMAGE: postgres:${{ matrix.postgres }}-alpine
         run: |
           mkdir -p "$RUNNER_TEMP/pg-tools"
+          printf '%s\n' "$TERMUX_CLIENT_IMAGE" > "$RUNNER_TEMP/pg-tools/postgres-image"
           for tool in pg_dump pg_restore; do
             cat > "$RUNNER_TEMP/pg-tools/$tool" <<'SH'
           #!/bin/bash
           set -eu
-          exec docker run --rm --user "$(id -u):$(id -g)" --network host -v "$RUNNER_TEMP:$RUNNER_TEMP" \
+          tools="$(dirname "$0")"
+          temp="$(dirname "$tools")"
+          image="$(cat "$tools/postgres-image")"
+          exec docker run --rm --user "$(id -u):$(id -g)" --network host -v "$temp:$temp" \
             -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSFILE -e PGCONNECT_TIMEOUT \
-            "$TERMUX_CLIENT_IMAGE" "${0##*/}" "$@"
+            "$image" "${0##*/}" "$@"
           SH
             chmod +x "$RUNNER_TEMP/pg-tools/$tool"
           done
           echo "$RUNNER_TEMP/pg-tools" >> "$GITHUB_PATH"
-          echo "TERMUX_CLIENT_IMAGE=$TERMUX_CLIENT_IMAGE" >> "$GITHUB_ENV"
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Termux synthetic persistence fixture
         env:

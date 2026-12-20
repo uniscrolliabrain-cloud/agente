@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, symlink, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { databaseMode, runBackup, persistenceRoots, assertDisjointBackupPaths } from "../apps/server/src/backup.ts";
 import { runTenantBackup } from "../apps/server/src/backup-tenant.ts";
 import { existsSync } from "node:fs";
+import { registerLocalWriter } from "../apps/server/src/backup-maintenance.ts";
 import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 async function withDatabaseUrl<T>(value: string | undefined, fn: () => T | Promise<T>): Promise<T> {
@@ -272,10 +275,79 @@ test("backup lock excludes concurrent executions and protects published copy", a
   await withDocuments(async (source, out) => {
     await mkdir(join(source, ".backup-lock"));
     await assert.rejects(runBackup({ sourceDir: source, outDir: out }), /BACKUP_ALREADY_RUNNING/);
+    const guard = process.env.TERMUX_BACKUP_GUARD;
+    process.env.TERMUX_BACKUP_GUARD = "1";
+    try {
+      await assert.rejects(registerLocalWriter(source), /BACKUP_MAINTENANCE_ACTIVE/);
+      assert.deepEqual(await readdir(join(source, ".backup-writers")), []);
+    } finally {
+      if (guard === undefined) delete process.env.TERMUX_BACKUP_GUARD;
+      else process.env.TERMUX_BACKUP_GUARD = guard;
+    }
     await rm(join(source, ".backup-lock"), { recursive: true });
     await runBackup({ sourceDir: source, outDir: out });
     await assert.rejects(runBackup({ sourceDir: source, outDir: out }), /BACKUP_DESTINATION_EXISTS/);
     await verifyBackupInventory(out);
     assert.equal(existsSync(join(source, ".backup-lock")), false);
+  });
+});
+
+test("automatic retention preserves manual and logical copies", async () => {
+  await withDocuments(async (source, out) => {
+    await runBackup({ sourceDir: source, outDir: out });
+    const auto = await runBackup({ sourceDir: source, automatic: true });
+    const manifestFile = join(auto.outDir, "manifest.json");
+    const previous = JSON.parse(await readFile(manifestFile, "utf8"));
+    const root = join(source, "backups", "automatic");
+    const logical = join(root, "2024-01-01T00-00-00-000Z-00000000-0000-0000-0000-000000000001");
+    await mkdir(logical);
+    const createdAt = "2024-01-01T00:00:00.000Z";
+    await writeFile(manifestFile, JSON.stringify({ ...previous, createdAt }));
+    await writeFile(join(logical, "manifest.json"), JSON.stringify({
+      ...previous, createdAt, database: { ...previous.database, dumpIncluded: true, coverage: "logical_dump" },
+    }));
+    const replacement = await runBackup({ sourceDir: source, automatic: true, retentionDays: 1 });
+    assert.equal(replacement.pruned, 1);
+    assert.equal(existsSync(auto.outDir), false);
+    assert.equal(existsSync(logical), true);
+    await verifyBackupInventory(out);
+    await verifyBackupInventory(replacement.outDir);
+  });
+});
+
+test("interrupting a PostgreSQL dump cleans its staging and preserves the prior backup", { skip: process.platform === "win32" }, async () => {
+  await withDocuments(async (source, out) => {
+    await runBackup({ sourceDir: source, outDir: out });
+    const ready = join(source, "dump-started");
+    const tool = join(source, "pg_dump");
+    await writeFile(tool, `#!${process.execPath}
+const fs = require("node:fs");
+if (process.env.BACKUP_UNRELATED_SECRET) process.exit(93);
+if (process.argv.includes("--version")) { console.log("pg_dump (PostgreSQL) 18.1"); process.exit(); }
+fs.writeFileSync(${JSON.stringify(ready)}, "started");
+setInterval(() => {}, 1000);
+`, { mode: 0o700 });
+    await writeFile(join(source, "pg_restore"), "#!/bin/sh\nprintf '%s\n' 'pg_restore (PostgreSQL) 18.1'\n", { mode: 0o700 });
+    const next = join(out, "..", "next");
+    const child = spawn(process.execPath, ["--import", import.meta.resolve("tsx"),
+      fileURLToPath(new URL("../scripts/backup.ts", import.meta.url)), "--out", next], {
+      env: { ...process.env, PATH: source, DATA_DIR: source, DATABASE_URL: cases[0][1],
+        BACKUP_UNRELATED_SECRET: "synthetic-not-for-pg-dump", WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" },
+      stdio: "ignore",
+    });
+    const closed = once(child, "close");
+    try {
+      for (let i = 0; i < 250 && !existsSync(ready) && child.exitCode === null; i++) await delay(20);
+      assert.ok(existsSync(ready), "dump did not enter its cancellable phase");
+      assert.ok(child.kill("SIGTERM"));
+      assert.deepEqual(await Promise.race([closed, delay(5000, "timeout", { ref: false })]), [1, null]);
+      assert.equal(existsSync(next), false);
+      assert.equal(existsSync(join(source, ".backup-lock")), false);
+      assert.ok(!(await readdir(join(out, ".."))).some(name => name.startsWith(".backup-stage-")));
+      await verifyBackupInventory(out);
+    } finally {
+      if (child.exitCode === null) child.kill("SIGKILL");
+      await closed;
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { mkdir, cp, readdir, writeFile, rm, realpath, lstat, mkdtemp, rename } from "node:fs/promises";
+import { mkdir, cp, readdir, writeFile, rm, realpath, lstat, mkdtemp, rename, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, resolve, dirname, relative, isAbsolute, sep, basename } from "node:path";
@@ -17,6 +17,8 @@ export interface BackupOptions {
   requireMaintenance?: boolean;
   sourceDir?: string;
   retentionDays?: number;
+  automatic?: boolean;
+  signal?: AbortSignal;
   // BACKUP_DATA_DIR_V1 - en produccion el estado vive en DATA_DIR (/data en la
   // imagen), no en <repo>/.agente: dentro del contenedor `repoRoot` resuelve a
   // /app/dist y el backup fallaba con "No existe /app/dist/.agente".
@@ -88,8 +90,32 @@ export function persistenceRoots(dataDir: string, databaseUrl?: string) {
     signingKey: join(root, "session-signing-key"), backups: join(root, "backups") };
 }
 
+async function pruneAutomaticCopies(root: string, latest: string, days: number, engine: "pglite" | "postgres", coverage: BackupResult["databaseCoverage"]) {
+  if (!Number.isFinite(days) || days <= 0) return 0;
+  const cutoff = Date.now() - days * 86_400_000;
+  let pruned = 0;
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^\d{4}-\d{2}-\d{2}T[\dZ-]+-[a-f0-9-]{36}$/.test(entry.name)) continue;
+    const candidate = join(root, entry.name);
+    if (candidate === latest) continue;
+    try {
+      const file = join(candidate, "manifest.json");
+      const info = await lstat(file);
+      if (!info.isFile() || info.size > 32 * 1024 * 1024) continue;
+      const manifest = JSON.parse(await readFile(file, "utf8"));
+      if (manifest.schema !== "GLOBAL_BACKUP_V2" || manifest.origin !== "automatic_filesystem" ||
+          manifest.database?.dumpIncluded !== false || manifest.database?.engine !== engine || manifest.database?.coverage !== coverage ||
+          !(Date.parse(manifest.createdAt) < cutoff)) continue;
+      await rm(candidate, { recursive: true });
+      pruned++;
+    } catch { logWarn("backup.automatic_retention", { note: "Could not prune an older automatic copy." }); }
+  }
+  return pruned;
+}
+
 export async function runBackup(options: BackupOptions = {}): Promise<BackupResult> {
   // BACKUP_DATA_DIR_V1 - el origen por defecto es DATA_DIR si se conoce.
+  options.signal?.throwIfAborted();
   const defaultSource = options.dataDir ? resolve(options.dataDir) : join(repoRoot, ".agente");
   const source = await canonicalBackupPath(options.sourceDir ?? defaultSource);
   if (!existsSync(source)) {
@@ -99,7 +125,14 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   // BACKUP_DATA_DIR_V1 - los backups se guardan junto al dato, no en el
   // directorio del compilado (que es de solo lectura y se pierde al desplegar).
   const backupsDir = join(options.dataDir ? resolve(options.dataDir) : repoRoot, "backups");
-  const out = await canonicalBackupPath(options.outDir ?? join(backupsDir, stamp));
+  if (options.automatic && (options.outDir || options.includePostgresDump || options.requireMaintenance)) {
+    throw Error("BACKUP_INVALID_AUTOMATIC_OPTIONS");
+  }
+  const automaticDir = join(source, "backups", "automatic");
+  const out = await canonicalBackupPath(options.outDir ?? join(options.automatic ? automaticDir : backupsDir, stamp));
+  if (options.automatic && (dirname(out) !== automaticDir || await canonicalBackupPath(automaticDir) !== automaticDir)) {
+    throw Error("BACKUP_AUTOMATIC_PATH_ALIAS");
+  }
   const database = databaseMode();
   // The default backups subtree is allowed, but never a copied data root.
   if (containsPath(out, source)) throw Error("BACKUP_PATH_OVERLAP");
@@ -148,12 +181,14 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   stage = await mkdtemp(join(dirname(out), ".backup-stage-"));
   const staging = stage;
   for (const path of present) {
+    options.signal?.throwIfAborted();
     const to = join(staging, path);
     await mkdir(dirname(to), { recursive: true, mode: 0o700 });
     await cp(join(source, path), to, { recursive: true, errorOnExist: true, force: false });
   }
+  options.signal?.throwIfAborted();
   let databaseCoverage: BackupResult["databaseCoverage"] = "none";
-  const dump = explicitDump ? await writePostgresDump(process.env.DATABASE_URL!, join(staging, "database.dump")) : undefined;
+  const dump = explicitDump ? await writePostgresDump(process.env.DATABASE_URL!, join(staging, "database.dump"), options.signal) : undefined;
   const inventory = await inspectBackupTree(staging, await readdir(staging), true);
   const totalBytes = inventory.reduce((sum, item) => sum + item.bytes, 0);
   const dumpEntry = inventory.find(item => item.path === "database.dump");
@@ -168,6 +203,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   const manifest = {
     schema: "GLOBAL_BACKUP_V2",
     formatVersion: 2,
+    origin: options.automatic ? "automatic_filesystem" : "manual",
     gitSha: /^[a-f0-9]{40}$/i.test(process.env.GITHUB_SHA ?? "") ? process.env.GITHUB_SHA : null,
     inventory,
     issues,
@@ -212,11 +248,17 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   await writeFile(join(staging, "manifest.json"), JSON.stringify(manifest, null, 2), { encoding: "utf8", mode: 0o600, flag: "wx" });
 
   await verifyBackupInventory(staging);
+  options.signal?.throwIfAborted();
   if (existsSync(out)) throw Error("BACKUP_DESTINATION_EXISTS");
   await rename(staging, out);
   stage = undefined;
-  // Uncertified periodic copies must never prune the last known good backup.
-  const pruned = 0; // retention deferred until a verified recovery policy exists
+  // Only scheduler-owned filesystem copies can be pruned. Preserve manual
+  // copies, logical dumps and the newly published copy.
+  let pruned = 0;
+  if (options.automatic && totalBytes > 0) {
+    try { pruned = await pruneAutomaticCopies(automaticDir, out, options.retentionDays ?? 0, database.engine, databaseCoverage); }
+    catch { logWarn("backup.automatic_retention", { note: "Could not list automatic copies." }); }
+  }
 
   return { outDir: out, createdAt: manifest.createdAt, bytes: totalBytes, pruned, databaseCoverage };
   } finally {

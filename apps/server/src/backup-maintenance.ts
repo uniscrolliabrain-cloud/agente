@@ -37,7 +37,7 @@ export async function assertLocalWritersStopped(dataDir: string, databaseUrl: st
   }
   const pool = createPool(databaseUrl);
   try {
-    const { rows } = await pool.query("SELECT count(*)::integer AS count FROM pg_stat_activity WHERE datname=current_database() AND backend_type='client backend' AND pid<>pg_backend_pid()");
+    const { rows } = await pool.query("SELECT count(*)::integer AS count FROM pg_stat_activity WHERE datname=current_database() AND (backend_type='client backend' OR backend_type IS NULL) AND pid<>pg_backend_pid()");
     if (rows[0]?.count !== 0) throw Error("BACKUP_SQL_WRITERS_UNVERIFIED");
   } finally { await pool.end(); }
 }
