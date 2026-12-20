@@ -79,5 +79,8 @@ export function LegacyPreview(){
 
 import Studio from "./Studio";
 export default function App(){
- return new URLSearchParams(location.search).has("embed") ? <LegacyPreview/> : <Studio/>;
+ const params = new URLSearchParams(location.search);
+ return params.has("embed") ? <LegacyPreview/> : params.has("studio") ? <Studio/> : <OpenRealApp/>;
 }
+
+function OpenRealApp(){ useEffect(()=>{location.replace("./full-app.html");},[]); return null; }
