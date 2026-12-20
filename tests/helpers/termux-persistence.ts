@@ -26,9 +26,12 @@ export async function createTermuxFixture() {
   const dataDir = await mkdtemp(join(tmpdir(), "agntia-termux-fixture-"));
   let db: Awaited<ReturnType<typeof createStore>> | undefined;
   let server: Awaited<ReturnType<typeof createApp>> | undefined;
-  async function close() {
+  async function stop() {
     try { await server?.agent.stop(); }
-    finally { try { await db?.close(); } finally { await rm(dataDir, { recursive: true, force: true }); } }
+    finally { try { await db?.close(); } finally { server = undefined; db = undefined; } }
+  }
+  async function close() {
+    try { await stop(); } finally { await rm(dataDir, { recursive: true, force: true }); }
   }
   try {
     db = await createStore({ databaseUrl, dataDir });
@@ -66,6 +69,6 @@ export async function createTermuxFixture() {
     const uploaded = await request("/api/files", { method: "POST", body: form });
     assert.equal(uploaded.status, 201, await uploaded.clone().text());
     const file = await uploaded.json() as { id: string; size: number; name: string };
-    return { db, dataDir, owner, membership, thread, file, request, post, close };
+    return { db, dataDir, owner, membership, thread, file, request, post, stop, close };
   } catch (error) { await close(); throw error; }
 }

@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011 verificado en CI; 012 implementado, CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011–012 verificados en CI; 013 implementado, CI pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -15,8 +15,9 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 009 | VERIFICADO | `12987e728772805e900d5d593fc0146395500cd4` | PG17/18 42 PASS cada uno, 0 TODO, 0 skips; [run 50642004514](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50642004514). |
 | 010 | VERIFICADO | `8d5933c` + `166275e` | Matriz PG17/PG18, typecheck, interrupción, retención y bloqueo verificados. El ensayo real en OPPO sigue pendiente. |
 | 011 | VERIFICADO | `23710d9fa1f8db5f54143be671a2d0e3c09f161e` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50644234450](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50644234450). |
-| 012 | IMPLEMENTADO | fix(termux): fallos parciales y repetición segura | pruebas adversas y recibo de fallo; CI/typecheck NOT_RUN al publicar. |
-| 013–015 | PENDIENTE | — | Siguiente 013 |
+| 012 | VERIFICADO | `30303d53ea636a75f0414410ff96461964b5c975` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50646915694](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50646915694). |
+| 013 | IMPLEMENTADO | test(termux): recuperar identidad y documentos | fixture 002 conservado hasta restore; DB independiente y pruebas API/controles negativos; CI/typecheck NOT_RUN. |
+| 014–015 | PENDIENTE | — | Siguiente 014 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
@@ -87,3 +88,7 @@ El puerto publicado del servicio Docker (55432) no coincide con el puerto Postgr
 ### 012 · Fallos parciales
 
 Valida rutas declaradas en inventario; rechaza dump truncado, documento alterado, traversal y enlaces. Captura identidad dev/ino del padre, destino y staging, revalida antes de SQL y publicación, no escribe recibos ni limpia staging si la identidad cambió. Pruebas inyectan desplazamiento antes de SQL y fallo después de SQL; se conserva `.restore-incomplete` y `.restore-failed` con fase/estado SQL cuando el directorio original sigue disponible; no `.restore-ready`. El destino fallido no se reutiliza automáticamente; nuevo DB vacío y nuevo directorio para reintento. Se conserva origen y destino válido del 011; dos DB adicionales sintéticas. La comprobación de identidad reduce carreras pero no equivale a operaciones atómicas dirfd/openat frente a un proceso hostil. CI/typecheck pendientes; OPPO NOT_RUN.
+
+### 013 · Identidad y recuperación funcional
+
+Se conserva el directorio del fixture 002 tras parar app y Store. El dump incluye los datos originales y archivo real sintético. Se restaura en `agntia_restore_identity`; se comparan filas SQL antes de inicializar Store, usuario/membresía, login normal, auth/me, thread y mensajes, metadata y SHA256 de descarga, denegación de tenant ajeno y cambio de empresa. Controles negativos sustituyen bytes y retiran metadata únicamente en destino; se repone después. Se comprueba origen SQL, bytes e inventario del backup intactos. Config sample y montaje in-process sin agent.start; contención completa de efectos queda en 015, no arrancar copia real. CI/typecheck pendientes.

@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { createApp } from "../apps/server/src/app.ts";
+import { createStore } from "../apps/server/src/db.ts";
+import { UserService } from "../apps/server/src/users.ts";
+import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { testConfig } from "./helpers/config.ts";
 import { restoreIsolated } from "../apps/server/src/restore-isolated.ts";
 import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { createHash } from "node:crypto";
@@ -7,7 +12,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, after } from "node:test";
 import { inspectPostgres, termuxDbStatus } from "../scripts/termux-db-status.ts";
 import { Client } from "pg";
 import { createTermuxFixture, fixtureUrl, tenantA, tenantB, message, fileHash, fileBytes } from "./helpers/termux-persistence.ts";
@@ -23,6 +28,8 @@ test("Termux fixture refuses missing and non-fixture PostgreSQL destinations", (
 // Only the dedicated workflow requires a database. The standard unit job also sets CI=true.
 const enabled = process.env.TERMUX_PERSISTENCE_FIXTURE_REQUIRED === "1" ||
   process.env.TERMUX_PERSISTENCE_FIXTURE_URL !== undefined;
+let retainedFixture: Awaited<ReturnType<typeof createTermuxFixture>> | undefined;
+after(async () => { await retainedFixture?.close(); });
 test("Termux PostgreSQL fixture: identity, conversation and file are readable", { skip: !enabled }, async () => {
   const f = await createTermuxFixture();
   try {
@@ -50,7 +57,7 @@ test("Termux PostgreSQL fixture: identity, conversation and file are readable", 
     for (const path of ["/api/auth/me", "/api/threads/" + f.thread.id, "/api/files/" + f.file.id + "/content"]) {
       assert.equal((await f.request(path, { headers: { "X-Tenant-Id": tenantB } })).status, 403);
     }
-  } finally { await f.close(); }
+  } finally { await f.stop(); retainedFixture = f; }
 });
 
 test("Termux diagnostic reports missing and invalid DSNs without secrets", async () => {
@@ -254,4 +261,103 @@ test("isolated native restore plans and restores without touching origin", { ski
     await assert.rejects(restoreIsolated({ ...options, targetDataDir: join(root, "another") }), /RESTORE_DATABASE_NOT_EMPTY/);
     await assert.rejects(restoreIsolated(options), /RESTORE_DESTINATION_EXISTS/);
   } finally { await destination.end(); await source.end(); await rm(root, { recursive: true, force: true }); }
+});
+
+test("restored fixture recovers original identity, membership, thread and document through API", { skip: !enabled }, async () => {
+  const f = retainedFixture;
+  assert.ok(f, "source fixture must have been seeded");
+  const sourceUrl = fixtureUrl();
+  const targetUrl = new URL(sourceUrl);
+  targetUrl.pathname = "/agntia_restore_identity";
+  const root = await mkdtemp(join(tmpdir(), "termux-identity-restore-"));
+  const backup = join(root, "backup");
+  const target = join(root, "target");
+  const source = new Client({ connectionString: sourceUrl });
+  let db: Awaited<ReturnType<typeof createStore>> | undefined;
+  let app: Awaited<ReturnType<typeof createApp>> | undefined;
+  const snapshot = async () => (await source.query("SELECT owner,kind,id,data FROM public.records ORDER BY owner,kind,id")).rows;
+  try {
+    await source.connect();
+    const before = await snapshot();
+    const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
+    const dumped = spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, "--out", backup], {
+      env: { ...process.env, DATA_DIR: f.dataDir, DATABASE_URL: sourceUrl, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" },
+      encoding: "utf8", timeout: 60000
+    });
+    assert.equal(dumped.status, 0, "identity fixture dump failed");
+    const result = await restoreIsolated({ from: backup, activeDataDir: f.dataDir, activeDatabaseUrl: sourceUrl,
+      targetDataDir: target, targetDatabaseUrl: targetUrl.toString(), execute: true });
+    assert.equal(result.available, true);
+    // Inspect the restored rows before createStore can initialize anything.
+    const raw = new Client({ connectionString: targetUrl.toString() });
+    await raw.connect();
+    try { assert.deepEqual((await raw.query("SELECT owner,kind,id,data FROM public.records ORDER BY owner,kind,id")).rows, before); }
+    finally { await raw.end(); }
+    db = await createStore({ databaseUrl: targetUrl.toString(), dataDir: target });
+    const config = testConfig({ dataDir: target, databaseUrl: targetUrl.toString(), encryptionKey: "synthetic-fixture-key-only-013" });
+    const users = new UserService(db);
+    const tenants = new TenantService(db, config);
+    assert.equal((await users.getById(f.owner.id))?.email, f.owner.email);
+    assert.equal((await tenants.findMembership(f.owner.id, tenantA))?.role, "owner");
+    assert.equal(await tenants.findMembership(f.owner.id, tenantB), null);
+    assert.ok(await db.get("system", "tenant-membership", tenantB));
+    app = await createApp(db, config);
+    // Only the in-process app is mounted: no agent.start(), listeners or network.
+    const login = await app.app.request("/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: f.owner.email, password: "synthetic-password-002" })
+    });
+    assert.equal(login.status, 200);
+    const session = await login.json() as { token: string; user: { id: string } };
+    assert.equal(session.user.id, f.owner.id);
+    const request = (path: string, extra: Record<string,string> = {}) => app!.app.request(path, {
+      headers: { Authorization: "Bearer " + session.token, ...extra }
+    });
+    const identity = await request("/api/auth/me");
+    assert.equal(identity.status, 200);
+    const me = await identity.json() as { id: string; tenantId: string; companies: { tenantId: string }[] };
+    assert.equal(me.id, f.owner.id);
+    assert.equal(me.tenantId, tenantA);
+    assert.deepEqual(me.companies.map(company => company.tenantId), [tenantA]);
+    const thread = await request("/api/threads/" + f.thread.id);
+    assert.equal(thread.status, 200);
+    const threadBody = await thread.json() as { id: string; messages: unknown[] };
+    assert.equal(threadBody.id, f.thread.id);
+    assert.deepEqual(threadBody.messages, [message]);
+    const metadata = await db.get<{ id: string; name: string; size: number }>(tenantA + ":" + f.owner.id, "files", f.file.id);
+    assert.equal(metadata?.id, f.file.id);
+    assert.equal(metadata?.name, f.file.name);
+    assert.equal(metadata?.size, f.file.size);
+    const documentPath = join(target, "tenants", tenantA, "files", f.file.id + ".bin");
+    const assertDocument = async () => {
+      const response = await request("/api/files/" + f.file.id + "/content");
+      assert.equal(response.status, 200);
+      assert.equal(createHash("sha256").update(Buffer.from(await response.arrayBuffer())).digest("hex"), fileHash);
+    };
+    await assertDocument();
+    for (const path of ["/api/auth/me", "/api/threads/" + f.thread.id, "/api/files/" + f.file.id + "/content"]) {
+      assert.equal((await request(path, { "X-Tenant-Id": tenantB })).status, 403);
+    }
+    const switched = await app.app.request("/api/auth/switch-tenant", { method: "POST",
+      headers: { Authorization: "Bearer " + session.token, "Content-Type": "application/json" },
+      body: JSON.stringify({ tenantId: tenantB }) });
+    assert.equal(switched.status, 403);
+    // Negative controls only mutate the disposable restored target.
+    await writeFile(documentPath, "wrong synthetic bytes");
+    await assert.rejects(assertDocument, { name: "AssertionError" });
+    await writeFile(documentPath, fileBytes);
+    await assertDocument();
+    const ownerScope = tenantA + ":" + f.owner.id;
+    await db.remove(ownerScope, "files", f.file.id);
+    assert.equal(await db.get(ownerScope, "files", f.file.id), null);
+    await assert.rejects(assertDocument, { name: "AssertionError" });
+    await db.put(ownerScope, "files", metadata!);
+    await assertDocument();
+    assert.deepEqual(await snapshot(), before);
+    assert.equal(createHash("sha256").update(await readFile(join(f.dataDir, "tenants", tenantA, "files", f.file.id + ".bin"))).digest("hex"), fileHash);
+    await verifyBackupInventory(backup);
+  } finally {
+    try { await app?.agent.stop(); }
+    finally { try { await db?.close(); } finally { await source.end(); await rm(root, { recursive: true, force: true }); } }
+  }
 });
