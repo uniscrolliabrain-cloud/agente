@@ -2,8 +2,12 @@ name: B01 isolated PostgreSQL RLS
 on:
   workflow_dispatch:
   push:
-    branches: ["campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "biopsia-33-convergencia", "campaign/persistencia-termux"]
+    branches: ["campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "biopsia-33-convergencia", "campaign/persistencia-termux", "campaign/persistencia-agente/secuencial"]
     paths:
+      - tests/transversal/conversacion-real.ts
+      - tests/transversal/persistencia-agente-baseline.test.ts
+      - tests/helpers/query-budget.ts
+      - scripts/audits/persistencia-census.ts
       - tests/core-02/records-rls.test.ts
       - apps/server/src/db-rls.ts
       - apps/server/src/db.ts
@@ -109,7 +113,7 @@ jobs:
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
       - name: Typecheck accumulated campaign
-        if: github.ref == 'refs/heads/campaign/persistencia-termux'
+        if: github.ref == 'refs/heads/campaign/persistencia-termux' || github.ref == 'refs/heads/campaign/persistencia-agente/secuencial'
         run: pnpm typecheck
       - run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/core-02/records-rls.test.ts
         env:
@@ -161,3 +165,20 @@ jobs:
           pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-persistence.test.ts
       - name: Backup engine, documents and integrity regression
         run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-native-backup.test.ts tests/backup-restore.test.ts
+      - name: PA001 census and Hola baseline
+        if: github.ref == 'refs/heads/campaign/persistencia-agente/secuencial'
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          ALLOW_NETWORK: '0'
+        run: |
+          pnpm exec tsx scripts/audits/persistencia-census.ts > "$RUNNER_TEMP/pa001-census.json"
+          for n in 2 32; do
+            docker exec "$POSTGRES_CONTAINER" createdb -U postgres "agntia_pa001_$n"
+            PA001_FOREIGN_THREADS="$n" COGNITION_TEST_POSTGRES_URL="postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_pa001_$n" pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=240000 tests/transversal/persistencia-agente-baseline.test.ts
+          done
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/campaign/persistencia-agente/secuencial'
+        with:
+          name: pa001-census-pg${{ matrix.postgres }}
+          path: ${{ runner.temp }}/pa001-census.json
+          if-no-files-found: error

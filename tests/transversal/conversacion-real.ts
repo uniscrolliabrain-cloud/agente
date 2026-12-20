@@ -17,14 +17,21 @@ import type { SlowInferenceInput } from "../../apps/server/src/engine/cognition/
 import { interlocutorPresentationSchema, type InterlocutorPresentation } from "../../packages/domain/src/transversal.ts";
 import { testConfig } from "../helpers/config.ts";
 import { modelFixture } from "../helpers/model.ts";
+import { installQueryBudget } from "../helpers/query-budget.ts";
 import { publicar } from "../../scripts/pmv-agentes.ts";
 
 const RUN = randomBytes(4).toString("hex"), TENANT = "empresa-transversal-" + RUN, OTHER = "empresa-ajena-" + RUN;
 const POSTGRES = process.env.COGNITION_TEST_POSTGRES_URL;
 
 /** Todas las partes empiezan por la conversación (pasos 1 a 5); cada archivo cabe en el límite de la suite. */
-const PARTS = { todo: Array.from({ length: 15 }, (_, i) => i + 1), hablar: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15], encargo: [1, 2, 3, 4, 5, 8], herramientas: [1, 2, 3, 4, 5, 9] };
+const PARTS = { baseline: [], todo: Array.from({ length: 15 }, (_, i) => i + 1), hablar: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15], encargo: [1, 2, 3, 4, 5, 8], herramientas: [1, 2, 3, 4, 5, 9] };
 export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typeof PARTS = "todo") => test(`LAIA pasa la conversación a Marcos y a Ana de verdad (${backend}, ${part})`, { timeout: 240000, skip: backend === "Postgres" && !POSTGRES }, async (t) => {
+  const baselineCount = part === "baseline" ? Number(process.env.PA001_FOREIGN_THREADS) : 0;
+  if (part === "baseline") {
+    assert.equal(backend, "Postgres");
+    assert.ok([2, 32].includes(baselineCount));
+    assert.equal(POSTGRES, "postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_pa001_" + baselineCount, "dedicated disposable fixture only");
+  }
   const directory = await mkdtemp(join(tmpdir(), "transversal-"));
   const old = { ...process.env };
   t.after(async () => { for (const k of Object.keys(process.env)) delete process.env[k]; Object.assign(process.env, old); });
@@ -80,12 +87,37 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     assert.ok(!events.some(e => e.type === "RUN_ERROR"), raw.slice(0, 600));
     assert.equal(events[0]?.type, "RUN_STARTED"); assert.equal(events.filter(e => e.type === "RUN_STARTED").length, 1); assert.equal(events.at(-1)?.type, "RUN_FINISHED");
     const phases: InterlocutorPresentation[] = events.filter(e => e.type === "CUSTOM" && e.name === "agntia.interlocutor.v1").map(e => interlocutorPresentationSchema.parse(e.value));
-    return { events, phases, prompt: fast.length > calls ? fast.at(-1)!.prompt : null, reply: events.filter(e => e.type === "TEXT_MESSAGE_CONTENT").map(e => e.delta).join("") };
+    return { httpBytes: Buffer.byteLength(raw), events, phases, prompt: fast.length > calls ? fast.at(-1)!.prompt : null, reply: events.filter(e => e.type === "TEXT_MESSAGE_CONTENT").map(e => e.delta).join("") };
   };
   const speaking = (prompt: string | null, name: string) => assert.match(prompt ?? "(Fast no habló)", new RegExp(`Perfil: \\{[^}]*"displayName":"${name}"`));
   const open = async (id: string, headers = me) => await (await app.request(`/api/threads/${id}`, { headers })).json() as { transversalInterlocutor?: { current: { personaId?: string }; display: { displayName: string } | null; revision: number } };
 
   const hilo = await thread();
+  if (part === "baseline") {
+    assert.ok(hilo);
+    for (let i = 0; i < baselineCount; i++) {
+      const res = await app.request("/api/threads", { method: "POST", headers: foreign, body: "{}" });
+      assert.equal(res.status, 200, await res.clone().text());
+      assert.ok((await res.json() as { id: string }).id);
+    }
+    assert.equal((await app.request(`/api/threads/${hilo}`, { headers: foreign })).status, 404);
+    assert.equal((await app.request("/api/transversal/inbox", { headers: { ...foreign, "X-Tenant-Id": TENANT } })).status, 403);
+    const budget = installQueryBudget();
+    try {
+      const f = fast.length, s = slow.length, start = performance.now();
+      answer = "Hola, ¿en qué puedo ayudarte?";
+      const r = await say(hilo, "Hola");
+      const sql = budget.snapshot();
+      const elapsedMs = performance.now() - start;
+      speaking(r.prompt, "Laia");
+      assert.equal(r.reply, answer);
+      assert.ok(sql.queries > 0 && sql.rows > 0 && sql.rowBytes > 0);
+      assert.ok(fast.length > f);
+      assert.throws(() => budget.assertWithin({ queries: 0, rows: 0 }), /SQL budget exceeded/);
+      console.log("PA001_HOLA " + JSON.stringify({ foreignThreads: baselineCount, ownThreadsBefore: 1, sql, httpBytes: r.httpBytes, fast: fast.length - f, slow: slow.length - s, elapsedMs, model: "simulated", profile: "sample/governed_v2/transversal_v3", worker: false }));
+    } finally { budget.restore(); }
+    return;
+  }
   if (PARTS[part].includes(1)) await t.test("sin elegir a nadie, responde LAIA con su perfil", async () => {
     answer = "Claro, cuéntame más de la peluquería Rizos.";
     const r = await say(hilo, "Hola, quiero lanzar una campaña para la peluquería Rizos, con 400 euros.");
