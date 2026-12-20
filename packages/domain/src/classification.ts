@@ -22,6 +22,7 @@ export type ClassifiedRecord = z.infer<typeof classifiedRecordSchema>;
 
 // Mapa por defecto. Controlado por servidor, no por cliente.
 export const DEFAULT_CLASSIFICATION: Record<string, Record<string, FieldClassification>> = {
+  file: { contentSha256: "internal", content: "confidential" },
   user: { email: "internal", name: "internal", setup: "confidential" },
   agentRole: { permissions: "restricted", memories: "confidential", allowedTools: "restricted" },
   agentTask: { prompt: "confidential", plan: "internal", outcome: "internal" },
