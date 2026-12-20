@@ -21,3 +21,12 @@ node --env-file=.env --import tsx scripts/backup.ts --maintenance --out "$BACKUP
 node --import tsx scripts/termux-verify-copy.ts "$BACKUP"
 ``
 Guardar copia cifrada fuera del móvil y material de recuperación (.env y claves necesarias) por canal privado controlado por founder; no subir a GitHub. Reanudar Widget y verificar health. Si falla, conservar origen y no avanzar. NOT_RUN.
+
+## 019
+Solo después de certificar 015 y 018. Crear una DB vacía con nombre agntia_restore_* en el mismo socket y puerto, usando credenciales locales; no usar DROP ni --clean. Preparar RESTORE_DATABASE_URL local sin mostrarla, conservando el usuario y socket de DATABASE_URL. Elegir TARGET nuevo fuera de DATA_DIR y backup. Ejecutar:
+```sh
+node --env-file=.env --import tsx scripts/restore.ts --from "$BACKUP" --target-data-dir "$TARGET" --plan
+node --env-file=.env --import tsx scripts/restore.ts --from "$BACKUP" --target-data-dir "$TARGET" --execute
+node --import tsx scripts/termux-inspect-copy.ts "$TARGET"
+``
+No arrancar API ni workers. Verificar recibos y conteos agregados; founder contrasta identidad, hilo y archivo localmente. Mantener egress bloqueado para ensayo. Comprobar Widget habitual. NOT_RUN.
