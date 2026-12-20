@@ -197,7 +197,7 @@ export class WhatsAppOutbound {
       const canReply = Boolean(connection?.enabled && connection.provider === item.provider && connection.instance === item.accountId &&
         recipient && connection.allowedRecipients.includes(recipient));
       return { id: item.id, from: recipient ?? item.from, text: item.text, receivedAt: item.receivedAt,
-        provider: item.provider, status: item.status, taskId: item.taskId, canReply };
+        provider: item.provider, accountId: item.accountId, status: item.status, taskId: item.taskId, canReply };
     });
     return { messages, nextCursor: page.nextCursor };
   }
