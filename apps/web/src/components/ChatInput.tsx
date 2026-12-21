@@ -170,7 +170,14 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
   };
 
   return (
-    <div className={`v2-composer${multimodal ? " multimodal-composer" : ""}`}>
+    <div
+      className={`v2-composer${multimodal ? " multimodal-composer" : ""}`}
+      // Estado para el botón único de la derecha (como en los asistentes de IA): vacío → micrófono,
+      // con texto → enviar, respondiendo o dictando → parar.
+      data-empty={!value.trim() && attach?.kind !== "ready" ? "true" : undefined}
+      data-streaming={streaming ? "true" : undefined}
+      data-listening={listening ? "true" : undefined}
+    >
       {multimodal && actionsOpen && (
         <MobileChatActions
           onClose={closeActions}
