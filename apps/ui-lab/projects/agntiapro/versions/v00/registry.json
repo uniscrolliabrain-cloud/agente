@@ -1,0 +1,245 @@
+[
+  {
+    "id": "full-app",
+    "name": "Aplicación completa",
+    "category": "Aplicación",
+    "description": "App.tsx original, navegación y shell reales en tenant demo",
+    "status": "canonical-preview",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "landing",
+    "name": "Landing",
+    "category": "Público",
+    "description": "Landing real recuperada de la rama de diseño, aislada en UI Lab",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "login-v3",
+    "name": "Login V3 · Acceso",
+    "category": "Público",
+    "description": "Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "studio",
+    "name": "Estudio de Operaciones",
+    "category": "Trabajo",
+    "description": "Business Command Studio original recuperado como vista de laboratorio",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "legal",
+    "name": "Legal V1 · Transparencia",
+    "category": "Público",
+    "description": "Lectura editorial de los seis documentos legales: índices reales, estados de borrador y banners de consentimiento sin simular acciones",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "formation",
+    "name": "Formación · Legacy",
+    "category": "Trabajo",
+    "description": "Interfaz anterior preservada para comparación y rollback",
+    "status": "legacy",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "formation-v4",
+    "name": "Formación V4 · Editorial",
+    "category": "Trabajo",
+    "description": "Nueva biblioteca editorial con 12 lecciones de demostración, fotografía y fichas accesibles",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "brand",
+    "name": "Identidad visual",
+    "category": "Componentes",
+    "description": "Marca real y tokens visuales",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "topbar",
+    "name": "Barra superior",
+    "category": "Componentes",
+    "description": "TopBarV2 original, sin backend",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "kpi",
+    "name": "Tarjetas KPI",
+    "category": "Componentes",
+    "description": "KpiCard original con datos sintéticos",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "chat",
+    "name": "Chat",
+    "category": "Componentes",
+    "description": "ChatPanel original con conversación ficticia",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "adaptive-menu",
+    "name": "Menú adaptativo · Reordenar",
+    "category": "Componentes",
+    "description": "Menú de producción con riel de iconos; pulsación larga y arrastre para reordenar, con hueco y línea de destino",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "chat-ux-v2",
+    "name": "Chat UX V2 · Refinamiento",
+    "category": "Componentes",
+    "description": "Propuesta aislada del chat: acabados, tipografía, motion y contenedor estrecho, con fixture interactiva sin red",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "knowledge-v4",
+    "name": "Conocimiento · V4",
+    "category": "Trabajo",
+    "description": "Biblioteca editorial, artículos, colecciones, grafo y cuadernos con datos locales",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "knowledge-v1",
+    "name": "Conocimiento · V1",
+    "category": "Trabajo",
+    "description": "Prototipo editorial de páginas y bloques, navegación contextual y relaciones sintéticas",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "knowledge",
+    "name": "Conocimiento",
+    "category": "Trabajo",
+    "description": "Biblioteca editorial C01",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "centro",
+    "name": "Centro de Mando",
+    "category": "Trabajo",
+    "description": "Workspace 35; inspeccionar dependencias",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "today",
+    "name": "Inicio / Hoy · Legacy",
+    "category": "Trabajo",
+    "description": "Vista original con API simulada en memoria",
+    "status": "legacy",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "today-editorial",
+    "name": "Inicio · Ingeniería perceptiva V5",
+    "category": "Trabajo",
+    "description": "Refinamiento editorial del Centro de Mando sobre los mismos datos demo, filtros, permisos y callbacks",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "tasks",
+    "name": "Tareas",
+    "category": "Trabajo",
+    "description": "Componente original con tareas ficticias",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "documents-explorer",
+    "name": "Documentos · Explorador V1",
+    "category": "Trabajo",
+    "description": "Explorador experimental con navegación y operaciones locales sintéticas",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "documents",
+    "name": "Documentos",
+    "category": "Trabajo",
+    "description": "Vista original con archivos ficticios",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "projects",
+    "name": "Proyectos",
+    "category": "Trabajo",
+    "description": "Vista original con API simulada en memoria",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "team",
+    "name": "Equipo",
+    "category": "Trabajo",
+    "description": "Vista original con sesión demo aislada",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "comunicaciones",
+    "name": "Comunicación",
+    "category": "Canales",
+    "description": "WhatsApp Business, llamadas y SMS, Slack · demo agéntica con supervisión humana",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "apps-launcher-v3",
+    "name": "Apps · Launcher V3",
+    "category": "Trabajo",
+    "description": "Launcher empresarial: reposo, escritorio, cajón de 35 apps, carpetas, recientes y apertura con transición",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "chat-transversal-v3",
+    "name": "Chat transversal V3",
+    "category": "Canales",
+    "description": "Chat transversal sobre cualquier workspace: panel izquierdo en PC con cuatro anchos, hoja inferior móvil, voz y videollamada de demostración",
+    "status": "unverified",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  }
+]

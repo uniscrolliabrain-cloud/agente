@@ -1,0 +1,2 @@
+# 01 — Presenter visual no conversacional
+Borrador revisable → predictor ligero → autorización Kernel de lecturas → Slow si procede → composición de superficies → acordeones progresivos → plegado y reapertura vinculados al turno. No ejecutar efectos desde borradores. Mantener chat independiente, cancelar predicciones obsoletas, usar fixtures en laboratorio. IAMotion gobierna movimiento; el modelo propone expresión. Preservar el Presenter conversacional existente.

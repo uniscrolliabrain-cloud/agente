@@ -1,0 +1,4 @@
+# 00 — Generative UI anticipatoria
+Prioridad principal de WeLabs. Tres áreas hermanas: 00-generative-ui (inicio generativo), 01-visual-presenter (orquestación anticipatoria), 02-experiments (pruebas ejecutables).
+Antecedentes recuperados de conversaciones del 30 noviembre y 18 diciembre: Governed Generative UI Kit, A2UI, workspaces efímeros/polimórficos, streaming, morphing, Temporal Design Grammar. Arquitectura propuesta: Semantic Buffer → Incremental Parser → Semantic Classifier → Representation Planner → Layout Composer → Temporal Scheduler → Motion Compiler → Adaptive Renderer. Primera prueba: estructura estable y contenido dinámico (Kanban Finanzas/Ventas). Son antecedentes conceptuales, no certificación de código.
+Referencia: docs/studio/00-MISION-PRINCIPAL.md. Recuperar implementación histórica TYPO-MOTION M02 e IAMotion antes de duplicarla.

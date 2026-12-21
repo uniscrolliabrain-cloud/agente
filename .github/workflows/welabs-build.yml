@@ -1,0 +1,45 @@
+name: WeLabs build
+on:
+  push:
+    branches: [campaign/welabs]
+    paths:
+      - 'apps/ui-lab/**'
+      - 'apps/web/**'
+      - 'packages/domain/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/welabs-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @agente/ui-lab typecheck
+      - run: pnpm --filter @agente/ui-lab build
+      - run: pnpm --filter @agente/ui-lab exec playwright install --with-deps chromium
+      - run: test -s apps/ui-lab/dist/index.html && test -s apps/ui-lab/dist/full-app.html
+      - name: Smoke static server
+        run: |
+          node apps/ui-lab/scripts/serve-local.mjs apps/ui-lab/dist 5178 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:5178/ -o /tmp/welabs.html && break; sleep 1; done
+          test -s /tmp/welabs.html
+          curl -fsS http://127.0.0.1:5178/full-app.html -o /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/nonexistent)" = 404
+          test "$(curl -s -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/)" = 405
+          node apps/ui-lab/scripts/qa-claude-gallery.mjs
+      - run: cp apps/ui-lab/scripts/serve-local.mjs apps/ui-lab/dist/serve-local.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: welabs-local-dist
+          path: apps/ui-lab/dist/

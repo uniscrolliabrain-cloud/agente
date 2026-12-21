@@ -1,0 +1,18 @@
+{
+  "id": "agntiapro",
+  "status": "inventory-pending",
+  "folders": [
+    "branding",
+    "references",
+    "concepts",
+    "scripts",
+    "assets",
+    "components",
+    "surfaces",
+    "pages",
+    "versions",
+    "themes",
+    "legacy",
+    "experimental"
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "formation",
+    "name": "Formación · Legacy",
+    "category": "Trabajo",
+    "description": "Interfaz anterior preservada para comparación y rollback",
+    "status": "legacy",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  },
+  {
+    "id": "today",
+    "name": "Inicio / Hoy · Legacy",
+    "category": "Trabajo",
+    "description": "Vista original con API simulada en memoria",
+    "status": "legacy",
+    "source": "apps/ui-lab/src/registry.tsx",
+    "commit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a"
+  }
+]

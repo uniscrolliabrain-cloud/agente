@@ -1,0 +1,10 @@
+html:has(.wl-claude-gallery), body:has(.wl-claude-gallery), #root:has(.wl-claude-gallery) {
+  margin: 0; width: 100%; height: 100%; overflow: hidden;
+}
+.wl-claude-gallery { position: fixed; inset: 0; overflow: hidden; touch-action: pan-y; background: #101014; }
+.wl-claude-screen { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.wl-claude-screen.from-right { animation: wl-claude-right 220ms ease-out; }
+.wl-claude-screen.from-left { animation: wl-claude-left 220ms ease-out; }
+@keyframes wl-claude-right { from { translate: 100% 0; } to { translate: 0 0; } }
+@keyframes wl-claude-left { from { translate: -100% 0; } to { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .wl-claude-screen { animation: none !important; } }
