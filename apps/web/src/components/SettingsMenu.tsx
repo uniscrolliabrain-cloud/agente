@@ -3,7 +3,7 @@
 // y mismos contratos, con una portada corta y una página por tarea.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, RefreshCw, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
@@ -25,6 +25,9 @@ interface Props {
   onOpenObservability?: () => void;
   onExitDemo: () => void;
   onLogout: () => void;
+  /** THEME_TOGGLE_V1 - sol/luna: cambia entre modo claro y oscuro. */
+  dark?: boolean;
+  onToggleTheme?: () => void;
 }
 
 type Page = "home" | "account" | "google" | "welabs";
@@ -35,7 +38,7 @@ export default function SettingsMenu({ open, ...props }: Props) {
 }
 
 function SettingsDialog({
-  onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved,
+  onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved, dark = false, onToggleTheme,
   onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
@@ -138,6 +141,11 @@ function SettingsDialog({
           )}
           <h2>{TITLES[page]}</h2>
           {page === "welabs" && localWeLabs && !demo && <button type="button" className="aj-icon" aria-label="Actualizar WeLabs" title="Actualizar desde main" disabled={refreshing} onClick={() => void refreshLab()}><RefreshCw size={17} aria-hidden="true" style={{ opacity: refreshing ? 0.4 : 1 }} /></button>}
+          {page === "home" && onToggleTheme && (
+            <button type="button" className="aj-icon aj-theme" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} aria-pressed={dark} onClick={onToggleTheme}>
+              {dark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+            </button>
+          )}
           <button type="button" className="aj-icon" aria-label="Cerrar" onClick={onClose}><X size={20} aria-hidden="true" /></button>
         </header>
 

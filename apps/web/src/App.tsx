@@ -122,7 +122,7 @@ export default function App() {
     demoChatsRan.current = true;
     void runDemoChatsFromUrl().then((changed) => { if (changed) void threads.refresh(); }).catch(() => undefined);
   }, [threads.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
-  useTheme();
+  const theme = useTheme();
   const {
     view: resolvedView,
     loading: viewLoading,
@@ -603,6 +603,8 @@ export default function App() {
         onOpenObservability={() => setObservabilityOpen(true)}
         onExitDemo={() => { void auth.logout(); }}
         onLogout={() => { void auth.logout(); }}
+        dark={theme.dark}
+        onToggleTheme={theme.toggle}
       />
 
       <CommandPalette
