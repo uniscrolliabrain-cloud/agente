@@ -10,6 +10,11 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo "Hay cambios locales; no se sobrescriben." >&2
   exit 1
 fi
+pending="$(git rev-parse --git-path termux-install-pending)"
+if [[ -f "$pending" ]]; then
+  pnpm install --frozen-lockfile
+  rm -f "$pending"
+fi
 if ! GIT_TERMINAL_PROMPT=0 git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main; then
   echo "Sin conexión a GitHub; se conserva el código local." >&2
   exit 0
@@ -23,10 +28,12 @@ git merge-base --is-ancestor "$before" "$target" || {
   echo "main local diverge de GitHub; no se modifica." >&2
   exit 1
 }
+touch "$pending"
 git merge --ff-only "$target"
 # Siempre instalar tras un cambio: pnpm reutiliza su caché y valida el lockfile.
 if ! pnpm install --frozen-lockfile; then
   echo "Instalación fallida; no arrancar. Reintenta pnpm install --frozen-lockfile." >&2
   exit 1
 fi
+rm -f "$pending"
 echo "AgntiaPro actualizado: $(git rev-parse --short HEAD)"
