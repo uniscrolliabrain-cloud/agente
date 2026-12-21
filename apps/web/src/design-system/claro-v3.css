@@ -53,11 +53,11 @@ html[data-agntia-visual]:not([data-theme="dark"]) :is(.shell, .shell__main, .she
   html[data-agntia-visual]:not([data-theme="dark"]) .mnav button svg { width: 24px; height: 24px; }
   html[data-agntia-visual]:not([data-theme="dark"]) .mnav button[aria-current="page"] { color: #18181b !important; font-weight: 700; }
   html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb {
-    position: static !important; translate: none !important; width: 24px !important; height: 24px !important;
+    position: static !important; translate: none !important; width: 26px !important; height: 26px !important;
     background: transparent !important; box-shadow: none !important; outline: 0 !important;
     color: inherit;
   }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb svg { width: 24px !important; height: 24px !important; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb svg { width: 26px !important; height: 26px !important; }
 }
 
 /* 4. Pop-up de Ajustes: gris neutro, negro como acento, sin el selector de 5 colores. */
@@ -114,3 +114,35 @@ html[data-agntia-visual] .multimodal-composer:not([data-empty]):not([data-listen
 html[data-agntia-visual] .multimodal-composer[data-streaming] .mobile-voice-button { display: none !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .mobile-voice-button.active { background: #18181b !important; color: #fff !important; }
 html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .mobile-voice-button.active { background: #f4f4f5 !important; color: #18181b !important; }
+/* En oscuro, el emblema activo en grises claros (misma cinta invertida). */
+html[data-theme="dark"] .mnav .mnav-orb[data-tone="ink"] svg { filter: invert(1); }
+
+/* 8. Menú lateral en móvil: Ajustes es solo una tuerca flotante abajo a la derecha, en su
+      propia capa; «Chats» queda debajo del menú, con su título limpio y sin tirador. */
+@media (max-width: 900px) {
+  html[data-agntia-visual] .shell__left .v2-sidebar { position: relative; }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer {
+    position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5;
+    padding: 0 !important; background: transparent !important; border: 0; pointer-events: none;
+  }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn {
+    pointer-events: auto; width: 48px; height: 48px; min-width: 48px; padding: 0; border-radius: 50%; gap: 0;
+    background: #fff; color: #18181b; box-shadow: 0 6px 18px rgba(0, 0, 0, .12), 0 0 0 1px rgba(0, 0, 0, .04);
+  }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn > span { display: none; }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn svg { width: 22px; height: 22px; }
+  html[data-agntia-visual][data-theme="dark"] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn { background: #2a2a2a; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-chats-handle { display: none; }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-list { padding-bottom: 72px; }
+  html[data-agntia-visual] .shell__left .v2-sidebar :is(.conv-row, .conv-main) { border-color: transparent !important; box-shadow: none !important; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .shell__left .v2-sidebar .conv-row:is(.active, [aria-current], [data-active="true"]) { background: #f1f1f3 !important; }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-block {
+    height: auto !important; max-height: 46% !important; flex: 1 1 auto; margin-top: 14px; padding: 10px 6px 0 !important;
+    border-top: 1px solid #f0f0f2;
+  }
+  html[data-agntia-visual][data-theme="dark"] .shell__left .v2-sidebar .v2-sidebar-recent-block { border-top-color: rgba(255, 255, 255, .06); }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title { padding: 0 12px 6px; }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title .v2-sidebar-label { text-transform: none; letter-spacing: -.01em; font: 700 16px/1.2 var(--font); color: var(--v2-text); }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title > svg { display: none; }
+}

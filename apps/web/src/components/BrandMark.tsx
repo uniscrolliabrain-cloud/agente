@@ -2,31 +2,43 @@ import { useId } from "react";
 
 // BRAND_MARK_V2 - emblema de cinta en degradado (morado -> dorado), el mismo
 // de Agntia Code. Sustituye al chevron negro: una sola marca en toda la app.
-export function BrandMark({ size = 28 }: { size?: number }) {
+type Tone = "color" | "ink" | "mute";
+/* Paletas del emblema. "color" es la marca; "ink" y "mute" son la misma cinta en escala de
+   grises (activo casi negro / inactivo gris), conservando degradados, pliegue y volumen. */
+const TONES: Record<Tone, { ribbon: string[]; ret: string[]; gold: string[]; fold: string[] }> = {
+  color: { ribbon: ["#7023bd", "#8939e4", "#6727b9", "#4a186e"], ret: ["#4a2068", "#8c5a91", "#d2a27e", "#f9ce8b"], gold: ["#d8a381", "#ffdc97", "#f9d99d"], fold: ["#41135f", "#65288c"] },
+  ink: { ribbon: ["#2b2b30", "#45454c", "#26262b", "#121214"], ret: ["#1a1a1d", "#55555c", "#a3a3aa", "#dcdce0"], gold: ["#a8a8b0", "#e2e2e6", "#d9d9de"], fold: ["#0c0c0e", "#2c2c31"] },
+  mute: { ribbon: ["#8d8d95", "#a6a6ad", "#8a8a92", "#74747c"], ret: ["#74747c", "#9b9ba3", "#c6c6cc", "#e6e6e9"], gold: ["#c9c9cf", "#ececef", "#e7e7ea"], fold: ["#66666e", "#85858d"] },
+};
+
+// BRAND_MARK_V2 - emblema de cinta en degradado (morado -> dorado), el mismo
+// de Agntia Code. Sustituye al chevron negro: una sola marca en toda la app.
+export function BrandMark({ size = 28, tone = "color" }: { size?: number; tone?: Tone }) {
   const id = useId();
+  const t = TONES[tone];
   return (
     <svg width={size} height={size} viewBox="362 178 556 498" fill="none" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={id + "ribbon"} x1="13%" y1="94%" x2="75%" y2="0%">
-          <stop stopColor="#7023bd" />
-          <stop offset=".27" stopColor="#8939e4" />
-          <stop offset=".69" stopColor="#6727b9" />
-          <stop offset="1" stopColor="#4a186e" />
+          <stop stopColor={t.ribbon[0]} />
+          <stop offset=".27" stopColor={t.ribbon[1]} />
+          <stop offset=".69" stopColor={t.ribbon[2]} />
+          <stop offset="1" stopColor={t.ribbon[3]} />
         </linearGradient>
         <linearGradient id={id + "return"} x1="12%" y1="8%" x2="83%" y2="84%">
-          <stop stopColor="#4a2068" />
-          <stop offset=".41" stopColor="#8c5a91" />
-          <stop offset=".8" stopColor="#d2a27e" />
-          <stop offset="1" stopColor="#f9ce8b" />
+          <stop stopColor={t.ret[0]} />
+          <stop offset=".41" stopColor={t.ret[1]} />
+          <stop offset=".8" stopColor={t.ret[2]} />
+          <stop offset="1" stopColor={t.ret[3]} />
         </linearGradient>
         <linearGradient id={id + "gold"} x1="15%" y1="80%" x2="98%" y2="20%">
-          <stop stopColor="#d8a381" />
-          <stop offset=".8" stopColor="#ffdc97" />
-          <stop offset="1" stopColor="#f9d99d" />
+          <stop stopColor={t.gold[0]} />
+          <stop offset=".8" stopColor={t.gold[1]} />
+          <stop offset="1" stopColor={t.gold[2]} />
         </linearGradient>
         <linearGradient id={id + "fold"} x1="90%" y1="20%" x2="10%" y2="67%">
-          <stop stopColor="#41135f" />
-          <stop offset="1" stopColor="#65288c" />
+          <stop stopColor={t.fold[0]} />
+          <stop offset="1" stopColor={t.fold[1]} />
         </linearGradient>
       </defs>
       <path d="M512 522H642L570 622Q514 690 430 660Z" fill={`url(#${id}gold)`} />
