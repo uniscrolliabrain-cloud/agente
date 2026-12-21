@@ -61,7 +61,7 @@ export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, 
         aria-expanded={chatVisible ? undefined : chatOpen}
         aria-current={chatVisible ? "page" : undefined}
       >
-        <span className="mnav-orb" data-tone={chatVisible || chatOpen ? "ink" : "mute"}><BrandMark size={26} tone={chatVisible || chatOpen ? "ink" : "mute"} /></span>
+        <span className="mnav-orb"><BrandMark size={26} /></span>
         <span>LAIA</span>
       </button>
       {ITEMS.slice(2).map(item)}
