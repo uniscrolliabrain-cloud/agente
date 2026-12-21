@@ -66,6 +66,24 @@ const V2Solicitudes=lazy(()=>import("../projects/agntiapro/pages/v2/Solicitudes"
 const V2CentroMando=lazy(()=>import("../projects/agntiapro/pages/v2/CentroMando"));
 const V2TuEquipo=lazy(()=>import("../projects/agntiapro/pages/v2/TuEquipo"));
 const V2VideoLaia=lazy(()=>import("../projects/agntiapro/pages/v2/VideoLaia"));
+const V2Biblioteca=lazy(()=>import("../projects/agntiapro/pages/v2/Biblioteca"));
+const V2NuevaAutomatizacion=lazy(()=>import("../projects/agntiapro/pages/v2/NuevaAutomatizacion"));
+const V2Automatizaciones=lazy(()=>import("../projects/agntiapro/pages/v2/Automatizaciones"));
+const V2ProyectosVacio=lazy(()=>import("../projects/agntiapro/pages/v2/ProyectosVacio"));
+const V2Sandbox=lazy(()=>import("../projects/agntiapro/pages/v2/Sandbox"));
+const V2MapaMisiones=lazy(()=>import("../projects/agntiapro/pages/v2/MapaMisiones"));
+const V2Precios=lazy(()=>import("../projects/agntiapro/pages/v2/Precios"));
+const V2NivelDesbloqueado=lazy(()=>import("../projects/agntiapro/pages/v2/NivelDesbloqueado"));
+const V2Semana1=lazy(()=>import("../projects/agntiapro/pages/v2/Semana1"));
+const V2EligeEmpresa=lazy(()=>import("../projects/agntiapro/pages/v2/EligeEmpresa"));
+const V2FormacionInicio=lazy(()=>import("../projects/agntiapro/pages/v2/FormacionInicio"));
+const V2SeriePortada=lazy(()=>import("../projects/agntiapro/pages/v2/SeriePortada"));
+const V2BienvenidaFormacion=lazy(()=>import("../projects/agntiapro/pages/v2/BienvenidaFormacion"));
+const V2FormacionEquipo=lazy(()=>import("../projects/agntiapro/pages/v2/FormacionEquipo"));
+const V2PerfilEmpresa=lazy(()=>import("../projects/agntiapro/pages/v2/PerfilEmpresa"));
+const V2PerfilPortada=lazy(()=>import("../projects/agntiapro/pages/v2/PerfilPortada"));
+const V2GaleriaEquipo=lazy(()=>import("../projects/agntiapro/pages/v2/GaleriaEquipo"));
+const V2HolaLaia=lazy(()=>import("../projects/agntiapro/pages/v2/HolaLaia"));
 export type Preview={id:string;name:string;category:string;description:string;Component:ComponentType;status:"fixture"|"demo"|"api";};
 export const previews:Preview[]=[
 {id:"v2-inicio",name:"V2 · Inicio briefing",category:"AgntiaPro V2",description:"Nuevo branding: saludo, cifras con banda dorada, lo ocurrido y tu equipo",Component:V2Inicio,status:"fixture"},
@@ -105,6 +123,24 @@ export const previews:Preview[]=[
 {id:"v2b-centro-mando",name:"V2 marca · Centro de mando",category:"AgntiaPro V2",description:"Marca · foto del equipo, cifras y Kernel",Component:V2CentroMando,status:"fixture"},
 {id:"v2b-tu-equipo",name:"V2 marca · Tu equipo digital",category:"AgntiaPro V2",description:"Marca · fotos reales y estado",Component:V2TuEquipo,status:"fixture"},
 {id:"v2b-video-laia",name:"V2 marca · Videollamada con Laia",category:"AgntiaPro V2",description:"Marca · Laia a pantalla completa",Component:V2VideoLaia,status:"fixture"},
+{id:"v2n-biblioteca",name:"V2 negro · Biblioteca",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Biblioteca,status:"fixture"},
+{id:"v2n-nueva-automatizacion",name:"V2 negro · Nueva automatización",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2NuevaAutomatizacion,status:"fixture"},
+{id:"v2n-automatizaciones",name:"V2 negro · Automatizaciones",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Automatizaciones,status:"fixture"},
+{id:"v2n-proyectos",name:"V2 negro · Proyectos vacío",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2ProyectosVacio,status:"fixture"},
+{id:"v2n-sandbox",name:"V2 negro · Tu empresa al 70%",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Sandbox,status:"fixture"},
+{id:"v2n-misiones",name:"V2 negro · Mapa de misiones",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2MapaMisiones,status:"fixture"},
+{id:"v2n-precios",name:"V2 negro · Precios",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Precios,status:"fixture"},
+{id:"v2n-nivel",name:"V2 negro · Nivel desbloqueado",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2NivelDesbloqueado,status:"fixture"},
+{id:"v2n-semana1",name:"V2 negro · Semana 1",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Semana1,status:"fixture"},
+{id:"v2n-elige-empresa",name:"V2 negro · Elige tu empresa",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2EligeEmpresa,status:"fixture"},
+{id:"v2n-formacion-inicio",name:"V2 negro · Formación · inicio",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2FormacionInicio,status:"fixture"},
+{id:"v2n-serie",name:"V2 negro · Serie · portada",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2SeriePortada,status:"fixture"},
+{id:"v2n-bienvenida-formacion",name:"V2 negro · Bienvenida Formación",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2BienvenidaFormacion,status:"fixture"},
+{id:"v2n-formacion-equipo",name:"V2 negro · Formación del equipo",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2FormacionEquipo,status:"fixture"},
+{id:"v2n-perfil-empresa",name:"V2 negro · Perfil de empresa",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2PerfilEmpresa,status:"fixture"},
+{id:"v2n-perfil-portada",name:"V2 negro · Perfil con portada",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2PerfilPortada,status:"fixture"},
+{id:"v2n-galeria",name:"V2 negro · Fotos del equipo",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2GaleriaEquipo,status:"fixture"},
+{id:"v2n-hola-laia",name:"V2 negro · Hola, soy LAIA",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2HolaLaia,status:"fixture"},
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},
