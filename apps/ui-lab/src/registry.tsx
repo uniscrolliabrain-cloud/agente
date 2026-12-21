@@ -35,6 +35,27 @@ const V2Chat=lazy(()=>import("../projects/agntiapro/pages/v2/Chat"));
 const V2Equipo=lazy(()=>import("../projects/agntiapro/pages/v2/Equipo"));
 const V2Permiso=lazy(()=>import("../projects/agntiapro/pages/v2/Permiso"));
 const V2Presupuesto=lazy(()=>import("../projects/agntiapro/pages/v2/Presupuesto"));
+const V2ChatVacio=lazy(()=>import("../projects/agntiapro/pages/v2/ChatVacio"));
+const V2Offline=lazy(()=>import("../projects/agntiapro/pages/v2/Offline"));
+const V2PermisoVuelo=lazy(()=>import("../projects/agntiapro/pages/v2/PermisoVuelo"));
+const V2Leads=lazy(()=>import("../projects/agntiapro/pages/v2/Leads"));
+const V2Auditoria=lazy(()=>import("../projects/agntiapro/pages/v2/Auditoria"));
+const V2Verifactu=lazy(()=>import("../projects/agntiapro/pages/v2/Verifactu"));
+const V2Baja=lazy(()=>import("../projects/agntiapro/pages/v2/Baja"));
+const V2Alta=lazy(()=>import("../projects/agntiapro/pages/v2/Alta"));
+const V2Nomina=lazy(()=>import("../projects/agntiapro/pages/v2/Nomina"));
+const V2SegundoPlano=lazy(()=>import("../projects/agntiapro/pages/v2/SegundoPlano"));
+const V2Compartir=lazy(()=>import("../projects/agntiapro/pages/v2/Compartir"));
+const V2Llamada=lazy(()=>import("../projects/agntiapro/pages/v2/Llamada"));
+const V2InicioBuscador=lazy(()=>import("../projects/agntiapro/pages/v2/InicioBuscador"));
+const V2PerfilLaia=lazy(()=>import("../projects/agntiapro/pages/v2/PerfilLaia"));
+const V2Verificacion=lazy(()=>import("../projects/agntiapro/pages/v2/Verificacion"));
+const V2Noticias=lazy(()=>import("../projects/agntiapro/pages/v2/Noticias"));
+const V2Reels=lazy(()=>import("../projects/agntiapro/pages/v2/Reels"));
+const V2Cursos=lazy(()=>import("../projects/agntiapro/pages/v2/Cursos"));
+const V2Formacion=lazy(()=>import("../projects/agntiapro/pages/v2/Formacion"));
+const V2ControlLaia=lazy(()=>import("../projects/agntiapro/pages/v2/ControlLaia"));
+const V2Videollamada=lazy(()=>import("../projects/agntiapro/pages/v2/Videollamada"));
 export type Preview={id:string;name:string;category:string;description:string;Component:ComponentType;status:"fixture"|"demo"|"api";};
 export const previews:Preview[]=[
 {id:"v2-inicio",name:"V2 · Inicio briefing",category:"AgntiaPro V2",description:"Nuevo branding: saludo, cifras con banda dorada, lo ocurrido y tu equipo",Component:V2Inicio,status:"fixture"},
@@ -43,6 +64,27 @@ export const previews:Preview[]=[
 {id:"v2-equipo",name:"V2 · Tu equipo",category:"AgntiaPro V2",description:"Fichas de empleados digitales con estado en vivo",Component:V2Equipo,status:"fixture"},
 {id:"v2-permiso",name:"V2 · Solicitud de permiso",category:"AgntiaPro V2",description:"LAIA propone, tú decides: ficha, verificación y Denegar/Permitir",Component:V2Permiso,status:"fixture"},
 {id:"v2-presupuesto",name:"V2 · Presupuesto con evidencias",category:"AgntiaPro V2",description:"Tarjeta con banda dorada, importes y línea de tiempo",Component:V2Presupuesto,status:"fixture"},
+{id:"v2-chat-vacio",name:"V2 · Chat nuevo",category:"AgntiaPro V2",description:"Chat vacío con sugerencias",Component:V2ChatVacio,status:"fixture"},
+{id:"v2-offline",name:"V2 · Sin conexión",category:"AgntiaPro V2",description:"Aviso offline en el chat",Component:V2Offline,status:"fixture"},
+{id:"v2-permiso-vuelo",name:"V2 · Permiso · vuelo",category:"AgntiaPro V2",description:"LAIA pide permiso para comprar un vuelo",Component:V2PermisoVuelo,status:"fixture"},
+{id:"v2-leads",name:"V2 · Clientes potenciales",category:"AgntiaPro V2",description:"Leads con filtros y estado",Component:V2Leads,status:"fixture"},
+{id:"v2-auditoria",name:"V2 · Auditoría",category:"AgntiaPro V2",description:"Hallazgos numerados",Component:V2Auditoria,status:"fixture"},
+{id:"v2-verifactu",name:"V2 · Factura VERI*FACTU",category:"AgntiaPro V2",description:"Factura aceptada y trazada",Component:V2Verifactu,status:"fixture"},
+{id:"v2-baja",name:"V2 · Baja médica",category:"AgntiaPro V2",description:"Baja de una persona del equipo",Component:V2Baja,status:"fixture"},
+{id:"v2-alta",name:"V2 · Alta",category:"AgntiaPro V2",description:"Nueva incorporación",Component:V2Alta,status:"fixture"},
+{id:"v2-nomina",name:"V2 · Nóminas",category:"AgntiaPro V2",description:"Nóminas del mes",Component:V2Nomina,status:"fixture"},
+{id:"v2-segundo-plano",name:"V2 · Segundo plano",category:"AgntiaPro V2",description:"Opciones de autonomía",Component:V2SegundoPlano,status:"fixture"},
+{id:"v2-compartir",name:"V2 · Compartir",category:"AgntiaPro V2",description:"Hoja inferior de compartir",Component:V2Compartir,status:"fixture"},
+{id:"v2-llamada",name:"V2 · Llamada en directo",category:"AgntiaPro V2",description:"LAIA atiende una llamada",Component:V2Llamada,status:"fixture"},
+{id:"v2-inicio-buscador",name:"V2 · Inicio con buscador",category:"AgntiaPro V2",description:"Buscador y apps",Component:V2InicioBuscador,status:"fixture"},
+{id:"v2-perfil-laia",name:"V2 · Perfil de Laia",category:"AgntiaPro V2",description:"Perfil, nivel y habilidades",Component:V2PerfilLaia,status:"fixture"},
+{id:"v2-verificacion",name:"V2 · Verificación",category:"AgntiaPro V2",description:"Modal con código",Component:V2Verificacion,status:"fixture"},
+{id:"v2-noticias",name:"V2 · Noticias",category:"AgntiaPro V2",description:"Noticias para tu negocio",Component:V2Noticias,status:"fixture"},
+{id:"v2-reels",name:"V2 · Reels",category:"AgntiaPro V2",description:"Vídeo corto vertical",Component:V2Reels,status:"fixture"},
+{id:"v2-cursos",name:"V2 · Cursos",category:"AgntiaPro V2",description:"Catálogo de cursos",Component:V2Cursos,status:"fixture"},
+{id:"v2-formacion",name:"V2 · Formación",category:"AgntiaPro V2",description:"Lecciones de un curso",Component:V2Formacion,status:"fixture"},
+{id:"v2-control-laia",name:"V2 · Control de LAIA",category:"AgntiaPro V2",description:"Grafo, modos y consumo",Component:V2ControlLaia,status:"fixture"},
+{id:"v2-videollamada",name:"V2 · Videollamada",category:"AgntiaPro V2",description:"Llamada con notas en vivo",Component:V2Videollamada,status:"fixture"},
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},
