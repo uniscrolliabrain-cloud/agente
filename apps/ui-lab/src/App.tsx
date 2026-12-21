@@ -84,4 +84,4 @@ export default function App(){
  return params.has("claude") ? <ClaudeGallery/> : params.has("embed") ? <LegacyPreview/> : params.has("studio") ? <Studio/> : <OpenRealApp/>;
 }
 
-function OpenRealApp(){ useEffect(()=>{location.replace("./full-app.html");},[]); return null; }
+function OpenRealApp(){ useEffect(()=>{location.replace(location.origin === "http://127.0.0.1:5178" ? "http://127.0.0.1:5173/" : "./full-app.html");},[]); return null; }
