@@ -319,8 +319,13 @@ export async function applyRecordMigration(
         event = changed.length === 1 ? "tenant-id" : "conflict";
       }
       const result = { ...row, event, recordId: row.id, id: receiptId, at: new Date().toISOString() };
-      if (!await tx.insertIfAbsent(row.owner, "record-migration-journal", result))
-        throw Error("RECORD_MIGRATION_RECEIPT_CONFLICT");
+      if (!await tx.insertIfAbsent(row.owner, "record-migration-journal", result)) {
+        // A missing physical row cannot be locked. Resolve a concurrent receipt
+        // without repeating a mutation or inventing a second receipt.
+        const winner = await tx.get<Record<string, unknown>>(row.owner, "record-migration-journal", receiptId);
+        if (event === "tenant-id" || !winner) throw Error("RECORD_MIGRATION_RECEIPT_CONFLICT");
+        return { entry: winner, replay: true };
+      }
       return { entry: result, replay: false };
     });
     if (replay || entry.event === "unchanged") unchanged++;

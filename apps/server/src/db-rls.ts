@@ -33,6 +33,63 @@ const partitionFunction = `
     END
   $partition$`;
 
+/** Explicit schema maintenance. Protect journal rows even through raw SQL. */
+export async function installRecordMigrationJournalGuard(query: (sql: string) => Promise<unknown>): Promise<void> {
+  await query(`CREATE OR REPLACE FUNCTION agntia_guard_record_migration_journal()
+    RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $guard$
+    BEGIN
+      IF TG_OP = 'TRUNCATE' THEN
+        IF EXISTS (SELECT 1 FROM records WHERE kind='record-migration-journal') THEN
+          RAISE EXCEPTION 'RECORD_MIGRATION_JOURNAL_IMMUTABLE';
+        END IF;
+        RETURN NULL;
+      END IF;
+      RAISE EXCEPTION 'RECORD_MIGRATION_JOURNAL_IMMUTABLE';
+    END;
+    $guardimport type { Store } from "./db.ts";
+
+// The physical key is the provenance for scoped records. Plain keys only
+// carry provenance where the existing writer defines their meaning.
+const partitionFunction = `
+  CREATE OR REPLACE FUNCTION agntia_records_partition(record_owner text, record_kind text, record_id text, record_data jsonb)
+  RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $partition$
+    SELECT CASE
+      WHEN jsonb_typeof(record_data) <> 'object' THEN NULL
+      WHEN record_owner = 'system' AND record_kind = 'tenant-membership'
+        AND record_id NOT IN ('', 'system', 'default') AND position(':' in record_id) = 0
+        AND record_id !~ '[[:space:][:cntrl:]]'
+        AND record_data->>'tenantId' = record_id THEN 'system'
+      WHEN record_owner = 'system' AND record_kind = 'maintain-cursor' AND record_id = 'sops-eval'
+        AND NOT (record_data ? 'tenantId') THEN 'system'
+      WHEN record_owner = 'system'
+        AND ((record_kind = 'worker-status' AND record_id = 'tasks')
+          OR (record_kind = 'maintenance' AND record_id IN ('maintain-tenant-cursor', 'meta-loop-cursor'))
+          OR (record_kind = 'tenant-state' AND record_id NOT IN ('', 'system', 'default')
+            AND position(':' in record_id) = 0 AND record_id !~ '[[:space:][:cntrl:]]'))
+        AND NOT (record_data ? 'tenantId') THEN 'system'
+      WHEN record_kind = 'sequences' AND record_id <> ''
+        AND record_owner NOT IN ('', 'system', 'default') AND position(':' in record_owner) = 0
+        AND record_owner !~ '[[:space:][:cntrl:]]'
+        AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = record_owner)
+        THEN record_owner
+      WHEN strpos(record_owner, ':') > 1 AND split_part(record_owner, ':', 1) NOT IN ('system', 'default')
+        AND split_part(record_owner, ':', 1) !~ '[[:space:][:cntrl:]]'
+        AND length(record_owner) > strpos(record_owner, ':')
+        AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = split_part(record_owner, ':', 1))
+        THEN split_part(record_owner, ':', 1)
+      ELSE NULL
+    END
+  $partition$`;
+
+);
+  await query("DROP TRIGGER IF EXISTS agntia_guard_record_migration_update ON records");
+  await query("CREATE TRIGGER agntia_guard_record_migration_update BEFORE UPDATE ON records FOR EACH ROW WHEN (OLD.kind='record-migration-journal' OR NEW.kind='record-migration-journal') EXECUTE FUNCTION agntia_guard_record_migration_journal()");
+  await query("DROP TRIGGER IF EXISTS agntia_guard_record_migration_delete ON records");
+  await query("CREATE TRIGGER agntia_guard_record_migration_delete BEFORE DELETE ON records FOR EACH ROW WHEN (OLD.kind='record-migration-journal') EXECUTE FUNCTION agntia_guard_record_migration_journal()");
+  await query("DROP TRIGGER IF EXISTS agntia_guard_record_migration_truncate ON records");
+  await query("CREATE TRIGGER agntia_guard_record_migration_truncate BEFORE TRUNCATE ON records FOR EACH STATEMENT EXECUTE FUNCTION agntia_guard_record_migration_journal()");
+}
+
 /** Explicit schema maintenance, using a migration connection. Never called by the runtime. */
 export async function enableRls(store: Store): Promise<boolean> {
   if (!store.recordsRls) return false;
@@ -93,6 +150,7 @@ export async function enableRls(store: Store): Promise<boolean> {
         AND ((kind = 'worker-status' AND id = 'tasks')
           OR (kind = 'tenant-state' AND id = current_setting('app.tenant_id', true))))
     `);
+    await installRecordMigrationJournalGuard(sql => store.rawQuery(sql));
     await store.rawQuery("ALTER TABLE records ENABLE ROW LEVEL SECURITY");
     await store.rawQuery("ALTER TABLE records FORCE ROW LEVEL SECURITY");
   });

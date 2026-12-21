@@ -22,5 +22,5 @@ try {
     await installTransversal(store);
     await store.rawQuery("INSERT INTO agntia_records_migrations(version) VALUES (2)");
   });
-  console.log("Records and cognition/transversal migrations v1/v2 applied; vector ready:", store.pgvectorReady);
+  console.log("Records and cognition/transversal migrations v1/v2/v3 applied; vector ready:", store.pgvectorReady);
 } finally { await store.close(); }

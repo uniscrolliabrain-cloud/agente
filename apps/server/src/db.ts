@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { backgroundFailure } from "./log.ts";
-import { assertRecordsRls } from "./db-rls.ts";
+import { assertRecordsRls, installRecordMigrationJournalGuard } from "./db-rls.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
 
 type Row = { data: Record<string, unknown>; updated_at?: unknown };
@@ -764,8 +764,8 @@ async function openStore(
   try {
     let pgvectorReady: boolean;
     if (options.databaseUrl && !provision && options.schemaMode === "runtime") {
-      const receipts = await database.query("SELECT version FROM agntia_records_migrations WHERE version IN (1,2)");
-      if (receipts.rows.length !== 2) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
+      const receipts = await database.query("SELECT version FROM agntia_records_migrations WHERE version IN (1,2,3)");
+      if (receipts.rows.length !== 3) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
       pgvectorReady = await detectRecordsVector(database);
     } else if (options.databaseUrl && !provision && options.schemaMode === "migrate") {
       if (!database.transaction) throw Error("RECORDS_MIGRATION_TRANSACTION_REQUIRED");
@@ -777,10 +777,16 @@ async function openStore(
           await bootstrapRecords(tx, true, true);
           await tx.query("INSERT INTO agntia_records_migrations(version) VALUES (1)");
         }
+        const guard = await tx.query("SELECT version FROM agntia_records_migrations WHERE version=3");
+        if (!guard.rows.length) {
+          await installRecordMigrationJournalGuard(sql => tx.query(sql));
+          await tx.query("INSERT INTO agntia_records_migrations(version) VALUES (3)");
+        }
       });
       pgvectorReady = await detectRecordsVector(database);
     } else {
       pgvectorReady = await bootstrapRecords(database, Boolean(options.databaseUrl), false);
+      await installRecordMigrationJournalGuard(sql => database.query(sql));
     }
     (database as { pgvectorReady?: boolean }).pgvectorReady = pgvectorReady;
     return store;
