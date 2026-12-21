@@ -53,6 +53,7 @@ import { UserService } from "./users.ts";
 import { authRoutes } from "./auth-routes.ts";
 import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
+import { searchRoutes } from "./search-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -1184,6 +1185,8 @@ app.post("/api/billing/customer", async (c) => {
   // su cuota global.
   // TENANT_LIMITER_WIRE_ROUTES_V1 — rag recibe tenantService para rate limit real.
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
+  // BUSCADOR_V1 - patrimonio de información (repos y chats), índice local del rastreador.
+  app.route("/api/buscador", searchRoutes());
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {

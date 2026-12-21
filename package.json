@@ -10,6 +10,8 @@
   },
   "scripts": {
     "dev": "tsx watch apps/server/src/index.ts",
+    "buscador:rastrear": "tsx scripts/search/rastrear.ts",
+    "buscar": "tsx scripts/search/buscar.ts",
     "// DEMO_SCRIPTS_V1": "scripts de demo",
     "demo:seed": "tsx scripts/seed-demo.ts",
     "demo:dev": "tsx scripts/run-demo.ts",
