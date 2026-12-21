@@ -43,7 +43,7 @@ export default function ClaudeGallery() {
   return <main className="wl-claude-gallery" aria-label="Galería Claude, desliza horizontalmente para cambiar de pantalla"
     onTouchStart={begin} onTouchEnd={finish} onTouchCancel={() => { start.current = null; }}
     onClickCapture={e => { if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); suppressClick.current = false; } }}>
-    <div key={item.id} className={"wl-claude-screen " + (direction === 1 ? "from-right" : "from-left")}>
+    <div key={item.id} data-screen-id={item.id} className={"wl-claude-screen " + (direction === 1 ? "from-right" : "from-left")}>
       <ScreenBoundary><Suspense fallback={null}><Preview /></Suspense></ScreenBoundary>
     </div>
   </main>;
