@@ -1,0 +1,45 @@
+name: MC003 focal certification
+on:
+  push:
+    branches: [campaign/persistencia-agente/certificacion-mc003]
+    paths:
+      - tests/persistencia-agente-mc003-cert.test.ts
+      - .github/workflows/mc003-certification.yml
+permissions:
+  contents: read
+jobs:
+  focal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [17, 18]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: agntia_mc003_cert
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agntia_mc003_cert"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/persistencia-agente-mc003-cert.test.ts
+        env:
+          MC003_CERT_DATABASE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_mc003_cert
+          MULTI_TENANT_SHARED: 'false'
+          ALLOW_NETWORK: '0'
