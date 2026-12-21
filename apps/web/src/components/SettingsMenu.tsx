@@ -46,7 +46,7 @@ function SettingsDialog({
   useEffect(() => {
     const back = () => setLabFrame(null);
     const closeLab = (event: MessageEvent) => {
-      if (event.origin !== "http://127.0.0.1:5178" || event.source !== labIframe.current?.contentWindow || event.data?.type !== "welabs:close") return;
+      if (event.origin !== window.location.origin || event.source !== labIframe.current?.contentWindow || event.data?.type !== "welabs:close") return;
       setLabFrame(null);
       if (window.history.state?.welabs === true) window.history.back();
     };
@@ -58,7 +58,7 @@ function SettingsDialog({
     const query = section === "Claude" ? "?claude=1" : "?studio=1&section=" + encodeURIComponent(section);
     if (!localWeLabs) { window.location.assign("./" + query); return; }
     window.history.pushState({ ...window.history.state, welabs: true }, "", window.location.href);
-    setLabFrame("http://127.0.0.1:5178/" + query);
+    setLabFrame("/welabs/" + query);
   };
   const [accent, setAccent] = useState<AccentId>(readAccent);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);

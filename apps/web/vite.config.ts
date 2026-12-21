@@ -32,8 +32,33 @@ function publicLegalPages(): Plugin {
   };
 }
 
+/* WeLabs dentro de la propia web en desarrollo: el laboratorio (apps/ui-lab) se sirve en
+   /welabs/ desde este mismo servidor, sin un segundo puerto. Solo existe en `vite dev`. */
+function weLabsSameOrigin(): Plugin {
+  return {
+    name: "welabs-same-origin",
+    apply: "serve",
+    async configureServer(server) {
+      const { createServer } = await import("vite");
+      const lab = await createServer({
+        configFile: fileURLToPath(new URL("../ui-lab/vite.config.ts", import.meta.url)),
+        root: fileURLToPath(new URL("../ui-lab", import.meta.url)),
+        base: "/welabs/",
+        // El refresco en vivo del laboratorio comparte el servidor de la web (ruta /welabs/).
+        server: { middlewareMode: true, hmr: server.httpServer ? { server: server.httpServer } : false },
+      });
+      server.httpServer?.once("close", () => void lab.close());
+      server.middlewares.use((request, response, next) =>
+        request.url === "/welabs" || request.url?.startsWith("/welabs/") || request.url?.startsWith("/welabs?")
+          ? lab.middlewares(request, response, next)
+          : next(),
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), publicLegalPages()],
+  plugins: [react(), publicLegalPages(), weLabsSameOrigin()],
   resolve: {
     alias: {
       "@agente/domain": fileURLToPath(new URL("../../packages/domain/src", import.meta.url)),
