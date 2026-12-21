@@ -146,3 +146,38 @@ html[data-theme="dark"] .mnav .mnav-orb[data-tone="ink"] svg { filter: invert(1)
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title .v2-sidebar-label { text-transform: none; letter-spacing: -.01em; font: 700 16px/1.2 var(--font); color: var(--v2-text); }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title > svg { display: none; }
 }
+
+/* 9. Mi Empresa (cuaderno de ejercicios y su menú): una sola letra (fuera Fraunces), tamaños
+      del pop-up, sin mayúsculas espaciadas, cajones gris sin borde y lo activo en negro. */
+html[data-agntia-visual] .cn-root { font-family: var(--font); font-size: 16px; }
+html[data-agntia-visual] :is(.cn-page h1, .nb-heading) { font-family: var(--font) !important; font-weight: 800; letter-spacing: -.03em; }
+html[data-agntia-visual] .cn-page h1 { font-size: clamp(30px, 7cqw, 42px); margin: 4px 0 18px; }
+html[data-agntia-visual] :is(.cn-page > small:first-child, .cn-brand-section, .cn-lists .v2-sidebar-label) { text-transform: none !important; letter-spacing: -.01em !important; }
+html[data-agntia-visual] .cn-page > small:first-child { font-size: 15px; font-weight: 600; color: var(--v2-text-2); }
+html[data-agntia-visual] .cn-brand-section { font-size: 15px; font-weight: 600; color: var(--v2-text-2); }
+html[data-agntia-visual] .cn-lists .v2-sidebar-label { font: 700 16px/1.2 var(--font) !important; color: var(--v2-text) !important; }
+html[data-agntia-visual] .cn-categories .v2-nav-item { min-height: 46px; font-size: 17px; border-radius: 14px; }
+html[data-agntia-visual] .cn-categories .v2-nav-item.active { font-weight: 700; color: var(--v2-text) !important; }
+html[data-agntia-visual] .cn-lists .meta-chat-select b { font-size: 16px; font-weight: 500; }
+html[data-agntia-visual] .cn-lists .meta-chat-select small { font-size: 13px; }
+html[data-agntia-visual] .cn-lists .meta-chat-row[data-active=true] b { color: var(--v2-text); font-weight: 700; }
+html[data-agntia-visual] .cn-back { font-size: 16px; }
+html[data-agntia-visual] .cn-breadcrumb { font-size: 15px; }
+html[data-agntia-visual] .cn-breadcrumb .v2-status-pill { display: none; }
+html[data-agntia-visual] .cn-page p { font-size: 17px; line-height: 1.6; color: var(--v2-text-2); }
+html[data-agntia-visual] .nb-text { font-size: 16px; }
+html[data-agntia-visual] .nb-question .nb-text { font-size: 17px; }
+html[data-agntia-visual] .nb-answer .nb-text { padding: 12px 14px; border-radius: 16px; box-shadow: none; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cn-root { --v2-bg-softer: #ffffff; --v2-purple-soft: #f1f1f3; --v2-purple: #18181b; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cn-top.v2-topbar { background: #fff; border-bottom: 0; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cn-rail { background: #fff; border-right-color: #f0f0f2; }
+html[data-agntia-visual]:not([data-theme="dark"]) .nb-answer .nb-text { background: #f3f3f5; }
+html[data-agntia-visual]:not([data-theme="dark"]) .nb-answer .nb-text:focus { background: #fff; box-shadow: inset 0 0 0 1px #d4d4d8; }
+html[data-agntia-visual][data-theme="dark"] .nb-answer .nb-text { background: #282828; }
+html[data-agntia-visual] .cn-recovery button { border: 0; border-radius: 999px; padding: 10px 16px; font-size: 15px; font-weight: 600; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cn-recovery button { background: #f3f3f5; color: #18181b; }
+@media (max-width: 900px) {
+  html[data-agntia-visual] .cn-top .cn-mobile { width: 48px; height: 48px; margin-left: -6px; color: var(--v2-text); }
+  html[data-agntia-visual] .cn-top .cn-mobile svg { width: 26px; height: 26px; }
+}
+html[data-agntia-visual]:not([data-theme="dark"]) .cn-root .v2-nav-item.active { background: #f1f1f3 !important; border-color: transparent !important; box-shadow: none !important; }
