@@ -46,8 +46,8 @@ type StreamingProvider = BaseStreamingProvider & Partial<SlowProvider>;
 const ROOT = resolve(import.meta.dirname, "..");
 // PMV_EMPRESAS_V1 - las tres empresas del founder pasan por el mismo arnes.
 const EMPRESA = (process.argv.find(a => a.startsWith("--empresa="))?.slice(10) ?? process.env.PMV_EMPRESA ?? "agntia").trim();
-if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(EMPRESA) || !existsSync(join(ROOT, "clientes", EMPRESA, "team.json")))
-  throw Error(`Empresa desconocida: ${EMPRESA} (no hay clientes/${EMPRESA}/team.json)`);
+if (EMPRESA !== "agntia")
+  throw Error(`PMV_EMPRESA_RETIRADA: ${EMPRESA}`);
 const FOUNDER = EMPRESA === "agntia";
 const COMPANY_DIR = `clientes/${EMPRESA}`;
 const DATA = resolve(process.env.PMV_DATA_DIR ?? join(ROOT, ".agente", FOUNDER ? "pmv-agentes" : `pmv-agentes-${EMPRESA}`));
@@ -66,10 +66,7 @@ export function rosterFor(empresa: string): Roster[] {
     const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
     return { dir, folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
   });
-  return (JSON.parse(readFileSync(join(ROOT, dir, "team.json"), "utf8")) as { personas: { id: string }[] }).personas.map(({ id }) => {
-    const persona = JSON.parse(readFileSync(join(ROOT, dir, "personas", id, "persona.json"), "utf8")) as { displayName: string };
-    return { dir, folder: id, identityId: `${empresa}-${id}`, personaId: `${empresa}-${id}`, displayName: persona.displayName };
-  });
+  throw Error("PMV_EMPRESA_RETIRADA: " + empresa);
 }
 const roster = rosterFor(EMPRESA);
 const LEAD = roster.find(r => r.folder === "laia") ?? roster[0]!;
