@@ -79,6 +79,14 @@ export class PersonaRegistry {
     tenantMap.set(persona.id, structuredClone({ persona, stats, activation: resolved, ...(flow ? { flow } : {}) }));
   }
 
+  /** Enumerate only the metadata needed to evict stale installed entries. */
+  installedCandidates(tenantId: string): {id:string; governed:boolean}[] {
+    return Array.from(this.byTenant.get(tenantId)?.values() ?? [], entry => ({
+      id: entry.persona.id,
+      governed: ["identityId", "revision", "digest"].some(key => Object.hasOwn(entry.persona.metadata,key)),
+    }));
+  }
+
   /** Exact installed identity binding; display names and legacy aliases are not evidence. */
   resolveIdentity(tenantId: string, identityId: string, expected?: { revision: number; digest: string }): RegisteredPersona | undefined {
     // Inspect private entries without cloning every unrelated profile.
