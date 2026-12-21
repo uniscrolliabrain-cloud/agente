@@ -49,6 +49,7 @@ import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
+const LiveOperationsStudio = lazy(() => import("./workspaces/business-command-studio/LiveOperationsStudio"));
 
 function useTheme() {
   const [dark, setDark] = useState(() => {
@@ -396,7 +397,7 @@ export default function App() {
     const current = canonicalView(requested);
     // CONNECTED_SPACES_V1 - en una empresa real, un espacio sin capa de datos
     // real no pinta sus datos de ejemplo: dice que aun no esta conectado.
-    if (!demoSession && !isSpaceConnected(current) && !isPilotSpace(current, auth.mode === "live" && Boolean(sessionTenant), import.meta.env.VITE_CONNECTION_PILOT === "true", import.meta.env.VITE_KNOWLEDGE_PILOT === "true")) {
+    if (!auth.personal && !demoSession && !isSpaceConnected(current) && !isPilotSpace(current, auth.mode === "live" && Boolean(sessionTenant), import.meta.env.VITE_CONNECTION_PILOT === "true", import.meta.env.VITE_KNOWLEDGE_PILOT === "true")) {
       return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
     }
     if (current === "today") {
@@ -417,8 +418,9 @@ export default function App() {
     if (current === "command-studio") {
       return (
         <WorkspaceLoadBoundary>
-          <Suspense fallback={<p style={{ padding: 24 }}>Preparando el estudio demo…</p>}>
-            <BusinessCommandStudio />
+          <Suspense fallback={<p style={{ padding: 24 }}>Preparando el estudio…</p>}>
+            {/* PERSONAL_OPEN_V1 - en el modo personal, el estudio real (tareas y cartera); la demo conserva el suyo. */}
+            {auth.personal && !demoSession ? <LiveOperationsStudio /> : <BusinessCommandStudio />}
           </Suspense>
         </WorkspaceLoadBoundary>
       );
@@ -496,7 +498,7 @@ export default function App() {
           // USER_COMPANIES_V1 - el cambio de empresa emite una sesion nueva y
           // recarga la app: ninguna vista, cache ni stream de la empresa
           // anterior sobrevive al cambio.
-          {...(!demoSession && (auth.mode === "live" || auth.personal) ? {
+          {...(!demoSession && !auth.personal && auth.mode === "live" ? {
             companies: auth.user?.companies ?? [],
             activeTenantId: auth.user?.tenantId ?? null,
             onSwitchCompany: async (tenantId: string) => { await switchCompany(tenantId); window.location.reload(); },
@@ -630,7 +632,7 @@ export default function App() {
         />
       )}
 
-      {companyOpen && (demoSession || (canUseCompanyNotebook(getSession()) && isMetaappConnected("company"))
+      {companyOpen && (auth.personal || demoSession || (canUseCompanyNotebook(getSession()) && isMetaappConnected("company"))
         ? companyArea?.({
           onClose: () => setCompanyOpen(false),
           chat,
@@ -646,7 +648,7 @@ export default function App() {
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
-      {observabilityOpen && (demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
+      {observabilityOpen && (auth.personal || demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </>
