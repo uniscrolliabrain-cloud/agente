@@ -72,8 +72,7 @@ function run() {
   if (!env.AGNTIA_PERSONAL_EMAIL || !/^[a-f0-9]{64}$/.test(key ?? "")) {
     throw new Error("Activa el modo personal para tu cuenta antes de abrir el chat.");
   }
-  const home = env.AGNTIA_PERSONAL_TENANT === "agntia" ? "&empresa=1" : "";
-  const url = `http://127.0.0.1:5173/?personal=1${home}#personal=${key}`;
+  const url = `http://127.0.0.1:5173/?personal=1#personal=${key}`;
   const opener = edge ? spawnSync("am", ["start", "-a", "android.intent.action.VIEW", "-d", url, "-p", "com.microsoft.emmx"], { stdio: "ignore" }) : spawnSync("termux-open-url", [url], { stdio: "ignore" });
   if (opener.status !== 0) throw new Error("Termux no pudo abrir el navegador.");
 }
