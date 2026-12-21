@@ -238,3 +238,42 @@ html[data-agntia-visual]:not([data-theme="dark"]) .cms-tile[aria-pressed="true"]
 html[data-agntia-visual]:not([data-theme="dark"]) .cce-root .cms-view :is(.cce-card, .cce-panel, .cce-block, .cce-error) { background: #fff; border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); }
 html[data-agntia-visual]:not([data-theme="dark"]) .cce-root .cms-view .cce-btn--primary { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
 html[data-agntia-visual] .cce-root .cms-view .cce-section-title { font-family: var(--font) !important; font-weight: 800; letter-spacing: -.03em; }
+
+/* ── 11. Documentos, Analítica y Comunicaciones: mismo lenguaje que el Centro de mando (solo CSS) ── */
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root, .dx-root, .comms) { font-family: var(--font) !important; color: var(--cv3-ink); }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root, .dx-main, .comms-head) h1 {
+  font-family: var(--font) !important; font-weight: 800 !important; letter-spacing: -.035em !important; color: var(--cv3-ink) !important;
+}
+/* Antetítulos como la fecha del Centro de mando: sin mayúsculas espaciadas */
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root header small, .comms .comms-eyebrow) {
+  font: 500 15px/1.4 var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--cv3-muted) !important;
+}
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-message-label, .comms-compose-label, .comms-day) { letter-spacing: 0 !important; font-size: 12px !important; font-weight: 700 !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .av-root header p { color: var(--cv3-muted); font-size: 17px; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root, .dx-root) { background: var(--cv3-wash) !important; }
+
+/* Pastillas y filtros: blancas con borde fino; la seleccionada en lila suave */
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root nav button, .dx-tools button, .dx-tools select, .dx-search, .comms-filters button) {
+  background: #fff !important; color: var(--cv3-ink) !important; border: 1px solid var(--cv3-line) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 600 !important;
+}
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root nav button[aria-pressed="true"], .dx-tools button[aria-pressed="true"], .comms-filters button.on) {
+  background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; border-color: var(--cv3-line-strong) !important; font-weight: 700 !important;
+}
+html[data-agntia-visual]:not([data-theme="dark"]) .dx-search { box-shadow: var(--cv3-lift) !important; }
+
+/* Tarjetas como las del Centro de mando */
+html[data-agntia-visual]:not([data-theme="dark"]) .av-card { background: #fff !important; border: 1px solid var(--cv3-line) !important; box-shadow: var(--cv3-lift) !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .av-root :is(.av-card h2, .av-kpi strong) { font-family: var(--font) !important; font-weight: 800 !important; color: var(--cv3-ink); }
+
+/* Comunicaciones: fondo lila suave, burbujas de marca y enviar con el degradado */
+html[data-agntia-visual]:not([data-theme="dark"]) .comms { background: #fff !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-chat { background: var(--cv3-fill-2) !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-message { background: #fff !important; border: 1px solid var(--cv3-line) !important; box-shadow: none !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-message.laia { background: var(--cv3-fill) !important; border-color: transparent !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-message-label { color: var(--cv3-accent) !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-avatar { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-back, .comms-details-btn, .comms-more) { border-radius: 999px !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink); }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-search, .comms-compose-row) { background: #fff !important; border: 1px solid var(--cv3-line) !important; border-radius: 22px !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-compose-row button { background: var(--cv3-grad) !important; border-radius: 999px !important; box-shadow: var(--cv3-glow); }
+html[data-agntia-visual]:not([data-theme="dark"]) .comms-compose-row button:disabled { opacity: .55; box-shadow: none; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-section-title h2, .comms-inspector-head strong, .comms-inspector-card h3, .comms-soon h2, .comms-dialog h2) { font-family: var(--font) !important; font-weight: 800 !important; }
