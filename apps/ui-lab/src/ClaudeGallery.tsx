@@ -1,9 +1,10 @@
-import { Component, Suspense, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { previews } from "./registry";
 import "./claude-gallery.css";
 
 // One source of truth: new registered Claude fixtures appear automatically.
-const screens = previews.filter(p => p.category === "AgntiaPro V2" && p.status === "fixture");
+// Primero el Top 10 (5 claras + 5 oscuras), después el resto de pantallas V2.
+const screens = ["AgntiaPro · Top 10", "AgntiaPro V2"].flatMap(c => previews.filter(p => p.category === c && p.status === "fixture"));
 export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
   return Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.35 ? (dx < 0 ? 1 : -1) : 0;
 }
@@ -18,6 +19,12 @@ export default function ClaudeGallery() {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const suppressClick = useRef(false);
   const item = screens[index];
+  // Los botones de las pantallas piden ir a otra pantalla: dentro de la galería se salta a ella sin recargar.
+  useEffect(() => {
+    const go = (e: Event) => { const i = screens.findIndex(s => s.id === (e as CustomEvent<string>).detail); if (i < 0) return; e.preventDefault(); setDirection(1); setIndex(i); };
+    window.addEventListener("v2x:go", go);
+    return () => window.removeEventListener("v2x:go", go);
+  }, []);
   function begin(e: TouchEvent) {
     suppressClick.current = false;
     if (e.touches.length !== 1 || (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true],video"))) {
