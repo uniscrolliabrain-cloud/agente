@@ -43,6 +43,7 @@ import SidebarChat from "./components/SidebarChat";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
 import MobileNav from "./components/MobileNav";
+import { runDemoChatsFromUrl } from "./demo/demoChats";
 import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
@@ -114,6 +115,13 @@ export default function App() {
   }, [visualEnabled]);
   const tasks = useTasks(auth.isAuthenticated);
   const threads = useThreads(auth.isAuthenticated);
+  // DEMO_CHATS_V1 - ?chats-demo=1 crea conversaciones de ejemplo; ?chats-demo=borrar las quita.
+  const demoChatsRan = useRef(false);
+  useEffect(() => {
+    if (!threads.loaded || demoChatsRan.current) return;
+    demoChatsRan.current = true;
+    void runDemoChatsFromUrl().then((changed) => { if (changed) void threads.refresh(); }).catch(() => undefined);
+  }, [threads.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   useTheme();
   const {
     view: resolvedView,
@@ -274,6 +282,27 @@ export default function App() {
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
   // En móvil lo sustituye el botón central de MobileNav.
   const showChatFab = !codeOpen && !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible;
+
+  // JOYSTICK_V1 - gestos desde el botón de LAIA en la barra inferior.
+  // Arriba: la conversación anterior (como pasar reels). Abajo: un chat nuevo.
+  // Izquierda/derecha: siguiente/anterior workspace en un orden fijo por ahora.
+  const joystick = (direction: "up" | "down" | "left" | "right") => {
+    setMobileChat(false);
+    if (direction === "down") { handleNewChat(); return; }
+    if (direction === "up") {
+      const list = threads.threads;
+      if (list.length === 0) { handleNewChat(); return; }
+      const at = list.findIndex((t) => t.id === threads.activeId);
+      const next = view !== "chat" || at < 0 ? (at < 0 ? 0 : at) : (at + 1) % list.length;
+      setView("chat");
+      threads.select(list[next]!.id);
+      return;
+    }
+    const cycle: AppView[] = ["today", "apps", "whatsapp", "tasks", "documents", "formation"];
+    const at = cycle.indexOf(view);
+    const step = direction === "left" ? 1 : -1;
+    selectView(cycle[((at < 0 ? (step > 0 ? -1 : 0) : at) + step + cycle.length) % cycle.length]!);
+  };
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
@@ -519,6 +548,7 @@ export default function App() {
             chatRef={chatFabRef}
             onSelectView={selectView}
             onToggleChat={toggleChat}
+            onJoystick={joystick}
           />
         )}
       </AppShell>
