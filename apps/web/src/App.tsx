@@ -11,6 +11,7 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 // DOCK_RAIL_V1 - barra de accesos independiente, solo en el clon de demostración.
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
+import { canUseCompanyNotebook } from "./api/company-notebook";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
@@ -19,7 +20,7 @@ import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
-import { demoEnabled, isDemoSession, isSyntheticWorkspace } from "./api/client";
+import { demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
@@ -595,7 +596,7 @@ export default function App() {
         />
       )}
 
-      {companyOpen && (demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("company"))
+      {companyOpen && (demoSession || (canUseCompanyNotebook(getSession()) && isMetaappConnected("company"))
         ? companyArea?.({ onClose: () => setCompanyOpen(false), chat, tenantLabel: contextLabel, actorId: auth.user?.id, onOpenFullChat: () => { setCompanyOpen(false); setView("chat"); }, onOpenSettings: () => { setCompanyOpen(false); setSettingsOpen(true); } })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
