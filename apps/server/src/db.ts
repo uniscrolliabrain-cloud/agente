@@ -657,7 +657,7 @@ export function createPool(connectionString: string) {
 }
 
 export async function createStore(
-  options: { dataDir?: string; databaseUrl?: string } = {},
+  options: { dataDir?: string; databaseUrl?: string; schemaMode?: "runtime" | "migrate" } = {},
 ): Promise<Store> {
   return openStore(options, false);
 }
@@ -668,7 +668,7 @@ export function createProvisioningStore(databaseUrl: string): Promise<Store> {
 }
 
 async function openStore(
-  options: { dataDir?: string; databaseUrl?: string },
+  options: { dataDir?: string; databaseUrl?: string; schemaMode?: "runtime" | "migrate" },
   provision: boolean,
 ): Promise<Store> {
   // RLS_REQUIRED_IN_SHARED_V1 - si MULTI_TENANT_SHARED=true, RLS es
@@ -738,6 +738,7 @@ async function openStore(
   }
   const store = new Store(database, options.databaseUrl ? "postgres" : "pglite");
   if (store.recordsRls && !provision) {
+    if (options.schemaMode === "migrate") { await store.close(); throw Error("USE_EXPLICIT_SHARED_RLS_MIGRATION"); }
     try {
       await assertRecordsRls(store);
       const [row] = await store.select<{ ready: boolean }>(`
@@ -752,6 +753,41 @@ async function openStore(
       throw error;
     }
   }
+  try {
+    let pgvectorReady: boolean;
+    if (options.databaseUrl && !provision && options.schemaMode === "runtime") {
+      const [receipt] = await database.query("SELECT version FROM agntia_records_migrations WHERE version=1").then(r => r.rows);
+      if (!receipt) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
+      pgvectorReady = await detectRecordsVector(database);
+    } else if (options.databaseUrl && !provision && options.schemaMode === "migrate") {
+      if (!database.transaction) throw Error("RECORDS_MIGRATION_TRANSACTION_REQUIRED");
+      await database.transaction(async tx => {
+        await tx.query("SELECT pg_advisory_xact_lock(173521, 1)");
+        await tx.query("CREATE TABLE IF NOT EXISTS agntia_records_migrations(version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+        const receipt = await tx.query("SELECT version FROM agntia_records_migrations WHERE version=1");
+        if (!receipt.rows.length) {
+          await bootstrapRecords(tx, true, true);
+          await tx.query("INSERT INTO agntia_records_migrations(version) VALUES (1)");
+        }
+      });
+      pgvectorReady = await detectRecordsVector(database);
+    } else {
+      pgvectorReady = await bootstrapRecords(database, Boolean(options.databaseUrl), false);
+    }
+    (database as { pgvectorReady?: boolean }).pgvectorReady = pgvectorReady;
+    return store;
+  } catch (error) {
+    await store.close();
+    throw error;
+  }
+}
+
+async function detectRecordsVector(database: Database): Promise<boolean> {
+  const result = await database.query("SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'records'::regclass AND attname = 'embedding' AND NOT attisdropped AND atttypid = to_regtype('vector')) AS ready");
+  return (result.rows[0] as unknown as { ready?: boolean })?.ready === true;
+}
+
+async function bootstrapRecords(database: Database, postgres: boolean, migration: boolean): Promise<boolean> {
   await database.query(
     "CREATE TABLE IF NOT EXISTS records(owner text NOT NULL,kind text NOT NULL,id text NOT NULL,data jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(owner,kind,id))",
   );
@@ -768,13 +804,11 @@ async function openStore(
   );
   // INDEX_CONCURRENTLY ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Postgres real: fuera de transaccion para no bloquear escrituras.
   // PGlite ignora CONCURRENTLY pero no se queja porque no hay transaccion envolvente.
-  if (options.databaseUrl) {
+  if (postgres && !migration) {
     try {
-      await database.query(
-        "CREATE INDEX CONCURRENTLY IF NOT EXISTS records_kind_updated_idx ON records(kind, updated_at)"
-      );
+      await database.query("CREATE INDEX CONCURRENTLY IF NOT EXISTS records_kind_updated_idx ON records(kind, updated_at)");
       await database.query("ANALYZE records");
-    } catch { /* el indice puede existir ya, o el rol no tiene permiso */ }
+    } catch { /* legacy fixture bootstrap */ }
   } else {
     await database.query(
       "CREATE INDEX IF NOT EXISTS records_kind_updated_idx ON records(kind, updated_at)"
@@ -811,7 +845,8 @@ async function openStore(
   );
 
   let pgvectorReady = false;
-  if (options.databaseUrl) {
+  if (postgres) {
+    if (migration) await database.query("SAVEPOINT records_vector");
     try {
       await database.query("CREATE EXTENSION IF NOT EXISTS vector");
       await database.query("ALTER TABLE records ADD COLUMN IF NOT EXISTS embedding vector(768)");
@@ -820,8 +855,10 @@ async function openStore(
       );
       pgvectorReady = true;
     } catch {
+      if (migration) await database.query("ROLLBACK TO SAVEPOINT records_vector");
       pgvectorReady = false;
     }
+    if (migration) await database.query("RELEASE SAVEPOINT records_vector");
   }
   // DB_EVENT_SEQUENCE_BACKFILL_V1 - los eventos escritos antes del cursor por
   // secuencia no tienen posicion durable. Se les asigna una de forma
@@ -832,6 +869,11 @@ async function openStore(
     "SELECT 1 AS pending FROM records WHERE kind='system-events' AND NOT (data ? 'seq') LIMIT 1",
   );
   if (unsequenced.rows.length > 0) {
+    if (migration) {
+      const ambiguous = await database.query("SELECT 1 FROM records WHERE kind=\'system-events\' AND (data ? \'seq\' OR NULLIF(data->>\'tenantId\', \'\') IS NULL) LIMIT 1");
+      const counters = await database.query("SELECT 1 FROM records WHERE kind=\'sequences\' AND id=\'system-events\' LIMIT 1");
+      if (ambiguous.rows.length || counters.rows.length) throw Error("RECORDS_SEQUENCE_BACKFILL_REQUIRES_RECONCILIATION");
+    }
     await database.query(
       `WITH numbered AS (
          SELECT owner, kind, id,
@@ -860,6 +902,5 @@ async function openStore(
   await database.query(
     "CREATE INDEX IF NOT EXISTS records_system_events_seq_idx ON records(kind, ((data->>'seq')::bigint)) WHERE kind = 'system-events'",
   );
-  (database as { pgvectorReady?: boolean }).pgvectorReady = pgvectorReady;
-  return store;
+  return pgvectorReady;
 }

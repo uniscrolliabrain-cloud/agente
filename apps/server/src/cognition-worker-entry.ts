@@ -9,7 +9,7 @@ import { runCognitionWorkers } from "./engine/cognition/v2/workers.ts";
 const config = readConfig();
 await registerLocalWriter(config.dataDir, config.databaseUrl);
 if (!config.databaseUrl) throw Error("Separate cognition worker requires DATABASE_URL; embedded PGlite belongs to the API process");
-const db = await createStore({ databaseUrl: config.databaseUrl });
+const db = await createStore({ databaseUrl: config.databaseUrl, schemaMode: "runtime" });
 const controller = new AbortController();
 const stop = () => controller.abort();
 process.on("SIGTERM", stop);

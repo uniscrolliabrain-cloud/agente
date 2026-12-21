@@ -11,7 +11,7 @@ if (!config.databaseUrl)
   throw new Error(
     "A separate task worker requires DATABASE_URL. Embedded PGlite runs inside the API process.",
   );
-const db = await createStore({ databaseUrl: config.databaseUrl });
+const db = await createStore({ databaseUrl: config.databaseUrl, schemaMode: "runtime" });
 // R2 â€” igual que en index.ts, antes de arrancar el worker, reconciliar acciones
 // que quedaron en "executing" por un crash previo.
 await db.recoverInterruptedActions();

@@ -64,6 +64,7 @@
     "audit:bridges": "tsx scripts/audits/bridges.ts",
     "audit:console": "tsx scripts/audits/no-console.ts",
     "release:verify": "tsx scripts/release-verify.ts",
+    "migrate:records": "tsx apps/server/src/migrate-records-entry.ts",
     "migrate:tenant": "tsx scripts/migrate-tenant-id.ts",
     "migrate:tenant-scope": "tsx scripts/migrate-tenant-scope.ts",
     "migrate:drop-tenant-id": "tsx scripts/drop-tenant-id-column.ts",

@@ -18,6 +18,7 @@ if (!process.env.FAST_LLM_API_KEY && !process.env.GEMINI_API_KEY) {
 const db = await createStore({
   dataDir: `${config.dataDir}/postgres`,
   databaseUrl: config.databaseUrl,
+  schemaMode: "runtime",
 });
 await db.recoverInterruptedActions();
 // KERNEL_STORE_TURN_PERSISTENT_V1
