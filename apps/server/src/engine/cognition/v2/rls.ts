@@ -14,7 +14,12 @@ export const cyberTables = ["cursors", "inbox"].map((name) => `cognition_v2_cybe
 /** Optional modules must be installed explicitly before including them in this migration. */
 export async function installCognitionRls(db: Store, modules: { voice?: boolean; cyber?: boolean; longitudinal?: boolean } = {}): Promise<void> {
   if (db.backend !== "postgres") throw Error("COGNITION_RLS_REQUIRES_POSTGRES");
-  const tables = requiredCognitionTables(modules);
+  await installTenantTableRls(db, requiredCognitionTables(modules));
+}
+
+/** Internal schema maintenance: identifiers must come from reviewed static inventories. */
+export async function installTenantTableRls(db: Store, tables: readonly string[]): Promise<void> {
+  if (db.backend !== "postgres" || tables.some(table => !/^(cognition_v2_|transversal_)[a-z0-9_]+$/.test(table))) throw Error("TENANT_TABLE_RLS_INVALID_SCHEMA");
   await db.transaction(async () => {
     for (const table of tables) {
       // Identifiers come exclusively from the static schema inventory above.
@@ -47,7 +52,11 @@ function requiredCognitionTables(modules: CognitionRlsModules): string[] {
  */
 export async function assertCognitionRls(db: Store, modules: CognitionRlsModules = {}): Promise<void> {
   if (db.backend !== "postgres" || !db.recordsRls) throw Error("COGNITION_RLS_REQUIRES_SHARED_POSTGRES");
-  const tables = requiredCognitionTables(modules);
+  await assertTenantTableRls(db, requiredCognitionTables(modules));
+}
+
+export async function assertTenantTableRls(db: Store, tables: readonly string[]): Promise<void> {
+  if (db.backend !== "postgres" || !db.recordsRls) throw Error("COGNITION_RLS_REQUIRES_SHARED_POSTGRES");
   const predicate = "(tenant = NULLIF(current_setting('app.tenant_id'::text, true), ''::text))";
   const rows = await db.select<{ name: string; ready: boolean }>(`
     SELECT c.relname AS name,

@@ -129,6 +129,8 @@ export class TenantScopedStore {
    * ser el mismo para todos los escritores de esa particion.
    */
   async nextSequence(scope: string, kind: string): Promise<number> {
+    const active = currentTenantScope();
+    if (active && active.tenantId !== scope) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
     return withTenantRls(this.store, scope, () => this.store.nextSequence(scope, kind));
   }
 
@@ -347,11 +349,8 @@ export class TenantScopedStore {
       return rows.map(row => ({ ...row, owner: this.peel(row.owner) }));
     }
     const rows = await this.store.scanByStatusWithCursor<T>(kind, statuses, limit, cursorUpdatedAt, cursorId);
-    const prefixes = this.allTenantPrefixes();
-    const filtered = prefixes.length > 0
-      ? rows.filter((r) => prefixes.some((p) => r.owner.startsWith(`${p}:`)))
-      : rows;
-    return filtered.map((r) => ({ ...r, owner: this.peel(r.owner) }));
+    // System traversal must not depend on which tenants this process has seen.
+    return rows.map((r) => ({ ...r, owner: this.peel(r.owner) }));
   }
 
   /**

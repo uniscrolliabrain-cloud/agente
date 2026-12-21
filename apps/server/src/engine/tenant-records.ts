@@ -66,7 +66,7 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
 };
 
 export function scopeOfKind(kind: string): RecordScope {
-  return RECORD_KINDS[kind] ?? "tenant";
+  return isClassified(kind) ? RECORD_KINDS[kind]! : "tenant";
 }
 
 export function isClassified(kind: string): boolean {
@@ -86,22 +86,29 @@ export interface RecordOwnerInput {
  * Plataforma: "system". Empresa: `<tenant>:t`. Actor: `<tenant>:u:<actor>`.
  * Así dos empresas con el mismo `userId` no colisionan.
  */
+function validOwnerSegment(value: string | undefined): value is string {
+  return typeof value === "string" && value.length > 0 && !/[:\s\u0000-\u001f\u007f]/.test(value);
+}
+function validTenant(value: string | undefined): value is string {
+  return validOwnerSegment(value) && value !== "system" && value !== "default";
+}
+
 export function recordOwner(input: RecordOwnerInput): string {
   if (input.scope === "platform") return "system";
   const tenantId = input.tenantId;
-  if (!tenantId) throw new AppError("recordOwner: falta tenantId", 422);
+  if (!validTenant(tenantId)) throw new AppError("recordOwner: tenantId inválido", 422);
   const mark = SCOPE_MARK[input.scope as Exclude<RecordScope, "platform">];
   switch (input.scope) {
     case "tenant":
       return `${tenantId}:${mark}`;
     case "actor":
-      if (!input.actorId) throw new AppError("recordOwner: falta actorId", 422);
+      if (!validOwnerSegment(input.actorId)) throw new AppError("recordOwner: actorId inválido", 422);
       return `${tenantId}:${mark}:${input.actorId}`;
     case "connection":
-      if (!input.connectionId) throw new AppError("recordOwner: falta connectionId", 422);
+      if (!validOwnerSegment(input.connectionId)) throw new AppError("recordOwner: connectionId inválido", 422);
       return `${tenantId}:${mark}:${input.connectionId}`;
     case "execution":
-      if (!input.executionId) throw new AppError("recordOwner: falta executionId", 422);
+      if (!validOwnerSegment(input.executionId)) throw new AppError("recordOwner: executionId inválido", 422);
       return `${tenantId}:${mark}:${input.executionId}`;
   }
 }
@@ -123,7 +130,7 @@ export function parseRecordOwner(owner: string, kind?: string): ParsedOwner {
   if (owner === "system") return { scope: "platform" };
   const parts = owner.split(":");
   const [tenantId, mark, id] = parts;
-  if (!tenantId) return { scope: "unclassified" };
+  if (!validTenant(tenantId) || !validOwnerSegment(mark)) return { scope: "unclassified" };
   // TENANT_OWNER_MARKER_FIRST_V1 - el marcador manda sobre la heurística legacy:
   // `<tenant>:t` es de empresa, no un owner llamado "t".
   if (parts.length === 2 && mark === "t") return { scope: "tenant", tenantId };
@@ -135,8 +142,7 @@ export function parseRecordOwner(owner: string, kind?: string): ParsedOwner {
     if (declared === "execution") return { scope: "execution", tenantId, executionId: mark };
     return { scope: "actor", tenantId, actorId: mark };
   }
-  if (parts.length === 3 && id) {
-    if (mark === "t") return { scope: "tenant", tenantId };
+  if (parts.length === 3 && validOwnerSegment(id)) {
     if (mark === "u") return { scope: "actor", tenantId, actorId: id };
     if (mark === "c") return { scope: "connection", tenantId, connectionId: id };
     if (mark === "e") return { scope: "execution", tenantId, executionId: id };
@@ -149,6 +155,8 @@ export interface RecordAccessInput {
   owner: string;
   tenantId: string;
   actorId?: string;
+  connectionId?: string;
+  executionId?: string;
   isPlatformAdmin?: boolean;
 }
 
@@ -159,6 +167,8 @@ export interface RecordAccessInput {
  */
 export function assertRecordAccess(input: RecordAccessInput): void {
   const parsed = parseRecordOwner(input.owner, input.kind);
+  if (!isClassified(input.kind) || parsed.scope !== scopeOfKind(input.kind))
+    throw new AppError("Kind o scope no autorizado", 403, { code: "RECORD_SCOPE_DENIED" });
   if (parsed.scope === "platform") {
     if (!input.isPlatformAdmin) {
       throw new AppError("Registro de plataforma", 403, { code: "RECORD_SCOPE_DENIED" });
@@ -171,8 +181,10 @@ export function assertRecordAccess(input: RecordAccessInput): void {
   if (parsed.tenantId !== input.tenantId) {
     throw new AppError("tenant mismatch", 403, { code: "TENANT_MISMATCH" });
   }
-  if (parsed.scope === "actor" && parsed.actorId && input.actorId && parsed.actorId !== input.actorId) {
-    throw new AppError("Registro de otro actor", 403, { code: "RECORD_SCOPE_DENIED" });
+  if ((parsed.scope === "actor" && (!validOwnerSegment(input.actorId) || parsed.actorId !== input.actorId)) ||
+      (parsed.scope === "connection" && (!validOwnerSegment(input.connectionId) || parsed.connectionId !== input.connectionId)) ||
+      (parsed.scope === "execution" && (!validOwnerSegment(input.executionId) || parsed.executionId !== input.executionId))) {
+    throw new AppError("Propietario no autorizado", 403, { code: "RECORD_SCOPE_DENIED" });
   }
 }
 

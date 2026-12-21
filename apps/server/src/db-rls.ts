@@ -99,6 +99,10 @@ export async function enableRls(store: Store): Promise<boolean> {
   return true;
 }
 
+// Canonical pg_get_expr output (PG17/18). Exact comparison, not policy-name trust.
+const recordsPredicate = "((tenant_id = NULLIF(current_setting('app.tenant_id'::text, true), ''::text)) AND (tenant_id = agntia_records_partition(owner, kind, id, data)))";
+const controlPredicate = "((tenant_id = 'system'::text) AND (owner = 'system'::text) AND (agntia_records_partition(owner, kind, id, data) = 'system'::text) AND (NULLIF(current_setting('app.tenant_id'::text, true), ''::text) IS NOT NULL) AND (((kind = 'worker-status'::text) AND (id = 'tasks'::text)) OR ((kind = 'tenant-state'::text) AND (id = current_setting('app.tenant_id'::text, true)))))";
+
 /** Runtime startup checks metadata only. Inherited administrative authority is unsafe too. */
 export async function assertRecordsRls(store: Store): Promise<void> {
   const [row] = await store.select<{ ready: boolean }>(`
@@ -132,12 +136,19 @@ export async function assertRecordsRls(store: Store): Promise<void> {
       AND (
         SELECT count(*) = 2 AND bool_and(
           polpermissive AND polroles = ARRAY[0::oid] AND (
-          (polname = 'agntia_records_tenant_isolation' AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL AND pg_get_expr(polqual, polrelid) = pg_get_expr(polwithcheck, polrelid))
-          OR (polname = 'agntia_records_control_read' AND polcmd = 'r' AND polqual IS NOT NULL AND polwithcheck IS NULL)))
+          (polname = 'agntia_records_tenant_isolation' AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL AND pg_get_expr(polqual, polrelid) = $1 AND pg_get_expr(polwithcheck, polrelid) = $1)
+          OR (polname = 'agntia_records_control_read' AND polcmd = 'r' AND pg_get_expr(polqual, polrelid) = $2 AND polwithcheck IS NULL)))
         FROM pg_policy WHERE polrelid = c.oid
       ) AS ready
+      AND EXISTS (
+        SELECT 1 FROM pg_proc p
+        WHERE p.oid = to_regprocedure('agntia_records_partition(text,text,text,jsonb)')
+        AND p.prosrc = $3 AND p.provolatile = 'i' AND NOT p.prosecdef
+        AND p.proconfig = ARRAY['search_path=pg_catalog']
+        AND NOT pg_has_role(p.proowner, 'MEMBER')
+      )
     FROM pg_class c WHERE c.oid = to_regclass('records')
-  `);
+  `, [recordsPredicate, controlPredicate, partitionFunction.split("$partition$")[1]]);
   if (row?.ready !== true) throw Error("RECORDS_RLS_RUNTIME_NOT_READY");
 }
 
