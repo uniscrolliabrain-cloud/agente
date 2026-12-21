@@ -1,7 +1,7 @@
 /* CLARO_V3 - estética aprobada por el responsable (dic 2026) para el modo claro.
    Capa final sobre brand-v4: una sola letra (Manrope, local), cajones gris neutro sin
    borde, morado solo como acento, lo activo en negro, barra superior con solo menú y
-   tuerca, barra inferior limpia del mismo color que la página. Solo modo claro.
+   tuerca, barra inferior limpia del mismo color que la página. Modo claro y, con los mismos tamaños, modo oscuro (OSCURO_V3).
    Agntia Code (.ac-root) queda fuera. Para desactivarla basta con quitar su import. */
 @font-face {
   font-family: "Manrope";
@@ -13,6 +13,7 @@
   --cv3-ink: #2a1638; --cv3-muted: #7a6f86; --cv3-muted-2: #9b91a8;
   --cv3-fill: #f6f2fb; --cv3-fill-2: #faf7fd; --cv3-line: #ece4f4; --cv3-line-strong: #d9cce8;
   --cv3-accent: #6a2fc4;
+  --cv3-bg: #fff; --cv3-card: #fff; --cv3-glass: rgba(255, 255, 255, .78); --cv3-scrim: rgba(20, 20, 24, .25);
   --cv3-grad: linear-gradient(100deg, #5b25b5 0%, #8b54c9 38%, #c99a9a 72%, #e9c57e 100%);
   --cv3-glow: 0 10px 24px -12px rgba(91, 37, 181, .55);
   --cv3-lift: 0 1px 2px rgba(58, 30, 84, .04), 0 14px 34px -22px rgba(58, 30, 84, .28);
@@ -28,6 +29,7 @@ html[data-agntia-visual][data-agntia-visual][data-accent]:not([data-theme="dark"
   --cv3-ink: #2a1638; --cv3-muted: #7a6f86; --cv3-muted-2: #9b91a8;
   --cv3-fill: #f6f2fb; --cv3-fill-2: #faf7fd; --cv3-line: #ece4f4; --cv3-line-strong: #d9cce8;
   --cv3-accent: #6a2fc4;
+  --cv3-bg: #fff; --cv3-card: #fff; --cv3-glass: rgba(255, 255, 255, .78); --cv3-scrim: rgba(20, 20, 24, .25);
   --cv3-grad: linear-gradient(100deg, #5b25b5 0%, #8b54c9 38%, #c99a9a 72%, #e9c57e 100%);
   --cv3-glow: 0 10px 24px -12px rgba(91, 37, 181, .55);
   --cv3-lift: 0 1px 2px rgba(58, 30, 84, .04), 0 14px 34px -22px rgba(58, 30, 84, .28);
@@ -39,59 +41,86 @@ html[data-agntia-visual][data-agntia-visual][data-accent]:not([data-theme="dark"
   --themed-deep: #5a2a9e; --themed-soft: var(--cv3-fill); --themed-soft-2: var(--cv3-fill); --themed-border: var(--cv3-line);
   
   --accent-soft: var(--cv3-fill); --accent-border: var(--cv3-line);
-  --v2-bg: #ffffff; --v2-bg-soft: var(--cv3-fill-2); --v2-bg-softer: #fcfaff;
+  --v2-bg: var(--cv3-bg); --v2-bg-soft: var(--cv3-fill-2); --v2-bg-softer: #fcfaff;
   --v2-border: var(--cv3-line); --v2-border-soft: var(--cv3-line); --v2-border-strong: var(--cv3-line);
   --v2-purple-soft: var(--cv3-fill); --v2-purple-border: var(--cv3-line);
   --v2-text-4: #b9b0c4;
   --v2-text: var(--cv3-ink); --v2-text-2: var(--cv3-muted); --v2-text-3: var(--cv3-muted-2);
   --fs-sm: 14px; --fs-md: 16px;
 }
-html[data-agntia-visual]:not([data-theme="dark"]) body { font-family: var(--font); }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.shell, .shell__main) { background: #fff; }
+/* OSCURO_V3 - mismo diseño con otra luz: fondo casi negro cálido, cajones gris
+   oscuro (estilo Spotify), texto blanco roto, morado más luminoso y el degradado
+   solo en la acción principal. Solo cambian colores; nada de tamaños ni posiciones. */
+html[data-agntia-visual][data-theme="dark"],
+html[data-agntia-visual][data-agntia-visual][data-accent][data-theme="dark"] {
+  --font: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cv3-ink: #f4eff9; --cv3-muted: #a9a0b5; --cv3-muted-2: #7f778b;
+  --cv3-bg: #121013; --cv3-card: #1e1b21; --cv3-glass: rgba(255, 255, 255, .045); --cv3-scrim: rgba(0, 0, 0, .6);
+  --cv3-fill: #29252e; --cv3-fill-2: #19171b; --cv3-line: rgba(255, 255, 255, .075); --cv3-line-strong: rgba(255, 255, 255, .15);
+  --cv3-accent: #b68ef5;
+  --cv3-grad: linear-gradient(100deg, #6a30cc 0%, #9a62dc 38%, #d2a2a0 72%, #ecc983 100%);
+  --cv3-glow: 0 10px 28px -12px rgba(150, 90, 235, .65);
+  --cv3-lift: 0 18px 36px -26px rgba(0, 0, 0, .9);
+  --cv3-wash: radial-gradient(120% 50% at 100% 0%, rgba(122, 64, 214, .24) 0%, rgba(122, 64, 214, 0) 62%), radial-gradient(110% 45% at 0% 100%, rgba(201, 154, 154, .08) 0%, rgba(201, 154, 154, 0) 60%), #121013;
+  --bv4-font: var(--font);
+  --bv4-soft: var(--cv3-fill-2); --bv4-lilac: var(--cv3-fill); --bv4-line: var(--cv3-line);
+  --bv4-ink: var(--cv3-ink); --bv4-muted: var(--cv3-muted); --bv4-shadow: none;
+  --themed-deep: #cdb0fa; --themed-soft: var(--cv3-fill); --themed-soft-2: var(--cv3-fill); --themed-border: var(--cv3-line);
+  --accent-soft: var(--cv3-fill); --accent-border: var(--cv3-line);
+  --v2-bg: var(--cv3-bg); --v2-bg-soft: var(--cv3-fill-2); --v2-bg-softer: var(--cv3-card);
+  --v2-border: var(--cv3-line); --v2-border-soft: var(--cv3-line); --v2-border-strong: var(--cv3-line-strong);
+  --v2-purple-soft: var(--cv3-fill); --v2-purple-border: var(--cv3-line);
+  --v2-text-4: #5f586a;
+  --v2-text: var(--cv3-ink); --v2-text-2: var(--cv3-muted); --v2-text-3: var(--cv3-muted-2);
+  --fs-sm: 14px; --fs-md: 16px;
+  color-scheme: dark;
+}
+html[data-agntia-visual] body { font-family: var(--font); }
+html[data-agntia-visual] :is(.shell, .shell__main) { background: var(--cv3-bg); }
 
 @media (max-width: 900px) {
   /* 2. Barra superior: solo el menú (más grande) y la tuerca. Sin nombre de empresa,
         campana, lupa ni «Nuevo chat» (el nuevo chat sigue en el menú lateral). */
-  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar { background: #fff; border: 0; box-shadow: none; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar :is(.v2-company, .v2-status-pill, .v2-notifications, .v2-search-pill, .v2-btn-new) { display: none !important; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-menu { width: 52px; height: 52px; margin-left: -6px; color: var(--cv3-ink); }
-  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-menu svg { width: 28px; height: 28px; stroke-width: 2; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-gear { width: 48px; height: 48px; color: var(--cv3-ink); }
-  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-gear svg { width: 24px; height: 24px; }
+  html[data-agntia-visual] .v2-topbar { background: var(--cv3-bg); border: 0; box-shadow: none; }
+  html[data-agntia-visual] .v2-topbar :is(.v2-company, .v2-status-pill, .v2-notifications, .v2-search-pill, .v2-btn-new) { display: none !important; }
+  html[data-agntia-visual] .v2-topbar .v2-topbar-menu { width: 52px; height: 52px; margin-left: -6px; color: var(--cv3-ink) !important; }
+  html[data-agntia-visual] .v2-topbar .v2-topbar-menu svg { width: 28px; height: 28px; stroke-width: 2; }
+  html[data-agntia-visual] .v2-topbar .v2-topbar-gear { width: 48px; height: 48px; color: var(--cv3-ink) !important; }
+  html[data-agntia-visual] .v2-topbar .v2-topbar-gear svg { width: 24px; height: 24px; }
 
   /* 3. Barra inferior: mismo blanco que la página, sin franja ni sombra, iconos
         juntos en gris, el activo en negro y LAIA en blanco y negro a la misma altura. */
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav {
-    background: #fff !important; box-shadow: none !important; border: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+  html[data-agntia-visual] .mnav {
+    background: var(--cv3-bg) !important; box-shadow: none !important; border: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none;
     grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; column-gap: 4px;
     padding: 2px 10px calc(4px + env(safe-area-inset-bottom));
   }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav button {
+  html[data-agntia-visual] .mnav button {
     height: 52px; gap: 3px; padding: 0 0 4px; border-radius: 14px; background: transparent !important;
     color: var(--cv3-muted-2) !important; font: 600 11.5px/1.1 var(--font);
   }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav button svg { width: 24px; height: 24px; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav button[aria-current="page"] { color: var(--cv3-ink) !important; font-weight: 700; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb {
+  html[data-agntia-visual] .mnav button svg { width: 24px; height: 24px; }
+  html[data-agntia-visual] .mnav button[aria-current="page"] { color: var(--cv3-ink) !important; font-weight: 700; }
+  html[data-agntia-visual] .mnav .mnav-orb {
     position: static !important; translate: none !important; width: 26px !important; height: 26px !important;
     background: transparent !important; box-shadow: none !important; outline: 0 !important;
     color: inherit;
   }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb svg { width: 26px !important; height: 26px !important; }
+  html[data-agntia-visual] .mnav .mnav-orb svg { width: 26px !important; height: 26px !important; }
 }
 
 /* 4. Pop-up de Ajustes: gris neutro, negro como acento, sin el selector de 5 colores. */
-html[data-agntia-visual]:not([data-theme="dark"]) .settings-menu.aj { --aj-ink: var(--cv3-ink); --aj-soft: var(--cv3-muted); --aj-fill: var(--cv3-fill-2); --aj-deep: #5a2a9e; }
-html:not([data-theme="dark"]) .aj-backdrop { background: rgba(20, 20, 24, .25); }
+html[data-agntia-visual] .settings-menu.aj { --aj-ink: var(--cv3-ink); --aj-soft: var(--cv3-muted); --aj-fill: var(--cv3-fill-2); --aj-deep: #5a2a9e; }
+html .aj-backdrop { background: var(--cv3-scrim); }
 .aj-row:has(> .aj-colors) { display: none; }
 
 /* 5. Menú lateral: activo y botones sobre gris neutro, no lila. */
-html[data-agntia-visual]:not([data-theme="dark"]) .shell__left { background: #fff; }
-html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item { color: var(--cv3-ink); }
-html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item.active { background: var(--cv3-fill); }
-html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item:hover { background: var(--cv3-fill-2); }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.v2-sidebar-search, .v2-sidebar-new) { background: var(--cv3-fill); color: var(--cv3-ink); font-family: var(--font); }
-html[data-agntia-visual]:not([data-theme="dark"]) .v2-foot-btn:hover { background: var(--cv3-fill); }
+html[data-agntia-visual] .shell__left { background: var(--cv3-bg); }
+html[data-agntia-visual] .v2-sidebar .v2-nav-item { color: var(--cv3-ink); }
+html[data-agntia-visual] .v2-sidebar .v2-nav-item.active { background: var(--cv3-fill); }
+html[data-agntia-visual] .v2-sidebar .v2-nav-item:hover { background: var(--cv3-fill-2); }
+html[data-agntia-visual] :is(.v2-sidebar-search, .v2-sidebar-new) { background: var(--cv3-fill); color: var(--cv3-ink); font-family: var(--font); }
+html[data-agntia-visual] .v2-foot-btn:hover { background: var(--cv3-fill); }
 
 /* 6. Chat como en los asistentes de IA: texto a todo el ancho arriba, herramientas pequeñas
       debajo y enviar a la derecha; borde gris fino, sin morado. Claro y oscuro. */
@@ -104,12 +133,12 @@ html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer > tex
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tools { grid-column: 1 !important; grid-row: 3 !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send { grid-column: 3 !important; grid-row: 3 !important; width: 36px !important; height: 36px !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { width: 36px !important; height: 36px !important; flex: 0 0 36px !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer { border: 1px solid var(--cv3-line) !important; background: #fff !important; box-shadow: var(--cv3-lift) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer:focus-within { border-color: var(--cv3-line-strong) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { color: var(--cv3-muted) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool:hover { background: var(--cv3-fill) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send:disabled { background: var(--cv3-line) !important; color: var(--cv3-muted-2) !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer { border: 1px solid var(--cv3-line) !important; background: var(--cv3-card) !important; box-shadow: var(--cv3-lift) !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer:focus-within { border-color: var(--cv3-line-strong) !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { color: var(--cv3-muted) !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool:hover { background: var(--cv3-fill) !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send:disabled { background: var(--cv3-line) !important; color: var(--cv3-muted-2) !important; }
 
 @media (max-width: 900px) {
   /* Sin «Opciones» arriba a la derecha y la caja de escribir pegada a la barra inferior. */
@@ -156,17 +185,17 @@ html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat)
   }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn {
     pointer-events: auto; width: 48px; height: 48px; min-width: 48px; padding: 0; border-radius: 50%; gap: 0;
-    background: #fff; color: var(--cv3-ink); box-shadow: 0 10px 24px -10px rgba(58, 30, 84, .35), 0 0 0 1px var(--cv3-line);
+    background: var(--cv3-card); color: var(--cv3-ink); box-shadow: 0 10px 24px -10px rgba(58, 30, 84, .35), 0 0 0 1px var(--cv3-line);
   }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn > span { display: none; }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn svg { width: 22px; height: 22px; }
   html[data-agntia-visual][data-theme="dark"] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn { background: #2a2a2a; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 
   /* El tirador se mantiene: sirve para subir y bajar el panel de Chats. Solo se afina su color. */
-  html[data-agntia-visual]:not([data-theme="dark"]) .shell__left .v2-sidebar .v2-chats-handle > span { width: 34px; height: 4px; background: var(--cv3-line-strong); }
+  html[data-agntia-visual] .shell__left .v2-sidebar .v2-chats-handle > span { width: 34px; height: 4px; background: var(--cv3-line-strong); }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-list { padding-bottom: 72px; }
   html[data-agntia-visual] .shell__left .v2-sidebar :is(.conv-row, .conv-main) { border-color: transparent !important; box-shadow: none !important; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .shell__left .v2-sidebar .conv-row:is(.active, [aria-current], [data-active="true"]) { background: var(--cv3-fill) !important; }
+  html[data-agntia-visual] .shell__left .v2-sidebar .conv-row:is(.active, [aria-current], [data-active="true"]) { background: var(--cv3-fill) !important; }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-block {
     margin-top: 10px; max-height: calc(100% - 150px) !important; /* el tirador decide la altura */
     border-top: 1px solid var(--cv3-line);
@@ -197,19 +226,19 @@ html[data-agntia-visual] .cn-page p { font-size: 17px; line-height: 1.6; color: 
 html[data-agntia-visual] .nb-text { font-size: 16px; }
 html[data-agntia-visual] .nb-question .nb-text { font-size: 17px; }
 html[data-agntia-visual] .nb-answer .nb-text { padding: 12px 14px; border-radius: 16px; box-shadow: none; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cn-root { --v2-bg-softer: #ffffff; --v2-purple-soft: var(--cv3-fill); --v2-purple: var(--cv3-accent); }
-html[data-agntia-visual]:not([data-theme="dark"]) .cn-top.v2-topbar { background: #fff; border-bottom: 0; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cn-rail { background: #fff; border-right-color: var(--cv3-line); }
-html[data-agntia-visual]:not([data-theme="dark"]) .nb-answer .nb-text { background: var(--cv3-fill); }
-html[data-agntia-visual]:not([data-theme="dark"]) .nb-answer .nb-text:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--cv3-line-strong); }
+html[data-agntia-visual] .cn-root { --v2-bg-softer: var(--cv3-bg); --v2-purple-soft: var(--cv3-fill); --v2-purple: var(--cv3-accent); }
+html[data-agntia-visual] .cn-top.v2-topbar { background: var(--cv3-bg); border-bottom: 0; }
+html[data-agntia-visual] .cn-rail { background: var(--cv3-bg); border-right-color: var(--cv3-line); }
+html[data-agntia-visual] .nb-answer .nb-text { background: var(--cv3-fill); }
+html[data-agntia-visual] .nb-answer .nb-text:focus { background: var(--cv3-card); box-shadow: inset 0 0 0 1px var(--cv3-line-strong); }
 html[data-agntia-visual][data-theme="dark"] .nb-answer .nb-text { background: #282828; }
 html[data-agntia-visual] .cn-recovery button { border: 0; border-radius: 999px; padding: 10px 16px; font-size: 15px; font-weight: 600; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cn-recovery button { background: var(--cv3-fill); color: var(--cv3-ink); }
+html[data-agntia-visual] .cn-recovery button { background: var(--cv3-fill); color: var(--cv3-ink); }
 @media (max-width: 900px) {
   html[data-agntia-visual] .cn-top .cn-mobile { width: 48px; height: 48px; margin-left: -6px; color: var(--v2-text); }
   html[data-agntia-visual] .cn-top .cn-mobile svg { width: 26px; height: 26px; }
 }
-html[data-agntia-visual]:not([data-theme="dark"]) .cn-root .v2-nav-item.active { background: var(--cv3-fill) !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-agntia-visual] .cn-root .v2-nav-item.active { background: var(--cv3-fill) !important; border-color: transparent !important; box-shadow: none !important; }
 
 /* 10. Centro de mando: mismo contenido e inteligencia, nuevo estilo. Sin degradado lila, sin
        emblema grande, sin iconos 3D ni dorado: título en Manrope, cajones gris sin sombra y
@@ -221,59 +250,59 @@ html[data-agntia-visual] .cms-date { max-width: none; }
 html[data-agntia-visual] .cms-tile-value { font-weight: 800; font-size: 34px; }
 html[data-agntia-visual] .cms-tile { padding: 18px 16px 18px; }
 html[data-agntia-visual] .cms-tile-copy { padding: 0; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-view { --cms-ink: var(--cv3-ink); --cms-soft-ink: var(--cv3-muted); --cms-ivory: var(--cv3-fill); --cms-lift: var(--cv3-lift); --cce-violet-deep: #5a2a9e; --cce-violet: var(--cv3-accent); }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.shell__main, .v2-content, .v2-pane):has(.cms-view) { background: var(--cv3-wash) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-stage { background: none; padding: 8px 2px 4px; border-radius: 0; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-lead { color: var(--cv3-muted); font-size: 18px; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-ask { background: rgba(255, 255, 255, .78); border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); color: var(--cv3-muted) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-ask i { background: var(--cv3-grad); color: #fff; width: 44px; height: 44px; box-shadow: var(--cv3-glow); }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.cms-next, .cms-tile) { background: #fff; border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-drawer { background: rgba(255, 255, 255, .7); border: 1px solid var(--cv3-line); }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-next-label { color: var(--cv3-muted); font-weight: 600; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-next .cce-tag { background: var(--cv3-fill) !important; color: var(--cv3-ink) !important; border: 0 !important; font-weight: 700; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-view .cms-main-action { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-view :is(.cms-text-action, .cms-refresh) { color: var(--cv3-ink) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-view .cms-reset { background: var(--cv3-fill); color: var(--cv3-ink) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .cms-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cv3-accent), var(--cv3-lift); }
-html[data-agntia-visual]:not([data-theme="dark"]) .cce-root .cms-view :is(.cce-card, .cce-panel, .cce-block, .cce-error) { background: #fff; border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); }
-html[data-agntia-visual]:not([data-theme="dark"]) .cce-root .cms-view .cce-btn--primary { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
+html[data-agntia-visual] .cms-view { --cms-ink: var(--cv3-ink); --cms-soft-ink: var(--cv3-muted); --cms-ivory: var(--cv3-fill); --cms-lift: var(--cv3-lift); --cce-violet-deep: #5a2a9e; --cce-violet: var(--cv3-accent); }
+html[data-agntia-visual] :is(.shell__main, .v2-content, .v2-pane):has(.cms-view) { background: var(--cv3-wash) !important; }
+html[data-agntia-visual] .cms-stage { background: none; padding: 8px 2px 4px; border-radius: 0; }
+html[data-agntia-visual] .cms-lead { color: var(--cv3-muted); font-size: 18px; }
+html[data-agntia-visual] .cms-ask { background: var(--cv3-glass); border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); color: var(--cv3-muted) !important; }
+html[data-agntia-visual] .cms-ask i { background: var(--cv3-grad); color: #fff; width: 44px; height: 44px; box-shadow: var(--cv3-glow); }
+html[data-agntia-visual] :is(.cms-next, .cms-tile) { background: var(--cv3-card); border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); }
+html[data-agntia-visual] .cms-drawer { background: var(--cv3-glass); border: 1px solid var(--cv3-line); }
+html[data-agntia-visual] .cms-next-label { color: var(--cv3-muted); font-weight: 600; }
+html[data-agntia-visual] .cms-next .cce-tag { background: var(--cv3-fill) !important; color: var(--cv3-ink) !important; border: 0 !important; font-weight: 700; }
+html[data-agntia-visual] .cms-view .cms-main-action { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
+html[data-agntia-visual] .cms-view :is(.cms-text-action, .cms-refresh) { color: var(--cv3-ink) !important; }
+html[data-agntia-visual] .cms-view .cms-reset { background: var(--cv3-fill); color: var(--cv3-ink) !important; }
+html[data-agntia-visual] .cms-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cv3-accent), var(--cv3-lift); }
+html[data-agntia-visual] .cce-root .cms-view :is(.cce-card, .cce-panel, .cce-block, .cce-error) { background: var(--cv3-card); border: 1px solid var(--cv3-line); box-shadow: var(--cv3-lift); }
+html[data-agntia-visual] .cce-root .cms-view .cce-btn--primary { background: var(--cv3-grad) !important; color: #fff !important; box-shadow: var(--cv3-glow) !important; }
 html[data-agntia-visual] .cce-root .cms-view .cce-section-title { font-family: var(--font) !important; font-weight: 800; letter-spacing: -.03em; }
 
 /* ── 11. Documentos, Analítica y Comunicaciones: mismo lenguaje que el Centro de mando (solo CSS) ── */
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root, .dx-root, .comms) { font-family: var(--font) !important; color: var(--cv3-ink); }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root, .dx-main, .comms-head) h1 {
+html[data-agntia-visual] :is(.av-root, .dx-root, .comms) { font-family: var(--font) !important; color: var(--cv3-ink); }
+html[data-agntia-visual] :is(.av-root, .dx-main, .comms-head) h1 {
   font-family: var(--font) !important; font-weight: 800 !important; letter-spacing: -.035em !important; color: var(--cv3-ink) !important;
 }
 /* Antetítulos como la fecha del Centro de mando: sin mayúsculas espaciadas */
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root header small, .comms .comms-eyebrow) {
+html[data-agntia-visual] :is(.av-root header small, .comms .comms-eyebrow) {
   font: 500 15px/1.4 var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--cv3-muted) !important;
 }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-message-label, .comms-compose-label, .comms-day) { letter-spacing: 0 !important; font-size: 12px !important; font-weight: 700 !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .av-root header p { color: var(--cv3-muted); font-size: 17px; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root, .dx-root) { background: var(--cv3-wash) !important; }
+html[data-agntia-visual] :is(.comms-message-label, .comms-compose-label, .comms-day) { letter-spacing: 0 !important; font-size: 12px !important; font-weight: 700 !important; }
+html[data-agntia-visual] .av-root header p { color: var(--cv3-muted); font-size: 17px; }
+html[data-agntia-visual] :is(.av-root, .dx-root) { background: var(--cv3-wash) !important; }
 
 /* Pastillas y filtros: blancas con borde fino; la seleccionada en lila suave */
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root nav button, .dx-tools button, .dx-tools select, .dx-search, .comms-filters button) {
-  background: #fff !important; color: var(--cv3-ink) !important; border: 1px solid var(--cv3-line) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 600 !important;
+html[data-agntia-visual] :is(.av-root nav button, .dx-tools button, .dx-tools select, .dx-search, .comms-filters button) {
+  background: var(--cv3-card) !important; color: var(--cv3-ink) !important; border: 1px solid var(--cv3-line) !important; border-radius: 999px !important; box-shadow: none !important; font-weight: 600 !important;
 }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.av-root nav button[aria-pressed="true"], .dx-tools button[aria-pressed="true"], .comms-filters button.on) {
+html[data-agntia-visual] :is(.av-root nav button[aria-pressed="true"], .dx-tools button[aria-pressed="true"], .comms-filters button.on) {
   background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; border-color: var(--cv3-line-strong) !important; font-weight: 700 !important;
 }
-html[data-agntia-visual]:not([data-theme="dark"]) .dx-search { box-shadow: var(--cv3-lift) !important; }
+html[data-agntia-visual] .dx-search { box-shadow: var(--cv3-lift) !important; }
 
 /* Tarjetas como las del Centro de mando */
-html[data-agntia-visual]:not([data-theme="dark"]) .av-card { background: #fff !important; border: 1px solid var(--cv3-line) !important; box-shadow: var(--cv3-lift) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .av-root :is(.av-card h2, .av-kpi strong) { font-family: var(--font) !important; font-weight: 800 !important; color: var(--cv3-ink); }
+html[data-agntia-visual] .av-card { background: var(--cv3-card) !important; border: 1px solid var(--cv3-line) !important; box-shadow: var(--cv3-lift) !important; }
+html[data-agntia-visual] .av-root :is(.av-card h2, .av-kpi strong) { font-family: var(--font) !important; font-weight: 800 !important; color: var(--cv3-ink); }
 
 /* Comunicaciones: fondo lila suave, burbujas de marca y enviar con el degradado */
-html[data-agntia-visual]:not([data-theme="dark"]) .comms { background: #fff !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-chat { background: var(--cv3-fill-2) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-message { background: #fff !important; border: 1px solid var(--cv3-line) !important; box-shadow: none !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-message.laia { background: var(--cv3-fill) !important; border-color: transparent !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-message-label { color: var(--cv3-accent) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-avatar { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-back, .comms-details-btn, .comms-more) { border-radius: 999px !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink); }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-search, .comms-compose-row) { background: #fff !important; border: 1px solid var(--cv3-line) !important; border-radius: 22px !important; }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-compose-row button { background: var(--cv3-grad) !important; border-radius: 999px !important; box-shadow: var(--cv3-glow); }
-html[data-agntia-visual]:not([data-theme="dark"]) .comms-compose-row button:disabled { opacity: .55; box-shadow: none; }
-html[data-agntia-visual]:not([data-theme="dark"]) :is(.comms-section-title h2, .comms-inspector-head strong, .comms-inspector-card h3, .comms-soon h2, .comms-dialog h2) { font-family: var(--font) !important; font-weight: 800 !important; }
+html[data-agntia-visual] .comms { background: var(--cv3-bg) !important; }
+html[data-agntia-visual] .comms-chat { background: var(--cv3-fill-2) !important; }
+html[data-agntia-visual] .comms-message { background: var(--cv3-card) !important; border: 1px solid var(--cv3-line) !important; box-shadow: none !important; }
+html[data-agntia-visual] .comms-message.laia { background: var(--cv3-fill) !important; border-color: transparent !important; }
+html[data-agntia-visual] .comms-message-label { color: var(--cv3-accent) !important; }
+html[data-agntia-visual] .comms-avatar { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; }
+html[data-agntia-visual] :is(.comms-back, .comms-details-btn, .comms-more) { border-radius: 999px !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink); }
+html[data-agntia-visual] :is(.comms-search, .comms-compose-row) { background: var(--cv3-card) !important; border: 1px solid var(--cv3-line) !important; border-radius: 22px !important; }
+html[data-agntia-visual] .comms-compose-row button { background: var(--cv3-grad) !important; border-radius: 999px !important; box-shadow: var(--cv3-glow); }
+html[data-agntia-visual] .comms-compose-row button:disabled { opacity: .55; box-shadow: none; }
+html[data-agntia-visual] :is(.comms-section-title h2, .comms-inspector-head strong, .comms-inspector-card h3, .comms-soon h2, .comms-dialog h2) { font-family: var(--font) !important; font-weight: 800 !important; }
