@@ -56,6 +56,13 @@ const V2Cursos=lazy(()=>import("../projects/agntiapro/pages/v2/Cursos"));
 const V2Formacion=lazy(()=>import("../projects/agntiapro/pages/v2/Formacion"));
 const V2ControlLaia=lazy(()=>import("../projects/agntiapro/pages/v2/ControlLaia"));
 const V2Videollamada=lazy(()=>import("../projects/agntiapro/pages/v2/Videollamada"));
+const V2AgendaEmpleado=lazy(()=>import("../projects/agntiapro/pages/v2/AgendaEmpleado"));
+const V2TareasPendientes=lazy(()=>import("../projects/agntiapro/pages/v2/TareasPendientes"));
+const V2EditarTarea=lazy(()=>import("../projects/agntiapro/pages/v2/EditarTarea"));
+const V2CalendarioMes=lazy(()=>import("../projects/agntiapro/pages/v2/CalendarioMes"));
+const V2SprintSemana=lazy(()=>import("../projects/agntiapro/pages/v2/SprintSemana"));
+const V2RotaDiaria=lazy(()=>import("../projects/agntiapro/pages/v2/RotaDiaria"));
+const V2Solicitudes=lazy(()=>import("../projects/agntiapro/pages/v2/Solicitudes"));
 export type Preview={id:string;name:string;category:string;description:string;Component:ComponentType;status:"fixture"|"demo"|"api";};
 export const previews:Preview[]=[
 {id:"v2-inicio",name:"V2 · Inicio briefing",category:"AgntiaPro V2",description:"Nuevo branding: saludo, cifras con banda dorada, lo ocurrido y tu equipo",Component:V2Inicio,status:"fixture"},
@@ -85,6 +92,13 @@ export const previews:Preview[]=[
 {id:"v2-formacion",name:"V2 · Formación",category:"AgntiaPro V2",description:"Lecciones de un curso",Component:V2Formacion,status:"fixture"},
 {id:"v2-control-laia",name:"V2 · Control de LAIA",category:"AgntiaPro V2",description:"Grafo, modos y consumo",Component:V2ControlLaia,status:"fixture"},
 {id:"v2-videollamada",name:"V2 · Videollamada",category:"AgntiaPro V2",description:"Llamada con notas en vivo",Component:V2Videollamada,status:"fixture"},
+{id:"v2d-agenda",name:"V2 oscuro · Agenda del empleado",category:"AgntiaPro V2",description:"Oscuro · selector, vistas semana/3 días/día/hora",Component:V2AgendaEmpleado,status:"fixture"},
+{id:"v2d-tareas",name:"V2 oscuro · Tareas pendientes",category:"AgntiaPro V2",description:"Oscuro · lista por persona",Component:V2TareasPendientes,status:"fixture"},
+{id:"v2d-editar-tarea",name:"V2 oscuro · Editar tarea",category:"AgntiaPro V2",description:"Oscuro · hoja de edición",Component:V2EditarTarea,status:"fixture"},
+{id:"v2d-mes",name:"V2 oscuro · Calendario mensual",category:"AgntiaPro V2",description:"Oscuro · eventos por persona",Component:V2CalendarioMes,status:"fixture"},
+{id:"v2d-sprint",name:"V2 oscuro · Sprint semanal",category:"AgntiaPro V2",description:"Oscuro · columnas y carga por persona",Component:V2SprintSemana,status:"fixture"},
+{id:"v2d-rota",name:"V2 oscuro · Rota diaria",category:"AgntiaPro V2",description:"Oscuro · jornada de Laia",Component:V2RotaDiaria,status:"fixture"},
+{id:"v2d-solicitudes",name:"V2 oscuro · Solicitudes de equipo",category:"AgntiaPro V2",description:"Oscuro · confirmar o suprimir",Component:V2Solicitudes,status:"fixture"},
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},

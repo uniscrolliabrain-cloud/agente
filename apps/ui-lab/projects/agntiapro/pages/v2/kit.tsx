@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, Check, Clock3, Home, LayoutGrid, ListChecks, MessageCircle, MoreVertical } from "lucide-react";
+import { ArrowLeft, BarChart3, Bell, CalendarDays, Check, Clock3, Home, LayoutGrid, ListChecks, MessageCircle, MoreVertical, UserRound } from "lucide-react";
 import { BrandMark } from "../../../../../web/src/components/BrandMark";
 import "./v2.css";
+import "./dark.css";
 
 /* Kit V2 de AgntiaPro para WeLabs: piezas reutilizables sacadas de las referencias. */
 
-export function Screen({ children, nav = "LAIA" }: { children: ReactNode; nav?: string | null }) {
-  return <div className="v2x"><div className="v2x-wave" aria-hidden />{children}{nav !== null && <BottomNav active={nav} />}</div>;
+export function Screen({ children, nav = "LAIA", dark }: { children: ReactNode; nav?: string | null; dark?: boolean }) {
+  return <div className={dark ? "v2x dark" : "v2x"}><div className="v2x-wave" aria-hidden />{children}{nav !== null && <BottomNav active={nav} />}</div>;
 }
 
 export function Mark({ size = 34 }: { size?: number }) { return <BrandMark size={size} />; }
@@ -55,4 +56,25 @@ export function Actions({ secondary, primary, primaryIcon }: { secondary: ReactN
 
 export function Avatar({ name, brand }: { name: string; brand?: boolean }) {
   return <span className={"v2x-avatar" + (brand ? " brand" : "")}>{brand ? <Mark size={30} /> : name.slice(0, 1)}</span>;
+}
+
+/* ===== Modo oscuro: personas y agenda ===== */
+export type Persona = { n: string; r: string; c: string };
+export const TEAM: Persona[] = [
+  { n: "Laia", r: "Coordinación", c: "#a77cf5" }, { n: "Marcos", r: "Comercial", c: "#2bb8cc" },
+  { n: "Ana", r: "Personas", c: "#e0569c" }, { n: "Juan", r: "Finanzas", c: "#f0a330" },
+];
+export const color = (n: string) => (TEAM.find((p) => p.n === n) ?? { c: "#a77cf5" }).c;
+export function Av({ n, size }: { n: string; size?: number }) {
+  return <span className="v2d-av" style={{ ["--c" as string]: color(n), ...(size ? { width: size, height: size, fontSize: size * .4 } : {}) }}>{n[0]}</span>;
+}
+export function AgendaNav({ active }: { active: string }) {
+  const items: [string, ReactNode][] = [["Agenda", <CalendarDays size={24} />], ["Tareas", <ListChecks size={24} />], ["Resumen", <BarChart3 size={24} />], ["Perfil", <UserRound size={24} />]];
+  return <nav className="v2x-nav v2d-nav4" aria-label="Agenda">{items.map(([l, i]) => <button key={l} className={l === active ? "on" : ""} style={l === active ? { color: "var(--gold)" } : undefined}>{i}<span>{l}</span></button>)}</nav>;
+}
+export function AgendaHead({ sub = "Agenda empleado digital", children }: { sub?: string; children?: ReactNode }) {
+  return <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "18px 0 8px" }}>
+    <Mark size={44} /><div style={{ flex: 1 }}><b style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.02em" }}>Agntia<span style={{ color: "var(--violet)" }}>Pro</span></b><small style={{ display: "block", color: "var(--muted)", fontSize: 14 }}>{sub}</small></div>
+    {children ?? <button className="v2x-more" aria-label="Avisos"><Bell size={19} /></button>}
+  </header>;
 }
