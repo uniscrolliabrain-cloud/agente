@@ -306,3 +306,54 @@ html[data-agntia-visual] :is(.comms-search, .comms-compose-row) { background: va
 html[data-agntia-visual] .comms-compose-row button { background: var(--cv3-grad) !important; border-radius: 999px !important; box-shadow: var(--cv3-glow); }
 html[data-agntia-visual] .comms-compose-row button:disabled { opacity: .55; box-shadow: none; }
 html[data-agntia-visual] :is(.comms-section-title h2, .comms-inspector-head strong, .comms-inspector-card h3, .comms-soon h2, .comms-dialog h2) { font-family: var(--font) !important; font-weight: 800 !important; }
+
+/* ── 12. Repaso de pantallas (claro y oscuro): sin dorados sueltos, superficies con los
+       tokens de la capa y, en oscuro, cajones más cuadrados. Solo CSS. ── */
+/* Los dorados de brand-v4 pasan al degradado de marca; lo seleccionado, a lila suave. */
+html[data-agntia-visual] { --bv4-gold-grad: var(--cv3-grad); }
+html[data-agntia-visual] :is(.ta-tabs button[aria-pressed="true"], [class*="filter"][aria-pressed="true"], .ta-root [aria-pressed="true"]) {
+  background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; border-color: var(--cv3-line-strong) !important; box-shadow: none !important;
+}
+html[data-agntia-visual] .ta-toolbar > button:first-of-type { background: var(--cv3-card) !important; color: var(--cv3-ink) !important; border: 1px solid var(--cv3-line) !important; box-shadow: none !important; }
+html[data-agntia-visual] :is(.ta-root, .alp-root) :is(h1, h2):first-of-type { font-family: var(--font) !important; font-weight: 800 !important; letter-spacing: -.035em; color: var(--cv3-ink) !important; }
+html[data-agntia-visual] .ta-tabs { background: var(--cv3-fill-2) !important; border: 1px solid var(--cv3-line) !important; box-shadow: none !important; }
+html[data-agntia-visual] .ta-tabs button:not([aria-pressed="true"]) { color: var(--cv3-muted) !important; background: transparent !important; }
+html[data-agntia-visual] .ta-root :is(input, select, .ta-toolbar button, .ta-root nav button) { background: var(--cv3-card); color: var(--cv3-ink); border: 1px solid var(--cv3-line); }
+html[data-agntia-visual] .ta-root p { color: var(--cv3-muted); }
+
+/* Documentos: pestañas Inicio / Recientes. */
+html[data-agntia-visual] .dx-root { --paper: var(--cv3-bg); --ink: var(--cv3-ink); --muted: var(--cv3-muted); --line: var(--cv3-line); }
+html[data-agntia-visual] .dx-mobile-nav button { background: var(--cv3-card) !important; color: var(--cv3-ink) !important; border: 1px solid var(--cv3-line) !important; }
+html[data-agntia-visual] .dx-mobile-nav button[aria-current] { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; border-color: var(--cv3-line-strong) !important; }
+html[data-agntia-visual] .dx-content h2 { border-color: var(--cv3-line) !important; }
+
+/* Aplicaciones. */
+html[data-agntia-visual] .alp-root { color: var(--cv3-ink); }
+html[data-agntia-visual] .alp-root :is(p, small) { color: var(--cv3-muted) !important; }
+html[data-agntia-visual] .alp-root button:not(.alp-drawer-entry) { color: var(--cv3-ink); }
+html[data-agntia-visual] .alp-search { background: var(--cv3-card) !important; border: 1px solid var(--cv3-line) !important; box-shadow: none !important; }
+html[data-agntia-visual] .alp-root :is(.alp-drawer-head, .alp-surface-head) { border-color: var(--cv3-line) !important; }
+
+/* Comunicaciones: sus variables pasan a la paleta de la capa (claro y oscuro). */
+html[data-agntia-visual] .comms { --cm-ink: var(--cv3-ink); --cm-muted: var(--cv3-muted); --cm-line: var(--cv3-line); --cm-paper: var(--cv3-card); --cm-wash: var(--cv3-fill); color: var(--cv3-ink); }
+html[data-agntia-visual] :is(.comms-layout, .comms-inbox, .comms-inspector, .comms-chat-head, .comms-compose, .comms-inspector-card, .comms-dialog) { background: var(--cv3-bg) !important; }
+html[data-agntia-visual] .comms-inspector-card { background: var(--cv3-card) !important; }
+html[data-agntia-visual] :is(.comms-contact, .comms-section-title, .comms-tabs button.on) { color: var(--cv3-ink); }
+html[data-agntia-visual] :is(.comms-demo, .comms-section-title button, .comms-switch, .comms-action:not(.primary), .comms-alert button) { background: var(--cv3-card) !important; color: var(--cv3-ink); border-color: var(--cv3-line) !important; }
+html[data-agntia-visual] .comms-contact { border-bottom-color: var(--cv3-line) !important; }
+html[data-agntia-visual] .comms-contact.selected { background: var(--cv3-fill) !important; border-color: transparent !important; }
+
+/* Inicio (paneles de empresa): botones secundarios y separadores con la paleta. */
+html[data-agntia-visual][data-theme="dark"] .cce-root :is(button:not(.cce-btn--primary):not(.cms-main-action)) { color: var(--cv3-ink); }
+html[data-agntia-visual][data-theme="dark"] .cce-root :is(hr, [class*="divider"]) { border-color: var(--cv3-line) !important; background: var(--cv3-line) !important; }
+
+/* Formación en oscuro: cabecera y portada con la misma luz que el resto. */
+html[data-agntia-visual][data-theme="dark"] .fv-header { background: var(--cv3-bg) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink); }
+html[data-agntia-visual][data-theme="dark"] .fv-nav button:not(.active) { color: var(--cv3-muted); }
+html[data-agntia-visual][data-theme="dark"] .fv-header .cc-brand-name { color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .fv-hero { background: var(--cv3-card) !important; color: var(--cv3-ink); }
+html[data-agntia-visual][data-theme="dark"] .fv-root :is(.fv-card, .fv-sheet, .fv-modal) { color: var(--cv3-ink); }
+
+/* Cajones más cuadrados en oscuro (los botones de acción siguen en píldora). */
+html[data-agntia-visual][data-theme="dark"] :is(.cms-next, .cms-tile, .cms-drawer, .cms-ask, .cce-card, .cce-panel, .cce-block, .cce-error,
+  .av-card, .comms-inspector-card, .comms-message, .nb-answer .nb-text, .fv-card, .fv-hero, .v2-composer, .alp-search, .dx-search, .comms-search, .comms-compose-row, .dx-files-grid .dx-row) { border-radius: 14px !important; }
