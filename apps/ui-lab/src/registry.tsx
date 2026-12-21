@@ -63,6 +63,9 @@ const V2CalendarioMes=lazy(()=>import("../projects/agntiapro/pages/v2/Calendario
 const V2SprintSemana=lazy(()=>import("../projects/agntiapro/pages/v2/SprintSemana"));
 const V2RotaDiaria=lazy(()=>import("../projects/agntiapro/pages/v2/RotaDiaria"));
 const V2Solicitudes=lazy(()=>import("../projects/agntiapro/pages/v2/Solicitudes"));
+const V2CentroMando=lazy(()=>import("../projects/agntiapro/pages/v2/CentroMando"));
+const V2TuEquipo=lazy(()=>import("../projects/agntiapro/pages/v2/TuEquipo"));
+const V2VideoLaia=lazy(()=>import("../projects/agntiapro/pages/v2/VideoLaia"));
 export type Preview={id:string;name:string;category:string;description:string;Component:ComponentType;status:"fixture"|"demo"|"api";};
 export const previews:Preview[]=[
 {id:"v2-inicio",name:"V2 · Inicio briefing",category:"AgntiaPro V2",description:"Nuevo branding: saludo, cifras con banda dorada, lo ocurrido y tu equipo",Component:V2Inicio,status:"fixture"},
@@ -99,6 +102,9 @@ export const previews:Preview[]=[
 {id:"v2d-sprint",name:"V2 oscuro · Sprint semanal",category:"AgntiaPro V2",description:"Oscuro · columnas y carga por persona",Component:V2SprintSemana,status:"fixture"},
 {id:"v2d-rota",name:"V2 oscuro · Rota diaria",category:"AgntiaPro V2",description:"Oscuro · jornada de Laia",Component:V2RotaDiaria,status:"fixture"},
 {id:"v2d-solicitudes",name:"V2 oscuro · Solicitudes de equipo",category:"AgntiaPro V2",description:"Oscuro · confirmar o suprimir",Component:V2Solicitudes,status:"fixture"},
+{id:"v2b-centro-mando",name:"V2 marca · Centro de mando",category:"AgntiaPro V2",description:"Marca · foto del equipo, cifras y Kernel",Component:V2CentroMando,status:"fixture"},
+{id:"v2b-tu-equipo",name:"V2 marca · Tu equipo digital",category:"AgntiaPro V2",description:"Marca · fotos reales y estado",Component:V2TuEquipo,status:"fixture"},
+{id:"v2b-video-laia",name:"V2 marca · Videollamada con Laia",category:"AgntiaPro V2",description:"Marca · Laia a pantalla completa",Component:V2VideoLaia,status:"fixture"},
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},
