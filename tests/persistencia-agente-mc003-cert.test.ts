@@ -24,9 +24,9 @@ for (const backend of ["pglite", "postgres"] as const) {
       const plan = planRecordMigration([{ owner, kind, id, value: { id, n: 0 } }]);
       // Fault after actual SQL update, before durable receipt insert.
       const original = db.insertIfAbsent.bind(db);
-      db.insertIfAbsent = async (...args: Parameters<typeof db.insertIfAbsent>) => {
-        if (args[1] === journal) throw Error("INJECT_BEFORE_RECEIPT");
-        return original(...args);
+      db.insertIfAbsent = async <T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null> => {
+        if (kind === journal) throw Error("INJECT_BEFORE_RECEIPT");
+        return original(owner, kind, value);
       };
       try {
         await assert.rejects(applyRecordMigration(db, plan), /INJECT_BEFORE_RECEIPT/);
