@@ -12,6 +12,7 @@
 // al lado (`planRecordMigration`) y sólo mueve lo que puede atribuir; lo dudoso
 // va a revisión.
 
+import { randomUUID } from "node:crypto";
 import { AppError } from "../errors.ts";
 import type { Store } from "../db.ts";
 
@@ -194,7 +195,7 @@ export interface MigrationPlan {
 
 /**
  * TENANT_RECORD_MIGRATION_PLAN_V1 - inventario sin escrituras. Deduplica por
- * (kind, id) para no proponer dos veces la misma fila y manda a revisión lo que
+ * (owner, kind, id) para no proponer dos veces la misma fila y manda a revisión lo que
  * no tiene tenant atribuible, en vez de inventarlo.
  */
 export function planRecordMigration(rows: MigrationRow[]): MigrationPlan {
@@ -221,7 +222,11 @@ export function planRecordMigration(rows: MigrationRow[]): MigrationPlan {
       review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "sin tenant atribuible" });
       continue;
     }
-    const dedupeKey = `${row.kind}\u0000${row.id}\u0000${parsed.tenantId}`;
+    if (!isClassified(row.kind) || scopeOfKind(row.kind) !== parsed.scope || row.value.id !== row.id || !row.id) {
+      review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "kind, scope o identidad física no reconciliados" });
+      continue;
+    }
+    const dedupeKey = JSON.stringify([row.owner, row.kind, row.id]);
     if (seen.has(dedupeKey)) {
       review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "duplicado en el mismo tenant" });
       continue;
@@ -238,7 +243,7 @@ export function planRecordMigration(rows: MigrationRow[]): MigrationPlan {
 }
 
 export interface ApplyOptions {
-  /** Diario append-only: sin él no se escribe nada. */
+  /** Exportación opcional posterior al commit. El recibo durable vive en el Store. */
   journal?: (entry: Record<string, unknown>) => Promise<void>;
   limit?: number;
 }
@@ -252,32 +257,44 @@ export async function applyRecordMigration(
   db: Store,
   plan: MigrationPlan,
   options: ApplyOptions = {},
-): Promise<{ updated: number; skipped: number }> {
-  const pending = options.limit ? plan.toUpdate.slice(0, options.limit) : plan.toUpdate;
-  let updated = 0;
+): Promise<{ updated: number; skipped: number; deferred: number; conflicts: number; unchanged: number }> {
+  if (db.inTransaction) throw Error("RECORD_MIGRATION_REQUIRES_OWN_TRANSACTION");
+  // Shared RLS cannot inventory or repair unattributed rows using runtime authority.
+  if (db.recordsRls) throw Error("RECORD_MIGRATION_SHARED_REQUIRES_EXPLICIT_MAINTENANCE");
+  if (options.limit !== undefined && (!Number.isSafeInteger(options.limit) || options.limit < 1))
+    throw Error("RECORD_MIGRATION_INVALID_LIMIT");
+  const pending = plan.toUpdate.slice(0, options.limit ?? plan.toUpdate.length);
+  let updated = 0, conflicts = 0, unchanged = 0;
   for (const row of pending) {
-    const current = await db.get<Record<string, unknown>>(row.owner, row.kind, row.id);
-    if (!current) {
-      await options.journal?.({ event: "missing", ...row, at: new Date().toISOString() });
-      continue;
-    }
-    // STORE_PUT_ID_V1 - Store.put exige `{ id: string }`; la lectura cruda no
-    // garantiza el tipo, así que se comprueba antes de escribir.
-    const currentId = (current as { id?: unknown }).id;
-    if (typeof currentId !== "string" || currentId.length === 0) {
-      await options.journal?.({ event: "sin-id", ...row, at: new Date().toISOString() });
-      continue;
-    }
-    await db.put(row.owner, row.kind, { ...current, id: currentId, tenantId: row.tenantId });
-    await options.journal?.({
-      event: "tenant-id",
-      kind: row.kind,
-      id: row.id,
-      owner: row.owner,
-      tenantId: row.tenantId,
-      at: new Date().toISOString(),
+    const parsed = parseRecordOwner(row.owner, row.kind);
+    if (!isClassified(row.kind) || parsed.scope === "platform" || parsed.scope !== scopeOfKind(row.kind) ||
+        parsed.tenantId !== row.tenantId || !row.id) throw Error("RECORD_MIGRATION_INVALID_PLAN");
+    const entry = await db.transaction(async tx => {
+      const current = await tx.get<Record<string, unknown>>(row.owner, row.kind, row.id);
+      const receipt = { ...row, id: randomUUID(), at: new Date().toISOString() };
+      let event: "missing" | "identity-mismatch" | "unchanged" | "conflict" | "tenant-id";
+      if (!current) event = "missing";
+      else if (current.id !== row.id) event = "identity-mismatch";
+      else if (current.tenantId === row.tenantId) event = "unchanged";
+      else {
+        // Maintenance-only exact CAS. Do not relax the normal Store CAS tenant invariant.
+        const changed = await tx.rawQuery(
+          "UPDATE records SET data=data || jsonb_build_object('tenantId',$5::text),updated_at=now() WHERE owner=$1 AND kind=$2 AND id=$3 AND data=$4::jsonb RETURNING id",
+          [row.owner, row.kind, row.id, JSON.stringify(current), row.tenantId],
+        );
+        event = changed.length === 1 ? "tenant-id" : "conflict";
+      }
+      const result = { ...receipt, event, recordId: row.id, id: receipt.id };
+      if (!await tx.insertIfAbsent(row.owner, "record-migration-journal", result))
+        throw Error("RECORD_MIGRATION_RECEIPT_CONFLICT");
+      return result;
     });
-    updated += 1;
+    if (entry.event === "tenant-id") updated++;
+    else if (entry.event === "unchanged") unchanged++;
+    else conflicts++;
+    // External export is not the source of truth and cannot undo a committed row.
+    await options.journal?.({ ...entry, receiptId: entry.id, id: entry.recordId });
   }
-  return { updated, skipped: plan.toUpdate.length - pending.length };
+  const deferred = plan.toUpdate.length - pending.length;
+  return { updated, skipped: deferred + conflicts + unchanged, deferred, conflicts, unchanged };
 }

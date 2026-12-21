@@ -12,6 +12,7 @@
 
 import { mkdir, appendFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { registerLocalWriter } from "../apps/server/src/backup-maintenance.ts";
 import { createStore } from "../apps/server/src/db.ts";
 import {
   RECORD_KINDS,
@@ -30,20 +31,19 @@ const kinds = kindsArg ? kindsArg.split("=")[1].split(",").filter(Boolean) : Obj
 const OUT_DIR = join("artifacts", "migrations");
 
 async function main() {
+  if (process.env.MULTI_TENANT_SHARED === "true") throw Error("RECORD_MIGRATION_SHARED_REQUIRES_EXPLICIT_MAINTENANCE");
+  if (apply) await registerLocalWriter(process.env.DATA_DIR ?? ".agente", process.env.DATABASE_URL);
   const db = await createStore({
     dataDir: process.env.DATA_DIR ?? ".agente",
     databaseUrl: process.env.DATABASE_URL,
+    schemaMode: "runtime",
   });
   try {
     const rows: MigrationRow[] = [];
     for (const kind of kinds) {
-      const found = await db.scan<Record<string, unknown>>(kind, 5000).catch(() => []);
-      for (const row of found) {
-        const value = row.value ?? {};
-        const id = typeof value.id === "string" ? value.id : "";
-        if (!id) continue;
-        rows.push({ owner: row.owner, kind, id, value });
-      }
+      const found = await db.select<MigrationRow>("SELECT owner,kind,id,data AS value FROM records WHERE kind=$1 ORDER BY owner,id LIMIT 5001", [kind]);
+      if (found.length > 5000) throw Error("RECORD_MIGRATION_INVENTORY_LIMIT:" + kind);
+      rows.push(...found);
     }
 
     const plan = planRecordMigration(rows);
@@ -80,13 +80,13 @@ async function main() {
     const journalPath = join(OUT_DIR, "journal.jsonl");
     await mkdir(dirname(journalPath), { recursive: true });
     const result = await applyRecordMigration(db, plan, {
-      ...(limit ? { limit } : {}),
+      ...(limit !== undefined ? { limit } : {}),
       journal: async (entry) => {
         await appendFile(journalPath, JSON.stringify(entry) + "\n");
       },
     });
     console.log(
-      `[migrate-records] aplicado: actualizadas=${result.updated} pendientes=${result.skipped} diario=${journalPath}`,
+      `[migrate-records] aplicado: actualizadas=${result.updated} omitidas=${result.skipped} conflictos=${result.conflicts} diferidas=${result.deferred} sin-cambio=${result.unchanged} export=${journalPath}`,
     );
   } finally {
     await db.close();

@@ -235,6 +235,7 @@ export class Store {
     expected: Record<string, unknown>,
     patch: Record<string, unknown>,
   ): Promise<T | null> {
+    if (Object.hasOwn(patch, "id") && patch.id !== id) throw Error("CAS_RECORD_ID_MISMATCH");
     const result = await this.db.query(
       "UPDATE records SET data=data || $5::jsonb,updated_at=now() WHERE owner=$1 AND kind=$2 AND id=$3 AND data @> $4::jsonb RETURNING data",
       [owner, kind, id, JSON.stringify(expected), JSON.stringify(patch)],
@@ -289,11 +290,14 @@ export class Store {
    * que necesite orden de commit debe agruparlos con `transaction`.
    */
   async nextSequence(scope: string, kind: string): Promise<number> {
+    const active = currentTenantScope()?.tenantId ?? this.recordsTenant.getStore();
+    if (active !== undefined && active !== scope) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
     const result = await this.db.query(
       `INSERT INTO records(owner,kind,id,data) VALUES($1,'sequences',$2,'{"value":1}'::jsonb)
        ON CONFLICT(owner,kind,id) DO UPDATE
-         SET data = jsonb_set(records.data,'{value}',to_jsonb(COALESCE((records.data->>'value')::bigint,0)+1)),
+         SET data = jsonb_set(records.data,'{value}',to_jsonb((records.data->>'value')::bigint+1)),
              updated_at = now()
+       WHERE (records.data->>'value')::bigint BETWEEN 0 AND 9007199254740990
        RETURNING (data->>'value')::bigint AS value`,
       [scope, kind],
     );
