@@ -2,8 +2,8 @@
 // Solo se usa con sesion de sandbox: `useCentroMandoData` delega aqui cuando
 // `isDemoSession()` es cierto y, en sesion real, lee /api/analytics/overview.
 import { useMemo } from 'react';
-import { demoStore } from '../../../demo/fixtures';
-import type { AgentTask } from '../../../types/api';
+import { demoStore } from '../../../../../../web/src/demo/fixtures';
+import type { AgentTask } from '../../../../../../web/src/types/api';
 import type {
   Agent,
   BarRow,

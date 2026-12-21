@@ -6,18 +6,18 @@
 // no se simula ninguna accion que el backend todavia no tenga.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
-import { isSyntheticWorkspace } from "../api/client";
-import { getCompanyOverview, type CompanyTask, type CompanyOverview } from "../api/company";
-import AgentCreateModal from "./AgentCreateModal";
-import { AddMemberModal } from "./command-center/AddMemberModal";
-import { BriefingCard } from "./command-center/BriefingCard";
+import { isSyntheticWorkspace } from "../../../../web/src/api/client";
+import { getCompanyOverview, type CompanyTask, type CompanyOverview } from "../../../../web/src/api/company";
+import AgentCreateModal from "../../../../web/src/components/AgentCreateModal";
+import { AddMemberModal } from "../../../../web/src/components/command-center/AddMemberModal";
+import { BriefingCard } from "../../../../web/src/components/command-center/BriefingCard";
 import { CommandCenterHero } from "./command-center/CommandCenterHero";
 import { CommandFilters } from "./command-center/CommandFilters";
 import { CompanyPanels } from "./command-center/CompanyPanels";
 import { OperationalStatus } from "./command-center/OperationalStatus";
-import SampleDashboardLegacy from "./command-center/SampleDashboardLegacy";
+import SampleDashboardLegacy from "../../../../web/src/components/command-center/SampleDashboardLegacy";
 import { AttentionSection, DoneSection, RunningSection } from "./command-center/TaskSections";
-import { ROLE_LABEL, isAttention, type CommandFilter } from "./command-center/labels";
+import { ROLE_LABEL, isAttention, type CommandFilter } from "../../../../web/src/components/command-center/labels";
 
 interface Props {
   onOpenTask?: (taskId: string) => void;

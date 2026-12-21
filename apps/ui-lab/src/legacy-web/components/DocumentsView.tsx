@@ -5,10 +5,10 @@
 // DOCUMENTS_REINGEST_SERVER_V1 - reingesta via endpoint server-side.
 import { useCallback, useEffect, useState } from "react";
 import { FileText, RefreshCw, Search, Trash2 } from "lucide-react";
-import type { FileEntry } from "../hooks/useWorkspaceData";
-import AttachmentPreview from "./AttachmentPreview";
+import type { FileEntry } from "../../../../web/src/hooks/useWorkspaceData";
+import AttachmentPreview from "../../../../web/src/components/AttachmentPreview";
 // WIRE_DOCS_TREE_UPLOAD_V1
-import { formatBytes, relativeTime } from "../lib/format";
+import { formatBytes, relativeTime } from "../../../../web/src/lib/format";
 import {
   ragDeleteSource,
   ragReingest,
@@ -16,7 +16,7 @@ import {
   ragStatus,
   type RagHit,
   type RagStatus,
-} from "../api/rag";
+} from "../../../../web/src/api/rag";
 
 interface Props {
   files: FileEntry[];

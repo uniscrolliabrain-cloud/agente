@@ -2,7 +2,7 @@
 // Cada KPI y cada filtro escribe el mismo estado: no hay dos verdades sobre que
 // se esta mirando. Los numeros vienen del total del tenant, no de la lista de
 // tareas recientes (que esta limitada a 20).
-import type { CommandFilter } from "./labels";
+import type { CommandFilter } from "../../../../../web/src/components/command-center/labels";
 
 interface Props {
   waiting: number;

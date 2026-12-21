@@ -1,7 +1,7 @@
 // COMMAND_CENTER_PANELS_V1 - equipo y agentes del tenant en dos paneles.
 import { ArrowUpRight, Bot, Users } from "lucide-react";
-import type { CompanyAgent, CompanyMember } from "../../api/company";
-import { ROLE_LABEL } from "./labels";
+import type { CompanyAgent, CompanyMember } from "../../../../../web/src/api/company";
+import { ROLE_LABEL } from "../../../../../web/src/components/command-center/labels";
 
 interface Props {
   members: CompanyMember[];

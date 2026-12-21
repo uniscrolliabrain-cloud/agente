@@ -4,9 +4,9 @@
 // Aprobar abre el flujo existente (ApprovalInbox); abrir lleva al detalle de la
 // tarea. No hay acciones simuladas: si el backend no expone algo, no se pinta.
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Clock, Play } from "lucide-react";
-import type { CompanyTask } from "../../api/company";
-import { relativeTime } from "../../lib/format";
-import { humanKind, isWaiting, statusLabel } from "./labels";
+import type { CompanyTask } from "../../../../../web/src/api/company";
+import { relativeTime } from "../../../../../web/src/lib/format";
+import { humanKind, isWaiting, statusLabel } from "../../../../../web/src/components/command-center/labels";
 
 interface CommonProps {
   whoFor: (task: CompanyTask) => string;

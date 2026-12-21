@@ -1,15 +1,15 @@
-import MetaChats from "../smart-ux/MetaChats";
-import MetaDock from "../smart-ux/MetaDock";
-import { OrderAnnounce, OrderGhost } from "../../ux/OrderGhost";
-import { useRailSwipe } from "../../ux/useRailSwipe";
-import SplitPane, { SplitDropHint } from "../../ux/SplitPane";
+import MetaChats from "../../../../../web/src/workspaces/smart-ux/MetaChats";
+import MetaDock from "../../../../../web/src/workspaces/smart-ux/MetaDock";
+import { OrderAnnounce, OrderGhost } from "../../../../../web/src/ux/OrderGhost";
+import { useRailSwipe } from "../../../../../web/src/ux/useRailSwipe";
+import SplitPane, { SplitDropHint } from "../../../../../web/src/ux/SplitPane";
 // TU_EMPRESA_V1 - andamio de la meta-app.
 // Clon del shell de AgntiaPro abierto desde Ajustes → Tu Empresa. Todo el
 // contenido es día 90 a propósito: primero se valida la estructura y el
 // comportamiento del entorno, después se sustituye texto e imágenes una a una.
 // No hay motor de compilación ni backend; los botones solo describen el gesto.
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import {captureSession,getSessionRevision,isDemoSession,subscribeToSessionChanges} from "../../api/client";
+import {captureSession,getSessionRevision,isDemoSession,subscribeToSessionChanges} from "../../../../../web/src/api/client";
 import {RealCompanySection,useRealCompany} from "./RealCompany";
 import {
   ArrowLeft,
@@ -50,7 +50,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
-import "../../design-system/editorial-tokens.css";
+import "../../../../../web/src/design-system/editorial-tokens.css";
 import "./company.css";
 import { COMPANY_DATA } from "./company-data";
 import { COMPANY_VISUALS } from "./company-visuals";
@@ -61,7 +61,7 @@ import {
   useSmartNav,
   type SmartCommand,
   type SmartShortcut,
-} from "../smart-ux/smart-ux";
+} from "../../../../../web/src/workspaces/smart-ux/smart-ux";
 
 type Icon = typeof Compass;
 type SectionId =
