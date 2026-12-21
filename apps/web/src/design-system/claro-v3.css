@@ -190,3 +190,30 @@ html[data-agntia-visual]:not([data-theme="dark"]) .cn-recovery button { backgrou
   html[data-agntia-visual] .cn-top .cn-mobile svg { width: 26px; height: 26px; }
 }
 html[data-agntia-visual]:not([data-theme="dark"]) .cn-root .v2-nav-item.active { background: #f1f1f3 !important; border-color: transparent !important; box-shadow: none !important; }
+
+/* 10. Centro de mando: mismo contenido e inteligencia, nuevo estilo. Sin degradado lila, sin
+       emblema grande, sin iconos 3D ni dorado: título en Manrope, cajones gris sin sombra y
+       acción principal en negro. */
+html[data-agntia-visual] .cms-view :is(h1, h2, .cms-tile-value) { font-family: var(--font) !important; }
+html[data-agntia-visual] .cms-stage h1 { margin-top: 10px; font-weight: 800; font-size: clamp(36px, 11cqw, 56px); letter-spacing: -.04em; }
+html[data-agntia-visual] .cms-emblem, html[data-agntia-visual] .cms-art { display: none !important; }
+html[data-agntia-visual] .cms-date { max-width: none; }
+html[data-agntia-visual] .cms-tile-value { font-weight: 800; font-size: 34px; }
+html[data-agntia-visual] .cms-tile { padding: 18px 16px 18px; }
+html[data-agntia-visual] .cms-tile-copy { padding: 0; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-view { --cms-ink: #18181b; --cms-soft-ink: #6b6b72; --cms-ivory: #f3f3f5; --cms-lift: none; --cce-violet-deep: #18181b; --cce-violet: #18181b; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.v2-content, .v2-pane):has(.cms-view) { background: #fff !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-stage { background: none; padding: 8px 2px 4px; border-radius: 0; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-lead { color: #52525b; font-size: 18px; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-ask { background: #f3f3f5; box-shadow: none; color: #71717a !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-ask i { background: #18181b; color: #fff; width: 44px; height: 44px; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.cms-next, .cms-tile, .cms-drawer) { background: #f3f3f5; box-shadow: none; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-next-label { color: #6b6b72; font-weight: 600; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-next .cce-tag { background: #fff !important; color: #18181b !important; border: 0 !important; font-weight: 600; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-view .cms-main-action { background: #18181b !important; background-image: none !important; color: #fff !important; box-shadow: none !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-view :is(.cms-text-action, .cms-refresh) { color: #18181b !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-view .cms-reset { background: #f3f3f5; color: #18181b !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cms-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #18181b; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cce-root .cms-view :is(.cce-card, .cce-panel, .cce-block, .cce-error) { background: #f3f3f5; box-shadow: none; }
+html[data-agntia-visual]:not([data-theme="dark"]) .cce-root .cms-view .cce-btn--primary { background: #18181b !important; background-image: none !important; color: #fff !important; }
+html[data-agntia-visual] .cce-root .cms-view .cce-section-title { font-family: var(--font) !important; font-weight: 800; letter-spacing: -.03em; }
