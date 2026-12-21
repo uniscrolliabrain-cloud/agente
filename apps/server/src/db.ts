@@ -783,7 +783,15 @@ async function openStore(
 }
 
 async function detectRecordsVector(database: Database): Promise<boolean> {
-  const result = await database.query("SELECT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'records'::regclass AND attname = 'embedding' AND NOT attisdropped AND atttypid = to_regtype('vector')) AS ready");
+  const result = await database.query(`SELECT EXISTS (
+    SELECT 1 FROM pg_attribute a
+    JOIN pg_type t ON t.oid = a.atttypid
+    JOIN pg_depend d ON d.classid = 'pg_type'::regclass AND d.objid = t.oid
+      AND d.refclassid = 'pg_extension'::regclass AND d.deptype = 'e'
+    JOIN pg_extension e ON e.oid = d.refobjid AND e.extname = 'vector'
+    WHERE a.attrelid = 'records'::regclass AND a.attname = 'embedding'
+      AND NOT a.attisdropped AND t.typname = 'vector' AND a.atttypmod = 768
+  ) AS ready`);
   return (result.rows[0] as unknown as { ready?: boolean })?.ready === true;
 }
 
