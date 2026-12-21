@@ -233,9 +233,11 @@ export class TenantService {
    * nombre visible del registro. Alimenta el selector de empresa; no concede
    * acceso (switch-tenant y el resolver vuelven a decidir en cada peticion).
    */
-  async companiesFor(userId: string): Promise<Array<{ tenantId: string; role: string; displayName: string }>> {
+  async companiesFor(userId: string, tenantId?: string): Promise<Array<{ tenantId: string; role: string; displayName: string }>> {
     const out: Array<{ tenantId: string; role: string; displayName: string }> = [];
-    for (const membership of await this.membershipsFor(userId)) {
+    const memberships = tenantId ? [await this.findMembership(userId, tenantId)] : await this.membershipsFor(userId);
+    for (const membership of memberships) {
+      if (!membership) continue;
       if ((await this.tenantState(membership.tenantId)).suspended) continue;
       const registry = await this.db.get<{ displayName?: string }>("system", "tenant-membership", membership.tenantId);
       out.push({ tenantId: membership.tenantId, role: membership.role, displayName: registry?.displayName ?? membership.tenantId });

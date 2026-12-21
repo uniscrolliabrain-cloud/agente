@@ -2,6 +2,7 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
@@ -38,6 +39,27 @@ function SettingsDialog({
   onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
+  const localWeLabs = import.meta.env.DEV === true && window.location.origin === "http://127.0.0.1:5173";
+  const labBuild = import.meta.env.VITE_UI_LAB === "true";
+  const [labFrame, setLabFrame] = useState<string | null>(null);
+  const labIframe = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const back = () => setLabFrame(null);
+    const closeLab = (event: MessageEvent) => {
+      if (event.origin !== "http://127.0.0.1:5178" || event.source !== labIframe.current?.contentWindow || event.data?.type !== "welabs:close") return;
+      setLabFrame(null);
+      if (window.history.state?.welabs === true) window.history.back();
+    };
+    window.addEventListener("popstate", back);
+    window.addEventListener("message", closeLab);
+    return () => { window.removeEventListener("popstate", back); window.removeEventListener("message", closeLab); };
+  }, []);
+  const openLab = (section: string) => {
+    const query = section === "Claude" ? "?claude=1" : "?studio=1&section=" + encodeURIComponent(section);
+    if (!localWeLabs) { window.location.assign("./" + query); return; }
+    window.history.pushState({ ...window.history.state, welabs: true }, "", window.location.href);
+    setLabFrame("http://127.0.0.1:5178/" + query);
+  };
   const [accent, setAccent] = useState<AccentId>(readAccent);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   const [googleFailed, setGoogleFailed] = useState(false);
@@ -65,6 +87,7 @@ function SettingsDialog({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (labFrame) { if (event.key === "Escape") window.history.back(); return; }
       if (event.key === "Escape") return page === "home" ? onClose() : setPage("home");
       if (event.key !== "Tab" || !panel.current) return;
       const items = [...panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")];
@@ -79,7 +102,7 @@ function SettingsDialog({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, page]);
+  }, [onClose, page, labFrame]);
 
   const leave = (action: () => void) => () => { onClose(); action(); };
   const googleHint = googleFailed ? "No se pudo comprobar" : !google ? "Comprobando…" : google.connected ? google.account ?? "Conectado" : "Sin conectar";
@@ -131,7 +154,7 @@ function SettingsDialog({
               </div>
             </div>
             <div className="aj-group">
-              {import.meta.env.VITE_UI_LAB === "true" && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs Studio", () => setPage("welabs"))}
+              {(localWeLabs || labBuild) && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs Studio", () => setPage("welabs"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
               {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
@@ -146,9 +169,10 @@ function SettingsDialog({
           </div>
         )}
 
-        {page === "welabs" && <div className="aj-body"><div className="aj-group">{["Versiones","Interfaces","Componentes","Branding","IAMotion","Generative UI","Experimentos","Proyectos"].map(label => <div key={label}>{row(<Compass size={20} aria-hidden="true" />, label, () => window.location.assign("./?studio=1&section="+encodeURIComponent(label)))}</div>)}</div></div>}
+        {page === "welabs" && <div className="aj-body"><div className="aj-group">{row(<Sparkles size={20} aria-hidden="true" />, "Claude · Diseños V2", () => openLab("Claude"), "Swipe")}</div><div className="aj-group">{["Versiones","Interfaces","Componentes","Branding","IAMotion","Generative UI","Experimentos","Proyectos"].map(label => <div key={label}>{row(<Compass size={20} aria-hidden="true" />, label, () => openLab(label))}</div>)}</div></div>}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
+        {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
       </div>
     </>
   );

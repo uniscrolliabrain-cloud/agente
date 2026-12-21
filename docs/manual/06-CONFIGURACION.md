@@ -51,7 +51,21 @@ node scripts/termux-personal.mjs
 
 La primera orden añade `AGNTIA_PERSONAL_EMAIL` y una clave aleatoria `AGNTIA_PERSONAL_LAUNCH_KEY` al `.env` privado. La segunda abre el chat y entrega la clave al navegador en el fragmento local. La página la quita de la barra de direcciones y la intercambia por una sesión normal. Puedes usar esa misma orden como último paso del lanzador de Termux:Widget. Al caducar la sesión, vuelve a abrir desde Termux.
 
-La ruta personal solo puede habilitarse con el perfil local de desarrollo y autenticación por sesión. Exige una conexión loopback, el origen local de Vite y la clave del lanzador. Usa la cuenta activa ya guardada y las comprobaciones normales de pertenencia y permisos. Para desactivarla, retira ambas variables del `.env` y reinicia el backend. Las sesiones ya emitidas mantienen su expiración habitual.
+La ruta personal solo puede habilitarse con el perfil local de desarrollo y autenticación por sesión. Exige una conexión loopback, el origen local de Vite y la clave del lanzador. Usa la cuenta activa ya guardada y las comprobaciones normales de pertenencia y permisos. Para desactivarla, retira las variables `AGNTIA_PERSONAL_*` del `.env` y reinicia el backend. Las sesiones ya emitidas mantienen su expiración habitual.
+
+Para abrir directamente el cuaderno de AgntiaPro desde el lanzador, ejecuta:
+
+```sh
+node scripts/termux-personal.mjs --activar correo-de-la-cuenta-existente --empresa agntia
+```
+
+El comando fija `AGNTIA_PERSONAL_TENANT=agntia` y conserva la clave de acceso personal existente. La cuenta debe tener una membresía vigente de propietario. Si falta en el PostgreSQL local, puedes vincularla con PostgreSQL arrancado en Termux:
+
+```sh
+env -u DATABASE_URL node --env-file=.env --import tsx scripts/provision-agntia.ts --cuenta-local-existente --tenant agntia --email correo-de-la-cuenta-existente
+```
+
+Este modo de aprovisionamiento requiere una cuenta activa existente y la base local por socket. Reinicia los servicios desde el Widget y ejecuta el lanzador sin argumentos. En el cuaderno, **Incorporar respuestas de AgntiaPro** rellena las páginas ausentes y conserva las ediciones existentes. El menú del cuaderno da acceso a las conversaciones y a las vistas registradas en **Workspaces**. Para recuperar la selección habitual de empresas y el acceso inicial al chat, retira solo `AGNTIA_PERSONAL_TENANT`.
 
 ## Separación de procesos y datos
 
