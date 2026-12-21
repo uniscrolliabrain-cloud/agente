@@ -28,7 +28,7 @@ interface Props {
 }
 
 type Page = "home" | "account" | "google" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", welabs: "WeLabs Studio" };
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", welabs: "WeLabs" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -154,7 +154,7 @@ function SettingsDialog({
               </div>
             </div>
             <div className="aj-group">
-              {(localWeLabs || labBuild) && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs Studio", () => setPage("welabs"))}
+              {(localWeLabs || labBuild) && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
               {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
@@ -169,7 +169,25 @@ function SettingsDialog({
           </div>
         )}
 
-        {page === "welabs" && <div className="aj-body"><div className="aj-group">{row(<Sparkles size={20} aria-hidden="true" />, "Claude · Diseños V2", () => openLab("Claude"), "Swipe")}</div><div className="aj-group">{["Versiones","Interfaces","Componentes","Branding","IAMotion","Generative UI","Experimentos","Proyectos"].map(label => <div key={label}>{row(<Compass size={20} aria-hidden="true" />, label, () => openLab(label))}</div>)}</div></div>}
+        {page === "welabs" && (
+          <div className="aj-body aj-welabs">
+            <button type="button" className="aj-welabs-entry" onClick={() => openLab("Claude")}>
+              <span>Diseños de Claude</span><small>Explora las nuevas interfaces deslizando el dedo.</small>
+            </button>
+            {[
+              ["Interfaces", "Workspaces e interfaces"],
+              ["Componentes", "Componentes visuales"],
+              ["Branding", "Identidad visual"],
+              ["IAMotion", "Movimiento y transiciones"],
+              ["Generative UI", "Interfaces generativas"],
+              ["Experimentos", "Laboratorio creativo"],
+              ["Versiones", "Versiones anteriores"],
+              ["Proyectos", "Otros proyectos"],
+            ].map(([section, label]) => (
+              <button type="button" className="aj-welabs-entry" key={section} onClick={() => openLab(section!)}><span>{label}</span></button>
+            ))}
+          </div>
+        )}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
         {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
