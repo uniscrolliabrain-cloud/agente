@@ -74,7 +74,6 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
        WHERE c.owner=$1 AND c.kind='actor-professional-contexts' AND c.id=$2`,[scope.tenantId,personaId]);
   if(!governed&&!row) return null;
   if(!governed||!row) throw Error("ACTOR_CONTEXT_SOURCE_REQUIRED");
-  const originalDigest=digest(row);
   const binding=bindingSchema.parse(row.context);
   const pub=publicationSchema.parse(row.publication);
   const instance=z.object({id,tenantId:id,personaId:id,persona:agentPersonaSchema,activation:activationSchema}).parse(row.instance);
@@ -82,24 +81,26 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   const plan=planSchema.parse(staged.plan);
   const head=headSchema.parse(row.head);
   const receipt=receiptSchema.parse(row.receipt);
+  const instancePersonaCanonical=canonical(instance.persona);
+  const activationCanonical=canonical(instance.activation);
   const expectedId=sha256(canonical([meta.identityId,meta.revision,meta.digest,personaId]));
   if(binding.id!==personaId||binding.personaId!==personaId||binding.tenantId!==scope.tenantId||!binding.enabled||
     binding.identityId!==meta.identityId||binding.revision!==meta.revision||binding.manifestDigest!==meta.digest||
     binding.publicationId!==expectedId||pub.id!==expectedId||pub.tenantId!==scope.tenantId||
     pub.manifestDigest!==binding.manifestDigest||pub.instanceId!==scope.tenantId+":"+personaId||
     instance.id!==pub.instanceId||instance.tenantId!==scope.tenantId||instance.personaId!==personaId||
-    canonical(instance.persona)!==canonical(entry.persona)||canonical(instance.activation)!==canonical(entry.activation)||
+    instancePersonaCanonical!==canonical(entry.persona)||activationCanonical!==canonical(entry.activation)||
     !instance.activation.enabled||!instance.activation.owners.includes(scope.actorId)||
     staged.id!==pub.id||staged.tenantId!==scope.tenantId||plan.tenantId!==scope.tenantId||
     plan.identityId!==binding.identityId||plan.revision!==binding.revision||plan.digest!==binding.manifestDigest||
-    canonical(plan.persona)!==canonical(instance.persona)||
+    canonical(plan.persona)!==instancePersonaCanonical||
     pub.approvalDigest!==sha256(canonical({purpose:"actor-publication",operationKey:staged.operationKey,plan:staged.plan})))
       throw Error("ACTOR_CONTEXT_PUBLICATION_DRIFT");
-  if(head.id!==pub.id||head.stateDigest!==sha256(canonical(instance.activation))||
+  if(head.id!==pub.id||head.stateDigest!==sha256(activationCanonical)||
     receipt.id!==head.receiptId||receipt.tenantId!==scope.tenantId||receipt.publicationId!==pub.id||
     receipt.personaId!==personaId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==head.revision||
     receipt.id!==sha256(canonical(["actor-activation",scope.tenantId,receipt.approvalId]))||
-    canonical(receipt.activation)!==canonical(instance.activation)||
+    canonical(receipt.activation)!==activationCanonical||
     receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,
       previousDigest:receipt.previousDigest,revision:head.revision-1,activation:instance.activation})))
       throw Error("ACTOR_CONTEXT_ACTIVATION_DRIFT");
