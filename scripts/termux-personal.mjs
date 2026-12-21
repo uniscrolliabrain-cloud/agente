@@ -9,9 +9,10 @@ const envFile = fileURLToPath(new URL("../.env", import.meta.url));
 
 function run() {
   const args = process.argv.slice(2);
+  const edge = args.length === 1 && args[0] === "--edge";
   const company = args.length === 4 && args[2] === "--empresa" ? args[3] : undefined;
-  if (args.length !== 0 && !(args[0] === "--activar" && (args.length === 2 || company))) {
-    throw new Error("Uso: node scripts/termux-personal.mjs [--activar email [--empresa agntia]]");
+  if (!edge && args.length !== 0 && !(args[0] === "--activar" && (args.length === 2 || company))) {
+    throw new Error("Uso: node scripts/termux-personal.mjs [--edge | --activar email [--empresa agntia]]");
   }
   if (company && company !== "agntia") throw new Error("El lanzador de Mi Empresa espera el tenant agntia.");
   if (!lstatSync(envFile).isFile()) throw new Error("Se necesita el .env local de ~/agente.");
@@ -71,8 +72,8 @@ function run() {
   if (!env.AGNTIA_PERSONAL_EMAIL || !/^[a-f0-9]{64}$/.test(key ?? "")) {
     throw new Error("Activa el modo personal para tu cuenta antes de abrir el chat.");
   }
-  const home = env.AGNTIA_PERSONAL_TENANT === "agntia" ? "&empresa=1" : "";
-  const opener = spawnSync("termux-open-url", [`http://127.0.0.1:5173/?personal=1${home}#personal=${key}`], { stdio: "ignore" });
+  const url = `http://127.0.0.1:5173/?personal=1#personal=${key}`;
+  const opener = edge ? spawnSync("am", ["start", "-a", "android.intent.action.VIEW", "-d", url, "-p", "com.microsoft.emmx"], { stdio: "ignore" }) : spawnSync("termux-open-url", [url], { stdio: "ignore" });
   if (opener.status !== 0) throw new Error("Termux no pudo abrir el navegador.");
 }
 
