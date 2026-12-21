@@ -5,8 +5,8 @@
 // No se inventan metricas: la confianza de los agentes es un dato (AgentMetric)
 // que el seed no tiene, asi que la lista sale vacia en vez de con una formula.
 import { useEffect, useMemo, useState } from "react";
-import { isSyntheticWorkspace } from "../../../api/client";
-import { fetchAnalyticsOverview, type AnalyticsOverview } from "../../../api/analytics";
+import { isSyntheticWorkspace } from "../../../../../../web/src/api/client";
+import { fetchAnalyticsOverview, type AnalyticsOverview } from "../../../../../../web/src/api/analytics";
 import type {
   Agent,
   BarRow,

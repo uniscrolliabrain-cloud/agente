@@ -5,7 +5,7 @@ import {
   type ProjectBlock,
   type ProjectBlockType,
   type ProjectStatus,
-} from "../api/projects";
+} from "../../../../web/src/api/projects";
 import { useProjects } from "../hooks/useProjects";
 
 interface Props {

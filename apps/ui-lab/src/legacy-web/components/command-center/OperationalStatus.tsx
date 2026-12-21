@@ -5,7 +5,7 @@
 // ingresos, clientes ni comunicaciones mientras no exista su endpoint.
 import { useState, type ReactNode } from "react";
 import { Activity, AlertTriangle, Bot, CheckCircle2, Play, Users } from "lucide-react";
-import type { CompanyOverview } from "../../api/company";
+import type { CompanyOverview } from "../../../../../web/src/api/company";
 
 interface Block {
   id: string;

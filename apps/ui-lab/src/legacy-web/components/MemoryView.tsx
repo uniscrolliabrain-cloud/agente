@@ -4,8 +4,8 @@
 // UI_PANEL_SLIDE_V1_USE
 import { useMemo, useState } from "react";
 import { Brain, Pencil, Search, Trash2, X } from "lucide-react";
-import { apiFetch } from "../api/client";
-import type { MemoryEntry } from "../hooks/useWorkspaceData";
+import { apiFetch } from "../../../../web/src/api/client";
+import type { MemoryEntry } from "../../../../web/src/hooks/useWorkspaceData";
 // WIRE_MEMORY_BOARD_V1
 
 interface Props {

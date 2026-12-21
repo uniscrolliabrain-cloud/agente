@@ -9,19 +9,19 @@
 // datos de ejemplo: falta el endpoint de cambio de estado.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useRef } from "react";
 import { AlertCircle, Loader2, Plus, RefreshCw, Search } from "lucide-react";
-import { isSyntheticWorkspace, captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
-import { addCompanyMember, getCompanyOverview, type CompanyOverview } from "../api/company";
-import { listAgents } from "../api/agents";
-import AgentCreateModal from "./AgentCreateModal";
-import { AddTeamModal } from "./team/AddTeamModal";
+import { isSyntheticWorkspace, captureSession, getSessionRevision, subscribeToSessionChanges } from "../../../../web/src/api/client";
+import { addCompanyMember, getCompanyOverview, type CompanyOverview } from "../../../../web/src/api/company";
+import { listAgents } from "../../../../web/src/api/agents";
+import AgentCreateModal from "../../../../web/src/components/AgentCreateModal";
+import { AddTeamModal } from "../../../../web/src/components/team/AddTeamModal";
 import { TeamMemberCard } from "./team/TeamMemberCard";
 import { TeamProfilePanel } from "./team/TeamProfilePanel";
 import {
   DEMO_AGENT_CATALOG,
   activateDemoAgent,
   demoTeam,
-} from "../demo/team";
-import { teamFromOverview, teamMemberFromRole, type TeamMember } from "./team/data";
+} from "../../../../web/src/demo/team";
+import { teamFromOverview, teamMemberFromRole, type TeamMember } from "../../../../web/src/components/team/data";
 
 type TeamFilter = "all" | "human" | "ai";
 

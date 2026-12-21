@@ -3,10 +3,10 @@
 // atajos de alta. El rol de plataforma no pinta aqui: `canManageMembers` ya lo
 // resuelve el servidor desde la membership.
 import { Bot, RefreshCw, UserPlus } from "lucide-react";
-import { BrandLockup } from "../BrandMark";
-import type { CompanyRole } from "../../api/company";
-import { relativeTime } from "../../lib/format";
-import { ROLE_LABEL, todayLabel } from "./labels";
+import { BrandLockup } from "../../../../../web/src/components/BrandMark";
+import type { CompanyRole } from "../../../../../web/src/api/company";
+import { relativeTime } from "../../../../../web/src/lib/format";
+import { ROLE_LABEL, todayLabel } from "../../../../../web/src/components/command-center/labels";
 
 interface Props {
   tenantName: string;

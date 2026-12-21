@@ -10,7 +10,7 @@ import {
   type ProjectBlock,
   type ProjectDetail,
   type ProjectStatus,
-} from "../api/projects";
+} from "../../../../web/src/api/projects";
 
 export function useProjects(enabled: boolean) {
   const [projects, setProjects] = useState<Project[]>([]);

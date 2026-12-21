@@ -4,8 +4,8 @@
 // TASKS_ROLE_FILTER_V1 - filtro por rol del empleado digital.
 // UI_PANEL_SLIDE_V1_USE
 import { useMemo, useState } from "react";
-import { isDemoSession } from "../api/client";
-import type { AgentTask } from "../types/api";
+import { isDemoSession } from "../../../../web/src/api/client";
+import type { AgentTask } from "../../../../web/src/types/api";
 // WIRE_TASKTIMELINE_V1
 
 interface Props {

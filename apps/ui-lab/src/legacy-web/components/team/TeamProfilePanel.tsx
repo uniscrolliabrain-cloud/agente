@@ -2,7 +2,7 @@
 // Muestra lo que ya existe (trabajo, actividad, ficha del agente) y no inventa
 // acciones que el backend no tenga.
 import { MessageSquare, Pause, Play, X } from "lucide-react";
-import { STATUS_LABEL, initialsOf, type TeamMember } from "./data";
+import { STATUS_LABEL, initialsOf, type TeamMember } from "../../../../../web/src/components/team/data";
 
 interface Props {
   member: TeamMember;

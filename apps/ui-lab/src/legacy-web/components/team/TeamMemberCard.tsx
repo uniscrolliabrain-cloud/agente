@@ -1,7 +1,7 @@
 // TEAM_MEMBER_CARD_V1 - una ficha del equipo (persona o agente IA) con su
 // estado, en que esta trabajando y el interruptor de activo.
 import { Gauge } from "lucide-react";
-import { STATUS_LABEL, initialsOf, type TeamMember } from "./data";
+import { STATUS_LABEL, initialsOf, type TeamMember } from "../../../../../web/src/components/team/data";
 
 interface Props {
   member: TeamMember;

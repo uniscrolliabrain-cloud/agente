@@ -1,6 +1,6 @@
 import {useEffect,useState} from "react";
-import {captureSession,apiFetch,ApiError} from "../../api/client";
-import {getCompanyOverview,type CompanyOverview} from "../../api/company";
+import {captureSession,apiFetch,ApiError} from "../../../../../web/src/api/client";
+import {getCompanyOverview,type CompanyOverview} from "../../../../../web/src/api/company";
 import {validateCompilation,type CompilationStatus} from "./company-read-model";
 function errorLabel(e:unknown){return e instanceof ApiError?"Consulta no disponible (HTTP "+e.status+")":"Consulta no verificable";}
 export function useRealCompany(enabled:boolean){
