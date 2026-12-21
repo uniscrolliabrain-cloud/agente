@@ -1,0 +1,108 @@
+name: WeLabs sync main
+on:
+  push:
+    branches: [main, campaign/welabs]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: welabs-sync-main
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/campaign/welabs'
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.merge.outputs.base }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      tree: ${{ steps.merge.outputs.tree }}
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: campaign/welabs
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare candidate without publishing
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD)
+          upstream=$(git rev-parse refs/remotes/origin/main)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$upstream" "$base"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "WeLabs already includes main $upstream" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "welabs-sync[bot]"
+          git config user.email "welabs-sync[bot]@users.noreply.github.com"
+          if ! git merge --no-ff --no-edit "$upstream"; then
+            echo "::error::Conflict: main $upstream into WeLabs $base; no ref updated"
+            git diff --name-only --diff-filter=U | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          version: 11.19.0
+      - if: steps.merge.outputs.changed == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.merge.outputs.changed == 'true'
+        run: pnpm --filter @agente/web typecheck && pnpm --filter @agente/ui-lab typecheck && pnpm test:web
+      - if: steps.merge.outputs.changed == 'true'
+        run: pnpm --filter @agente/web build && pnpm --filter @agente/ui-lab build
+      - name: Smoke local WeLabs
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          test -s apps/ui-lab/dist/index.html
+          test -s apps/ui-lab/dist/full-app.html
+          node apps/ui-lab/scripts/serve-local.mjs apps/ui-lab/dist 5178 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:5178/ -o /tmp/welabs.html && break; sleep 1; done
+          test -s /tmp/welabs.html
+          curl -fsS http://127.0.0.1:5178/full-app.html -o /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/nonexistent)" = 404
+          test "$(curl -s -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:5178/)" = 405
+  publish:
+    needs: gate
+    if: needs.gate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BASE: ${{ needs.gate.outputs.base }}
+      UPSTREAM: ${{ needs.gate.outputs.upstream }}
+      TREE: ${{ needs.gate.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.base }}
+          fetch-depth: 0
+      - name: Publish only the certified tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main campaign/welabs
+          test "$(git rev-parse refs/remotes/origin/campaign/welabs)" = "$BASE" || { echo "::error::WeLabs advanced during certification; retry without overwriting concurrent changes"; exit 1; }
+          test "$(git rev-parse refs/remotes/origin/main)" = "$UPSTREAM" || { echo "::error::main advanced during certification; retry against current main"; exit 1; }
+          git config user.name "welabs-sync[bot]"
+          git config user.email "welabs-sync[bot]@users.noreply.github.com"
+          git merge --no-ff --no-edit "$UPSTREAM"
+          test "$(git rev-parse HEAD^{tree})" = "$TREE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git merge-base --is-ancestor "$UPSTREAM" HEAD
+          git push origin HEAD:refs/heads/campaign/welabs
+          printf 'Main: %s\nWeLabs before: %s\nCertified tree: %s\nPublished commit: %s\n' "$UPSTREAM" "$BASE" "$TREE" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
