@@ -1,6 +1,5 @@
 name: UI Lab - build and QA artifacts
 # UI Lab is a local/CI laboratory. GitHub Pages publishes the full-app reference.
-# Only vercel-web.yml may deploy the canonical web to Vercel.
 on:
   workflow_dispatch:
     inputs:
