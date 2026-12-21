@@ -10,7 +10,7 @@ export default function Menu() {
   const [tab, setTab] = useState("Chat principal");
   const [chat, setChat] = useState("Reservas Hotel Brisa");
   return <div style={{ position: "relative" }}><Inicio />
-    <div className="v2x v2x-drawer" style={{ position: "fixed", padding: 0, maxWidth: "none", background: "transparent", minHeight: 0 }}>
+    <div className="v2x dark v2x-drawer" style={{ position: "fixed", padding: 0, maxWidth: "none", background: "transparent", minHeight: 0 }}>
       <aside className="v2x-drawer-panel" aria-label="Menú">
         <div className="v2x-drawer-brand"><Mark size={42} />AgntiaPro</div>
         <div className="v2x-sec">PESTAÑAS</div><div className="v2x-sec-hint">Mantén pulsado para reordenar</div>

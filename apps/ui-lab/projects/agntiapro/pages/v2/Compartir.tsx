@@ -7,7 +7,7 @@ const rows: [JSX.Element, string][] = [[<Link2 size={20} />, "Copiar enlace segu
 export default function Compartir() {
   return <>
     <Presupuesto />
-    <div className="v2x v2x-modal-shade" style={{ alignItems: "end", padding: 0 }}>
+    <div className="v2x dark v2x-modal-shade" style={{ alignItems: "end", padding: 0 }}>
       <div className="v2x-sheet"><div className="grab" />
         <b style={{ fontSize: 20, display: "block", textAlign: "center" }}>Compartir presupuesto</b>
         <span style={{ display: "block", textAlign: "center", color: "var(--muted)", fontSize: 14.5 }}>P-2026-031 · Clínica Dental Sur</span>

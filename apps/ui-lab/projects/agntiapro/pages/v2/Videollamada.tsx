@@ -1,10 +1,11 @@
 import { Captions, Mic, PhoneOff, ScreenShare, Video } from "lucide-react";
 import { Mark, Screen } from "./kit";
+import juan from "../../assets/personas/hombre-gafas-americana.jpg";
 
 export default function Videollamada() {
-  return <Screen nav={null}><div className="v2x-video" style={{ margin: "-1px" }}>
+  return <Screen nav={null}><div className="v2x-video v2b-video" style={{ margin: "-1px", backgroundImage: `url(${juan})` }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 20px", position: "relative", zIndex: 2 }}><span className="v2x-pill v2x-glass">Hotel Brisa · 12:04</span><span className="v2x-live" style={{ color: "#f3d27a" }}>GRABANDO</span></div>
-    <div className="v2x-face" style={{ top: "14%", width: 250, height: 250 }}><span style={{ fontSize: 80, fontWeight: 800, opacity: .9 }}>R</span></div>
+    
     <div className="v2x-glass" style={{ position: "absolute", right: 18, top: "46%", width: 110, height: 150, borderRadius: 20, display: "grid", placeItems: "center" }}><Mark size={54} /></div>
     <div className="v2x-glass" style={{ position: "absolute", left: 18, right: 18, bottom: 150, borderRadius: 20, padding: "12px 16px" }}>
       <small style={{ color: "var(--violet)", fontWeight: 800 }}>LAIA · notas en vivo</small>

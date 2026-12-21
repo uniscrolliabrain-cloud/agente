@@ -6,7 +6,7 @@ import "./dark.css";
 
 /* Kit V2 de AgntiaPro para WeLabs: piezas reutilizables sacadas de las referencias. */
 
-export function Screen({ children, nav = "LAIA", dark }: { children: ReactNode; nav?: string | null; dark?: boolean }) {
+export function Screen({ children, nav = "LAIA", dark = true }: { children: ReactNode; nav?: string | null; dark?: boolean }) {
   return <div className={dark ? "v2x dark" : "v2x"}><div className="v2x-wave" aria-hidden />{children}{nav !== null && <BottomNav active={nav} />}</div>;
 }
 
