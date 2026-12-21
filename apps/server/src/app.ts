@@ -977,7 +977,7 @@ export async function createApp(
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
     const transversal = new Set([...transversalTenants(process.env)].filter(tenant => cognitionV2.tenants.has(tenant)));
     if (transversal.size) {
-      await installTransversal(db);
+      if (db.schemaMode !== "runtime") await installTransversal(db);
       cognitionV2.transversal = new TransversalRuntime({ db, tenants: transversal, cognition: cognitionV2, registry: personaRegistry,
         reconcile: reconcilePersonaActivation, users, memberships: tenantService, bus });
       const { transversalRoutes } = await import("./transversal-routes.ts");

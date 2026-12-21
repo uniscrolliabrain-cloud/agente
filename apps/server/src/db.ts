@@ -51,7 +51,7 @@ export class Store {
   private readonly recordsTenant = new AsyncLocalStorage<string>();
   private readonly db: Database;
   readonly recordsRls: boolean;
-  constructor(private readonly database: Database, backend: "pglite" | "postgres" = "pglite") {
+  constructor(private readonly database: Database, backend: "pglite" | "postgres" = "pglite", readonly schemaMode: "legacy" | "runtime" | "migrate" = "legacy") {
     this.backend = backend;
     this.recordsRls = backend === "postgres" && process.env.MULTI_TENANT_SHARED === "true";
     this.db = {
@@ -736,7 +736,7 @@ async function openStore(
       },
     };
   }
-  const store = new Store(database, options.databaseUrl ? "postgres" : "pglite");
+  const store = new Store(database, options.databaseUrl ? "postgres" : "pglite", options.databaseUrl && !provision ? options.schemaMode ?? "legacy" : "legacy");
   if (store.recordsRls && !provision) {
     if (options.schemaMode === "migrate") { await store.close(); throw Error("USE_EXPLICIT_SHARED_RLS_MIGRATION"); }
     try {
@@ -756,8 +756,8 @@ async function openStore(
   try {
     let pgvectorReady: boolean;
     if (options.databaseUrl && !provision && options.schemaMode === "runtime") {
-      const [receipt] = await database.query("SELECT version FROM agntia_records_migrations WHERE version=1").then(r => r.rows);
-      if (!receipt) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
+      const receipts = await database.query("SELECT version FROM agntia_records_migrations WHERE version IN (1,2)");
+      if (receipts.rows.length !== 2) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
       pgvectorReady = await detectRecordsVector(database);
     } else if (options.databaseUrl && !provision && options.schemaMode === "migrate") {
       if (!database.transaction) throw Error("RECORDS_MIGRATION_TRANSACTION_REQUIRED");

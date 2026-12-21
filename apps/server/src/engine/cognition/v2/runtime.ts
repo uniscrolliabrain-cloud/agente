@@ -15,7 +15,7 @@ import { currentTenantScope } from "../../../tenant-scope.ts";
 import type { TenantService } from "../../tenant.ts";
 import { type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { interlocutorRefSchema, type TurnOrchestration } from "../../../../../../packages/domain/src/transversal.ts";
-import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2 } from "./storage.ts";
+import { CognitiveProjectionStore, DurableEventSink, digest, prepareCognitionStorage } from "./storage.ts";
 import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
@@ -178,10 +178,10 @@ export class CognitionV2Runtime {
     // Shared Postgres tables require a verified RLS migration and separate
     // restricted-role integration gate. Until then the feature fails closed.
     if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
-    await installCognitionV2(db);
+    await prepareCognitionStorage(db);
     await new CardOntologyService(db).install();
     const longitudinalEnabled = process.env.COGNITION_V2_LONGITUDINAL_ENABLED === "true";
-    if (longitudinalEnabled) await installLongitudinal(db);
+    if (longitudinalEnabled && db.schemaMode !== "runtime") await installLongitudinal(db);
     const runtime = new CognitionV2Runtime(db, records, tenants, memberships, provider, classifier, longitudinalEnabled);
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;

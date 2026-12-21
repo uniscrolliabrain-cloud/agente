@@ -25,7 +25,7 @@ export async function prepareCognitionStorage(db: Store, modules: import("./rls.
     return;
   }
   if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_RLS_REQUIRES_SHARED_POSTGRES");
-  await installCognitionV2(db);
+  if (db.schemaMode !== "runtime") await installCognitionV2(db);
 }
 
 export async function installCognitionV2(db: Store): Promise<void> {
