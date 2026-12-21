@@ -1,5 +1,10 @@
-import {apiFetch,captureSession,isDemoSession} from "./client";
+import {apiFetch,captureSession,type AuthSession} from "./client";
+import {isDemoToken} from "../demo/tenant";
 import type {NotebookBlock,NotebookPage} from "../workspaces/company-v2/notebook-model";
+export function canUseCompanyNotebook(session:AuthSession|null):session is AuthSession & {tenantId:string}{
+  return Boolean(session?.tenantId&&!isDemoToken(session.token)&&(session.mode==="live"||session.personal===true));
+}
+
 type SavedPage={tenantId:string;id:string;version:number;blocks:NotebookBlock[]|null};
 function validate(value:SavedPage,id:string,tenant:string):SavedPage{
   if(!value||value.tenantId!==tenant||value.id!==id||!Number.isSafeInteger(value.version)||value.version<0||(value.version===0?value.blocks!==null:!Array.isArray(value.blocks)))throw Error("Respuesta de documento no válida");
@@ -7,8 +12,9 @@ function validate(value:SavedPage,id:string,tenant:string):SavedPage{
   return value;
 }
 async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBlock[]}){
-  const session=captureSession(),tenant=session.session?.tenantId;
-  if(!tenant||isDemoSession()||session.session?.mode!=="live")throw Error("Guardado real no disponible");
+  const session=captureSession();
+  if(!canUseCompanyNotebook(session.session))throw Error("Guardado real no disponible");
+  const tenant=session.session.tenantId;
   if(!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(id))throw Error("Documento no válido");
   const result=await apiFetch<SavedPage>("/api/company/notebook/"+id,save?{method:"PUT",body:save}:{});
   session.assertCurrent();
@@ -21,7 +27,7 @@ export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>requ
 
 export async function initializeAgntiaNotebook(){
   const session=captureSession();
-  if(isDemoSession()||session.session?.mode!=="live"||session.session?.tenantId!=="agntia")throw Error("Inicialización no disponible");
+  if(!canUseCompanyNotebook(session.session)||session.session.tenantId!=="agntia")throw Error("Inicialización no disponible");
   const result=await apiFetch<{tenantId:string;created:number;existing:number}>("/api/company/notebook/initialize-agntia",{method:"POST",body:{}});
   session.assertCurrent();
   if(result?.tenantId!=="agntia"||!Number.isSafeInteger(result.created)||!Number.isSafeInteger(result.existing)||result.created<0||result.existing<0||result.created+result.existing!==64)throw Error("Respuesta de inicialización no válida");

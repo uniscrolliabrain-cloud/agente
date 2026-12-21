@@ -95,6 +95,18 @@ export function authRoutes(
   const emailLimiter = new RateLimiter(LOGIN_ATTEMPTS_PER_EMAIL, LOGIN_WINDOW_MS);
 
   const issueLoginSession = async (user: User) => {
+    const personal = options.config?.personalSession;
+    const tenantId = personal?.tenantId;
+    if (tenantId) {
+      if (user.email !== personal.email || !user.active)
+        throw new AppError("Cuenta ajena al perfil personal", 403);
+      const decision = await options.previewTenantSwitch?.(user.id, tenantId);
+      if (!decision) throw new AppError("No se pudo comprobar la empresa personal", 503);
+      if (!decision.ok || decision.principal.tenantId !== tenantId) {
+        const status = !decision.ok ? decision.status : 403;
+        throw new AppError("La cuenta personal requiere acceso como propietaria de " + tenantId, status);
+      }
+    }
     const token = randomBytes(32).toString("base64url");
     await bus?.emit("system", "auth.login", { kind: "auth", id: user.id }, {
       userId: user.id,
@@ -102,6 +114,7 @@ export function authRoutes(
     await db.put("system", "sessions", {
       id: digest(token),
       owner: user.id,
+      ...(tenantId ? { tenantId } : {}),
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -123,6 +136,7 @@ export function authRoutes(
         name: user.name,
         role: user.role,
         setup: user.setup,
+        ...(tenantId ? { tenantId } : {}),
       },
     };
   };

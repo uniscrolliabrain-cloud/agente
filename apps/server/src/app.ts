@@ -794,6 +794,12 @@ export async function createApp(
   // llegar al endpoint ("Selecciona una empresa autorizada"). La ruta decide con
   // el mismo resolver (previewTenantSwitch) que aplicara la peticion siguiente.
   const isTenantSelectionPath = (path: string) => path === "/api/auth/switch-tenant";
+  const personalTenant = config.personalSession?.tenantId;
+  const principalMemberships = async (owner: string) => {
+    if (!personalTenant) return tenantService.membershipsFor(owner);
+    const membership = await tenantService.findMembership(owner, personalTenant);
+    return membership?.role === "owner" ? [membership] : [];
+  };
   const legacyFallbackAllowed = () =>
     compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
   app.use("/api/*", async (c, next) => {
@@ -813,7 +819,7 @@ export async function createApp(
     // SIGNED_LINK_TENANT_V2 - un enlace v2 fija la empresa: el resolver la exige
     // con membership vigente y empresa activa; no vale la primaria del usuario.
     const signedLink = signedRoute && c.req.query("signature") ? auth.verifySigned(new URL(c.req.url)) : undefined;
-    if (signedLink && !signedLink.tenantId && !legacyFallbackAllowed())
+    if (signedLink && !signedLink.tenantId && (personalTenant || !legacyFallbackAllowed()))
       return c.json({ error: "Document link expired; refresh the workspace", code: "SIGNED_LINK_TENANT_REQUIRED" }, 401);
     const owner =
       signedLink
@@ -828,14 +834,20 @@ export async function createApp(
     // USER_ACTIVE_GUARD_V1 - desactivar un usuario corta tambien las sesiones y
     // enlaces ya emitidos; antes solo impedia el siguiente login (T06). Un fallo
     // del store es 503, nunca acceso.
-    if (!jwtActorForTenant || jwtActorForTenant.kind === "human") {
+    if (personalTenant || !jwtActorForTenant || jwtActorForTenant.kind === "human") {
       let account: Awaited<ReturnType<typeof users.getById>>;
       try { account = await users.getById(owner); }
       catch { return c.json({ error: "No se pudo comprobar el usuario", code: "DB_UNAVAILABLE" }, 503); }
       if (account && account.active === false)
         return c.json({ error: "Usuario desactivado", code: "USER_INACTIVE", fields: { code: "USER_INACTIVE" } }, 403);
+      if (personalTenant && account?.email !== config.personalSession?.email)
+        return c.json({ error: "Cuenta ajena al perfil personal" }, 403);
+    }
+    if (personalTenant && (c.req.path === "/api/admin" || c.req.path.startsWith("/api/admin/"))) {
+      return c.json({ error: "Administración de plataforma fuera del perfil personal" }, 403);
     }
     if (isTenantSelectionPath(c.req.path)) {
+      if (personalTenant) return c.json({ error: "La empresa del perfil personal es fija" }, 403);
       await next();
       return;
     }
@@ -853,21 +865,21 @@ export async function createApp(
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     if(signedLink?.tenantId&&((queryTenant!==undefined&&queryTenant!==signedLink.tenantId)||(headerTenant!==undefined&&headerTenant!==signedLink.tenantId)))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
-    const requestedTenant=signedLink?.tenantId??queryTenant??headerTenant;
+    const requestedTenant=signedLink?.tenantId??queryTenant??headerTenant??personalTenant;
     if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
       requestedTenant.length>100||requestedTenant.includes(":")))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: legacyFallbackAllowed(),
+      legacyFallbackAllowed: !personalTenant && legacyFallbackAllowed(),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
-      sessionTenant: signedLink?.tenantId
-        ? async () => signedLink.tenantId
+      sessionTenant: personalTenant || signedLink?.tenantId
+        ? async () => personalTenant ?? signedLink?.tenantId
         : () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
       membershipTenant: (o) => tenantService.resolveStrict(o),
-      membershipsFor: (id) => tenantService.membershipsFor(id),
+      membershipsFor: principalMemberships,
       hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
       // TENANT_SUSPENSION_GUARD_V1 - el kill switch se comprueba en cada
       // petición; antes sólo lo leía el panel de admin.
@@ -1133,18 +1145,23 @@ app.post("/api/billing/customer", async (c) => {
   // destino como eleccion de sesion: membership vigente, compat legacy,
   // suspension y 403/503 coinciden con la peticion siguiente.
   const previewTenantSwitch = (owner: string, tenantId: string) => resolveTenantPrincipal({
-    legacyFallbackAllowed: legacyFallbackAllowed(),
+    legacyFallbackAllowed: !personalTenant && legacyFallbackAllowed(),
     owner,
     sessionTenant: async () => tenantId,
     membershipTenant: (o) => tenantService.resolveStrict(o),
-    membershipsFor: (id) => tenantService.membershipsFor(id),
+    membershipsFor: principalMemberships,
     hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
     tenantState: (id) => tenantService.tenantState(id),
     requestedTenant: tenantId,
     requestId: "switch-" + Date.now(),
   });
   // USER_COMPANIES_V1 - empresas del selector: mismas reglas que el resolver.
-  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace, previewTenantSwitch, listCompanies: (owner) => tenantService.companiesFor(owner) }, bus));
+  app.route("/api/auth", authRoutes(db, users, {
+    config,
+    ...(!personalTenant ? { afterLogin: ensureOwnerWorkspace } : {}),
+    previewTenantSwitch,
+    listCompanies: (owner) => tenantService.companiesFor(owner, personalTenant),
+  }, bus));
   // OAUTH_LOGIN_V1 - login con Google y GitHub. Se monta aparte de authRoutes
   // porque sus endpoints son redirects completos del navegador, no JSON.
   {
