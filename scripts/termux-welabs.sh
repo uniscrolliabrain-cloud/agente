@@ -8,7 +8,10 @@ state="$HOME/.welabs"
 mkdir -p "$state"
 exec 9>"$state/launch.lock"
 flock -n 9 || { echo "WeLabs ya está arrancando."; exit 1; }
-open_edge() { am start -a android.intent.action.VIEW -d "$url/?studio=1" -p com.microsoft.emmx; }
+open_edge() {
+  curl -fsS --max-time 3 http://127.0.0.1:5173/ >/dev/null || { echo "Ejecuta agntia primero." >&2; return 1; }
+  node "$HOME/agente/scripts/termux-personal.mjs" --edge
+}
 if curl -fsS --max-time 2 "$url/version.json" >/dev/null 2>&1; then
   open_edge
   exit
