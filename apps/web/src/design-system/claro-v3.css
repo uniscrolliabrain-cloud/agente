@@ -44,6 +44,7 @@ html[data-agntia-visual][data-agntia-visual][data-accent]:not([data-theme="dark"
   --v2-bg: var(--cv3-bg); --v2-bg-soft: var(--cv3-fill-2); --v2-bg-softer: #fcfaff;
   --v2-border: var(--cv3-line); --v2-border-soft: var(--cv3-line); --v2-border-strong: var(--cv3-line);
   --v2-purple-soft: var(--cv3-fill); --v2-purple-border: var(--cv3-line);
+  --v2-bg-card: var(--cv3-card); --bv4-gold-grad: var(--cv3-grad);
   --v2-text-4: #b9b0c4;
   --v2-text: var(--cv3-ink); --v2-text-2: var(--cv3-muted); --v2-text-3: var(--cv3-muted-2);
   --fs-sm: 14px; --fs-md: 16px;
@@ -70,6 +71,7 @@ html[data-agntia-visual][data-agntia-visual][data-accent][data-theme="dark"] {
   --v2-bg: var(--cv3-bg); --v2-bg-soft: var(--cv3-fill-2); --v2-bg-softer: var(--cv3-card);
   --v2-border: var(--cv3-line); --v2-border-soft: var(--cv3-line); --v2-border-strong: var(--cv3-line-strong);
   --v2-purple-soft: var(--cv3-fill); --v2-purple-border: var(--cv3-line);
+  --v2-bg-card: var(--cv3-card); --bv4-gold-grad: var(--cv3-grad);
   --v2-text-4: #5f586a;
   --v2-text: var(--cv3-ink); --v2-text-2: var(--cv3-muted); --v2-text-3: var(--cv3-muted-2);
   --fs-sm: 14px; --fs-md: 16px;
@@ -310,7 +312,6 @@ html[data-agntia-visual] :is(.comms-section-title h2, .comms-inspector-head stro
 /* ── 12. Repaso de pantallas (claro y oscuro): sin dorados sueltos, superficies con los
        tokens de la capa y, en oscuro, cajones más cuadrados. Solo CSS. ── */
 /* Los dorados de brand-v4 pasan al degradado de marca; lo seleccionado, a lila suave. */
-html[data-agntia-visual] { --bv4-gold-grad: var(--cv3-grad); }
 html[data-agntia-visual] :is(.ta-tabs button[aria-pressed="true"], [class*="filter"][aria-pressed="true"], .ta-root [aria-pressed="true"]) {
   background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; border-color: var(--cv3-line-strong) !important; box-shadow: none !important;
 }
@@ -357,3 +358,23 @@ html[data-agntia-visual][data-theme="dark"] .fv-root :is(.fv-card, .fv-sheet, .f
 /* Cajones más cuadrados en oscuro (los botones de acción siguen en píldora). */
 html[data-agntia-visual][data-theme="dark"] :is(.cms-next, .cms-tile, .cms-drawer, .cms-ask, .cce-card, .cce-panel, .cce-block, .cce-error,
   .av-card, .comms-inspector-card, .comms-message, .nb-answer .nb-text, .fv-card, .fv-hero, .v2-composer, .alp-search, .dx-search, .comms-search, .comms-compose-row, .dx-files-grid .dx-row) { border-radius: 14px !important; }
+
+/* ── 13. Paletas propias de Inicio (paneles de empresa) y Formación, conectadas a la capa. ── */
+html[data-agntia-visual] .cce-root {
+  --cce-paper: var(--cv3-bg); --cce-surface: var(--cv3-card); --cce-soft: var(--cv3-fill); --cce-ink: var(--cv3-ink);
+  --cce-muted: var(--cv3-muted); --cce-line: var(--cv3-line); --cce-violet: var(--cv3-accent); --cce-lilac: var(--cv3-fill);
+}
+html[data-agntia-visual][data-theme="dark"] .cce-root {
+  --cce-warn-bg: rgba(236, 201, 131, .14); --cce-warn-text: #ecc983; --cce-danger-bg: rgba(240, 120, 110, .14); --cce-danger-text: #f2a39b;
+  --cce-ok-bg: rgba(120, 200, 140, .13); --cce-ok-text: #9fd8ad; --cce-info-bg: rgba(140, 170, 240, .14); --cce-info-text: #aac0f2;
+}
+html[data-agntia-visual][data-theme="dark"] .cce-root .cce-tag { border-color: transparent !important; }
+html[data-agntia-visual][data-theme="dark"] :is(.v2-tag, .v2-tag.agent) { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; border-color: transparent !important; }
+html[data-agntia-visual][data-theme="dark"] .fv-root { --fv-bg: var(--cv3-bg); --fv-ink: var(--cv3-ink); --fv-muted: var(--cv3-muted); --fv-line: var(--cv3-line); --fv-violet: var(--cv3-accent); }
+html[data-agntia-visual][data-theme="dark"] .fv-root :is(.fv-hero-copy p, .fv-hero-pager) { color: var(--cv3-muted) !important; }
+html[data-agntia-visual][data-theme="dark"] .fv-root :is(.fv-hero-pager button, .fv-icon-btn, .fv-search, .fv-empty, .fv-media-note) { background: var(--cv3-card) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink); }
+html[data-agntia-visual][data-theme="dark"] .fv-root .fv-cover { background: var(--cv3-fill) !important; }
+html[data-agntia-visual][data-theme="dark"] .cce-root *:not(.cce-tag):not(.cce-btn--quiet) { border-color: var(--cv3-line); }
+html[data-agntia-visual][data-theme="dark"] .cce-root .cce-empty { border-color: var(--cv3-line-strong); }
+html[data-agntia-visual][data-theme="dark"] .cce-root .cce-avatar { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; }
+html[data-agntia-visual][data-theme="dark"] .fv-root .fv-hero { border-color: var(--cv3-line) !important; }
