@@ -1,13 +1,8 @@
-# Alertas del observatorio · 2026-12-20
+# Alertas del observatorio · 2026-12-21
 
-- **biopsia** · BIO-26: 8 catch vacío(s) nuevo(s)
 - **dependencias** · 3 críticas y 26 altas
-- **configuración** · variable nueva sin documentar: AGNTIA_CODE
-- **configuración** · variable nueva sin documentar: CODE_SESSION_WORKTREES
-- **configuración** · variable nueva sin documentar: CODE_CODEX_MODEL
-- **configuración** · variable nueva sin documentar: CODE_RUN_MAX_INPUT_TOKENS
-- **api** · 1 endpoint(s) nuevos, 1 retirados
-- **campañas** · 146 archivos de código tocados por varios PR activos
+- **api** · 2 endpoint(s) nuevos, 0 retirados
+- **campañas** · 125 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
