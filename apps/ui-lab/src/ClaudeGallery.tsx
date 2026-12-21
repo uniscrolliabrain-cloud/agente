@@ -40,7 +40,7 @@ export default function ClaudeGallery() {
   }
   if (!item) return <div role="status">Todavía no hay pantallas registradas.</div>;
   const Preview = item.Component;
-  return <main className="wl-claude-gallery" aria-label="Galería Claude, desliza horizontalmente para cambiar de pantalla"
+  return <main className="wl-claude-gallery" data-screen-count={screens.length} aria-label="Galería Claude, desliza horizontalmente para cambiar de pantalla"
     onTouchStart={begin} onTouchEnd={finish} onTouchCancel={() => { start.current = null; }}
     onClickCapture={e => { if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); suppressClick.current = false; } }}>
     <div key={item.id} data-screen-id={item.id} className={"wl-claude-screen " + (direction === 1 ? "from-right" : "from-left")}>
