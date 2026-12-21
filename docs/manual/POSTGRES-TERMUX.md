@@ -1,0 +1,23 @@
+# PostgreSQL local en Termux
+
+Fuente de conexión: `~/agente/.env`, variable DATABASE_URL. No copiar ni imprimir secretos. El preparador externo inicia el clúster local. No asumir puerto, usuario ni socket: el comando los extrae de la URL. No usar la conexión TCP ni una URL cloud como alternativa.
+
+## Operación
+- `agntia`: arranque normal.
+- `agntia exit`: parada ordenada.
+- `agntia db status`: conexión y configuración efectiva.
+- `agntia db agentes`: instancias instaladas, no catálogo de disco.
+- `agntia db empresas`: registro de tenants.
+- `agntia db inventario`: tipos físicos y recuentos.
+- `agntia db`: consola SQL con transacciones de solo lectura por defecto.
+
+Arrancar primero Agntia si PostgreSQL está detenido. No modificar datos mediante la consola de diagnóstico. No usar salida con secretos en informes.
+
+## Contratos comprobados en código
+- records, owner=system, kind=persona-instances, id=tenantId:personaId. Fuente: apps/server/src/kernel/personas-bootstrap.ts.
+- records, owner=system, kind=tenant-membership: registro empresarial. Fuente: scripts/provision-agntia.ts.
+- user-tenants y tenant-membership/default: membresías y empresa predeterminada.
+- Los demás tipos deben identificarse con inventario y contrastarse con sus productores; no inferir por nombre.
+
+## Pendientes de certificación
+Conexión y consultas en OPPO, inventario real, procedimiento de backup/restauración ya existente en campaña de persistencia. No ejecutar borrados ni migraciones hasta verificar respaldo y dependencias. El comando backup no está implementado en este corte.

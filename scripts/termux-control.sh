@@ -2,6 +2,7 @@
 # Personal Termux launcher. Only manages its own process groups and local PG.
 set -euo pipefail
 cd "$HOME/agente"
+if [[ "${1:-}" == db ]]; then shift; exec node scripts/termux-db.mjs "$@"; fi
 state="$HOME/.agntia-logs"
 mkdir -p "$state"
 exec 9>"$state/control.lock"
