@@ -236,6 +236,8 @@ export class Store {
     patch: Record<string, unknown>,
   ): Promise<T | null> {
     if (Object.hasOwn(patch, "id") && patch.id !== id) throw Error("CAS_RECORD_ID_MISMATCH");
+    if (Object.hasOwn(patch, "tenantId")) throw Error("CAS_TENANT_IMMUTABLE");
+    if (!Object.keys(JSON.parse(JSON.stringify(expected))).length) throw Error("CAS_EMPTY_PREDICATE");
     const result = await this.db.query(
       "UPDATE records SET data=data || $5::jsonb,updated_at=now() WHERE owner=$1 AND kind=$2 AND id=$3 AND data @> $4::jsonb RETURNING data",
       [owner, kind, id, JSON.stringify(expected), JSON.stringify(patch)],
@@ -570,11 +572,13 @@ export class Store {
     now: string,
     expectedHash?: string,
   ): Promise<T | null> {
+    if (status !== "executing" && status !== "denied") throw Error("CLAIM_INVALID_STATUS");
+    if (!expectedHash?.trim()) throw Error("CLAIM_HASH_REQUIRED");
     const result = await this.db.query(
       `UPDATE records AS action SET data=jsonb_set(data,'\{status\}',$4::jsonb),updated_at=now()
        WHERE owner=$1 AND kind='actions' AND id=$2 AND data->>'status'='awaiting_review'
        AND (data->>'expiresAt')::timestamptz>$3::timestamptz
-       AND ($5::text IS NULL OR data->>'hash'=$5)
+       AND data->>'hash'=$5
        AND ($4::jsonb <> '"executing"'::jsonb OR data->>'taskId' IS NULL OR EXISTS (
          SELECT 1 FROM records task WHERE task.owner=action.owner AND task.kind='tasks'
          AND task.id=action.data->>'taskId' AND task.data->>'status' IN ('running','waiting_approval')

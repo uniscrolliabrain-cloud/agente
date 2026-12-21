@@ -12,7 +12,8 @@
 // al lado (`planRecordMigration`) y sólo mueve lo que puede atribuir; lo dudoso
 // va a revisión.
 
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
+import { currentTenantScope } from "../tenant-scope.ts";
 import { AppError } from "../errors.ts";
 import type { Store } from "../db.ts";
 
@@ -192,7 +193,9 @@ export interface MigrationRow {
   owner: string;
   kind: string;
   id: string;
-  value: Record<string, unknown>;
+  value: unknown;
+  revision?: string;
+  digest?: string;
 }
 
 export interface MigrationPlan {
@@ -200,7 +203,7 @@ export interface MigrationPlan {
   byScope: Record<RecordScope | "unclassified", number>;
   byKind: Record<string, number>;
   /** Filas con tenantId ausente o distinto del que declara la clave. */
-  toUpdate: Array<{ kind: string; id: string; owner: string; tenantId: string }>;
+  toUpdate: Array<{ kind: string; id: string; owner: string; tenantId: string; revision?: string; digest?: string }>;
   /** Filas que no se pueden atribuir: no se tocan. */
   review: Array<{ kind: string; id: string; owner: string; reason: string }>;
 }
@@ -219,7 +222,7 @@ export function planRecordMigration(rows: MigrationRow[]): MigrationPlan {
     execution: 0,
     unclassified: 0,
   };
-  const byKind: Record<string, number> = {};
+  const byKind: Record<string, number> = Object.create(null);
   const toUpdate: MigrationPlan["toUpdate"] = [];
   const review: MigrationPlan["review"] = [];
   const seen = new Set<string>();
@@ -229,12 +232,17 @@ export function planRecordMigration(rows: MigrationRow[]): MigrationPlan {
     byScope[parsed.scope] += 1;
     byKind[row.kind] = (byKind[row.kind] ?? 0) + 1;
 
-    if (parsed.scope === "platform") continue;
+    if (!row.value || typeof row.value !== "object" || Array.isArray(row.value)) {
+      review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "JSON no es objeto" });
+      continue;
+    }
+    const value = row.value as Record<string, unknown>;
+    if (parsed.scope === "platform" && isClassified(row.kind) && scopeOfKind(row.kind) === "platform") continue;
     if (parsed.scope === "unclassified" || !parsed.tenantId) {
       review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "sin tenant atribuible" });
       continue;
     }
-    if (!isClassified(row.kind) || scopeOfKind(row.kind) !== parsed.scope || row.value.id !== row.id || !row.id) {
+    if (!isClassified(row.kind) || scopeOfKind(row.kind) !== parsed.scope || value.id !== row.id || !row.id) {
       review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "kind, scope o identidad física no reconciliados" });
       continue;
     }
@@ -245,9 +253,14 @@ export function planRecordMigration(rows: MigrationRow[]): MigrationPlan {
     }
     seen.add(dedupeKey);
 
-    const declared = (row.value as { tenantId?: unknown }).tenantId;
+    const declared = value.tenantId;
+    if ((declared !== undefined && declared !== null && declared !== parsed.tenantId) ||
+        (row.owner.split(":").length === 2 && (parsed.scope === "connection" || parsed.scope === "execution"))) {
+      review.push({ kind: row.kind, id: row.id, owner: row.owner, reason: "propietario o tenant contradictorio; requiere revisión" });
+      continue;
+    }
     if (declared !== parsed.tenantId) {
-      toUpdate.push({ kind: row.kind, id: row.id, owner: row.owner, tenantId: parsed.tenantId });
+      toUpdate.push({ kind: row.kind, id: row.id, owner: row.owner, tenantId: parsed.tenantId, revision: row.revision, digest: row.digest });
     }
   }
 
@@ -270,6 +283,7 @@ export async function applyRecordMigration(
   plan: MigrationPlan,
   options: ApplyOptions = {},
 ): Promise<{ updated: number; skipped: number; deferred: number; conflicts: number; unchanged: number }> {
+  if (currentTenantScope()) throw Error("RECORD_MIGRATION_SYSTEM_ONLY");
   if (db.inTransaction) throw Error("RECORD_MIGRATION_REQUIRES_OWN_TRANSACTION");
   // Shared RLS cannot inventory or repair unattributed rows using runtime authority.
   if (db.recordsRls) throw Error("RECORD_MIGRATION_SHARED_REQUIRES_EXPLICIT_MAINTENANCE");
@@ -281,28 +295,36 @@ export async function applyRecordMigration(
     const parsed = parseRecordOwner(row.owner, row.kind);
     if (!isClassified(row.kind) || parsed.scope === "platform" || parsed.scope !== scopeOfKind(row.kind) ||
         parsed.tenantId !== row.tenantId || !row.id) throw Error("RECORD_MIGRATION_INVALID_PLAN");
-    const entry = await db.transaction(async tx => {
-      const current = await tx.get<Record<string, unknown>>(row.owner, row.kind, row.id);
-      const receipt = { ...row, id: randomUUID(), at: new Date().toISOString() };
+    if (!row.revision || !row.digest) throw Error("RECORD_MIGRATION_INVENTORY_REVISION_REQUIRED");
+    if (row.owner.split(":").length === 2 && (parsed.scope === "connection" || parsed.scope === "execution"))
+      throw Error("RECORD_MIGRATION_AMBIGUOUS_OWNER");
+    const receiptId = createHash("sha256").update(JSON.stringify([row.owner,row.kind,row.id,row.tenantId,row.revision,row.digest])).digest("hex");
+    const { entry, replay } = await db.transaction(async tx => {
+      const [current] = await tx.select<{ value: Record<string, unknown>; revision: string; digest: string }>(
+        "SELECT data AS value, xmin::text || ':' || ctid::text || ':' || updated_at::text AS revision, md5(data::text) AS digest FROM records WHERE owner=$1 AND kind=$2 AND id=$3 FOR UPDATE",
+        [row.owner,row.kind,row.id]);
+      const prior = await tx.get<Record<string, unknown>>(row.owner, "record-migration-journal", receiptId);
+      if (prior) return { entry: prior, replay: true };
       let event: "missing" | "identity-mismatch" | "unchanged" | "conflict" | "tenant-id";
       if (!current) event = "missing";
-      else if (current.id !== row.id) event = "identity-mismatch";
-      else if (current.tenantId === row.tenantId) event = "unchanged";
+      else if (!current.value || current.value.id !== row.id) event = "identity-mismatch";
+      else if (current.revision !== row.revision || current.digest !== row.digest) event = "conflict";
+      else if (current.value.tenantId === row.tenantId) event = "unchanged";
+      else if (current.value.tenantId !== undefined && current.value.tenantId !== null) event = "conflict";
       else {
-        // Maintenance-only exact CAS. Do not relax the normal Store CAS tenant invariant.
         const changed = await tx.rawQuery(
           "UPDATE records SET data=data || jsonb_build_object('tenantId',$5::text),updated_at=now() WHERE owner=$1 AND kind=$2 AND id=$3 AND data=$4::jsonb RETURNING id",
-          [row.owner, row.kind, row.id, JSON.stringify(current), row.tenantId],
+          [row.owner, row.kind, row.id, JSON.stringify(current.value), row.tenantId],
         );
         event = changed.length === 1 ? "tenant-id" : "conflict";
       }
-      const result = { ...receipt, event, recordId: row.id, id: receipt.id };
+      const result = { ...row, event, recordId: row.id, id: receiptId, at: new Date().toISOString() };
       if (!await tx.insertIfAbsent(row.owner, "record-migration-journal", result))
         throw Error("RECORD_MIGRATION_RECEIPT_CONFLICT");
-      return result;
+      return { entry: result, replay: false };
     });
-    if (entry.event === "tenant-id") updated++;
-    else if (entry.event === "unchanged") unchanged++;
+    if (replay || entry.event === "unchanged") unchanged++;
+    else if (entry.event === "tenant-id") updated++;
     else conflicts++;
     // External export is not the source of truth and cannot undo a committed row.
     await options.journal?.({ ...entry, receiptId: entry.id, id: entry.recordId });

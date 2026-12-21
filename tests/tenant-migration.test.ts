@@ -143,9 +143,7 @@ test("aplicar escribe tenantId, deja diario y no toca lo dudoso", async () => {
 
   const rows: MigrationRow[] = [];
   for (const kind of ["sops", "memories"]) {
-    for (const row of await db.scan<Record<string, unknown>>(kind, 100)) {
-      rows.push({ owner: row.owner, kind, id: String(row.value.id), value: row.value });
-    }
+    rows.push(...await db.select<MigrationRow>("SELECT owner,kind,id,data AS value,xmin::text || ':' || ctid::text || ':' || updated_at::text AS revision,md5(data::text) AS digest FROM records WHERE kind=$1", [kind]));
   }
   const plan = planRecordMigration(rows);
   const journal: Array<Record<string, unknown>> = [];

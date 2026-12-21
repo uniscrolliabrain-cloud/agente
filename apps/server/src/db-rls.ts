@@ -19,7 +19,7 @@ const partitionFunction = `
           OR (record_kind = 'tenant-state' AND record_id NOT IN ('', 'system', 'default')
             AND position(':' in record_id) = 0 AND record_id !~ '[[:space:][:cntrl:]]'))
         AND NOT (record_data ? 'tenantId') THEN 'system'
-      WHEN record_kind = 'sequences' AND record_id = 'system-events'
+      WHEN record_kind = 'sequences' AND record_id <> ''
         AND record_owner NOT IN ('', 'system', 'default') AND position(':' in record_owner) = 0
         AND record_owner !~ '[[:space:][:cntrl:]]'
         AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = record_owner)

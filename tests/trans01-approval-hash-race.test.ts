@@ -126,7 +126,8 @@ test("el claim del store exige el hash revisado", async () => {
   assert.equal(claimed?.status, "executing");
   // Sin quinto argumento se conserva el contrato legacy inventariado.
   const second = await service.propose("claim-hash-legacy", email);
-  assert.ok(await db.claim("claim-hash-legacy", second.id, "denied", now));
+  await assert.rejects(db.claim("claim-hash-legacy", second.id, "denied", now), /CLAIM_HASH_REQUIRED/);
+  assert.ok(await db.claim("claim-hash-legacy", second.id, "denied", now, second.hash));
 });
 
 test("un fallo al persistir la aprobacion revierte el claim", async (t) => {

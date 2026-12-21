@@ -115,8 +115,8 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
       assert.equal(await db.get(`${a}:${owner}`, kind, "prior-conflict"), null);
     }));
     await assert.rejects(restricted(() => withTenantRls(db, a, async () => {
-      await assert.rejects(db.compareAndSwap(`${a}:${owner}`, kind, "shared-id", {}, { tenantId: b }), /row.level security/i);
-      // The error aborts the transaction, so deliberately roll it back.
+      await assert.rejects(db.compareAndSwap(`${a}:${owner}`, kind, "shared-id", {}, { tenantId: b }), /CAS_TENANT_IMMUTABLE/);
+      // Deliberately roll back the enclosing transaction.
       throw Error("rollback after denied update");
     })), /rollback after denied update/);
   });

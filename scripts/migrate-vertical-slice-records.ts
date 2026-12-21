@@ -10,7 +10,7 @@
 // Nunca mueve una fila entre tenants ni inventa un actor: lo que no se puede
 // atribuir se queda en `review.json` y el script sale con 0 avisándolo.
 
-import { mkdir, appendFile, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { registerLocalWriter } from "../apps/server/src/backup-maintenance.ts";
 import { createStore } from "../apps/server/src/db.ts";
@@ -32,6 +32,7 @@ const OUT_DIR = join("artifacts", "migrations");
 
 async function main() {
   if (process.env.MULTI_TENANT_SHARED === "true") throw Error("RECORD_MIGRATION_SHARED_REQUIRES_EXPLICIT_MAINTENANCE");
+  if (!process.env.DATABASE_URL) throw Error("PGLITE_INVENTORY_REQUIRES_OFFLINE_COPY: refusing to open or bootstrap live data");
   if (apply) await registerLocalWriter(process.env.DATA_DIR ?? ".agente", process.env.DATABASE_URL);
   const db = await createStore({
     dataDir: process.env.DATA_DIR ?? ".agente",
@@ -41,7 +42,7 @@ async function main() {
   try {
     const rows: MigrationRow[] = [];
     for (const kind of kinds) {
-      const found = await db.select<MigrationRow>("SELECT owner,kind,id,data AS value FROM records WHERE kind=$1 ORDER BY owner,id LIMIT 5001", [kind]);
+      const found = await db.select<MigrationRow>("SELECT owner,kind,id,data AS value,xmin::text || ':' || ctid::text || ':' || updated_at::text AS revision,md5(data::text) AS digest FROM records WHERE kind=$1 ORDER BY owner,id LIMIT 5001", [kind]);
       if (found.length > 5000) throw Error("RECORD_MIGRATION_INVENTORY_LIMIT:" + kind);
       rows.push(...found);
     }
@@ -81,10 +82,13 @@ async function main() {
     await mkdir(dirname(journalPath), { recursive: true });
     const result = await applyRecordMigration(db, plan, {
       ...(limit !== undefined ? { limit } : {}),
-      journal: async (entry) => {
-        await appendFile(journalPath, JSON.stringify(entry) + "\n");
-      },
+
     });
+    const receipts = await db.select<{ data: unknown }>("SELECT data FROM records WHERE kind='record-migration-journal' ORDER BY owner,id LIMIT 50001");
+    if (receipts.length > 50000) throw Error("RECORD_MIGRATION_EXPORT_LIMIT");
+    const temporary = journalPath + "." + process.pid + ".tmp";
+    await writeFile(temporary, receipts.map(row => JSON.stringify(row.data)).join("\n") + "\n", { mode: 0o600, flag: "wx" });
+    await rename(temporary, journalPath);
     console.log(
       `[migrate-records] aplicado: actualizadas=${result.updated} omitidas=${result.skipped} conflictos=${result.conflicts} diferidas=${result.deferred} sin-cambio=${result.unchanged} export=${journalPath}`,
     );
