@@ -162,18 +162,18 @@ html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat)
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn svg { width: 22px; height: 22px; }
   html[data-agntia-visual][data-theme="dark"] .shell__left .v2-sidebar .v2-sidebar-footer .v2-foot-btn { background: #2a2a2a; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 
-  html[data-agntia-visual] .shell__left .v2-sidebar .v2-chats-handle { display: none; }
+  /* El tirador se mantiene: sirve para subir y bajar el panel de Chats. Solo se afina su color. */
+  html[data-agntia-visual]:not([data-theme="dark"]) .shell__left .v2-sidebar .v2-chats-handle > span { width: 34px; height: 4px; background: var(--cv3-line-strong); }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-list { padding-bottom: 72px; }
   html[data-agntia-visual] .shell__left .v2-sidebar :is(.conv-row, .conv-main) { border-color: transparent !important; box-shadow: none !important; }
   html[data-agntia-visual]:not([data-theme="dark"]) .shell__left .v2-sidebar .conv-row:is(.active, [aria-current], [data-active="true"]) { background: var(--cv3-fill) !important; }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-block {
-    height: auto !important; max-height: 46% !important; flex: 1 1 auto; margin-top: 14px; padding: 10px 6px 0 !important;
+    margin-top: 10px; max-height: calc(100% - 150px) !important; /* el tirador decide la altura */
     border-top: 1px solid var(--cv3-line);
   }
   html[data-agntia-visual][data-theme="dark"] .shell__left .v2-sidebar .v2-sidebar-recent-block { border-top-color: rgba(255, 255, 255, .06); }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title { padding: 0 12px 6px; }
   html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title .v2-sidebar-label { text-transform: none; letter-spacing: -.01em; font: 700 16px/1.2 var(--font); color: var(--v2-text); }
-  html[data-agntia-visual] .shell__left .v2-sidebar .v2-sidebar-recent-title > svg { display: none; }
 }
 
 /* 9. Mi Empresa (cuaderno de ejercicios y su menú): una sola letra (fuera Fraunces), tamaños
