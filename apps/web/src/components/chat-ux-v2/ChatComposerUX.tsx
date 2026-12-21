@@ -3,7 +3,7 @@
 // Unicas diferencias: la subida se inyecta (fixture sin red) y Enter respeta la
 // composicion IME. Documentado en matriz-paridad.md.
 
-import { ArrowUp, Check, CodeXml, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, Check, CodeXml, LoaderCircle, Mic, Plus, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import { useAttachment } from "../../shared/attachments/useAttachment";
@@ -162,7 +162,14 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   };
 
   return (
-    <div className="v2-composer cux-composer" data-listening={listening ? "true" : undefined}>
+    <div
+      className="v2-composer cux-composer"
+      data-listening={listening ? "true" : undefined}
+      // Botón único a la derecha como en los asistentes de IA: vacío → micrófono, con texto → enviar,
+      // respondiendo o dictando → parar.
+      data-empty={!value.trim() && attach?.kind !== "ready" ? "true" : undefined}
+      data-streaming={streaming ? "true" : undefined}
+    >
       <textarea
         ref={ref}
         value={value}
@@ -219,10 +226,10 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             title="Adjuntar archivo"
             aria-label="Adjuntar archivo"
           >
-            <Paperclip size={16} aria-hidden="true" />
+            <Plus size={21} aria-hidden="true" />
           </button>
           <button
-            className="v2-composer-tool cux-tool"
+            className="v2-composer-tool cux-tool cux-mic"
             type="button"
             onClick={startVoice}
             disabled={streaming}
@@ -230,7 +237,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             aria-label="Transcribir voz"
             aria-pressed={listening}
           >
-            <Mic size={16} aria-hidden="true" />
+            {listening ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
           </button>
           {onDelegateCode && (
             <button
