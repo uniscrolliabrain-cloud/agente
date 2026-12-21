@@ -21,3 +21,7 @@ Arrancar primero Agntia si PostgreSQL está detenido. No modificar datos mediant
 
 ## Pendientes de certificación
 Conexión y consultas en OPPO, inventario real, procedimiento de backup/restauración ya existente en campaña de persistencia. No ejecutar borrados ni migraciones hasta verificar respaldo y dependencias. El comando backup no está implementado en este corte.
+
+## Recuperación explícita del equipo
+
+`agntia equipo --confirmo` reutiliza pmv-agentes publicar con la cuenta personal y tenant agntia. No crea empresa ni usuario. Requiere PostgreSQL iniciado. No cambia activaciones existentes ni reactiva revocaciones. Revisar inventario antes y después; verificar Equipo y selector de chat. Si hay conflictos, detenerse y revisar recibos, no borrar filas. La salida SQL no certifica por sí sola el funcionamiento de la interfaz.
