@@ -100,6 +100,8 @@ test("loopback launch reuses the active account and issues a revocable scoped se
       body: JSON.stringify({ tenantId: "termux-business" }),
     });
     assert.equal(switchCompany.status, 403);
+    assert.equal((await fetch(base + "/api/admin/tenants", { headers: authorization })).status, 403);
+    assert.equal((await fetch(base + "/api/admin/tenants/termux-business/workspace", { headers: authorization })).status, 403);
     const initialize = await fetch(base + "/api/company/notebook/initialize-agntia", { method: "POST", headers: authorization });
     assert.equal(initialize.status, 200);
     assert.deepEqual(await initialize.json(), { tenantId: "agntia", created: 64, existing: 0 });

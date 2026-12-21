@@ -843,6 +843,9 @@ export async function createApp(
       if (personalTenant && account?.email !== config.personalSession?.email)
         return c.json({ error: "Cuenta ajena al perfil personal" }, 403);
     }
+    if (personalTenant && (c.req.path === "/api/admin" || c.req.path.startsWith("/api/admin/"))) {
+      return c.json({ error: "Administración de plataforma fuera del perfil personal" }, 403);
+    }
     if (isTenantSelectionPath(c.req.path)) {
       if (personalTenant) return c.json({ error: "La empresa del perfil personal es fija" }, 403);
       await next();

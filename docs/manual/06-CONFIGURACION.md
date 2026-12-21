@@ -53,7 +53,7 @@ La primera orden añade `AGNTIA_PERSONAL_EMAIL` y una clave aleatoria `AGNTIA_PE
 
 La ruta personal solo puede habilitarse con el perfil local de desarrollo y autenticación por sesión. Exige una conexión loopback, el origen local de Vite y la clave del lanzador. Usa la cuenta activa ya guardada y las comprobaciones normales de pertenencia y permisos. Para desactivarla, retira las variables `AGNTIA_PERSONAL_*` del `.env` y reinicia el backend. Las sesiones ya emitidas mantienen su expiración habitual.
 
-Para abrir una sola empresa en Termux, añade `AGNTIA_PERSONAL_TENANT=agntia` al `.env` y reinicia. La cuenta personal debe tener una membresía vigente con rol de propietario. El servidor fija esa empresa al iniciar la sesión y rechaza el acceso a otras empresas y el cambio de tenant. Si falta la membresía, aprovisiona la cuenta existente antes de abrir el lanzador. Para recuperar las páginas ausentes del cuaderno, abre **Mi Empresa → Incorporar respuestas de AgntiaPro**. Para recuperar la selección habitual de empresas, retira solo `AGNTIA_PERSONAL_TENANT`.
+Para abrir una sola empresa en Termux, añade `AGNTIA_PERSONAL_TENANT=agntia` al `.env` y reinicia. La cuenta personal debe tener una membresía vigente con rol de propietario. El servidor fija esa empresa al iniciar la sesión y deshabilita el cambio de empresa y las rutas de administración global. Si falta la membresía, aprovisiona la cuenta existente antes de abrir el lanzador. Para recuperar las páginas ausentes del cuaderno, abre **Mi Empresa → Incorporar respuestas de AgntiaPro**. Para recuperar la selección habitual de empresas, retira solo `AGNTIA_PERSONAL_TENANT`.
 
 ## Separación de procesos y datos
 
