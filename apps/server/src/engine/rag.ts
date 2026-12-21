@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
 import { TenantScopedStore } from "../db-tenant.ts";
+import { words as searchWords } from "./search/analyzer.ts";
 import { AppError } from "../errors.ts";
 import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import { backgroundFailure } from "../log.ts";
@@ -125,7 +126,7 @@ function cosine(a: number[], b: number[]): number {
  */
 function bm25Score(queryWords: string[], text: string): number {
   if (!queryWords.length) return 0;
-  const words = text.toLowerCase().split(/\W+/).filter(Boolean);
+  const words = searchWords(text);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -148,7 +149,7 @@ export function computeIdf(queryWords: string[], docs: string[]): Map<string, nu
   for (const q of queryWords) {
     let df = 0;
     for (const doc of docs) {
-      const words = doc.toLowerCase().split(/\W+/).filter(Boolean);
+      const words = searchWords(doc);
       if (words.includes(q)) df += 1;
     }
     // IDF suavizado: log((N + 1) / (df + 1)) + 1
@@ -163,7 +164,7 @@ export function bm25WithIdf(
   idf: Map<string, number>,
 ): number {
   if (!queryWords.length) return 0;
-  const words = text.toLowerCase().split(/\W+/).filter(Boolean);
+  const words = searchWords(text);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -531,10 +532,8 @@ export class RagService {
       }
       return current;
     };
-    const queryWords = query
-      .toLowerCase()
-      .split(/\W+/)
-      .filter((w) => w.length > 2);
+    // BUSCADOR_V1 - palabras Unicode sin tildes: antes \W partía "información" en dos.
+    const queryWords = searchWords(query).filter((w) => w.length > 2);
     if (!queryVec && !queryWords.length) return { hits: [], degraded };
     // Postgres con pgvector resuelve la busqueda en SQL; si no, el recorrido de abajo.
     // Multi-source restrictions use the existing bounded-page hybrid path

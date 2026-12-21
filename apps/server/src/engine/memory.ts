@@ -1,6 +1,7 @@
 // R10_APPLIED
 // R4c_APPLIED
 import { createHash } from "node:crypto";
+import { fold as foldText, words as searchWords } from "./search/analyzer.ts";
 import type { AgentMemory, MemoryCategory, Project } from "../../../../packages/domain/src/agent.ts";
 import type { Store } from "../db.ts";
 import type { TenantScopedStore } from "../db-tenant.ts";
@@ -258,10 +259,8 @@ export class MemoryService {
       cursorId = last.data.id;
       if (page.length < MEMORY_SEARCH_PAGE) break;
     }
-    const words = query
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => w.length > 2);
+    // BUSCADOR_V1 - consulta y texto con el mismo analizador (Unicode, sin tildes).
+    const words = searchWords(query).filter((w) => w.length > 2);
 
     const byCategory = (m: AgentMemory): boolean => {
       if (!options.categories || options.categories.length === 0) return true;
@@ -292,8 +291,7 @@ export class MemoryService {
     // en el texto. Antes solo miraba si aparecia (0 o 1 por palabra).
     const scored = filtered
       .map((m) => {
-        const haystack = `${m.text} ${(m.tags ?? []).join(" ")}`.toLowerCase();
-        const hayWords = haystack.split(/\W+/).filter(Boolean);
+        const hayWords = searchWords(`${m.text} ${(m.tags ?? []).join(" ")}`);
         const freq = new Map<string, number>();
         for (const w of hayWords) freq.set(w, (freq.get(w) ?? 0) + 1);
         let score = 0;
@@ -319,14 +317,11 @@ export class MemoryService {
   // palabras utiles se devuelven los mas recientes (tope 8).
   async recallFacts(owner: string, query: string): Promise<ProfileFact[]> {
     const facts = await currentProfileFacts(this.db, owner);
-    const words = query
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((word) => word.length > 2);
+    const words = searchWords(query).filter((word) => word.length > 2);
     if (words.length === 0) return facts.slice(0, DEFAULT_MEMORY_LIMIT);
     return facts
       .map((fact) => {
-        const haystack = `${fact.key} ${fact.value}`.toLowerCase();
+        const haystack = foldText(`${fact.key} ${fact.value}`);
         const score = words.reduce((sum, word) => sum + (haystack.includes(word) ? 1 : 0), 0);
         return { fact, score };
       })
