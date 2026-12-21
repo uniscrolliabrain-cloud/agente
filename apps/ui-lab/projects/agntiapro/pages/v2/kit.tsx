@@ -16,6 +16,7 @@ const RUTA_OSCURA: Record<string, string> = { inicio: "v2b-centro-mando", laia: 
 const RUTA_CLARA: Record<string, string> = { inicio: "top-claro-1", chat: "top-claro-2", presupuesto: "top-claro-3", perfil: "top-claro-4", laia: "top-claro-4", compartir: "top-claro-5" };
 export function go(dest: string, light = false) {
   const id = (light && RUTA_CLARA[dest]) || RUTA_OSCURA[dest]; if (!id) return;
+  if (!window.dispatchEvent(new CustomEvent("v2x:go", { detail: id, cancelable: true }))) return; // la galería lo atiende
   const u = new URL(location.href); u.searchParams.set("view", id); location.assign(u.toString());
 }
 

@@ -371,3 +371,13 @@
 }
 @keyframes v2x-pop { from { transform: translateY(24px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (hover: hover) { .v2x :is(.v2x-card,.v2n-tile,.v2b-stat,.v2x-feed > div[data-go]):hover { filter: brightness(1.06); } }
+
+/* ── Densidad tipo Spotify en móvil: todo un 12 % más compacto, sin tocar cada pieza ── */
+@media (max-width: 639px) {
+  .v2x { zoom: .88; min-height: calc(100dvh / .88); }
+}
+/* Cajones gris claro más visibles sobre el negro, como la biblioteca de Spotify */
+.v2x.dark { --card: #282828; --card-2: #323232; }
+.v2x.dark .v2x-feed > div { background: #1f1f1f; border-radius: 14px; padding: 12px 14px; border: 0; }
+.v2x.dark .v2x-feed { display: grid; gap: 8px; }
+.v2x.dark :is(.v2x-msg-user) { background: #282828; border: 0; }
