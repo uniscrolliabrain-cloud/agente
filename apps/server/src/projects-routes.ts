@@ -34,6 +34,12 @@ export function projectRoutes(
   authz?: AuthzDeps,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
+  // Preserve the full observed record, including fields added by concurrent writers.
+  const saveExisting = async (owner: string, before: Project, after: Project): Promise<Project> => {
+    const saved = await db.compareAndSwapExact<Project>(owner, "projects", before.id, {...before}, {...after});
+    if (!saved) throw new AppError("Project changed; reload before editing", 409);
+    return saved;
+  };
 
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
@@ -81,8 +87,7 @@ export function projectRoutes(
           linkedMemoryIds: matched.map((m) => m.id),
           updatedAt: new Date().toISOString(),
         };
-        await db.put(owner, "projects", linked);
-        return c.json(linked, 201);
+        return c.json(await saveExisting(owner, project, linked), 201);
       }
     }
     return c.json(project, 201);
@@ -190,11 +195,10 @@ export function projectRoutes(
       updatedAt: new Date().toISOString(),
     };
     if (patch.clientId !== undefined) {
-      if (patch.clientId === null) delete (updated as { clientId?: string }).clientId;
-      else updated.clientId = patch.clientId;
+      if (patch.clientId === null && existing.clientId !== undefined) throw new AppError("Removing client reference requires an explicit atomic operation", 409);
+      else if (patch.clientId !== null) updated.clientId = patch.clientId;
     }
-    await db.put(owner, "projects", updated);
-    return c.json(updated);
+    return c.json(await saveExisting(owner, existing, updated));
   });
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
@@ -222,8 +226,7 @@ export function projectRoutes(
       blocks: body.blocks,
       updatedAt: new Date().toISOString(),
     };
-    await db.put(owner, "projects", updated);
-    return c.json(updated);
+    return c.json(await saveExisting(owner, existing, updated));
   });
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
@@ -241,8 +244,7 @@ export function projectRoutes(
         linkedMemoryIds: [...existing.linkedMemoryIds, body.memoryId],
         updatedAt: new Date().toISOString(),
       };
-      await db.put(owner, "projects", updated);
-      return c.json(updated);
+      return c.json(await saveExisting(owner, existing, updated));
     }
     return c.json(existing);
   });
@@ -259,8 +261,7 @@ export function projectRoutes(
       linkedMemoryIds: existing.linkedMemoryIds.filter((m) => m !== body.memoryId),
       updatedAt: new Date().toISOString(),
     };
-    await db.put(owner, "projects", updated);
-    return c.json(updated);
+    return c.json(await saveExisting(owner, existing, updated));
   });
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
@@ -278,8 +279,7 @@ export function projectRoutes(
         linkedArtifactIds: [...existing.linkedArtifactIds, body.artifactId],
         updatedAt: new Date().toISOString(),
       };
-      await db.put(owner, "projects", updated);
-      return c.json(updated);
+      return c.json(await saveExisting(owner, existing, updated));
     }
     return c.json(existing);
   });
@@ -296,8 +296,7 @@ export function projectRoutes(
       linkedArtifactIds: existing.linkedArtifactIds.filter((a) => a !== body.artifactId),
       updatedAt: new Date().toISOString(),
     };
-    await db.put(owner, "projects", updated);
-    return c.json(updated);
+    return c.json(await saveExisting(owner, existing, updated));
   });
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS

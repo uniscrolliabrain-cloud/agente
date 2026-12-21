@@ -1,8 +1,7 @@
 import type {WhatsAppInboxMessage,WhatsAppDraft} from "../../api/whatsapp";
-export type ConversationGroup={key:string;items:WhatsAppInboxMessage[];identity:"sender-provider-only"};
-// Account identity is absent in the existing inbound projection. This is a read-only
-// grouping, never an address or authority for outbound actions.
-export function groupKey(m:WhatsAppInboxMessage){return JSON.stringify([m.provider,m.from]);}
+export type ConversationGroup={key:string;items:WhatsAppInboxMessage[];identity:"account-bound"|"sender-provider-only"};
+// Missing account identity is legacy: isolate each message rather than merging unknown channels.
+export function groupKey(m:WhatsAppInboxMessage){return JSON.stringify(typeof m.accountId==="string"&&m.accountId.trim()?[m.provider,m.accountId,m.from]:[m.provider,null,m.id]);}
 export function groupMessages(messages:readonly WhatsAppInboxMessage[]):ConversationGroup[]{
  const groups=new Map<string,WhatsAppInboxMessage[]>(),seen=new Set<string>();
  for(const m of messages){

@@ -1,0 +1,6 @@
+# MT52 — Planificación: cierre parcial
+Rama basada en MT47 0a25199d. El tablero de Cartera lee proyectos reales.
+Cambio: los escritores existentes de PATCH, bloques, vínculos y enlace automático tras crear pasan de put incondicional a compareAndSwapExact sobre el registro observado. Conflicto 409. No se toca AgentTask ni se concede permiso nuevo.
+Limitaciones: CAS aplica un patch y no acredita eliminación de campos; desvincular clientId queda bloqueado cuando existe hasta implementar eliminación atómica. Revisar esta regresión antes de merge. DELETE y escritores externos a projects-routes siguen pendientes de auditoría. expectedUpdatedAt sigue opcional para compatibilidad legacy; no usar como puerto de movimiento todavía.
+PDP defaultPolicies concede solo read a humanos sobre sus proyectos; no hay autorización de update publicada en ese mapa. withWrite usa kind como recurso y clave de almacenamiento; no enchufarlo sin adaptar alias project/projects y comprobar auditoría. No añadir permisos generales para que el tablero funcione. Habilitar edición únicamente con política explícita aprobada, revisión obligatoria, recibo durable y prueba de concurrencia/aislamiento. No crear otro almacén de planificación.
+Pruebas NOT_RUN. No merge ni despliegue. MT52 parcial, tablero sin arrastre persistente.

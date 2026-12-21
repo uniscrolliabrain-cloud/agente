@@ -147,7 +147,8 @@ export class Files {
     const intent = await this.db.get<FileImportIntent>(owner, "file-import-intents", id);
     if (!intent) return this.db.get<Artifact>(owner, "files", id);
     if (intent.id !== id || intent.owner !== owner || intent.tenantId !== tenant ||
-        intent.artifact.id !== id || !/^[a-f0-9]{64}$/.test(intent.sha256))
+        intent.artifact.id !== id || !/^[a-f0-9]{64}$/.test(intent.sha256) ||
+        (intent.artifact.contentSha256 !== undefined && intent.artifact.contentSha256 !== intent.sha256))
       throw new AppError("File import intent mismatch", 409);
     const directory = this.directory(tenant);
     const finalPath = join(directory, id + ".bin");
@@ -222,6 +223,7 @@ export class Files {
 
     const id = randomUUID();
     const artifact: Artifact = {
+      contentSha256: hashBytes(bytes),
       id,
       name: safeName,
       mimeType,
