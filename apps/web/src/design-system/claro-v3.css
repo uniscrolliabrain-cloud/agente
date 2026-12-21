@@ -1,0 +1,75 @@
+/* CLARO_V3 - estética aprobada por el responsable (dic 2026) para el modo claro.
+   Capa final sobre brand-v4: una sola letra (Manrope, local), cajones gris neutro sin
+   borde, morado solo como acento, lo activo en negro, barra superior con solo menú y
+   tuerca, barra inferior limpia del mismo color que la página. Solo modo claro.
+   Agntia Code (.ac-root) queda fuera. Para desactivarla basta con quitar su import. */
+@font-face {
+  font-family: "Manrope";
+  src: url("../components/chat-ux-v2/fonts/manrope-latin-var.woff2") format("woff2");
+  font-weight: 400 800; font-style: normal; font-display: swap;
+}
+
+/* 1. Tokens: neutros en lugar de lila; el morado queda como acento puntual. */
+html[data-agntia-visual]:not([data-theme="dark"]),
+html[data-agntia-visual][data-agntia-visual][data-accent]:not([data-theme="dark"]) {
+  --font: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bv4-font: var(--font);
+  --bv4-soft: #f5f5f6; --bv4-lilac: #f1f1f3; --bv4-line: #ececee;
+  --bv4-ink: #18181b; --bv4-muted: #71717a;
+  --bv4-shadow: none;
+  --themed-deep: #18181b; --themed-soft: #f1f1f3; --themed-soft-2: #ebebee; --themed-border: #e6e6e9;
+  --themed-band: transparent; --themed-veil: transparent;
+  --accent-soft: #f1f1f3; --accent-border: #e6e6e9;
+  --v2-bg: #ffffff; --v2-bg-soft: #f5f5f6; --v2-bg-softer: #fafafa;
+  --v2-border: #ececee; --v2-border-soft: #efeff1; --v2-border-strong: #e6e6e9;
+  --v2-purple-soft: #f1f1f3; --v2-purple-border: #e6e6e9;
+  --v2-text: #18181b; --v2-text-2: #5f5f66; --v2-text-3: #8a8a91;
+  --fs-sm: 14px; --fs-md: 16px;
+}
+html[data-agntia-visual]:not([data-theme="dark"]) body { font-family: var(--font); }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.shell, .shell__main, .shell__main:has(.cms-view)) { background: #fff; }
+
+@media (max-width: 900px) {
+  /* 2. Barra superior: solo el menú (más grande) y la tuerca. Sin nombre de empresa,
+        campana, lupa ni «Nuevo chat» (el nuevo chat sigue en el menú lateral). */
+  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar { background: #fff; border: 0; box-shadow: none; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar :is(.v2-company, .v2-status-pill, .v2-notifications, .v2-search-pill, .v2-btn-new) { display: none !important; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-menu { width: 52px; height: 52px; margin-left: -6px; color: #18181b; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-menu svg { width: 28px; height: 28px; stroke-width: 2; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-gear { width: 48px; height: 48px; color: #18181b; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .v2-topbar .v2-topbar-gear svg { width: 24px; height: 24px; }
+
+  /* 3. Barra inferior: mismo blanco que la página, sin franja ni sombra, iconos
+        juntos en gris, el activo en negro y LAIA en blanco y negro a la misma altura. */
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav {
+    background: #fff !important; box-shadow: none !important; border: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+    grid-template-columns: repeat(5, minmax(0, 64px)); justify-content: center; column-gap: 4px;
+    padding: 2px 10px calc(4px + env(safe-area-inset-bottom));
+  }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav button {
+    height: 52px; gap: 3px; padding: 0 0 4px; border-radius: 14px; background: transparent !important;
+    color: #a1a1aa !important; font: 600 11.5px/1.1 var(--font);
+  }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav button svg { width: 24px; height: 24px; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav button[aria-current="page"] { color: #18181b !important; font-weight: 700; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb {
+    position: static !important; translate: none !important; width: 24px !important; height: 24px !important;
+    background: transparent !important; box-shadow: none !important; outline: 0 !important;
+    filter: grayscale(1) brightness(1.55) contrast(.9);
+  }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb svg { width: 24px !important; height: 24px !important; }
+  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-laia[aria-current="page"] .mnav-orb { filter: grayscale(1) brightness(.25); }
+}
+
+/* 4. Pop-up de Ajustes: gris neutro, negro como acento, sin el selector de 5 colores. */
+html[data-agntia-visual]:not([data-theme="dark"]) .settings-menu.aj { --aj-ink: #18181b; --aj-soft: #6b6b72; --aj-fill: #f3f3f5; --aj-deep: #18181b; }
+html:not([data-theme="dark"]) .aj-backdrop { background: rgba(20, 20, 24, .25); }
+.aj-row:has(> .aj-colors) { display: none; }
+
+/* 5. Menú lateral: activo y botones sobre gris neutro, no lila. */
+html[data-agntia-visual]:not([data-theme="dark"]) .shell__left { background: #fff; }
+html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item { color: #18181b; }
+html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item.active { background: #f1f1f3; }
+html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item:hover { background: #f5f5f6; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.v2-sidebar-search, .v2-sidebar-new) { background: #f3f3f5; color: #18181b; font-family: var(--font); }
+html[data-agntia-visual]:not([data-theme="dark"]) .v2-foot-btn:hover { background: #f3f3f5; }

@@ -29,6 +29,8 @@ import "./design-system/visual-composition.css";
 import "./design-system/branding-v1.css";
 import "./design-system/spatial-shell.css";
 import "./design-system/brand-v4.css";
+// CLARO_V3 - estética clara aprobada (dic 2026); capa final, solo modo claro.
+import "./design-system/claro-v3.css";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import TaskDetailModal from "./components/TaskDetailModal";
