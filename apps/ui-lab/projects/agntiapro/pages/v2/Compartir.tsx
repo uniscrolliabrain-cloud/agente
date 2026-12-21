@@ -1,3 +1,4 @@
+import { SheetHead, useTheme } from "./kit";
 import { Copy, Download, Link2, Mail, MessageCircle, Printer, Send, Users } from "lucide-react";
 import Presupuesto from "./Presupuesto";
 
@@ -7,12 +8,12 @@ const rows: [JSX.Element, string][] = [[<Link2 size={20} />, "Copiar enlace segu
 export default function Compartir() {
   return <>
     <Presupuesto />
-    <div className="v2x dark v2x-modal-shade" style={{ alignItems: "end", padding: 0 }}>
+    <div className={`${useTheme()} v2x-modal-shade`} style={{ alignItems: "end", padding: 0 }}>
       <div className="v2x-sheet"><div className="grab" />
-        <b style={{ fontSize: 20, display: "block", textAlign: "center" }}>Compartir presupuesto</b>
-        <span style={{ display: "block", textAlign: "center", color: "var(--muted)", fontSize: 14.5 }}>P-2026-031 · Clínica Dental Sur</span>
+        <SheetHead title="Compartir" back={false} />
+        <p className="v2x-sheetsub">Presupuesto P-2026-031 · Clínica Dental Sur</p>
         <div className="v2x-apps">{apps.map(([i, t]) => <div key={t}><i>{i}</i>{t}</div>)}</div>
-        <div className="v2x-card">{rows.map(([i, t]) => <div key={t} className="v2x-radio-row" style={{ padding: "15px 18px" }}><span className="v2x-ico">{i}</span><b style={{ fontSize: 16.5 }}>{t}</b></div>)}</div>
+        <div className="v2x-sheetlist">{rows.map(([i, t]) => <button key={t}>{i}<span>{t}</span></button>)}</div>
       </div>
     </div>
   </>;

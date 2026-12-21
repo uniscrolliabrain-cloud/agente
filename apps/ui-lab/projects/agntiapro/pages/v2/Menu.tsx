@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BookOpen, CheckSquare, ClipboardList, Gauge, MessageSquare, Plug, Plus, Search, Settings, SquarePen, Users } from "lucide-react";
-import { Mark, Screen } from "./kit";
+import { Mark, Screen, useTheme } from "./kit";
 import Inicio from "./Inicio";
 
 const tabs = [["Chat principal", MessageSquare], ["Centro de mando", Gauge], ["Equipo", Users], ["Objetivos", CheckSquare], ["Biblioteca", BookOpen]] as const;
@@ -10,7 +10,7 @@ export default function Menu() {
   const [tab, setTab] = useState("Chat principal");
   const [chat, setChat] = useState("Reservas Hotel Brisa");
   return <div style={{ position: "relative" }}><Inicio />
-    <div className="v2x dark v2x-drawer" style={{ position: "fixed", padding: 0, maxWidth: "none", background: "transparent", minHeight: 0 }}>
+    <div className={`${useTheme()} v2x-drawer`} style={{ position: "fixed", padding: 0, maxWidth: "none", background: "transparent", minHeight: 0 }}>
       <aside className="v2x-drawer-panel" aria-label="Menú">
         <div className="v2x-drawer-brand"><Mark size={42} />AgntiaPro</div>
         <div className="v2x-sec">PESTAÑAS</div><div className="v2x-sec-hint">Mantén pulsado para reordenar</div>

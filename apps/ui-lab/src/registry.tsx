@@ -1,4 +1,5 @@
-import { lazy, type ComponentType } from "react";
+import { ForceLight } from "../projects/agntiapro/pages/v2/theme";
+import { createElement, lazy, type ComponentType } from "react";
 import { memories,files,tasks } from "./fixtures";
 const FullApp=lazy(()=>import("./FullAppPreview"));
 const TopBar=lazy(()=>import("../../web/src/components/TopBarV2"));
@@ -84,8 +85,19 @@ const V2PerfilEmpresa=lazy(()=>import("../projects/agntiapro/pages/v2/PerfilEmpr
 const V2PerfilPortada=lazy(()=>import("../projects/agntiapro/pages/v2/PerfilPortada"));
 const V2GaleriaEquipo=lazy(()=>import("../projects/agntiapro/pages/v2/GaleriaEquipo"));
 const V2HolaLaia=lazy(()=>import("../projects/agntiapro/pages/v2/HolaLaia"));
+const claro=(C:ComponentType)=>{const W=()=>createElement(ForceLight.Provider,{value:true},createElement(C));return W;};
 export type Preview={id:string;name:string;category:string;description:string;Component:ComponentType;status:"fixture"|"demo"|"api";};
 export const previews:Preview[]=[
+{id:"top-claro-1",name:"★ Claro 1 · Inicio briefing",category:"AgntiaPro · Top 10",description:"Selección: la misma pantalla en modo claro",Component:claro(V2Inicio),status:"fixture"},
+{id:"top-claro-2",name:"★ Claro 2 · Chat",category:"AgntiaPro · Top 10",description:"Selección: la misma pantalla en modo claro",Component:claro(V2Chat),status:"fixture"},
+{id:"top-claro-3",name:"★ Claro 3 · Presupuesto con evidencias",category:"AgntiaPro · Top 10",description:"Selección: la misma pantalla en modo claro",Component:claro(V2Presupuesto),status:"fixture"},
+{id:"top-claro-4",name:"★ Claro 4 · Perfil de Laia",category:"AgntiaPro · Top 10",description:"Selección: la misma pantalla en modo claro",Component:claro(V2PerfilLaia),status:"fixture"},
+{id:"top-claro-5",name:"★ Claro 5 · Compartir (hoja emergente)",category:"AgntiaPro · Top 10",description:"Selección: la misma pantalla en modo claro",Component:claro(V2Compartir),status:"fixture"},
+{id:"v2b-centro-mando",name:"★ Oscuro 1 · Centro de mando",category:"AgntiaPro · Top 10",description:"Marca · foto del equipo, cifras y Kernel",Component:V2CentroMando,status:"fixture"},
+{id:"v2n-hola-laia",name:"★ Oscuro 2 · Hola, soy LAIA",category:"AgntiaPro · Top 10",description:"Modo oscuro con fotos reales",Component:V2HolaLaia,status:"fixture"},
+{id:"v2d-agenda",name:"★ Oscuro 3 · Agenda del empleado",category:"AgntiaPro · Top 10",description:"Oscuro · selector, vistas semana/3 días/día/hora",Component:V2AgendaEmpleado,status:"fixture"},
+{id:"v2n-biblioteca",name:"★ Oscuro 4 · Biblioteca",category:"AgntiaPro · Top 10",description:"Modo oscuro con fotos reales",Component:V2Biblioteca,status:"fixture"},
+{id:"v2-verificacion",name:"★ Oscuro 5 · Verificación (pop-up)",category:"AgntiaPro · Top 10",description:"Modal con código",Component:V2Verificacion,status:"fixture"},
 {id:"v2-inicio",name:"V2 · Inicio briefing",category:"AgntiaPro V2",description:"Nuevo branding: saludo, cifras con banda dorada, lo ocurrido y tu equipo",Component:V2Inicio,status:"fixture"},
 {id:"v2-menu",name:"V2 · Menú con chats paralelos",category:"AgntiaPro V2",description:"Pestañas, Más, Chats paralelos y pie con Ajustes, Buscar y Nuevo chat",Component:V2Menu,status:"fixture"},
 {id:"v2-chat",name:"V2 · Chat",category:"AgntiaPro V2",description:"Cabecera de cristal, mensaje en tarjeta, pasos de herramienta y compositor limpio",Component:V2Chat,status:"fixture"},
@@ -106,24 +118,20 @@ export const previews:Preview[]=[
 {id:"v2-llamada",name:"V2 · Llamada en directo",category:"AgntiaPro V2",description:"LAIA atiende una llamada",Component:V2Llamada,status:"fixture"},
 {id:"v2-inicio-buscador",name:"V2 · Inicio con buscador",category:"AgntiaPro V2",description:"Buscador y apps",Component:V2InicioBuscador,status:"fixture"},
 {id:"v2-perfil-laia",name:"V2 · Perfil de Laia",category:"AgntiaPro V2",description:"Perfil, nivel y habilidades",Component:V2PerfilLaia,status:"fixture"},
-{id:"v2-verificacion",name:"V2 · Verificación",category:"AgntiaPro V2",description:"Modal con código",Component:V2Verificacion,status:"fixture"},
 {id:"v2-noticias",name:"V2 · Noticias",category:"AgntiaPro V2",description:"Noticias para tu negocio",Component:V2Noticias,status:"fixture"},
 {id:"v2-reels",name:"V2 · Reels",category:"AgntiaPro V2",description:"Vídeo corto vertical",Component:V2Reels,status:"fixture"},
 {id:"v2-cursos",name:"V2 · Cursos",category:"AgntiaPro V2",description:"Catálogo de cursos",Component:V2Cursos,status:"fixture"},
 {id:"v2-formacion",name:"V2 · Formación",category:"AgntiaPro V2",description:"Lecciones de un curso",Component:V2Formacion,status:"fixture"},
 {id:"v2-control-laia",name:"V2 · Control de LAIA",category:"AgntiaPro V2",description:"Grafo, modos y consumo",Component:V2ControlLaia,status:"fixture"},
 {id:"v2-videollamada",name:"V2 · Videollamada",category:"AgntiaPro V2",description:"Llamada con notas en vivo",Component:V2Videollamada,status:"fixture"},
-{id:"v2d-agenda",name:"V2 oscuro · Agenda del empleado",category:"AgntiaPro V2",description:"Oscuro · selector, vistas semana/3 días/día/hora",Component:V2AgendaEmpleado,status:"fixture"},
 {id:"v2d-tareas",name:"V2 oscuro · Tareas pendientes",category:"AgntiaPro V2",description:"Oscuro · lista por persona",Component:V2TareasPendientes,status:"fixture"},
 {id:"v2d-editar-tarea",name:"V2 oscuro · Editar tarea",category:"AgntiaPro V2",description:"Oscuro · hoja de edición",Component:V2EditarTarea,status:"fixture"},
 {id:"v2d-mes",name:"V2 oscuro · Calendario mensual",category:"AgntiaPro V2",description:"Oscuro · eventos por persona",Component:V2CalendarioMes,status:"fixture"},
 {id:"v2d-sprint",name:"V2 oscuro · Sprint semanal",category:"AgntiaPro V2",description:"Oscuro · columnas y carga por persona",Component:V2SprintSemana,status:"fixture"},
 {id:"v2d-rota",name:"V2 oscuro · Rota diaria",category:"AgntiaPro V2",description:"Oscuro · jornada de Laia",Component:V2RotaDiaria,status:"fixture"},
 {id:"v2d-solicitudes",name:"V2 oscuro · Solicitudes de equipo",category:"AgntiaPro V2",description:"Oscuro · confirmar o suprimir",Component:V2Solicitudes,status:"fixture"},
-{id:"v2b-centro-mando",name:"V2 marca · Centro de mando",category:"AgntiaPro V2",description:"Marca · foto del equipo, cifras y Kernel",Component:V2CentroMando,status:"fixture"},
 {id:"v2b-tu-equipo",name:"V2 marca · Tu equipo digital",category:"AgntiaPro V2",description:"Marca · fotos reales y estado",Component:V2TuEquipo,status:"fixture"},
 {id:"v2b-video-laia",name:"V2 marca · Videollamada con Laia",category:"AgntiaPro V2",description:"Marca · Laia a pantalla completa",Component:V2VideoLaia,status:"fixture"},
-{id:"v2n-biblioteca",name:"V2 negro · Biblioteca",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Biblioteca,status:"fixture"},
 {id:"v2n-nueva-automatizacion",name:"V2 negro · Nueva automatización",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2NuevaAutomatizacion,status:"fixture"},
 {id:"v2n-automatizaciones",name:"V2 negro · Automatizaciones",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2Automatizaciones,status:"fixture"},
 {id:"v2n-proyectos",name:"V2 negro · Proyectos vacío",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2ProyectosVacio,status:"fixture"},
@@ -140,7 +148,6 @@ export const previews:Preview[]=[
 {id:"v2n-perfil-empresa",name:"V2 negro · Perfil de empresa",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2PerfilEmpresa,status:"fixture"},
 {id:"v2n-perfil-portada",name:"V2 negro · Perfil con portada",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2PerfilPortada,status:"fixture"},
 {id:"v2n-galeria",name:"V2 negro · Fotos del equipo",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2GaleriaEquipo,status:"fixture"},
-{id:"v2n-hola-laia",name:"V2 negro · Hola, soy LAIA",category:"AgntiaPro V2",description:"Modo oscuro con fotos reales",Component:V2HolaLaia,status:"fixture"},
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},

@@ -1,13 +1,32 @@
-import type { ReactNode } from "react";
-import { ArrowLeft, BarChart3, Bell, CalendarDays, Check, Clock3, Home, LayoutGrid, ListChecks, MessageCircle, MoreVertical, UserRound } from "lucide-react";
+import { useContext, type MouseEvent, type ReactNode } from "react";
+import { ArrowLeft, X, BarChart3, Bell, CalendarDays, Check, Clock3, Home, LayoutGrid, ListChecks, MessageCircle, MoreVertical, UserRound } from "lucide-react";
 import { BrandMark } from "../../../../../web/src/components/BrandMark";
 import "./v2.css";
 import "./dark.css";
+import { ForceLight } from "./theme";
+export { ForceLight };
 
 /* Kit V2 de AgntiaPro para WeLabs: piezas reutilizables sacadas de las referencias. */
 
+/* Tema: oscuro por defecto; ForceLight permite ver la misma pantalla en claro. */
+export function useTheme(dark = true) { return dark && !useContext(ForceLight) ? "v2x dark" : "v2x"; }
+
+/* Capa de interacción común: interruptores, píldoras de filtro y filas seleccionables responden al toque. */
+function tap(e: MouseEvent<HTMLDivElement>) {
+  const t = e.target as HTMLElement;
+  const sw = t.closest(".v2n-toggle, .v2x-switch"); if (sw) { sw.classList.toggle("on"); return; }
+  const pill = t.closest(".v2x-filters > button, .v2n-kind > *, .v2x-modepills > *");
+  if (pill && pill.parentElement) { pill.parentElement.querySelectorAll(":scope > .on").forEach(x => x.classList.remove("on")); pill.classList.add("on"); return; }
+  const row = t.closest(".v2x-radio-row"); if (row && row.parentElement) { row.parentElement.querySelectorAll(":scope > .v2x-radio-row").forEach(x => x.classList.toggle("sel", x === row)); }
+}
+
 export function Screen({ children, nav = "LAIA", dark = true }: { children: ReactNode; nav?: string | null; dark?: boolean }) {
-  return <div className={dark ? "v2x dark" : "v2x"}><div className="v2x-wave" aria-hidden />{children}{nav !== null && <BottomNav active={nav} />}</div>;
+  return <div className={useTheme(dark)} onClick={tap}><div className="v2x-wave" aria-hidden />{children}{nav !== null && <BottomNav active={nav} />}</div>;
+}
+
+/* Cabecera de hoja emergente: volver, título grande y cerrar (como el panel de WeLabs). */
+export function SheetHead({ title, back = true }: { title: string; back?: boolean }) {
+  return <div className="v2x-sheethead">{back && <button aria-label="Volver"><ArrowLeft size={22} /></button>}<h2>{title}</h2><button aria-label="Cerrar"><X size={22} /></button></div>;
 }
 
 export function Mark({ size = 34 }: { size?: number }) { return <BrandMark size={size} />; }

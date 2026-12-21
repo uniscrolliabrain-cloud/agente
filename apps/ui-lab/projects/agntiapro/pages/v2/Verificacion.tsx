@@ -1,11 +1,12 @@
-import { ShieldCheck, X } from "lucide-react";
+import { SheetHead, useTheme } from "./kit";
+import { ShieldCheck } from "lucide-react";
 import Inicio from "./Inicio";
 
 export default function Verificacion() {
   return <>
     <Inicio />
-    <div className="v2x dark v2x-modal-shade"><div className="v2x-modal">
-      <button className="v2x-more" aria-label="Cerrar" style={{ position: "absolute", right: 16, top: 16 }}><X size={19} /></button>
+    <div className={`${useTheme()} v2x-modal-shade`}><div className="v2x-modal">
+      <SheetHead title="Verificación" back={false} />
       <span className="v2x-ico gold" style={{ margin: "0 auto 14px", width: 60, height: 60 }}><ShieldCheck size={28} /></span>
       <h2 style={{ fontSize: 24, fontWeight: 800 }}>Confirma que eres tú</h2>
       <p style={{ color: "var(--muted)", marginTop: 8 }}>Te he enviado un código de 6 cifras a tu correo para autorizar el pago.</p>
