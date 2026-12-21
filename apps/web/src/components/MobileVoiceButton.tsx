@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic } from "lucide-react";
+import { Mic, Square } from "lucide-react";
 import { captureSession, subscribeToSessionChanges } from "../api/client";
 
 const HOLD_MS = 420;
@@ -132,7 +132,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
           else setError("El dictado no está disponible en este navegador.");
         }}
       >
-        <Mic size={18} aria-hidden="true" />
+        {listening || recording ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
       </button>
       <span id="mobile-voice-help" className="mobile-chat-sr">Pulsa para dictar. Mantén pulsado para grabar y suelta para añadir la nota de voz al hilo.</span>
       {(recording || listening || error) && (

@@ -55,10 +55,9 @@ html[data-agntia-visual]:not([data-theme="dark"]) :is(.shell, .shell__main, .she
   html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb {
     position: static !important; translate: none !important; width: 24px !important; height: 24px !important;
     background: transparent !important; box-shadow: none !important; outline: 0 !important;
-    filter: grayscale(1) brightness(1.55) contrast(.9);
+    color: inherit;
   }
   html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-orb svg { width: 24px !important; height: 24px !important; }
-  html[data-agntia-visual]:not([data-theme="dark"]) .mnav .mnav-laia[aria-current="page"] .mnav-orb { filter: grayscale(1) brightness(.25); }
 }
 
 /* 4. Pop-up de Ajustes: gris neutro, negro como acento, sin el selector de 5 colores. */
@@ -73,3 +72,45 @@ html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item.activ
 html[data-agntia-visual]:not([data-theme="dark"]) .v2-sidebar .v2-nav-item:hover { background: #f5f5f6; }
 html[data-agntia-visual]:not([data-theme="dark"]) :is(.v2-sidebar-search, .v2-sidebar-new) { background: #f3f3f5; color: #18181b; font-family: var(--font); }
 html[data-agntia-visual]:not([data-theme="dark"]) .v2-foot-btn:hover { background: #f3f3f5; }
+
+/* 6. Chat como en los asistentes de IA: texto a todo el ancho arriba, herramientas pequeñas
+      debajo y enviar a la derecha; borde gris fino, sin morado. Claro y oscuro. */
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer,
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer:hover {
+  grid-template-columns: auto minmax(0, 1fr) auto !important; align-items: center !important;
+  min-height: 0 !important; padding: 4px 8px 6px !important; border-radius: 24px !important;
+}
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer > textarea { grid-column: 1 / -1 !important; grid-row: 2 !important; min-height: 40px !important; padding: 8px 8px 2px !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tools { grid-column: 1 !important; grid-row: 3 !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send { grid-column: 3 !important; grid-row: 3 !important; width: 36px !important; height: 36px !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { width: 36px !important; height: 36px !important; flex: 0 0 36px !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer { border: 1px solid #e4e4e7 !important; box-shadow: 0 2px 10px rgba(0, 0, 0, .04) !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer:focus-within { border-color: #c4c4ca !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { color: #52525b !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool:hover { background: #f3f3f5 !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send { background: #18181b !important; color: #fff !important; }
+html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send:disabled { background: #ececee !important; color: #a1a1aa !important; }
+
+@media (max-width: 900px) {
+  /* Sin «Opciones» arriba a la derecha y la caja de escribir pegada a la barra inferior. */
+  html[data-agntia-visual] .cux-options { display: none !important; }
+  html[data-agntia-visual] .minimal-side-chat .side-chat-foot { padding: 6px 10px 6px !important; }
+  /* Con el teclado abierto la barra inferior se retira: la caja queda sobre el teclado. */
+  html[data-keyboard] .mnav { display: none !important; }
+}
+
+/* 7. Móvil (compositor multimodal): una sola fila como en Claude. + a la izquierda, texto en el
+      centro y un único botón a la derecha: micrófono si está vacío, enviar si hay texto y
+      parar mientras responde o dicta. */
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer { padding: 5px 6px !important; border-radius: 26px !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer > textarea { grid-column: 2 !important; grid-row: 2 !important; min-height: 40px !important; padding: 8px 4px !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .v2-composer-tools { display: contents !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .v2-composer-tools > .v2-composer-tool:not(.mobile-voice-button) { grid-column: 1; grid-row: 2; align-self: end; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .mobile-voice-button,
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .v2-send { grid-column: 3 !important; grid-row: 2 !important; align-self: end; width: 38px !important; height: 38px !important; flex: 0 0 38px !important; border-radius: 50% !important; margin: 1px; }
+html[data-agntia-visual] .multimodal-composer[data-empty]:not([data-streaming]) .v2-send,
+html[data-agntia-visual] .multimodal-composer[data-listening] .v2-send,
+html[data-agntia-visual] .multimodal-composer:not([data-empty]):not([data-listening]) .mobile-voice-button,
+html[data-agntia-visual] .multimodal-composer[data-streaming] .mobile-voice-button { display: none !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .mobile-voice-button.active { background: #18181b !important; color: #fff !important; }
+html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .multimodal-composer .mobile-voice-button.active { background: #f4f4f5 !important; color: #18181b !important; }
