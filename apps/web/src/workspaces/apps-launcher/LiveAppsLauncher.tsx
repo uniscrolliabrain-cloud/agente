@@ -57,8 +57,10 @@ export function LiveAppsLauncher() {
 function LiveModule({entry,onClose}:{entry:WorkspaceListEntry;onClose:()=>void}) {
   const [session]=useState(captureSession);
   const [detail,setDetail]=useState<Load<WorkspaceDetail>>({state:"loading"});
-  const [view,setView]=useState<Load<ViewEnvelope>|null>(null);
-  const [viewId,selectView]=useState<string|null>(null);
+  const [view,setView]=useState<{id:string;result:Load<ViewEnvelope>}|null>(null);
+  const [selection,selectView]=useState<string|null>(null);
+  const viewId=selection ?? (detail.state==="ready" ? detail.value.viewDefinitions[0]?.id : undefined);
+  const visibleView=view?.id===viewId ? view?.result : undefined;
   useEffect(()=>{
     const controller=new AbortController();
     void getWorkspaceDetail(entry.id,controller.signal).then(value=>{
@@ -69,10 +71,10 @@ function LiveModule({entry,onClose}:{entry:WorkspaceListEntry;onClose:()=>void})
   useEffect(()=>{
     if(!viewId)return;
     const controller=new AbortController();
-    setView({state:"loading"});
+    setView({id:viewId,result:{state:"loading"}});
     void getWorkspaceView(entry.id,viewId,controller.signal).then(value=>{
-      if(!controller.signal.aborted&&session.isCurrent())setView({state:"ready",value});
-    }).catch(error=>{if(!controller.signal.aborted&&session.isCurrent())setView({state:"error",message:failure(error)})});
+      if(!controller.signal.aborted&&session.isCurrent())setView({id:viewId,result:{state:"ready",value}});
+    }).catch(error=>{if(!controller.signal.aborted&&session.isCurrent())setView({id:viewId,result:{state:"error",message:failure(error)}})});
     return ()=>controller.abort();
   },[entry.id,viewId,session]);
   if(!session.isCurrent())return null;
@@ -80,12 +82,12 @@ function LiveModule({entry,onClose}:{entry:WorkspaceListEntry;onClose:()=>void})
     <header className="alp-surface-head"><h2>{entry.title}</h2><button type="button" onClick={onClose}>Cerrar</button></header>
     <div className="alp-surface-body"><p>Consulta de módulo registrado. Instalación, proveedor y ejecución no certificados.</p>
     {detail.state==="loading"?<p role="status">Cargando definición…</p>:detail.state==="error"?<p role="alert">{detail.message}</p>:<>
-      <h3>Vistas declaradas</h3>{detail.value.viewDefinitions.map(v=><button key={v.id} type="button" onClick={()=>{if(v.id!==viewId){setView({state:"loading"});selectView(v.id);}}}>{v.title}</button>)}
+      <h3>Vistas declaradas</h3>{detail.value.viewDefinitions.map(v=><button key={v.id} type="button" aria-pressed={v.id===viewId} onClick={()=>selectView(v.id)}>{v.title}</button>)}
       {!detail.value.viewDefinitions.length&&<p>No hay vistas declaradas.</p>}
       <p>Comandos de ejecución no habilitados en esta superficie.</p>
     </>}
-    {view?.state==="loading"?<p role="status">Consultando…</p>:view?.state==="error"?<p role="alert">{view.message}</p>:view?.state==="ready"&&<>
-      <ServedView view={view.value}/>
+    {viewId&&(!visibleView||visibleView.state==="loading")?<p role="status">Consultando…</p>:visibleView?.state==="error"?<p role="alert">{visibleView.message}</p>:visibleView?.state==="ready"&&<>
+      <ServedView view={visibleView.value}/>
     </>}
     </div></div>;
 }
