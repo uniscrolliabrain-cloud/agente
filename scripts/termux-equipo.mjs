@@ -12,6 +12,7 @@ if (env.NODE_ENV !== "development" || env.WORKSPACE_MODE !== "sample" ||
     [...url.searchParams.keys()].some(k => !["host","sslmode"].includes(k))) {
   throw Error("Se requiere el perfil personal agntia y PostgreSQL local por socket.");
 }
+if (env.COGNITION_V2_PERSONA_TENANTS?.split(",").map(x=>x.trim()).includes("agntia") !== true) throw Error("Configura COGNITION_V2_PERSONA_TENANTS=agntia en .env antes de publicar.");
 if (process.argv.slice(2).join(" ") !== "--confirmo") throw Error("Uso: agntia equipo --confirmo");
 const childEnv = {HOME:process.env.HOME,PATH:process.env.PATH,PREFIX:process.env.PREFIX,TMPDIR:process.env.TMPDIR,LANG:"C.UTF-8",...env};
 const result = spawnSync(process.execPath, ["--import","tsx","scripts/pmv-agentes.ts","publicar","--empresa=agntia","--tenant","agntia","--email",env.AGNTIA_PERSONAL_EMAIL,"--confirmo"], {env:childEnv,stdio:"inherit"});

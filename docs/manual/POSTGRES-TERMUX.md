@@ -25,3 +25,5 @@ Conexión y consultas en OPPO, inventario real, procedimiento de backup/restaura
 ## Recuperación explícita del equipo
 
 `agntia equipo --confirmo` reutiliza pmv-agentes publicar con la cuenta personal y tenant agntia. No crea empresa ni usuario. Requiere PostgreSQL iniciado. No cambia activaciones existentes ni reactiva revocaciones. Revisar inventario antes y después; verificar Equipo y selector de chat. Si hay conflictos, detenerse y revisar recibos, no borrar filas. La salida SQL no certifica por sí sola el funcionamiento de la interfaz.
+
+La publicación exige COGNITION_V2_PERSONA_TENANTS=agntia en el .env. Si una primera publicación queda interrumpida, el instalador nativo admite --solo con el identificador de roster, comprueba ausencia de head y rechaza revocaciones. No reactivar automáticamente. Reiniciar backend tras publicación y verificar los siete perfiles en Equipo y chat. La retirada del catálogo genérico ya está documentada en docs/operaciones/agentes/RETIRADA-LEGACY.md; no repetirla. Las instancias persistidas antiguas requieren inventario real antes de retirar.
