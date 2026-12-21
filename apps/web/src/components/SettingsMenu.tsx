@@ -42,10 +42,17 @@ function SettingsDialog({
   const localWeLabs = import.meta.env.DEV === true && window.location.origin === "http://127.0.0.1:5173";
   const labBuild = import.meta.env.VITE_UI_LAB === "true";
   const [labFrame, setLabFrame] = useState<string | null>(null);
+  const labIframe = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const back = () => setLabFrame(null);
+    const closeLab = (event: MessageEvent) => {
+      if (event.origin !== "http://127.0.0.1:5178" || event.source !== labIframe.current?.contentWindow || event.data?.type !== "welabs:close") return;
+      setLabFrame(null);
+      if (window.history.state?.welabs === true) window.history.back();
+    };
     window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
+    window.addEventListener("message", closeLab);
+    return () => { window.removeEventListener("popstate", back); window.removeEventListener("message", closeLab); };
   }, []);
   const openLab = (section: string) => {
     const query = section === "Claude" ? "?claude=1" : "?studio=1&section=" + encodeURIComponent(section);
@@ -165,7 +172,7 @@ function SettingsDialog({
         {page === "welabs" && <div className="aj-body"><div className="aj-group">{row(<Sparkles size={20} aria-hidden="true" />, "Claude · Diseños V2", () => openLab("Claude"), "Swipe")}</div><div className="aj-group">{["Versiones","Interfaces","Componentes","Branding","IAMotion","Generative UI","Experimentos","Proyectos"].map(label => <div key={label}>{row(<Compass size={20} aria-hidden="true" />, label, () => openLab(label))}</div>)}</div></div>}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
-        {labFrame && createPortal(<iframe title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
+        {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
       </div>
     </>
   );
