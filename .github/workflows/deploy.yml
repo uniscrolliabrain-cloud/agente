@@ -44,6 +44,8 @@ jobs:
     needs: gate
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.environment || 'production' }}
+    outputs:
+      app: ${{ steps.target.outputs.app }}
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master
@@ -185,21 +187,13 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
-  vercel:
-    name: vercel (frontend canónico)
-    needs: gate
-    uses: ./.github/workflows/vercel-web.yml
-    with:
-      publish: ${{ github.event.inputs.environment != 'preview' }}
-    secrets: inherit
-
   # DEPLOY_SMOKE_JOB_V1 - el humo vivia dentro del job de Fly, que no instala el
   # workspace: `pnpm exec tsx` fallaba siempre (o pasaba por un tsx global que no
   # era este repo) y el despliegue quedaba sin prueba real. Ahora es un job con
   # dependencias instaladas y solo en produccion.
   smoke:
     name: humo en produccion
-    needs: [fly, vercel]
+    needs: fly
     if: github.event.inputs.environment != 'preview'
     runs-on: ubuntu-latest
     steps:
@@ -210,7 +204,8 @@ jobs:
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
       - name: humo
-        run: pnpm exec tsx scripts/smoke-deploy.ts --url=https://www.agntiapro.com --tenant=agntia --site=https://agntiapro.com
+        run: pnpm exec tsx scripts/smoke-deploy.ts --url="https://${FLY_APP}.fly.dev" --tenant=agntia
         env:
+          FLY_APP: ${{ needs.fly.outputs.app }}
           SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
