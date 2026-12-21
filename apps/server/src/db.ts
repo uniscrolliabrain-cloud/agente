@@ -756,8 +756,12 @@ async function openStore(
   try {
     let pgvectorReady: boolean;
     if (options.databaseUrl && !provision && options.schemaMode === "runtime") {
+      // Legacy installations require explicit migration, never implicit DDL at runtime.
+      const ledger = await database.query("SELECT to_regclass('agntia_records_migrations') IS NOT NULL AS ready");
+      if (ledger.rows[0]?.ready !== true) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
       const receipts = await database.query("SELECT version FROM agntia_records_migrations WHERE version IN (1,2)");
       if (receipts.rows.length !== 2) throw Error("RECORDS_SCHEMA_MIGRATION_REQUIRED");
+      await assertRecordsPhysicalSchema(database);
       pgvectorReady = await detectRecordsVector(database);
     } else if (options.databaseUrl && !provision && options.schemaMode === "migrate") {
       if (!database.transaction) throw Error("RECORDS_MIGRATION_TRANSACTION_REQUIRED");
@@ -767,7 +771,10 @@ async function openStore(
         const receipt = await tx.query("SELECT version FROM agntia_records_migrations WHERE version=1");
         if (!receipt.rows.length) {
           await bootstrapRecords(tx, true, true);
+          await assertRecordsPhysicalSchema(tx);
           await tx.query("INSERT INTO agntia_records_migrations(version) VALUES (1)");
+        } else {
+          await assertRecordsPhysicalSchema(tx);
         }
       });
       pgvectorReady = await detectRecordsVector(database);
@@ -780,6 +787,55 @@ async function openStore(
     await store.close();
     throw error;
   }
+}
+
+// Verify physical identity before adoption or runtime use; do not repair drift implicitly.
+async function assertRecordsIdentity(database: Database): Promise<void> {
+  const result = await database.query(`SELECT
+    EXISTS (SELECT 1 FROM pg_class WHERE oid = to_regclass('records') AND relkind = 'r')
+    AND NOT EXISTS (
+      SELECT 1 FROM (VALUES
+        ('owner', 'text'), ('kind', 'text'), ('id', 'text'),
+        ('data', 'jsonb'), ('updated_at', 'timestamptz')
+      ) AS expected(name, type_name)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM pg_attribute a
+        WHERE a.attrelid = to_regclass('records') AND a.attname = expected.name
+          AND a.atttypid = to_regtype(expected.type_name)
+          AND a.attnotnull AND NOT a.attisdropped
+      )
+    )
+    AND EXISTS (
+      SELECT 1 FROM pg_constraint k JOIN pg_index i ON i.indexrelid = k.conindid
+      WHERE k.conrelid = to_regclass('records') AND k.contype = 'p'
+        AND k.convalidated AND NOT k.condeferrable AND i.indisvalid AND i.indisready
+        AND k.conkey = ARRAY[
+          (SELECT attnum FROM pg_attribute WHERE attrelid = k.conrelid AND attname = 'owner' AND NOT attisdropped),
+          (SELECT attnum FROM pg_attribute WHERE attrelid = k.conrelid AND attname = 'kind' AND NOT attisdropped),
+          (SELECT attnum FROM pg_attribute WHERE attrelid = k.conrelid AND attname = 'id' AND NOT attisdropped)
+        ]::smallint[]
+    ) AS ready`);
+  if (result.rows[0]?.ready !== true) throw Error("RECORDS_PHYSICAL_IDENTITY_MISMATCH");
+}
+
+async function assertRecordsPhysicalSchema(database: Database): Promise<void> {
+  await assertRecordsIdentity(database);
+  const result = await database.query(`SELECT NOT EXISTS (
+    SELECT 1 FROM (VALUES
+      ('records_owner_kind_updated_idx'), ('records_kind_status_idx'),
+      ('records_kind_updated_idx'), ('records_system_events_idx'),
+      ('records_system_events_type_ts_idx'), ('records_system_events_source_idx'),
+      ('records_agent_roles_active_idx'), ('records_day_plans_date_idx'),
+      ('records_build_status_idx'), ('records_tasks_role_idx'),
+      ('records_tasks_tenant_updated_idx'), ('records_system_events_seq_idx')
+    ) AS expected(name)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM pg_index i JOIN pg_class idx ON idx.oid = i.indexrelid
+      WHERE i.indrelid = to_regclass('records') AND idx.relname = expected.name
+        AND i.indisvalid AND i.indisready AND i.indislive
+    )
+  ) AS ready`);
+  if (result.rows[0]?.ready !== true) throw Error("RECORDS_PHYSICAL_INDEX_MISMATCH");
 }
 
 async function detectRecordsVector(database: Database): Promise<boolean> {
@@ -811,6 +867,7 @@ async function bootstrapRecords(database: Database, postgres: boolean, migration
   await database.query(
     "CREATE TABLE IF NOT EXISTS records(owner text NOT NULL,kind text NOT NULL,id text NOT NULL,data jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(owner,kind,id))",
   );
+  if (migration) await assertRecordsIdentity(database);
   // DB_RECORDS_INDEX_PG_TENANT_V1
   // STORE_TENANT_CLEANUP_V1 - el aislamiento por tenant se hace en
   // TenantScopedStore con clave compuesta `tenantId:owner`. La columna
