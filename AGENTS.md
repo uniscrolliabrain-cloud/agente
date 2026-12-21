@@ -31,3 +31,7 @@ Los cambios de autoridad, persistencia, configuración productiva y contratos co
 ## Continuidad de trabajos extensos
 
 Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe identificar tarea concreta, entregable persistente, criterio de aceptación y transición al siguiente nodo. Los documentos permiten relevar modelos y preservar contexto, pero no se autoejecutan ni otorgan autoridad. Mantener separados manual estable, instrucciones temporales e informes. La metodología histórica se conserva en [legacy/SOP_CODE_AGENTS.md](docs/legacy/SOP_CODE_AGENTS.md); no constituye un mandato activo.
+
+## PostgreSQL local Termux
+
+Antes de intervenir en la base local, consultar [manual PostgreSQL Termux](docs/manual/POSTGRES-TERMUX.md). Usar el inventario real y la conexión derivada de .env; no asumir parámetros ni publicar secretos.

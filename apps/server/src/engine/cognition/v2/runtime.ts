@@ -638,16 +638,15 @@ export class CognitionV2Runtime {
               activationReceiptId: professionalContext.activationReceiptId,
             };
             const readPins = async () => {
+              await assertPersonaCurrent();
               const refs = professionalContext.knowledgeRefs;
               if (!refs.length || !this.readProfessionalRagBindings || !this.preparedRag) return [];
-              await assertPersonaCurrent();
               const bindings = await this.readProfessionalRagBindings(identity, professionalScope, refs);
               return resolveProfessionalRagPins(identity, professionalScope, refs, bindings, this.preparedRag.rag, assertPersonaCurrent);
             };
             const pins = await readPins();
             const expectedPins = digest(pins);
             const assertProfessionalCurrent = async () => {
-              await assertPersonaCurrent();
               if (digest(await readPins()) !== expectedPins) throw Error("RAG_PROFESSIONAL_BINDINGS_CHANGED");
             };
             await this.context.withProfessionalScope(identity, professionalScope, assertProfessionalCurrent, executeTurn, pins);
