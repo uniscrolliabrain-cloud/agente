@@ -12,7 +12,7 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
 fi
 pending="$(git rev-parse --git-path termux-install-pending)"
 if [[ -f "$pending" ]]; then
-  pnpm install --frozen-lockfile
+  pnpm --config.pmOnFail=ignore install --frozen-lockfile
   rm -f "$pending"
 fi
 if ! GIT_TERMINAL_PROMPT=0 git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main; then
@@ -31,8 +31,8 @@ git merge-base --is-ancestor "$before" "$target" || {
 touch "$pending"
 git merge --ff-only "$target"
 # Siempre instalar tras un cambio: pnpm reutiliza su caché y valida el lockfile.
-if ! pnpm install --frozen-lockfile; then
-  echo "Instalación fallida; no arrancar. Reintenta pnpm install --frozen-lockfile." >&2
+if ! pnpm --config.pmOnFail=ignore install --frozen-lockfile; then
+  echo "Instalación fallida; no arrancar. Reintenta pnpm --config.pmOnFail=ignore install --frozen-lockfile." >&2
   exit 1
 fi
 rm -f "$pending"
