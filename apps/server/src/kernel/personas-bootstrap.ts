@@ -93,16 +93,13 @@ function installedIds(registry: PersonaRegistry, tenantId: string): Set<string> 
   if (!ids) { ids = new Set(); tenants.set(tenantId, ids); }
   return ids;
 }
-function hasGovernedMetadata(metadata: Record<string, unknown>): boolean {
-  return ["identityId", "revision", "digest"].some(key => Object.hasOwn(metadata, key));
-}
 function evictInstalled(registry: PersonaRegistry, tenantId: string): void {
   const ids = installedIds(registry, tenantId);
   // Governed metadata must never fall back to a disk profile after loss of
   // its installed instance. Also evict installed legacy rows we observed.
-  for (const entry of registry.list(tenantId)) {
-    if (ids.has(entry.persona.id) || hasGovernedMetadata(entry.persona.metadata))
-      registry.remove(tenantId, entry.persona.id);
+  for (const entry of registry.installedCandidates(tenantId)) {
+    if (ids.has(entry.id) || entry.governed)
+      registry.remove(tenantId, entry.id);
   }
 }
 function parseInstalledPersona(row: InstalledPersonaRecord) {
@@ -199,10 +196,9 @@ export function createPersonaActivationReconciler(
           });
           // Validate the entire bounded snapshot before mutating the cache.
           const previous = installedIds(registry, tenantId);
-          for (const entry of registry.list(tenantId)) {
-            if (!next.has(entry.persona.id) &&
-                (previous.has(entry.persona.id) || hasGovernedMetadata(entry.persona.metadata)))
-              registry.remove(tenantId, entry.persona.id);
+          for (const entry of registry.installedCandidates(tenantId)) {
+            if (!next.has(entry.id) && (previous.has(entry.id) || entry.governed))
+              registry.remove(tenantId, entry.id);
           }
           for (const value of parsed) {
             previous.add(value.persona.id);

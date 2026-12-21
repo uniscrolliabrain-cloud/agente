@@ -1,0 +1,20 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { PersonaRegistry } from "../apps/server/src/engine/agents/personas/registry.ts";
+import { agentPersonaSchema, agentStatsSchema } from "../packages/domain/src/agent-persona.ts";
+test("identity lookup preserves isolation, ambiguity and defensive copies", () => {
+  const registry = new PersonaRegistry();
+  const stats = agentStatsSchema.parse({archetype:"assistant"});
+  const persona = (id:string) => agentPersonaSchema.parse({id,displayName:id,role:"Assistant",personality:{tone:"Clear"},capabilities:{scope:"descriptive"},metadata:{identityId:"shared",revision:1,digest:"a".repeat(64)}});
+  registry.register("A",persona("first"),stats,{enabled:true,owners:["human"]});
+  registry.register("B",persona("second"),stats);
+  const found = registry.resolveIdentity("A","shared")!;
+  found.persona.displayName = "changed";
+  assert.equal(registry.resolveIdentity("A","shared")?.persona.displayName,"first");
+  assert.equal(registry.resolveIdentity("B","shared")?.persona.id,"second");
+  assert.equal(registry.resolveIdentity("A","absent"),undefined);
+  assert.throws(()=>registry.resolveIdentity("A","shared",{revision:2,digest:"a".repeat(64)}),/ACTOR_IDENTITY_REVISION_MISMATCH/);
+  registry.register("A",persona("third"),stats);
+  assert.throws(()=>registry.resolveIdentity("A","shared"),/ACTOR_IDENTITY_AMBIGUOUS/);
+  assert.equal(registry.canStartWork("A","first",{owner:"human"}).allowed,false);
+});
