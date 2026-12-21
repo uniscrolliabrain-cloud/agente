@@ -791,6 +791,18 @@ async function detectRecordsVector(database: Database): Promise<boolean> {
     JOIN pg_extension e ON e.oid = d.refobjid AND e.extname = 'vector'
     WHERE a.attrelid = 'records'::regclass AND a.attname = 'embedding'
       AND NOT a.attisdropped AND t.typname = 'vector' AND a.atttypmod = 768
+      AND EXISTS (
+        SELECT 1 FROM pg_index i
+        JOIN pg_class idx ON idx.oid = i.indexrelid
+        JOIN pg_am am ON am.oid = idx.relam
+        JOIN pg_opclass opc ON opc.oid = i.indclass[0]
+        WHERE i.indrelid = a.attrelid AND idx.relname = 'records_embedding_idx'
+          AND i.indisvalid AND i.indisready AND i.indislive
+          AND i.indnkeyatts = 1 AND i.indnatts = 1 AND i.indkey[0] = a.attnum
+          AND i.indpred IS NULL AND i.indexprs IS NULL
+          AND am.amname = 'hnsw' AND opc.opcname = 'vector_cosine_ops'
+          AND opc.opcintype = t.oid
+      )
   ) AS ready`);
   return (result.rows[0] as unknown as { ready?: boolean })?.ready === true;
 }
@@ -861,7 +873,8 @@ async function bootstrapRecords(database: Database, postgres: boolean, migration
       await database.query(
         "CREATE INDEX IF NOT EXISTS records_embedding_idx ON records USING hnsw (embedding vector_cosine_ops)"
       );
-      pgvectorReady = true;
+      pgvectorReady = await detectRecordsVector(database);
+      if (!pgvectorReady) throw Error("RECORDS_VECTOR_SCHEMA_MISMATCH");
     } catch {
       if (migration) await database.query("ROLLBACK TO SAVEPOINT records_vector");
       pgvectorReady = false;
@@ -870,7 +883,7 @@ async function bootstrapRecords(database: Database, postgres: boolean, migration
   }
   // DB_EVENT_SEQUENCE_BACKFILL_V1 - los eventos escritos antes del cursor por
   // secuencia no tienen posicion durable. Se les asigna una de forma
-  // determinista, en el orden que ya tenian (updated_at, id), y se siembra el
+  // determinista, en orden total (updated_at, id, owner), y se siembra el
   // contador por encima del maximo. Solo corre si existen filas sin `seq`: no es
   // una migracion recurrente ni una ventana temporal.
   const unsequenced = await database.query(
@@ -885,7 +898,7 @@ async function bootstrapRecords(database: Database, postgres: boolean, migration
     await database.query(
       `WITH numbered AS (
          SELECT owner, kind, id,
-                row_number() OVER (PARTITION BY data->>'tenantId' ORDER BY updated_at, id) AS seq
+                row_number() OVER (PARTITION BY data->>'tenantId' ORDER BY updated_at, id COLLATE "C", owner COLLATE "C") AS seq
            FROM records
           WHERE kind='system-events' AND NOT (data ? 'seq')
        )
