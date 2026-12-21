@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, useEffect, useRef } from "react";
-import { ArrowLeft, Menu, MessageSquare, X, BookOpen, Fingerprint, Target, Handshake, Users, Workflow, Boxes, ChartNoAxesCombined } from "lucide-react";
+import { ArrowLeft, Menu, MessageSquare, X, BookOpen, Fingerprint, Target, Handshake, Users, Workflow, Boxes, ChartNoAxesCombined, PanelsTopLeft } from "lucide-react";
 import { BrandLockup } from "../../components/BrandMark";
 import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "../../components/SidebarListPanel";
 import DesktopChatDock from "../../components/DesktopChatDock";
@@ -26,6 +26,11 @@ export interface CompanyNotebookProps {
   actorId?: string;
   onOpenFullChat: () => void;
   onOpenSettings: () => void;
+  onOpenWorkspaces: () => void;
+  threads: ReadonlyArray<{id:string;title:string}>;
+  activeThreadId: string | null;
+  onSelectThread: (id:string) => void;
+  onNewThread: () => void;
 }
 
 const categoryIcons = {informacion:BookOpen,identidad:Fingerprint,objetivos:Target,relaciones:Handshake,equipo:Users,procesos:Workflow,recursos:Boxes,resultados:ChartNoAxesCombined};
@@ -42,7 +47,7 @@ export default function CompanyNotebook(props:CompanyNotebookProps) {
   const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
   return <ScopedNotebook key={revision} {...props}/>;
 }
-function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenSettings}:CompanyNotebookProps) {
+function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenSettings,onOpenWorkspaces,threads,activeThreadId,onSelectThread,onNewThread}:CompanyNotebookProps) {
   const [session]=useState(captureSession);
   const demo=isDemoSession();
   const mobile=useMediaQuery("(max-width: 900px)");
@@ -63,6 +68,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const surface=useRef<HTMLElement>(null);
   const [dictationTarget,setDictationTarget]=useState<DictationTarget|null>(null);
   const [rail,setRail]=useState(false);
+  const [activePanel,setActivePanel]=useState<"exercises"|"chats">("chats");
   const menuButton=useRef<HTMLButtonElement>(null);
   const railRef=useRef<HTMLElement>(null);
   const scrollRef=useRef<HTMLDivElement>(null);
@@ -197,19 +203,22 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
     <aside ref={railRef} hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
       <header className="cn-brand"><BrandLockup/><span className="cn-brand-section">Mi Empresa</span><button className="cn-mobile" type="button" onClick={closeRail} aria-label="Cerrar menú"><X size={18}/></button></header>
-      <div className="cn-lists">
-        <div className="cn-lists-top">
-          <nav className="cn-categories v2-sidebar-nav" aria-label="Categorías">
-            {companyCategories.map(c=>{const Icon=categoryIcons[c.id];return <button type="button" key={c.id} className={"v2-nav-item"+(c.id===category.id?" active":"")} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}><Icon className="v2-nav-icon" size={18}/><span className="cn-nav-label">{c.label}</span></button>})}
-          </nav>
-          <SidebarListPanel label={category.label} resize={{ storageKey: namespace + "_exercise_panel_height", initialHeight: 180 }}>
-            <MetaChats embedded key={category.id} namespace={namespace+"_exercises_"+category.id} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/>
-          </SidebarListPanel>
-        </div>
-        <SidebarListPanel label="Chats · ejemplos" search resize={{ storageKey: namespace + "_chat_panel_height", initialHeight: 180, reservedHeight: SIDEBAR_LIST_MIN_HEIGHT }}>
-          <MetaChats embedded namespace={namespace+"_examples"} readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);if(mobile)closeRail()}} onRename={()=>{}}/>
+      <div className="cn-lists" data-active-panel={activePanel}>
+        <nav className="cn-categories v2-sidebar-nav" aria-label="Categorías">
+          {companyCategories.map(c=>{const Icon=categoryIcons[c.id];return <button type="button" key={c.id} className={"v2-nav-item"+(c.id===category.id?" active":"")} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}><Icon className="v2-nav-icon" size={18}/><span className="cn-nav-label">{c.label}</span></button>})}
+        </nav>
+        <SidebarListPanel label={category.label} resize={{ storageKey: namespace + "_exercise_panel_height", initialHeight: 180, reservedHeight: SIDEBAR_LIST_MIN_HEIGHT, onStart: () => setActivePanel("exercises") }}>
+          <MetaChats embedded key={category.id} namespace={namespace+"_exercises_"+category.id} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/>
+        </SidebarListPanel>
+        <SidebarListPanel label={demo?"Chats · ejemplos":"Chats"} resize={{ storageKey: namespace + "_chat_panel_height", initialHeight: 180, reservedHeight: SIDEBAR_LIST_MIN_HEIGHT, onStart: () => setActivePanel("chats") }}>
+          {demo
+            ? <MetaChats embedded namespace={namespace+"_examples"} readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);if(mobile)closeRail()}} onRename={()=>{}}/>
+            : <MetaChats embedded namespace={namespace+"_threads"} readOnlyItems items={[...threads]} active={activeThreadId}
+                onSelect={id=>{onSelectThread(id);setChatOpen(true);if(mobile)closeRail()}}
+                onNew={()=>{onNewThread();setChatOpen(true);if(mobile)closeRail()}} onRename={()=>{}}/>}
         </SidebarListPanel>
       </div>
+      <button className="cn-back" type="button" onClick={()=>leave(onOpenWorkspaces)}><PanelsTopLeft size={16}/> Workspaces</button>
       <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>
     </aside>
     <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined}>

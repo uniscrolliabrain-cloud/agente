@@ -7,11 +7,11 @@
 .cn-categories{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:0 4px;gap:3px}
 .cn-categories .v2-nav-item{flex-shrink:0;justify-content:flex-start;min-height:38px}
 .cn-nav-label{flex:1;min-width:0;text-align:left}
-.cn-lists,.cn-lists-top{display:flex;flex-direction:column;flex:1;overflow:hidden}
-.cn-lists{min-height:104px}
-.cn-lists-top{min-height:52px}
-.cn-lists .v2-sidebar-recent-block{max-height:100%}
-.cn-lists > .v2-sidebar-recent-block{max-height:calc(100% - 52px)}
+.cn-lists{display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:104px}
+.cn-lists .cn-categories{flex:1 0 0}
+.cn-lists > .v2-sidebar-recent-block[data-resizable]{flex-shrink:1;max-height:calc(100% - 52px)}
+.cn-lists[data-active-panel="exercises"] > .v2-sidebar-recent-block:nth-child(2),
+.cn-lists[data-active-panel="chats"] > .v2-sidebar-recent-block:last-child{flex-shrink:0}
 .cn-lists .v2-sidebar-recent-title{padding-inline:6px}
 .cn-lists .meta-chats{--v2-bg-soft:var(--v2-bg-softer);margin:0;border:0}
 .cn-lists .meta-chats-list{overflow:visible}

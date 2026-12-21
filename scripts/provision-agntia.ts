@@ -45,9 +45,25 @@ if (!/^[a-z0-9-]{2,64}$/.test(tenantId)) {
   throw new Error(`tenantId invalido: ${tenantId} (solo a-z, 0-9 y guiones)`);
 }
 
+const localExistingAccount = process.argv.includes("--cuenta-local-existente");
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   throw new Error("Falta DATABASE_URL: este script escribe en la DB del deployment, no en PGlite.");
+}
+
+if (localExistingAccount) {
+  let dsn: URL;
+  try { dsn = new URL(databaseUrl); }
+  catch { throw new Error("DATABASE_URL local inválida."); }
+  const socketHosts = dsn.searchParams.getAll("host");
+  if (process.env.NODE_ENV !== "development" || process.env.WORKSPACE_MODE !== "sample" ||
+      process.env.HOST !== "127.0.0.1" || process.env.AUTH_PROVIDER !== "session" ||
+      dsn.protocol !== "postgresql:" || dsn.hostname !== "localhost" ||
+      dsn.pathname !== "/agntia_local" || socketHosts.length !== 1 || !socketHosts[0]?.startsWith("/") ||
+      [...dsn.searchParams.keys()].some(key => key !== "host" && key !== "sslmode") ||
+      tenantId !== "agntia" || email !== process.env.AGNTIA_PERSONAL_EMAIL?.trim().toLowerCase()) {
+    throw new Error("Se requiere la cuenta configurada en el perfil Termux local y su PostgreSQL por socket.");
+  }
 }
 
 const store = await createStore({ databaseUrl });
@@ -57,6 +73,19 @@ const users = new UserService(store);
 // solo escribe membresias.
 const tenants = new TenantService(store, {} as Config);
 const now = new Date().toISOString();
+
+let user = await users.getByEmail(email);
+if (localExistingAccount) {
+  if (!user?.active) {
+    await store.close();
+    throw new Error("La cuenta local existente no está disponible.");
+  }
+  const membership = await tenants.findMembership(user.id, tenantId);
+  if (membership && membership.role !== "owner") {
+    await store.close();
+    throw new Error("La membresía existente no es de propietario. Revisa el rol antes de continuar.");
+  }
+}
 
 // 1. Registro del tenant.
 const registry = await store.get<{ id: string }>("system", "tenant-membership", tenantId).catch(() => null);
@@ -74,7 +103,6 @@ if (registry) {
 }
 
 // 2. Usuario.
-let user = await users.getByEmail(email);
 if (!user) {
   user = await users
     .create({

@@ -54,9 +54,12 @@ export default function SidebarListPanel({ label, search, children, resize }: {
     if (event.button !== 0 || !event.isPrimary) return;
     event.preventDefault();
     endDrag.current();
-    resize?.onStart?.();
     const startY = event.clientY;
     const startHeight = panel.current?.getBoundingClientRect().height ?? height;
+    if (resize?.onStart) {
+      setHeight(startHeight);
+      resize.onStart();
+    }
     const pointerId = event.pointerId;
     const max = maxHeight();
     function move(pointer: globalThis.PointerEvent) {
@@ -83,6 +86,7 @@ export default function SidebarListPanel({ label, search, children, resize }: {
     event.preventDefault();
     const max = maxHeight();
     const current = panel.current?.getBoundingClientRect().height ?? height;
+    resize?.onStart?.();
     if (event.key === "Home") setHeight(SIDEBAR_LIST_MIN_HEIGHT);
     else if (event.key === "End") setHeight(max);
     else setHeight(Math.min(max, Math.max(SIDEBAR_LIST_MIN_HEIGHT, current + (event.key === "ArrowUp" ? 24 : -24))));
