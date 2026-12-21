@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { DEFAULT_TENANT_ID } from "./kernel/tenancy/default-resolver.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 process.env.DO_NOT_TRACK ??= "1";
@@ -290,7 +291,7 @@ export function readConfig(): Config {
     if (!personalEmail || !/^[^\s@]+@[^\s@]+$/.test(personalEmail) || !personalKey || !/^[a-f0-9]{64}$/.test(personalKey)) {
       throw new Error("Invalid personal session configuration.");
     }
-    if (personalTenant && (!/^[a-z0-9-]{2,64}$/.test(personalTenant) || ["default", "system"].includes(personalTenant))) {
+    if (personalTenant && (!/^[a-z0-9-]{2,64}$/.test(personalTenant) || [DEFAULT_TENANT_ID, "system"].includes(personalTenant))) {
       throw new Error("Invalid personal tenant");
     }
     config.personalSession = { email: personalEmail, launchKey: personalKey, ...(personalTenant ? { tenantId: personalTenant } : {}) };
