@@ -81,9 +81,13 @@ export class PersonaRegistry {
 
   /** Exact installed identity binding; display names and legacy aliases are not evidence. */
   resolveIdentity(tenantId: string, identityId: string, expected?: { revision: number; digest: string }): RegisteredPersona | undefined {
-    const matches = this.list(tenantId).filter(entry => entry.persona.metadata.identityId === identityId);
-    if (matches.length > 1) throw new Error("ACTOR_IDENTITY_AMBIGUOUS");
-    const entry = matches[0];
+    // Inspect private entries without cloning every unrelated profile.
+    let entry: RegisteredPersona | undefined;
+    for (const candidate of this.byTenant.get(tenantId)?.values() ?? []) {
+      if (candidate.persona.metadata.identityId !== identityId) continue;
+      if (entry) throw new Error("ACTOR_IDENTITY_AMBIGUOUS");
+      entry = candidate;
+    }
     if (!entry) return undefined;
     const { revision, digest } = entry.persona.metadata;
     if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1 ||
@@ -91,7 +95,7 @@ export class PersonaRegistry {
       throw new Error("ACTOR_IDENTITY_PROVENANCE_INVALID");
     }
     if (expected && (revision !== expected.revision || digest !== expected.digest)) throw new Error("ACTOR_IDENTITY_REVISION_MISMATCH");
-    return entry;
+    return structuredClone(entry);
   }
 
   /** Descriptive instance reference only; cache presence is not durable publication
