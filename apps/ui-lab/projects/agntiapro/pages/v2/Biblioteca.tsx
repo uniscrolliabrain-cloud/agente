@@ -6,13 +6,13 @@ const FILES: [string, string, string][] = [[ajedrez, "portada_agntia.png", "10 d
 
 export default function Biblioteca() {
   return <Screen nav={null}><div className="v2x-body" style={{ paddingBottom: 100 }}>
-    <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "18px 0 12px" }}><button className="v2x-back" aria-label="Volver"><ArrowLeft size={20} /></button><b style={{ fontSize: 22, flex: 1, textAlign: "center", marginRight: 42 }}>Biblioteca</b></header>
+    <header style={{ display: "flex", alignItems: "center", gap: 12, padding: "18px 0 12px" }}><button className="v2x-back" aria-label="Volver" data-go="inicio"><ArrowLeft size={20} /></button><b style={{ fontSize: 22, flex: 1, textAlign: "center", marginRight: 42 }}>Biblioteca</b></header>
     <div className="v2n-seg"><button className="on">Todos</button><button>Multimedia</button><button>Aplicaciones</button></div>
-    <div className="v2n-grid2">{FILES.map(([src, n, s]) => <div key={n} className="v2n-tile"><div className="img" style={{ backgroundImage: `url(${src})` }} /><footer><b>{n}</b><small>{s}</small></footer></div>)}</div>
+    <div className="v2n-grid2">{FILES.map(([src, n, s]) => <div key={n} className="v2n-tile" data-toast={`Abriendo ${n}`}><div className="img" style={{ backgroundImage: `url(${src})` }} /><footer><b>{n}</b><small>{s}</small></footer></div>)}</div>
   </div>
-  <div style={{ position: "fixed", left: 0, right: 0, bottom: 14, display: "flex", gap: 10, padding: "0 16px", zIndex: 20, maxWidth: 520, margin: "0 auto" }}>
-    <button className="v2x-round" aria-label="Más"><MoreVertical size={20} /></button>
+  <div className="v2x-bottombar">
+    <button className="v2x-round" aria-label="Más" data-toast="Ordenar por fecha"><MoreVertical size={20} /></button>
     <div className="v2x-search" style={{ background: "var(--card)" }}><Search size={19} />Buscar</div>
-    <button className="v2x-roundgold" aria-label="Añadir"><Plus size={24} /></button>
+    <button className="v2x-roundgold" aria-label="Añadir" data-toast="Elige un archivo para subir"><Plus size={24} /></button>
   </div></Screen>;
 }

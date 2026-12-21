@@ -32,7 +32,7 @@ export default function AgendaEmpleado() {
   const [v, setV] = useState<V>("Día");
   const [who, setWho] = useState("Laia");
   const [big, cap, pct, done] = META[v];
-  return <Screen dark nav={null}><div className="v2x-body" style={{ paddingBottom: 110 }}>
+  return <Screen dark nav={null}><div className="v2x-body v2x-agenda" style={{ paddingBottom: 110 }}>
     <AgendaHead />
     <p className="v2d-cap">Selecciona empleado</p>
     <div className="v2d-pick">{TEAM.map((p) => <button key={p.n} className={p.n === who ? "on" : ""} style={{ ["--c" as string]: p.c }} onClick={() => setWho(p.n)}><Av n={p.n} /><b>{p.n}</b><small>{p.r}</small></button>)}</div>
@@ -43,7 +43,7 @@ export default function AgendaEmpleado() {
       <div className="v2d-panel-head"><Av n={who} size={64} /><div><h2>{who}</h2><p>{TEAM.find((p) => p.n === who)!.r} · {v === "Hora" ? "Hoy 09:00 – 10:00" : "08:00 – 18:00"}</p></div><div className="big"><b>{big}</b><small style={{ color: "var(--muted)", display: "inline-flex", gap: 4, alignItems: "center" }}><Clock3 size={13} />Vista {v.toLowerCase()}</small></div></div>
       {v === "Semana" ? <Semana n={7} /> : v === "3 días" ? <Semana n={3} /> : v === "Día" ? <Dia /> : <Hora />}
       <div className="v2d-goal"><header><span>{cap.toUpperCase()}</span><b>{done}</b></header><div className="v2x-bar"><i style={{ width: `${pct}%` }} /></div><footer><span>{pct}% completado</span><span>Vas bien</span></footer>
-        <button className="v2x-btn gold full" style={{ marginTop: 14 }}><Plus size={19} />Añadir tarea</button></div>
+        <button className="v2x-btn gold full" style={{ marginTop: 14 }} data-toast="Nueva tarea añadida al día"><Plus size={19} />Añadir tarea</button></div>
     </section>
   </div><AgendaNav active="Agenda" /></Screen>;
 }
