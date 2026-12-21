@@ -145,6 +145,7 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
   realWhatsAppRead?: boolean;
   /** Explicit access to the authenticated CODE bridge. */
   realCode?: boolean;
+  documentRevision?: string;
 }
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
@@ -152,7 +153,9 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   const { session, assertCurrent } = captureSession();
   // Authenticated API requests must remain same-origin, canonical and relative.
   if(!path.startsWith("/api/")||/[\\#\u0000-\u0020\u007f]/.test(path)||new URL(path,"http://local.invalid").pathname!==path.split("?")[0])throw new ApiError(400,"Ruta API inválida");
-  const { realAuth, realWhatsAppRead, realCode, ...requestOptions } = options;
+  const { realAuth, realWhatsAppRead, realCode, documentRevision, ...requestOptions } = options;
+  const binary=documentRevision!==undefined;
+  if(binary&&(!/^[a-f0-9]{64}$/.test(documentRevision)||!/^\/api\/documents\/[a-f0-9-]{36}\/content\?revision=[a-f0-9]{64}$/.test(path)||new URL(path,"http://local.invalid").searchParams.get("revision")!==documentRevision||session?.mode!=="live"||!session.tenantId||isDemoSession()||(options.method??"GET")!=="GET"))throw new ApiError(403,"Lectura documental no autorizada");
   const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
   const waRead = realWhatsAppRead === true && (options.method ?? "GET") === "GET" &&
     /^\/api\/whatsapp\/(?:connection|(?:inbox|drafts)(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
@@ -229,6 +232,13 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
 
   if(scoped&&res.headers.get("X-Tenant-Id")!==session?.tenantId)
     throw new ApiError(409,"Respuesta de empresa no verificada");
+  if(binary){
+    if(res.headers.get("X-Document-Revision")!==documentRevision){await res.body?.cancel();throw new ApiError(409,"Revisión documental no verificada");}
+    const blob=await res.blob().finally(assertCurrent);
+    options.signal?.throwIfAborted();
+    if(blob.size>10*1024*1024)throw new ApiError(409,"Tamaño documental no verificado");
+    return blob as T;
+  }
   const contentType = res.headers.get("content-type") ?? "";
   const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json().finally(assertCurrent) : await res.text().finally(assertCurrent);
   assertCurrent();

@@ -25,7 +25,7 @@ export const reconcileWhatsApp = (draft: WhatsAppDraft, result: "provider_accept
 
 export interface WhatsAppInboxMessage {
   id: string; from: string; text: string; receivedAt: string;
-  provider: "meta" | "evolution"; status: string; taskId?: string; canReply: boolean;
+  provider: "meta" | "evolution"; accountId?: string; status: string; taskId?: string; canReply: boolean;
 }
 export const listWhatsAppInbox = (signal?: AbortSignal, cursor?: string) => apiFetch<{ messages: WhatsAppInboxMessage[]; nextCursor: string | null }>(`/api/whatsapp/inbox${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal });
 export const prepareWhatsAppReply = (inboxId: string, text: string, intentKey: string) => apiFetch<{ draft: WhatsAppDraft }>(
