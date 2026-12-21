@@ -1,4 +1,5 @@
 // BUG04_VITE_ALIAS_V1 - alias @agente/domain/* al paquete local.
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -57,8 +58,41 @@ function weLabsSameOrigin(): Plugin {
   };
 }
 
+// Explicitly enabled only by the personal Termux launcher.
+function localRefresh(): Plugin {
+  return {
+    name: "termux-local-refresh",
+    apply: "serve",
+    configureServer(server) {
+      if (process.env.AGNTIA_TERMUX_REFRESH !== "1" || server.config.server.host !== "127.0.0.1") return;
+      const root = fileURLToPath(new URL("../../", import.meta.url));
+      let busy = false;
+      server.middlewares.use("/__termux_refresh", (req, res) => {
+        const reply = (status: number, message: string) => {
+          res.statusCode = status;
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify({ message }));
+        };
+        if (req.method !== "POST" || req.headers.host !== "127.0.0.1:5173" ||
+            req.headers.origin !== "http://127.0.0.1:5173" ||
+            req.headers["x-agntia-refresh"] !== "1" ||
+            !["127.0.0.1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "")) {
+          reply(403, "Actualización local no autorizada."); return;
+        }
+        if (busy) { reply(409, "Actualización en curso."); return; }
+        busy = true;
+        execFile("bash", ["scripts/termux-sync.sh", "--strict"], { cwd: root, timeout: 300000 }, (error) => {
+          busy = false;
+          reply(error ? 500 : 200, error ? "No se pudo actualizar. Consulta Termux." : "Actualizado.");
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), publicLegalPages(), weLabsSameOrigin()],
+  plugins: [react(), publicLegalPages(), weLabsSameOrigin(), localRefresh()],
   resolve: {
     alias: {
       "@agente/domain": fileURLToPath(new URL("../../packages/domain/src", import.meta.url)),

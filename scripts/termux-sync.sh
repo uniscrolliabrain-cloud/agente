@@ -2,6 +2,8 @@
 # Ejecutar antes del lanzador habitual, con los servicios detenidos.
 set -euo pipefail
 cd "$HOME/agente"
+exec 8>"$(git rev-parse --git-path termux-sync.lock)"
+flock -n 8 || { echo "Actualización en curso." >&2; exit 1; }
 if [[ "$(git branch --show-current)" != main ]]; then
   echo "La instalación debe estar en main." >&2
   exit 1
@@ -17,6 +19,7 @@ if [[ -f "$pending" ]]; then
 fi
 if ! GIT_TERMINAL_PROMPT=0 git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main; then
   echo "Sin conexión a GitHub; se conserva el código local." >&2
+  [[ "${1:-}" != --strict ]] || exit 1
   exit 0
 fi
 before=$(git rev-parse HEAD)

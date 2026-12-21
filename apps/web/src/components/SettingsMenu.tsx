@@ -3,7 +3,7 @@
 // y mismos contratos, con una portada corta y una página por tarea.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, RefreshCw, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
@@ -40,6 +40,18 @@ function SettingsDialog({
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
   const localWeLabs = import.meta.env.DEV === true && window.location.origin === "http://127.0.0.1:5173";
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
+  const refreshLab = async () => {
+    if (refreshing) return;
+    setRefreshing(true); setRefreshError("");
+    try {
+      const response = await fetch("/__termux_refresh", { method: "POST", headers: { "X-Agntia-Refresh": "1" } });
+      if (!response.ok) throw new Error("No se pudo actualizar. Consulta Termux.");
+      window.location.reload();
+    } catch { setRefreshError("No se pudo confirmar la actualización. Consulta Termux."); }
+    finally { setRefreshing(false); }
+  };
   const labBuild = import.meta.env.VITE_UI_LAB === "true";
   const [labFrame, setLabFrame] = useState<string | null>(null);
   const labIframe = useRef<HTMLIFrameElement>(null);
@@ -125,6 +137,7 @@ function SettingsDialog({
             <button type="button" className="aj-icon" aria-label="Volver a ajustes" onClick={() => setPage("home")}><ArrowLeft size={20} aria-hidden="true" /></button>
           )}
           <h2>{TITLES[page]}</h2>
+          {page === "welabs" && localWeLabs && !demo && <button type="button" className="aj-icon" aria-label="Actualizar WeLabs" title="Actualizar desde main" disabled={refreshing} onClick={() => void refreshLab()}><RefreshCw size={17} aria-hidden="true" style={{ opacity: refreshing ? 0.4 : 1 }} /></button>}
           <button type="button" className="aj-icon" aria-label="Cerrar" onClick={onClose}><X size={20} aria-hidden="true" /></button>
         </header>
 
@@ -171,6 +184,7 @@ function SettingsDialog({
 
         {page === "welabs" && (
           <div className="aj-body aj-welabs">
+            {refreshError && <p className="aj-message" role="alert">{refreshError}</p>}
             <button type="button" className="aj-welabs-entry" onClick={() => openLab("Claude")}>
               <span>Diseños de Claude</span><small>Explora las nuevas interfaces deslizando el dedo.</small>
             </button>
