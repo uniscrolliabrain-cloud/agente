@@ -16,12 +16,11 @@ import { testConfig } from "./helpers/config.ts";
 
 const chapter = (name: string, day: number) => `# ${name} — Día ${day}: Título ${name} ${day}\n\nProyección profesional abierta; no registro de hechos. [Empresa](../x.md).\n\nQuiero ${name.toLowerCase()}-${day} con [Ana](../a.md).\n\nSegundo párrafo ${day}.\n`;
 
-test("jornadas: se leen limpias y el calendario solo cuenta laborables", () => {
+test("jornadas: se leen limpias y el calendario cuenta días seguidos", () => {
   assert.deepEqual(parseStoryDay(chapter("Marcos", 3)), { day: 3, title: "Título Marcos 3", text: "Quiero marcos-3 con Ana.\n\nSegundo párrafo 3." });
   assert.throws(() => parseStoryDay("# Otra cosa\n\nTexto"));
-  const at = (d: string) => storyDayOn("2027-01-04", d);
-  assert.deepEqual([at("2027-01-01"), at("2027-01-04"), at("2027-01-08"), at("2027-01-09"), at("2027-01-11")],
-    [{ day: 0, resting: false }, { day: 1, resting: false }, { day: 5, resting: false }, { day: 5, resting: true }, { day: 6, resting: false }]);
+  const at = (d: string) => storyDayOn("2026-12-25", d);
+  assert.deepEqual(["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2027-01-01", "2027-01-07", "2027-01-08"].map(at), [0, 1, 2, 3, 8, 14, 15]);
   assert.deepEqual(["¿Qué querías el día 5?", "el dia siete", "el día 5 de enero", "buen día Marcos", "el día 99"].map(askedStoryDay), [5, 7, null, null, null]);
 });
 
@@ -40,7 +39,7 @@ test("se cargan enteras, cada uno vive la suya y nada se cuenta como ocurrido", 
     await tenants.addMembership(owner.id, "uno", "owner"); await tenants.addMembership(other.id, "dos", "owner");
     const load = (email: string, tenantId: string, start = "2027-01-04") => cargarHistorias(db, { tenantId, email, start, revision: "r", stories });
     await assert.rejects(load("other@example.test", "uno"), /propietaria/);
-    await assert.rejects(load("owner@example.test", "uno", "2027-01-03"), /lunes a viernes/);
+    await assert.rejects(load("owner@example.test", "uno", "2026-02-30"), /una fecha/);
     const records = new TenantScopedStore(db, async (id) => (id === owner.id ? "uno" : "dos"));
     const inUno = <T>(fn: () => Promise<T>) => runInTenantScope({ tenantId: "uno", actorId: owner.id }, fn);
     await inUno(() => records.put(owner.id, STORY_KIND, { id: "marcos", draft: "Suya", validated: "Suya", validatedAt: null, version: 2, updatedAt: "" }));

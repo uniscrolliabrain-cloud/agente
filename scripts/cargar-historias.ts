@@ -2,7 +2,7 @@
 // local del repositorio privado de la empresa. Ejecutarlo es la decisión del fundador de darlas por
 // buenas. No toca la «historia validada» de cada ficha, ni agenda, tareas, permisos o memoria.
 //
-//   pnpm historias:cargar --desde ../agntiapro-tenant/OPERACION-14-DIAS --dia-1 2027-01-04 --email <owner> [--tenant agntia] [--confirmo]
+//   pnpm historias:cargar --desde ../agntiapro-tenant/OPERACION-14-DIAS --dia-1 2026-12-25 --email <owner> [--tenant agntia] [--confirmo]
 //
 // Sin --confirmo solo comprueba y enseña lo que haría. Repetirlo sustituye las jornadas anteriores.
 import { execFileSync } from "node:child_process";
@@ -14,7 +14,7 @@ import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import type { Professional } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
-import { DAYS_KIND, isWorkday, parseStoryDay, type StoryDay, type StoryDays } from "../apps/server/src/engine/agents/personas/professional-days.ts";
+import { DAYS_KIND, isDay, parseStoryDay, type StoryDay, type StoryDays } from "../apps/server/src/engine/agents/personas/professional-days.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -39,7 +39,7 @@ export async function leerHistorias(folder: string): Promise<Map<Professional, S
 }
 
 export async function cargarHistorias(db: Store, input: { tenantId: string; email: string; start: string; revision: string; stories: Map<Professional, StoryDay[]> }): Promise<void> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.start) || !isWorkday(input.start)) throw new Error("El día 1 tiene que ser una fecha de lunes a viernes, con formato 2027-01-04");
+  if (!isDay(input.start)) throw new Error("El día 1 tiene que ser una fecha con formato 2026-12-25");
   const user = await new UserService(db).getByEmail(input.email.trim().toLowerCase());
   const tenants = new TenantService(db, {} as Config);
   if (!user?.active || (await tenants.findMembership(user.id, input.tenantId))?.role !== "owner") throw new Error("Esa cuenta no es propietaria de la empresa");

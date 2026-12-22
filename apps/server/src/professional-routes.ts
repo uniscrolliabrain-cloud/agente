@@ -36,7 +36,7 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
       db.get<ProfessionalStory>(owner, STORY_KIND, person), db.get<StoryDays>(owner, DAYS_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10)]);
     return c.json({ person, role: (registry.get(tenantId, governedId(person)) ?? registry.get(tenantId, person))?.persona.role ?? null,
       story: story ?? empty(person),
-      journey: chapters ? { start: chapters.start, ...storyDayOn(chapters.start, today(new Date())), days: chapters.days } : null,
+      journey: chapters ? { start: chapters.start, day: storyDayOn(chapters.start, today(new Date())), days: chapters.days } : null,
       procedures: procedures.map((s) => ({ id: s.id, name: s.name, description: s.description, active: s.active })),
       work: work.map((a) => ({ id: a.taskId ?? a.at, title: a.subject, state: a.kind, at: a.at })) });
   });
