@@ -80,10 +80,10 @@ export function requireSessionView(raw:unknown,session:AuthSession|null,expected
   }
   return envelope;
 }
-export async function getWorkspaceView(id:string,viewId:string,signal?:AbortSignal):Promise<ViewEnvelope>{
+export async function getWorkspaceView(id:string,viewId:string,signal?:AbortSignal,filter?:string):Promise<ViewEnvelope>{
   const pending=captureSession();
   const result=await apiFetch<{view:unknown}>(`/api/workspaces/${encodeURIComponent(id)}/view`,
-    {method:"POST",body:{viewId},signal});
+    {method:"POST",body:{viewId,...(filter?{filter}:{})},signal});
   pending.assertCurrent();
   return requireSessionView(result?.view,pending.session,{workspaceId:id,viewId});
 }

@@ -3,6 +3,7 @@
 // procedimientos y timeline viven en ChatOptions. El compositor es un unico nodo estable en ambas fases: no se
 // remonta, no pierde borrador ni foco, y se desplaza con continuidad espacial
 // (FLIP) al pasar de portada a conversacion. Sin cambios de contrato.
+import { ChatServedView } from "./ChatServedView";
 import type { ResponseRevisionSeries } from "../../api/threads";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -118,6 +119,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       )}
 
 
+      <ChatServedView />
       <div className="cux-dock" ref={dockRef} data-phase={phase}>
         {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="cux-chat-error" onRetry={chat.retry} />}
         {chat.interlocutor && <TransversalInbox />}

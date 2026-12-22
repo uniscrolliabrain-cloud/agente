@@ -7,6 +7,7 @@ import type { ResponseEdit } from "./chat/InlineResponseEditor";
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, PanelLeftClose, Settings } from "lucide-react";
 import MessageListUX from "./chat-ux-v2/MessageListUX";
+import { ChatServedView } from "./chat-ux-v2/ChatServedView";
 import ChatErrorNotice from "./ChatErrorNotice";
 import ChatInput from "./ChatInput";
 import { BrandMark } from "./BrandMark";
@@ -199,6 +200,7 @@ export default function SidebarChat({
         ))}
         {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} />}
       </div>
+      {!call && <ChatServedView />}
 
       {footer}
     </section>

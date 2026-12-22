@@ -466,10 +466,14 @@ export async function createApp(
         actor: { kind: "user", id: entry.actorId }, payload: entry.payload });
     },
   });
+  // Las oportunidades son de la empresa, no de una persona: las ve quien puede leer sus registros, igual que
+  // en /api/leads. El despachador ya exige esa lectura antes y después.
+  const readRecords=createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead});
+  const { LeadsService } = await import("./engine/leads.ts");
   const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
     workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
     authorizeRead:authorizeWorkspaceRead,
-    readSharedProjection:createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead}),
+    readSharedProjection:request=>request.kind==="leads"?new LeadsService(tdb).shelf(request.tenantId,request.limit,request.filter):readRecords(request),
     executeGovernedCommand,
   });
   if (cognitionV2) {

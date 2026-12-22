@@ -21,7 +21,7 @@ export function LiveAppsLauncher() {
     setCatalog({state:"loading"});
     setSelected(null);
     if (!session.session?.tenantId || !session.isCurrent()) {
-      setCatalog({state:"error",message:"Empresa de sesión no resuelta"});
+      setCatalog({state:"error",message:"No sé en qué empresa estás. Vuelve a entrar."});
       return;
     }
     void listWorkspaces(controller.signal).then(value => {
@@ -34,23 +34,23 @@ export function LiveAppsLauncher() {
   if (!session.isCurrent()) return null;
   return <div className="alp-root"><section className="alp-drawer" aria-label="Catálogo de aplicaciones">
     <header className="alp-drawer-head"><div className="alp-drawer-title"><h2>Aplicaciones</h2>
-      <p>{session.session?.tenantId} · Catálogo registrado, no instalación verificada</p></div>
+      <p>Todo lo que tu equipo puede enseñarte.</p></div>
       <div className="alp-search"><input type="search" aria-label="Buscar una aplicación" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <button type="button" onClick={()=>retry(n=>n+1)}>Actualizar</button>
     </header>
-    {catalog.state==="loading" ? <p role="status">Cargando catálogo…</p> : catalog.state==="error" ? <p role="alert">{catalog.message}</p> :
+    {catalog.state==="loading" ? <p role="status">Cargando aplicaciones…</p> : catalog.state==="error" ? <p role="alert">{catalog.message}</p> :
       <div className="alp-drawer-scroll"><div className="alp-drawer-grid">
         {APPS.filter(app=>app.name.toLowerCase().includes(query.toLowerCase())).map(app=>{
           const matches=catalog.value.filter(row=>row.slug===app.id);
           const row=matches.length===1 ? matchRegisteredApp(app.id,catalog.value) : undefined;
           return <div key={app.id} className="alp-drawer-entry"><AppIcon app={app} variant="drawer" selected={selected?.slug===app.id}
             onActivate={()=>{if(row && session.isCurrent())setSelected(row)}} onHoverChange={()=>{}}/>
-            <small>{row?"Módulo registrado · instalación sin verificar":matches.length>1?"Referencia ambigua":"Sin módulo verificado"}</small></div>;
+            {!row&&<small>Todavía no disponible</small>}</div>;
         })}
       </div>
-      <section><h3>Otros módulos registrados</h3>{catalog.value.filter(row=>!APPS.some(app=>app.id===row.slug)).filter(row=>row.title.toLowerCase().includes(query.toLowerCase())).map(row=>
-        <button key={row.id} type="button" onClick={()=>setSelected(row)}>{row.title} · instalación sin verificar</button>)}</section>
-      {catalog.value.length===0&&<p>No hay módulos registrados en la respuesta.</p>}
+      <section><h3>De tu empresa</h3>{catalog.value.filter(row=>!APPS.some(app=>app.id===row.slug)).filter(row=>row.title.toLowerCase().includes(query.toLowerCase())).map(row=>
+        <button key={row.id} type="button" onClick={()=>setSelected(row)}>{row.title}</button>)}</section>
+      {catalog.value.length===0&&<p>Todavía no hay aplicaciones.</p>}
       </div>}
   </section>{selected && <LiveModule key={selected.id} entry={selected} onClose={()=>setSelected(null)}/>}</div>;
 }
@@ -78,15 +78,14 @@ function LiveModule({entry,onClose}:{entry:WorkspaceListEntry;onClose:()=>void})
     return ()=>controller.abort();
   },[entry.id,viewId,session]);
   if(!session.isCurrent())return null;
-  return <div className="alp-surface" role="dialog" aria-label={entry.title}>
+  return <div className="alp-surface alp-live" role="dialog" aria-label={entry.title}>
     <header className="alp-surface-head"><h2>{entry.title}</h2><button type="button" onClick={onClose}>Cerrar</button></header>
-    <div className="alp-surface-body"><p>Consulta de módulo registrado. Instalación, proveedor y ejecución no certificados.</p>
-    {detail.state==="loading"?<p role="status">Cargando definición…</p>:detail.state==="error"?<p role="alert">{detail.message}</p>:<>
-      <h3>Vistas declaradas</h3>{detail.value.viewDefinitions.map(v=><button key={v.id} type="button" aria-pressed={v.id===viewId} onClick={()=>selectView(v.id)}>{v.title}</button>)}
-      {!detail.value.viewDefinitions.length&&<p>No hay vistas declaradas.</p>}
-      <p>Comandos de ejecución no habilitados en esta superficie.</p>
+    <div className="alp-surface-body">
+    {detail.state==="loading"?<p role="status">Abriendo…</p>:detail.state==="error"?<p role="alert">{detail.message}</p>:<>
+      <nav className="alp-views" aria-label="Qué ver">{detail.value.viewDefinitions.map(v=><button key={v.id} type="button" aria-pressed={v.id===viewId} onClick={()=>selectView(v.id)}>{v.title}</button>)}</nav>
+      {!detail.value.viewDefinitions.length&&<p>Aquí todavía no hay nada que ver.</p>}
     </>}
-    {viewId&&(!visibleView||visibleView.state==="loading")?<p role="status">Consultando…</p>:visibleView?.state==="error"?<p role="alert">{visibleView.message}</p>:visibleView?.state==="ready"&&<>
+    {viewId&&(!visibleView||visibleView.state==="loading")?<p role="status">Buscando la información…</p>:visibleView?.state==="error"?<p role="alert">{visibleView.message}</p>:visibleView?.state==="ready"&&<>
       <ServedView view={visibleView.value}/>
     </>}
     </div></div>;

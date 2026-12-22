@@ -1,6 +1,7 @@
 // PENDING(2027-03-31) piezas de la vista runtime; el renderer no las tipa: ViewKpi, ViewQueueItem.
 // FIX_02_VIEWS_RENAME_V1 - nombres distintos a workspace-spec.ts para no colisionar.
 import { z } from "zod";
+import { VIEW_LINK } from "./view-actions.ts";
 
 const kpi = z.object({
   label: z.string().min(1).max(120),
@@ -23,6 +24,7 @@ const queueItem = z.object({
     )
     .max(3)
     .default([]),
+  links: z.array(z.object({ label: z.string().min(1).max(40), href: z.string().max(2000).regex(VIEW_LINK) })).max(3).optional(),
 });
 
 // VIEWSPEC_EXTENDED_V1 - añadidos inbox, board, table, detail y form para

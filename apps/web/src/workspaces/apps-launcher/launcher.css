@@ -823,3 +823,11 @@ body:has(.alp-root) { overflow: hidden; }
 }
 .alp-drawer--results .alp-app:hover .alp-app-label,
 .alp-drawer--results .alp-app:focus-visible .alp-app-label { transform:none; }
+
+/* VISTA_VIVA_V1 - una mini app con datos de verdad, legible en claro y en oscuro. */
+html[data-agntia-visual] .alp-live { background: var(--v2-bg-card); color: var(--v2-text); }
+.alp-live .alp-surface-head { background: none; justify-content: space-between; padding-top: max(76px, env(safe-area-inset-top)); }
+.alp-live .alp-surface-head h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.alp-live :is(.alp-surface-head button, .alp-views button) { min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--v2-bg-soft); color: var(--v2-text); font: 600 15px/1 var(--font); cursor: pointer; }
+.alp-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+html[data-agntia-visual] .alp-live .alp-views button[aria-pressed="true"] { background: var(--v2-purple); color: #fff; }

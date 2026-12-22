@@ -17,9 +17,9 @@ export default function QueueTemplate({ spec, onAction }: Props) {
               <b className="tpl-queue__title">{i.title}</b>
               {i.subtitle && <small className="tpl-queue__sub">{i.subtitle}</small>}
             </div>
-            {onAction && i.actions.length > 0 && (
+            {((onAction && i.actions.length > 0) || Boolean(i.links?.length)) && (
               <div className="tpl-queue__actions">
-                {i.actions.map((a) => (
+                {onAction && i.actions.map((a) => (
                   <button
                     key={a.id}
                     type="button"
@@ -29,12 +29,15 @@ export default function QueueTemplate({ spec, onAction }: Props) {
                     {a.label}
                   </button>
                 ))}
+                {i.links?.map((l) => (
+                  <a key={l.label} className="btn" href={l.href} {...(l.href.startsWith("tel:") ? {} : { target: "_blank", rel: "noreferrer noopener" })} aria-label={`${l.label}: ${i.title}`}>{l.label}</a>
+                ))}
               </div>
             )}
           </div>
         ))}
         {spec.items.length === 0 && (
-          <div className="tpl-queue__empty">Sin elementos.</div>
+          <div className="tpl-queue__empty">Aquí no hay nada todavía.</div>
         )}
       </div>
     </section>

@@ -13,6 +13,7 @@ import {
 } from "../../../../packages/integrations/src/google-maps.ts";
 import type { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
+import { plainText } from "../../../../packages/domain/src/view-actions.ts";
 
 const KIND = "leads";
 const MAX_NOTES = 5000;
@@ -323,6 +324,13 @@ export class LeadsService {
       candidates,
       accepted: candidates.filter((candidate) => candidate.accepted).length,
     };
+  }
+
+  /** Lectura para las vistas: solo lo que se enseña, ya filtrado, y nunca notas ni quién la aceptó. */
+  async shelf(tenantId: string, limit: number, filter = ""): Promise<{ tenantId: string; value: Record<string, unknown> }[]> {
+    const q = plainText(filter).trim();
+    return (await this.list(tenantId)).filter((l) => !q || plainText(`${l.name} ${l.address}`).includes(q)).slice(0, limit)
+      .map(({ ref, name, address, phone, website, mapsUrl, rating }) => ({ tenantId, value: { id: ref, name, address, phone, website, mapsUrl, rating } }));
   }
 
   /** Fichas aceptadas de la empresa, con las filas legacy normalizadas al leer. */

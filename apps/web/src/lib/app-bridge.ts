@@ -1,5 +1,6 @@
 // PUENTE_APP_V1 - cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo
 // en Mi Empresa. Solo navega: el mensaje queda escrito en el chat y lo envía la persona.
+import type { ViewEnvelope } from "@agente/domain/view-envelope";
 import { createContext, useContext } from "react";
 
 export interface AppBridge {
@@ -9,6 +10,8 @@ export interface AppBridge {
   openCompany(): void;
   /** Cambia cuando un trabajo se ha modificado desde su detalle. */
   tasksRevision: number;
+  /** La vista que la persona ha pedido en el chat; null fuera de una sesión real. */
+  served: { view: ViewEnvelope | null; loading: boolean; error: string | null; close(): void } | null;
 }
 export const AppBridgeContext = createContext<AppBridge | null>(null);
 export const useAppBridge = () => useContext(AppBridgeContext);

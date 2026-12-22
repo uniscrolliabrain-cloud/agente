@@ -4592,3 +4592,11 @@ html[data-theme="dark"] .dock-ghost { background: #2a2436; box-shadow: 0 12px 26
   from { opacity: 0; transform: translate(-50%, -4px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* VISTA_VIVA_V1 - filas de una vista servida: iguales en Cartera, en Apps y junto al chat. */
+.tpl-queue__item { display: grid; gap: 12px; padding: 16px; }
+.tpl-queue__item .tpl-queue__body { gap: 3px; }
+.tpl-queue__item .tpl-queue__title { font-size: 16px; font-weight: 650; }
+.tpl-queue__item .tpl-queue__sub { font-size: 14px; color: var(--v2-text-2); overflow-wrap: anywhere; }
+.tpl-queue__item .tpl-queue__actions { gap: 8px; }
+.tpl .tpl-queue__actions .btn { display: inline-flex; align-items: center; height: auto; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--v2-text); text-decoration: none; }

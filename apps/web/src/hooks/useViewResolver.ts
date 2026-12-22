@@ -4,7 +4,7 @@ import type {ViewEnvelope} from "@agente/domain/view-envelope";
 import {apiFetch,captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
 import {requireSessionView} from "../api/workspaces";
 export interface ResolveViewOptions {
-  workspaceId?:string;viewId?:string;entityId?:string;messageId?:string;threadId?:string;
+  workspaceId?:string;viewId?:string;entityId?:string;filter?:string;messageId?:string;threadId?:string;
 }
 type State={revision:number;view:ViewEnvelope|null;loading:boolean;error:string|null};
 export function useViewResolver(){
@@ -27,7 +27,7 @@ export function useViewResolver(){
     setState({...base,loading:true});
     try{
       const res=await apiFetch<{view:unknown}>("/api/views/resolve",{
-        method:"POST",body:{intent,...request},signal:controller.signal,
+        method:"POST",body:{...(intent?{intent}:{}),...request},signal:controller.signal,
       });
       if(!active())return null;
       if(res?.view===null){setState(base);return null;}

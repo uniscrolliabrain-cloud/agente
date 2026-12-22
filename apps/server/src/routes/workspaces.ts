@@ -88,6 +88,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
         viewId: z.string().min(1).max(200).optional(),
         intent: z.string().max(500).optional(),
         entityId: z.string().max(200).optional(),
+        filter: z.string().trim().min(1).max(120).optional(),
       })
       .parse(await c.req.json());
     const declaration = body.viewId
@@ -109,7 +110,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       workspaceId: m.manifest.id,
       query: declaration.query,
       version: 1,
-      parameters: body.entityId ? { entityId: body.entityId } : {},
+      parameters: { ...(body.entityId ? { entityId: body.entityId } : {}), ...(body.filter ? { filter: body.filter } : {}) },
       limit: 50,
     };
     if (!Object.hasOwn(m.queries, declaration.query)) return c.json({ error: "Consulta no disponible", code: "WORKSPACE_QUERY_UNAVAILABLE" }, 503);
@@ -123,6 +124,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       declaration,
       result,
       ...(body.entityId ? { entityId: body.entityId } : {}),
+      ...(body.filter ? { filter: body.filter } : {}),
     });
     if (!view) return c.json({ error: "La vista no se pudo normalizar" }, 422);
     return c.json({ view });

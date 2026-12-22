@@ -8,6 +8,8 @@ import {
 } from "../../../../../packages/domain/src/views.ts";
 import { parseViewEnvelope, type ViewEnvelope } from "../../../../../packages/domain/src/view-envelope.ts";
 
+import { VIEW_LINK, viewAction } from "../../../../../packages/domain/src/view-actions.ts";
+
 type Row = Record<string, unknown>;
 
 function asRow(value: unknown): Row {
@@ -76,6 +78,16 @@ function fieldType(key: string, value: unknown): "text" | "number" | "date" | "s
   return "text";
 }
 
+/** Solo acciones de navegación conocidas; lo demás que declare un módulo no llega a la pantalla. */
+const navigation = (declaration: WorkspaceViewDeclaration) => declaration.kind === "queue"
+  ? declaration.actions.flatMap((id) => { const a = viewAction(id); return a ? [{ id, label: a.label, kind: "default" as const }] : []; }).slice(0, 3) : [];
+function rowLinks(row: Row) {
+  const phone = typeof row.phone === "string" ? `tel:${row.phone.replace(/[^+\d]/g, "")}` : "";
+  const links = [["Llamar", phone], ["Web", row.website], ["Mapa", row.mapsUrl]]
+    .flatMap(([label, href]) => typeof href === "string" && href.length <= 2000 && VIEW_LINK.test(href) ? [{ label: label as string, href }] : []);
+  return links.length ? { links } : {};
+}
+
 function buildSpec(
   declaration: WorkspaceViewDeclaration,
   rows: Row[],
@@ -104,7 +116,8 @@ function buildSpec(
             ? { subtitle: String(row.subtitle ?? row.description) }
             : {}),
           status: queueStatus(row.status ?? row.state),
-          actions: [],
+          actions: navigation(declaration),
+          ...rowLinks(row),
         })),
       };
     case "inbox":
@@ -195,6 +208,7 @@ export interface AdaptWorkspaceViewInput {
   readonly declaration: WorkspaceViewDeclaration;
   readonly result: QueryResult<unknown>;
   readonly entityId?: string;
+  readonly filter?: string;
   readonly now?: Date;
 }
 
@@ -210,7 +224,7 @@ export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope
     (input.result.total!==undefined&&input.result.total!==1)||
     input.result.nextCursor!==undefined
   ))return null;
-  const spec = parseRuntimeViewSpec(buildSpec(input.declaration, rows, input.result));
+  const spec = parseRuntimeViewSpec(buildSpec(input.filter ? { ...input.declaration, title: `${input.declaration.title} · ${input.filter}` } : input.declaration, rows, input.result));
   if (!spec) return null;
   const generatedAt = (input.now ?? new Date()).toISOString();
   return parseViewEnvelope({
@@ -225,9 +239,9 @@ export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope
         label: input.declaration.id,
       },
     ],
-    // The query contract has no observation timestamp. Rendering time cannot certify freshness.
-    freshness: { generatedAt, stale: true },
-    permissions: { canView: true, canAct: [] },
+    // Rendering time cannot certify freshness: only the dispatcher's own read does.
+    freshness: input.result.observedAt ? { generatedAt, sourceAsOf: input.result.observedAt, stale: false } : { generatedAt, stale: true },
+    permissions: { canView: true, canAct: navigation(input.declaration).map((a) => a.id) },
     source: {
       provider: "workspace",
       workspaceId: input.workspaceId,

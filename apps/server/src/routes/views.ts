@@ -38,6 +38,7 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
         workspaceId: z.string().min(1).max(100).optional(),
         viewId: z.string().min(1).max(200).optional(),
         entityId: z.string().max(200).optional(),
+        filter: z.string().trim().min(1).max(120).optional(),
         messageId: z.string().max(200).optional(),
         threadId: z.string().max(200).optional(),
       })
@@ -80,7 +81,7 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
         workspaceId: module.manifest.id,
         query: declaration.query,
         version: 1,
-        parameters: body.entityId ? { entityId: body.entityId } : {},
+        parameters: { ...(body.entityId ? { entityId: body.entityId } : {}), ...(body.filter ? { filter: body.filter } : {}) },
         limit: 50,
       };
       if (!Object.hasOwn(module.queries, declaration.query))
@@ -95,6 +96,7 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
         declaration,
         result,
         ...(body.entityId ? { entityId: body.entityId } : {}),
+      ...(body.filter ? { filter: body.filter } : {}),
       });
       if (!view) return c.json({ error: "La vista no se pudo normalizar" }, 422);
       return c.json({ view });

@@ -17,8 +17,8 @@ function registry() {
 
 test("el catalogo sigue teniendo los 34 modulos historicos mas los 3 de acme", () => {
   const reg = registry();
-  assert.equal(ALL_WORKSPACES.length, 37);
-  assert.equal(reg.count(), 37);
+  assert.equal(ALL_WORKSPACES.length, 38);
+  assert.equal(reg.count(), 38);
   for (const id of ["gmail", "hubspot", "trello", "stripe"]) {
     assert.ok(reg.get(id), `falta el modulo historico ${id}`);
   }

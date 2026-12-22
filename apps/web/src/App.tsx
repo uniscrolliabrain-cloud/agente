@@ -3,6 +3,7 @@ import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
 import { useThreads } from "./hooks/useThreads";
+import { viewAsk } from "@agente/domain/view-actions";
 import { useViewResolver } from "./hooks/useViewResolver";
 import { usePanel } from "./hooks/usePanel";
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -231,8 +232,11 @@ export default function App() {
     (intent: string, messageId: string, threadId: string) => {
       // The API only serves views bound to a workspace and a chat message names none:
       // in a real session this always failed and opened an error panel on every turn.
-      if (!isDemoSession()) return;
-      void resolveView(intent, {
+      // Here the mapping is explicit: only a clear "show me…" opens one of the company's own views.
+      const ask = isDemoSession() ? {} : viewAsk(intent);
+      if (!ask) return;
+      void resolveView("viewId" in ask ? "" : intent, {
+        ...ask,
         messageId,
         threadId,
       });
@@ -489,7 +493,7 @@ export default function App() {
     />
   );
 
-  const panel = resolvedView || viewLoading || viewError ? (
+  const panel = !demoSession ? undefined : resolvedView || viewLoading || viewError ? (
     <ContextualPanel
       view={resolvedView}
       loading={viewLoading}
@@ -502,10 +506,11 @@ export default function App() {
     openTask: (id: string) => setOpenTaskId(id),
     talk: (personaId: string | null, draft = "") => {
       if (personaId && !demoSession) chat.setPersonaId(personaId);
-      leaveDraft(draft); setCompanyOpen(false); setView("chat");
+      leaveDraft(draft); clearView(); setCompanyOpen(false); setView("chat");
     },
     openCompany: () => setCompanyOpen(true),
     tasksRevision,
+    served: demoSession ? null : { view: resolvedView, loading: viewLoading, error: viewError, close: clearView },
   };
   const taskChanged = () => { setTasksRevision((n) => n + 1); return tasks.refresh(); };
 

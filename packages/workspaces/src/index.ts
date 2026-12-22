@@ -39,6 +39,7 @@ import { workspace as ws_34_trello } from "../34-trello/src/index.ts";
 import { workspace as ws_35_acme_obras } from "../acme-obras/src/index.ts";
 import { workspace as ws_36_acme_clientes } from "../acme-clientes/src/index.ts";
 import { workspace as ws_37_acme_suministros } from "../acme-suministros/src/index.ts";
+import { workspace as ws_38_cartera } from "../cartera/src/index.ts";
 export const ALL_WORKSPACES = [
   ws_01_gmail,
   ws_02_whatsapp,
@@ -77,4 +78,5 @@ export const ALL_WORKSPACES = [
   ws_35_acme_obras,
   ws_36_acme_clientes,
   ws_37_acme_suministros,
+  ws_38_cartera,
 ] as const;

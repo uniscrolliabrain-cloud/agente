@@ -6,7 +6,7 @@ import type { WorkspaceModule, WorkspaceContext, WorkspaceCommandEnvelope, Works
 
 export type WorkspacePrincipal={tenantId:string;owner:string;actorId:string};
 export type WorkspaceReadPort=(principal:WorkspacePrincipal)=>Promise<boolean>;
-export type WorkspaceSharedReadRequest=WorkspacePrincipal & {workspaceId:string;queryId:string;queryVersion:number;kind:string;limit:number};
+export type WorkspaceSharedReadRequest=WorkspacePrincipal & {workspaceId:string;queryId:string;queryVersion:number;kind:string;limit:number;filter?:string};
 // A trusted runtime projection, not a raw store scan. It must enforce record-level sharing.
 export type WorkspaceSharedReadPort=(request:WorkspaceSharedReadRequest)=>Promise<readonly {tenantId:string;value:unknown}[]>;
 type Ports={
@@ -23,6 +23,7 @@ const commandResultSchema=z.strictObject({status:z.enum(["ok","rejected","deferr
 const forbidden=():QueryResult<unknown>=>({status:"forbidden",items:[]});
 // Closed mapping of historical enterprise query dependencies. No manifest or body grants access.
 const sharedKinds:Readonly<Record<string,Readonly<Record<string,string>>>> = {
+  cartera:{"cartera.oportunidades":"leads","cartera.proyectos":"projects"},
   "acme-clientes":{"clientes.resumen":"business-records","clientes.oportunidades":"business-records","clientes.facturas":"business-records","clientes.cartera":"business-records","clientes.ficha":"business-records","clientes.bandeja":"whatsapp-inbox"},
   "acme-obras":{"obras.resumen":"projects","obras.tablero":"projects","obras.detalle":"projects","obras.tareas":"tasks","obras.incidencias":"tasks","obras.partes":"agent-artifacts"},
   "acme-suministros":{"suministros.resumen":"actions","suministros.pedidos":"actions","suministros.aprobaciones":"actions","suministros.ficha":"actions","suministros.avisos":"notifications","suministros.documentos":"files"},
@@ -75,11 +76,12 @@ export class WorkspaceDispatcher {
       if(!sharedKind||kind!==sharedKind||tenantId!==context.tenantId||!this.ports?.readSharedProjection||!await this.authorizeRead(context))
         throw Error("WORKSPACE_SHARED_SCOPE_DENIED");
       if(!Number.isSafeInteger(bounded)||bounded<1||bounded>envelope.limit)throw Error("WORKSPACE_QUERY_LIMIT");
-      const rows=await this.ports.readSharedProjection({tenantId,owner:context.owner,actorId:context.actorId,workspaceId:module.manifest.id,queryId:envelope.query,queryVersion:envelope.version,kind,limit:bounded});
+      const rows=await this.ports.readSharedProjection({tenantId,owner:context.owner,actorId:context.actorId,workspaceId:module.manifest.id,queryId:envelope.query,queryVersion:envelope.version,kind,limit:bounded,...(typeof envelope.parameters.filter==="string"?{filter:envelope.parameters.filter}:{})});
       if(!Array.isArray(rows)||rows.length>bounded||rows.some(row=>!row||row.tenantId!==tenantId))throw Error("WORKSPACE_SHARED_RESULT_SCOPE_INVALID");
       if(!await this.authorizeRead(context))throw Error("WORKSPACE_SHARED_SCOPE_DENIED");
       return rows.map(row=>({owner:context.owner,value:structuredClone(row.value) as T}));
     };
+    const observedAt=sharedKind?new Date().toISOString():undefined;
     const readOnly:WorkspaceServices={db:{
       ...(sharedKind?{scanByPrefix:sharedRead}:{}),
       get:async <T>(owner:string,kind:string,id:string)=>{await check(owner,kind);return this.services.db.get<T>(owner,kind,id);},
@@ -102,6 +104,6 @@ export class WorkspaceDispatcher {
     if(result.items.length>envelope.limit||(result.status==="empty"&&(result.items.length!==0||result.total!==undefined&&result.total!==0))||
        (result.status==="ok"&&result.items.length===0)||(result.total!==undefined&&result.total<result.items.length))
       throw Error("WORKSPACE_QUERY_RESULT_INVALID");
-    return result;
+    return observedAt?{...result,observedAt}:result;
   }
 }

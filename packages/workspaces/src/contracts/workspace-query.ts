@@ -21,6 +21,8 @@ export interface QueryResult<T = unknown> {
   items: T[];
   nextCursor?: string;
   total?: number;
+  /** Lo pone el despachador cuando él mismo acaba de leer la fuente; un módulo no puede declararlo. */
+  observedAt?: string;
 }
 
 export interface QueryHandler<TParams = Record<string, unknown>, TItem = unknown> {

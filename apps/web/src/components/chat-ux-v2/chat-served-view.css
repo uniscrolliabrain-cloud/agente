@@ -1,0 +1,6 @@
+.cux-served { position: relative; flex: 0 1 auto; box-sizing: border-box; width: min(calc(100% - 24px), 760px); max-height: 52dvh; margin: 0 auto 10px; padding: 16px; overflow-y: auto; overscroll-behavior: contain; border-radius: 14px; background: var(--v2-bg-card); color: var(--v2-text); box-shadow: var(--v2-shadow-soft); animation: cux-served-in 520ms cubic-bezier(.22, 1, .36, 1) both; }
+.cux-served p { margin: 0; padding-right: 48px; font-size: 14px; color: var(--v2-text-2); }
+.cux-served .tpl__title { padding-right: 48px; font-size: 18px; }
+.cux-served-close { position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 99px; background: var(--v2-bg-card); color: var(--v2-text-2); cursor: pointer; }
+@keyframes cux-served-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .cux-served { animation: none; } }
