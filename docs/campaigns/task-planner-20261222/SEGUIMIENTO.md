@@ -49,4 +49,17 @@ Ventana D03 (primer dinero en caja): 56 sprints + 8 perspectivas, misma notació
 - AG07 LAIA: [COMPOSICION D03](agentes/AG07-LAIA/DIA-03/COMPOSICION.md) — `L-03-1…8`.
 - AG08 Alfonso: [COMPOSICION D03](agentes/AG08-ALFONSO/DIA-03/COMPOSICION.md) — `D03-V01…V08`.
 
-Estado: D01–D03 completos en diseño técnico (168 sprints + 24 perspectivas). D04–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
+Estado D03: completo en diseño técnico (56 sprints + 8 perspectivas).
+
+## Descomposición técnica granular D04
+Ventana D04 (cobros, entregas y nueva demanda): 56 sprints + 8 perspectivas, misma notación y estados.
+- AG01 Marcos: [COMPOSICION D04](agentes/AG01-MARCOS/DIA-04/COMPOSICION.md) — `M-04-1…8`.
+- AG02 Pedro: [COMPOSICION D04](agentes/AG02-PEDRO/DIA-04/COMPOSICION.md) — `P-04-1…8`.
+- AG03 Ana: [COMPOSICION D04](agentes/AG03-ANA/DIA-04/COMPOSICION.md) — `A-04-1…8`.
+- AG04 Carla: [COMPOSICION D04](agentes/AG04-CARLA/DIA-04/COMPOSICION.md) — `C-04-1…8`.
+- AG05 Antonio: [COMPOSICION D04](agentes/AG05-ANTONIO/DIA-04/COMPOSICION.md) — `ANT-04-1…8`.
+- AG06 Juan: [COMPOSICION D04](agentes/AG06-JUAN/DIA-04/COMPOSICION.md) — `J-04-1…8`.
+- AG07 LAIA: [COMPOSICION D04](agentes/AG07-LAIA/DIA-04/COMPOSICION.md) — `L-04-1…8`.
+- AG08 Alfonso: [COMPOSICION D04](agentes/AG08-ALFONSO/DIA-04/COMPOSICION.md) — `D04-V01…V08`.
+
+Estado: D01–D04 completos en diseño técnico (224 sprints + 32 perspectivas). D05–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
