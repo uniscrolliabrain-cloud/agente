@@ -4,7 +4,7 @@ import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, P
 import { uploadFile } from "../api/files";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
-import MobileVoiceButton from "./MobileVoiceButton";
+import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "./ComposerKeys";
 import type { MobileCallMode } from "./MobileChatCall";
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
   onCancel: () => void;
   streaming: boolean;
   sendDisabled?: boolean;
+  threadId?: string | null;
   multimodal?: {
     onCall: (mode: MobileCallMode) => void;
     onNote: (blob: Blob, seconds: number) => void;
@@ -27,7 +28,7 @@ type AttachState =
   | { kind: "ready"; file: File; attachment: ChatAttachment }
   | { kind: "error"; file: File; message: string };
 
-export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
+export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
   const [videoSelection, setVideoSelection] = useState<File | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -88,19 +89,25 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
     }
   };
 
-  const submit = () => {
-    if (streaming || sendDisabled || (multimodal && attach?.kind === "uploading")) return;
-    if (!value.trim() && attach?.kind !== "ready") return;
+  const deliver = () => {
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
-    if (recognitionRef.current) {
-      recognitionRef.current.onresult = null;
-      recognitionRef.current.stop();
-    }
     onSend(value.trim(), attachment);
     setValue("");
     pendingUpload.current += 1;
     setAttach(null);
     if (ref.current) ref.current.style.height = "auto";
+    foldKeyboard(ref.current);
+  };
+  const waiting = useQueuedSend(!sendDisabled && !streaming, threadId, deliver);
+  const submit = () => {
+    if (streaming || (multimodal && attach?.kind === "uploading")) return;
+    if (!value.trim() && attach?.kind !== "ready") return;
+    if (recognitionRef.current) {
+      recognitionRef.current.onresult = null;
+      recognitionRef.current.stop();
+    }
+    if (sendDisabled) waiting.queue();
+    else deliver();
   };
 
   const startVoice = () => {
@@ -172,11 +179,10 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
   return (
     <div
       className={`v2-composer${multimodal ? " multimodal-composer" : ""}`}
-      // Estado para el botón único de la derecha (como en los asistentes de IA): vacío → micrófono,
-      // con texto → enviar, respondiendo o dictando → parar.
       data-empty={!value.trim() && attach?.kind !== "ready" ? "true" : undefined}
       data-streaming={streaming ? "true" : undefined}
       data-listening={listening ? "true" : undefined}
+      onMouseDown={keepFocus}
     >
       {multimodal && actionsOpen && (
         <MobileChatActions
@@ -206,6 +212,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
             recognitionRef.current.onresult = null;
             recognitionRef.current.stop();
           }
+          waiting.forget();
           setValue(e.target.value);
         }}
         onKeyDown={(e) => {
@@ -216,7 +223,6 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
         }}
         placeholder="Escribe un mensaje…"
         rows={1}
-        disabled={streaming}
       />
 
       {attach && (
@@ -276,13 +282,6 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
               >
                 <Plus size={21} aria-hidden="true" />
               </button>
-              <MobileVoiceButton
-                disabled={streaming || Boolean(sendDisabled)}
-                listening={listening}
-                canDictate={Boolean(SpeechRecognition)}
-                onDictate={startVoice}
-                onNote={multimodal.onNote}
-              />
             </>
           ) : (
             <>
@@ -345,7 +344,19 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
             </>
           )}
         </div>
-        {streaming ? (
+        {multimodal ? (
+          <ComposerKeys
+            empty={!value.trim() && attach?.kind !== "ready"}
+            busy={streaming}
+            queued={waiting.queued}
+            canSend={canSend}
+            listening={listening}
+            onDictate={SpeechRecognition ? startVoice : () => setDictationError(true)}
+            onSend={submit}
+            onStop={onCancel}
+            notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : dictationError ? "El dictado no está disponible. Revisa el permiso del micrófono." : null}
+          />
+        ) : streaming ? (
           <button className="v2-send" type="button" onClick={onCancel} aria-label="Detener" title="Detener">
             <Square size={14} fill="currentColor" />
           </button>
@@ -358,7 +369,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
       {!multimodal && <p id={availabilityId} className="v2-composer-availability">
         Próximamente: voz bidireccional y vídeo.{!SpeechRecognition && " Dictado no disponible."}
       </p>}
-      {dictationError && <p className="v2-composer-availability" role="status">No se pudo iniciar el dictado.</p>}
+      {!multimodal && dictationError && <p className="v2-composer-availability" role="status">No se pudo iniciar el dictado.</p>}
     </div>
   );
 }

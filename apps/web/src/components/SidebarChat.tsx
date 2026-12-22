@@ -121,6 +121,7 @@ export default function SidebarChat({
         onCancel={chat.cancel}
         streaming={chat.streaming}
         sendDisabled={chat.sendDisabled}
+        threadId={chat.threadId}
       />
     </div>
   );

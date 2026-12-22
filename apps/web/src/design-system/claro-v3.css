@@ -151,23 +151,15 @@ html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-s
 }
 
 /* 7. Compositor en una sola fila como en Claude (panel móvil y chat a pantalla completa):
-      + a la izquierda, texto en el centro y un único botón a la derecha: micrófono si está vacío,
-      enviar si hay texto y parar mientras responde o dicta. Caja fina, de una línea. */
+      + a la izquierda, texto en el centro y las teclas a la derecha (composer-keys.css). */
 @media (max-width: 900px) {
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer).v2-composer { padding: 4px 5px !important; border-radius: 26px !important; min-height: 0 !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) > textarea { grid-column: 2 !important; grid-row: 2 !important; min-height: 40px !important; padding: 8px 4px !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-composer-bottom { display: contents !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-composer-tools { display: contents !important; }
-html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-composer-tool:not(.mobile-voice-button):not(.cux-mic) { grid-column: 1 !important; grid-row: 2 !important; align-self: end; width: 40px !important; height: 40px !important; flex: 0 0 40px !important; }
-html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-composer-tool:not(.mobile-voice-button):not(.cux-mic) ~ .v2-composer-tool:not(.mobile-voice-button):not(.cux-mic) { display: none !important; }
-html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) :is(.mobile-voice-button, .cux-mic),
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-composer-tool { grid-column: 1 !important; grid-row: 2 !important; align-self: end; width: 40px !important; height: 40px !important; flex: 0 0 40px !important; }
+html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-composer-tool ~ .v2-composer-tool { display: none !important; }
 html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.multimodal-composer, .cux-composer) .v2-send { grid-column: 3 !important; grid-row: 2 !important; align-self: end; width: 40px !important; height: 40px !important; flex: 0 0 40px !important; border-radius: 50% !important; margin: 0; }
-html[data-agntia-visual] :is(.multimodal-composer, .cux-composer)[data-empty]:not([data-streaming]) .v2-send,
-html[data-agntia-visual] :is(.multimodal-composer, .cux-composer)[data-listening] .v2-send,
-html[data-agntia-visual] :is(.multimodal-composer, .cux-composer):not([data-empty]):not([data-listening]) :is(.mobile-voice-button, .cux-mic),
-html[data-agntia-visual] :is(.multimodal-composer, .cux-composer)[data-streaming] :is(.mobile-voice-button, .cux-mic) { display: none !important; }
-html[data-agntia-visual] :is(.chat-ux-v2, .minimal-side-chat) :is(.mobile-voice-button.active, .cux-composer[data-listening] .cux-mic) { background: var(--cv3-grad) !important; color: #fff !important; }
-html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) :is(.mobile-voice-button.active, .cux-composer[data-listening] .cux-mic) { background: #f4f4f5 !important; color: var(--cv3-ink) !important; }
 }
 @media (max-width: 900px) {
   /* Menos aire entre la caja de escribir y la barra inferior. */

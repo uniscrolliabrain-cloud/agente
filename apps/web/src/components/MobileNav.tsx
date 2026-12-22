@@ -77,11 +77,14 @@ const ITEMS = [
 function useKeyboardFlag() {
   useEffect(() => {
     const editable = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])"));
-    const on = (e: FocusEvent) => { if (editable(e.target)) document.documentElement.setAttribute("data-keyboard", ""); };
-    const off = (e: FocusEvent) => { if (editable(e.target) && !editable(e.relatedTarget)) document.documentElement.removeAttribute("data-keyboard"); };
+    // Al tocar un botón, el campo pierde el foco antes de que el toque termine. Si la barra
+    // volviera en ese instante, empujaría el botón bajo el dedo y el toque se perdería.
+    let back = 0;
+    const on = (e: FocusEvent) => { if (!editable(e.target)) return; clearTimeout(back); document.documentElement.setAttribute("data-keyboard", ""); };
+    const off = (e: FocusEvent) => { if (!editable(e.target) || editable(e.relatedTarget)) return; clearTimeout(back); back = window.setTimeout(() => document.documentElement.removeAttribute("data-keyboard"), 180); };
     document.addEventListener("focusin", on);
     document.addEventListener("focusout", off);
-    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); document.documentElement.removeAttribute("data-keyboard"); };
+    return () => { clearTimeout(back); document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); document.documentElement.removeAttribute("data-keyboard"); };
   }, []);
 }
 

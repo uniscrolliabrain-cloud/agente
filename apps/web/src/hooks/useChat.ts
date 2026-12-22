@@ -45,6 +45,8 @@ export function useChat(
   const [historyBlocked, setHistoryBlocked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
+  /** La respuesta ya está completa y solo falta el recibo de guardado: no hay nada que detener. */
+  const [saving, setSaving] = useState(false);
   const [streamBuf, setStreamBuf] = useState("");
   const [tools, setTools] = useState<ToolCall[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,7 @@ export function useChat(
     setMessages([]);
     setAutomation(null);
     setStreaming(false);
+    setSaving(false);
     setStreamBuf("");
     setTools([]);
     setError(null);
@@ -272,6 +275,7 @@ export function useChat(
         setChoice(null);
         const finalHistory = [...history, finalAssistant];
         setMessages(finalHistory);
+        setSaving(true);
         setStreamBuf("");
         setTools([]);
         try {
@@ -300,6 +304,7 @@ export function useChat(
         flushHandle = null;
         if (isCurrentRun()) {
           setStreaming(false);
+          setSaving(false);
           setStreamBuf("");
           setTools([]);
           abortRef.current = null;
@@ -367,8 +372,8 @@ export function useChat(
 
   return {
     messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
-    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming,
-    sendDisabled: !enabled || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming && !saving,
+    sendDisabled: !enabled || saving || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
     streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
     tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
