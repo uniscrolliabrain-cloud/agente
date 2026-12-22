@@ -1,3 +1,5 @@
+import { leaveLayer, sceneLeaving } from "./motion-director";
+
 // MOTION_V1 - luz que sigue al puntero sobre la acción principal (canon IAMotion:
 // «glow localizado»). Un solo oyente delegado; solo escribe dos variables CSS.
 const SELECTOR = ".mt-upload, .cux-send, .v2-send, [data-light]";
@@ -38,23 +40,7 @@ export function withThemeTransition(apply: () => void, origin?: { x: number; y: 
   doc.startViewTransition(apply).finished.finally(() => root.classList.remove("mo-theme-switch"));
 }
 
-type VTDoc = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void>; ready?: Promise<void> } };
-let scene = 0;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Cambio de pantalla: la escena actual se aleja y se desenfoca mientras entra la nueva. */
-export function withSceneTransition(apply: () => void): void {
-  const doc = document as VTDoc;
-  if (!doc.startViewTransition || reduced() || document.documentElement.classList.contains("mo-theme-switch")) { apply(); return; }
-  const root = document.documentElement;
-  const turn = ++scene;
-  root.classList.add("mo-nav");
-  // Si se cambia de pantalla muy rápido, la última transición es la que cierra.
-  const done = () => { if (turn === scene) root.classList.remove("mo-nav"); };
-  const vt = doc.startViewTransition(apply);
-  vt.ready?.catch(() => {});
-  vt.finished.then(done, done);
-}
 
 // Lo que se cierra (ventanas, menús, hojas, fondos) no desaparece de golpe: se deja
 // una copia visual inerte en su sitio que se aleja, se desenfoca y se borra.
@@ -65,6 +51,7 @@ export function installExitGhosts(): () => void {
   if (typeof MutationObserver === "undefined" || reduced()) return () => {};
   const ghost = (node: Element, parent: Node, next: Node | null) => {
     if (!(parent as Element).isConnected || node.closest?.(".agcode-shell") || (parent as Element).closest?.(".agcode-shell")) return;
+    if (sceneLeaving() && (parent as Element).closest?.(".v2-content, .shell__main")) return;
     if (!(node.matches(EXIT) || node.querySelector(EXIT))) return;
     const copy = node.cloneNode(true) as HTMLElement;
     copy.setAttribute("data-mo-ghost", "");
@@ -78,14 +65,15 @@ export function installExitGhosts(): () => void {
     const pos = target ? getComputedStyle(target).position : "static";
     const own = getComputedStyle(copy).position;
     if (!FLOATING.has(own) && !FLOATING.has(pos)) { copy.remove(); return; }
+    leaveLayer(copy);
     const done = () => copy.remove();
-    copy.addEventListener("animationend", done, { once: true });
-    window.setTimeout(done, 700);
+    copy.addEventListener("animationend", (e) => { if (e.target === copy) done(); });
+    window.setTimeout(done, 800);
   };
   const obs = new MutationObserver((records) => {
     for (const r of records) {
       r.removedNodes.forEach((n) => {
-        if (n.nodeType === 1 && !(n as Element).hasAttribute("data-mo-ghost")) ghost(n as Element, r.target, r.nextSibling);
+        if (n.nodeType === 1 && !(n as Element).matches("[data-mo-ghost], [data-mo-leaving], .mo-atmos")) ghost(n as Element, r.target, r.nextSibling);
       });
     }
   });

@@ -34,9 +34,9 @@ import { flushSync } from "react-dom";
 import "./design-system/claro-v3.css";
 // MOTION_V1 - movimiento (canon agntia-iamotion): última capa, no cambia colores.
 import "./design-system/motion-v1.css";
-import { installExitGhosts, installPointerLight, withSceneTransition, withThemeTransition } from "./design-system/motion-light";
+import { installExitGhosts, installPointerLight, withThemeTransition } from "./design-system/motion-light";
 import { dismissBoot } from "./design-system/motion-boot";
-import { installSceneDirector } from "./design-system/motion-director";
+import { installSceneDirector, withSceneTransition } from "./design-system/motion-director";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import TaskDetailModal from "./components/TaskDetailModal";
