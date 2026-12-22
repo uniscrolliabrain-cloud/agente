@@ -40,6 +40,21 @@ test("mediateca: sube vídeo y foto, clasifica, edita y aísla por dueño", asyn
   assert.deepEqual(reelItem.tags, ["navidad", "ofertas"]);
   assert.equal(reelItem.mimeType, "video/mp4");
 
+  const captureBytes = new Uint8Array([5, 9, 12, 20]);
+  const capture = await upload("ana", "captura.webm", captureBytes, {
+    collection: "videos", title: "SOP empresarial", tags: "sop-empresarial,captura-conocimiento",
+  });
+  assert.equal(capture.status, 201);
+  const captureItem = await capture.json() as { id: string; fileId: string; collection: string; title: string; tags: string[] };
+  assert.equal(captureItem.id, captureItem.fileId);
+  assert.equal(captureItem.collection, "videos");
+  assert.equal(captureItem.title, "SOP empresarial");
+  assert.deepEqual(captureItem.tags, ["sop-empresarial", "captura-conocimiento"]);
+  await runInTenantScope({ tenantId: "default", actorId: "ana" }, async () => {
+    assert.deepEqual(new Uint8Array(await files.bytes("ana", captureItem.fileId)), captureBytes);
+    await assert.rejects(files.get("luis", captureItem.fileId));
+  });
+
   const photo = await (await upload("ana", "logo.png", new Uint8Array([137, 80, 78, 71]))).json() as { collection: string };
   assert.equal(photo.collection, "fotos");
 
@@ -47,7 +62,8 @@ test("mediateca: sube vídeo y foto, clasifica, edita y aísla por dueño", asyn
   assert.equal(rejected.status, 422);
 
   const list = await (await app("ana").request("/api/mediateca")).json() as { items: { id: string }[] };
-  assert.equal(list.items.length, 2);
+  assert.equal(list.items.length, 3);
+  assert.ok(list.items.some(i => i.id === captureItem.id));
   const reels = await (await app("ana").request("/api/mediateca?coleccion=reels")).json() as { items: { id: string }[] };
   assert.deepEqual(reels.items.map(i => i.id), [reelItem.id]);
 

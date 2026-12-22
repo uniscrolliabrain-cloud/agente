@@ -38,7 +38,7 @@ export function updateMedia(id: string, patch: Partial<Pick<MediaItem, "collecti
 }
 
 /** Subida con progreso. La colección es opcional: si no se indica, se deduce del tipo. */
-export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void): Promise<MediaItem> {
+export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void, metadata?: { title?: string; tags?: string[] }): Promise<MediaItem> {
   const { session, isCurrent, assertCurrent } = captureSession();
   if (!session) return Promise.reject(new Error("No hay sesión activa"));
   return new Promise((resolve, reject) => {
@@ -60,6 +60,8 @@ export function uploadMedia(file: File, collection: Collection | undefined, onPr
     const form = new FormData();
     form.append("file", file);
     if (collection) form.append("collection", collection);
+    if (metadata?.title) form.append("title", metadata.title);
+    if (metadata?.tags?.length) form.append("tags", metadata.tags.join(","));
     xhr.send(form);
   });
 }
