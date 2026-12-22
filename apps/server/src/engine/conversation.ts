@@ -34,6 +34,7 @@ import type { AgentService } from "./service.ts";
 import { AutomationThreads } from "./automation-thread.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
 import { renderDossier } from "./agents/personas/professional-brief.ts";
+import { lastHumanText } from "./agents/personas/professional-days.ts";
 import { modelosDeAgente } from "../modelos.ts";
 
 
@@ -913,7 +914,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         const briefTenant = currentTenantScope()?.tenantId;
         if (briefTenant && !(input.state as { roleId?: unknown } | undefined)?.roleId) {
           const dossier = await this.service.cognitionV2?.knowledge?.dossier({ tenantId: briefTenant, owner: this.owner }, personaId ?? "agntia-laia").catch(() => null);
-          briefText = dossier ? renderDossier(dossier).map(versions => versions[0]).join("") : "";
+          briefText = dossier ? renderDossier(dossier, new Date(), lastHumanText(input.messages)).map(versions => versions[0]).join("") : "";
         }
         if (cancelled) return;
         const enrichedInput = ragContext || briefText

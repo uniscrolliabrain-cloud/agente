@@ -33,6 +33,7 @@
     "dev:browser": "node --env-file=.env --import tsx apps/worker/src/index.ts",
     "test:computer": "tsx --test apps/computer/smoke.test.ts",
     "provision-client": "tsx scripts/provision-client.ts",
+    "historias:cargar": "tsx scripts/cargar-historias.ts",
     "provision:slice": "tsx scripts/provision-vertical-slice.ts",
     "pmv:agentes": "tsx scripts/pmv-agentes.ts",
     "bootstrap:agency": "tsx scripts/bootstrap-agency.ts",

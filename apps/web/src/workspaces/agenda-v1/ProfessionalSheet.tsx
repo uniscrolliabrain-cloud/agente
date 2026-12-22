@@ -10,6 +10,10 @@ import { useSheet } from "./useSheet";
 const STATE: Record<WorkState, string> = { success: "Terminado", working: "En curso", failed: "No salió", queued: "En espera", scheduled: "Programado", other: "Pendiente" };
 const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se ha podido completar. Inténtalo otra vez.");
 
+const journeyLabel = (j: NonNullable<ProfessionalFile["journey"]>) => j.day === 0
+  ? `Empieza el ${new Date(`${j.start}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`
+  : j.day > j.days.length ? "Recorrido completo" : `Día ${j.day} de ${j.days.length}`;
+
 export function ProfessionalSheet({ person, onClose }: { person: Person; onClose: () => void }) {
   const [file, setFile] = useState<ProfessionalFile | null>(null);
   const [text, setText] = useState("");
@@ -63,6 +67,11 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
                   <button type="button" className="ag-soft" disabled={busy} onClick={() => setEditing(true)}>{story.draft ? "Editar" : "Escribir su historia"}</button></>}
             </div>
           </section>
+          {file.journey && <section>
+            <div className="ag-file-title"><h3>Lo que quiere conseguir</h3><span>{journeyLabel(file.journey)}</span></div>
+            <div className="ag-journey">{file.journey.days.map((d) => <details key={d.day} open={d.day === file.journey!.day}>
+              <summary><b>{d.day}</b><span>{d.title}</span></summary><p>{d.text}</p></details>)}</div>
+          </section>}
           <section><h3>Cómo trabaja</h3>
             {file.procedures.length ? <ul>{file.procedures.map((p) => <li key={p.id}><strong>{p.name}</strong><span>{p.active ? p.description : "En pausa"}</span></li>)}</ul> : <p className="ag-wait">Todavía no tiene procedimientos asignados.</p>}</section>
           <section><h3>Qué ha hecho</h3>

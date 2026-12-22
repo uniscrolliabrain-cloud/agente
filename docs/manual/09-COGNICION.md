@@ -51,6 +51,7 @@ La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, e
 - **Documentos.** Cada fragmento de una fuente vigente se publica en el diario como memoria de tipo `reported_fact`, con su documento y versión como evidencia. El proyector, el grafo y Atención lo tratan como a cualquier otra. Al cambiar o retirar la fuente, la lectura lo deniega en el momento y el worker lo revoca después.
 - **Selección.** Los documentos compiten entre sí por palabras de la pregunta y ocupan como mucho la mitad del contexto. No desplazan tarjetas, recibos ni memorias.
 - **Ficha.** Una fila por profesional con historia validada, agenda del día, procedimientos y trabajo registrado. Reúne su identidad operativa y la publicada sin unir sus autorizaciones. La historia es identidad narrativa: no prueba hechos empresariales. Solo ocupa el espacio que sobra en Fast; no se corta un turno porque cambie.
+- **Historia por jornadas.** El fundador puede cargar con `pnpm historias:cargar` lo que cada profesional quiere conseguir cada día. La ficha trae la jornada que toca (laborables desde la fecha elegida), el recorrido, lo que buscan hoy sus compañeros y, si se pregunta, otra jornada. Es deseo, no recuerdo: no entra en memoria ni en el grafo, no prueba hechos y no concede permisos. Los textos viven en la base de datos, nunca en este repositorio.
 - **Slow.** Recibe como evidencia hasta tres de los fragmentos que tuvo delante la conversación. En un encargo recibe además la ficha del profesional.
 
 ## Conocimiento y aprendizaje

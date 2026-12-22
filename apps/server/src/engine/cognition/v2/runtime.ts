@@ -1,4 +1,5 @@
 import { renderDossier } from "../../agents/personas/professional-brief.ts";
+import { lastHumanText } from "../../agents/personas/professional-days.ts";
 import { readRepresentationReceipts } from "./representation-receipts.ts";
 import { modelosDeAgente } from "../../../modelos.ts";
 import { CodeWorkReader, renderCodeWork } from "./code-work.ts";
@@ -544,7 +545,7 @@ export class CognitionV2Runtime {
           const assembled = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
           // One prepared row. When LAIA's own chat speaks, it adds hers with its tools.
           const dossier = speaks ? null : await this.knowledge?.dossier(identity, personaId ?? "agntia-laia");
-          const promptText = dossier ? appendWithinFastBudget(assembled, request.messages, renderDossier(dossier)) : assembled;
+          const promptText = dossier ? appendWithinFastBudget(assembled, request.messages, renderDossier(dossier, new Date(), lastHumanText(request.messages))) : assembled;
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];

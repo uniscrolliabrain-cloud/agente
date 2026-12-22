@@ -153,6 +153,13 @@
 .ag-file-title span { padding: 5px 12px; border-radius: 99px; background: var(--cv3-fill); color: var(--cv3-muted); font-size: 13px; font-weight: 600; }
 .ag-file-title span[data-ok] { color: var(--cv3-accent); }
 .ag-story { max-height: 46vh; overflow-y: auto; white-space: pre-line; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.ag-journey { display: grid; gap: 8px; }
+.ag-journey details { border-radius: 16px; background: var(--cv3-fill); }
+.ag-journey summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.ag-journey summary::-webkit-details-marker { display: none; }
+.ag-journey summary:focus-visible { outline: 2px solid var(--cv3-accent); border-radius: 16px; }
+.ag-journey summary b { min-width: 20px; color: var(--cv3-accent); font-weight: 700; }
+.ag-journey details p { padding: 0 16px 16px 48px; white-space: pre-line; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .ag-file textarea { width: 100%; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--cv3-fill); color: var(--cv3-ink); font: 500 16px/1.55 var(--font); resize: vertical; }
 .ag-file textarea:focus-visible { outline: 2px solid var(--cv3-accent); }
 .ag-file small { color: var(--cv3-muted); font-size: 13px; }

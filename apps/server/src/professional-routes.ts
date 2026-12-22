@@ -5,7 +5,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
-import { PROFESSIONALS, STORY_KIND, STORY_MAX, activityOf, governedId, proceduresOf, type ProfessionalStory } from "./engine/agents/personas/professional-brief.ts";
+import { PROFESSIONALS, STORY_KIND, STORY_MAX, activityOf, governedId, proceduresOf, today, type ProfessionalStory } from "./engine/agents/personas/professional-brief.ts";
+import { DAYS_KIND, storyDayOn, type StoryDays } from "./engine/agents/personas/professional-days.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { AppError } from "./errors.ts";
 
@@ -31,10 +32,11 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
     c.header("Cache-Control", "no-store");
     const person = personOf(c.req.param("person")), owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId;
     if (!tenantId) throw new AppError("Entra en tu empresa para ver la ficha", 403);
-    const [story, procedures, work] = await Promise.all([
-      db.get<ProfessionalStory>(owner, STORY_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10)]);
+    const [story, chapters, procedures, work] = await Promise.all([
+      db.get<ProfessionalStory>(owner, STORY_KIND, person), db.get<StoryDays>(owner, DAYS_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10)]);
     return c.json({ person, role: (registry.get(tenantId, governedId(person)) ?? registry.get(tenantId, person))?.persona.role ?? null,
       story: story ?? empty(person),
+      journey: chapters ? { start: chapters.start, ...storyDayOn(chapters.start, today(new Date())), days: chapters.days } : null,
       procedures: procedures.map((s) => ({ id: s.id, name: s.name, description: s.description, active: s.active })),
       work: work.map((a) => ({ id: a.taskId ?? a.at, title: a.subject, state: a.kind, at: a.at })) });
   });
