@@ -55,6 +55,7 @@ import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
+import { agendaRoutes } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -1194,6 +1195,8 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
+  // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
+  app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {

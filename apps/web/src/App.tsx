@@ -115,7 +115,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": return view;
     default: return "today";
   }
 }
@@ -444,6 +444,7 @@ export default function App() {
         </WorkspaceLoadBoundary>
       );
     }
+    if (current === "agenda") return visualComposition.agendaArea({ onTalk: (person) => { if (!demoSession) chat.setPersonaId(person); setView("chat"); } });
     if (current === "whatsapp") {
       // WHATSAPP_PER_TENANT_V1 - la bandeja real es la de la empresa activa de
       // cualquier sesion real; el servidor la resuelve y autoriza por tenant.

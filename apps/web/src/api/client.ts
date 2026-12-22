@@ -175,7 +175,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (operations && (session?.mode !== "live" || !session.tenantId || isSyntheticWorkspace())) {
     throw new ApiError(403, "Operación real no disponible");
   }
-  const scoped = operations || waRead || code || diagnostic || (!isDemoSession() && /^\/api\/(?:threads|projects|rag|files|tasks|actions|company|analytics|whatsapp|portfolio|documents|chat-sop-catalog|agent-personas)(?:\/|\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/company(?:\/compilation-status)?(?:\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/analytics\/overview(?:\?|$)/.test(path)) || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\/|\?|$)|workspace(?:\?|$))/.test(path);
+  const scoped = operations || waRead || code || diagnostic || (!isDemoSession() && /^\/api\/(?:threads|projects|rag|files|tasks|actions|company|analytics|whatsapp|portfolio|documents|chat-sop-catalog|agent-personas|agenda)(?:\/|\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/company(?:\/compilation-status)?(?:\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/analytics\/overview(?:\?|$)/.test(path)) || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\/|\?|$)|workspace(?:\?|$))/.test(path);
   const headers = new Headers(requestOptions.headers);
   options.signal?.throwIfAborted();
   const tenant = session?.tenantId;

@@ -31,6 +31,9 @@ function View({ children }: { children: ReactNode }) {
 
 const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automations-v1/TasksAutomationsWorkspace"));
 
+// AGENDA_V1 - semana de los siete profesionales.
+const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
+
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
 const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/AnalyticsWorkspace"));
@@ -75,6 +78,7 @@ const demoViews = {
 
 export const visualComposition = {
   demoViews,
+  agendaArea: (props: { onTalk: (person: string) => void }) => <View><AgendaWorkspace {...props} /></View>,
   communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,

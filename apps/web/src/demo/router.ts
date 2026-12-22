@@ -4,6 +4,7 @@
 // memoria. Las mutaciones se aplican al store para que la UI se comporte como
 // si hablara con el backend (crear hilos, aprobar acciones, enviar borradores).
 import { DEMO_OWNER_ID, DEMO_TENANT_ID, DEMO_TENANT_NAME } from "./tenant";
+import { demoAgenda } from "./agenda";
 import type { ProjectBlock } from "../api/projects";
 import type { AgentTask, ChatMessage } from "../types/api";
 import {
@@ -80,6 +81,8 @@ export async function demoRequest<T>(
   const p = url.pathname;
   const body = asRecord(options.body);
   const store = demoStore;
+
+  if (p === "/api/agenda" || p.startsWith("/api/agenda/")) return clone(demoAgenda(method, p, body)) as T;
 
   /* ---------------------------------------------------------------- auth */
   if (p === "/api/auth/me" && method === "GET") return clone(store.user) as T;
