@@ -8,7 +8,7 @@ import ResponseActions from "../chat/ResponseActions";
 // diferencia visual: el texto del asistente se lee como markdown seguro.
 
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AttachmentPreview from "../../components/AttachmentPreview";
 import ToolCallsGroup from "../../components/ToolCallsGroup";
 import type { ToolCall } from "../../lib/toolsReducer";
@@ -25,10 +25,13 @@ interface Props {
   enter?: boolean;
   /** La respuesta nace a la vista: "writing" mientras llega, "closing" cuando ya está completa. */
   live?: "writing" | "closing";
+  /** La conversación ya ha seguido: se completa sin terminar de escribirse. */
+  past?: boolean;
 }
 
-export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live }: Props) {
+export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live, past }: Props) {
   const [settled, setSettled] = useState(!live);
+  useEffect(() => { if (past) setSettled(true); }, [past]);
   const inking = !settled;
   const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
