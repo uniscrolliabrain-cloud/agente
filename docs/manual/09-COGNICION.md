@@ -65,7 +65,7 @@ JEV necesita política explícita por empresa. Al evaluar evidencia del journal 
 
 ## Captura de conocimiento empresarial
 
-La cámara junto a Ajustes en la barra superior utiliza la captura nativa de vídeo del dispositivo, solicitando la cámara frontal. El navegador puede ofrecer un selector de archivos en lugar de la cámara si no admite captura nativa. Al confirmar la grabación, se sube a `POST /api/mediateca` como vídeo con las etiquetas `sop-empresarial` y `captura-conocimiento`. La interfaz solo confirma el guardado al recibir una ficha con identificador de archivo.
+La cámara junto a Ajustes en la barra superior abre un visor de cámara frontal con micrófono, grabación local, revisión y confirmación; si el navegador no permite grabar, ofrece captura nativa del dispositivo. El navegador puede ofrecer un selector de archivos en lugar de la cámara si no admite captura nativa. Al confirmar el guardado, se sube a `POST /api/mediateca` como vídeo con las etiquetas `sop-empresarial` y `captura-conocimiento`. La interfaz solo confirma el guardado al recibir una ficha con identificador de archivo.
 
 No hay un almacén adicional: el registro `media-items` referencia `files` mediante `fileId`; el original se guarda bajo `DATA_DIR/tenants/<empresa>/files/<fileId>.bin` con su huella SHA-256. Un procedimiento autorizado puede recuperar sus bytes con `Files.bytes` en el ámbito de la empresa y propietario. Las etiquetas son clasificación, no autoridad ni estado de procesamiento. El vídeo no se incorpora automáticamente al RAG: el procesamiento y la generación de documentos/SOP empresariales por Juan mediante el runtime requieren conectar un consumidor autorizado. La confirmación de subida no confirma transcripción, generación o publicación.
 

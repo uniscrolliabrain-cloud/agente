@@ -1,8 +1,26 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Camera, X } from "lucide-react";
+import { Camera, Check, Circle, Download, Mic, Square, X } from "lucide-react";
 import { captureSession, getSessionRevision, isSyntheticWorkspace, subscribeToSessionChanges } from "../api/client";
 import { uploadMedia } from "../api/mediateca";
 import "./knowledge-camera.css";
+
+const MAX_RECORDING_BYTES = 180 * 1024 * 1024;
+
+type Phase =
+  | { kind: "opening" }
+  | { kind: "ready" }
+  | { kind: "recording"; started: number }
+  | { kind: "finishing" }
+  | { kind: "unavailable"; message: string }
+  | { kind: "review"; file: File; notice?: string }
+  | { kind: "uploading"; file: File; progress: number }
+  | { kind: "failed"; file: File; message: string }
+  | { kind: "saved" };
+
+const stopTracks = (stream: MediaStream | null) => stream?.getTracks().forEach(track => track.stop());
+const videoOptions: MediaRecorderOptions = { videoBitsPerSecond: 1_200_000, audioBitsPerSecond: 96_000 };
+const formats = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+const timeLabel = (seconds: number) => [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
 
 export default function KnowledgeCamera() {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
@@ -10,78 +28,209 @@ export default function KnowledgeCamera() {
   return <ScopedCamera key={revision} />;
 }
 
-type State =
-  | { kind: "idle" }
-  | { kind: "uploading"; progress: number }
-  | { kind: "saved" }
-  | { kind: "error"; message: string; file: File };
-
 function ScopedCamera() {
-  const input = useRef<HTMLInputElement>(null);
-  const scope = useRef<ReturnType<typeof captureSession> | null>(null);
-  const busy = useRef(false);
-  const [state, setState] = useState<State>({ kind: "idle" });
-  const [download, setDownload] = useState("");
-  useEffect(() => {
-    if (state.kind !== "error") { setDownload(""); return; }
-    const url = URL.createObjectURL(state.file);
-    setDownload(url);
-    return () => URL.revokeObjectURL(url);
-  }, [state]);
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className="v2-topbar-gear knowledge-camera-trigger" aria-label="Grabar conocimiento" title="Grabar conocimiento"
+      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <Camera size={20} aria-hidden="true" />
+    </button>
+    {open && <CaptureDialog onClose={() => setOpen(false)} />}
+  </>;
+}
 
-  const openCamera = () => {
-    if (busy.current) return;
-    scope.current = captureSession();
-    if (!scope.current.session || isSyntheticWorkspace()) return;
-    input.current?.click();
+function CaptureDialog({ onClose }: { onClose: () => void }) {
+  const [scope] = useState(captureSession);
+  const [phase, setPhase] = useState<Phase>({ kind: "opening" });
+  const [elapsed, setElapsed] = useState(0);
+  const [previewState, setPreview] = useState<{ file: File; url: string } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const generation = useRef(0);
+  const uploading = useRef(false);
+
+  const stillCurrent = (attempt: number) => generation.current === attempt && scope.isCurrent();
+  const closeStream = () => { stopTracks(stream.current); stream.current = null; };
+
+  const startCamera = async () => {
+    const attempt = ++generation.current;
+    closeStream();
+    setPhase({ kind: "opening" });
+    try {
+      if (!scope.isCurrent() || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
+        throw new Error("Este navegador no permite grabar directamente.");
+      const next = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } },
+        audio: true,
+      });
+      if (!stillCurrent(attempt)) { stopTracks(next); return; }
+      stream.current = next;
+      if (!next.getVideoTracks().some(t => t.readyState === "live") || !next.getAudioTracks().some(t => t.readyState === "live"))
+        throw new Error("La cámara o el micrófono no están disponibles.");
+      setPhase({ kind: "ready" });
+    } catch (error) {
+      if (!stillCurrent(attempt)) return;
+      closeStream();
+      setPhase({ kind: "unavailable", message: error instanceof DOMException && error.name === "NotAllowedError"
+        ? "Permite el acceso a la cámara y al micrófono o usa la cámara del dispositivo."
+        : "No se pudo abrir la cámara. Puedes usar la cámara del dispositivo." });
+    }
   };
 
-  const save = async (file: File) => {
-    const captured = scope.current;
-    if (!captured?.session || !captured.isCurrent() || busy.current) return;
-    busy.current = true;
-    setState({ kind: "uploading", progress: 0 });
+  useEffect(() => {
+    const panel = dialog.current;
+    panel?.showModal();
+    void startCamera();
+    const release = () => {
+      generation.current++;
+      const active = recorder.current;
+      recorder.current = null;
+      if (active && active.state !== "inactive") active.stop();
+      closeStream();
+    };
+    window.addEventListener("pagehide", release);
+    return () => { window.removeEventListener("pagehide", release); release(); panel?.close(); };
+    // A capture belongs to the session present when the dialog was mounted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (phase.kind === "ready" || phase.kind === "recording" || phase.kind === "finishing") {
+      const element = video.current;
+      if (element && element.srcObject !== stream.current) element.srcObject = stream.current;
+    }
+  }, [phase.kind]);
+
+  useEffect(() => {
+    if (phase.kind !== "recording") return;
+    const tick = () => setElapsed(Math.floor((Date.now() - phase.started) / 1000));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
+  const file = "file" in phase ? phase.file : null;
+  const preview = previewState?.file === file ? previewState?.url ?? "" : "";
+  useEffect(() => {
+    if (!file) { setPreview(null); return; }
+    const url = URL.createObjectURL(file);
+    setPreview({ file, url });
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const finish = () => {
+    const active = recorder.current;
+    if (active?.state === "recording") {
+      setPhase({ kind: "finishing" });
+      active.stop();
+    }
+  };
+
+  const record = () => {
+    if (phase.kind !== "ready" || !stream.current || !scope.isCurrent() || recorder.current) return;
+    const attempt = generation.current;
     try {
-      // The native capture may return MOV, MP4 or WebM depending on the device.
-      // Keep the original file and let Files validate the allowed extension/size.
-      const result = await uploadMedia(file, "videos", (progress) => {
-        if (captured.isCurrent()) setState({ kind: "uploading", progress });
+      if (!stream.current.getTracks().every(t => t.readyState === "live")) throw new Error("Media ended");
+      const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type));
+      const active = new MediaRecorder(stream.current, { ...videoOptions, ...(mimeType ? { mimeType } : {}) });
+      const chunks: Blob[] = [];
+      let bytes = 0;
+      recorder.current = active;
+      active.ondataavailable = event => {
+        if (!stillCurrent(attempt) || !event.data.size) return;
+        chunks.push(event.data);
+        bytes += event.data.size;
+        if (bytes >= MAX_RECORDING_BYTES && active.state === "recording") finish();
+      };
+      active.onstop = () => {
+        if (!stillCurrent(attempt) || recorder.current !== active) return;
+        recorder.current = null;
+        closeStream();
+        const type = active.mimeType || chunks[0]?.type || "";
+        const base = type.split(";")[0];
+        const extension = base === "video/mp4" ? "mp4" : base === "video/webm" ? "webm" : "";
+        if (!bytes || !extension) {
+          setPhase({ kind: "unavailable", message: "No se obtuvo una grabación compatible. Usa la cámara del dispositivo." });
+          return;
+        }
+        const name = "sop-empresarial-" + new Date().toISOString().replace(/[:.]/g, "-") + "." + extension;
+        setPhase({ kind: "review", file: new File(chunks, name, { type: base }),
+          ...(bytes >= MAX_RECORDING_BYTES ? { notice: "Se ha alcanzado el límite de esta grabación. Puedes guardar el vídeo y continuar en otra." } : {}) });
+      };
+      active.onerror = () => {
+        if (!stillCurrent(attempt)) return;
+        recorder.current = null;
+        if (active.state !== "inactive") active.stop();
+        closeStream();
+        setPhase({ kind: "unavailable", message: "Se interrumpió la grabación. Usa la cámara del dispositivo." });
+      };
+      active.start(1000);
+      setElapsed(0);
+      setPhase({ kind: "recording", started: Date.now() });
+    } catch {
+      recorder.current = null;
+      closeStream();
+      setPhase({ kind: "unavailable", message: "No se pudo iniciar la grabación. Usa la cámara del dispositivo." });
+    }
+  };
+
+  const save = async () => {
+    if (phase.kind !== "review" || uploading.current || !scope.isCurrent()) return;
+    const original = phase.file;
+    uploading.current = true;
+    setPhase({ kind: "uploading", file: original, progress: 0 });
+    try {
+      const result = await uploadMedia(original, "videos", progress => {
+        if (scope.isCurrent()) setPhase({ kind: "uploading", file: original, progress });
       }, {
         title: "SOP empresarial · " + new Date().toLocaleString("es-ES"),
         tags: ["sop-empresarial", "captura-conocimiento"],
       });
-      if (!captured.isCurrent()) return;
-      if (!result.fileId || !result.id || result.collection !== "videos" || !result.tags?.includes("sop-empresarial")) {
-        throw new Error("No se ha podido verificar la referencia de la grabación.");
-      }
-      setState({ kind: "saved" });
+      if (!scope.isCurrent()) return;
+      if (!result.fileId || !result.id || result.collection !== "videos" || !result.tags?.includes("sop-empresarial"))
+        throw new Error("No se pudo verificar la referencia de la grabación.");
+      setPhase({ kind: "saved" });
       window.dispatchEvent(new Event("agntia:knowledge-capture-saved"));
     } catch (error) {
-      if (captured.isCurrent()) setState({
-        kind: "error",
-        message: error instanceof Error ? error.message : "No se pudo confirmar la subida.",
-        file,
-      });
-    } finally { busy.current = false; }
+      if (scope.isCurrent()) setPhase({ kind: "failed", file: original,
+        message: error instanceof Error ? error.message : "No se pudo confirmar la subida." });
+    } finally { uploading.current = false; }
   };
 
-  return <>
-    <button type="button" className="v2-topbar-gear" aria-label="Grabar conocimiento" title="Grabar conocimiento"
-      disabled={state.kind === "uploading"} onClick={openCamera}>
-      <Camera size={20} aria-hidden="true" />
-    </button>
-    <input ref={input} hidden type="file" accept="video/*" capture="user"
-      onChange={event => {
-        const file = event.currentTarget.files?.[0];
-        event.currentTarget.value = "";
-        if (file) void save(file);
-      }} />
-    {state.kind !== "idle" && <div className="knowledge-camera-status" role={state.kind === "error" ? "alert" : "status"}>
-      {state.kind === "uploading" ? <span>Guardando vídeo… {state.progress}%</span>
-        : state.kind === "saved" ? <span>Guardado en Conocimiento · Mediateca</span>
-        : <div><p>{state.message} Comprueba la Mediateca antes de volver a subirlo.</p>
-          {download && <a href={download} download={state.file.name}>Conservar copia del vídeo</a>}</div>}
-      {state.kind !== "uploading" && <button type="button" aria-label="Cerrar aviso" onClick={() => setState({ kind: "idle" })}><X size={16} /></button>}
+  const live = ["ready", "recording", "finishing"].includes(phase.kind);
+  const locked = ["recording", "finishing", "uploading", "review", "failed"].includes(phase.kind);
+  return <dialog ref={dialog} className="kc-dialog" aria-label="Grabar conocimiento"
+    onCancel={event => { event.preventDefault(); if (!locked) onClose(); else if (phase.kind === "recording") finish(); }}>
+    <header className="kc-head">
+      <div><h2>Grabar conocimiento</h2><p>SOP empresarial</p></div>
+      <button type="button" className="kc-icon" aria-label="Cerrar" disabled={locked} onClick={onClose}><X size={21}/></button>
+    </header>
+    <input ref={input} hidden type="file" accept="video/*" capture="user" onChange={event => {
+      const selected = event.currentTarget.files?.[0];
+      event.currentTarget.value = "";
+      if (selected && scope.isCurrent()) setPhase({ kind: "review", file: selected });
+    }}/>
+    {live && <div className="kc-stage">
+      <video ref={video} className="kc-live" autoPlay muted playsInline aria-label="Vista previa de la cámara frontal"/>
+      <span className="kc-indicator"><Mic size={14} aria-hidden="true" /> {phase.kind === "recording" ? <><i />{timeLabel(elapsed)}</> : "Micrófono activo"}</span>
     </div>}
-  </>;
+    {phase.kind === "opening" && <div className="kc-placeholder" role="status"><Camera size={30} strokeWidth={1.5}/><p>Abriendo cámara…</p></div>}
+    {phase.kind === "unavailable" && <div className="kc-placeholder"><Camera size={30} strokeWidth={1.5}/><p role="alert">{phase.message}</p></div>}
+    {file && preview && <div className="kc-stage"><video src={preview} controls playsInline preload="metadata" aria-label="Grabación de conocimiento"/></div>}
+    {phase.kind === "saved" && <section className="kc-result" role="status"><span className="kc-success"><Check size={30}/></span><h3>Grabación guardada</h3><p>Conocimiento · Mediateca</p></section>}
+    <footer className="kc-footer">
+      {phase.kind === "opening" && <button className="kc-secondary" type="button" onClick={() => { generation.current++; closeStream(); setPhase({ kind: "unavailable", message: "Usa la cámara del dispositivo." }); input.current?.click(); }}>Usar cámara del dispositivo</button>}
+      {phase.kind === "unavailable" && <><button className="kc-primary" type="button" onClick={() => input.current?.click()}><Camera size={18}/> Abrir cámara del dispositivo</button><button className="kc-text" type="button" onClick={() => void startCamera()}>Volver a intentar</button></>}
+      {phase.kind === "ready" && <button className="kc-record" type="button" onClick={record}><Circle fill="currentColor" size={20}/> Grabar</button>}
+      {phase.kind === "recording" && <button className="kc-record" type="button" onClick={finish}><Square fill="currentColor" size={19}/> Finalizar</button>}
+      {phase.kind === "finishing" && <p role="status">Preparando grabación…</p>}
+      {phase.kind === "review" && <>{phase.notice && <p className="kc-error" role="status">{phase.notice}</p>}<button className="kc-primary" type="button" onClick={() => void save()}><Check size={18}/> Guardar en Conocimiento</button><button className="kc-text" type="button" onClick={onClose}>Descartar grabación</button></>}
+      {phase.kind === "uploading" && <div className="kc-progress"><p role="status">{phase.progress === 100 ? "Verificando guardado…" : "Guardando vídeo…"}</p><progress max={100} value={phase.progress} aria-label="Progreso de guardado"/><span>{phase.progress}%</span></div>}
+      {phase.kind === "failed" && <><p className="kc-error" role="alert">{phase.message} Comprueba la Mediateca antes de repetir la subida.</p>{preview && <a className="kc-secondary" href={preview} download={phase.file.name}><Download size={18}/> Conservar copia local</a>}<button className="kc-text" type="button" onClick={onClose}>Cerrar</button></>}
+      {phase.kind === "saved" && <button className="kc-primary" type="button" onClick={onClose}>Listo</button>}
+    </footer>
+  </dialog>;
 }
