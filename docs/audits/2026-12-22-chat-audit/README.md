@@ -177,3 +177,8 @@ Se consolidan los hallazgos de la revisión de documentación/manuales, commits 
 - Este documento registra hallazgos y referencias; no modifica código de producto.
 - No se abre PR ni se integra en main.
 - Los niveles P1/P2 son prioridades propuestas para ordenar la investigación, no severidades confirmadas por una prueba de explotación.
+
+
+## Anexo de arqueología profunda del chat
+
+Se añadieron cinco hallazgos específicos adicionales en [CHAT-DEEP-DIVE.md](./CHAT-DEEP-DIVE.md): borrador/adjunto entre hilos, render de adjuntos, envío durante edición, aclaración de interlocutor y fallo de test Markdown en CI.
