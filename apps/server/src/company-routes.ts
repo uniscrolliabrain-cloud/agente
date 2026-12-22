@@ -11,6 +11,7 @@
 // fija su empresa de entrada para que no tenga que hacer `switch-tenant`.
 
 import { Hono } from "hono";
+import { readCompanyBrief } from "./engine/agents/personas/company-brief.ts";
 import { agntiaInitialBlocks } from "./agntia-notebook-seed.ts";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
@@ -139,6 +140,14 @@ export function companyRoutes(
     await notebookAccess(ctx,owner);
     if(record&&(record.tenantId!==ctx.tenantId||record.id!==id))throw new AppError("Documento fuera de ámbito",409);
     return c.json({tenantId:ctx.tenantId,id,version:record?.version??0,blocks:record?.blocks??null});
+  });
+  // MI_EMPRESA_VIVA_V1 - qué versión de cada ejercicio tiene ya presente el equipo.
+  app.get("/knowledge",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx");
+    await notebookAccess(ctx,c.get("owner"));
+    const brief=await readCompanyBrief(global,ctx.tenantId);
+    return c.json({tenantId:ctx.tenantId,preparedAt:brief?.preparedAt??null,exercises:(brief?.pages??[]).map(p=>({id:p.id,version:p.version,answered:p.answers.length,pending:p.pending.length}))});
   });
   // Explicit owner action; seed absent pages only. GET remains read-only.
   app.post("/notebook/initialize-agntia",async c=>{

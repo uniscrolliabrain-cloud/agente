@@ -1,0 +1,10 @@
+.tt { display: grid; gap: 12px; margin: 20px 0; }
+.tt h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.tt ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tt li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 16px 10px 12px; border: 0; border-radius: 14px; background: var(--cv3-fill, rgba(127, 110, 170, .1)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tt li button:focus-visible { outline: 2px solid var(--cv3-accent, #7c3aed); outline-offset: 2px; }
+.tt li button > span:nth-child(2) { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.tt strong { font-size: 15px; font-weight: 650; }
+.tt em { font-size: 14px; font-style: normal; line-height: 1.35; opacity: .72; overflow-wrap: anywhere; }
+.tt small { flex: none; font-size: 13px; font-weight: 600; opacity: .7; }
+.tt-note { margin: 16px 0; font-size: 14px; opacity: .72; }

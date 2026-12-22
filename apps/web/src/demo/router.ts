@@ -83,7 +83,7 @@ export async function demoRequest<T>(
   const body = asRecord(options.body);
   const store = demoStore;
 
-  if (p.startsWith("/api/profesionales/")) return clone(demoProfessional(method, p, body)) as T;
+  if ((p === "/api/profesionales" || p.startsWith("/api/profesionales/"))) return clone(demoProfessional(method, p, body)) as T;
   if (p === "/api/agenda" || p.startsWith("/api/agenda/")) return clone(demoAgenda(method, p, body)) as T;
 
   /* ---------------------------------------------------------------- auth */

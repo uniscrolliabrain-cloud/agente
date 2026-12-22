@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {ApiError,captureSession,subscribeToSessionChanges} from "../../api/client";
+import {isRealSession,ApiError,captureSession,subscribeToSessionChanges} from "../../api/client";
 import {listOperationReviews,readOperationReview,rejectOperationReview,type ReviewCursor,type ReviewSnapshot} from "../../api/operations";
 import {DecisionCard} from "../../product/decisions/DecisionCard";
 
@@ -67,7 +67,7 @@ export default function GovernedReviewInbox(){
   }catch(e){if(current(c)){setSelected(null);setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,"Decisión no verificable")+". Consulta de nuevo; no se reenvía automáticamente.");}}
   finally{finish(c);}
  }
- if(!active||!session.isCurrent()||session.session?.mode!=="live"||!session.session.tenantId)return null;
+ if(!active||!session.isCurrent()||!isRealSession(session.session))return null;
  return <section className="cce-section" aria-label="Revisiones gobernadas">
   <h3>Revisiones gobernadas</h3>
   <p>Operaciones que esperan una decisión. Rechazar registra tu decisión; no confirma ningún otro efecto.</p>

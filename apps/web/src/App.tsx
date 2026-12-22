@@ -20,7 +20,7 @@ import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
-import { demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
+import {isRealSession, demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
@@ -449,7 +449,7 @@ export default function App() {
       // WHATSAPP_PER_TENANT_V1 - la bandeja real es la de la empresa activa de
       // cualquier sesion real; el servidor la resuelve y autoriza por tenant.
       // Antes solo se activaba para agntia-demo y un email concreto.
-      const real = !demoSession && auth.mode === "live" && Boolean(auth.user?.tenantId);
+      const real = isRealSession(getSession());
       return visualComposition.communicationsArea({ real });
     }
     const entry = demoViews[current as keyof typeof demoViews];
@@ -458,7 +458,7 @@ export default function App() {
 
   const sidebar = (
     <SidebarV2
-      preferenceOwner={!demoSession&&auth.mode==="live"&&sessionTenant&&auth.user?.id?{tenantId:sessionTenant,actorId:auth.user.id}:undefined}
+      preferenceOwner={isRealSession(getSession())&&sessionTenant&&auth.user?.id?{tenantId:sessionTenant,actorId:auth.user.id}:undefined}
       activeView={view}
       onSelectView={selectView}
       isAdmin={auth.user?.role === "admin"}

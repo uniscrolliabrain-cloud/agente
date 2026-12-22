@@ -72,6 +72,9 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
             <div className="ag-journey">{file.journey.days.map((d) => <details key={d.day} open={d.day === file.journey!.day}>
               <summary><b>{d.day}</b><span>{d.title}</span></summary><p>{d.text}</p></details>)}</div>
           </section>}
+          {file.company && <section><h3>Qué sabe de tu empresa</h3>
+            {file.company.length ? <ul>{file.company.map((k) => <li key={k.id}><strong>{k.title}</strong><span>{k.known || "Aún no se lo has contado. Puedes hacerlo en Mi Empresa."}</span></li>)}</ul>
+              : <p className="ag-wait">Cuéntaselo en Mi Empresa y lo tendrá en cuenta.</p>}</section>}
           <section><h3>Cómo trabaja</h3>
             {file.procedures.length ? <ul>{file.procedures.map((p) => <li key={p.id}><strong>{p.name}</strong><span>{p.active ? p.description : "En pausa"}</span></li>)}</ul> : <p className="ag-wait">Todavía no tiene procedimientos asignados.</p>}</section>
           <section><h3>Qué ha hecho</h3>

@@ -2,7 +2,8 @@
 // de la portada de Agntia Code: un protagonista, una acción principal y objetos 3D.
 //
 // Mismo contrato (`CommandCenterEditorialProps`), mismos datos, permisos y
-// callbacks que CommandCenterEditorial. No consulta nada nuevo ni decide permisos.
+// callbacks que CommandCenterEditorial; no decide permisos. Solo «Tu equipo hoy» lee además el plan
+// de los profesionales (EQUIPO_HOY_V1).
 // Para volver a la vista anterior basta con cambiar el import en
 // `config/visual-composition.tsx`.
 import InkTitle from "../../components/InkTitle";
@@ -12,6 +13,7 @@ import type { CompanyOverview, CompanyTask } from "../../api/company";
 import AgentCreateModal from "../../components/AgentCreateModal";
 import { BrandMark } from "../../components/BrandMark";
 import { AddMemberModal } from "../../components/command-center/AddMemberModal";
+import TeamToday from "../../components/command-center/TeamToday";
 import GovernedReviewInbox from "../../components/command-center/GovernedReviewInbox";
 import SampleDashboardLegacy from "../../components/command-center/SampleDashboardLegacy";
 import {
@@ -287,6 +289,8 @@ export function CommandCenterSpatial({
                   </button>
                 ))}
               </section>
+
+              {all && <TeamToday />}
 
               <div className="cms-detail" ref={detail} tabIndex={-1}>
                 {!all && (

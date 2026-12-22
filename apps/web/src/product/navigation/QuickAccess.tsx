@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {ChevronDown,Star} from "lucide-react";
 import "./quick-access.css";
-import {captureSession,getSessionRevision,subscribeToSessionChanges,isSyntheticWorkspace} from "../../api/client";
+import {isRealSession,captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {isSpaceConnected,SPACE_LABELS} from "../../lib/connected-spaces";
 import type {AppView} from "../../components/SidebarV2";
 import {cleanPreferences,readPreferences,writePreferences,visit,toggleFavorite,preferenceKey,type PreferenceOwner,type NavigationPreferences} from "./preferences";
@@ -11,7 +11,7 @@ type Props={owner:PreferenceOwner;activeView:AppView;onSelectView:(view:AppView)
 export function QuickAccess(props:Props){
  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
  const session=captureSession();
- if(isSyntheticWorkspace()||session.session?.mode!=="live"||session.session.tenantId!==props.owner.tenantId||!preferenceKey(props.owner))return null;
+ if(!isRealSession(session.session)||session.session.tenantId!==props.owner.tenantId||!preferenceKey(props.owner))return null;
  return <Scoped key={JSON.stringify([revision,props.owner.tenantId,props.owner.actorId])} {...props}/>;
 }
 function Scoped({owner,activeView,onSelectView,collapsed}:Props){

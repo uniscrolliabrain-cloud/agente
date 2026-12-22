@@ -6,6 +6,7 @@ import type { Store } from "../../../db.ts";
 import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { activityForPersona, type AgentActivityEntry } from "./activity.ts";
 import { DAYS_KIND, renderStoryDays, type StoryDay, type StoryDays } from "./professional-days.ts";
+import { renderCompanyBrief, type CompanyBrief } from "./company-brief.ts";
 import type { PersonaRegistry } from "./registry.ts";
 
 export const PROFESSIONALS = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan"] as const;
@@ -56,6 +57,8 @@ export interface Dossier {
   work: { trabajo: string; estado: string; cuando: string }[];
   /** HISTORIA_POR_DIAS_V1 - ausentes en fichas anteriores y mientras nadie las cargue. */
   start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
+  /** Mi Empresa: se añade al leer, nunca se guarda en la ficha de una persona. */
+  company?: CompanyBrief;
 }
 const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan" };
 export const DOSSIER_KIND = "professional-dossiers";
@@ -75,6 +78,10 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
       team: mates.map((m) => ({ nombre: NAMES[m.id as Professional] ?? m.id, dias: Array.from({ length: chapters.days.length }, (_, i) => m.days.find((d) => d.day === i + 1)?.title ?? "") })) } : {}) };
 }
 
+/** CONTEXTO_JUSTO_V1 - el detalle solo viaja cuando se pregunta por ello; si no, va la versión breve. */
+const ABOUT_WORK = /(?<!\p{L})(agenda|tareas?|trabaj\p{L}*|procedimientos?|pasos?|proceso|hoy|hecho|hiciste|pendientes?|plan)(?!\p{L})/iu;
+const ABOUT_SELF = /(?<!\p{L})(historia|qui[eé]n eres|sobre ti|pres[eé]ntate|principios|car[aá]cter|valores)(?!\p{L})/iu;
+
 /** Un bloque por tema, cada uno de la versión completa a la breve. `question` permite traer otra jornada por la que se pregunta. */
 export function renderDossier(d: Dossier, now = new Date(), question = ""): string[][] {
   const out: string[][] = [];
@@ -83,13 +90,14 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
   if (agenda.length || d.procedures.length || d.work.length) {
     const text = (data: unknown) => "\nTu trabajo, según los registros de la empresa. La agenda es lo previsto, no lo realizado. Los procedimientos son tuyos, pero no se ponen en marcha desde esta conversación. " +
       "Solo ha ocurrido lo que figure en trabajos, con su estado. " + JSON.stringify(data) + "\n";
-    out.push([text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work }),
+    out.push([...(ABOUT_WORK.test(question) ? [text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work })] : []),
       text({ hoy: d.day, agenda: agenda.slice(0, 5).map((a) => `${a.hora} ${a.tarea.slice(0, 80)}`), procedimientos: d.procedures.map((p) => p.nombre), trabajos: d.work.slice(0, 3) })]);
   }
+  if (d.company) { const company = renderCompanyBrief(d.company, d.id, question); if (company.length) out.push(company); }
   if (d.story) {
     const text = (story: string) => "\nTu historia, validada por el fundador. Es identidad narrativa: da forma a tu carácter, tus principios y tus relaciones. " +
       "No demuestra clientes, ventas, resultados ni trabajos hechos, y no concede permisos. " + JSON.stringify({ historia: story }) + "\n";
-    out.push([text(d.story), ...(d.story.length > 1200 ? [text(d.story.slice(0, 1200) + "…")] : [])]);
+    out.push([...(d.story.length <= 1200 || ABOUT_SELF.test(question) ? [text(d.story)] : []), ...(d.story.length > 1200 ? [text(d.story.slice(0, 1200) + "…")] : [])]);
   }
   const days = renderStoryDays(d.days && d.start ? { start: d.start, days: d.days } : undefined, d.team ?? [], today(now), question);
   if (days.length) out.push(days);

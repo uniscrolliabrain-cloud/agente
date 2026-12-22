@@ -131,6 +131,15 @@ test("Marcos conoce archivos, procedimientos y su historia validada, sin ganar p
     seen = await ask("agntia-marcos", "Hola");
     assert.match(seen, /turquesa/); assert.doesNotMatch(seen, /granate/);
 
+    // MI_EMPRESA_VIVA_V1 - lo escrito en Mi Empresa llega a Marcos cuando se le pregunta por ello.
+    const headers = json;
+    const notebook = await app.request("/api/company/notebook/procesos-04", { method: "PUT", headers, body: JSON.stringify({ expectedVersion: 0, blocks: [{ id: "guide-question-0", kind: "heading", text: "¿Cómo vendemos?" }, { id: "guide-answer-0", kind: "text", text: "Las ventas empiezan con la visita amatista." }] }) });
+    assert.equal(notebook.status, 200); await work();
+    assert.match(await ask("agntia-marcos", "¿Cómo hacemos las ventas?"), /visita amatista/);
+    assert.doesNotMatch(await ask("agntia-marcos", "Gracias, buen trabajo"), /amatista/, "si no viene a cuento, no ocupa contexto");
+    const learned = await (await app.request("/api/company/knowledge", { headers })).json() as { exercises: unknown[] };
+    assert.deepEqual(learned.exercises, [{ id: "procesos-04", version: 1, answered: 1, pending: 0 }]);
+    const today = await (await app.request("/api/profesionales", { headers })).json() as { team: { person: string }[] }; assert.equal(today.team.length, 7);
     const file = await (await call("GET", "marcos")).json() as { story: { draft: string; validated: string }; procedures: unknown[]; work: unknown[] };
     assert.deepEqual([file.story.draft, file.story.validated, file.work], ["Relato granate.", text, []]);
     // Slow delibera con los mismos fragmentos que tuvo delante Fast, y queda en su trabajo durable.

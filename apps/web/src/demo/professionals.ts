@@ -1,17 +1,20 @@
 // FICHA_PROFESIONAL_V1 - fichas de ejemplo, solo en memoria.
-import type { ProfessionalFile, Story } from "../api/professionals";
+import type { ProfessionalFile, Story, TeamToday } from "../api/professionals";
 import type { PersonId } from "../api/agenda";
-import { ROTA } from "../workspaces/agenda-v1/model";
+import { PEOPLE, ROTA } from "../workspaces/agenda-v1/model";
 
 const stories = new Map<string, Story>();
 const sample = "Ordeno la semana del equipo y cuido de que cada idea termine en algo útil.\n\nCuando algo no me consta, lo digo.";
 const storyOf = (id: string): Story => stories.get(id) ?? { id, draft: id === "laia" ? sample : "", validated: "", validatedAt: null, version: id === "laia" ? 1 : 0, updatedAt: "" };
 
 export function demoProfessional(method: string, path: string, body: Record<string, unknown>): unknown {
+  if (path === "/api/profesionales") return { day: "2027-01-05", team: PEOPLE.map(({ id: person }, i) => ({ person, planned: i % 3 + 1, done: i % 2,
+    next: { time: "10:00", title: "Revisar lo pendiente" }, journey: { start: "2027-01-04", day: 2, of: 3, title: ["Poner en marcha lo que ya está claro", "Abrir conversaciones que valgan la pena", "Contar lo que hacemos mejor"][i % 3]! } })) } satisfies TeamToday;
   const [, , , id = "", , action] = path.split("/");
   const story = storyOf(id), now = new Date().toISOString();
   if (method === "GET") return {
     person: id as PersonId, role: null, story, work: [],
+    company: [{ id: "procesos-04", title: "Ventas y scripts", known: "Primero escuchamos, después proponemos una sola cosa clara." }, { id: "recursos-02", title: "Servicios", known: "" }],
     journey: { start: "2027-01-04", day: 2, days: [
       { day: 1, title: "Escuchar antes de proponer", text: "Quiero entender qué necesita cada persona del equipo antes de ordenar nada." },
       { day: 2, title: "Poner en marcha lo que ya está claro", text: "Quiero que hoy avancen a la vez las tareas que no dependen de nadie.\n\nLo que necesite una decisión, la tendrá preparada." },

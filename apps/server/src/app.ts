@@ -1201,7 +1201,7 @@ app.post("/api/billing/customer", async (c) => {
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
-  app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry));
+  app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {

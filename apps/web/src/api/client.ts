@@ -95,6 +95,12 @@ export function isDemoSession(): boolean {
   return isDemoToken(getSession()?.token);
 }
 
+/** SESION_REAL_V1 - empresa resuelta y cuenta real, también en el modo personal del teléfono.
+ * Solo decide qué se pide; quien autoriza cada lectura es el servidor. */
+export function isRealSession(session: AuthSession | null | undefined): session is AuthSession & { tenantId: string } {
+  return Boolean(session?.tenantId && !isDemoToken(session.token) && (session.mode === "live" || session.personal === true));
+}
+
 /** Fixtures solo en la sesion demo publica; una sesion real usa su empresa. */
 export function isSyntheticWorkspace(): boolean {
   // CONNECTED_SPACES_V1 - lo sintetico lo decide la sesion, no el build: la
@@ -155,11 +161,11 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if(!path.startsWith("/api/")||/[\\#\u0000-\u0020\u007f]/.test(path)||new URL(path,"http://local.invalid").pathname!==path.split("?")[0])throw new ApiError(400,"Ruta API inválida");
   const { realAuth, realWhatsAppRead, realCode, documentRevision, ...requestOptions } = options;
   const binary=documentRevision!==undefined;
-  if(binary&&(!/^[a-f0-9]{64}$/.test(documentRevision)||!/^\/api\/documents\/[a-f0-9-]{36}\/content\?revision=[a-f0-9]{64}$/.test(path)||new URL(path,"http://local.invalid").searchParams.get("revision")!==documentRevision||session?.mode!=="live"||!session.tenantId||isDemoSession()||(options.method??"GET")!=="GET"))throw new ApiError(403,"Lectura documental no autorizada");
+  if(binary&&(!/^[a-f0-9]{64}$/.test(documentRevision)||!/^\/api\/documents\/[a-f0-9-]{36}\/content\?revision=[a-f0-9]{64}$/.test(path)||new URL(path,"http://local.invalid").searchParams.get("revision")!==documentRevision||!isRealSession(session)||(options.method??"GET")!=="GET"))throw new ApiError(403,"Lectura documental no autorizada");
   const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
   const waRead = realWhatsAppRead === true && (options.method ?? "GET") === "GET" &&
     /^\/api\/whatsapp\/(?:connection|(?:inbox|drafts)(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
-  if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || !session.tenantId || isDemoSession())) {
+  if (realWhatsAppRead && (!waRead || !isRealSession(session))) {
     throw new ApiError(403, "Lectura real de WhatsApp no autorizada");
   }
   const codeRoute = /^\/api\/code(?:\/|\?|$)/.test(path);
@@ -172,7 +178,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     throw new ApiError(403, "Diagnóstico real no disponible en demo");
   }
   const operations = /^\/api\/operations(?:\/|\?|$)/.test(path);
-  if (operations && (session?.mode !== "live" || !session.tenantId || isSyntheticWorkspace())) {
+  if (operations && !isRealSession(session)) {
     throw new ApiError(403, "Operación real no disponible");
   }
   const scoped = operations || waRead || code || diagnostic || (!isDemoSession() && /^\/api\/(?:threads|projects|rag|files|tasks|actions|company|analytics|whatsapp|portfolio|documents|chat-sop-catalog|agent-personas|agenda|profesionales)(?:\/|\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/company(?:\/compilation-status)?(?:\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/analytics\/overview(?:\?|$)/.test(path)) || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\/|\?|$)|workspace(?:\?|$))/.test(path);

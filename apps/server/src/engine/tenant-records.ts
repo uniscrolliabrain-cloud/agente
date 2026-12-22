@@ -41,6 +41,8 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   // Empresa: compartido por todos sus actores.
   sops: "tenant",
   "business-records": "tenant",
+  "company-notebook-pages": "tenant",
+  "company-briefs": "tenant",
   "business-entities": "tenant",
   "business-relations": "tenant",
   "agent-roles": "tenant",

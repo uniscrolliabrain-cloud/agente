@@ -1,6 +1,6 @@
 import InkTitle from "../../components/InkTitle";
 import {useEffect,useState,useSyncExternalStore} from "react";
-import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
+import {isRealSession,captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {recallKnowledge,readKnowledge} from "../../api/cognitive-knowledge";
 import StudyPanel from "./StudyPanel";
 import {KnowledgeList} from "../../product/knowledge/KnowledgeList";
@@ -18,7 +18,7 @@ function ScopedKnowledge(){
  const tenant=session.session?.tenantId;
  useEffect(()=>{
   const ctrl=new AbortController();setRows([]);setSelected(null);setDetail(null);setDetailError("");setLoading(true);setError("");setPartial(false);
-  if(!tenant||session.session?.mode!=="live"){setError("No he podido identificar tu empresa.");setLoading(false);return;}
+  if(!tenant||!isRealSession(session.session)){setError("No he podido identificar tu empresa.");setLoading(false);return;}
   void recallKnowledge(kind,ctrl.signal).then(result=>{
    if(ctrl.signal.aborted||!session.isCurrent())return;
    setRows(validateList(result.hits,tenant,kind));setPartial(result.degraded!==false);setLoading(false);

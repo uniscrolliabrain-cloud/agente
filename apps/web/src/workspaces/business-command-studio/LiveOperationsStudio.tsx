@@ -1,6 +1,6 @@
 import InkTitle from "../../components/InkTitle";
 import {useState,useSyncExternalStore} from "react";
-import {getSessionRevision,subscribeToSessionChanges,captureSession} from "../../api/client";
+import {isRealSession,getSessionRevision,subscribeToSessionChanges,captureSession} from "../../api/client";
 import LiveTaskBoard from "../tasks-automations-v1/LiveTaskBoard";
 import LivePortfolio from "../cartera-v1/LivePortfolio";
 import "../tasks-automations-v1/workspace.css";
@@ -15,7 +15,7 @@ export default function LiveOperationsStudio(){
 function ScopedStudio(){
  const [session]=useState(captureSession);
  const [tab,setTab]=useState<"work"|"projects">("work");
- if(!session.isCurrent()||session.session?.mode!=="live"||!session.session.tenantId)return null;
+ if(!session.isCurrent()||!isRealSession(session.session))return null;
  return <div className="agntia-workspace bcs-workspace">
   <header className="bcs-header"><div><h1><InkTitle>Estudio de operaciones<span>.</span></InkTitle></h1><p>Observa el trabajo y los proyectos disponibles en tu cuenta.</p></div></header>
   <nav className="bcs-tabs" aria-label="Vistas del estudio">

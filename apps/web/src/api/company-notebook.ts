@@ -1,8 +1,7 @@
-import {apiFetch,captureSession,type AuthSession} from "./client";
-import {isDemoToken} from "../demo/tenant";
+import {apiFetch,captureSession,isRealSession,type AuthSession} from "./client";
 import type {NotebookBlock,NotebookPage} from "../workspaces/company-v2/notebook-model";
 export function canUseCompanyNotebook(session:AuthSession|null):session is AuthSession & {tenantId:string}{
-  return Boolean(session?.tenantId&&!isDemoToken(session.token)&&(session.mode==="live"||session.personal===true));
+  return isRealSession(session);
 }
 
 type SavedPage={tenantId:string;id:string;version:number;blocks:NotebookBlock[]|null};
@@ -25,6 +24,14 @@ async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBl
 export const loadNotebookPage=(id:string)=>request(id);
 export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>request(id,{expectedVersion:version,blocks:page.blocks});
 
+/** Qué versión de cada ejercicio tiene ya presente el equipo. */
+export async function readTeamKnowledge(signal?:AbortSignal){
+  const session=captureSession();
+  const result=await apiFetch<{tenantId:string;preparedAt:string|null;exercises:{id:string;version:number;answered:number;pending:number}[]}>("/api/company/knowledge",{signal});
+  session.assertCurrent();
+  if(result.tenantId!==session.session?.tenantId)throw Error("Respuesta de otra empresa");
+  return result;
+}
 export async function initializeAgntiaNotebook(){
   const session=captureSession();
   if(!canUseCompanyNotebook(session.session)||session.session.tenantId!=="agntia")throw Error("Inicialización no disponible");
