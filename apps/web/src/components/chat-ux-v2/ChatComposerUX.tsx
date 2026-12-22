@@ -174,6 +174,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
 
   const delegate = async () => {
     if (!onDelegateCode || delegating || streaming || attach || !value.trim()) return;
+    endVoice();
     setDelegating(true);
     try {
       await onDelegateCode(value.trim());

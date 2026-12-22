@@ -145,6 +145,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
   const canDelegate = Boolean(onDelegateCode) && !streaming && !delegating && !attach && Boolean(value.trim());
   const delegate = async () => {
     if (!onDelegateCode || !canDelegate) return;
+    hush();
     setDelegating(true);
     try {
       await onDelegateCode(value.trim());
