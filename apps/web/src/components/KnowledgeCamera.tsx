@@ -15,7 +15,7 @@ type Phase =
   | { kind: "review"; file: File; notice?: string }
   | { kind: "uploading"; file: File; progress: number }
   | { kind: "failed"; file: File; message: string }
-  | { kind: "saved" };
+  | { kind: "saved"; processing?: string };
 
 const stopTracks = (stream: MediaStream | null) => stream?.getTracks().forEach(track => track.stop());
 const videoOptions: MediaRecorderOptions = { videoBitsPerSecond: 1_200_000, audioBitsPerSecond: 96_000 };
@@ -188,11 +188,12 @@ function CaptureDialog({ onClose }: { onClose: () => void }) {
       }, {
         title: "SOP empresarial · " + new Date().toLocaleString("es-ES"),
         tags: ["sop-empresarial", "captura-conocimiento"],
+        processKnowledge: true,
       });
       if (!scope.isCurrent()) return;
       if (!result.fileId || !result.id || result.collection !== "videos" || !result.tags?.includes("sop-empresarial"))
         throw new Error("No se pudo verificar la referencia de la grabación.");
-      setPhase({ kind: "saved" });
+      setPhase({ kind: "saved", processing: result.processing?.status });
       window.dispatchEvent(new Event("agntia:knowledge-capture-saved"));
     } catch (error) {
       if (scope.isCurrent()) setPhase({ kind: "failed", file: original,
@@ -220,14 +221,14 @@ function CaptureDialog({ onClose }: { onClose: () => void }) {
     {phase.kind === "opening" && <div className="kc-placeholder" role="status"><Camera size={30} strokeWidth={1.5}/><p>Abriendo cámara…</p></div>}
     {phase.kind === "unavailable" && <div className="kc-placeholder"><Camera size={30} strokeWidth={1.5}/><p role="alert">{phase.message}</p></div>}
     {file && preview && <div className="kc-stage"><video src={preview} controls playsInline preload="metadata" aria-label="Grabación de conocimiento"/></div>}
-    {phase.kind === "saved" && <section className="kc-result" role="status"><span className="kc-success"><Check size={30}/></span><h3>Grabación guardada</h3><p>Conocimiento · Mediateca</p></section>}
+    {phase.kind === "saved" && <section className="kc-result" role="status"><span className="kc-success"><Check size={30}/></span><h3>Grabación guardada</h3><p>{phase.processing === "accepted" ? "Procesamiento encolado" : phase.processing === "pending_approval" ? "Procesamiento pendiente de aprobación" : "Conocimiento · Mediateca"}</p>{phase.processing && !["accepted", "pending_approval"].includes(phase.processing) && <p role="status">El vídeo está a salvo. Procesamiento aún no iniciado.</p>}</section>}
     <footer className="kc-footer">
       {phase.kind === "opening" && <button className="kc-secondary" type="button" onClick={() => { generation.current++; closeStream(); setPhase({ kind: "unavailable", message: "Usa la cámara del dispositivo." }); input.current?.click(); }}>Usar cámara del dispositivo</button>}
       {phase.kind === "unavailable" && <><button className="kc-primary" type="button" onClick={() => input.current?.click()}><Camera size={18}/> Abrir cámara del dispositivo</button><button className="kc-text" type="button" onClick={() => void startCamera()}>Volver a intentar</button></>}
       {phase.kind === "ready" && <button className="kc-record" type="button" onClick={record}><Circle fill="currentColor" size={20}/> Grabar</button>}
       {phase.kind === "recording" && <button className="kc-record" type="button" onClick={finish}><Square fill="currentColor" size={19}/> Finalizar</button>}
       {phase.kind === "finishing" && <p role="status">Preparando grabación…</p>}
-      {phase.kind === "review" && <>{phase.notice && <p className="kc-error" role="status">{phase.notice}</p>}<button className="kc-primary" type="button" onClick={() => void save()}><Check size={18}/> Guardar en Conocimiento</button><button className="kc-text" type="button" onClick={onClose}>Descartar grabación</button></>}
+      {phase.kind === "review" && <>{phase.notice && <p className="kc-error" role="status">{phase.notice}</p>}<p>Al enviar, autorizas el análisis de esta grabación con Gemini.</p><button className="kc-primary" type="button" onClick={() => void save()}><Check size={18}/> Enviar a Conocimiento</button><button className="kc-text" type="button" onClick={onClose}>Descartar grabación</button></>}
       {phase.kind === "uploading" && <div className="kc-progress"><p role="status">{phase.progress === 100 ? "Verificando guardado…" : "Guardando vídeo…"}</p><progress max={100} value={phase.progress} aria-label="Progreso de guardado"/><span>{phase.progress}%</span></div>}
       {phase.kind === "failed" && <><p className="kc-error" role="alert">{phase.message} Comprueba la Mediateca antes de repetir la subida.</p>{preview && <a className="kc-secondary" href={preview} download={phase.file.name}><Download size={18}/> Conservar copia local</a>}<button className="kc-text" type="button" onClick={onClose}>Cerrar</button></>}
       {phase.kind === "saved" && <button className="kc-primary" type="button" onClick={onClose}>Listo</button>}

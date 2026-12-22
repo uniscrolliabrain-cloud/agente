@@ -40,9 +40,10 @@ try {
       assert.equal(req.headers()["x-tenant-id"], "test-company");
       const body = req.postDataBuffer().toString("latin1");
       assert.match(body, /sop-empresarial,captura-conocimiento/);
+      assert.match(body, /name="processKnowledge"\r\n\r\ntrue/);
       assert.match(body, /name="file"; filename="sop-empresarial-.*\.(webm|mp4)"/);
       await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
-        id: "test-1", fileId: "test-1", collection: "videos", tags: ["sop-empresarial", "captura-conocimiento"],
+        id: "test-1", fileId: "test-1", collection: "videos", tags: ["sop-empresarial", "captura-conocimiento"], processing: { status: "accepted", taskId: "task-1" },
       }) });
     });
     url.searchParams.set("theme", theme);
@@ -63,10 +64,11 @@ try {
     await dialog.getByRole("button", { name: "Grabar", exact: true }).click();
     await page.waitForTimeout(1400);
     await dialog.getByRole("button", { name: "Finalizar" }).click();
-    await dialog.getByRole("button", { name: "Guardar en Conocimiento" }).waitFor();
+    await dialog.getByRole("button", { name: "Enviar a Conocimiento" }).waitFor();
     assert.equal(await page.evaluate(() => window.__captureTracks.filter(t => t.readyState === "live").length), 0);
-    await dialog.getByRole("button", { name: "Guardar en Conocimiento" }).click();
+    await dialog.getByRole("button", { name: "Enviar a Conocimiento" }).click();
     await dialog.getByText("Grabación guardada").waitFor();
+    await dialog.getByText("Procesamiento encolado").waitFor();
     await dialog.getByRole("button", { name: "Listo" }).click();
     assert.equal(await dialog.count(), 0);
     assert.equal(posts, 1);
@@ -92,7 +94,7 @@ try {
   const chooser = page.waitForEvent("filechooser");
   await dialog.getByRole("button", { name: "Abrir cámara del dispositivo" }).click();
   await (await chooser).setFiles({ name: "captura.mp4", mimeType: "video/mp4", buffer: Buffer.from("synthetic capture") });
-  await dialog.getByRole("button", { name: "Guardar en Conocimiento" }).click();
+  await dialog.getByRole("button", { name: "Enviar a Conocimiento" }).click();
   await dialog.getByText("Guardado no confirmado", { exact: false }).waitFor();
   const link = dialog.getByRole("link", { name: "Conservar copia local" });
   await link.waitFor();

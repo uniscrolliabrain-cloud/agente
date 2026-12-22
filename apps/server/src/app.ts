@@ -69,7 +69,9 @@ import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
 import { setCapabilitySource } from "./engine/observation/capabilities.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
-import { AuthorityGate } from "./engine/authority/gate.ts";
+import { AuthorityGate, KERNEL_OWNER, digest as authorityDigest } from "./engine/authority/gate.ts";
+import { triggerSchema } from "../../../packages/domain/src/kernel-contracts.ts";
+import { KNOWLEDGE_RECORDING_CAPABILITY, KNOWLEDGE_RECORDING_EVENT, KNOWLEDGE_RECORDING_TRIGGER } from "./engine/knowledge-recording-runtime.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
@@ -1197,7 +1199,26 @@ app.post("/api/billing/customer", async (c) => {
   // BUSCADOR_V1 - patrimonio de información (repos y chats), índice local del rastreador.
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
-  app.route("/api/mediateca", mediaRoutes(tdb, files));
+  app.route("/api/mediateca", mediaRoutes(tdb, files, async (ctx, owner, artifact) => {
+    if (ctx.actor.kind !== "human" || ctx.actor.id !== owner || ctx.actor.tenantId !== ctx.tenantId ||
+      !artifact.contentSha256) return { status: "not_configured" };
+    const parsed = triggerSchema.safeParse(await tdb.get(KERNEL_OWNER, "triggers", KNOWLEDGE_RECORDING_TRIGGER));
+    if (!parsed.success) return { status: "not_configured" };
+    const trigger = parsed.data;
+    if (!trigger.active || trigger.tenantId !== ctx.tenantId || trigger.principal !== owner ||
+      trigger.id !== KNOWLEDGE_RECORDING_TRIGGER || !trigger.executorRoleId || trigger.source.kind !== "event" ||
+      trigger.source.type !== KNOWLEDGE_RECORDING_EVENT || trigger.target.kind !== "capability" ||
+      trigger.target.capabilityId !== KNOWLEDGE_RECORDING_CAPABILITY) return { status: "not_configured" };
+    const profile = (await agent.tenantConfigForTenant(ctx.tenantId))?.knowledgeRecording;
+    if (!profile?.apiKey || profile.provider !== "google") return { status: "not_configured" };
+    const key = authorityDigest(["knowledge-recording", artifact.id, artifact.contentSha256]);
+    return authorityGate.authorize({ schemaVersion: 2, id: key, tenantId: ctx.tenantId,
+      proposer: { kind: "system", triggerId: trigger.id, source: { kind: "event", ref: artifact.id } },
+      target: trigger.target, input: { fileId: artifact.id, sha256: artifact.contentSha256 },
+      rationale: "Extraer evidencia de la grabación empresarial enviada a Conocimiento.", evidence: [],
+      executorRoleId: trigger.executorRoleId, idempotencyKey: key, authority: "none", createdAt: new Date().toISOString(),
+    }, ctx);
+  }));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.

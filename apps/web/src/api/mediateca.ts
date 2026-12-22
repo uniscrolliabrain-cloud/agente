@@ -27,6 +27,7 @@ export interface MediaItem {
   url: string;
   /** Solo en documentos: si los profesionales pueden leer su texto. */
   readable?: boolean;
+  processing?: { status: "requested" | "not_configured" | "dispatch_failed" | "accepted" | "pending_approval" | "denied"; taskId?: string };
 }
 
 export function listMedia(signal?: AbortSignal): Promise<{ items: MediaItem[] }> {
@@ -38,7 +39,7 @@ export function updateMedia(id: string, patch: Partial<Pick<MediaItem, "collecti
 }
 
 /** Subida con progreso. La colección es opcional: si no se indica, se deduce del tipo. */
-export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void, metadata?: { title?: string; tags?: string[] }): Promise<MediaItem> {
+export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void, metadata?: { title?: string; tags?: string[]; processKnowledge?: boolean }): Promise<MediaItem> {
   const { session, isCurrent, assertCurrent } = captureSession();
   if (!session) return Promise.reject(new Error("No hay sesión activa"));
   return new Promise((resolve, reject) => {
@@ -62,6 +63,7 @@ export function uploadMedia(file: File, collection: Collection | undefined, onPr
     if (collection) form.append("collection", collection);
     if (metadata?.title) form.append("title", metadata.title);
     if (metadata?.tags?.length) form.append("tags", metadata.tags.join(","));
+    if (metadata?.processKnowledge) form.append("processKnowledge", "true");
     xhr.send(form);
   });
 }
