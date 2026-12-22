@@ -1200,17 +1200,9 @@ html:not([data-theme="dark"]) .mobile-chat-sheet, html:not([data-theme="dark"]) 
 .cux-partial { margin: 8px 0 0; font-size: 12.5px; color: var(--cux-muted); }
 .chat-retry { margin-left: 10px; padding: 5px 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 
-/* CHAT_FLOTANTE_V1 - en el móvil la conversación ocupa toda la pantalla: el menú, la
-   tuerca y la caja de escribir flotan encima y el texto se desvanece al pasar por debajo. */
+/* CHAT_FLOTANTE_V1 - en el móvil la conversación ocupa toda la pantalla: el menú y
+   la tuerca (claro-v3.css) y la caja de escribir flotan encima, y el texto se desvanece debajo. */
 @media (max-width: 900px) {
-  html[data-agntia-visual] .shell__main:has(.cux-stage[data-phase="conv"]) > .v2-topbar {
-    position: absolute; inset: 0 0 auto; z-index: 5; height: 68px; padding: 0 12px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none;
-  }
-  html[data-agntia-visual] .shell__main:has(.cux-stage[data-phase="conv"]) > .v2-topbar :is(.v2-topbar-menu, .v2-topbar-gear) {
-    width: 48px; min-width: 48px; height: 48px; flex: 0 0 48px; padding: 0; margin: 0; pointer-events: auto; border-radius: 50%;
-    background: var(--cv3-card); border: 1px solid var(--v2-border); box-shadow: 0 6px 20px -8px rgba(58, 30, 84, .28);
-  }
-  html[data-agntia-visual] .shell__main:has(.cux-stage[data-phase="conv"]) > .v2-topbar .v2-topbar-menu svg { width: 24px; height: 24px; }
   html[data-agntia-visual] .cux-stage[data-phase="conv"] { --cux-over: 76px; --cux-under: 56px; padding-top: 0; }
   html[data-agntia-visual] .cux-stage[data-phase="conv"] > .cux-scroll-body.v2-assistant-body {
     padding-top: var(--cux-over); margin-bottom: calc(-1 * var(--cux-under)); padding-bottom: calc(var(--cux-under) + 18px); scroll-padding-top: var(--cux-over);
