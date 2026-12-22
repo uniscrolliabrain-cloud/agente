@@ -114,3 +114,35 @@ No se incluyen aquí hallazgos generales de workers, leases, tenancy, idempotenc
   - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/hooks/useChat.ts
   - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/server/src/engine/cognition/v2/runtime.ts
   - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/server/src/engine/cognition/v2/prompts.ts
+
+
+## CHAT-DEEP-007 — El dictado puede reescribir el borrador después de encargarlo al agente de código
+
+- **Prioridad:** P2 — contaminación del borrador y pérdida de claridad del estado del compositor.
+- **Archivo:** `apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx`.
+- **Evidencia estática:**
+  1. El botón de encargo al agente de código se habilita con `!streaming && !delegating && !attach && value.trim()`; no se deshabilita cuando `listening === true`.
+  2. `delegate()` envía `value.trim()` y, al resolverse correctamente, ejecuta `setValue("")`.
+  3. A diferencia de `submit()`, `delegate()` no llama a `endVoice()`.
+  4. El callback `recognition.onresult` sigue activo mientras `recognitionRef.current === recognition` y continúa ejecutando `setValue(...)`.
+- **Impacto:** si el usuario dicta y pulsa «Encargar al agente de código», el encargo puede salir con el texto capturado hasta ese momento, pero el reconocimiento continúa. Al llegar más voz, el compositor vuelve a llenarse después de que la interfaz haya limpiado el borrador; el usuario puede confundir ese texto residual con un encargo no enviado o enviarlo después al chat.
+- **Estado:** carrera demostrable por lectura estática de los callbacks; falta reproducción en navegador con SpeechRecognition real o simulado.
+- **Corrección propuesta:** llamar a `endVoice()` antes de iniciar el encargo, o deshabilitar la acción mientras `listening`; test con dictado activo, encargo resuelto y evento de reconocimiento tardío.
+- **Referencia:** https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx
+
+## CHAT-DEEP-008 — El compositor pone en cola envíos incluso cuando el historial está bloqueado de forma persistente
+
+- **Prioridad:** P3 — estado de interfaz engañoso y espera inútil.
+- **Archivos:** `apps/web/src/hooks/useChat.ts`, `apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx`, `apps/web/src/components/ComposerKeys.tsx`.
+- **Evidencia estática:**
+  1. `useChat` incorpora `historyBlocked` a `sendDisabled`.
+  2. `ChatComposerUX.submit()` interpreta cualquier `sendDisabled` como una conversación que todavía no está lista y llama a `waiting.queue()`.
+  3. `useQueuedSend` espera hasta diez segundos a que `ready` sea true; al vencer el plazo limpia la cola y muestra «La conversación aún no está lista. Tu texto sigue aquí».
+  4. Tras un fallo de persistencia, `useChat` fija `historyBlocked=true` y `threadVersion.current=null`; ese estado no se resuelve por el mero paso de diez segundos. El propio flujo bloquea el envío hasta que se recargue/reconcilie el hilo.
+- **Impacto:** el usuario recibe una señal de espera/carga cuando la causa real es un bloqueo de persistencia que exige recuperación. No se pierde el borrador, pero se añade una espera de diez segundos y se comunica un diagnóstico equivocado.
+- **Estado:** evidencia estática completa del estado y del mensaje mostrado; falta prueba visual de la secuencia.
+- **Corrección propuesta:** separar «todavía cargando» de «bloqueado por historial». Solo permitir cola para el primer estado; para el segundo mostrar acción de recarga/reconciliación y conservar el borrador sin simular una espera.
+- **Referencias:**
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/hooks/useChat.ts
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/ComposerKeys.tsx
