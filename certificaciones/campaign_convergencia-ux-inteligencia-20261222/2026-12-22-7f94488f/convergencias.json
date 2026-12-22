@@ -1,0 +1,24 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2026-12-22T22:09:05.403Z",
+  "sha": "7f94488f067df2771d1e0467f86b7d0c33f96af8",
+  "data": {
+    "branches": [
+      {
+        "ref": "campaign/convergencia-ux-inteligencia-20261222",
+        "sha": "7f94488f0",
+        "behind": 0,
+        "codeCommits": 0,
+        "byScope": {},
+        "files": 0,
+        "areas": [],
+        "newTests": [],
+        "conflictsWithMain": [],
+        "contains": []
+      }
+    ],
+    "pairs": [],
+    "pending": [],
+    "agentRefs": []
+  }
+}
