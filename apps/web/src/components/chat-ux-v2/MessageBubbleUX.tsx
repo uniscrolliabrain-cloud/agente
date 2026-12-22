@@ -27,14 +27,17 @@ interface Props {
   live?: "writing" | "closing";
   /** La conversación ya ha seguido: se completa sin terminar de escribirse. */
   past?: boolean;
+  /** Terminó de escribirse en pantalla. */
+  onSettled?: (id: string) => void;
   /** Ya se escribía al abrir el chat. */
   resumed?: boolean;
 }
 
-function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live, past, resumed }: Props) {
+function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live, past, resumed, onSettled }: Props) {
   const [settled, setSettled] = useState(!live);
   useEffect(() => { if (past) setSettled(true); }, [past]);
   const inking = !settled;
+  useEffect(() => { if (settled && live === "closing") onSettled?.(message.id); }, [settled, live, message.id, onSettled]);
   const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);

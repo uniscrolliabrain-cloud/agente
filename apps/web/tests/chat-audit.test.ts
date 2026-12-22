@@ -48,3 +48,10 @@ test("DEEP-008: con el historial bloqueado se dice qué hacer, sin simular una e
     assert.match(read(file), /historyBlocked=\{chat\.historyBlocked\}/);
   assert.match(read("hooks/useChat.ts"), /historyBlocked && !streaming \? \{ reopen \}/);
 });
+
+test("DEEP-009: la pantalla deja de rodar cuando la respuesta ya está escrita y quieta", () => {
+  const list = read("components/chat-ux-v2/MessageListUX.tsx");
+  assert.match(list, /following = streaming \|\| \(closing !== null && resting !== closing\)/);
+  assert.equal(list.match(/setResting\(closing\); return;/g)?.length, 2);
+  assert.match(read("components/chat-ux-v2/MessageBubbleUX.tsx"), /settled && live === "closing"\) onSettled\?\.\(message\.id\)/);
+});
