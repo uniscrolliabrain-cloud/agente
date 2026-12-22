@@ -1,5 +1,7 @@
 # Convergencia UX e inteligencia empresarial distribuida — 22/12/2026
 Encargo de Alfonso: conservar todo el contenido sustantivo del chat de arqueología de miniapps, brancheado de interfaces de las últimas tres semanas, sprints de dos semanas e inteligencia distribuida. Decisión posterior: nueva rama independiente desde main 990fcbc667f9961d7d2c323df551a8824b110973, no escribir en los trabajos de Claude. Dossier documental, no autoriza implementación, merge, despliegue, modificación de configuración ni ejecución. El storytelling privado no se copia; se preservan referencias. Las imágenes ilustrativas de chat no representan avatares oficiales y no son patrimonio técnico.
+## Handoff de investigación
+- [HANDOFF-CODEX](HANDOFF-CODEX.md): encargo abierto a Codex para formular una propuesta de campañas desde main, con GPT/GitHub y Freebuf sólo tests. No es plan predecidido ni autorización de implementación.
 ## Índice
 - [01-PATRIMONIO-UX](01-PATRIMONIO-UX.md): 198 capacidades, 17 unidades, 15 workspaces, matriz original y UX-first.
 - [02-RAMAS-Y-CONVERGENCIA](02-RAMAS-Y-CONVERGENCIA.md): 58 MT, ramas, commits, PR, Agntia Code y experimentos históricos.
