@@ -1,23 +1,14 @@
-# Lanzamiento de worktrees
+# Arranque de ocho sesiones aisladas
 Desde una copia Git autenticada de agente, sin cambiar el checkout actual:
 ```bash
 git fetch origin campaign/task-planner-20261222
 git worktree add -b campaign/task-planner-20261222 ../task-planner origin/campaign/task-planner-20261222
-git -C ../task-planner status -sb
-git -C ../task-planner rev-parse HEAD
-```
-Si la rama local existe, verificar que no está en otro checkout y usar `git worktree add ../task-planner campaign/task-planner-20261222`. No usar -B ni --force. La ruta es un ejemplo: seleccionar una inexistente y fuera de worktrees ajenos.
-
-Para cada agente en el mismo repositorio local, desde el worktree de campaña:
-```bash
-git fetch origin campaign/task-planner-20261222
-BASE=$(git rev-parse origin/campaign/task-planner-20261222)
-git worktree add --detach ../task-planner-ag1 "$BASE"
-git worktree add --detach ../task-planner-ag2 "$BASE"
-git worktree add --detach ../task-planner-ag3 "$BASE"
-git worktree add --detach ../task-planner-ag4 "$BASE"
+cd ../task-planner
+git status -sb
+BASE=$(git rev-parse HEAD)
+for ID in AG01-MARCOS AG02-PEDRO AG03-ANA AG04-CARLA AG05-ANTONIO AG06-JUAN AG07-LAIA AG08-ALFONSO; do
+  git worktree add --detach "../task-planner-$ID" "$BASE" || exit 1
+done
 git worktree list
 ```
-Cada sesión se inicia en SU ruta, con SU ID y el PROMPT.md de lanzamiento. Aunque compartan una rama remota, no comparten un índice ni un directorio escribible. El coordinador registra los cuatro SHA de partida y recoge los commits en serie. Si los agentes viven en máquinas distintas, usar clones separados de la misma rama y enviar su commit/patch al coordinador. No publicar desde sesiones de trabajo.
-
-Esta guía no acredita que el checkout haya sido creado. Antes de iniciar los agentes comprobar las rutas, HEAD y árbol limpios. No cerrar una sesión detached sin guardar su SHA/patch y la confirmación de recepción.
+Si la rama local existe, verificar que no está en otro checkout y usar git worktree add con la rama local; nunca -B ni --force. Verificar rutas inexistentes y árbol limpio antes de empezar. No iniciar los agentes hasta que los ocho dossiers estén listos. Cada sesión arranca en su propia ruta con el prompt común y su dossier. Coordinar un único escritor remoto (fast-forward, sin sobreescribir); los demás envían commits/patches. Si el GPT vive en otro entorno, clone independiente en misma rama y transmite commit/patch. Conservar SHA hasta integración. Esta guía no acredita que el worktree se haya materializado. 
