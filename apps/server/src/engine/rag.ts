@@ -495,7 +495,7 @@ export class RagService {
     owner: string,
     query: string,
     limit: number,
-    options: { sourceId?: string; sourceIds?: readonly string[]; professionalPins?: readonly string[] },
+    options: { sourceId?: string; sourceIds?: readonly string[]; professionalPins?: readonly string[]; lexical?: boolean },
   ): Promise<{ hits: RagHit[]; degraded: boolean }> {
     if (!Number.isSafeInteger(limit) || limit < 1) throw Error("RAG_SEARCH_LIMIT_INVALID");
     if(options.sourceIds && (options.sourceIds.length>100 || options.sourceIds.some(id=>!id||id.length>200)))throw Error("RAG_SOURCE_FILTER_INVALID");
@@ -503,9 +503,9 @@ export class RagService {
     // Reserved professional sources are never visible to ordinary search,
     // even when an explicit sourceId/sourceIds filter is supplied.
     const allowsSource=(id:string)=>!id.startsWith("professional:") || Boolean(options.professionalPins?.includes(id));
-    const apiKey = await this.apiKeyFor(owner);
-    const queryVec = await embed(query, apiKey);
-    const degraded = !queryVec;
+    // Solo por palabras: sin llamadas de red, para quien no puede esperar un embedding.
+    const queryVec = options.lexical ? null : await embed(query, await this.apiKeyFor(owner));
+    const degraded = !options.lexical && !queryVec;
     // Lookup each candidate source directly; a registry cap must not turn
     // missing/failed registered documents into legacy hits.
     const registry = new Map<string,RagSourceRecord>();
@@ -618,7 +618,7 @@ export class RagService {
    * "busqueda degradada" (no se pudo calcular el vector y solo hubo palabras
    * clave). Antes ambos casos llegaban como la misma lista vacia.
    */
-  async searchReport(owner: string, query: string, limit = 5, options: {sourceIds?:readonly string[]} = {}) {
+  async searchReport(owner: string, query: string, limit = 5, options: {sourceIds?:readonly string[];lexical?:boolean} = {}) {
     const { hits, degraded } = await this.rank(owner, query, limit, options);
     return { hits, degraded, status: hits.length > 0 ? ("ok" as const) : ("no_match" as const) };
   }

@@ -8,14 +8,10 @@ import type { SOP } from "../../../packages/domain/src/sop.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
+import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, identitiesOf } from "./engine/agents/personas/professional-brief.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
 import { AppError } from "./errors.ts";
 
-export const AGENDA_PEOPLE = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan"] as const;
-/** Quien conversa es la identidad publicada («agntia-marcos»); los procedimientos pueden
- *  seguir asignados a la persona operativa de la empresa («marcos»). Son la misma cara. */
-const governedId = (person: string) => (person === "juan" ? "agntia-juan-gestoria" : `agntia-${person}`);
-const KIND = "agenda-items";
 const MAX_ITEMS = 2000;
 const DAY = 86_400_000;
 
@@ -79,7 +75,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     const available: Record<string, string> = {};
     for (const person of tenantId ? AGENDA_PEOPLE : []) {
       const sopIds = new Set<string>();
-      for (const id of [governedId(person), person]) {
+      for (const id of identitiesOf(person)) {
         const entry = registry.get(tenantId!, id);
         if (!entry) continue;
         for (const sopId of entry.activation?.sopIds ?? []) sopIds.add(sopId);

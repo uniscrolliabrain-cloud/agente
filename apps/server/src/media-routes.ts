@@ -47,9 +47,12 @@ const edit = z.object({
 
 export function mediaRoutes(db: Store | TenantScopedStore, files: Files) {
   const app = new Hono<{ Variables: { owner: string } }>();
-  const view = (owner: string, item: MediaItem, file: Artifact) => {
+  const view = async (owner: string, item: MediaItem, file: Artifact) => {
     const signed = files.signed(owner, file);
-    return { ...item, name: file.name, mimeType: file.mimeType, size: file.size, url: signed.url };
+    // ARCHIVOS_LEGIBLES_V1 - si es un documento, dice si su texto quedó disponible para el equipo.
+    const readable = ["pdf", "office", "text"].includes(categoryFromMime(file.mimeType))
+      ? Boolean(await db.get(owner, "rag-chunks", `${item.fileId}-0`)) : undefined;
+    return { ...(readable === undefined ? {} : { readable }), ...item, name: file.name, mimeType: file.mimeType, size: file.size, url: signed.url };
   };
 
   app.get("/", async (c) => {
@@ -61,7 +64,7 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files) {
     const out = [];
     for (const item of items) {
       const file = await files.get(owner, item.fileId).catch(() => undefined);
-      if (file) out.push(view(owner, item, file)); // sin archivo verificado, la ficha no se muestra
+      if (file) out.push(await view(owner, item, file)); // sin archivo verificado, la ficha no se muestra
     }
     return c.json({ items: out });
   });
@@ -85,7 +88,7 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files) {
       updatedAt: now,
     };
     await db.put(owner, KIND, item);
-    return c.json(view(owner, item, artifact), 201);
+    return c.json(await view(owner, item, artifact), 201);
   });
 
   app.patch("/:id", async (c) => {
@@ -96,7 +99,7 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files) {
     const next: MediaItem = { ...item, ...patch, tags: patch.tags ? cleanTags(patch.tags.join(",")) : item.tags, updatedAt: new Date().toISOString() };
     await db.put(owner, KIND, next);
     const file = await files.get(owner, item.fileId);
-    return c.json(view(owner, next, file));
+    return c.json(await view(owner, next, file));
   });
 
   return app;

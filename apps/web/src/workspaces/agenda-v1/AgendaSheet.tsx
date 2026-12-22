@@ -1,10 +1,11 @@
 // AGENDA_V1 - hoja para crear, cambiar, cerrar o borrar una tarea.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { AgendaDraft, Priority, Repeat } from "../../api/agenda";
 import { PEOPLE, span } from "./model";
 import { Face } from "./AgendaWorkspace";
+import { useSheet } from "./useSheet";
 
 const PRIORITIES: [Priority, string][] = [["baja", "Baja"], ["media", "Media"], ["alta", "Alta"]];
 const REPEATS: [Repeat, string][] = [["no", "Una vez"], ["semanal", "Cada semana"], ["laborables", "De lunes a viernes"]];
@@ -20,23 +21,9 @@ export function AgendaSheet({ draft, editing, done, onClose, onSave, onToggle, o
   const [error, setError] = useState("");
   const [sure, setSure] = useState(false);
   const panel = useRef<HTMLFormElement>(null);
-  const close = useRef(onClose); close.current = onClose;
   const set = (patch: Partial<AgendaDraft>) => setForm((f) => ({ ...f, ...patch }));
 
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    panel.current?.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); close.current(); return; }
-      if (e.key !== "Tab" || !panel.current) return;
-      const all = [...panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input, select")];
-      const first = all[0], last = all.at(-1), at = document.activeElement;
-      if (e.shiftKey && (at === first || at === panel.current)) { e.preventDefault(); last?.focus(); }
-      else if (!e.shiftKey && at === last) { e.preventDefault(); first?.focus(); }
-    };
-    document.addEventListener("keydown", key, true);
-    return () => { document.removeEventListener("keydown", key, true); before?.focus?.({ preventScroll: true }); };
-  }, []);
+  useSheet(panel, onClose);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;

@@ -7,6 +7,7 @@ import { getSessionRevision, subscribeToSessionChanges } from "../../api/client"
 import { createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId } from "../../api/agenda";
 import { withSceneTransition } from "../../design-system/motion-director";
 import { PEOPLE, addDays, entriesFor, keyOf, label, mondayOf, personOf, progress, rotaFor, span, weekFrom, weekLabel, type Entry, type Person } from "./model";
+import { ProfessionalSheet } from "./ProfessionalSheet";
 import { AgendaSheet } from "./AgendaSheet";
 import "./agenda.css";
 
@@ -60,6 +61,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ draft: AgendaDraft; item?: AgendaItem; date: string } | null>(null);
+  const [file, setFile] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
   const monday = mondayOf(day);
@@ -162,7 +164,10 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
             <section className="ag-person">
               <Face person={current} size={84} />
               <div><h2>{current.name}</h2><p>{current.area}</p>
-                {data.available[current.id] && <button type="button" className="ag-soft" onClick={() => onTalk(data.available[current.id]!)}><MessageCircle size={16} />Hablar</button>}
+                <div className="ag-person-actions">
+                  <button type="button" className="ag-soft" onClick={() => setFile(true)}>Abrir ficha</button>
+                  {data.available[current.id] && <button type="button" className="ag-soft" onClick={() => onTalk(data.available[current.id]!)}><MessageCircle size={16} />Hablar</button>}
+                </div>
               </div>
               {goal.total > 0 && <div className="ag-goal">
                 <p>Esta semana</p><p className="ag-goal-n"><strong>{goal.done}</strong> de {goal.total} tareas</p>
@@ -210,6 +215,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
         </div>
       </div>
 
+      {file && current && <ProfessionalSheet person={current} onClose={() => setFile(false)} />}
       {sheet && <AgendaSheet key={sheet.draft.id} draft={sheet.draft} editing={Boolean(sheet.item)} done={sheet.item?.done.includes(sheet.date) ?? false}
         onClose={() => setSheet(null)} onSave={save}
         onToggle={async () => { put(await markAgendaItem(sheet.item!.id, sheet.item!.version, sheet.date, !sheet.item!.done.includes(sheet.date))); setSheet(null); }}

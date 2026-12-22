@@ -25,6 +25,8 @@ export interface MediaItem {
   mimeType: string;
   size: number;
   url: string;
+  /** Solo en documentos: si los profesionales pueden leer su texto. */
+  readable?: boolean;
 }
 
 export function listMedia(signal?: AbortSignal): Promise<{ items: MediaItem[] }> {

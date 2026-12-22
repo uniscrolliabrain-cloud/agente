@@ -141,3 +141,22 @@
   .ag-scrim { place-items: end stretch; padding: 0; }
   .ag-sheet { width: 100%; max-height: 92dvh; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; box-sizing: border-box; }
 }
+
+/* FICHA_PROFESIONAL_V1 */
+.ag-person-actions, .ag-file-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ag-file { width: min(680px, 100%); gap: 26px; }
+.ag-file-who { display: flex; align-items: center; gap: 16px; }
+.ag-file-who p { margin-top: 2px; color: var(--cv3-muted); font-size: 14px; }
+.ag-file section { display: grid; gap: 12px; }
+.ag-file h3 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+.ag-file-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ag-file-title span { padding: 5px 12px; border-radius: 99px; background: var(--cv3-fill); color: var(--cv3-muted); font-size: 13px; font-weight: 600; }
+.ag-file-title span[data-ok] { color: var(--cv3-accent); }
+.ag-story { max-height: 46vh; overflow-y: auto; white-space: pre-line; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.ag-file textarea { width: 100%; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--cv3-fill); color: var(--cv3-ink); font: 500 16px/1.55 var(--font); resize: vertical; }
+.ag-file textarea:focus-visible { outline: 2px solid var(--cv3-accent); }
+.ag-file small { color: var(--cv3-muted); font-size: 13px; }
+.ag-file ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ag-file li { display: grid; gap: 3px; }
+.ag-file li strong { font-size: 15px; font-weight: 650; }
+.ag-file li span { color: var(--cv3-muted); font-size: 14px; line-height: 1.45; }

@@ -133,6 +133,7 @@ export default function Mediateca() {
             <div className="mt-meta">
               <strong>{m.title}</strong>
               <span>{labelOf(m.collection)} · {size(m.size)}</span>
+              {m.readable !== undefined && <span>{m.readable ? "Tu equipo puede leerlo" : "Tu equipo no puede leerlo"}</span>}
             </div>
           </button>
         ))}
