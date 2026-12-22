@@ -1,31 +1,34 @@
-# Mesas de trabajo sobre un mismo expediente
+# La empresa entera, hecha de piezas que se combinan
 
-**Estado:** propuesta de diseño. Nada de lo descrito aquí está implementado, instalado ni activado. Pruebas: NOT_RUN.
-**Base:** `main` @ `9cfbc2d83`. Todo lo marcado «hoy» se ha leído en el código de esa revisión, no se ha comprobado en el teléfono.
-**Fuentes:** `campaign/agntia-convergencia-operativa`, `campaign/task-planner-20261222`, `docs/manual`.
+**Estado:** propuesta de diseño, segunda versión. Nada está implementado ni activado. Pruebas: NOT_RUN.
+**Código leído:** `main` @ `9cfbc2d83`.
+**Plan leído:** los títulos de los 784 sprints y los catálogos, piezas y circuitos de los ocho puestos (`campaign/agntia-convergencia-operativa` y `campaign/task-planner-20261222`). De los cuerpos de sprint solo se ha leído una parte. Las historias de `agntiapro-tenant` **no se han leído**.
 
-## La idea en cinco frases
+## Qué se corrige
 
-1. Agntia vende diagnóstico, implementación y resultados. Su unidad de trabajo es **el expediente de un cliente**, no la aplicación ni el agente.
-2. Los siete profesionales y la dirección son **miradas sobre ese expediente**. Ninguno guarda su propia copia.
-3. Un **sprint** es una intención con hora. Lo que se ejecuta es una **tarea**, y lo que queda es un **resultado con prueba** dentro del expediente.
-4. La inteligencia (Slow, grafo, Attention, RAG) trabaja **dentro del expediente**: qué falta, qué se contradice, qué conviene hacer ahora.
-5. Un avance solo existe si hay un hecho que lo pruebe. Lo previsto, lo propuesto y lo incierto se enseñan como tales.
+La primera versión ponía el expediente de cliente en el centro. Es parcial: describe una venta, no una empresa. Buena parte del trabajo de Ana, Carla, Antonio, Juan y LAIA no pertenece a ningún cliente: mercados, comunidades, campañas, caja, obligaciones, conocimiento, alianzas y prioridades. El expediente queda como **uno** de los circuitos.
+
+## La idea
+
+1. La empresa son **ocho líneas de trabajo a la vez** que se alimentan entre sí.
+2. Cada sprint es una **combinación de piezas reutilizables**, no un desarrollo nuevo. Hay 784 sprints, 65 piezas de resultado y 42 circuitos ya descritos en los catálogos.
+3. Lo que une a los profesionales es que **el resultado de uno es la entrada de otro**.
+4. Una mesa es el lugar donde se ven y se mueven esas piezas. Si la pieza sabe mostrarse, los 784 sprints tienen pantalla sin diseñar 784 pantallas.
+5. Slow, grafo, Attention y RAG trabajan sobre toda la red, no dentro de una ficha.
 
 ## Documentos
 
 | Documento | Contenido |
 |---|---|
-| [01-EXPEDIENTE](01-EXPEDIENTE.md) | Qué es, sus pasos, quién lo mueve y con qué prueba |
-| [02-MESAS](02-MESAS.md) | Qué ve y qué hace cada profesional |
-| [03-DIA-1-MARCOS](03-DIA-1-MARCOS.md) | Primer recorrido completo, ventana a ventana |
-| [04-INTELIGENCIA](04-INTELIGENCIA.md) | Cómo entran Slow, grafo, Attention, JEV, RAG y bitácora |
-| [05-ORDEN-Y-PRUEBAS](05-ORDEN-Y-PRUEBAS.md) | Cortes de trabajo, criterio de terminado, riesgos y decisiones |
+| [01-EMPRESA-EN-MARCHA](01-EMPRESA-EN-MARCHA.md) | Líneas, circuitos y qué entrega cada una |
+| [02-PIEZAS](02-PIEZAS.md) | Cómo se combinan y qué permite ya el motor |
+| [03-DIA-1-COMPLETO](03-DIA-1-COMPLETO.md) | Las 56 ventanas del primer día y sus dependencias reales |
+| [04-MESAS](04-MESAS.md) | Cómo se ve y se maneja |
+| [05-INTELIGENCIA](05-INTELIGENCIA.md) | Slow, grafo, Attention, JEV, RAG y bitácora |
+| [06-ORDEN-Y-DECISIONES](06-ORDEN-Y-DECISIONES.md) | Orden de construcción, pruebas y decisiones |
+| [ANEXO-CIRCUITO-COMERCIAL](ANEXO-CIRCUITO-COMERCIAL.md) | El expediente de cliente, como circuito |
+| [ANEXO-DIA-1-VENTAS](ANEXO-DIA-1-VENTAS.md) | Detalle del día 1 de Marcos |
 
 ## Lo que no se propone
 
-- Revivir los 34 módulos genéricos de `packages/workspaces`. Se dejan como están.
-- Otro almacén, planificador, motor de pasos o CRM.
-- Retirar la separación por empresa: el futuro es una instalación compartida con cada cliente en su caja.
-- Rehacer Agenda, Tareas, Cartera, Conocimiento o Comunicaciones. Se conectan.
-- Tocar Agntia Code.
+Otro motor, almacén, planificador o CRM; 784 procedimientos; revivir los 34 módulos genéricos; retirar la separación por empresa; tocar Agntia Code.

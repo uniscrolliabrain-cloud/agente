@@ -1,4 +1,6 @@
-# 01 · El expediente
+# Anexo · El circuito comercial
+
+> Uno de los circuitos de la empresa, no su centro. Ver [01-EMPRESA-EN-MARCHA](01-EMPRESA-EN-MARCHA.md).
 
 ## El problema que resuelve
 

@@ -1,6 +1,6 @@
-# 03 · Día 1 de Marcos, de verdad
+# Anexo · Día 1 de Marcos en detalle
 
-Es el primer recorrido porque termina en algo útil: empresas reales diagnosticadas y borradores listos. No depende de que nadie conteste.
+> Una de las siete líneas del día. El conjunto está en [03-DIA-1-COMPLETO](03-DIA-1-COMPLETO.md).
 
 | Ventana | Qué pasa | Pieza existente | Qué falta | Queda guardado |
 |---|---|---|---|---|
