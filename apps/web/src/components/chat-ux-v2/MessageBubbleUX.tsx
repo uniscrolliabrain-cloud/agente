@@ -13,6 +13,7 @@ import AttachmentPreview from "../../components/AttachmentPreview";
 import ToolCallsGroup from "../../components/ToolCallsGroup";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatMessage } from "../../types/api";
+import LiveInk from "./LiveInk";
 import Markdown from "./Markdown";
 
 interface Props {
@@ -21,11 +22,14 @@ interface Props {
   message: ChatMessage;
   onQuickAction?: (kind: "responder" | "resumir" | "traducir", text: string) => void;
   /** Entrada animada solo para mensajes que llegan en esta sesion. */
-  /** true: entra en cascada; "settle": sustituye a la respuesta que se estaba escribiendo. */
-  enter?: boolean | "settle";
+  enter?: boolean;
+  /** La respuesta nace a la vista: "writing" mientras llega, "closing" cuando ya está completa. */
+  live?: "writing" | "closing";
 }
 
-export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter }: Props) {
+export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live }: Props) {
+  const [settled, setSettled] = useState(!live);
+  const inking = !settled;
   const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
@@ -61,20 +65,23 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
     <div
       className="v2-assistant-row cux-assistant"
       data-message-id={message.id}
-      data-enter={enter === "settle" ? "settle" : enter ? "true" : undefined}
+      data-ink={inking ? "live" : live ? "done" : undefined}
+      aria-live={live ? "polite" : undefined}
+      aria-busy={inking || undefined}
+      data-enter={enter && !live ? "true" : undefined}
     >
       <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
         {message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}
       </div>
       <div className="v2-assistant-body cux-assistant-body">
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)", marginBottom: 2 }}>{message.author}</div>}
-        {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
+        {!inking && toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text cux-assistant-text">
-          {onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
+          {inking ? <LiveInk text={displayed} done={live === "closing"} onSettled={() => setSettled(true)} /> : onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
         </div>
 
-        {revision && <ResponseHistory series={revision} onRestore={onEdit} />}
-        {message.content && (
+        {!inking && revision && <ResponseHistory series={revision} onRestore={onEdit} />}
+        {!inking && message.content && (
           <div className="cux-actions">
             <button
               type="button"
