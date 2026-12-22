@@ -13,3 +13,11 @@ test("DEEP-003: el cajón solo se vacía si el mensaje se ha admitido, y una edi
   assert.match(hook, /sendDisabled: [^\n]*\bediting\b/);
   assert.match(hook, /editFlight\.current \|\| !threadVersion\.current\) return false;/);
 });
+
+test("AUD-003: la edición a medias se guarda en memoria y se recupera al volver", () => {
+  const editor = read("components/chat/InlineResponseEditor.tsx");
+  assert.match(editor, /useState\(\(\) => responseDrafts\.get\(messageId\)\)/);
+  assert.match(editor, /responseDrafts\.set\(messageId, base !== null && draft !== base/);
+  for (const file of ["shared/drafts/draft-shelf.ts", "shared/drafts/response-drafts.ts", "shared/drafts/useChatDraft.ts"])
+    assert.doesNotMatch(read(file), /localStorage\.|sessionStorage\.|indexedDB/);
+});
