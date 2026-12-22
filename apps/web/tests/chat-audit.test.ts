@@ -31,3 +31,7 @@ test("DEEP-002: el archivo enviado se ve en el mensaje, sin repetir su nombre", 
   for (const file of ["components/MessageBubble.tsx", "components/chat-ux-v2/MessageBubbleUX.tsx"])
     assert.match(read(file), /<SentMessage message=\{message\} \/>/);
 });
+
+test("DEEP-010: soltar una conversación con el chat abierto no lo duplica", () => {
+  assert.match(read("App.tsx"), /threads\.select\(target\.id\);[^}]*if \(view !== "chat"\) setSplit\("chat"\);/);
+});
