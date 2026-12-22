@@ -1,8 +1,14 @@
-# Alertas del observatorio · 2026-12-21
+# Alertas del observatorio · 2026-12-22
 
-- **dependencias** · 3 críticas y 26 altas
-- **api** · 2 endpoint(s) nuevos, 0 retirados
-- **campañas** · 125 archivos de código tocados por varios PR activos
+- **biopsia** · BIO-20: pierde 1 fichero(s) de test que lo importaban
+- **biopsia** · BIO-28: pierde 1 fichero(s) de test que lo importaban
+- **dependencias** · 3 críticas y 27 altas
+- **configuración** · variable nueva sin documentar: AGNTIA_BUSCADOR_DIR
+- **configuración** · variable nueva sin documentar: AGNTIA_MEDIA_MAX_MB
+- **configuración** · variable nueva sin documentar: AGNTIA_TERMUX_REFRESH
+- **configuración** · variable nueva sin documentar: PREFIX
+- **api** · 5 endpoint(s) nuevos, 0 retirados
+- **campañas** · 76 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING

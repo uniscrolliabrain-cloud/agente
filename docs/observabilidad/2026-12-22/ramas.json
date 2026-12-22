@@ -1,0 +1,4305 @@
+{
+  "report": "ramas",
+  "generatedAt": "2026-12-22T10:38:43.812Z",
+  "sha": "559ddd4c0ad02afaaffadf750dfcf5e58013d446",
+  "data": {
+    "rows": [
+      {
+        "ref": "DOGFOODING",
+        "days": 15,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 3911,
+        "pr": null
+      },
+      {
+        "ref": "LAIA",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3974,
+        "pr": null
+      },
+      {
+        "ref": "NEWS",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3977,
+        "pr": null
+      },
+      {
+        "ref": "NOWAIT",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3979,
+        "pr": null
+      },
+      {
+        "ref": "ORACLE",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3979,
+        "pr": null
+      },
+      {
+        "ref": "TRAINING",
+        "days": 22,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3979,
+        "pr": null
+      },
+      {
+        "ref": "Trans00",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4185,
+        "pr": null
+      },
+      {
+        "ref": "Trans01",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4583,
+        "pr": 32
+      },
+      {
+        "ref": "Trans02",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4576,
+        "pr": null
+      },
+      {
+        "ref": "Trans03",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4597,
+        "pr": 34
+      },
+      {
+        "ref": "Trans04",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4607,
+        "pr": null
+      },
+      {
+        "ref": "Trans05",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4565,
+        "pr": null
+      },
+      {
+        "ref": "Trans06",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4277,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/ana",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 625,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/antonio",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 625,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/base",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 611,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/briefing",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 623,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/carla",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 611,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/juan",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 625,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/laia",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 622,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/marcos",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 622,
+        "pr": null
+      },
+      {
+        "ref": "agentes/2026-12-16/pedro",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 625,
+        "pr": null
+      },
+      {
+        "ref": "agentes/cierre-final",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 341,
+        "pr": null
+      },
+      {
+        "ref": "algoritmos-bots-crawlers",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 24,
+        "behind": 2160,
+        "pr": null
+      },
+      {
+        "ref": "android",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 81,
+        "behind": 512,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-01",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-02",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-03",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-04",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-05",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-06",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-07",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/agrocircle-47687638461-1-08",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-45286550739-1",
+        "days": 28,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 4757,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-45287170675-1",
+        "days": 28,
+        "author": "github-actions[bot]",
+        "ahead": 0,
+        "behind": 4754,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-45683640019-1",
+        "days": 26,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 4361,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-45686793515-1",
+        "days": 26,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 4358,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-45706088486-1",
+        "days": 26,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 4322,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-45710176779-1",
+        "days": 26,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 4313,
+        "pr": null
+      },
+      {
+        "ref": "assets/generated-47686703567-1",
+        "days": 15,
+        "author": "github-actions[bot]",
+        "ahead": 1,
+        "behind": 2159,
+        "pr": null
+      },
+      {
+        "ref": "audit/biopsia-persistencia",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "audit/c06-p03a-slow-observation-20261123",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 65,
+        "behind": 4950,
+        "pr": null
+      },
+      {
+        "ref": "audit/cognition-v2-independent-20261123",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 57,
+        "behind": 4950,
+        "pr": null
+      },
+      {
+        "ref": "audit/inmersion-arquitectonica-integral",
+        "days": 24,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4134,
+        "pr": null
+      },
+      {
+        "ref": "audit/integral-post-convergence-20261205",
+        "days": 16,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 10,
+        "behind": 2174,
+        "pr": null
+      },
+      {
+        "ref": "audit/megaapp-convergencia-producto",
+        "days": 24,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4137,
+        "pr": null
+      },
+      {
+        "ref": "audit/persistencia-agente",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "audit/preflight-cognition-option3-20261115",
+        "days": 36,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4958,
+        "pr": null
+      },
+      {
+        "ref": "audit/product-completion-20",
+        "days": 14,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 23,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "audit/recuperacion-patrimonial-dogfooding",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 2,
+        "behind": 232,
+        "pr": null
+      },
+      {
+        "ref": "audit/ui-lab-vigencia-pages-20261127",
+        "days": 24,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4141,
+        "pr": null
+      },
+      {
+        "ref": "audit/update-docs-20261118",
+        "days": 33,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4940,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-30",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 76,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-30-ag1",
+        "days": 10,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-30-v2",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1542,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1548,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag1",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1548,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag10",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1573,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag2",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1563,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag3",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1573,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag4",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1545,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag5",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1562,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag6",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1554,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag7",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1570,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag8",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1558,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-31-ag9",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1565,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1540,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag1",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1569,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag10",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1568,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag11",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1567,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag12",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1568,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag13",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1555,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag14",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1556,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag15",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1573,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag16",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1572,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag17",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1573,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag2",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1569,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag3",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1569,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag4",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1572,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag5",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1572,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag6",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1572,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag7",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1572,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag8",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1572,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-32-ag9",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1570,
+        "pr": null
+      },
+      {
+        "ref": "biopsia-33-convergencia",
+        "days": 8,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1292,
+        "pr": null
+      },
+      {
+        "ref": "campaign/actor-department-experience",
+        "days": 22,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4011,
+        "pr": null
+      },
+      {
+        "ref": "campaign/actor-screen-data-audit",
+        "days": 22,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4005,
+        "pr": null
+      },
+      {
+        "ref": "campaign/actors-fractal-consolidation",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3783,
+        "pr": null
+      },
+      {
+        "ref": "campaign/agntes-canonical",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3632,
+        "pr": null
+      },
+      {
+        "ref": "campaign/agntia-code-sandbox",
+        "days": 22,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 3982,
+        "pr": null
+      },
+      {
+        "ref": "campaign/agntia-operativa",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 67,
+        "pr": null
+      },
+      {
+        "ref": "campaign/agntia-ops",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 432,
+        "pr": 159
+      },
+      {
+        "ref": "campaign/autoweb-ux",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 5,
+        "behind": 1917,
+        "pr": null
+      },
+      {
+        "ref": "campaign/business-automation-contracts",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 14,
+        "behind": 1917,
+        "pr": null
+      },
+      {
+        "ref": "campaign/c00-preflight",
+        "days": 30,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 4949,
+        "pr": null
+      },
+      {
+        "ref": "campaign/c01-arqueologia",
+        "days": 30,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 4949,
+        "pr": null
+      },
+      {
+        "ref": "campaign/c02-baseline-movil",
+        "days": 30,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 4927,
+        "pr": null
+      },
+      {
+        "ref": "campaign/c03-cognition",
+        "days": 30,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 4949,
+        "pr": null
+      },
+      {
+        "ref": "campaign/c04-conversacion-universal",
+        "days": 30,
+        "author": "Codex",
+        "ahead": 11,
+        "behind": 4950,
+        "pr": 19
+      },
+      {
+        "ref": "campaign/capability-installations-common",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1317,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/base",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": 140
+      },
+      {
+        "ref": "campaign/circuito-completo/c01",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c02",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c03",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c04",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c05",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c06",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c07",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c08",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c09",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c10",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c11",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/circuito-completo/c12",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3976,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-c05-handoff",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3916,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-implementation",
+        "days": 19,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 104,
+        "behind": 3975,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-lite-01",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 238,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-pmv",
+        "days": 19,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 3804,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-run",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2118,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-run-decide",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2116,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-run-fast",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2114,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-run-ui",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2112,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-shared-attachments",
+        "days": 15,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 71,
+        "behind": 2166,
+        "pr": null
+      },
+      {
+        "ref": "campaign/code-ux-redesign",
+        "days": 18,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 53,
+        "behind": 3832,
+        "pr": null
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag01",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 998,
+        "pr": 127
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag02",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1001,
+        "pr": 131
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag03",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 996,
+        "pr": 128
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag04",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1005,
+        "pr": 135
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag05",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 995,
+        "pr": 134
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag06",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1001,
+        "pr": 136
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag07",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 999,
+        "pr": 125
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag08",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 992,
+        "pr": 133
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag09",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 989,
+        "pr": 129
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag10",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 989,
+        "pr": 126
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag11",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1003,
+        "pr": 130
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/ag12",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1006,
+        "pr": 132
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/integracion",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1008,
+        "pr": null
+      },
+      {
+        "ref": "campaign/comunicacion-transversal/rescate",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 812,
+        "pr": null
+      },
+      {
+        "ref": "campaign/consolidacion-agntia",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 80,
+        "pr": null
+      },
+      {
+        "ref": "campaign/consolidacion-agntia-mt03",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 8,
+        "behind": 69,
+        "pr": 176
+      },
+      {
+        "ref": "campaign/convergence-certification",
+        "days": 18,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3969,
+        "pr": null
+      },
+      {
+        "ref": "campaign/convergence-certification-r05rev2",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3958,
+        "pr": null
+      },
+      {
+        "ref": "campaign/convergence-core-01-08",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2070,
+        "pr": null
+      },
+      {
+        "ref": "campaign/convergence-core-01-10",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2028,
+        "pr": null
+      },
+      {
+        "ref": "campaign/convergence-main-snapshot-01-08",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2140,
+        "pr": null
+      },
+      {
+        "ref": "campaign/convergence-repair",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3473,
+        "pr": null
+      },
+      {
+        "ref": "campaign/convergencia-operativa-12x4",
+        "days": 27,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4592,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-01-kernel-autoridad",
+        "days": 14,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2143,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-02-identidad",
+        "days": 14,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2138,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-03-runtime",
+        "days": 14,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2133,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-04-capacidades",
+        "days": 14,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2128,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-05-sops",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2121,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-06-cognicion",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2112,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-07-fast",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2103,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-08-eventos",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2093,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-09-memorias",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2063,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-10-ontologia",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 2055,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-11-rag-atencion",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 2027,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-12-compilador",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 15,
+        "behind": 2027,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core-13-organizacion",
+        "days": 13,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 20,
+        "behind": 2027,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core12-ag01-c8-registro",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 7,
+        "behind": 1262,
+        "pr": 88
+      },
+      {
+        "ref": "campaign/core12-ag02-c8-verticales",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 1262,
+        "pr": 95
+      },
+      {
+        "ref": "campaign/core12-ag03-autoridad-efectos",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 20,
+        "behind": 1262,
+        "pr": 99
+      },
+      {
+        "ref": "campaign/core12-ag04-bus-resultados",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 1262,
+        "pr": 90
+      },
+      {
+        "ref": "campaign/core12-ag05-rls-cognition",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 17,
+        "behind": 1262,
+        "pr": 98
+      },
+      {
+        "ref": "campaign/core12-ag06-laia-jev",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 1262,
+        "pr": 89
+      },
+      {
+        "ref": "campaign/core12-ag07-sop-procedure",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 8,
+        "behind": 1262,
+        "pr": 96
+      },
+      {
+        "ref": "campaign/core12-ag08-pattern-publication",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 7,
+        "behind": 1262,
+        "pr": 97
+      },
+      {
+        "ref": "campaign/core12-ag09-empresa-c9",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 1262,
+        "pr": 92
+      },
+      {
+        "ref": "campaign/core12-ag10-arqueologia-p03",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 8,
+        "behind": 1262,
+        "pr": 93
+      },
+      {
+        "ref": "campaign/core12-ag11-superficies",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 17,
+        "behind": 1262,
+        "pr": 94
+      },
+      {
+        "ref": "campaign/core12-ag12-certificacion-e2e",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 8,
+        "behind": 1262,
+        "pr": 91
+      },
+      {
+        "ref": "campaign/core12-convergencia",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 1262,
+        "pr": null
+      },
+      {
+        "ref": "campaign/core12-entrega",
+        "days": 7,
+        "author": "Codex",
+        "ahead": 2,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag1",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 10,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag10",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 18,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag11",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 8,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag12",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag2",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 9,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag3",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag4",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 12,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag5",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 10,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag6",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag7",
+        "days": 7,
+        "author": "Codex",
+        "ahead": 2,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag8",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 9,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-ag9",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 15,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-contexto",
+        "days": 7,
+        "author": "Codex",
+        "ahead": 2,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "campaign/direccion-sistemica-entrega",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 159,
+        "behind": 1254,
+        "pr": 110
+      },
+      {
+        "ref": "campaign/docs-reset-20261201",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 3975,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-01/ag07",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1248,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-01/ag11",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1233,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-01/ag12",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 174,
+        "behind": 1254,
+        "pr": 113
+      },
+      {
+        "ref": "campaign/dogfooding-01/contexto",
+        "days": 7,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 1252,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-01/entrega",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1133,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-01/reconcile-ag07",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1134,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/ag07",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1128,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/ag11",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1124,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/ag12",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1113,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/cierre",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1008,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/convergencia-resend",
+        "days": 6,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1248,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/convergencia-sales",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1033,
+        "pr": null
+      },
+      {
+        "ref": "campaign/dogfooding-02/reconcile-main",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1244,
+        "pr": null
+      },
+      {
+        "ref": "campaign/external-infrastructure-readiness",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 2,
+        "behind": 1871,
+        "pr": null
+      },
+      {
+        "ref": "campaign/founder-identities",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 2174,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag1-ciberseguridad",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 12,
+        "behind": 1336,
+        "pr": 73
+      },
+      {
+        "ref": "campaign/install-ag1-ciberseguridad-main",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 4,
+        "behind": 1292,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag10-ventas",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 12,
+        "behind": 1336,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag10-ventas-main",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 5,
+        "behind": 1315,
+        "pr": 83
+      },
+      {
+        "ref": "campaign/install-ag2-iamotion",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 1575,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag2-iamotion-integrate",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 7,
+        "behind": 1315,
+        "pr": 82
+      },
+      {
+        "ref": "campaign/install-ag2-iamotion-main",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 4,
+        "behind": 1332,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag3-webstudio",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 14,
+        "behind": 1290,
+        "pr": 74
+      },
+      {
+        "ref": "campaign/install-ag4-clientes",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 6,
+        "behind": 1575,
+        "pr": 77
+      },
+      {
+        "ref": "campaign/install-ag4-clientes-main",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 4,
+        "behind": 1332,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag5-branding",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 1336,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag5-branding-main",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 1315,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag6-video",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 8,
+        "behind": 1336,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag6-video-main",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 1315,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag7-integrations",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1261,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag8-marketing",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 12,
+        "behind": 1291,
+        "pr": null
+      },
+      {
+        "ref": "campaign/install-ag9-redes",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 30,
+        "behind": 1315,
+        "pr": 76
+      },
+      {
+        "ref": "campaign/observabilidad-operativa",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 29,
+        "behind": 1246,
+        "pr": null
+      },
+      {
+        "ref": "campaign/observabilidad-operativa-convergencia",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1195,
+        "pr": null
+      },
+      {
+        "ref": "campaign/patrimonio-funcional-ux",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 65,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-agente/certificacion-mc002",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 43,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-agente/certificacion-mc002-402fcac9",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 44,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-agente/certificacion-mc003",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 48,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-agente/certificacion-mc003-4f52c6e8",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 49,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-agente/secuencial",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 47,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag01-arranque",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag02-store-rls",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag03-identidad",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag04-eventos-auditoria",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag05-workers-runtime",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag06-chat-historial",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag07-cognicion-rag",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag08-proyecciones-workspaces",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag09-observabilidad",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag10-migracion",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag11-medicion",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/ag12-reauditoria",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag01",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag02",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag03",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag04",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag05",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag06",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag07",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag08",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag09",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag10",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag11",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cert-ag12",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/cierre",
+        "days": 2,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-fly/secuencial",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 258,
+        "pr": null
+      },
+      {
+        "ref": "campaign/persistencia-termux",
+        "days": 1,
+        "author": "Codex",
+        "ahead": 34,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "campaign/pmv-agentes-founder",
+        "days": 14,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2154,
+        "pr": null
+      },
+      {
+        "ref": "campaign/rescate/core12",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 181,
+        "behind": 633,
+        "pr": 146
+      },
+      {
+        "ref": "campaign/rescate/direccion-sistemica",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 177,
+        "behind": 633,
+        "pr": 144
+      },
+      {
+        "ref": "campaign/transversal-v3/ag01",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 793,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag02",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 792,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag03",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 799,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag04",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 793,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag05",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 794,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag06",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 791,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag07",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 783,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag08",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 800,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag09",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 796,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag10",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 798,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag11",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 795,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/ag12",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 796,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/base",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 795,
+        "pr": null
+      },
+      {
+        "ref": "campaign/transversal-v3/cableado",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 648,
+        "pr": null
+      },
+      {
+        "ref": "campaign/ux-convergencia-mt26",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 535,
+        "pr": null
+      },
+      {
+        "ref": "campaign/ux-convergencia-mt42",
+        "days": 4,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 433,
+        "pr": null
+      },
+      {
+        "ref": "campaign/ux01-consolidacion-visual",
+        "days": 22,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4000,
+        "pr": null
+      },
+      {
+        "ref": "campaign/welabs",
+        "days": 0,
+        "author": "welabs-sync[bot]",
+        "ahead": 29,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "chat-editable",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 49,
+        "behind": 808,
+        "pr": null
+      },
+      {
+        "ref": "chatgpt/sandbox",
+        "days": 27,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 4713,
+        "pr": null
+      },
+      {
+        "ref": "cierre/01-pr161",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 356,
+        "pr": null
+      },
+      {
+        "ref": "cierre/02-empleados",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 262,
+        "pr": null
+      },
+      {
+        "ref": "cierre/03-ana-carla",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 260,
+        "pr": 165
+      },
+      {
+        "ref": "cierre/04-contexto-chat",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 260,
+        "pr": 166
+      },
+      {
+        "ref": "claude/trusting-cray-14grdf",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 235,
+        "pr": null
+      },
+      {
+        "ref": "claude/zen-goldberg-yrxiqq",
+        "days": 4,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 496,
+        "pr": null
+      },
+      {
+        "ref": "closure/agntia-code-campaigns",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 500,
+        "pr": null
+      },
+      {
+        "ref": "closure/agntia-code-conversations",
+        "days": 4,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 520,
+        "pr": null
+      },
+      {
+        "ref": "closure/agntia-code-execution",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 518,
+        "pr": null
+      },
+      {
+        "ref": "closure/agntia-code-repositories",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 17,
+        "behind": 499,
+        "pr": 158
+      },
+      {
+        "ref": "closure/agntia-code-repositories-v2",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 399,
+        "pr": 160
+      },
+      {
+        "ref": "code-pmv/fluidez",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2138,
+        "pr": null
+      },
+      {
+        "ref": "code-pmv/rama-por-encargo",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 3,
+        "behind": 2083,
+        "pr": null
+      },
+      {
+        "ref": "codex/agntia-code-fly-preflight",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 2,
+        "behind": 2168,
+        "pr": null
+      },
+      {
+        "ref": "codex/agntia-code-promote-1d7ef7e",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 5,
+        "behind": 2168,
+        "pr": null
+      },
+      {
+        "ref": "codex/agntia-code-release-1d7ef7e",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 3,
+        "behind": 2168,
+        "pr": null
+      },
+      {
+        "ref": "codex/agntia-code-reliability",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 2167,
+        "pr": null
+      },
+      {
+        "ref": "composio-y-api",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 10,
+        "behind": 1285,
+        "pr": null
+      },
+      {
+        "ref": "comunicacion-agentica-transversal",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 140,
+        "behind": 1250,
+        "pr": null
+      },
+      {
+        "ref": "converge/trans00-core",
+        "days": 24,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4033,
+        "pr": null
+      },
+      {
+        "ref": "convergence/code-computer-image",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 3,
+        "behind": 2183,
+        "pr": null
+      },
+      {
+        "ref": "convergence/repair-agntes-base",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3477,
+        "pr": null
+      },
+      {
+        "ref": "convergence/staging-20261203",
+        "days": 17,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 3256,
+        "pr": null
+      },
+      {
+        "ref": "convergencia/chat-editable",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 399,
+        "pr": null
+      },
+      {
+        "ref": "convergencia_repos_hijos",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1249,
+        "pr": null
+      },
+      {
+        "ref": "design/centro-de-mando-v5",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 645,
+        "pr": null
+      },
+      {
+        "ref": "design/limpieza-general",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 532,
+        "pr": null
+      },
+      {
+        "ref": "diagnostics/cloudflare-http-20261128",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 4012,
+        "pr": null
+      },
+      {
+        "ref": "docs/2026-11-17-universal-conversation",
+        "days": 34,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4947,
+        "pr": null
+      },
+      {
+        "ref": "docs/agent-context",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2139,
+        "pr": null
+      },
+      {
+        "ref": "docs/archivo-20261204",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 472,
+        "behind": 2211,
+        "pr": null
+      },
+      {
+        "ref": "docs/audit-30-dominios-runtime-20261115",
+        "days": 36,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4945,
+        "pr": null
+      },
+      {
+        "ref": "docs/audit-time-scheduler-mobile-push-20261122",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4941,
+        "pr": null
+      },
+      {
+        "ref": "docs/biopsia-minimalismo",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 20,
+        "behind": 355,
+        "pr": null
+      },
+      {
+        "ref": "docs/canonical-20261213",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 20,
+        "behind": 1328,
+        "pr": null
+      },
+      {
+        "ref": "docs/canonical-reconciled-20261214",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1263,
+        "pr": null
+      },
+      {
+        "ref": "docs/chat-proyecto-2026-12-17",
+        "days": 4,
+        "author": "Claude",
+        "ahead": 4,
+        "behind": 529,
+        "pr": null
+      },
+      {
+        "ref": "docs/cognition-realtime-2026-12-17",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 529,
+        "pr": null
+      },
+      {
+        "ref": "docs/design-system-agntiapro-master-20261122",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4890,
+        "pr": null
+      },
+      {
+        "ref": "docs/doppler-auth",
+        "days": 32,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4957,
+        "pr": null
+      },
+      {
+        "ref": "docs/ejecutor-freebuff-trans00-07",
+        "days": 24,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4085,
+        "pr": null
+      },
+      {
+        "ref": "docs/formacion-trabaja-con-laia-60-ejercicios",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4877,
+        "pr": null
+      },
+      {
+        "ref": "docs/future-android-private-beta",
+        "days": 27,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4945,
+        "pr": null
+      },
+      {
+        "ref": "docs/futuro-brainstorm-ux-disruptivo-20261121",
+        "days": 18,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 4891,
+        "pr": null
+      },
+      {
+        "ref": "docs/integracion-transversal-coherente-20261121",
+        "days": 27,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 4939,
+        "pr": null
+      },
+      {
+        "ref": "docs/legacy-curation-20261216",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 150,
+        "behind": 627,
+        "pr": null
+      },
+      {
+        "ref": "docs/lo-que-falta-core",
+        "days": 9,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 1,
+        "behind": 1576,
+        "pr": null
+      },
+      {
+        "ref": "docs/mt27-c-recibo",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 533,
+        "pr": null
+      },
+      {
+        "ref": "docs/observability-dogfooding-audit-20261117",
+        "days": 34,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4953,
+        "pr": null
+      },
+      {
+        "ref": "docs/operaciones",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 1290,
+        "pr": null
+      },
+      {
+        "ref": "docs/plano-agntiapro",
+        "days": 12,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1918,
+        "pr": null
+      },
+      {
+        "ref": "docs/provider-infrastructure-registry",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4134,
+        "pr": null
+      },
+      {
+        "ref": "docs/ui-lab-agent-demo-guidance",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4922,
+        "pr": null
+      },
+      {
+        "ref": "docs/ui-lab-dashboard-catalog-20261123",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4907,
+        "pr": null
+      },
+      {
+        "ref": "docs/ui-runtime-generativa-branding-personalizacion-20261121",
+        "days": 30,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4943,
+        "pr": null
+      },
+      {
+        "ref": "docs/vigencia-2026-11-10",
+        "days": 40,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 5017,
+        "pr": null
+      },
+      {
+        "ref": "dogfooding/carla-community-manager",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 18,
+        "behind": 1868,
+        "pr": null
+      },
+      {
+        "ref": "dogfooding/empresa-minima-venta",
+        "days": 14,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 2158,
+        "pr": null
+      },
+      {
+        "ref": "dogfooding/tres-empresas",
+        "days": 14,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2144,
+        "pr": null
+      },
+      {
+        "ref": "errores",
+        "days": 20,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3972,
+        "pr": null
+      },
+      {
+        "ref": "exec/Trans01",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4090,
+        "pr": null
+      },
+      {
+        "ref": "exec/Trans02",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4089,
+        "pr": null
+      },
+      {
+        "ref": "exec/Trans03",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4135,
+        "pr": null
+      },
+      {
+        "ref": "exec/Trans04",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4087,
+        "pr": null
+      },
+      {
+        "ref": "exec/Trans05",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4115,
+        "pr": null
+      },
+      {
+        "ref": "exec/Trans06",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4113,
+        "pr": null
+      },
+      {
+        "ref": "feat/agntia-demo-ui-lab-preview",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 7,
+        "behind": 4918,
+        "pr": 24
+      },
+      {
+        "ref": "feat/agntiapro-ui-lab",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 43,
+        "behind": 4890,
+        "pr": null
+      },
+      {
+        "ref": "feat/avatar-engine-install",
+        "days": 6,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 13,
+        "behind": 1252,
+        "pr": 115
+      },
+      {
+        "ref": "feat/business-command-studio-demo",
+        "days": 29,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4908,
+        "pr": null
+      },
+      {
+        "ref": "feat/cognition-v2-W4-backfill",
+        "days": 35,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4985,
+        "pr": null
+      },
+      {
+        "ref": "feat/cognition-v2-W5-outcomes",
+        "days": 35,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4983,
+        "pr": null
+      },
+      {
+        "ref": "feat/cognition-v2-W6-jev-contract",
+        "days": 35,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4982,
+        "pr": null
+      },
+      {
+        "ref": "feat/cognition-v2-runtime-C00-C15",
+        "days": 35,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4971,
+        "pr": null
+      },
+      {
+        "ref": "feat/cognition-v2-stepwise-001-504c0b5b",
+        "days": 35,
+        "author": "Codebuff",
+        "ahead": 0,
+        "behind": 4962,
+        "pr": null
+      },
+      {
+        "ref": "feat/cognition-v2-worker-reliability-504c0b5b",
+        "days": 35,
+        "author": "Codebuff",
+        "ahead": 0,
+        "behind": 4963,
+        "pr": null
+      },
+      {
+        "ref": "feat/comunicaciones-telefono-v1",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 9,
+        "behind": 4915,
+        "pr": null
+      },
+      {
+        "ref": "feat/continuacion-c05-voz-cognition-v2",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 84,
+        "behind": 4950,
+        "pr": 28
+      },
+      {
+        "ref": "feat/dogfooding-v1",
+        "days": 27,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4522,
+        "pr": null
+      },
+      {
+        "ref": "feat/freebuff-compliance-integral",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 60,
+        "behind": 4950,
+        "pr": null
+      },
+      {
+        "ref": "feat/landing-premium-funnel",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4911,
+        "pr": null
+      },
+      {
+        "ref": "feat/legal-privacy-ai-compliance",
+        "days": 30,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 23,
+        "behind": 4950,
+        "pr": null
+      },
+      {
+        "ref": "feat/mobile-chat-multimodal-ux",
+        "days": 30,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4918,
+        "pr": null
+      },
+      {
+        "ref": "feat/public-landing-original-assets",
+        "days": 29,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4913,
+        "pr": null
+      },
+      {
+        "ref": "feat/ui-conocimiento-notion-like-c01",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 6,
+        "behind": 4890,
+        "pr": null
+      },
+      {
+        "ref": "feat/ui-lab-command-center-editorial",
+        "days": 27,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 0,
+        "behind": 4615,
+        "pr": null
+      },
+      {
+        "ref": "feat/ui-lab-comunicaciones-whatsapp",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 4,
+        "behind": 4917,
+        "pr": null
+      },
+      {
+        "ref": "feat/ui-lab-knowledge-notion-v1",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 7,
+        "behind": 4948,
+        "pr": 23
+      },
+      {
+        "ref": "feat/ui-lab-login-v3",
+        "days": 27,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4696,
+        "pr": null
+      },
+      {
+        "ref": "feat/ui-lab-main-isolated",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 18,
+        "behind": 4950,
+        "pr": null
+      },
+      {
+        "ref": "feat/voice-avatar-scaffold",
+        "days": 39,
+        "author": "uniscroll",
+        "ahead": 11,
+        "behind": 5015,
+        "pr": null
+      },
+      {
+        "ref": "feature/code-amazon-ergo",
+        "days": 16,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 2174,
+        "pr": null
+      },
+      {
+        "ref": "fix/alta-empresas",
+        "days": 10,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 4,
+        "behind": 1680,
+        "pr": null
+      },
+      {
+        "ref": "fix/android-launcher-navigation",
+        "days": 22,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 1,
+        "behind": 4011,
+        "pr": null
+      },
+      {
+        "ref": "fix/chat-conversacional-cierre",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 257,
+        "pr": null
+      },
+      {
+        "ref": "fix/chat-integrado",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 609,
+        "pr": null
+      },
+      {
+        "ref": "fix/chat-recover-active-thread",
+        "days": 7,
+        "author": "Codex",
+        "ahead": 1,
+        "behind": 1254,
+        "pr": null
+      },
+      {
+        "ref": "fix/chat-robusto",
+        "days": 2,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 232,
+        "pr": null
+      },
+      {
+        "ref": "fix/chat-transversal-ux-runtime",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 619,
+        "pr": null
+      },
+      {
+        "ref": "fix/ci-code-run-split",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 2083,
+        "pr": 47
+      },
+      {
+        "ref": "fix/code-qa-live-shell",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 5,
+        "behind": 235,
+        "pr": null
+      },
+      {
+        "ref": "fix/fly-postgres-startup-analysis",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "fix/mi-empresa-questionnaires-dogfooding",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 795,
+        "pr": null
+      },
+      {
+        "ref": "fix/mi-empresa-ux-detalles",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 12,
+        "behind": 1287,
+        "pr": 85
+      },
+      {
+        "ref": "fix/mobile-chat-sheet-keyboard-gestures",
+        "days": 31,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4928,
+        "pr": null
+      },
+      {
+        "ref": "fix/persistencia-reconciliacion",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 46,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "fix/resend-integration",
+        "days": 6,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1248,
+        "pr": null
+      },
+      {
+        "ref": "fix/retirar-clave-firma",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 624,
+        "pr": null
+      },
+      {
+        "ref": "fix/split-pane-same-view",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3979,
+        "pr": null
+      },
+      {
+        "ref": "fix/termux-agntia-tenant",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 6,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "fix/ui-lab-centro-tailwind-landing-studio",
+        "days": 29,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 11,
+        "behind": 4949,
+        "pr": null
+      },
+      {
+        "ref": "fix/ui-lab-synthetic-all-previews",
+        "days": 28,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 4918,
+        "pr": null
+      },
+      {
+        "ref": "fix/web-asset-404s",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3979,
+        "pr": null
+      },
+      {
+        "ref": "fix/web-publicacion-y-panel",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 810,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/051faf82c7e589af574296f3",
+        "days": 25,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 4212,
+        "pr": null
+      },
+      {
+        "ref": "handoff/codex-convergencia-jardineria",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 1917,
+        "pr": null
+      },
+      {
+        "ref": "infra/trans00-provider-readiness",
+        "days": 24,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4179,
+        "pr": null
+      },
+      {
+        "ref": "infra/welabs-local-portal",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 228,
+        "pr": 174
+      },
+      {
+        "ref": "infra/welabs-sync-trigger",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 229,
+        "pr": 173
+      },
+      {
+        "ref": "integration/agntes",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3483,
+        "pr": null
+      },
+      {
+        "ref": "integration/trans00-core",
+        "days": 24,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4086,
+        "pr": null
+      },
+      {
+        "ref": "integration/viva-codex",
+        "days": 21,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3471,
+        "pr": null
+      },
+      {
+        "ref": "jardineria",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 3,
+        "behind": 229,
+        "pr": null
+      },
+      {
+        "ref": "mi-empresa",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1578,
+        "pr": null
+      },
+      {
+        "ref": "nucleo-del-kernel",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 1680,
+        "pr": null
+      },
+      {
+        "ref": "obs/campanas",
+        "days": 7,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "obs/campanas-operativas",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 4,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "obs/censo-cognitivo",
+        "days": 8,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1323,
+        "pr": null
+      },
+      {
+        "ref": "obs/certificacion",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 4,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "obs/integracion-1",
+        "days": 7,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1257,
+        "pr": null
+      },
+      {
+        "ref": "obs/lente-agentes",
+        "days": 8,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1320,
+        "pr": null
+      },
+      {
+        "ref": "obs/lente-operaciones",
+        "days": 8,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1319,
+        "pr": null
+      },
+      {
+        "ref": "obs/observatorio",
+        "days": 7,
+        "author": "Claude",
+        "ahead": 2,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "obs/operativa",
+        "days": 7,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "obs/pr122",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1195,
+        "pr": null
+      },
+      {
+        "ref": "obs/profundidad-2",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1245,
+        "pr": null
+      },
+      {
+        "ref": "obs/taller",
+        "days": 7,
+        "author": "Claude",
+        "ahead": 3,
+        "behind": 1256,
+        "pr": null
+      },
+      {
+        "ref": "observatorio",
+        "days": 0,
+        "author": "observatorio[bot]",
+        "ahead": 16,
+        "behind": 5394,
+        "pr": null
+      },
+      {
+        "ref": "pf/f0-deploy-fetch-depth",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 259,
+        "pr": null
+      },
+      {
+        "ref": "pf/f0-fly-postgres",
+        "days": 2,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 260,
+        "pr": null
+      },
+      {
+        "ref": "plan/agntia-code-manager",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 432,
+        "pr": null
+      },
+      {
+        "ref": "plano/a01-mt05-sops-reales",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1897,
+        "pr": 53
+      },
+      {
+        "ref": "plano/a01-registro-capacidades",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1902,
+        "pr": null
+      },
+      {
+        "ref": "plano/a19-multiempresa-pendiente",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1916,
+        "pr": null
+      },
+      {
+        "ref": "plano/a20-bugs-rapidos",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1912,
+        "pr": 56
+      },
+      {
+        "ref": "plano/a20-sop-llm-chunks",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1916,
+        "pr": null
+      },
+      {
+        "ref": "plano/a21-observer-diagnostico",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1916,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag1-autoridad",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1863,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag1-cierre-01",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1864,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag1-cierre-02",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1867,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag1-cierre-final-runtime",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 49,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag1-mt03-action-idempotency",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1867,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag2-a02-encender-slow",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1864,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag2-a03-recibos-memoria",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1850,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag2-cierre-final-cognicion",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 35,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag2-cognicion",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1865,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-capacidades",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1865,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-cierre-final-empresa",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 55,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt01-recuperacion",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1864,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt02-cobertura",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1865,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt03-paquetes",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1866,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt04-verticales",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1866,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt05-vm-skills",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1867,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt06-conectores",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1866,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag3-mt07-consolidacion",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1853,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag4-cierre-final-canales-code",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 81,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag4-empresa",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1831,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag5-a15-voz-recuperacion",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1847,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag5-cierre-final-superficies",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 57,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/ag5-superficies",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1865,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-core02-rls",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 1917,
+        "pr": 62
+      },
+      {
+        "ref": "plano/b01-core03-recovery-scope",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 1915,
+        "pr": 63
+      },
+      {
+        "ref": "plano/b01-integridad-aprobaciones",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1913,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-readiness-auditoria",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1915,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-recuperacion-scope",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1875,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-residuales-core-01-10",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1915,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-resto",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1866,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-rls-records",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 1871,
+        "pr": null
+      },
+      {
+        "ref": "plano/b01-settlement-fence",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1915,
+        "pr": null
+      },
+      {
+        "ref": "plano/cierre-final-convergencia",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 78,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/convergencia-5-agentes",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1734,
+        "pr": null
+      },
+      {
+        "ref": "plano/convergencia-core-codex",
+        "days": 9,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 84,
+        "behind": 1576,
+        "pr": null
+      },
+      {
+        "ref": "plano/convergencia-p03-final",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 65,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/coordinacion-ag1-ag2-ag2",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1855,
+        "pr": null
+      },
+      {
+        "ref": "plano/coordinacion-codex",
+        "days": 11,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 4,
+        "behind": 1917,
+        "pr": null
+      },
+      {
+        "ref": "plano/diseno-nucleo-autoridad",
+        "days": 10,
+        "author": "Claude",
+        "ahead": 3,
+        "behind": 1737,
+        "pr": null
+      },
+      {
+        "ref": "plano/guias-ejecutor",
+        "days": 11,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1915,
+        "pr": null
+      },
+      {
+        "ref": "plano/handoff-codex-v2",
+        "days": 11,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 1917,
+        "pr": null
+      },
+      {
+        "ref": "plano/integracion-oleada-1",
+        "days": 11,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1877,
+        "pr": null
+      },
+      {
+        "ref": "plano/integrar-guias-ejecutor",
+        "days": 11,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1915,
+        "pr": null
+      },
+      {
+        "ref": "plano/kernel-minimo",
+        "days": 10,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/p03-ag1-kernel-runtime",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 63,
+        "behind": 1672,
+        "pr": 68
+      },
+      {
+        "ref": "plano/p03-ag2-cognicion",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 52,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/p03-ag3-empresa",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 84,
+        "behind": 1672,
+        "pr": 70
+      },
+      {
+        "ref": "plano/p03-ag4-canales-code",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 114,
+        "behind": 1672,
+        "pr": 71
+      },
+      {
+        "ref": "plano/p03-ag5-superficies",
+        "days": 9,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 78,
+        "behind": 1672,
+        "pr": null
+      },
+      {
+        "ref": "plano/reparto-5-agentes",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 26,
+        "behind": 1868,
+        "pr": null
+      },
+      {
+        "ref": "probe/conectores",
+        "days": 25,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 1,
+        "behind": 4587,
+        "pr": null
+      },
+      {
+        "ref": "probe/conectores-2",
+        "days": 25,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 2,
+        "behind": 4587,
+        "pr": null
+      },
+      {
+        "ref": "probe/conectores-3",
+        "days": 25,
+        "author": "Trans01 (Freebuff)",
+        "ahead": 3,
+        "behind": 4587,
+        "pr": null
+      },
+      {
+        "ref": "probe/conectores-4",
+        "days": 25,
+        "author": "probe-bot",
+        "ahead": 5,
+        "behind": 4587,
+        "pr": null
+      },
+      {
+        "ref": "prueba-ag4",
+        "days": 6,
+        "author": "Claude",
+        "ahead": 82,
+        "behind": 1193,
+        "pr": null
+      },
+      {
+        "ref": "recovery/agntia-code-governed",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 25,
+        "behind": 808,
+        "pr": 141
+      },
+      {
+        "ref": "release/landing-legal-20261122",
+        "days": 29,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 0,
+        "behind": 4909,
+        "pr": null
+      },
+      {
+        "ref": "release/public-site-legal-20261121",
+        "days": 30,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 9,
+        "behind": 4950,
+        "pr": 20
+      },
+      {
+        "ref": "repo-hijo",
+        "days": 8,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 27,
+        "behind": 1332,
+        "pr": null
+      },
+      {
+        "ref": "tenant/maitreya",
+        "days": 10,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 1684,
+        "pr": null
+      },
+      {
+        "ref": "tools/llm-router",
+        "days": 5,
+        "author": "Claude",
+        "ahead": 1,
+        "behind": 529,
+        "pr": 152
+      },
+      {
+        "ref": "ui-lab",
+        "days": 26,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 4388,
+        "pr": null
+      },
+      {
+        "ref": "ui-lab-pro",
+        "days": 26,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 4384,
+        "pr": null
+      },
+      {
+        "ref": "ui/version-00",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 230,
+        "pr": null
+      },
+      {
+        "ref": "ui/version-01",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 226,
+        "pr": null
+      },
+      {
+        "ref": "ux-audit",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 783,
+        "pr": null
+      },
+      {
+        "ref": "ux-first/agntia-code",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 47,
+        "behind": 808,
+        "pr": 147
+      },
+      {
+        "ref": "ux/branding-base",
+        "days": 13,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 2140,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-analytics",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 396,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-communications",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 429,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-context",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 430,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-document-content",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 420,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-documents",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 508,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-editor",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 496,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-navigation",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 495,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-planning",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 425,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-procedures",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 397,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-receipts",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 509,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-study",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 395,
+        "pr": null
+      },
+      {
+        "ref": "ux/closure-work",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 494,
+        "pr": null
+      },
+      {
+        "ref": "ux/code-observation",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 510,
+        "pr": null
+      },
+      {
+        "ref": "ux/company-learning",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 519,
+        "pr": null
+      },
+      {
+        "ref": "ux/composition",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 514,
+        "pr": null
+      },
+      {
+        "ref": "ux/convergence-mt58",
+        "days": 3,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 361,
+        "pr": null
+      },
+      {
+        "ref": "ux/conversation-communications",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 526,
+        "pr": null
+      },
+      {
+        "ref": "ux/decisions-receipts",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 623,
+        "pr": null
+      },
+      {
+        "ref": "ux/document-content-contract",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 429,
+        "pr": null
+      },
+      {
+        "ref": "ux/documents-knowledge",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 612,
+        "pr": null
+      },
+      {
+        "ref": "ux/effect-evidence",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 426,
+        "pr": null
+      },
+      {
+        "ref": "ux/integracion-miniapps",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 178,
+        "pr": null
+      },
+      {
+        "ref": "ux/metrics",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 623,
+        "pr": null
+      },
+      {
+        "ref": "ux/mi-empresa-acordeon-dictado",
+        "days": 8,
+        "author": "Alfonso Luna de Prado",
+        "ahead": 3,
+        "behind": 1576,
+        "pr": null
+      },
+      {
+        "ref": "ux/navigation",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 624,
+        "pr": null
+      },
+      {
+        "ref": "ux/nuevo-estilo",
+        "days": 1,
+        "author": "Claude",
+        "ahead": 10,
+        "behind": 231,
+        "pr": null
+      },
+      {
+        "ref": "ux/planning-contract",
+        "days": 3,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 427,
+        "pr": null
+      },
+      {
+        "ref": "ux/procedures",
+        "days": 4,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 524,
+        "pr": null
+      },
+      {
+        "ref": "ux/product-base",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 628,
+        "pr": null
+      },
+      {
+        "ref": "ux/work-organizer",
+        "days": 5,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 620,
+        "pr": null
+      },
+      {
+        "ref": "viva/01-baseline",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3997,
+        "pr": null
+      },
+      {
+        "ref": "viva/02-observability",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3996,
+        "pr": null
+      },
+      {
+        "ref": "viva/03-cognitive-evidence",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4004,
+        "pr": null
+      },
+      {
+        "ref": "viva/04-slow-observer",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 3997,
+        "pr": null
+      },
+      {
+        "ref": "viva/05-fast-agents",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4006,
+        "pr": null
+      },
+      {
+        "ref": "viva/06-owner-compiler",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4003,
+        "pr": null
+      },
+      {
+        "ref": "viva/07-domains",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4004,
+        "pr": null
+      },
+      {
+        "ref": "viva/08-propagation",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4007,
+        "pr": null
+      },
+      {
+        "ref": "viva/09-sop-factory",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4003,
+        "pr": null
+      },
+      {
+        "ref": "viva/10-verticals",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4009,
+        "pr": null
+      },
+      {
+        "ref": "viva/11-served-views",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4007,
+        "pr": null
+      },
+      {
+        "ref": "viva/12-dogfooding",
+        "days": 23,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4007,
+        "pr": null
+      },
+      {
+        "ref": "wip/mobile-chat-sheet",
+        "days": 31,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 4936,
+        "pr": null
+      }
+    ]
+  }
+}
