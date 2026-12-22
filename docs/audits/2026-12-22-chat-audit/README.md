@@ -181,4 +181,4 @@ Se consolidan los hallazgos de la revisión de documentación/manuales, commits 
 
 ## Anexo de arqueología profunda del chat
 
-Se añadieron nueve hallazgos específicos adicionales en [CHAT-DEEP-DIVE.md](./CHAT-DEEP-DIVE.md): borrador/adjunto entre hilos, render de adjuntos, envío durante edición, aclaración de interlocutor, fallo de test Markdown en CI, límite de tamaño del historial en conversaciones largas, carrera entre dictado y encargo al agente de código, y cola de envío engañosa cuando el historial está bloqueado.
+Se añadieron diez hallazgos específicos adicionales en [CHAT-DEEP-DIVE.md](./CHAT-DEEP-DIVE.md): borrador/adjunto entre hilos, render de adjuntos, envío durante edición, aclaración de interlocutor, fallo de test Markdown en CI, límite de tamaño del historial en conversaciones largas, carrera entre dictado y encargo al agente de código, y cola de envío engañosa cuando el historial está bloqueado.
