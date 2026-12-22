@@ -15,9 +15,6 @@ interface Props {
   onSend: (text: string, attachment?: ChatAttachment) => void;
   onCancel: () => void;
   streaming: boolean;
-  /** La respuesta ya llegó y aún se está escribiendo en pantalla. */
-  writing?: boolean;
-  onFinishWriting?: () => void;
   sendDisabled?: boolean;
   threadId?: string | null;
   upload: (file: File) => Promise<ChatAttachment>;
@@ -46,7 +43,7 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-export default function ChatComposerUX({ onSend, onCancel, streaming, writing = false, onFinishWriting, sendDisabled = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
+export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
   const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
@@ -259,13 +256,13 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, writing = 
         </div>
         <ComposerKeys
           empty={empty}
-          busy={streaming || (writing && empty)}
+          busy={streaming}
           queued={waiting.queued}
           canSend={!blocked}
           listening={listening}
           onDictate={startVoice}
           onSend={submit}
-          onStop={streaming ? onCancel : () => onFinishWriting?.()}
+          onStop={onCancel}
           notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : voiceError}
         />
       </div>

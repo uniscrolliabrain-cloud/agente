@@ -1178,3 +1178,40 @@ html:not([data-theme="dark"]) .mobile-chat-sheet, html:not([data-theme="dark"]) 
 .mobile-chat-sheet .mobile-sheet-grip { min-width: 120px; min-height: 30px; }
 .mobile-chat-sheet .mobile-sheet-grip::before { width: 20px; height: 3px; }
 .mobile-chat-sheet.dragging .mobile-sheet-grip::before { width: 28px; }
+
+/* CHAT_FLOW_V1 - la misma respuesta en el chat completo y en el panel de LAIA. */
+.cux-flow {
+  --cux-paper: var(--v2-bg-card); --cux-surface: var(--v2-bg-card); --cux-soft: var(--v2-bg-soft); --cux-ink: var(--v2-text);
+  --cux-muted: var(--v2-text-2); --cux-line: var(--v2-border); --cux-line-strong: var(--v2-border-strong);
+  --cux-violet: var(--v2-purple); --cux-lilac: var(--v2-purple-soft); --cux-ease: cubic-bezier(.22, 1, .36, 1); --cux-ease-control: cubic-bezier(.2, .8, .2, 1);
+  gap: 0 !important;
+}
+.cux-flow :is(.cux-code, .cux-table-wrap) { background: var(--v2-bg-soft); }
+.cux-flow .cux-actions { opacity: 1; transform: none; }
+.cux-flow .cux-markdown :is(th, td) { background: transparent; border-color: var(--v2-border); }
+.cux-flow .cux-markdown code { background: var(--v2-bg-soft); color: inherit; }
+.cux-scroll-body, .side-chat-body { overflow-anchor: none; }
+.cux-to-end { position: sticky; bottom: 6px; height: 0; display: flex; justify-content: center; align-items: flex-end; z-index: 2; flex: 0 0 auto; }
+.cux-to-end button {
+  width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--v2-border-strong); background: var(--v2-bg-card); color: var(--v2-text); box-shadow: 0 8px 22px -10px rgba(58, 30, 84, .45);
+}
+.cux-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cux-partial { margin: 8px 0 0; font-size: 12.5px; color: var(--cux-muted); }
+.chat-retry { margin-left: 10px; padding: 5px 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* CHAT_FLOTANTE_V1 - en el móvil la conversación ocupa toda la pantalla: el menú y
+   la tuerca (claro-v3.css) y la caja de escribir flotan encima, y el texto se desvanece debajo. */
+@media (max-width: 900px) {
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] { --cux-over: 76px; --cux-under: 56px; padding-top: 0; }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] > .cux-scroll-body.v2-assistant-body {
+    padding-top: var(--cux-over); margin-bottom: calc(-1 * var(--cux-under)); padding-bottom: calc(var(--cux-under) + 18px); scroll-padding-top: var(--cux-over);
+    --cux-veil: linear-gradient(to bottom, rgba(0, 0, 0, .1) 0, rgba(0, 0, 0, .3) 44px, #000 104px, #000 calc(100% - var(--cux-under) - 20px), transparent calc(100% - 14px));
+    -webkit-mask-image: var(--cux-veil); mask-image: var(--cux-veil);
+  }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] .cux-to-end { bottom: calc(var(--cux-under) + 8px); }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] > :is(.cux-dock, .interlocutor-line) { position: relative; z-index: 2; }
+  /* Con LAIA se habla por defecto: solo se avisa cuando es otra persona del equipo. */
+  .cux-stage[data-phase="conv"] > .interlocutor-line[data-laia] { display: none; }
+  .cux-stage[data-phase="conv"] > .interlocutor-line { align-self: flex-start; margin-bottom: 6px; padding: 4px 12px; border-radius: 999px; background: var(--cv3-card); border: 1px solid var(--v2-border); }
+}

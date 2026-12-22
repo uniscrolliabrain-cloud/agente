@@ -1,5 +1,5 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
 import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
@@ -50,6 +50,11 @@ export function useChat(
   const [streamBuf, setStreamBuf] = useState("");
   const [tools, setTools] = useState<ToolCall[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // CHAT_PARTIAL_VIEW_V1 - lo recibido de una respuesta detenida o cortada sigue a la vista.
+  // Vive solo en pantalla: ni se guarda en el hilo ni vuelve al modelo como si fuera válida.
+  const [partials, setPartials] = useState<{ after: string; message: ChatMessage }[]>([]);
+  /** Repetir es seguro si el turno fallido no llegó a usar ninguna herramienta. */
+  const [retryable, setRetryable] = useState(false);
   const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
@@ -79,6 +84,8 @@ export function useChat(
     setRoleId(undefined);
     setPersonaId(undefined);
     setMessages([]);
+    setPartials([]);
+    setRetryable(false);
     setAutomation(null);
     setStreaming(false);
     setSaving(false);
@@ -129,7 +136,7 @@ export function useChat(
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
   const send = useCallback(
-    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef) => {
+    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
       if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return;
@@ -143,7 +150,10 @@ export function useChat(
         timestamp: now(),
         attachment,
       };
-      const history = [...messages, userMsg];
+      // Reintentar sustituye la petición sin respuesta; no la duplica.
+      const history = [...(again ? messages.filter((m) => m !== again) : messages), userMsg];
+      if (again) setPartials((old) => old.filter((p) => p.after !== again.id));
+      setRetryable(false);
       setMessages(history);
       setStreaming(true);
       setStreamBuf("");
@@ -172,6 +182,11 @@ export function useChat(
       let pendingText = "";
       let flushHandle: ReturnType<typeof setTimeout> | null = null;
       let lastFlush = 0;
+      const unfinished = (partial: "stopped" | "failed") => {
+        setRetryable(localTools.length === 0);
+        const content = assistantText.trim();
+        if (content) setPartials((old) => [...old, { after: userMsg.id, message: { id: uid(), role: "assistant", content, timestamp: now(), partial, ...(line && author ? { author } : {}) } }]);
+      };
       const flushText = () => {
         flushHandle = null;
         lastFlush = Date.now();
@@ -188,7 +203,7 @@ export function useChat(
       };
 
       try {
-        if (trimmed) onUserIntent?.(trimmed, userMsg.id, threadId);
+        if (trimmed && !again) onUserIntent?.(trimmed, userMsg.id, threadId);
         await streamChat(
           {
             threadId,
@@ -256,11 +271,13 @@ export function useChat(
         // CHAT_NO_PARTIAL_COMMIT_V1 (core-07 PS-03, F29): error always defeats partial text.
         if (runErrorMessage) {
           setError(runErrorMessage);
+          unfinished("failed");
           return;
         }
 
         if (!assistantText.trim()) {
           setError("La respuesta terminó sin texto");
+          unfinished("failed");
           return;
         }
         const finalAssistant: ChatMessage = {
@@ -299,6 +316,7 @@ export function useChat(
         if (!isCurrentRun()) return;
         if (controller.signal.aborted) setError(CANCELLED_BY_USER);
         else setError(err instanceof Error ? err.message : "Error en el stream");
+        unfinished(controller.signal.aborted ? "stopped" : "failed");
       } finally {
         if (flushHandle !== null) clearTimeout(flushHandle);
         flushHandle = null;
@@ -323,6 +341,13 @@ export function useChat(
     const last = messages.filter((m) => m.role === "user").at(-1);
     if (last) void send(last.content, undefined, candidate.ref);
   }, [messages, send]);
+
+  const retry = useCallback(() => {
+    const last = messages.at(-1);
+    if (last?.role === "user") void send(last.attachment && last.content === `Adjunto: ${last.attachment.name}` ? "" : last.content, last.attachment, undefined, last);
+  }, [messages, send]);
+  const shown = useMemo(() => partials.length === 0 ? messages
+    : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);
 
   const editResponse = useCallback(async (edit: { messageId: string; expectedContent: string; content: string }) => {
     const session = captureSession();
@@ -371,7 +396,7 @@ export function useChat(
   }, []);
 
   return {
-    messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
+    messages: loadedRevision.current === revision && loadedThreadId === threadId ? shown : [],
     streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming && !saving,
     sendDisabled: !enabled || saving || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
     streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
@@ -383,6 +408,7 @@ export function useChat(
     editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
     cancel,
+    ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
     threadId,
     roleId: loadedRevision.current === revision ? roleId : undefined,
     setRoleId,

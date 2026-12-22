@@ -2,7 +2,7 @@
 // No usa dangerouslySetInnerHTML ni dependencias nuevas. Cubre lo que el chat
 // muestra hoy en texto plano: parrafos, titulos, listas, citas, codigo, tablas,
 // negrita, cursiva, codigo inline y enlaces http(s).
-import type { ReactNode } from "react";
+import { memo, type ReactNode, useState } from "react";
 
 
 function inline(text: string, keyPrefix: string): ReactNode[] {
@@ -211,20 +211,32 @@ function renderBlock(block: Block, key: string): ReactNode {
   }
 }
 
-// CHAT_INK_V2 - lectura en directo: el mismo texto y formato, dividido en palabras
+// CHAT_FLOW_V1 - lectura en directo: el mismo texto y formato, dividido en palabras
 // estables. Una palabra puede llevar varios trozos («**ventas**.») y nunca se parte.
-type Piece = { text: string; mark?: "strong" | "em" | "code" | "a"; href?: string };
+// El código y las tablas avanzan por líneas.
+type Piece = { text: string; mark?: "strong" | "em" | "code" | "a"; href?: string; tight?: true };
 type Word = Piece[];
-export type InkBlock =
-  | { kind: "p"; words: Word[] }
-  | { kind: "h3"; words: Word[] }
-  | { kind: "h4"; words: Word[] }
-  | { kind: "ul"; items: Word[][] }
-  | { kind: "ol"; items: Word[][] }
-  | { kind: "quote"; items: Word[][] }
+type InkShape =
+  | { kind: "p" | "h3" | "h4"; words: Word[] }
+  | { kind: "ul" | "ol" | "quote"; items: Word[][] }
   | { kind: "table"; head: Word[][]; rows: Word[][][] }
-  | { kind: "code"; code: string }
+  | { kind: "code"; lines: string[] }
   | { kind: "hr" };
+/** `beats`: una entrada por golpe de lectura (palabra o línea). */
+export type InkBlock = InkShape & { beats: string[] };
+
+/** Escrituras sin espacios entre palabras. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}]/u;
+const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "word" }) : null;
+function split(chunk: string): string[] {
+  if (!segmenter || !UNSPACED.test(chunk)) return [chunk];
+  const out: string[] = [];
+  for (const { segment, isWordLike } of segmenter.segment(chunk)) {
+    if (isWordLike || !out.length) out.push(segment);
+    else out[out.length - 1] += segment;
+  }
+  return out;
+}
 
 function wordsOf(text: string): Word[] {
   const pieces: Piece[] = [];
@@ -248,112 +260,155 @@ function wordsOf(text: string): Word[] {
     for (const part of piece.mark === "code" ? [piece.text] : piece.text.split(/(\s+)/)) {
       if (!part) continue;
       if (piece.mark !== "code" && /^\s+$/.test(part)) { open = null; continue; }
+      const [first, ...rest] = piece.mark === "code" ? [part] : split(part);
       if (!open) { open = []; words.push(open); }
-      open.push({ ...piece, text: part });
+      open.push({ ...piece, text: first });
+      for (const next of rest) { open = [{ ...piece, text: next, tight: true }]; words.push(open); }
     }
   }
   return words;
 }
 
+const odd = (text: string, mark: RegExp) => (text.match(mark)?.length ?? 0) % 2 === 1;
+
 /** Quita del final lo que aún está a medio llegar, para no enseñar marcas sueltas. */
 export function readable(source: string, done: boolean): string {
   if (done) return source;
-  let text = source.replace(/\S+$/, "");
+  // Dentro de un bloque de código solo cuentan las líneas completas.
+  const complete = source.slice(0, Math.max(0, source.lastIndexOf("\n")));
+  if (odd(complete, /```/g)) return complete;
+  let text = source.replace(/\S+$/, (tail) => (UNSPACED.test(tail) ? split(tail).slice(0, -1).join("") : ""));
   const lines = text.split("\n");
+  // Una fila de tabla se enseña entera.
+  if (lines[lines.length - 1].trim().startsWith("|") && !source.endsWith("\n")) lines.pop();
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
   // Una tabla se enseña cuando ya se sabe que lo es.
   let from = lines.length;
   while (from > 0 && lines[from - 1].trim().startsWith("|")) from--;
   if (from < lines.length && !/^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[from + 1] ?? "")) lines.length = from;
   text = lines.join("\n").replace(/(^|\n)\s*([-*>]|#{1,4}|\d+[.)])\s*$/, "$1");
-  if ((text.match(/```/g)?.length ?? 0) % 2) return text;
+  if (odd(text, /```/g)) return text;
   const tail = text.slice(text.lastIndexOf("\n") + 1);
+  if (tail.trim().startsWith("```")) return text;
   if (/\[[^\]]*(\]\([^)]*)?$/.test(tail)) return text.replace(/\[[^\]\n]*(\]\([^)\n]*)?$/, "");
   // El código en línea se enseña entero, cuando ya se ha cerrado.
-  if ((tail.match(/`/g)?.length ?? 0) % 2) return text.slice(0, text.lastIndexOf("`"));
-  if ((tail.match(/\*\*/g)?.length ?? 0) % 2) return /\*\*\s*$/.test(tail) ? text.replace(/\*\*\s*$/, "") : `${text.trimEnd()}**`;
+  if (odd(tail, /`/g)) return text.slice(0, text.lastIndexOf("`"));
+  if (odd(tail, /\*\*/g)) return /\*\*\s*$/.test(tail) ? text.replace(/\*\*\s*$/, "") : `${text.trimEnd()}**`;
   return text;
 }
 
-export function inkBlocks(source: string): InkBlock[] {
-  return parse(source).map((b): InkBlock => {
-    switch (b.kind) {
-      case "p": return { kind: "p", words: wordsOf(b.lines.join(" ")) };
-      case "h": return { kind: b.level <= 2 ? "h3" : "h4", words: wordsOf(b.text) };
-      case "ul": case "ol": return { kind: b.kind, items: b.items.map(wordsOf) };
-      case "quote": return { kind: "quote", items: b.lines.map(wordsOf) };
-      case "table": return { kind: "table", head: b.head.map(wordsOf), rows: b.rows.map((row) => row.map(wordsOf)) };
-      case "code": return { kind: "code", code: b.code };
-      default: return { kind: "hr" };
-    }
-  });
+function shape(b: Block): InkShape {
+  switch (b.kind) {
+    case "p": return { kind: "p", words: wordsOf(b.lines.join(" ")) };
+    case "h": return { kind: b.level <= 2 ? "h3" : "h4", words: wordsOf(b.text) };
+    case "ul": case "ol": return { kind: b.kind, items: b.items.map(wordsOf) };
+    case "quote": return { kind: "quote", items: b.lines.map(wordsOf) };
+    case "table": return { kind: "table", head: b.head.map(wordsOf), rows: b.rows.map((row) => row.map(wordsOf)) };
+    case "code": return { kind: "code", lines: b.code.split("\n") };
+    default: return { kind: "hr" };
+  }
 }
-
-/** Una entrada por golpe de lectura, en orden: palabra, bloque de código o línea. */
-export function inkBeats(blocks: InkBlock[]): string[] {
+function beatsOf(b: InkShape): string[] {
   const text = (w: Word) => w.map((p) => p.text).join("");
-  return blocks.flatMap((b, i) => {
-    const beats = b.kind === "p" || b.kind === "h3" || b.kind === "h4" ? b.words.map(text)
-      : b.kind === "table" ? [...b.head, ...b.rows.flat()].flat().map(text)
-      : b.kind === "code" || b.kind === "hr" ? ["\n"] : b.items.flat().map(text);
-    // El cambio de párrafo es una respiración.
-    if (beats.length && i < blocks.length - 1) beats[beats.length - 1] += "\n";
-    return beats;
-  });
+  const beats = "words" in b ? b.words.map(text) : "items" in b ? b.items.flat().map(text)
+    : b.kind === "table" ? ["", ...b.rows.map(() => "")] : b.kind === "code" ? b.lines.map(() => "") : [""];
+  // El cambio de párrafo es una respiración.
+  if (beats.length) beats[beats.length - 1] += "\n";
+  return beats;
 }
 
-export function InkMarkdown({ blocks, shown }: { blocks: InkBlock[]; shown: number }) {
-  let beat = 0;
-  const run = (words: Word[]): ReactNode[] => {
+/** Con `cache`, un bloque que no ha cambiado conserva su identidad y no se vuelve a pintar. */
+export function inkBlocks(source: string, cache?: Map<string, InkBlock>): InkBlock[] {
+  return parse(source).map((raw) => {
+    const key = cache && JSON.stringify(raw);
+    const known = key && cache.get(key);
+    if (known) return known;
+    const made = shape(raw);
+    const block: InkBlock = { ...made, beats: beatsOf(made) };
+    if (key) cache.set(key, block);
+    return block;
+  });
+}
+export function inkBeats(blocks: InkBlock[]): string[] {
+  return blocks.flatMap((b) => b.beats);
+}
+
+const sameWord = (a: Word, b: Word) => a.length === b.length && a.every((p, i) => p.text === b[i].text && p.mark === b[i].mark && p.href === b[i].href);
+/** Una palabra pintada no se vuelve a tocar: ni cambia ni repite su entrada. */
+const InkWord = memo(function InkWord({ word, fade }: { word: Word; fade: boolean }) {
+  return (
+    <span className={fade ? "ink-w" : undefined}>
+      {word.map((p, i) => {
+        const key = `${i}`;
+        if (p.mark === "strong") return <strong key={key}>{p.text}</strong>;
+        if (p.mark === "em") return <em key={key}>{p.text}</em>;
+        if (p.mark === "code") return <code key={key}>{p.text}</code>;
+        if (p.mark === "a") return <a key={key} href={p.href} target="_blank" rel="noreferrer">{p.text}</a>;
+        return p.text;
+      })}
+    </span>
+  );
+}, (a, b) => sameWord(a.word, b.word));
+const InkLine = memo(function InkLine({ text, fade }: { text: string; fade: boolean }) {
+  return <span className={fade ? "ink-l" : undefined}>{text}</span>;
+}, (a, b) => a.text === b.text);
+
+interface InkProps { block: InkBlock; shown: number; instant: number }
+const InkBlockView = memo(function InkBlockView({ block: b, shown, instant }: InkProps) {
+  // Lo que ya estaba entero al montarse no se anima, ni se anima después.
+  const [fade] = useState(() => instant < 1);
+  const run = (words: Word[], start = 0): ReactNode[] => {
     const out: ReactNode[] = [];
-    for (const word of words) {
-      const at = beat++;
-      if (at >= shown) continue;
-      if (out.length) out.push(" ");
-      out.push(
-        <span className="ink-w" key={at}>
-          {word.map((p, i) => {
-            const key = `${at}-${i}`;
-            if (p.mark === "strong") return <strong key={key}>{p.text}</strong>;
-            if (p.mark === "em") return <em key={key}>{p.text}</em>;
-            if (p.mark === "code") return <code key={key}>{p.text}</code>;
-            if (p.mark === "a") return <a key={key} href={p.href} target="_blank" rel="noreferrer">{p.text}</a>;
-            return p.text;
-          })}
-        </span>,
-      );
+    for (let i = 0; i < words.length && start + i < shown; i++) {
+      if (i && !words[i][0].tight) out.push(" ");
+      out.push(<InkWord key={i} word={words[i]} fade={start + i >= instant} />);
     }
     return out;
   };
+  const cell = (words: Word[]) => words.flatMap((w, i) => [i && !w[0].tight ? " " : "", <InkWord key={`${i}`} word={w} fade={false} />]);
+  if ("words" in b) { const Tag = b.kind; return <Tag>{run(b.words)}</Tag>; }
+  if (b.kind === "hr") return <hr className={fade ? "ink-b" : undefined} />;
+  if (b.kind === "code") return (
+    <div className={fade ? "cux-code ink-b" : "cux-code"}><pre><code>
+      {b.lines.slice(0, shown).map((line, i) => <InkLine key={`${i}`} text={i ? `\n${line}` : line} fade={i >= instant} />)}
+    </code></pre></div>
+  );
+  if (b.kind === "table") return (
+    <section className={fade ? "cux-table-wrap ink-b" : "cux-table-wrap"}>
+      <table>
+        <thead><tr>{b.head.map((c, i) => <th key={`${i}`}>{cell(c)}</th>)}</tr></thead>
+        <tbody>{b.rows.slice(0, shown - 1).map((row, n) => <InkRow key={`${n}`} row={row} fade={n + 1 >= instant} cell={cell} />)}</tbody>
+      </table>
+    </section>
+  );
+  let start = 0;
+  const lines = b.items.map((words, n) => {
+    const at = start;
+    start += words.length;
+    if (at >= shown) return null;
+    return b.kind === "quote" ? <p key={`${n}`}>{run(words, at)}</p> : <li key={`${n}`}>{run(words, at)}</li>;
+  });
+  return b.kind === "ul" ? <ul>{lines}</ul> : b.kind === "ol" ? <ol>{lines}</ol> : <blockquote>{lines}</blockquote>;
+}, (a, b) => a.block === b.block && a.shown === b.shown);
+function InkRow({ row, fade, cell }: { row: Word[][]; fade: boolean; cell: (words: Word[]) => ReactNode }) {
+  const [enter] = useState(fade);
+  return <tr className={enter ? "ink-b" : undefined}>{row.map((c, i) => <td key={`${i}`}>{cell(c)}</td>)}</tr>;
+}
+
+export function InkMarkdown({ blocks, shown, instant = 0 }: { blocks: InkBlock[]; shown: number; instant?: number }) {
+  let start = 0;
   return (
     <div className="cux-markdown" data-ink="live">
-      {blocks.map((b, i) => {
-        const key = `b${i}`;
-        if (beat >= shown) return null;
-        if (b.kind === "p" || b.kind === "h3" || b.kind === "h4") { const Tag = b.kind; return <Tag key={key}>{run(b.words)}</Tag>; }
-        if (b.kind === "code") { beat++; return <div className="cux-code ink-b" key={key}><pre><code>{b.code}</code></pre></div>; }
-        if (b.kind === "hr") { beat++; return <hr className="ink-b" key={key} />; }
-        if (b.kind === "table") {
-          const cells = (row: Word[][], Cell: "th" | "td") => row.map((c, n) => <Cell key={n}>{run(c)}</Cell>);
-          return (
-            <section className="cux-table-wrap ink-b" key={key}>
-              <table>
-                <thead><tr>{cells(b.head, "th")}</tr></thead>
-                <tbody>{b.rows.map((row, n) => (beat < shown ? <tr className="ink-b" key={n}>{cells(row, "td")}</tr> : null))}</tbody>
-              </table>
-            </section>
-          );
-        }
-        const lines = b.items.map((words, n) => {
-          if (beat >= shown) return null;
-          return b.kind === "quote" ? <p key={n}>{run(words)}</p> : <li className="ink-li" key={n}>{run(words)}</li>;
-        });
-        return b.kind === "ul" ? <ul key={key}>{lines}</ul> : b.kind === "ol" ? <ol key={key}>{lines}</ol> : <blockquote className="ink-b" key={key}>{lines}</blockquote>;
+      {blocks.map((block, i) => {
+        const at = start, size = block.beats.length;
+        start += size;
+        if (at >= shown) return null;
+        return <InkBlockView key={`b${i}`} block={block} shown={Math.min(size, shown - at)} instant={Math.max(0, Math.min(size, instant - at))} />;
       })}
     </div>
   );
 }
 
-export default function Markdown({ text }: { text: string }) {
+export default memo(function Markdown({ text }: { text: string }) {
   return <div className="cux-markdown">{parse(text).map((block, index) => renderBlock(block, `b${index}`))}</div>;
-}
+});

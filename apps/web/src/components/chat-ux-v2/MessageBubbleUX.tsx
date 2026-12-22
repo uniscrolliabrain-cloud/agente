@@ -8,7 +8,7 @@ import ResponseActions from "../chat/ResponseActions";
 // diferencia visual: el texto del asistente se lee como markdown seguro.
 
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import AttachmentPreview from "../../components/AttachmentPreview";
 import ToolCallsGroup from "../../components/ToolCallsGroup";
 import type { ToolCall } from "../../lib/toolsReducer";
@@ -27,21 +27,14 @@ interface Props {
   live?: "writing" | "closing";
   /** La conversación ya ha seguido: se completa sin terminar de escribirse. */
   past?: boolean;
-  finish?: number;
-  onWriting?: (writing: boolean) => void;
+  /** Ya se escribía al abrir el chat. */
+  resumed?: boolean;
 }
 
-export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live, past, finish = 0, onWriting }: Props) {
+function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live, past, resumed }: Props) {
   const [settled, setSettled] = useState(!live);
   useEffect(() => { if (past) setSettled(true); }, [past]);
-  const askedAt = useRef(finish);
-  useEffect(() => { if (finish !== askedAt.current) setSettled(true); }, [finish]);
   const inking = !settled;
-  useEffect(() => {
-    if (!inking) return;
-    onWriting?.(true);
-    return () => onWriting?.(false);
-  }, [inking, onWriting]);
   const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
@@ -78,7 +71,6 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
       className="v2-assistant-row cux-assistant"
       data-message-id={message.id}
       data-ink={inking ? "live" : live ? "done" : undefined}
-      aria-live={live ? "polite" : undefined}
       aria-busy={inking || undefined}
       data-enter={enter && !live ? "true" : undefined}
     >
@@ -89,9 +81,12 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)", marginBottom: 2 }}>{message.author}</div>}
         {!inking && toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text cux-assistant-text">
-          {inking ? <LiveInk text={displayed} done={live === "closing"} onSettled={() => setSettled(true)} /> : onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
+          {inking ? <LiveInk text={displayed} done={live === "closing"} resumed={resumed} onSettled={() => setSettled(true)} /> : onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
         </div>
 
+        {!inking && message.partial && (
+          <p className="cux-partial">{message.partial === "stopped" ? "Respuesta detenida. Esto es lo que había llegado; no queda guardado." : "La respuesta se cortó. Esto es lo que había llegado; no queda guardado."}</p>
+        )}
         {!inking && revision && <ResponseHistory series={revision} onRestore={onEdit} />}
         {!inking && message.content && (
           <div className="cux-actions">
@@ -147,3 +142,6 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
     </div>
   );
 }
+
+// Mientras una respuesta se escribe, las anteriores no se vuelven a pintar.
+export default memo(MessageBubbleUX);
