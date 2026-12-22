@@ -1,5 +1,6 @@
 // CONNECTED_SPACES_V1 - estado honesto de un espacio sin capa de datos real en
 // una sesion real: no se muestran datos de ejemplo mezclados con la empresa.
+import InkTitle from "./InkTitle";
 import { X } from "lucide-react";
 import { BrandMark } from "./BrandMark";
 
@@ -23,7 +24,7 @@ export function SpaceNotConnected({
       )}
       <div className="snc-body">
         <BrandMark size={56} />
-        <h1>{name}</h1>
+        <h1><InkTitle>{name}</InkTitle></h1>
         <p className="snc-state">Todavía no conectado</p>
         <p className="snc-copy">
           Este espacio aún no lee los datos reales{tenantLabel ? ` de ${tenantLabel}` : " de tu empresa"}. No

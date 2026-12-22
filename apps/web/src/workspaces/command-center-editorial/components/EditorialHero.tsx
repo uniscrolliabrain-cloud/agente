@@ -1,6 +1,7 @@
 // Cabecera editorial: identidad de la empresa, rol, alta de personas/agentes y
 // actualización. Los permisos vienen resueltos en `canManageMembers` (servidor),
 // igual que en la vista original; aquí no se decide ningún permiso nuevo.
+import InkTitle from "../../../components/InkTitle";
 import { Bot, RefreshCw, UserPlus } from "lucide-react";
 import { BrandLockup } from "../../../components/BrandMark";
 import type { CompanyRole } from "../../../api/company";
@@ -68,7 +69,7 @@ export function EditorialHero({
       </div>
 
       <div className="cce-hero-title">
-        <h1 className="cce-greeting">Buenos días</h1>
+        <h1 className="cce-greeting"><InkTitle>Buenos días</InkTitle></h1>
         <p className="cce-hero-context">
           Esto necesita tu atención <span className="cce-dot">·</span> {todayLabel()}
           {updatedAt ? (

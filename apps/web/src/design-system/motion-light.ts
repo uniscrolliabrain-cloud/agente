@@ -38,7 +38,8 @@ export function withThemeTransition(apply: () => void, origin?: { x: number; y: 
   doc.startViewTransition(apply).finished.finally(() => root.classList.remove("mo-theme-switch"));
 }
 
-type VTDoc = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+type VTDoc = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void>; ready?: Promise<void> } };
+let scene = 0;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Cambio de pantalla: la escena actual se aleja y se desenfoca mientras entra la nueva. */
@@ -46,8 +47,13 @@ export function withSceneTransition(apply: () => void): void {
   const doc = document as VTDoc;
   if (!doc.startViewTransition || reduced() || document.documentElement.classList.contains("mo-theme-switch")) { apply(); return; }
   const root = document.documentElement;
+  const turn = ++scene;
   root.classList.add("mo-nav");
-  doc.startViewTransition(apply).finished.finally(() => root.classList.remove("mo-nav"));
+  // Si se cambia de pantalla muy rápido, la última transición es la que cierra.
+  const done = () => { if (turn === scene) root.classList.remove("mo-nav"); };
+  const vt = doc.startViewTransition(apply);
+  vt.ready?.catch(() => {});
+  vt.finished.then(done, done);
 }
 
 // Lo que se cierra (ventanas, menús, hojas, fondos) no desaparece de golpe: se deja
@@ -74,7 +80,7 @@ export function installExitGhosts(): () => void {
     if (!FLOATING.has(own) && !FLOATING.has(pos)) { copy.remove(); return; }
     const done = () => copy.remove();
     copy.addEventListener("animationend", done, { once: true });
-    window.setTimeout(done, 900);
+    window.setTimeout(done, 700);
   };
   const obs = new MutationObserver((records) => {
     for (const r of records) {

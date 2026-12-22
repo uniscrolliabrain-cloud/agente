@@ -35,6 +35,8 @@ import "./design-system/claro-v3.css";
 // MOTION_V1 - movimiento (canon agntia-iamotion): última capa, no cambia colores.
 import "./design-system/motion-v1.css";
 import { installExitGhosts, installPointerLight, withSceneTransition, withThemeTransition } from "./design-system/motion-light";
+import { dismissBoot } from "./design-system/motion-boot";
+import { installSceneDirector } from "./design-system/motion-director";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import TaskDetailModal from "./components/TaskDetailModal";
@@ -68,6 +70,7 @@ function useTheme() {
   }, [dark]);
   useEffect(() => installPointerLight(), []);
   useEffect(() => installExitGhosts(), []);
+  useEffect(() => installSceneDirector(), []);
   // MOTION_V1 - el tema cambia con un círculo de luz que se abre desde el botón.
   const toggle = (origin?: { x: number; y: number }) => withThemeTransition(() => {
     const next = !dark;
@@ -246,17 +249,13 @@ export default function App() {
     }
   }, [view, split]);
 
-  if (auth.booting) {
-    return (
-      <div className="boot-screen">
-        <div className="boot-card">
-          <div className="brand-mark">AI</div>
-          <div className="boot-spinner" />
-          <span>Conectando con el agente...</span>
-        </div>
-      </div>
-    );
-  }
+  // MOTION_V3 - mientras se prepara la sesión se ve la apertura de marca de
+  // index.html; al terminar, el emblema viaja a su sitio y aparece la aplicación.
+  useEffect(() => {
+    if (!auth.booting) dismissBoot({ immediate: !auth.isAuthenticated });
+  }, [auth.booting, auth.isAuthenticated]);
+
+  if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
 
   if (!auth.isAuthenticated) {
     if (auth.personal) return (

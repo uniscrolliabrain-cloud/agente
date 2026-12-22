@@ -1,3 +1,4 @@
+import InkTitle from "../../components/InkTitle";
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {fetchAnalyticsOverview,type AnalyticsRange} from "../../api/analytics";
@@ -21,7 +22,7 @@ function ScopedAnalytics(){
   return ()=>controller.abort();
  },[range,reload,session]);
  if(!session.isCurrent())return null;
- return <main className="av-root"><header><small>Tu empresa en cifras</small><h1>Analítica.</h1><p>Consulta la actividad y los trabajos de tu empresa.</p><span className="av-period">Periodo de actualización de tareas</span></header>
+ return <main className="av-root"><header><small>Tu empresa en cifras</small><h1><InkTitle>Analítica.</InkTitle></h1><p>Consulta la actividad y los trabajos de tu empresa.</p><span className="av-period">Periodo de actualización de tareas</span></header>
  <nav>{(["7d","30d","90d"] as const).map(r=><button key={r} aria-pressed={range===r} onClick={()=>{if(r!==range){setData(null);setLoading(true);setRange(r);}}}>Últimos {r.slice(0,-1)} días</button>)}<button onClick={()=>{setData(null);setLoading(true);setReload(n=>n+1);}}>Actualizar</button></nav>
  {loading&&<p role="status">Consultando datos…</p>}{error&&<p role="alert">{error}</p>}
  {data&&data.range===range&&<><p>Consultado el {new Date(data.generatedAt).toLocaleString("es-ES")}.</p><MetricCards metrics={data.rows}/></>}

@@ -1,3 +1,4 @@
+import InkTitle from "../../components/InkTitle";
 import {
   BarChart3,
   Box,
@@ -66,9 +67,9 @@ export default function BusinessCommandStudio() {
             <span className="bcs-demo-tag">Entorno demo</span>
             <span className="bcs-header-caption">Observar. Dirigir. Conectar.</span>
           </div>
-          <h1>
+          <h1><InkTitle>
             Estudio de operaciones<span>.</span>
-          </h1>
+          </InkTitle></h1>
         </div>
         <div className="bcs-header-actions">
           <button

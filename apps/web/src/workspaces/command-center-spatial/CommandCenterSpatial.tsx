@@ -5,6 +5,7 @@
 // callbacks que CommandCenterEditorial. No consulta nada nuevo ni decide permisos.
 // Para volver a la vista anterior basta con cambiar el import en
 // `config/visual-composition.tsx`.
+import InkTitle from "../../components/InkTitle";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Bot, Check, ChevronDown, RefreshCw, UserPlus } from "lucide-react";
 import type { CompanyOverview, CompanyTask } from "../../api/company";
@@ -235,7 +236,7 @@ export function CommandCenterSpatial({
             <div className="cms-stage-copy">
               <p className="cms-date">{todayLabel()}</p>
               <span className="cms-emblem" aria-hidden="true"><BrandMark size={112} /></span>
-              <h1>{greetingFor(new Date().getHours())}</h1>
+              <h1><InkTitle>{greetingFor(new Date().getHours())}</InkTitle></h1>
               {overview && <p className="cms-lead">{attentionSentence(overview)}</p>}
               {onOpenChat && (
                 <button type="button" className="cms-ask" onClick={onOpenChat}>

@@ -1,5 +1,7 @@
 # MOTION V3 — Handoff para subir el movimiento de AgntiaPro a nivel cinematográfico
 
+**Estado: ejecutado.** Ver `apps/web/src/design-system/motion-director.ts`, `motion-boot.ts` y `motion-v1.css`. Pendiente: validar la fluidez en el móvil del responsable.
+
 Instrucción temporal de trabajo (no es manual canónico). Rama de trabajo: `main`
 (el responsable autoriza commit y push directo a `main`, sin PR). Base: `24be0c7b6`.
 

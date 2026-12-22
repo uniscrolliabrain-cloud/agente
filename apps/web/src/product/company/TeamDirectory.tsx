@@ -1,3 +1,4 @@
+import InkTitle from "../../components/InkTitle";
 import {useEffect,useState} from "react";
 import {getCompanyOverview} from "../../api/company";
 import {captureSession,apiFetch} from "../../api/client";
@@ -31,7 +32,7 @@ export function TeamDirectory(){
  const detail=visible.find(p=>refKey(p.ref)===selected);
  const plural=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
  const portrait=(name:string,kind:"human"|"ai")=><div className="tev-portrait" data-kind={kind}><span>{initialsOf(name)}</span></div>;
- return <main className="tev-root"><header><small>MI EMPRESA / ORGANIZACIÓN</small><h1>Equipo.</h1><p>Las personas de tu empresa y sus profesionales digitales.</p></header>
+ return <main className="tev-root"><header><small>MI EMPRESA / ORGANIZACIÓN</small><h1><InkTitle>Equipo.</InkTitle></h1><p>Las personas de tu empresa y sus profesionales digitales.</p></header>
  <div className="tev-tools"><input aria-label="Buscar en equipo" placeholder="Buscar por nombre o función" value={query} onChange={e=>{setQuery(e.target.value);setSelected(null)}}/><button disabled={loading} onClick={()=>setRefresh(n=>n+1)}>Actualizar</button></div>
  {loading?<p className="tev-section" role="status">Consultando equipo…</p>:<>
  <section className="tev-section" aria-label="Personas"><h2>Personas</h2>{people===null?<p role="alert">No se pudo consultar la lista de personas.</p>:<><p className="tev-count">{plural(visible.length,"persona","personas")}</p><div className="tev-grid">{visible.map(p=>{const key=refKey(p.ref);return <button key={key} className="tev-card" aria-pressed={selected===key} onClick={()=>setSelected(selected===key?null:key)}>{portrait(p.name,"human")}<div className="tev-card-body"><small>Persona</small><h2>{p.name}</h2><p>{p.description}</p><footer><span>{p.enabled?"Cuenta activa":"Cuenta inactiva"}</span></footer></div></button>;})}</div></>}</section>

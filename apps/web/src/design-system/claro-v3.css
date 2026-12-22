@@ -385,3 +385,27 @@ html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat)
 html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .cux-icon-action { background: transparent; border-color: transparent; color: var(--cv3-muted); }
 html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .cux-icon-action:hover { background: var(--cv3-fill); color: var(--cv3-ink); }
 html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) details.steps > summary { background: var(--cv3-fill); border-color: var(--cv3-line); color: var(--cv3-muted); }
+
+/* ── Modo oscuro completo: Tareas, Equipo, Cartera, Conocimiento, Documentos y Estudio tenían
+   superficies blancas fijas con texto claro. Solo color de fondo, borde y texto; se usa
+   background-color para conservar el degradado de la acción principal. ── */
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(
+  .ta-task, .ta-panel, .tev-overview > div, .tev-card, .dx-files, .kw-area, .kw-attention, .kw-notebooks > div > button,
+  .bcs-panel, .bcs-card, .bcs-time-ruler, .bcs-time-ruler > span, .bcs-lane-label, .bcs-group-toggle
+) { background-color: var(--cv3-card) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-lane, .bcs-column, .kw-nav, .bcs-tabs) { background-color: var(--cv3-fill-2) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(
+  .ta-lane > h3 > span, .ta-panel > button, .tev-tools input, .tev-tools select, .tev-results select, .tev-segment, .tev-portrait > span,
+  .cv-heading input, .cv-heading nav > button, .cv-root header button, .cv-hero button, .cv-save, .fv-save,
+  .kw-nav-head > button, .kw-search, .kw-search-row > button, .kw-author > i,
+  .bcs-icon-button, .bcs-button, .bcs-scope select, .bcs-count, .bcs-demo-tag, .bcs-badge, .bcs-avatar, .bcs-time-block, .cce-tag--warn
+) { background-color: var(--cv3-fill) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.tev-segment > button) { background-color: transparent !important; color: var(--cv3-muted) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.tev-segment > button)[aria-pressed="true"] { background-color: var(--cv3-line-strong) !important; color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-task, .ta-panel, .tev-overview, .tev-card, .kw-area, .kw-attention, .kw-notebooks, .kw-nav, .dx-row, .dx-file, .bcs-card, .bcs-panel) :is(h2, h3, strong) { color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-task, .ta-panel, .tev-overview, .tev-card, .kw-area, .kw-attention, .kw-notebooks, .kw-nav, .kw-hero, .dx-row, .dx-file) :is(small, p) { color: var(--cv3-muted) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.kw-tabs > button, .dx-avatar.dx-ai) { color: var(--cv3-accent) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-decisions article, .tev-portrait, .bcs-transport) { background: var(--cv3-card) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content .ta-decisions h3 { color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-decisions article small, .ta-decisions article p, .tev-root > header p, .tev-count, .tev-summary, .cv-heading > p) { color: var(--cv3-muted) !important; }
+html[data-agntia-visual][data-theme="dark"] .v2-content .tev-summary > button { color: #fff !important; }
