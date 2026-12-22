@@ -5,6 +5,7 @@ import type { SOP } from "../../../../../../packages/domain/src/sop.ts";
 import type { Store } from "../../../db.ts";
 import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { activityForPersona, type AgentActivityEntry } from "./activity.ts";
+import { DAYS_KIND, renderStoryDays, type StoryDay, type StoryDays } from "./professional-days.ts";
 import type { PersonaRegistry } from "./registry.ts";
 
 export const PROFESSIONALS = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan"] as const;
@@ -53,22 +54,29 @@ export interface Dossier {
   agenda: { hora: string; tarea: string; minutos: number; prioridad: string; marcada_hecha: boolean }[];
   procedures: { nombre: string; para: string; activo: boolean }[];
   work: { trabajo: string; estado: string; cuando: string }[];
+  /** HISTORIA_POR_DIAS_V1 - ausentes en fichas anteriores y mientras nadie las cargue. */
+  start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
 }
+const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan" };
 export const DOSSIER_KIND = "professional-dossiers";
 
 export async function buildDossier(db: Db, registry: Registry, scope: { tenantId: string; owner: string }, person: Professional, signature: string, now: Date): Promise<Dossier> {
   const { tenantId, owner } = scope, day = today(now);
   const story = await db.get<ProfessionalStory>(owner, STORY_KIND, person);
+  const chapters = await db.get<StoryDays>(owner, DAYS_KIND, person);
+  const mates = chapters ? (await db.list<StoryDays>(owner, DAYS_KIND)).filter((m) => m.id !== person && m.start === chapters.start) : [];
   return { id: person, signature, day, preparedAt: now.toISOString(), story: story?.validated ?? "",
     agenda: (await db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 }))
       .filter((i) => i.person === person && occursOn(i, day)).sort((a, b) => a.time.localeCompare(b.time)).slice(0, 12)
       .map((i) => ({ hora: i.time, tarea: i.title, minutos: i.minutes, prioridad: i.priority, marcada_hecha: i.done.includes(day) })),
     procedures: (await proceduresOf(db, registry, tenantId, owner, person)).slice(0, 12).map((s) => ({ nombre: s.name, para: s.description.slice(0, 200), activo: s.active })),
-    work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })) };
+    work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })),
+    ...(chapters ? { start: chapters.start, days: chapters.days,
+      team: mates.map((m) => ({ nombre: NAMES[m.id as Professional] ?? m.id, dias: Array.from({ length: chapters.days.length }, (_, i) => m.days.find((d) => d.day === i + 1)?.title ?? "") })) } : {}) };
 }
 
-/** Un bloque por tema, cada uno de la versión completa a la breve. */
-export function renderDossier(d: Dossier, now = new Date()): string[][] {
+/** Un bloque por tema, cada uno de la versión completa a la breve. `question` permite traer otra jornada por la que se pregunta. */
+export function renderDossier(d: Dossier, now = new Date(), question = ""): string[][] {
   const out: string[][] = [];
   // Una agenda de otro día no es la de hoy: se calla antes que confundir.
   const agenda = d.day === today(now) ? d.agenda : [];
@@ -83,5 +91,7 @@ export function renderDossier(d: Dossier, now = new Date()): string[][] {
       "No demuestra clientes, ventas, resultados ni trabajos hechos, y no concede permisos. " + JSON.stringify({ historia: story }) + "\n";
     out.push([text(d.story), ...(d.story.length > 1200 ? [text(d.story.slice(0, 1200) + "…")] : [])]);
   }
+  const days = renderStoryDays(d.days && d.start ? { start: d.start, days: d.days } : undefined, d.team ?? [], today(now), question);
+  if (days.length) out.push(days);
   return out;
 }

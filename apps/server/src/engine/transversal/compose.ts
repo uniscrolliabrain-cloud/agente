@@ -225,7 +225,7 @@ export class TransversalRuntime {
       "Hazlo como ese profesional y escribe en body el resultado completo, útil y listo para leer, en español. La conversación previa va en el contexto. " +
       "Si falta un dato imprescindible, dilo y deja el hueco señalado. No afirmes haber enviado, publicado ni ejecutado nada." +
       (documents.length ? " El contexto incluye documentos de la empresa: usa sus datos y nombra el documento." : "") + "\n";
-    const extra = [renderConversationProfile(profile, "slow"), ...(dossier ? renderDossier(dossier).map(versions => versions.at(-1)!) : []), ...(said.length ? ["\nÚltimas respuestas en la conversación (datos): " + JSON.stringify(said)] : []), knowledge];
+    const extra = [renderConversationProfile(profile, "slow"), ...(dossier ? renderDossier(dossier, new Date(), instruction).map(versions => versions.at(-1)!) : []), ...(said.length ? ["\nÚltimas respuestas en la conversación (datos): " + JSON.stringify(said)] : []), knowledge];
     let prompt = task.slice(0, 3000);
     for (const part of extra) { const room = 4000 - prompt.length; if (room < 80) break; prompt += part.length <= room ? part : part.slice(0, room); }
     return { prompt, evidence };

@@ -7,6 +7,8 @@ export interface Story { id: string; draft: string; validated: string; validated
 export type WorkState = "success" | "working" | "failed" | "queued" | "scheduled" | "other";
 export interface ProfessionalFile {
   person: PersonId; role: string | null; story: Story;
+  /** Lo que quiere conseguir en cada jornada. `day` 0: aún no ha empezado. */
+  journey?: { start: string; day: number; resting: boolean; days: { day: number; title: string; text: string }[] } | null;
   procedures: { id: string; name: string; description: string; active: boolean }[];
   work: { id: string; title: string; state: WorkState; at: string }[];
 }

@@ -7,6 +7,7 @@ import { TenantScopedStore } from "../../../db-tenant.ts";
 import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Dossier } from "../../agents/personas/professional-brief.ts";
+import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
 import type { RagService } from "../../rag.ts";
 import { preparedRagSourceVersion } from "./rag.ts";
@@ -16,7 +17,7 @@ import { digest } from "./storage.ts";
 const PROGRESS_KIND = "prepared-knowledge";
 const BATCH = 10;
 const IDLE_MS = 5_000;
-const WORK_KINDS = [STORY_KIND, AGENDA_KIND, "sops", "tasks"];
+const WORK_KINDS = [STORY_KIND, DAYS_KIND, AGENDA_KIND, "sops", "tasks"];
 interface Progress { id: string; version: string; policyRevision: string; next: number | null }
 
 export class KnowledgePreparation {

@@ -12,6 +12,10 @@ export function demoProfessional(method: string, path: string, body: Record<stri
   const story = storyOf(id), now = new Date().toISOString();
   if (method === "GET") return {
     person: id as PersonId, role: null, story, work: [],
+    journey: { start: "2027-01-04", day: 2, resting: false, days: [
+      { day: 1, title: "Escuchar antes de proponer", text: "Quiero entender qué necesita cada persona del equipo antes de ordenar nada." },
+      { day: 2, title: "Poner en marcha lo que ya está claro", text: "Quiero que hoy avancen a la vez las tareas que no dependen de nadie.\n\nLo que necesite una decisión, la tendrá preparada." },
+      { day: 3, title: "Contar lo aprendido", text: "Quiero separar lo que ha funcionado de lo que solo parecía buena idea." }] },
     procedures: (ROTA[id as PersonId] ?? []).slice(0, 3).map(([, , , name], i) => ({ id: `demo-${i}`, name, description: "", active: true })),
   } satisfies ProfessionalFile;
   if (body.version !== story.version) throw new Error("La historia ha cambiado en otro sitio. Vuelve a abrir la ficha.");
