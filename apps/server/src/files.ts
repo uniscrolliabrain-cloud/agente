@@ -11,7 +11,8 @@ import { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { currentTenantScope, runInTenantScope } from "./tenant-scope.ts";
 import { readableText } from "./file-text.ts";
-import { chunkText, embedTexts, RAG_MAX_CHUNKS_PER_SOURCE } from "./engine/rag.ts";
+import { backgroundFailure } from "./log.ts";
+import { RagService } from "./engine/rag.ts";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 // MEDIATECA_V1 - vídeo y audio (reels, grabaciones) admiten más tamaño. Solo la ruta
@@ -121,6 +122,9 @@ export function categoryFromMime(mime: string): "pdf" | "image" | "video" | "aud
   if (mime === "application/zip") return "archive";
   return "other";
 }
+
+/** Formatos de los que se puede leer texto. */
+export const isDocument = (mime: string) => ["pdf", "office", "text"].includes(categoryFromMime(mime));
 
 export class Files {
   constructor(
@@ -268,32 +272,29 @@ export class Files {
     const published = await this.reconcileImport(owner, id, tenantSegment);
     if (!published) throw new AppError("File import pending recovery", 503);
 
-    // Ingesta automatica en RAG de los documentos con texto (texto, Word y PDF). Los
-    // embeddings van con concurrencia acotada (embedTexts) y el numero de chunks tiene tope.
-    const text = await readableText(artifact.mimeType, bytes);
-    if (text) {
-      try {
-        const parts = chunkText(text);
-        // El troceador descarta lo muy corto; una nota de una línea también cuenta.
-        const chunks = (parts.length ? parts : [text]).slice(0, RAG_MAX_CHUNKS_PER_SOURCE);
-        const { retryWithBackoff } = await import("./engine/retry.ts");
-        const vectors = await retryWithBackoff(() => embedTexts(chunks), { maxAttempts: 3, baseMs: 500, maxMs: 5000 });
-        const createdAt = new Date().toISOString();
-        for (let i = 0; i < chunks.length; i += 1) {
-          await this.db.put(owner, "rag-chunks", {
-            id: `${id}-${i}`,
-            sourceId: id,
-            sourceName: artifact.name,
-            chunkIndex: i,
-            text: chunks[i],
-            embedding: vectors[i],
-            createdAt,
-          });
-        }
-      } catch { /* ingesta opcional, no rompe la subida */ }
-    }
-
+    await this.index(owner, artifact, bytes);
     return this.signed(owner, artifact);
+  }
+
+  /** ARCHIVOS_LEGIBLES_V1 - registra el texto del documento como fuente con procedencia, o deja
+   * constancia de que no se pudo leer. No rompe la subida: el original ya esta guardado. */
+  private async index(owner: string, artifact: Artifact, bytes: Uint8Array): Promise<void> {
+    if (!isDocument(artifact.mimeType)) return;
+    const rag = new RagService(this.db), source = { sourceId: artifact.id, sourceName: artifact.name, kind: "upload" as const };
+    try {
+      const text = await readableText(artifact.mimeType, bytes);
+      if (text) await rag.ingestSource(owner, source, text);
+      else await rag.recordSourceFailure(owner, source, "Sin texto legible");
+    } catch (error) { backgroundFailure("file indexing", error); }
+  }
+  /** Documentos guardados antes de que se leyera su formato. Uno por llamada; false si no queda. */
+  async indexPending(owner: string, tenantId: string): Promise<boolean> {
+    for (const file of await this.db.list<Artifact>(owner, "files", { limit: 5000 })) {
+      if (!isDocument(file.mimeType) || await this.db.get(owner, "rag-sources", file.id)) continue;
+      await this.index(owner, file, await this.bytes(owner, file.id, tenantId).catch(() => new Uint8Array()));
+      return true;
+    }
+    return false;
   }
 
   signed(owner: string, file: Artifact): Artifact {

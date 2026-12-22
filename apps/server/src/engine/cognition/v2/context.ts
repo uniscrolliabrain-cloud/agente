@@ -260,7 +260,7 @@ export class ContextServingFacade {
     if(ref.tenantId!==identity.tenantId)return null;
     if(ref.kind==="card"||ref.kind==="memory"){
       const record=await this.resolve(identity,ref.id,ref.revision);
-      return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic}:null;
+      return record&&record.kind===ref.kind?{id:record.id,body:record.id.startsWith("rag:")?`Documento «${record.title}»: ${record.body}`:record.body,epistemic:record.epistemic}:null;
     }
     if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:"))return null;
     if(!this.longitudinal?.resolveSegment){
@@ -308,7 +308,9 @@ export class ContextServingFacade {
   }
   private async sourceGeneration(tenant: string): Promise<string> {
     const [row] = await this.projections.db.rawQuery<{ version: string }>(
-      `SELECT (SELECT count(*) FROM cognition_v2_objects WHERE tenant=$1)::text || ':' ||
+      // Preparing a document in the background must not interrupt a turn that is choosing its
+      // context: an added fragment invalidates nothing, and every chosen one is revalidated.
+      `SELECT (SELECT count(*) FROM cognition_v2_objects WHERE tenant=$1 AND id NOT LIKE 'rag:%')::text || ':' ||
               (SELECT count(*) FROM cognition_v2_revocations WHERE tenant=$1)::text AS version`, [tenant]);
     return row.version;
   }
@@ -323,7 +325,7 @@ export class ContextServingFacade {
     options = contextRequestV2Schema.parse(options);
     await this.assertAuthorized(identity);
     const sourceGeneration = await this.sourceGeneration(identity.tenantId);
-    const records = await this.projections.latest(identity.tenantId, Math.min(200, options.maxRefs * 8) + 1, identity.actorId, {query:options.query,policyRevision:identity.policyRevision,now:new Date(this.clock()).toISOString(),publicOnly:true});
+    const records = await this.projections.latest(identity.tenantId, Math.min(200, options.maxRefs * 8) + 1, identity.actorId, {query:options.query,policyRevision:identity.policyRevision,now:new Date(this.clock()).toISOString(),publicOnly:true,excludeDocuments:true});
     const eligible: CognitiveRecord[] = [];
     for (const r of records) {
       // Internal Thought references are not public reasoning/context.
@@ -359,18 +361,30 @@ export class ContextServingFacade {
         }
       }
     }
+    // PREPARED_KNOWLEDGE_V1 - documents already prepared off Fast. Same rule as the narrative:
+    // chosen first within half of the budget, appended last, reserving only what they use.
+    const documents: {ref:ContextSnapshotV2["refs"][number];segment:ContextSnapshotV2["segments"][number]}[]=[];
+    let documentTokens=0,documentsSkipped=false;
+    for(const r of await this.projections.documents(identity.tenantId,identity.actorId,identity.policyRevision,options.query,8)){
+      const text=renderRecord(r),tokens=this.countTokens(text);
+      if(documents.length>=Math.floor(options.maxRefs/2)||!Number.isSafeInteger(tokens)||tokens<0||
+        documentTokens+tokens>Math.min(Math.floor(options.maxTokens/2),options.maxTokens-narrativeTokens)){documentsSkipped=true;continue;}
+      try{await this.assertAuthorized(identity,r);}catch{continue;}
+      documents.push({ref:{id:r.id,revision:r.revision,sourceEventId:r.sourceEventId},segment:{refId:r.id,text,trust:"untrusted_data",tokens}});
+      documentTokens+=tokens;
+    }
     const selectedIds = new Set<string>();
     for (const r of eligible) {
-      if (refs.length >= options.maxRefs-narrative.length) break;
+      if (refs.length >= options.maxRefs-narrative.length-documents.length) break;
       if (selectedIds.has(r.id)) continue;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
-      if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
+      if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens + documentTokens > options.maxTokens) continue;
       selectedIds.add(r.id);
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
-    for(const entry of narrative){refs.push(entry.ref);segments.push(entry.segment);usedTokens+=entry.segment.tokens;}
+    for(const entry of [...documents,...narrative]){refs.push(entry.ref);segments.push(entry.segment);usedTokens+=entry.segment.tokens;}
     // Every chosen revision is revalidated at the serving boundary.
     for (const ref of refs) {
       if(ref.kind==="longitudinal"){
@@ -392,7 +406,7 @@ export class ContextServingFacade {
     const content = { ...(professionalScopeDigest ? {professionalScopeDigest} : {}), sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
-      digest: digest(content), truncated: narrativeTruncated || records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
+      digest: digest(content), truncated: narrativeTruncated || documentsSkipped || records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length-documents.length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
     return snapshot;
   }

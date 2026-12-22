@@ -61,6 +61,7 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
     receipts: async (tenant) => {
       await runtime.kernelReceipts.tick(tenant);
       await runtime.receiptMemories.tick(tenant);
+      await runtime.knowledge?.tick(tenant);
       await reconcileExpiredJevEgress(runtime.db, tenant);
       return runtime.slow.classifier?.reconcileEgress?.(tenant);
     },

@@ -56,7 +56,6 @@ import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
 import { professionalRoutes } from "./professional-routes.ts";
-import { ProfessionalBriefs } from "./engine/agents/personas/professional-brief.ts";
 import { agendaRoutes } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
@@ -959,6 +958,8 @@ export async function createApp(
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
+    const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
+    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
     const transversal = new Set([...transversalTenants(process.env)].filter(tenant => cognitionV2.tenants.has(tenant)));
@@ -1199,10 +1200,8 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
-  // FICHA_PROFESIONAL_V1 - historia, trabajo y documentos que acompañan a cada profesional.
+  // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry));
-  agent.professionalBriefs = new ProfessionalBriefs(tdb, personaRegistry, rag);
-  if (cognitionV2) cognitionV2.professionalBriefs = agent.professionalBriefs;
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {

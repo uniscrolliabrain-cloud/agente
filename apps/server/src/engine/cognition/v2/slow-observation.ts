@@ -28,7 +28,7 @@ export class SlowObservationBridge {
   /** C2: authoritative receipt binds the observation, journal text is not a verified fact. */
   async observeTurn(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>,
     journal: Pick<HumanTurnJournal,"readReceipt">,
-    verifyOrigin: NonNullable<SlowCognitionQueue["verifyOrigin"]>): Promise<{ id: string; state: string } | null> {
+    verifyOrigin: NonNullable<SlowCognitionQueue["verifyOrigin"]>, documents: SlowInput["evidence"] = []): Promise<{ id: string; state: string } | null> {
     await this.context.assertAuthorized(identity);
     const receipt = await journal.readReceipt(identity, origin.threadId, origin.runId, origin.inputEventId);
     if (!receipt || !await verifyOrigin(identity, origin)) return null;
@@ -42,9 +42,10 @@ export class SlowObservationBridge {
     await this.context.assertAuthorized(identity);
     const current = await this.context.resolveInferenceEvidence?.(identity, evidence);
     if (!current || digest(current) !== digest(source) || !await verifyOrigin(identity, origin)) return null;
-    return this.slow.enqueue({ identity, origin, evidence: [evidence],
+    return this.slow.enqueue({ identity, origin, evidence: [evidence, ...documents],
       ...(skill?{skill:{id:skill.id,version:skill.version,catalogDigest:cognitiveSkillCatalogDigest}}:{}),
-      prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." + guidance }, key);
+      prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." +
+        (documents.length ? " El contexto incluye documentos de la empresa que tuvo delante la conversación: contrástalos con lo que dice la persona y nombra el documento." : "") + guidance }, key);
   }
 
   async observe(input: {

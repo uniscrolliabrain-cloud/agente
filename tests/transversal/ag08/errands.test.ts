@@ -70,6 +70,12 @@ test("un turno fallido o abandonado cierra el encargo y lo dice", () => fixture(
   at(Date.parse("2026-12-16T13:00:00Z")); await service.advance("company-a");
   assert.equal((await service.read(identity, errand.errandId))?.state, "failed"); assert.equal(delivered[0]?.effectState, "failed");
 }));
+test("un reinicio justo después de encolar no pierde el encargo aunque haya conocimiento más nuevo", () => fixture(async ({ service, deps, delivered }) => {
+  const errand = await service.propose(identity, input);
+  deps.slow = { enqueue: async () => { throw Error("IDEMPOTENCY_CONFLICT"); } };
+  await service.advance("company-a"); assert.equal((await service.read(identity, errand.errandId))?.state, "accepted");
+  await service.advance("company-a"); assert.equal((await service.read(identity, errand.errandId))?.state, "completed"); assert.equal(delivered.length, 1);
+}));
 test("un profesional revocado antes de empezar no trabaja", () => fixture(async ({ service, deps, queued, delivered }) => {
   const errand = await service.propose(identity, input); deps.brief = async () => null;
   await service.advance("company-a");

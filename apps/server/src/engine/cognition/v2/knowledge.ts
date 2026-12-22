@@ -1,0 +1,98 @@
+// PREPARED_KNOWLEDGE_V1 - "la conversación consume conocimiento preparado" (docs/manual/09-COGNICION).
+// Corre en el worker de cognición, nunca en Fast. Los documentos vigentes pasan al diario como
+// memorias atribuidas y revocables: el proyector, el grafo, Atención, Fast y Slow los tratan como a
+// las demás. La ficha de cada profesional queda resuelta en una fila. No concede permisos.
+import type { Store } from "../../../db.ts";
+import { TenantScopedStore } from "../../../db-tenant.ts";
+import { backgroundFailure } from "../../../log.ts";
+import { runInTenantScope } from "../../../tenant-scope.ts";
+import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Dossier } from "../../agents/personas/professional-brief.ts";
+import type { PersonaRegistry } from "../../agents/personas/registry.ts";
+import type { RagService } from "../../rag.ts";
+import { preparedRagSourceVersion } from "./rag.ts";
+import type { CognitionV2Runtime } from "./runtime.ts";
+import { digest } from "./storage.ts";
+
+const PROGRESS_KIND = "prepared-knowledge";
+const BATCH = 10;
+const IDLE_MS = 5_000;
+const WORK_KINDS = [STORY_KIND, AGENDA_KIND, "sops", "tasks"];
+interface Progress { id: string; version: string; policyRevision: string; next: number | null }
+
+export class KnowledgePreparation {
+  private readonly restUntil = new Map<string, number>();
+  /** Only avoids repeated reads; the durable progress lives in the store. */
+  private readonly settled = new Map<string, string>();
+  constructor(private readonly runtime: CognitionV2Runtime, private readonly records: Store | TenantScopedStore, private readonly registry: Pick<PersonaRegistry, "get">,
+    private readonly rag: Pick<RagService, "sources" | "source">, private readonly files?: { indexPending(owner: string, tenantId: string): Promise<boolean> },
+    private readonly clock = () => Date.now()) {}
+
+  /** One primary-key read. Absent until the worker has prepared it. */
+  async dossier(scope: { tenantId: string; owner: string }, personaId: string): Promise<Dossier | null> {
+    const person = professionalOf(personaId);
+    return person ? this.records.get<Dossier>(scope.owner, DOSSIER_KIND, person) : null;
+  }
+
+  /** A bounded step for every member of the company. True while there is more to do. */
+  async tick(tenantId: string): Promise<boolean> {
+    if ((this.restUntil.get(tenantId) ?? 0) > this.clock()) return false;
+    const members = await this.runtime.db.rawQuery<{ id: string }>(
+      "SELECT DISTINCT owner AS id FROM records WHERE kind='user-tenants' AND data->>'tenantId'=$1 ORDER BY 1", [tenantId]);
+    let more = false;
+    for (const { id } of members)
+      more = await runInTenantScope({ tenantId, actorId: id }, () => this.member(tenantId, id)) || more;
+    if (!more) this.restUntil.set(tenantId, this.clock() + IDLE_MS);
+    return more;
+  }
+
+  private async member(tenantId: string, actorId: string): Promise<boolean> {
+    let identity;
+    try { identity = await this.runtime.identity(tenantId, actorId, actorId, "chat"); }
+    catch (error) { if (error instanceof Error && error.message === "DENIED") return false; throw error; }
+    await this.dossiers(tenantId, actorId);
+    const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, await this.stamp(actorId, ["files", "rag-sources"])]);
+    const before = await state();
+    if (this.settled.get(key) === before) return false;
+    if (await this.files?.indexPending(actorId, tenantId)) return true;
+    const rag = this.runtime.preparedRag;
+    if (!rag) return false;
+    for (const source of await this.rag.sources(actorId)) {
+      if (source.status !== "indexed" || source.id.startsWith("professional:")) continue;
+      const version = preparedRagSourceVersion(source);
+      const saved = await this.records.get<Progress>(actorId, PROGRESS_KIND, source.id);
+      const same = saved?.version === version && saved.policyRevision === identity.policyRevision;
+      if (same && saved.next === null) continue;
+      try {
+        // Records are idempotent: a crash before saving progress repeats a batch, never duplicates it.
+        const next = await rag.prepareSource(identity, source, same ? saved.next! : 0, BATCH);
+        await this.records.put(actorId, PROGRESS_KIND, { id: source.id, version, policyRevision: identity.policyRevision, next } satisfies Progress);
+      } catch (error) {
+        const current = await this.rag.source(actorId, source.id);
+        if (current && preparedRagSourceVersion(current) === version) {
+          // One unreadable document must not stop the others; its next version starts over.
+          backgroundFailure("knowledge preparation", error);
+          await this.records.put(actorId, PROGRESS_KIND, { id: source.id, version, policyRevision: identity.policyRevision, next: null } satisfies Progress);
+        }
+      }
+      return true;
+    }
+    await rag.revokeSuperseded(identity);
+    if (await state() === before) { this.settled.set(key, before); return false; }
+    return true;
+  }
+
+  private async stamp(owner: string, kinds: string[]): Promise<unknown> {
+    const key = this.records instanceof TenantScopedStore ? await this.records.storageOwnerKey(owner) : owner;
+    return this.runtime.db.rawQuery("SELECT kind,count(*)::int AS n,max(updated_at)::text AS at FROM records WHERE owner=$1 AND kind=ANY($2::text[]) GROUP BY kind ORDER BY kind", [key, kinds]);
+  }
+
+  private async dossiers(tenantId: string, owner: string): Promise<void> {
+    const now = new Date(this.clock());
+    const signature = digest([today(now), await this.stamp(owner, WORK_KINDS),
+      PROFESSIONALS.map((p) => identitiesOf(p).map((id) => this.registry.get(tenantId, id)?.activation?.sopIds ?? null))]);
+    const last = await this.records.get<Dossier>(owner, DOSSIER_KIND, PROFESSIONALS.at(-1)!);
+    if (last?.signature === signature) return;
+    for (const person of PROFESSIONALS)
+      await this.records.put(owner, DOSSIER_KIND, await buildDossier(this.records, this.registry, { tenantId, owner }, person, signature, now));
+  }
+}

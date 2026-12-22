@@ -5,7 +5,7 @@ import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cog
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import { allowsProfessionalRagReference, professionalRagScopeSchema, scopedProfessionalRagReferenceId, type ProfessionalRagScope } from "./professional-rag-scope.ts";
-export type PreparedRagPort = Pick<RagService, "source" | "searchReport"> & Partial<Pick<RagService, "searchProfessionalReport">>;
+export type PreparedRagPort = Pick<RagService, "source" | "searchReport"> & Partial<Pick<RagService, "searchProfessionalReport" | "chunk">>;
 const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status, ...(source.generation ? [source.generation] : [])]);
 export interface ProfessionalRagPin {
   sourceId: string;
@@ -64,6 +64,69 @@ export class PreparedRagContext {
       await this.context.assertAuthorized(identity);
     }});
   }
+  /** One fragment of one current source version becomes one attributed, revocable record. */
+  private async publish(identity: CognitiveIdentity, source: RagSourceRecord, hit: { id: string; text: string }, scope: ProfessionalRagScope | null,
+    professional?: { pins: readonly ProfessionalRagPin[]; scope: ProfessionalRagScope; assertAuthorized: () => Promise<void> }): Promise<string> {
+    const version = sourceVersion(source), referenceId = scope ? scopedProfessionalRagReferenceId(scope, source.id, version) : digest([identity.tenantId, identity.actorId, source.id, version]);
+    const id = `rag:v2.1:${digest([referenceId, hit.id, hit.text, identity.policyRevision])}`;
+    const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id, tenantId: identity.tenantId, revision: 1,
+      kind: "memory", memoryKind: "semantic", title: source.sourceName.slice(0, 160), body: hit.text.slice(0, 4000),
+      epistemic: "reported_fact", evidence: [{ tenantId: identity.tenantId, kind: "document", id: referenceId, revision: 1 }],
+      sourceEventId: referenceId, sourceRevision: 1, visibility: { tenantId: identity.tenantId, ownerActorId: identity.actorId,
+        scope: "private", allowedActorIds: [], policyRevision: identity.policyRevision },
+      signals: { relevance: 0, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 },
+      lifecycle: "active", createdAt: source.indexedAt ?? source.updatedAt });
+    await this.context.projections.db.transaction(async () => {
+      await this.context.assertAuthorized(identity);
+      await professional?.assertAuthorized();
+      await this.context.projections.db.rawQuery(`INSERT INTO cognition_v2_rag_refs(tenant,id,actor,source_id,source_version,professional_scope) VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT DO NOTHING`, [identity.tenantId, referenceId, identity.actorId, source.id, version, scope ? JSON.stringify(scope) : null]);
+      if (!await this.valid(identity, referenceId, professional)) throw Error("RAG_REVISION_CHANGED");
+      const legacy = await this.context.projections.db.rawQuery<{ id: string }>(
+        `SELECT DISTINCT id FROM cognition_v2_objects WHERE tenant=$1
+         AND data->'visibility'->>'ownerActorId'=$2 AND data->>'sourceEventId'=$3
+         AND id LIKE 'rag:%' AND id NOT LIKE 'rag:v2.1:%'`,
+        [identity.tenantId, identity.actorId, referenceId]);
+      for (const row of legacy) await this.context.projections.revoke(identity.tenantId, row.id);
+      await professional?.assertAuthorized();
+      if(!await this.valid(identity,referenceId,professional)||await this.context.projections.revoked(identity.tenantId,id))throw Error("RAG_REVISION_CHANGED");
+      await this.sink.write({ id: digest([id, "prepared"]), tenantId: identity.tenantId, owner: identity.actorId,
+        schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
+        source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
+      await professional?.assertAuthorized();
+      if(!await this.valid(identity,referenceId,professional)||await this.context.projections.revoked(identity.tenantId,id))throw Error("RAG_REVISION_CHANGED");
+    });
+    return id;
+  }
+  /** PREPARED_KNOWLEDGE_V1 - whole document, off Fast, in bounded and repeatable batches.
+   * Returns the next fragment to prepare, or null when this version is complete. */
+  async prepareSource(identity: CognitiveIdentity, source: RagSourceRecord, from: number, limit: number): Promise<number | null> {
+    if (!this.rag.chunk) throw Error("RAG_SOURCE_READER_UNAVAILABLE");
+    if (source.id.startsWith("professional:") || source.status !== "indexed") throw Error("RAG_SOURCE_NOT_PREPARABLE");
+    await this.context.assertAuthorized(identity);
+    const end = Math.min(source.chunks, from + limit);
+    for (let index = from; index < end; index++) {
+      const hit = await this.rag.chunk(identity.owner, source, index);
+      if (!hit) throw Error("RAG_REVISION_CHANGED");
+      await this.publish(identity, source, hit, null);
+    }
+    return end < source.chunks ? end : null;
+  }
+  /** Versions that no longer exist stop competing for attention; reads already denied them. */
+  async revokeSuperseded(identity: CognitiveIdentity): Promise<number> {
+    await this.context.assertAuthorized(identity);
+    const rows = await this.context.projections.db.rawQuery<{ id: string; source_id: string; source_version: string }>(
+      `SELECT id,source_id,source_version FROM cognition_v2_rag_refs f WHERE tenant=$1 AND actor=$2 AND professional_scope IS NULL
+       AND NOT EXISTS(SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=f.tenant AND r.source=f.id)`, [identity.tenantId, identity.actorId]);
+    let revoked = 0;
+    for (const ref of rows) {
+      const source = await this.rag.source(identity.owner, ref.source_id);
+      if (source && sourceVersion(source) === ref.source_version) continue;
+      await this.sink.write({ id: digest([ref.id, "source-revoked"]), tenantId: identity.tenantId, owner: identity.actorId, schemaVersion: "1.0",
+        type: "cognition.v2.source.revoked", emittedAt: new Date(0).toISOString(), source: { kind: "system", id: "prepared-rag-v2" }, payload: { sourceId: ref.id } });
+      revoked++;
+    }
+    return revoked;
+  }
   async prepare(identity: CognitiveIdentity, query: string, professional?: {
     scope: ProfessionalRagScope;
     pins: readonly ProfessionalRagPin[];
@@ -119,35 +182,7 @@ export class PreparedRagContext {
       if (!source.indexedAt || hit.createdAt !== source.indexedAt || hit.generation !== source.generation || (hit.revision ?? null) !== (source.revision ?? null)) {
         excludedStale++; continue;
       }
-      const version = sourceVersion(source), referenceId = scope ? scopedProfessionalRagReferenceId(scope, source.id, version) : digest([identity.tenantId, identity.actorId, source.id, version]);
-      const id = `rag:v2.1:${digest([referenceId, hit.id, hit.text, identity.policyRevision])}`;
-      const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id, tenantId: identity.tenantId, revision: 1,
-        kind: "memory", memoryKind: "semantic", title: source.sourceName.slice(0, 160), body: hit.text.slice(0, 4000),
-        epistemic: "reported_fact", evidence: [{ tenantId: identity.tenantId, kind: "document", id: referenceId, revision: 1 }],
-        sourceEventId: referenceId, sourceRevision: 1, visibility: { tenantId: identity.tenantId, ownerActorId: identity.actorId,
-          scope: "private", allowedActorIds: [], policyRevision: identity.policyRevision },
-        signals: { relevance: 0, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 },
-        lifecycle: "active", createdAt: source.indexedAt ?? source.updatedAt });
-      await this.context.projections.db.transaction(async () => {
-        await this.context.assertAuthorized(identity);
-        await professional?.assertAuthorized();
-        await this.context.projections.db.rawQuery(`INSERT INTO cognition_v2_rag_refs(tenant,id,actor,source_id,source_version,professional_scope) VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT DO NOTHING`, [identity.tenantId, referenceId, identity.actorId, source.id, version, scope ? JSON.stringify(scope) : null]);
-        if (!await this.valid(identity, referenceId, professional)) throw Error("RAG_REVISION_CHANGED");
-        const legacy = await this.context.projections.db.rawQuery<{ id: string }>(
-          `SELECT DISTINCT id FROM cognition_v2_objects WHERE tenant=$1
-           AND data->'visibility'->>'ownerActorId'=$2 AND data->>'sourceEventId'=$3
-           AND id LIKE 'rag:%' AND id NOT LIKE 'rag:v2.1:%'`,
-          [identity.tenantId, identity.actorId, referenceId]);
-        for (const row of legacy) await this.context.projections.revoke(identity.tenantId, row.id);
-        await professional?.assertAuthorized();
-        if(!await this.valid(identity,referenceId,professional)||await this.context.projections.revoked(identity.tenantId,id))throw Error("RAG_REVISION_CHANGED");
-        await this.sink.write({ id: digest([id, "prepared"]), tenantId: identity.tenantId, owner: identity.actorId,
-          schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
-          source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
-        await professional?.assertAuthorized();
-        if(!await this.valid(identity,referenceId,professional)||await this.context.projections.revoked(identity.tenantId,id))throw Error("RAG_REVISION_CHANGED");
-      });
-      ids.push(id);
+      ids.push(await this.publish(identity, source, hit, scope, professional));
     }
     await professional?.assertAuthorized();
     await this.context.assertAuthorized(identity);

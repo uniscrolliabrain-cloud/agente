@@ -53,6 +53,10 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   files: "actor",
   "user-tenants": "actor",
   "meta-hints": "actor",
+  "agenda-items": "actor",
+  "professional-stories": "actor",
+  "professional-dossiers": "actor",
+  "prepared-knowledge": "actor",
   "google-credentials": "actor",
   // Conexión: pertenece a la empresa pero se identifica por conexión.
   "rag-chunks": "connection",

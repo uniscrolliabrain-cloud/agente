@@ -60,7 +60,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
       emit({ type: EventType.TEXT_MESSAGE_START, messageId: "m", role: "assistant" }); emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "m", delta: answer }); emit({ type: EventType.TEXT_MESSAGE_END, messageId: "m" });
       return answer;
     },
-    async infer(input) { slow.push(input); return { title: "Propuesta de lanzamiento", body: "BORRADOR-DE-ANA para la peluquería Rizos", epistemic: "inference", evidence: input.evidence.slice(0, 1) }; },
+    async infer(input) { slow.push(input); return { title: "Propuesta de lanzamiento", body: input.prompt.startsWith("Encargo de una persona a Ana") ? "BORRADOR-DE-ANA para la peluquería Rizos" : "Idea para Rizos", epistemic: "inference", evidence: input.evidence.slice(0, 1) }; },
   } });
   const stop = new AbortController(); let workers: Promise<void> | undefined;
   t.after(async () => { stop.abort(); await workers; await db.close(); await rm(directory, { recursive: true, force: true }); });
@@ -127,14 +127,26 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     assert.equal(r.phases[0]?.phase, "denied"); speaking(r.prompt, "Laia"); assert.match(r.prompt!, /No existe nadie disponible llamado «Gustavo»[^\n]*Marcos/);
   });
   if (PARTS[part].includes(8)) await t.test("encargo a Ana mientras sigues con LAIA; trabaja como Ana y el resultado te llega", async () => {
-    const r = await say(hilo, "Dile a Ana que prepare una propuesta con esto. Que sea breve.");
-    speaking(r.prompt, "Laia"); assert.match(r.prompt!, /Encargo registrado para Ana: «prepare una propuesta con esto\. Que sea breve\.»/); assert.doesNotMatch(r.prompt!, /BORRADOR-DE-ANA/);
+    // PREPARED_KNOWLEDGE_V1 - los workers reales preparan un documento y la historia validada de Ana.
     workers = runCognitionWorkers(server.agent.cognitionV2!, stop.signal);
+    const form = new FormData(); form.set("file", new File(["Plantilla de propuesta: el plan ámbar cuesta 145 euros."], "plantilla.txt", { type: "text/plain" }));
+    assert.equal((await app.request("/api/files", { method: "POST", headers: { Authorization: me.Authorization, "X-Tenant-Id": TENANT }, body: form })).status, 201);
+    for (const [method, path, body] of [["PUT", "historia", { version: 0, text: "Relato turquesa de Ana." }], ["POST", "historia/validar", { version: 1 }]] as const)
+      assert.equal((await app.request(`/api/profesionales/ana-publicista/${path}`, { method, headers: me, body: JSON.stringify(body) })).status, 200);
+    const ready = async () => (await db.rawQuery("SELECT 1 FROM cognition_v2_objects WHERE tenant=$1 AND id LIKE 'rag:%' AND data->>'title'='plantilla.txt'", [TENANT])).length > 0 &&
+      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='ana-publicista' AND data->>'story' LIKE '%turquesa%'")).length > 0;
+    for (let i = 0; i < 80 && !await ready(); i++) await new Promise(r => setTimeout(r, 250));
+    assert.ok(await ready(), "el worker lo deja preparado sin que nadie pregunte");
+    const r = await say(hilo, "Dile a Ana que prepare una propuesta con esto. Que sea breve.");
+    assert.match(r.prompt!, /145 euros/, "LAIA también ve el documento preparado");
+    speaking(r.prompt, "Laia"); assert.match(r.prompt!, /Encargo registrado para Ana: «prepare una propuesta con esto\. Que sea breve\.»/); assert.doesNotMatch(r.prompt!, /BORRADOR-DE-ANA/);
     let inbox: { deliveries: { deliveryId: string; summary: string; sourceName: string; effectState: string }[] } = { deliveries: [] };
     for (let i = 0; i < 120 && !inbox.deliveries.length; i++) { await new Promise(r => setTimeout(r, 250)); inbox = await (await app.request("/api/transversal/inbox", { headers: me })).json() as typeof inbox; }
     assert.equal(inbox.deliveries.length, 1); assert.match(inbox.deliveries[0]!.summary, /BORRADOR-DE-ANA/); assert.equal(inbox.deliveries[0]!.sourceName, "Ana"); assert.equal(inbox.deliveries[0]!.effectState, "not_applicable");
     const job = slow.find(j => j.prompt.startsWith("Encargo de una persona a Ana")); assert.ok(job);
     assert.ok(job.context?.some(c => /400 euros/.test(c.body)), "Ana trabaja con la conversación real");
+    assert.ok(job.context?.some(c => /^Documento «plantilla\.txt»: .*145 euros/.test(c.body)), "y con el documento de la empresa");
+    assert.match(job.prompt, /Relato turquesa de Ana/, "y con su propia historia");
     const { errands } = await (await app.request(`/api/transversal/threads/${hilo}/errands`, { headers: me })).json() as { errands: { state: string; receiptId: string }[] };
     assert.equal(errands.length, 1); assert.equal(errands[0]!.state, "completed"); assert.ok(errands[0]!.receiptId);
     const next = await say(hilo, "¿Cómo va lo de Ana?"); speaking(next.prompt, "Laia"); assert.match(next.prompt!, /terminado/); assert.match(next.prompt!, /BORRADOR-DE-ANA/);

@@ -33,6 +33,7 @@ import { renderAuthorizedCard } from "./context/fixed-card-renderer.ts";
 import type { AgentService } from "./service.ts";
 import { AutomationThreads } from "./automation-thread.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
+import { renderDossier } from "./agents/personas/professional-brief.ts";
 import { modelosDeAgente } from "../modelos.ts";
 
 
@@ -907,13 +908,12 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         // del ultimo mensaje del usuario. Eso contamina el mensaje y puede
         // confundir al LLM (que cree que el usuario lo escribio). Ahora se
         // inyecta como mensaje de sistema previo, con marca clara de "datos".
-        // FICHA_PROFESIONAL_V1 - LAIA lleva su historia validada y su trabajo también aquí.
-        // Los documentos ya llegan por el recall.
+        // PREPARED_KNOWLEDGE_V1 - LAIA lee aquí la misma ficha preparada que usan Fast y Slow.
         let briefText = "";
         const briefTenant = currentTenantScope()?.tenantId;
         if (briefTenant && !(input.state as { roleId?: unknown } | undefined)?.roleId) {
-          const brief = await this.service.professionalBriefs?.read({ tenantId: briefTenant, owner: this.owner }, personaId ?? "agntia-laia", "", { documents: false }).catch(() => null);
-          briefText = brief?.parts.join("") ?? "";
+          const dossier = await this.service.cognitionV2?.knowledge?.dossier({ tenantId: briefTenant, owner: this.owner }, personaId ?? "agntia-laia").catch(() => null);
+          briefText = dossier ? renderDossier(dossier).map(versions => versions[0]).join("") : "";
         }
         if (cancelled) return;
         const enrichedInput = ragContext || briefText

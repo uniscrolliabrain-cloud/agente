@@ -90,6 +90,11 @@ export class TransversalErrandService implements ErrandService {
       if (!brief) return this.close(identity, errand, null, "denied", "Ese profesional ya no está disponible.");
       try { await d.slow.enqueue({ identity, origin: origin.origin, ...brief }, errand.idempotencyKey); }
       catch (error) {
+        // Queued just before a restart: the key belongs to this errand alone and the professional was
+        // authorized again above. The first job keeps its evidence; fresher knowledge does not replace it.
+        if (error instanceof Error && error.message === "IDEMPOTENCY_CONFLICT" && await d.job(identity, jobId)) {
+          await this.change(identity, errand, { state: "accepted" }); return true;
+        }
         if (!(error instanceof Error && REFUSED.has(error.message))) throw error;
         return this.close(identity, errand, null, "failed", "El perfil o los permisos cambiaron antes de empezar. Vuelve a pedirlo.");
       }

@@ -4,6 +4,7 @@ import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
+import { terms } from "../../search/analyzer.ts";
 import { StoreSink } from "../../events/sinks/store.ts";
 import { cognitiveRecordSchema, cognitiveEdgeSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 function canonical(value: unknown): unknown {
@@ -381,11 +382,33 @@ export class CognitiveProjectionStore {
   async revoked(tenant: string, source: string): Promise<boolean> {
     return (await this.db.rawQuery(`SELECT source FROM cognition_v2_revocations WHERE tenant=$1 AND source=$2`, [tenant, source])).length > 0;
   }
+  /** PREPARED_KNOWLEDGE_V1 - document fragments compete among themselves and never crowd out the
+   * cards, memories and receipts that latest() ranks. Local words only: rare ones weigh more, and
+   * a fragment that shares none with the question is not a candidate. Serving still authorizes each. */
+  async documents(tenant: string, actor: string, policyRevision: string, query: string, limit: number): Promise<CognitiveRecord[]> {
+    const wanted = [...new Set(terms(query))].filter(t => t.length > 2 || /\d/u.test(t)).slice(0, 24);
+    if (!wanted.length) return [];
+    const rows = await this.db.rawQuery<{ id: string; hits: number[] }>(`SELECT id,hits FROM (
+      SELECT o.id,ARRAY(SELECT n::int FROM unnest($4::text[]) WITH ORDINALITY AS w(word,n)
+        WHERE strpos(translate(lower((o.data->>'title')||' '||(o.data->>'body')),'áàäâéèëêíìïîóòöôúùüûñç','aaaaeeeeiiiioooouuuunc'),word)>0) AS hits
+      FROM cognition_v2_objects o WHERE o.tenant=$1 AND o.kind='memory' AND o.id LIKE 'rag:%' AND o.data->>'lifecycle'='active'
+        AND o.data->'visibility'->>'ownerActorId'=$2 AND o.data->'visibility'->>'policyRevision'=$3
+        AND NOT EXISTS(SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=o.tenant AND r.source=o.id)
+    ) scored WHERE cardinality(hits)>0`, [tenant, actor, policyRevision, wanted]);
+    const seen = new Map<number, number>();
+    for (const row of rows) for (const hit of row.hits) seen.set(hit, (seen.get(hit) ?? 0) + 1);
+    const best = rows.map(row => ({ id: row.id, score: row.hits.reduce((sum, hit) => sum + Math.log(1 + rows.length / seen.get(hit)!), 0) }))
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
+    const data = best.length ? await this.db.rawQuery<{ id: string; data: unknown }>(
+      `SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 AND id=ANY($2::text[]) ORDER BY id,revision DESC`, [tenant, best.map(b => b.id)]) : [];
+    const byId = new Map(data.map(row => [row.id, cognitiveRecordSchema.parse(row.data)]));
+    return best.flatMap(b => byId.get(b.id) ?? []);
+  }
   async latest(tenant: string, limit = 500, actor?: string,
-    options: { query?: string; memoryKind?: CognitiveRecord["memoryKind"]; policyRevision?: string; now?: string; publicOnly?: boolean } = {}): Promise<CognitiveRecord[]> {
+    options: { query?: string; memoryKind?: CognitiveRecord["memoryKind"]; policyRevision?: string; now?: string; publicOnly?: boolean; excludeDocuments?: boolean } = {}): Promise<CognitiveRecord[]> {
     const words = (options.query ?? "").toLocaleLowerCase().split(/\W+/u).filter(Boolean);
     const rows = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT latest.data FROM (
-      SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 ORDER BY id,revision DESC
+      SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 AND (NOT $10::boolean OR id NOT LIKE 'rag:%') ORDER BY id,revision DESC
     ) latest WHERE NOT EXISTS (SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=$1
       AND (r.source=latest.data->>'sourceEventId' OR r.source=latest.id OR EXISTS (SELECT 1 FROM jsonb_array_elements((latest.data->'evidence') || COALESCE(latest.data->'inferenceDependencies','[]'::jsonb)) dependency WHERE dependency->>'id'=r.source)))
     AND ($3::text IS NULL OR (latest.data->'visibility'->>'scope'='tenant' OR latest.data->'visibility'->>'ownerActorId'=$3))
@@ -399,7 +422,7 @@ export class CognitiveProjectionStore {
       + (latest.data->'signals'->>'urgency')::double precision * 0.3
       + (latest.data->'signals'->>'novelty')::double precision * 0.2) ELSE 0 END DESC, latest.id
     LIMIT $2`, [tenant, Math.min(limit, 2000), actor ?? null, options.memoryKind ?? null,
-      options.policyRevision ?? null, options.now ?? null, options.publicOnly ?? false, words, options.query !== undefined]);
+      options.policyRevision ?? null, options.now ?? null, options.publicOnly ?? false, words, options.query !== undefined, options.excludeDocuments ?? false]);
     return rows.map((r) => cognitiveRecordSchema.parse(r.data));
   }
 }

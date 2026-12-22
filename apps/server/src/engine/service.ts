@@ -207,8 +207,6 @@ export class AgentService {
   readonly kernel?: Kernel;
   // COGNITION_CARD_PUBLIC_V1 - el chat consume tarjetas del slow.
   cognitionV2?: import("./cognition/v2/runtime.ts").CognitionV2Runtime;
-  /** FICHA_PROFESIONAL_V1 - la misma ficha para la LAIA del chat de siempre. */
-  professionalBriefs?: import("./agents/personas/professional-brief.ts").ProfessionalBriefs;
   readonly cards?: CognitionCardStore;
   // ENGINE_TENANT_V1 - punto unico de resolucion de tenant.
   readonly tenantService?: TenantService;
