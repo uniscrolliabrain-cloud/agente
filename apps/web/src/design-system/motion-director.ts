@@ -1,8 +1,6 @@
-// MOTION_V5 - dirección de escena en dominó. Lee la pantalla tal como ha quedado,
+// MOTION_V4 - dirección de escena en dominó. Lee la pantalla tal como ha quedado,
 // la descompone en microelementos y los mueve con un solo reloj:
 //  · entrar: de arriba abajo, cada pieza cae desde arriba y pasa de borrosa a nítida;
-//  · pop: cuando un bloque ya está completo da un paso hacia fuera y vuelve, uno tras
-//    otro en orden de lectura, para que la mirada los registre;
 //  · salir: el mismo recorrido al revés (la última pieza primero), hacia abajo y de
 //    sólida a borrosa. La pantalla nueva empieza justo cuando la anterior se vacía.
 // No cambia la estructura de React: la salida se hace sobre una copia inerte.
@@ -19,11 +17,9 @@ const OPENING_MS = 1600;
 const IN = { step: 42, word: 70, spread: 760, time: 620 };
 const EXIT = { step: 20, spread: 230, time: 250 };
 const MAX_PIECES = 80;
-/** Pop: cuántos píxeles crece un bloque en total, compás entre bloques y lo que dura cada uno. */
-const POP = { grow: 15, max: 0.07, beat: 130, spread: 1100, time: 560, settle: 260 };
 
 /** shell: el cuerpo de una tarjeta, que llega con su primera pieza y se va con ella. */
-type Piece = { el: HTMLElement; rect: DOMRect; kind: "word" | "leaf" | "shell"; inner: number; block?: boolean };
+type Piece = { el: HTMLElement; rect: DOMRect; kind: "word" | "leaf" | "shell"; inner: number };
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let running: Animation[] = [];
@@ -61,11 +57,10 @@ function collect(el: Element, out: Piece[]): void {
   if (cs.display === "contents" || rect.height < 2) { into(); return; }
   if (rect.width < 2 || rect.bottom < 0 || rect.left > innerWidth || rect.right < 0) return;
   const text = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue!.trim());
-  // Una portada con fotografía es un bloque aunque llegue de borde a borde.
-  const card = isCard(cs, rect.width) || (cs.backgroundImage.includes("url(") && rect.height >= 120);
+  const card = isCard(cs, rect.width);
   const chips = kids.length > 1 && kids.every((k) => /^(BUTTON|A|SELECT|INPUT|LABEL|LI)$/.test(k.tagName));
   if (card && kids.length && !text && (rect.height >= 76 || chips)) {
-    const shell: Piece = { el: html, rect, kind: "shell", inner: 0, block: true };
+    const shell: Piece = { el: html, rect, kind: "shell", inner: 0 };
     const at = out.length;
     // Un cuerpo más alto que la pantalla no se mueve entero: solo sus piezas.
     if (rect.height <= innerHeight * 1.2) out.push(shell);
@@ -75,7 +70,7 @@ function collect(el: Element, out: Piece[]): void {
     return;
   }
   if (LEAF.has(el.tagName.toUpperCase()) || !kids.length || text || (rect.height <= 60 && !chips)) {
-    out.push({ el: html, rect, kind: "leaf", inner: 0, block: rect.width >= 88 && (card || (rect.height >= 64 && /^(BUTTON|A)$/.test(el.tagName))) && !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) });
+    out.push({ el: html, rect, kind: "leaf", inner: 0 });
     return;
   }
   into();
@@ -87,14 +82,6 @@ function order(pieces: Piece[]): Piece[] {
     const row = Math.round((a.rect.top - b.rect.top) / 14);
     return row || a.rect.left - b.rect.left;
   });
-}
-
-/** Los bloques que se presentan: si una tarjeta agrupa varias, se presentan las de dentro. */
-function blocksOf(pieces: Piece[]): Piece[] {
-  const all = pieces.filter((p) => p.block && p.rect.height >= 56 && p.rect.height <= innerHeight * 0.75 && !p.el.closest(".chat-ux-v2, .ctv"));
-  const inside = (p: Piece) => all.filter((q) => q !== p && p.el.contains(q.el) && q.rect.height >= 60 && q.rect.width >= p.rect.width * 0.25);
-  const groups = new Set(all.filter((p) => inside(p).length > 1));
-  return all.filter((p) => !groups.has(p) && !all.some((q) => q !== p && !groups.has(q) && q.el.contains(p.el)));
 }
 
 const inView = (p: Piece) => p.rect.top < innerHeight - 4 && p.rect.bottom > 0;
@@ -286,30 +273,13 @@ export function installSceneDirector(): () => void {
   const land = (el: Element, delay: number, blur: number, fall = 16, time = IN.time) =>
     play(el, [{ opacity: 0, translate: `0 -${fall}px`, ...(blur ? { scale: ".985", filter: `blur(${blur}px)` } : {}), offset: 0 }], { duration: time, delay, easing: OUT, fill: "backwards" });
 
-  // Un solo compás para los pops de toda la escena, aunque los datos lleguen por partes.
-  let popAt = -Infinity;
-  let typedAt = -Infinity;
-  const pop = (p: Piece, ready: number, beat: number): number => {
-    const now = performance.now();
-    const at = Math.max(now + ready, popAt + beat);
-    popAt = at;
-    const grow = 1 + Math.min(POP.max, POP.grow / Math.max(p.rect.width, p.rect.height));
-    const glow = light ? {} : { boxShadow: "0 16px 38px -14px color-mix(in srgb, var(--cv3-accent) 48%, transparent)" };
-    play(p.el, [{ offset: 0, easing: "cubic-bezier(.2,.8,.3,1)" }, { scale: String(grow), ...glow, offset: 0.36, easing: "cubic-bezier(.4,0,.2,1)" }, { offset: 1 }], { duration: POP.time, delay: at - now });
-    return at - now;
-  };
-
   // Lo que queda más abajo cae en su sitio al llegar a ello, una vez.
-  const later = new WeakMap<Element, Piece>();
   const below = new IntersectionObserver((entries) => {
     let i = 0;
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       below.unobserve(e.target);
-      const wait = Math.min(i++, 6) * 40;
-      land(e.target, wait, light ? 0 : 5, 12, 480);
-      const piece = later.get(e.target);
-      if (piece) pop(piece, wait + 260, 90);
+      land(e.target, Math.min(i++, 6) * 40, light ? 0 : 5, 12, 480);
       countUp(e.target as HTMLElement, 0);
     }
   }, { rootMargin: "0px 0px 24px 0px" });
@@ -321,13 +291,9 @@ export function installSceneDirector(): () => void {
     const sorted = order(pieces);
     const seen = sorted.filter(inView);
     const shells = pieces.filter((p) => p.kind === "shell");
-    const blocks = blocksOf(sorted);
     if (scene) {
       for (const p of sorted) {
-        if (!inView(p) && p.rect.top > 0 && !shells.some((s) => s !== p && s.el.contains(p.el))) {
-          if (blocks.includes(p)) later.set(p.el, p);
-          below.observe(p.el);
-        }
+        if (!inView(p) && p.rect.top > 0 && !shells.some((s) => s !== p && s.el.contains(p.el))) below.observe(p.el);
       }
     }
     const hero = scene && !heroPlayed ? protagonist(seen) : null;
@@ -351,22 +317,11 @@ export function installSceneDirector(): () => void {
       land(p.el, at.get(p)!, p.kind === "word" ? 9 : light && nested ? 0 : 7, p.kind === "word" ? 20 : 16, p.kind === "word" ? 760 : IN.time);
       countUp(p.el, at.get(p)!);
     }
-    // Mientras se escribe en un filtro, los resultados llegan sin presentarse.
-    let presented = clock;
-    if (performance.now() - typedAt > 700) {
-      const shown = blocks.filter(inView);
-      const beat = Math.min(POP.beat, POP.spread / Math.max(1, shown.length));
-      for (const p of shown) {
-        const own = movers.filter((m) => p.el.contains(m.el)).map((m) => at.get(m)!);
-        const complete = Math.max(base, ...own);
-        presented = pop(p, complete + (p === hero ? POP.settle + 160 : POP.settle), beat);
-      }
-    }
     if (fresh) {
       const title = pieces.find((p) => p.kind === "word");
       atmosphere(title?.el, base + 40);
       const action = seen.map((p) => goldButton(p.el)).find(Boolean);
-      if (action) sheen(action, Math.max(clock, presented) + 420);
+      if (action) sheen(action, clock + 420);
       window.setTimeout(watchFluency, base);
     }
   };
@@ -395,7 +350,7 @@ export function installSceneDirector(): () => void {
     const tops = Array.from(added).filter((n) => { for (let p = n.parentElement; p; p = p.parentElement) if (added.has(p)) return false; return true; });
     const now = performance.now();
     const wait = Math.max(bootRemaining() + (document.getElementById("mo-boot") ? 300 : 0), exitUntil - now - 110, 0);
-    if (fresh) { openedAt = now + wait; heroPlayed = false; popAt = -Infinity; below.disconnect(); }
+    if (fresh) { openedAt = now + wait; heroPlayed = false; below.disconnect(); }
     const opening = now - openedAt < OPENING_MS;
     // La portada del chat tiene su entrada propia, enlazada con el vuelo del emblema.
     const home = tops.some((n) => n.querySelector(".cux-home"));
@@ -405,8 +360,6 @@ export function installSceneDirector(): () => void {
   observer.observe(document.body, { childList: true, subtree: true });
 
   // Quien usa la aplicación manda: al tocar o desplazar, la escena termina enseguida.
-  const typing = (e: Event) => { if ((e.target as Element | null)?.matches?.("input, textarea")) typedAt = performance.now(); };
-  window.addEventListener("input", typing);
   const hurry = () => { running.forEach((a) => { a.playbackRate = 3; }); };
   const passive = { passive: true } as const;
   const kinds = ["pointerdown", "wheel", "keydown"] as const;
@@ -414,7 +367,6 @@ export function installSceneDirector(): () => void {
   return () => {
     observer.disconnect();
     below.disconnect();
-    window.removeEventListener("input", typing);
     for (const type of kinds) window.removeEventListener(type, hurry);
   };
 }
