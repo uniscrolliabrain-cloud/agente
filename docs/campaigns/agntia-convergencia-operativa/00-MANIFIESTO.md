@@ -1,0 +1,2 @@
+# Manifiesto
+AgntiaPro pasa de aspirar a una plataforma SaaS a ser la herramienta interna de la empresa del fundador. Se venden servicios, no licencias. Máxima riqueza funcional con mínima complejidad computacional. Siete profesionales sintéticos bajo dirección humana. El objetivo es caja, clientes, rentabilidad e impacto, no teatro ni métricas de actividad. Ambición extrema en objetivos y realismo absoluto en resultados. Recuperar antes de construir. Este mandato de campaña no sustituye AGENTS.md raíz ni autoriza cambios productivos.
