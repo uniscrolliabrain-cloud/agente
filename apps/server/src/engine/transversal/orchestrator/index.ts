@@ -101,6 +101,7 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         const proposal = propose(target.ref, "human_request", "human");
         const decision = await ports.authority.decide(identity, proposal);
         check();
+        if (decision.proposalId !== proposal.proposalId) throw Error("POLICY_DENIED");
         const availability = decision.status === "allowed" ? await ports.humans.availability(identity, target.ref.actorId) : null;
         check();
         if (!availability?.acceptsMessages || availability.actorId !== target.ref.actorId) {

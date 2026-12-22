@@ -165,3 +165,16 @@ for (const port of ["directory", "authority", "apply"] as const) test(`si falla 
   assert.equal(result.presentations.some(p => p.phase === "connected"), false); assert.equal(result.presentations.at(-1)?.phase, "denied");
   assert.deepEqual(result.nextInterlocutor, laia.ref); assert.ok(result.facts.some(x => /no consta como hecha/.test(x)));
 });
+
+test("AUD-001: una decisión de otra propuesta no envía mensajes a una persona", async () => {
+  for (const [proposalId, expected] of [["otra", 0], [undefined, 0], ["propia", 1]] as const) {
+    const f = makePorts("human_contact");
+    let sent = 0;
+    f.ports.directory.resolve = async () => ({ status: "resolved", candidate: juan });
+    f.ports.authority.decide = async (_identity, p) => ({ status: "allowed", proposalId: proposalId === "propia" ? p.proposalId : proposalId as string, decisionId: "d", policyRevision: "p", profileDigest: null, decidedAt: "2026-12-16T12:00:00.000Z" });
+    f.ports.humans.availability = async () => ({ actorId: "juan", state: "online", acceptsMessages: true }) as never;
+    f.ports.humans.send = async () => { sent++; throw Error("fin del ensayo"); };
+    await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, { ...turn, text: "Escribe a Marcos: hola" });
+    assert.equal(sent, expected, String(proposalId));
+  }
+});
