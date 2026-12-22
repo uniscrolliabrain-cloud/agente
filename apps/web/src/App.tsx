@@ -34,7 +34,7 @@ import { flushSync } from "react-dom";
 import "./design-system/claro-v3.css";
 // MOTION_V1 - movimiento (canon agntia-iamotion): última capa, no cambia colores.
 import "./design-system/motion-v1.css";
-import { installPointerLight, withThemeTransition } from "./design-system/motion-light";
+import { installExitGhosts, installPointerLight, withSceneTransition, withThemeTransition } from "./design-system/motion-light";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import TaskDetailModal from "./components/TaskDetailModal";
@@ -67,6 +67,7 @@ function useTheme() {
     localStorage.setItem("agente_theme", dark ? "dark" : "light");
   }, [dark]);
   useEffect(() => installPointerLight(), []);
+  useEffect(() => installExitGhosts(), []);
   // MOTION_V1 - el tema cambia con un círculo de luz que se abre desde el botón.
   const toggle = (origin?: { x: number; y: number }) => withThemeTransition(() => {
     const next = !dark;
@@ -144,7 +145,15 @@ export default function App() {
   } = useViewResolver();
 
   // COMMAND_CENTER_VIEW_V1 - la sesion abre en el centro de mando, no en el chat vacio.
-  const [view, setView] = useState<AppView>(() => auth.personal ? "chat" : "today");
+  const [view, setViewNow] = useState<AppView>(() => auth.personal ? "chat" : "today");
+  // MOTION_V1 - cambiar de pantalla: la actual se disuelve y la nueva se materializa.
+  const viewNow = useRef(view);
+  viewNow.current = view;
+  const setView = useCallback((next: AppView | ((prev: AppView) => AppView)) => {
+    const target = typeof next === "function" ? next(viewNow.current) : next;
+    if (target === viewNow.current) return;
+    withSceneTransition(() => flushSync(() => setViewNow(target)));
+  }, []);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
