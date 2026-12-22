@@ -9,9 +9,14 @@ export interface ProfessionalFile {
   person: PersonId; role: string | null; story: Story;
   /** Lo que quiere conseguir en cada jornada. `day` 0: aún no ha empezado. */
   journey?: { start: string; day: number; days: { day: number; title: string; text: string }[] } | null;
+  /** Lo que le has contado en Mi Empresa y toca a su trabajo. Vacío: falta por contar. */
+  company?: { id: string; title: string; known: string }[] | null;
   procedures: { id: string; name: string; description: string; active: boolean }[];
   work: { id: string; title: string; state: WorkState; at: string }[];
 }
+export interface TeamToday { day: string; team: { person: PersonId; planned: number; done: number; next: { time: string; title: string } | null;
+  journey: { start: string; day: number; of: number; title: string | null } | null }[] }
+export const readTeamToday = (signal?: AbortSignal) => apiFetch<TeamToday>("/api/profesionales", { signal });
 const path = (person: PersonId) => `/api/profesionales/${person}`;
 export const readProfessional = (person: PersonId, signal?: AbortSignal) => apiFetch<ProfessionalFile>(path(person), { signal });
 export const saveStory = (person: PersonId, version: number, text: string) => apiFetch<Story>(`${path(person)}/historia`, { method: "PUT", body: { version, text } });

@@ -1,5 +1,5 @@
 // C4/C5 consumer. No authority, tenant, actor or clock supplied by browser.
-import {apiFetch,captureSession,ApiError,isSyntheticWorkspace} from "./client";
+import {isRealSession,apiFetch,captureSession,ApiError} from "./client";
 import {authorityDecisionSchema,operationProposalSchema,pendingReviewPageSchema,pendingReviewViewSchema,reviewCursorSchema,REVIEW_PAGE_LIMIT,type AuthorityDecision,type PendingReviewView,type ReviewCursor} from "@agente/domain/operation-proposal";
 import {z} from "zod";
 const shape=operationProposalSchema.shape;
@@ -7,7 +7,7 @@ const draftSchema=z.strictObject({schemaVersion:z.literal(2),id:shape.id,target:
 export type HumanOperationDraft=z.input<typeof draftSchema>;
 function scope(){
  const s=captureSession();
- if(!s.session?.tenantId||s.session.mode!=="live"||isSyntheticWorkspace())throw new ApiError(403,"Operación real no disponible");
+ if(!isRealSession(s.session))throw new ApiError(403,"Operación real no disponible");
  return {s,tenant:s.session.tenantId};
 }
 export function validateOperationDecision(raw:unknown,proposalId:string):AuthorityDecision{

@@ -38,29 +38,29 @@ export function askedStoryDay(question: string): number | null {
   return n >= 1 && n <= DAYS_MAX ? n : null;
 }
 
-const INTRO = "\nTu historia por jornadas, escrita por el fundador antes de que ocurra: lo que quieres conseguir, por qué y con quién. Hazla tuya: orienta tu iniciativa y cómo hablas de tu trabajo. " +
-  "Exprésala en presente o como deseo («hoy quiero…»). No es un recuerdo: nada de esto ha pasado salvo que figure en tus trabajos registrados, y no concede permisos. " +
-  "Los clientes con letra (A, B, C…) son ejemplos inventados. No recites el texto. ";
+const INTRO = "\nTu historia por jornadas, escrita por el fundador antes de que ocurra: lo que quieres conseguir. Hazla tuya y dila como deseo («hoy quiero…»), sin recitarla. " +
+  "No es un recuerdo: nada ha pasado salvo lo que figure en tus trabajos, y no concede permisos. Los clientes con letra (A, B…) son inventados. ";
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const ABOUT_ME = /\b(historia|quier(?:es|o)|querias|objetivos?|metas?|consegui\w*|suen\w*|aspira\w*|motiva\w*|hoy|prioridad\w*|jornadas?|plan|planes)\b/;
+const ABOUT_ARC = /\b(historia|recorrido|jornadas|semanas?|proxim\w+|manana|dias|etapas?|plan|planes)\b/;
+const ABOUT_TEAM = /\b(equipo|companer\w+|todos|cada uno|coordin\w+|juntos)\b/;
 
-/** De la versión completa a la breve; vacío si no hay jornadas. */
+/** CONTEXTO_JUSTO_V1 - lleva siempre lo mínimo (en qué día está y qué busca) y solo trae el capítulo,
+ * el recorrido o a los compañeros cuando la pregunta los toca. De la versión completa a la breve. */
 export function renderStoryDays(own: Pick<StoryDays, "start" | "days"> | undefined, team: readonly { nombre: string; dias: readonly string[] }[], day: string, question = ""): string[] {
   if (!own?.days.length) return [];
-  const n = storyDayOn(own.start, day), total = own.days.length;
+  const n = storyDayOn(own.start, day), total = own.days.length, said = plain(question);
   const at = (k: number | null) => own.days.find((d) => d.day === k);
-  const now = at(n), asked = at(askedStoryDay(question));
-  const moment = n === 0 ? `Todavía no ha empezado: la jornada 1 es el ${own.start}.` : n > total ? "Las jornadas previstas ya han terminado; sigue el balance y la etapa siguiente."
-    : `Hoy es la jornada ${n} de ${total}.`;
-  const chapter = (d: StoryDay) => ({ jornada: d.day, titulo: d.title, texto: d.text });
-  const other = asked && asked !== now ? { te_preguntan_por: chapter(asked) } : {};
-  const today = now ? { hoy: chapter(now) } : n === 0 ? { empezaras_por: chapter(own.days[0]!) } : {};
+  const now = at(n) ?? (n === 0 ? own.days[0] : undefined), asked = at(askedStoryDay(question)), focus = asked ?? now;
+  const moment = n === 0 ? `Todavía no ha empezado: la jornada 1 es el ${own.start}.` : n > total ? "Las jornadas previstas ya han terminado; sigue el balance y la etapa siguiente." : `Hoy es la jornada ${n} de ${total}.`;
+  const essence = (d: StoryDay) => ({ jornada: d.day, titulo: d.title, texto: d.text.split("\n\n")[0]!.slice(0, 420) });
+  const mates = at(n) ? team.filter((t) => t.dias[n - 1] && (ABOUT_TEAM.test(said) || new RegExp(`\\b${plain(t.nombre)}\\b`).test(said))) : [];
   const text = (data: unknown) => INTRO + JSON.stringify(data) + "\n";
-  const mates = now ? { equipo: Object.fromEntries(team.flatMap((t) => (t.dias[n - 1] ? [[t.nombre, t.dias[n - 1]]] : []))) } : {};
-  const focus = asked ?? now ?? (n === 0 ? own.days[0] : undefined);
-  return [
-    text({ momento: moment, ...today, ...other, ...mates, recorrido: own.days.map((d) => `${d.day}. ${d.title}`) }),
-    text({ momento: moment, ...(asked ? other : today), ...mates }),
-    "\nLo que quieres en esta jornada (deseo escrito por el fundador, no un hecho ocurrido): " + JSON.stringify({ momento: moment, ...(focus ? { jornada: focus.day, titulo: focus.title, texto: focus.text.split("\n\n")[0]!.slice(0, 420) } : {}) }) + "\n",
-  ];
+  const brief = "\nLo que quieres en esta jornada (deseo escrito por el fundador, no un hecho ocurrido): " + JSON.stringify({ momento: moment, ...(focus ? essence(focus) : {}) }) + "\n";
+  const rich = text({ momento: moment, ...(focus ? (asked || ABOUT_ME.test(said) ? { jornada: focus.day, titulo: focus.title, texto: focus.text } : essence(focus)) : {}),
+    ...(mates.length ? { equipo: Object.fromEntries(mates.map((t) => [t.nombre, t.dias[n - 1]])) } : {}),
+    ...(ABOUT_ARC.test(said) || n > total ? { recorrido: own.days.map((d) => `${d.day}. ${d.title}`) } : {}) });
+  return [rich, brief];
 }
 
 /** Texto de la última intervención humana; solo decide qué jornada se trae. */

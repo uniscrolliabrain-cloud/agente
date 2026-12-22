@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {captureSession,ApiError} from "../../api/client";
+import {isRealSession,captureSession,ApiError} from "../../api/client";
 import {readDossier,readCognitiveJourney,type ObserverOrigin,type Dossier} from "../../api/observer";
 import TelemetryHealthPanel from "../../components/TelemetryHealthPanel";
 import CensusPanel,{type CensusLens} from "./CensusPanel";
@@ -37,6 +37,6 @@ const PENDING:Record<string,string>={contexto:"los snapshots de contexto de Fast
   rag:"las consultas RAG",rls:"las pruebas de aislamiento por empresa",egress:"las concesiones de salida",auditoria:"la cadena de auditoría"};
 export default function RealObservability({section,title}:{section:string;title:string}){
  const s=captureSession();
- if(s.session?.mode!=="live"||!s.session.tenantId)return <p role="status">Sesión real de empresa no resuelta.</p>;
+ if(!isRealSession(s.session))return <p role="status">Sesión real de empresa no resuelta.</p>;
  return <><article className="ob-hero"><span className="ob-kicker">Piloto · diagnóstico sin autoridad</span><h1>{title}</h1></article>{section==="bus"?<CircuitPanel mode="bus"/>:section==="jev"?<CircuitPanel mode="jev"/>:section==="thoughts"?<CircuitPanel mode="thoughts"/>:section==="grafo"?<><CircuitPanel mode="grafo"/><CensusPanel lens="grafo"/></>:section==="trazas"?<><ReplayPanel/><DossierPanel/></>:section==="slow"?<><CensusPanel lens="slow"/><SlowPanel/></>:section==="alertas"?<AlertsPanel/>:section==="codigo"?<CodePanel/>:section==="integraciones"?<FactoryPanel/>:section==="procedimientos"?<><SopsPanel/><CensusPanel lens="procedimientos"/></>:section==="metricas"?<TelemetryHealthPanel enabled/>:section==="informes"?<ReportsPanel/>:CENSUS_LENSES[section]?<CensusPanel lens={CENSUS_LENSES[section]!}/>:<section className="ob-panel"><h2>En construcción</h2>{PENDING[section]&&<p>Aquí se mostrarán {PENDING[section]}.</p>}<p>El espacio está reservado. No se muestran cifras simuladas, no se presume ausencia de fallos ni se ejecuta recuperación.</p></section>}</>;
 }

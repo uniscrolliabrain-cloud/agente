@@ -8,6 +8,7 @@ import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
+import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
 import type { RagService } from "../../rag.ts";
 import { preparedRagSourceVersion } from "./rag.ts";
@@ -31,7 +32,15 @@ export class KnowledgePreparation {
   /** One primary-key read. Absent until the worker has prepared it. */
   async dossier(scope: { tenantId: string; owner: string }, personaId: string): Promise<Dossier | null> {
     const person = professionalOf(personaId);
-    return person ? this.records.get<Dossier>(scope.owner, DOSSIER_KIND, person) : null;
+    if (!person) return null;
+    const [dossier, company] = await Promise.all([this.records.get<Dossier>(scope.owner, DOSSIER_KIND, person), this.company(scope)]);
+    return dossier && company ? { ...dossier, company } : dossier;
+  }
+
+  /** MI_EMPRESA_VIVA_V1 - el cuaderno es del propietario: el permiso se comprueba en cada lectura. */
+  async company(scope: { tenantId: string; owner: string }): Promise<CompanyBrief | null> {
+    const membership = await this.runtime.memberships.findMembership(scope.owner, scope.tenantId);
+    return membership?.role === "owner" ? readCompanyBrief(this.runtime.db, scope.tenantId) : null;
   }
 
   /** A bounded step for every member of the company. True while there is more to do. */
@@ -39,6 +48,8 @@ export class KnowledgePreparation {
     if ((this.restUntil.get(tenantId) ?? 0) > this.clock()) return false;
     const members = await this.runtime.db.rawQuery<{ id: string }>(
       "SELECT DISTINCT owner AS id FROM records WHERE kind='user-tenants' AND data->>'tenantId'=$1 ORDER BY 1", [tenantId]);
+    // Un cuaderno que no se puede leer no detiene lo demás; se reintenta en la siguiente vuelta.
+    await prepareCompanyBrief(this.runtime.db, tenantId, new Date(this.clock())).catch((error: unknown) => backgroundFailure("company brief", error));
     let more = false;
     for (const { id } of members)
       more = await runInTenantScope({ tenantId, actorId: id }, () => this.member(tenantId, id)) || more;

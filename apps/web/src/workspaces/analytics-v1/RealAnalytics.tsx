@@ -1,6 +1,6 @@
 import InkTitle from "../../components/InkTitle";
 import {useEffect,useState,useSyncExternalStore} from "react";
-import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
+import {isRealSession,captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {fetchAnalyticsOverview,type AnalyticsRange} from "../../api/analytics";
 import {operationalMetrics} from "../../product/metrics/operational";
 import {MetricCards} from "../../product/metrics/MetricCards";
@@ -14,7 +14,7 @@ function ScopedAnalytics(){
  useEffect(()=>{
   const controller=new AbortController();setData(null);setError("");setLoading(true);
   const tenant=session.session?.tenantId;
-  if(!tenant||session.session?.mode!=="live"){setError("No he podido identificar tu empresa.");setLoading(false);return;}
+  if(!tenant||!isRealSession(session.session)){setError("No he podido identificar tu empresa.");setLoading(false);return;}
   void fetchAnalyticsOverview(range,controller.signal).then(result=>{
    if(controller.signal.aborted||!session.isCurrent())return;
    setData({rows:operationalMetrics(result,tenant,range),generatedAt:result.generatedAt,range});setLoading(false);

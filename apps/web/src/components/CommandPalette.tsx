@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
+import {isRealSession, captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
 import { isPilotSpace, isSpaceConnected, SPACE_LABELS } from "../lib/connected-spaces";
 import { searchEntries, validateHits, destinationFor } from "../product/navigation/search";
 import { globalSearch } from "../api/search";
@@ -124,7 +124,7 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
   ];
 
   const q = query.trim();
-  const canNavigate=(view:AppView)=>session.isCurrent()&&(isSyntheticWorkspace()||isSpaceConnected(view)||isPilotSpace(view,session.session?.mode==="live"&&Boolean(session.session.tenantId),import.meta.env.VITE_CONNECTION_PILOT==="true",import.meta.env.VITE_KNOWLEDGE_PILOT==="true"));
+  const canNavigate=(view:AppView)=>session.isCurrent()&&(isSyntheticWorkspace()||isSpaceConnected(view)||isPilotSpace(view,isRealSession(session.session),import.meta.env.VITE_CONNECTION_PILOT==="true",import.meta.env.VITE_KNOWLEDGE_PILOT==="true"));
   const hits = found.q === q ? found.hits : [];
   // COMMAND_PALETTE_SEARCH_V1 - busqueda global con debounce 200ms.
   useEffect(()=>{

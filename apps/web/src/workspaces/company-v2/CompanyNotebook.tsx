@@ -12,7 +12,7 @@ import MetaChats from "../smart-ux/MetaChats";
 import { companyCategories } from "./company-exercises";
 import { exerciseGuides } from "./company-exercise-guides";
 import NotebookCanvas from "./NotebookCanvas";
-import { loadNotebookPage,saveNotebookPage,initializeAgntiaNotebook } from "../../api/company-notebook";
+import {readTeamKnowledge, loadNotebookPage,saveNotebookPage,initializeAgntiaNotebook } from "../../api/company-notebook";
 import { ApiError } from "../../api/client";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
@@ -98,6 +98,16 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     }).catch(e=>{if(active&&session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo cargar"}));});
     return ()=>{active=false;};
   },[id,demo,retry,session,saved,initializing]);
+  // MI_EMPRESA_VIVA_V1 - el equipo lee lo guardado unos segundos después; se comprueba, no se supone.
+  const [known,setKnown]=useState<Record<string,number>>({});
+  const savedVersion=saved[id]?.version??0;
+  useEffect(()=>{
+    if(demo||savedVersion<1||(known[id]??0)>=savedVersion)return;
+    const c=new AbortController();
+    const check=()=>readTeamKnowledge(c.signal).then(r=>{if(session.isCurrent())setKnown(Object.fromEntries(r.exercises.map(e=>[e.id,e.version])));}).catch(()=>{});
+    const timers=[0,8000,25000].map(ms=>window.setTimeout(()=>void check(),ms));
+    return ()=>{c.abort();timers.forEach(t=>window.clearTimeout(t));};
+  },[demo,id,savedVersion,session,(known[id]??0)>=savedVersion]);
   const save=async(pageId:string)=>{
     const base=saved[pageId],page=pages[pageId]?.present;
     if(demo||!base||!page||inflight.current.has(pageId)||!session.isCurrent())return;
@@ -227,7 +237,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span className="cn-breadcrumb"><span className="v2-status-pill">{tenantLabel}</span><span>{category.label} / {String(exercise.number).padStart(2,"0")}</span></span>
         <button className="v2-search-pill" type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{!demo&&session.session?.tenantId==="agntia"&&<div className="cn-recovery"><button type="button" disabled={initializing||unsaved} onClick={()=>void initialize()}>{initializing?"Incorporando respuestas…":"Incorporar respuestas de AgntiaPro"}</button>{initializationMessage&&<p role="status">{initializationMessage}</p>}</div>}{ready&&!recovering[id]&&!initializing?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
+      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{!demo&&session.session?.tenantId==="agntia"&&<div className="cn-recovery"><button type="button" disabled={initializing||unsaved} onClick={()=>void initialize()}>{initializing?"Incorporando respuestas…":"Incorporar respuestas de AgntiaPro"}</button>{initializationMessage&&<p role="status">{initializationMessage}</p>}</div>}{ready&&!recovering[id]&&!initializing?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":(known[id]??0)>=savedVersion?"Guardado · tu equipo ya lo sabe":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
       <FloatingDictation surface={surface} target={ready&&!recovering[id]&&!initializing?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&!recovering[id]&&!initializing&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
