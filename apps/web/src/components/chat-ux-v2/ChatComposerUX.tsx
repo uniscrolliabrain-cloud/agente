@@ -7,7 +7,7 @@ import { Check, CodeXml, LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
-import { useAttachment } from "../../shared/attachments/useAttachment";
+import { useChatDraft } from "../../shared/drafts/useChatDraft";
 
 interface Props {
   seed?: string;
@@ -45,10 +45,9 @@ interface SpeechWindow extends Window {
 
 export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
-  const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const { attach, clear, pickFile, blocked } = useAttachment(upload);
+  const { value, setValue, attach, clear, pickFile, blocked } = useChatDraft(threadId, upload);
 
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -67,7 +66,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
       setValue(seed);
       onSeedConsumed?.();
     }
-  }, [seed, onSeedConsumed]);
+  }, [seed, onSeedConsumed, setValue]);
 
   useEffect(() => () => {
     const recognition = recognitionRef.current;
@@ -87,6 +86,13 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     setListening(false);
     try { recognition.stop(); } catch { /* already stopped */ }
   };
+
+  // El dictado era para la conversación que se deja.
+  const heard = useRef(threadId);
+  useEffect(() => {
+    if (heard.current !== null && heard.current !== threadId) endVoice();
+    heard.current = threadId;
+  }, [threadId]);
 
   const empty = !value.trim() && attach?.kind !== "ready";
   const deliver = () => {
