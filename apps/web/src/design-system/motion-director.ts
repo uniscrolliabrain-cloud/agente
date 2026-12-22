@@ -1,60 +1,199 @@
-// MOTION_V3 - dirección de escena. En vez de animar por nombre de clase, lee la
-// pantalla tal como ha quedado y decide el orden de la mirada: título, protagonista
-// y, después, lo que acompaña. Solo el título y el protagonista llevan desenfoque.
-// No cambia la estructura de React: anima, y al terminar no deja rastro.
+// MOTION_V4 - dirección de escena en dominó. Lee la pantalla tal como ha quedado,
+// la descompone en microelementos y los mueve con un solo reloj:
+//  · entrar: de arriba abajo, cada pieza cae desde arriba y pasa de borrosa a nítida;
+//  · salir: el mismo recorrido al revés (la última pieza primero), hacia abajo y de
+//    sólida a borrosa. La pantalla nueva empieza justo cuando la anterior se vacía.
+// No cambia la estructura de React: la salida se hace sobre una copia inerte.
 import { bootRemaining } from "./motion-boot";
 
-const CINE = "cubic-bezier(.16,1,.3,1)";
 const OUT = "cubic-bezier(.22,1,.36,1)";
-const STAGE = ".v2-content";
-const SKIP = '.agcode-shell, .chat-ux-v2, .ctv, [data-mo-ghost], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [hidden], script, style, [class*="skeleton"], [class*="spinner"]';
-const LEAF = new Set(["BUTTON", "A", "P", "IMG", "SVG", "INPUT", "SELECT", "TEXTAREA", "LABEL", "H2", "H3", "H4", "VIDEO", "CANVAS", "TABLE", "SMALL"]);
-const STEP = 45;
-const MAX_STEPS = 11;
+const LEAVE = "cubic-bezier(.45,0,.75,.3)";
+const STAGE = ".v2-content:not([data-mo-leaving])";
+const LAYER = '[role="dialog"], [role="alertdialog"], .mt-sheet';
+const NEVER = '.agcode-shell, [data-mo-ghost], [data-mo-leaving], [hidden], script, style, [class*="skeleton"], [class*="spinner"], [class*="cursor"]';
+const LEAF = new Set(["BUTTON", "A", "P", "IMG", "SVG", "INPUT", "SELECT", "TEXTAREA", "LABEL", "H2", "H3", "H4", "VIDEO", "CANVAS", "TR", "SMALL", "SUMMARY"]);
 const OPENING_MS = 1600;
+/** Reloj: separación entre piezas y duración total máxima de cada cascada. */
+const IN = { step: 42, word: 70, spread: 760, time: 620 };
+const EXIT = { step: 20, spread: 230, time: 250 };
+const MAX_PIECES = 80;
 
-type Beat = { el: HTMLElement; rect: DOMRect; card: boolean };
+/** shell: el cuerpo de una tarjeta, que llega con su primera pieza y se va con ella. */
+type Piece = { el: HTMLElement; rect: DOMRect; kind: "word" | "leaf" | "shell"; inner: number };
 
-function isCard(cs: CSSStyleDeclaration): boolean {
-  const filled = cs.backgroundImage !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(cs.backgroundColor);
-  return parseFloat(cs.borderTopLeftRadius) >= 8 && (filled || parseFloat(cs.borderTopWidth) > 0);
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let running: Animation[] = [];
+let exitUntil = 0;
+
+function play(el: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation {
+  const a = el.animate(frames, options);
+  running.push(a);
+  const done = () => { running = running.filter((x) => x !== a); };
+  a.finished.then(done, done);
+  return a;
 }
 
-/** Descompone la pantalla en golpes de vista: lo más grande que se lee de una vez. */
-function collect(el: Element, beats: Beat[], titles: HTMLElement[]): void {
-  if (beats.length > 70 || el.matches(SKIP)) return;
-  if (el.tagName === "H1") { titles.push(el as HTMLElement); return; }
+/** Superficie visible: algo redondeado con fondo o borde, o una franja que no ocupa todo el ancho. */
+function isCard(cs: CSSStyleDeclaration, width: number): boolean {
+  const filled = cs.backgroundImage !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(cs.backgroundColor);
+  const round = parseFloat(cs.borderTopLeftRadius) >= 8;
+  return (round && (filled || parseFloat(cs.borderTopWidth) > 0)) || (filled && width < innerWidth * 0.7);
+}
+
+/** Descompone una parte de la pantalla en piezas: tarjetas (cuerpo) y microelementos. */
+function collect(el: Element, out: Piece[]): void {
+  if (out.length > 160 || el.matches(NEVER)) return;
   const cs = getComputedStyle(el);
   if (cs.position === "fixed" || cs.display === "none" || cs.visibility === "hidden") return;
+  const html = el as HTMLElement;
+  if (el.tagName === "H1") {
+    const words = el.querySelectorAll<HTMLElement>(".ink-t");
+    for (const w of words.length ? Array.from(words) : [html]) out.push({ el: w, rect: w.getBoundingClientRect(), kind: "word", inner: 0 });
+    return;
+  }
   const rect = el.getBoundingClientRect();
-  const into = () => { for (const child of Array.from(el.children)) collect(child, beats, titles); };
-  if (cs.display === "contents" || rect.height < 2) { into(); return; }
-  if (rect.width < 2 || rect.bottom < 0) return;
-  if (el.querySelector("h1")) { into(); return; }
-  const card = isCard(cs);
   const kids = Array.from(el.children);
-  const ownText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue!.trim());
-  const leaf = LEAF.has(el.tagName.toUpperCase()) || !kids.length || ownText;
-  // Una rejilla o lista de piezas grandes no es un golpe: lo es cada pieza.
-  const pieces = !card && kids.length > 1 && kids[0].getBoundingClientRect().height >= 56;
-  if (leaf || (card && rect.height <= innerHeight) || (!pieces && rect.height <= innerHeight * 0.34)) {
-    beats.push({ el: el as HTMLElement, rect, card });
+  const into = () => kids.forEach((child) => collect(child, out));
+  if (cs.display === "contents" || rect.height < 2) { into(); return; }
+  if (rect.width < 2 || rect.bottom < 0 || rect.left > innerWidth || rect.right < 0) return;
+  const text = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue!.trim());
+  const card = isCard(cs, rect.width);
+  const chips = kids.length > 1 && kids.every((k) => /^(BUTTON|A|SELECT|INPUT|LABEL|LI)$/.test(k.tagName));
+  if (card && kids.length && !text && (rect.height >= 76 || chips)) {
+    const shell: Piece = { el: html, rect, kind: "shell", inner: 0 };
+    const at = out.length;
+    // Un cuerpo más alto que la pantalla no se mueve entero: solo sus piezas.
+    if (rect.height <= innerHeight * 1.2) out.push(shell);
+    into();
+    shell.inner = out.length - at - 1;
+    if (shell.inner === 0) shell.kind = "leaf";
+    return;
+  }
+  if (LEAF.has(el.tagName.toUpperCase()) || !kids.length || text || (rect.height <= 60 && !chips)) {
+    out.push({ el: html, rect, kind: "leaf", inner: 0 });
     return;
   }
   into();
 }
 
-function protagonist(beats: Beat[]): Beat | null {
-  let best: Beat | null = null;
+/** Orden de lectura: de arriba abajo y de izquierda a derecha. El cuerpo va con lo suyo. */
+function order(pieces: Piece[]): Piece[] {
+  return [...pieces].sort((a, b) => {
+    const row = Math.round((a.rect.top - b.rect.top) / 14);
+    return row || a.rect.left - b.rect.left;
+  });
+}
+
+const inView = (p: Piece) => p.rect.top < innerHeight - 4 && p.rect.bottom > 0;
+
+// Móviles justos: si la primera escena no va fluida, las siguientes conservan la cascada
+// y dejan el desenfoque solo en el título y las piezas sueltas más visibles.
+let light = false;
+try { light = sessionStorage.getItem("agntia_motion") === "light"; } catch { /* sin memoria de sesión */ }
+function watchFluency(): void {
+  let frames = 0;
+  const start = performance.now();
+  const tick = (now: number) => {
+    frames++;
+    if (now - start < 700) { requestAnimationFrame(tick); return; }
+    if (light || document.hidden || (frames * 1000) / (now - start) >= 34) return;
+    try {
+      if (localStorage.getItem("agntia_motion") === "full") return;
+      sessionStorage.setItem("agntia_motion", "light");
+    } catch { /* sin memoria de sesión */ }
+    light = true;
+  };
+  requestAnimationFrame(tick);
+}
+
+/** Desmonta en dominó inverso las piezas de una copia inerte. Devuelve cuánto dura. */
+function cascadeOut(pieces: Piece[]): number {
+  const leaving = order(pieces.filter(inView)).reverse();
+  const movers = leaving.filter((p) => p.kind !== "shell");
+  const step = Math.min(EXIT.step, EXIT.spread / Math.max(1, movers.length));
+  const at = new Map<Piece, number>();
+  movers.forEach((p, i) => at.set(p, i * step));
+  const total = Math.max(0, movers.length - 1) * step;
+  for (const p of leaving) {
+    if (p.kind === "shell") {
+      // El cuerpo se va cuando ya no le queda nada dentro.
+      const last = Math.max(0, ...movers.filter((m) => p.el.contains(m.el)).map((m) => at.get(m)!));
+      play(p.el, [{ opacity: 0, translate: "0 18px", offset: 1 }], { duration: EXIT.time, delay: last, easing: LEAVE, fill: "forwards" });
+      continue;
+    }
+    const blur = light && p.kind === "leaf" ? {} : { filter: "blur(7px)" };
+    play(p.el, [{ opacity: 0, translate: "0 24px", scale: ".985", ...blur, offset: 1 }], { duration: EXIT.time, delay: at.get(p)!, easing: LEAVE, fill: "forwards" });
+  }
+  return total + EXIT.time;
+}
+
+/** Cambio de pantalla: la actual se desmonta pieza a pieza sobre la nueva, que espera. */
+export function withSceneTransition(apply: () => void): void {
+  const stage = document.querySelector<HTMLElement>(STAGE);
+  const parent = stage?.parentElement;
+  if (!stage || !parent || reduced() || document.hidden) { queueMicrotask(apply); return; }
+  document.querySelectorAll("[data-mo-leaving]").forEach((n) => n.remove());
+
+  const live = [stage, ...Array.from(stage.querySelectorAll<HTMLElement>("*"))];
+  if (live.length > 3500) { queueMicrotask(apply); return; }
+  const pieces: Piece[] = [];
+  Array.from(stage.children).forEach((n) => collect(n, pieces));
+  const copy = stage.cloneNode(true) as HTMLElement;
+  const twins = [copy, ...Array.from(copy.querySelectorAll<HTMLElement>("*"))];
+  const index = new Map(live.map((n, i) => [n, i] as const));
+  const moving = pieces.map((p) => ({ ...p, el: twins[index.get(p.el)!] }));
+
+  const box = stage.getBoundingClientRect();
+  const home = parent.getBoundingClientRect();
+  copy.setAttribute("data-mo-leaving", "");
+  copy.setAttribute("aria-hidden", "true");
+  copy.setAttribute("inert", "");
+  Object.assign(copy.style, { position: "absolute", left: `${box.left - home.left}px`, top: `${box.top - home.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  // Los fondos de página no viajan: debajo ya está el de la pantalla nueva.
+  const solid = new Set<Element>(moving.map((p) => p.el));
+  const stripped = new Set<Element>();
+  for (const p of moving) {
+    for (let n: HTMLElement | null = p.el.parentElement; n && !stripped.has(n); n = n.parentElement) {
+      if (solid.has(n)) continue;
+      stripped.add(n);
+      n.style.setProperty("background", "transparent", "important");
+      n.style.setProperty("border-color", "transparent", "important");
+      n.style.setProperty("box-shadow", "none", "important");
+      if (n === copy) break;
+    }
+  }
+  const scrolled = live.map((n, i) => [i, n.scrollTop, n.scrollLeft] as const).filter(([, y, x]) => y || x);
+
+  queueMicrotask(() => {
+    exitUntil = performance.now() + EXIT.spread + EXIT.time;
+    apply();
+    parent.append(copy);
+    for (const [i, y, x] of scrolled) { twins[i].scrollTop = y; twins[i].scrollLeft = x; }
+    const time = cascadeOut(moving);
+    window.setTimeout(() => copy.remove(), time + 60);
+  });
+}
+
+/** Mientras una pantalla se desmonta, sus ventanas internas ya van en la copia. */
+export const sceneLeaving = () => performance.now() < exitUntil;
+
+/** Ventanas y menús que se cierran: primero se vacían en dominó y luego se disuelven. */
+export function leaveLayer(copy: HTMLElement): void {
+  const layer = copy.matches(LAYER) ? copy : copy.querySelector<HTMLElement>(LAYER);
+  if (!layer) return;
+  const pieces: Piece[] = [];
+  Array.from(layer.children).forEach((n) => collect(n, pieces));
+  if (pieces.length) cascadeOut(pieces);
+}
+
+function protagonist(pieces: Piece[]): Piece | null {
+  let best: Piece | null = null;
   let score = 0;
-  for (const b of beats) {
-    if (!b.card || b.rect.top > innerHeight * 0.72) continue;
-    const visible = Math.min(b.rect.bottom, innerHeight) - Math.max(b.rect.top, 0);
-    const share = (visible * b.rect.width) / (innerHeight * innerWidth);
-    // Una barra de búsqueda o de filtros nunca es la protagonista.
-    if (b.rect.height < 84 || share < 0.05) continue;
-    const s = share * (goldButton(b.el) ? 2.4 : 1) * (1.4 - b.rect.top / innerHeight);
-    if (s > score * 1.05) { best = b; score = s; }
+  for (const p of pieces) {
+    if (p.kind !== "shell" || p.rect.top > innerHeight * 0.72 || p.rect.height < 84) continue;
+    const visible = Math.min(p.rect.bottom, innerHeight) - Math.max(p.rect.top, 0);
+    const s = ((visible * p.rect.width) / (innerHeight * innerWidth)) * (goldButton(p.el) ? 2.4 : 1) * (1.4 - p.rect.top / innerHeight);
+    if (s > Math.max(0.04, score * 1.05)) { best = p; score = s; }
   }
   return best;
 }
@@ -127,107 +266,107 @@ function atmosphere(title: HTMLElement | undefined, delay: number): void {
 }
 
 export function installSceneDirector(): () => void {
-  if (typeof MutationObserver === "undefined" || typeof IntersectionObserver === "undefined") return () => {};
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
-
+  if (typeof MutationObserver === "undefined" || typeof IntersectionObserver === "undefined" || reduced()) return () => {};
   let openedAt = -Infinity;
   let heroPlayed = false;
-  let running: Animation[] = [];
-  const play = (el: Element, frames: Keyframe[] | PropertyIndexedKeyframes, options: KeyframeAnimationOptions) => {
-    const a = el.animate(frames, { fill: "backwards", ...options });
-    running.push(a);
-    a.finished.then(() => { running = running.filter((x) => x !== a); }, () => {});
-  };
-  const settle = (el: Element, delay: number, duration = 560) =>
-    play(el, { opacity: [0, 1], translate: ["0 10px", "0 0"] }, { duration, delay, easing: OUT });
 
-  // Lo que queda más abajo aparece al llegar a ello, una vez.
+  const land = (el: Element, delay: number, blur: number, fall = 16, time = IN.time) =>
+    play(el, [{ opacity: 0, translate: `0 -${fall}px`, ...(blur ? { scale: ".985", filter: `blur(${blur}px)` } : {}), offset: 0 }], { duration: time, delay, easing: OUT, fill: "backwards" });
+
+  // Lo que queda más abajo cae en su sitio al llegar a ello, una vez.
   const below = new IntersectionObserver((entries) => {
     let i = 0;
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       below.unobserve(e.target);
-      settle(e.target, Math.min(i++, 5) * STEP, 480);
+      land(e.target, Math.min(i++, 6) * 40, light ? 0 : 5, 12, 480);
       countUp(e.target as HTMLElement, 0);
     }
   }, { rootMargin: "0px 0px 24px 0px" });
 
-  const direct = (nodes: Element[], opening: boolean, fresh: boolean) => {
-    const beats: Beat[] = [];
-    const titles: HTMLElement[] = [];
-    nodes.forEach((n) => collect(n, beats, titles));
-    if (!beats.length && !titles.length) return;
-    if (!opening) {
-      // Fuera de la apertura solo se acompaña lo que llega; sin protagonistas.
-      beats.filter((b) => b.rect.top < innerHeight).slice(0, 10).forEach((b, i) => settle(b.el, i * 30, 320));
-      return;
+  const cascadeIn = (nodes: Element[], base: number, scene: boolean, fresh: boolean) => {
+    const pieces: Piece[] = [];
+    nodes.forEach((n) => collect(n, pieces));
+    if (!pieces.length) return;
+    const sorted = order(pieces);
+    const seen = sorted.filter(inView);
+    const shells = pieces.filter((p) => p.kind === "shell");
+    if (scene) {
+      for (const p of sorted) {
+        if (!inView(p) && p.rect.top > 0 && !shells.some((s) => s !== p && s.el.contains(p.el))) below.observe(p.el);
+      }
     }
-    const base = bootRemaining() + (document.getElementById("mo-boot") ? 300 : document.documentElement.classList.contains("mo-nav") ? 120 : 0);
-    titles.forEach((h) => {
-      const words = h.querySelectorAll(".ink-t");
-      const parts: Element[] = words.length ? Array.from(words) : [h];
-      const gap = Math.min(85, 560 / parts.length);
-      parts.forEach((w, i) => play(
-        w,
-        { opacity: [0, 1], translate: ["0 .28em", "0 0"], filter: ["blur(8px)", "blur(0px)"] },
-        { duration: 820, delay: base + 40 + i * gap, easing: OUT },
-      ));
-    });
-    if (fresh) atmosphere(titles[0], base + 60);
-
-    beats.sort((a, b) => Math.round((a.rect.top - b.rect.top) / 20) || a.rect.left - b.rect.left);
-    const seen = beats.filter((b) => b.rect.top < innerHeight - 8);
-    const hero = heroPlayed ? null : protagonist(seen);
+    const hero = scene && !heroPlayed ? protagonist(seen) : null;
     if (hero) heroPlayed = true;
-    let i = 0;
-    for (const b of beats) {
-      if (!seen.includes(b)) { below.observe(b.el); continue; }
-      if (b === hero) continue;
-      // El protagonista llega primero; lo que tiene debajo espera a que se pose.
-      const after = hero && b.rect.top >= hero.rect.top ? 170 : 0;
-      const delay = base + 130 + after + Math.min(i++, MAX_STEPS) * STEP;
-      settle(b.el, delay);
-      countUp(b.el, delay);
+
+    // Un solo reloj para toda la pantalla: cada pieza empuja a la siguiente.
+    const movers = seen.filter((p) => p.kind !== "shell");
+    const step = Math.min(IN.step, IN.spread / Math.max(1, movers.length));
+    const at = new Map<Piece, number>();
+    let clock = base;
+    movers.forEach((p, i) => { at.set(p, clock); if (i < MAX_PIECES) clock += p.kind === "word" ? Math.max(step, Math.min(IN.word, 420 / movers.filter((m) => m.kind === "word").length)) : step; });
+
+    for (const p of seen) {
+      if (p.kind === "shell") {
+        const first = Math.min(...movers.filter((m) => p.el.contains(m.el)).map((m) => at.get(m)!), clock);
+        const from = Math.max(base, first - 70);
+        play(p.el, [{ opacity: 0, translate: `0 -${p === hero ? 26 : 18}px`, scale: p === hero ? ".955" : ".985", offset: 0 }], { duration: p === hero ? 900 : IN.time, delay: from, easing: OUT, fill: "backwards" });
+        continue;
+      }
+      const nested = shells.some((s) => s.el.contains(p.el));
+      land(p.el, at.get(p)!, p.kind === "word" ? 9 : light && nested ? 0 : 7, p.kind === "word" ? 20 : 16, p.kind === "word" ? 760 : IN.time);
+      countUp(p.el, at.get(p)!);
     }
-    if (hero) {
-      const delay = base + 190;
-      play(hero.el, [
-        { opacity: 0, scale: ".94", translate: "0 14px", filter: "blur(14px)", easing: CINE },
-        { opacity: 1, scale: "1.006", translate: "0 0", filter: "blur(0px)", offset: 0.72, easing: "ease-in-out" },
-        { opacity: 1, scale: "1", translate: "0 0", filter: "blur(0px)" },
-      ], { duration: 1050, delay });
-      countUp(hero.el, delay + 120);
+    if (fresh) {
+      const title = pieces.find((p) => p.kind === "word");
+      atmosphere(title?.el, base + 40);
+      const action = seen.map((p) => goldButton(p.el)).find(Boolean);
+      if (action) sheen(action, clock + 420);
+      window.setTimeout(watchFluency, base);
     }
-    const action = seen.map((b) => goldButton(b.el)).find(Boolean);
-    if (action && fresh) sheen(action, base + 900);
   };
 
   const observer = new MutationObserver((records) => {
     const added = new Set<Element>();
+    const layers = new Set<Element>();
     let fresh = false;
     for (const r of records) {
       r.addedNodes.forEach((n) => {
-        if (!(n instanceof Element) || !n.isConnected || n.matches(".mo-atmos, [data-mo-ghost]")) return;
+        if (!(n instanceof Element) || !n.isConnected || n.matches(".mo-atmos") || n.closest(NEVER)) return;
+        const layer = n.matches(LAYER) ? n : n.querySelector(LAYER);
+        if (layer) { layers.add(layer); if (n === layer || !n.querySelector(STAGE)) return; }
+        if (n.closest(LAYER)) return;
         const stage = n.closest(STAGE) ? n : n.querySelector(STAGE);
-        if (!stage || n.closest(SKIP)) return;
-        if (stage !== n || n.parentElement?.matches(`${STAGE}, .v2-pane`)) fresh = true;
+        if (!stage) return;
+        const opens = stage !== n || Boolean(n.parentElement?.matches(`${STAGE}, .v2-pane`));
+        // Dentro del chat solo se dirige su apertura; después manda su propio ritmo.
+        if (!opens && n.closest(".chat-ux-v2, .ctv")) return;
+        if (opens) fresh = true;
         added.add(stage);
       });
     }
+    layers.forEach((l) => cascadeIn(Array.from(l.children), 150, false, false));
     if (!added.size) return;
     const tops = Array.from(added).filter((n) => { for (let p = n.parentElement; p; p = p.parentElement) if (added.has(p)) return false; return true; });
-    if (fresh) { openedAt = performance.now() + bootRemaining(); heroPlayed = false; below.disconnect(); }
-    direct(tops, performance.now() - openedAt < OPENING_MS, fresh);
+    const now = performance.now();
+    const wait = Math.max(bootRemaining() + (document.getElementById("mo-boot") ? 300 : 0), exitUntil - now - 110, 0);
+    if (fresh) { openedAt = now + wait; heroPlayed = false; below.disconnect(); }
+    const opening = now - openedAt < OPENING_MS;
+    // La portada del chat tiene su entrada propia, enlazada con el vuelo del emblema.
+    const home = tops.some((n) => n.querySelector(".cux-home"));
+    if (home) return;
+    cascadeIn(tops, wait, opening, fresh);
   });
   observer.observe(document.body, { childList: true, subtree: true });
 
   // Quien usa la aplicación manda: al tocar o desplazar, la escena termina enseguida.
-  const hurry = () => { running.forEach((a) => { a.playbackRate = 3.5; }); };
+  const hurry = () => { running.forEach((a) => { a.playbackRate = 3; }); };
   const passive = { passive: true } as const;
-  for (const type of ["pointerdown", "wheel", "keydown"] as const) window.addEventListener(type, hurry, passive);
+  const kinds = ["pointerdown", "wheel", "keydown"] as const;
+  for (const type of kinds) window.addEventListener(type, hurry, passive);
   return () => {
     observer.disconnect();
     below.disconnect();
-    for (const type of ["pointerdown", "wheel", "keydown"] as const) window.removeEventListener(type, hurry);
+    for (const type of kinds) window.removeEventListener(type, hurry);
   };
 }

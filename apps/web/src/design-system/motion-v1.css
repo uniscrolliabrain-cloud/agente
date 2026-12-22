@@ -1,11 +1,10 @@
-/* MOTION_V3 - capa de movimiento de AgntiaPro (canon agntia-iamotion).
+/* MOTION_V4 - capa de movimiento de AgntiaPro (canon agntia-iamotion).
    Reparto del trabajo:
    · index.html + motion-boot.ts   apertura de marca; el emblema viaja a su sitio.
-   · motion-director.ts            entrada de cada pantalla: título por palabras, un
-                                   protagonista que se materializa y el resto en orden.
+   · motion-director.ts            entrada de cada pantalla: cascada en dominó de
+                                   microelementos, de arriba abajo, y su salida inversa.
    · esta hoja                     ventanas, salidas, tacto, luz, chat y tema.
-   Reglas: el marco (barras y menú) no se mueve al cambiar de pantalla; solo título,
-   protagonista y ventanas llevan desenfoque; salir es más corto que entrar; nada
+   Reglas: el marco (barras y menú) no se mueve al cambiar de pantalla; salir es más corto que entrar; nada
    infinito; con «reducir movimiento» todo queda quieto y legible. Última capa: no
    cambia colores ni tamaños. Agntia Code (.agcode-shell) queda fuera. */
 
@@ -20,16 +19,17 @@
 }
 
 /* translate/scale son propiedades independientes: no pisan el transform propio. */
-@keyframes mo-settle-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes mo-settle-in { from { opacity: 0; translate: 0 -12px; filter: blur(6px); } to { opacity: 1; translate: 0 0; } }
 @keyframes mo-mark { 0% { opacity: 0; scale: .86; filter: blur(12px); } 70% { opacity: 1; scale: 1.02; filter: blur(0); } 100% { opacity: 1; scale: 1; filter: blur(0); } }
 @keyframes mo-dim { from { opacity: 0; } to { opacity: 1; } }
-@keyframes mo-slide-open { from { opacity: 0; translate: -14px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes mo-slide-open { from { opacity: 0; translate: 0 -12px; filter: blur(5px); } to { opacity: 1; translate: 0 0; } }
 @keyframes mo-pop { 0% { opacity: 0; scale: .94; filter: blur(12px); } 70% { opacity: 1; scale: 1.005; filter: blur(0); } 100% { opacity: 1; scale: 1; filter: none; } }
 @keyframes mo-icon { 0% { scale: 1; } 40% { scale: 1.16; translate: 0 -2px; } 100% { scale: 1; translate: 0 0; } }
 @keyframes mo-unfold { from { opacity: 0; translate: 0 -6px; clip-path: inset(0 0 100% 0); } to { opacity: 1; translate: 0 0; clip-path: inset(0 0 0 0); } }
 @keyframes mo-sheet { 0% { opacity: 0; translate: 0 22px; scale: .96; filter: blur(12px); } 70% { opacity: 1; translate: 0 0; scale: 1.003; filter: blur(0); } 100% { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
 /* DISOLVER: lo que se va se aleja, se desenfoca y desaparece. */
-@keyframes mo-exit { from { opacity: 1; scale: 1; filter: blur(0); } to { opacity: 0; scale: .95; filter: blur(12px); } }
+@keyframes mo-exit { from { opacity: 1; scale: 1; filter: blur(0); } to { opacity: 0; translate: 0 26px; scale: .97; filter: blur(12px); } }
+@keyframes mo-fall { from { opacity: 0; translate: 0 -18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: none; } }
 @keyframes mo-ink { from { opacity: 0; translate: 0 .22em; filter: blur(5px); } to { opacity: 1; translate: 0 0; filter: none; } }
 @keyframes mo-settle { from { opacity: .55; } to { opacity: 1; } }
 @keyframes mo-sheen { from { translate: -130% 0; } to { translate: 130% 0; } }
@@ -69,10 +69,6 @@
   :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]):not(:is(.agcode-shell, .chat-ux-v2, .ctv) *) { animation: mo-pop var(--mo-panel) var(--mo-cine) both; }
   :is(.mt-sheet, [aria-modal="true"] > [class*="sheet"], [aria-modal="true"] > [class*="panel"]) { animation: mo-sheet var(--mo-panel) var(--mo-cine) both; }
   :is(.mt-scrim, [class*="scrim"], [class*="backdrop"]) { animation: mo-dim var(--mo-panel) var(--mo-std) both; backdrop-filter: blur(6px); }
-  .aj .aj-group { animation: mo-settle-in 560ms var(--mo-out) 60ms backwards; }
-  .aj .aj-group:nth-of-type(2) { animation-delay: 120ms; }
-  .aj .aj-group:nth-of-type(3) { animation-delay: 180ms; }
-  .aj .aj-group:nth-of-type(n+4) { animation-delay: 240ms; }
   :is([role="status"], [role="alert"]):not(:is(.agcode-shell, .chat-ux-v2, .ctv) *) { animation: mo-settle-in 320ms var(--mo-out) backwards; }
 
   /* 5. DESPLIEGUES. Acordeones y bloques que se abren se desenrollan. */
@@ -116,8 +112,8 @@
      a la que se escribía sin volver a animarse; la que llega entera entra por bloques. */
   .ink-w { display: inline-block; white-space: pre; animation: mo-ink 520ms var(--mo-out) both; }
   .cux-home[data-enter="true"] > svg { animation: mo-mark 1000ms var(--mo-cine) both; }
-  .cux-home[data-enter="true"] > h1 { animation: mo-ink 760ms var(--mo-out) 160ms both; }
-  .cux-home[data-enter="true"] > p { animation: mo-ink 760ms var(--mo-out) 260ms both; }
+  .cux-home[data-enter="true"] > h1 { animation: mo-fall 760ms var(--mo-out) 160ms both; }
+  .cux-home[data-enter="true"] > p { animation: mo-fall 760ms var(--mo-out) 260ms both; }
   .cux-stage[data-phase="home"] .cux-dock { animation: mo-settle-in 620ms var(--mo-out) 340ms backwards; }
   .cux-assistant[data-enter="settle"] { animation: mo-settle 240ms var(--mo-std) both; }
   .cux-assistant[data-enter="true"] .cux-markdown > * { animation: mo-ink 620ms var(--mo-out) both; }
@@ -126,23 +122,11 @@
   .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(4) { animation-delay: 210ms; }
   .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(n+5) { animation-delay: 280ms; }
 
-  /* 9. SALIDAS. La pantalla que se va se aleja y se desenfoca mientras la nueva se
-     materializa (View Transitions); ventanas y menús que se cierran se disuelven
-     igual (copia visual de motion-light.ts). */
-  html.mo-nav .v2-content { view-transition-name: mo-scene; }
-  html.mo-nav .v2-topbar { view-transition-name: mo-top; }
-  html.mo-nav .mnav { view-transition-name: mo-bar; }
-  html.mo-nav .shell__left { view-transition-name: mo-menu; }
-  html.mo-nav .shell__backdrop { view-transition-name: mo-veil; }
-  /* La escena que se va pasa por delante mientras se disuelve; debajo ya está la nueva. */
-  html.mo-nav::view-transition-image-pair(mo-scene) { isolation: auto; }
-  html.mo-nav::view-transition-old(mo-scene) { z-index: 1; mix-blend-mode: normal; animation: mo-exit var(--mo-exit) var(--mo-leave) both; }
-  html.mo-nav::view-transition-new(mo-scene) { mix-blend-mode: normal; animation: none; }
-  /* El marco no participa: se ve siempre el actual, quieto (el menú se cierra a su ritmo). */
-  html.mo-nav::view-transition-group(*) { animation: none; }
-  html.mo-nav::view-transition-old(mo-top), html.mo-nav::view-transition-old(mo-bar), html.mo-nav::view-transition-old(mo-menu), html.mo-nav::view-transition-old(mo-veil) { display: none; }
-  html.mo-nav::view-transition-new(mo-top), html.mo-nav::view-transition-new(mo-bar), html.mo-nav::view-transition-new(mo-menu), html.mo-nav::view-transition-new(mo-veil) { animation: none; mix-blend-mode: normal; }
-  [data-mo-ghost] { pointer-events: none !important; animation: mo-exit var(--mo-exit) var(--mo-leave) both !important; }
+  /* 9. SALIDAS. Una copia inerte se desmonta en dominó inverso, hacia abajo y de sólido a
+     borroso (motion-director.ts). En las ventanas, el cuerpo se disuelve al vaciarse. */
+  [data-mo-leaving] { z-index: 1; overflow: hidden !important; pointer-events: none !important; }
+  [data-mo-leaving] * { animation: none !important; transition: none !important; }
+  [data-mo-ghost] { pointer-events: none !important; animation: mo-exit var(--mo-exit) var(--mo-leave) 170ms both !important; }
   [data-mo-ghost] * { animation: none !important; transition: none !important; }
 
   /* 10. TEMA. Claro y oscuro cambian con un círculo de luz que se abre desde el botón. */
