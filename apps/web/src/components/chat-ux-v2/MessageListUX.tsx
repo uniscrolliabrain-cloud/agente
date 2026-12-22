@@ -10,6 +10,7 @@ import { useTypewriter } from "../../hooks/useTypewriter";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatMessage } from "../../types/api";
 import MessageBubbleUX from "./MessageBubbleUX";
+import InkText from "./InkText";
 
 interface Props {
   responseRevisions?: ResponseRevisionSeries[];
@@ -46,6 +47,15 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
   const pinned = useRef(true);
   const initialIds = useRef(new Set(messages.map((m) => m.id)));
   const { text: typed, typing } = useTypewriter(streamBuf, !streaming);
+  // MOTION_V1 - la respuesta que se ha visto escribirse entra sin volver a animarse.
+  const streamedText = useRef(false);
+  const settledIds = useRef(new Set<string>());
+  if (streaming && typed) streamedText.current = true;
+  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  if (!streaming && streamedText.current && lastAssistant && !initialIds.current.has(lastAssistant.id)) {
+    settledIds.current.add(lastAssistant.id);
+    streamedText.current = false;
+  }
   const [limit, setLimit] = useState(MAX_RENDERED_MESSAGES);
   const restore = useRef<{height:number;top:number}|null>(null);
   const visibleMessages = messages.slice(-limit);
@@ -82,7 +92,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
         setLimit(n => n + MAX_RENDERED_MESSAGES);
       }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
       {visibleMessages.map((m) => (
-        <MessageBubbleUX key={m.id} message={m} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+        <MessageBubbleUX key={m.id} message={m} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={settledIds.current.has(m.id) ? "settle" : !initialIds.current.has(m.id)} />
       ))}
 
       {streaming && !typed && (
@@ -99,7 +109,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
             IA
           </div>
           <div className="v2-assistant-text cux-assistant-text">
-            <span className="cux-stream-text">{plainPreview(typed)}</span>
+            <span className="cux-stream-text"><InkText text={plainPreview(typed)} /></span>
             {typing && <span className="stream-cursor cux-cursor" aria-hidden="true" />}
           </div>
         </div>

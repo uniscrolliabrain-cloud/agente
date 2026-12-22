@@ -30,7 +30,11 @@ import "./design-system/branding-v1.css";
 import "./design-system/spatial-shell.css";
 import "./design-system/brand-v4.css";
 // CLARO_V3 - estética clara aprobada (dic 2026); capa final, solo modo claro.
+import { flushSync } from "react-dom";
 import "./design-system/claro-v3.css";
+// MOTION_V1 - movimiento (canon agntia-iamotion): última capa, no cambia colores.
+import "./design-system/motion-v1.css";
+import { installPointerLight, withThemeTransition } from "./design-system/motion-light";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import TaskDetailModal from "./components/TaskDetailModal";
@@ -62,7 +66,14 @@ function useTheme() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("agente_theme", dark ? "dark" : "light");
   }, [dark]);
-  return { dark, toggle: () => setDark((v) => !v) };
+  useEffect(() => installPointerLight(), []);
+  // MOTION_V1 - el tema cambia con un círculo de luz que se abre desde el botón.
+  const toggle = (origin?: { x: number; y: number }) => withThemeTransition(() => {
+    const next = !dark;
+    document.documentElement.dataset.theme = next ? "dark" : "light";
+    flushSync(() => setDark(next));
+  }, origin);
+  return { dark, toggle };
 }
 
 export const WORKSPACE_VIEW_BY_ROLE: Record<string, AppView> = {

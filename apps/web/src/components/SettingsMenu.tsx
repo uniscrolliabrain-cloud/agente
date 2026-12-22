@@ -27,7 +27,7 @@ interface Props {
   onLogout: () => void;
   /** THEME_TOGGLE_V1 - sol/luna: cambia entre modo claro y oscuro. */
   dark?: boolean;
-  onToggleTheme?: () => void;
+  onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
 type Page = "home" | "account" | "google" | "welabs";
@@ -142,7 +142,7 @@ function SettingsDialog({
           <h2>{TITLES[page]}</h2>
           {page === "welabs" && localWeLabs && !demo && <button type="button" className="aj-icon" aria-label="Actualizar WeLabs" title="Actualizar desde main" disabled={refreshing} onClick={() => void refreshLab()}><RefreshCw size={17} aria-hidden="true" style={{ opacity: refreshing ? 0.4 : 1 }} /></button>}
           {page === "home" && onToggleTheme && (
-            <button type="button" className="aj-icon aj-theme" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} aria-pressed={dark} onClick={onToggleTheme}>
+            <button type="button" className="aj-icon aj-theme" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} aria-pressed={dark} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}>
               {dark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
             </button>
           )}
