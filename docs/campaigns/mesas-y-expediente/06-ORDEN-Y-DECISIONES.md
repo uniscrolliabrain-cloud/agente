@@ -53,6 +53,6 @@ Otras ramas: `feature/captura-conocimiento` aporta la entrada de Juan (su botón
 
 1. **¿Es este el sentido de boilerplate?** Pieza con entrada y salida definidas, combinable dentro de otra, y el sprint como receta.
 2. **¿Qué hilo se usa primero?** Propuesta: reservas difíciles desde el móvil.
-3. **¿Qué día empieza la historia?** La jornada 1 necesita una fecha; se cuenta de lunes a viernes.
+3. **Resuelta:** la historia empieza el 25 de diciembre de 2026 y dura catorce días seguidos, hasta el 7 de enero.
 4. **Contratos compartidos:** publicación de piezas, autoridad y persistencia requieren revisión del responsable (AGENTS.md).
 5. Quedan abiertas las del circuito comercial: fuente única de la empresa, tope de búsquedas y quién confirma los cobros.
