@@ -9,7 +9,7 @@
 
 ## Resumen
 
-Esta pasada estática identifica nueve problemas adicionales. Ocho salen de conexiones concretas entre componentes del chat; uno está reproducido por la ejecución de GitHub Actions. No se ha modificado código de producto ni se han ejecutado pruebas locales/E2E en navegador.
+Esta pasada estática identifica diez problemas adicionales. Nueve salen de conexiones concretas entre componentes del chat; uno está reproducido por la ejecución de GitHub Actions. No se ha modificado código de producto ni se han ejecutado pruebas locales/E2E en navegador.
 
 ## CHAT-DEEP-001 — El borrador y el adjunto sobreviven al cambio de conversación y pueden enviarse al hilo equivocado
 
@@ -162,3 +162,19 @@ No se incluyen aquí hallazgos generales de workers, leases, tenancy, idempotenc
 - **Estado:** consecuencia directa del estado derivado y del ciclo RAF; no se ha medido consumo real en navegador.
 - **Corrección propuesta:** separar «respuesta recién cerrándose» de «respuesta ya asentada» y detener el RAF al recibir el callback de finalización de `LiveInk` (o retirar la clave live al asentarse). Mantener el bucle solo mientras haya streaming o una animación de cierre activa. Añadir test que compruebe que el ciclo se detiene tras completar una respuesta y vuelve a arrancar al comenzar la siguiente.
 - **Referencia:** https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/chat-ux-v2/MessageListUX.tsx
+
+
+## CHAT-DEEP-010 — Abrir una conversación en el panel dividido mientras ya estás en Chat duplica la misma conversación
+
+- **Prioridad:** P2 — duplicación visible de interfaz y acciones para un mismo hilo.
+- **Archivo:** `apps/web/src/App.tsx`.
+- **Evidencia estática:**
+  1. `openSplit({ kind: "thread", id })` ejecuta `threads.select(id)` y `setSplit("chat")`, pero no cambia `view` ni comprueba si `view === "chat"`.
+  2. Cuando `split` existe, el render crea dos paneles: el principal llama a `renderViewContent(view)` y el dividido a `renderViewContent(split)`.
+  3. Si la vista principal ya es `chat`, ambas llamadas resuelven a `<ChatPanel chat={chat} ... />`. El hook `useChat` se instancia una sola vez en `App`, por lo que ambos paneles reciben exactamente el mismo hilo, mensajes, streaming y callbacks.
+  4. El efecto que cierra presentaciones alternativas al entrar en Chat solo cierra `chatDock` y `mobileChat`; no elimina el split duplicado.
+- **Impacto:** el mismo historial aparece dos veces y se ofrecen dos compositores/controles de envío para una única conversación. La segunda superficie no es otro hilo ni una vista independiente. También duplica regiones accesibles y trabajo de render.
+- **Condición:** reproducible por la ruta de arrastrar una conversación desde `chatsPanel` al panel dividido estando ya en la vista Chat. La ruta estática está confirmada; falta reproducción visual en navegador.
+- **Corrección propuesta:** al soltar una conversación, si `view === "chat"`, convertir el panel principal en otra vista o impedir la operación; alternativamente representar el hilo seleccionado en el panel principal y reservar el split para una vista distinta. Añadir prueba para `view="chat"` + `onSplitDrop({kind:"thread"})` que afirme que existe una sola instancia de ChatPanel.
+- **Referencias:**
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/App.tsx
