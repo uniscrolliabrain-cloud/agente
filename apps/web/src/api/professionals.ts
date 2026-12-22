@@ -6,7 +6,7 @@ export const STORY_MAX = 8000;
 export interface Story { id: string; draft: string; validated: string; validatedAt: string | null; version: number; updatedAt: string }
 export type WorkState = "success" | "working" | "failed" | "queued" | "scheduled" | "other";
 export interface ProfessionalFile {
-  person: PersonId; role: string | null; story: Story;
+  person: PersonId; role: string | null; talk?: string | null; story: Story;
   /** Lo que quiere conseguir en cada jornada. `day` 0: aún no ha empezado. */
   journey?: { start: string; day: number; days: { day: number; title: string; text: string }[] } | null;
   /** Lo que le has contado en Mi Empresa y toca a su trabajo. Vacío: falta por contar. */
@@ -14,7 +14,7 @@ export interface ProfessionalFile {
   procedures: { id: string; name: string; description: string; active: boolean }[];
   work: { id: string; title: string; state: WorkState; at: string }[];
 }
-export interface TeamToday { day: string; team: { person: PersonId; planned: number; done: number; next: { time: string; title: string } | null;
+export interface TeamToday { day: string; team: { person: PersonId; talk: string | null; procedures: string[]; planned: number; done: number; next: { time: string; title: string } | null;
   journey: { start: string; day: number; of: number; title: string | null } | null }[] }
 export const readTeamToday = (signal?: AbortSignal) => apiFetch<TeamToday>("/api/profesionales", { signal });
 const path = (person: PersonId) => `/api/profesionales/${person}`;

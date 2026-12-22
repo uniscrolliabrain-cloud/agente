@@ -8,7 +8,7 @@ import type { SOP } from "../../../packages/domain/src/sop.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
-import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, identitiesOf } from "./engine/agents/personas/professional-brief.ts";
+import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
 import { AppError } from "./errors.ts";
 
@@ -74,12 +74,12 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     const routines: AgendaRoutine[] = [];
     const available: Record<string, string> = {};
     for (const person of tenantId ? AGENDA_PEOPLE : []) {
-      const sopIds = new Set<string>();
+      const sopIds = new Set<string>(), talk = talkIdOf(registry, tenantId!, person, owner);
+      if (talk) available[person] = talk;
       for (const id of identitiesOf(person)) {
         const entry = registry.get(tenantId!, id);
         if (!entry) continue;
         for (const sopId of entry.activation?.sopIds ?? []) sopIds.add(sopId);
-        if (!available[person] && typeof entry.persona.metadata?.identityId === "string" && registry.canStartWork(tenantId!, id, { owner }).allowed) available[person] = id;
       }
       const sops: SOP[] = [];
       for (const id of sopIds) {
