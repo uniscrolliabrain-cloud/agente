@@ -41,6 +41,8 @@ export function useChat(
   const [responseRevisions, setResponseRevisions] = useState<ResponseRevisionSeries[]>([]);
   const [revisionsReady, setRevisionsReady] = useState(false);
   const editFlight = useRef<object | null>(null);
+  /** Se está guardando una edición: el envío espera a que termine. */
+  const [editing, setEditing] = useState(false);
   const editScope = useRef<object | null>(null);
   const [historyBlocked, setHistoryBlocked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -76,6 +78,7 @@ export function useChat(
     const scope = {};
     editScope.current = scope;
     editFlight.current = null;
+    setEditing(false);
     setResponseRevisions([]);
     setRevisionsReady(false);
     loadedRevision.current = null;
@@ -135,12 +138,9 @@ export function useChat(
   // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
-  const send = useCallback(
-    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage) => {
-      if (loadedRevision.current !== getSessionRevision()) return;
+  const runTurn = useCallback(
+    async (threadId: string, expectedUpdatedAt: string, text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage) => {
       const session = captureSession();
-      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return;
-      const expectedUpdatedAt = threadVersion.current;
       const turnNavigation = navigationContext ? snapshotChatNavigation(navigationContext) : undefined;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
@@ -333,18 +333,26 @@ export function useChat(
         }
       }
     },
-    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
+    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
   );
+
+  // CHAT_SEND_RECEIPT_V1 - dice al momento si el mensaje se admite: sin un sí, el cajón conserva el texto.
+  const send = useCallback((text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage): boolean => {
+    if (loadedRevision.current !== getSessionRevision()) return false;
+    if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return false;
+    void runTurn(threadId, threadVersion.current, text, attachment, chosen, again);
+    return true;
+  }, [runTurn, streaming, historyBlocked, threadId, loadedThreadId]);
 
   // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.
   const clarify = useCallback((candidate: InterlocutorCandidate) => {
     const last = messages.filter((m) => m.role === "user").at(-1);
-    if (last) void send(last.content, undefined, candidate.ref);
+    if (last) send(last.content, undefined, candidate.ref);
   }, [messages, send]);
 
   const retry = useCallback(() => {
     const last = messages.at(-1);
-    if (last?.role === "user") void send(last.attachment && last.content === `Adjunto: ${last.attachment.name}` ? "" : last.content, last.attachment, undefined, last);
+    if (last?.role === "user") send(last.attachment && last.content === `Adjunto: ${last.attachment.name}` ? "" : last.content, last.attachment, undefined, last);
   }, [messages, send]);
   const shown = useMemo(() => partials.length === 0 ? messages
     : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);
@@ -363,6 +371,7 @@ export function useChat(
     const revisionId = crypto.randomUUID();
     const flight = {};
     editFlight.current = flight;
+    setEditing(true);
     try {
       const result = await commitResponseRevision(threadId, { ...edit, revisionId });
       if (!session.isCurrent() || editScope.current !== scope) throw new Error("La conversación cambió");
@@ -387,7 +396,7 @@ export function useChat(
       }
       throw err;
     } finally {
-      if (editFlight.current === flight) editFlight.current = null;
+      if (editFlight.current === flight) { editFlight.current = null; setEditing(false); }
     }
   }, [enabled, threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
 
@@ -398,7 +407,7 @@ export function useChat(
   return {
     messages: loadedRevision.current === revision && loadedThreadId === threadId ? shown : [],
     streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming && !saving,
-    sendDisabled: !enabled || saving || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    sendDisabled: !enabled || saving || editing || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
     streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
     tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,

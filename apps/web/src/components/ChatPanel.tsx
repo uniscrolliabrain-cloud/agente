@@ -36,7 +36,7 @@ interface ChatState {
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
-  send: (text: string) => void;
+  send: (text: string, attachment?: ChatAttachment) => boolean | void;
   cancel: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;

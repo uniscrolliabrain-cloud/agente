@@ -11,7 +11,8 @@ import type { MobileCallMode } from "./MobileChatCall";
 interface Props {
   seed?: string;
   onSeedConsumed?: () => void;
-  onSend: (text: string, attachment?: ChatAttachment) => void;
+  /** Devuelve false si el mensaje no se ha admitido: el borrador se conserva. */
+  onSend: (text: string, attachment?: ChatAttachment) => boolean | void;
   onCancel: () => void;
   streaming: boolean;
   sendDisabled?: boolean;
@@ -82,7 +83,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
 
   const deliver = () => {
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
-    onSend(value.trim(), attachment);
+    if (onSend(value.trim(), attachment) === false) return;
     setValue("");
     clear();
     if (ref.current) ref.current.style.height = "auto";

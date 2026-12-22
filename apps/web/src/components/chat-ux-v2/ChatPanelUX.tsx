@@ -32,7 +32,7 @@ export interface ChatUXState {
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
-  send: (text: string, attachment?: ChatAttachment) => void;
+  send: (text: string, attachment?: ChatAttachment) => boolean | void;
   cancel: () => void;
   /** Presente si repetir la última petición es seguro. */
   retry?: () => void;

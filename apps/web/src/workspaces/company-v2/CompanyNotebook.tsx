@@ -206,8 +206,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   };
   const sample=examples.find(e=>e.id===exampleId);
   const contextualChat:DockChat={...chat,send:(text,attachment)=>{
-    if(!session.isCurrent()||chat.streaming||chat.sendDisabled)return;
-    chat.send("Estoy en Mi Empresa, sección "+category.label+", ejercicio "+exercise.title+" ("+exercise.id+").\n\n"+text,attachment);
+    if(!session.isCurrent()||chat.streaming||chat.sendDisabled)return false;
+    return chat.send("Estoy en Mi Empresa, sección "+category.label+", ejercicio "+exercise.title+" ("+exercise.id+").\n\n"+text,attachment);
   }};
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}

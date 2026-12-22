@@ -29,7 +29,7 @@ export interface DockChat {
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
-  send: (text: string, attachment?: ChatAttachment) => void;
+  send: (text: string, attachment?: ChatAttachment) => boolean | void;
   cancel: () => void;
   retry?: () => void;
   threadId: string | null;
@@ -114,7 +114,7 @@ export default function SidebarChat({
         multimodal={multimodal}
         onSend={(text, attachment) => {
                 onRevealMobileBody?.();
-          chat.send(text, attachment);
+          return chat.send(text, attachment);
         }}
         onCancel={chat.cancel}
         streaming={chat.streaming}
