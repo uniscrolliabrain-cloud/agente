@@ -62,4 +62,17 @@ Ventana D04 (cobros, entregas y nueva demanda): 56 sprints + 8 perspectivas, mis
 - AG07 LAIA: [COMPOSICION D04](agentes/AG07-LAIA/DIA-04/COMPOSICION.md) — `L-04-1…8`.
 - AG08 Alfonso: [COMPOSICION D04](agentes/AG08-ALFONSO/DIA-04/COMPOSICION.md) — `D04-V01…V08`.
 
-Estado: D01–D04 completos en diseño técnico (224 sprints + 32 perspectivas). D05–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
+Estado D04: completo en diseño técnico (56 sprints + 8 perspectivas).
+
+## Descomposición técnica granular D05
+Ventana D05 (la cartera empieza a crecer): 56 sprints + 8 perspectivas, misma notación y estados.
+- AG01 Marcos: [COMPOSICION D05](agentes/AG01-MARCOS/DIA-05/COMPOSICION.md) — `M-05-1…8`.
+- AG02 Pedro: [COMPOSICION D05](agentes/AG02-PEDRO/DIA-05/COMPOSICION.md) — `P-05-1…8`.
+- AG03 Ana: [COMPOSICION D05](agentes/AG03-ANA/DIA-05/COMPOSICION.md) — `A-05-1…8`.
+- AG04 Carla: [COMPOSICION D05](agentes/AG04-CARLA/DIA-05/COMPOSICION.md) — `C-05-1…8`.
+- AG05 Antonio: [COMPOSICION D05](agentes/AG05-ANTONIO/DIA-05/COMPOSICION.md) — `ANT-05-1…8`.
+- AG06 Juan: [COMPOSICION D05](agentes/AG06-JUAN/DIA-05/COMPOSICION.md) — `J-05-1…8`.
+- AG07 LAIA: [COMPOSICION D05](agentes/AG07-LAIA/DIA-05/COMPOSICION.md) — `L-05-1…8`.
+- AG08 Alfonso: [COMPOSICION D05](agentes/AG08-ALFONSO/DIA-05/COMPOSICION.md) — `D05-V01…V08`.
+
+Estado: D01–D05 completos en diseño técnico (280 sprints + 40 perspectivas). D06–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
