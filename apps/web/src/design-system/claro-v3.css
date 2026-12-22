@@ -415,3 +415,10 @@ html[data-agntia-visual][data-theme="dark"] .cux-markdown :is(.cux-table-wrap, t
 html[data-agntia-visual][data-theme="dark"] .cux-markdown :is(thead tr, th) { background: var(--cv3-fill) !important; border-color: var(--cv3-line) !important; color: var(--cv3-muted) !important; }
 html[data-agntia-visual][data-theme="dark"] .cux-markdown :is(code, blockquote) { background: var(--cv3-fill); border-color: var(--cv3-line-strong); color: var(--cv3-ink); }
 html[data-agntia-visual][data-theme="dark"] .cux-markdown a { color: var(--cv3-accent); }
+
+/* Cartera: texto sobre fotografía siempre claro, y avance en el color de la casa. */
+html[data-agntia-visual] :is(.cv-hero, .cv-card) :is(h1, h2, h3) { color: #fff !important; }
+html[data-agntia-visual] :is(.cv-hero, .cv-card) progress { appearance: none; height: 5px; border: 0; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .24); }
+html[data-agntia-visual] :is(.cv-hero, .cv-card) progress::-webkit-progress-bar { background: transparent; }
+html[data-agntia-visual] :is(.cv-hero, .cv-card) progress::-webkit-progress-value { background: #b99bf5; border-radius: 99px; }
+html[data-agntia-visual] :is(.cv-hero, .cv-card) progress::-moz-progress-bar { background: #b99bf5; border-radius: 99px; }
