@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 });
 const url = new URL("/tests/fixtures/knowledge-camera.html", process.env.CAMERA_TEST_URL ?? "http://127.0.0.1:5173");
 assert.equal(url.hostname, "127.0.0.1");
-const routeNotifications = page => page.route("**/api/**", route => route.fulfill({
+const routeNotifications = page => page.route(url => url.pathname.startsWith("/api/"), route => route.fulfill({
   status: 200, contentType: "application/json", headers: { "X-Tenant-Id": "test-company" },
   body: JSON.stringify({ notifications: [] }),
 }));
