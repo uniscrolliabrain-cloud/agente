@@ -24,7 +24,8 @@ El [runtime cognitivo V2](../../apps/server/src/engine/cognition/v2/runtime.ts) 
 | [SlowCognitionQueue](../../apps/server/src/engine/cognition/v2/slow.ts) | Jobs durables; inferencia fuera de las transacciones de proyección; identidad y evidencia tipadas; comprobación del origen cuando se declara; propuestas operativas como borradores. |
 | [GlobalAttentionWorkspace](../../apps/server/src/engine/cognition/v2/attention.ts) | Selección sobre snapshot autorizado, referencias revisadas y presupuesto. Global significa competencia dentro del ámbito del actor autorizado, no entre tenants. |
 | [FiveMemories](../../apps/server/src/engine/cognition/v2/memory.ts) | Memorias sobre proyecciones versionadas y eventos; evidencia, revocación y conflicto de contenido comprobados. Los informes del runtime no equivalen a efectos externos verificados ni a SOPs ejecutables. |
-| [PreparedRagContext](../../apps/server/src/engine/cognition/v2/rag.ts) | Recuperación preparada fuera de Fast, referencias vinculadas a la versión de la fuente y comprobación de vigencia. |
+| [PreparedRagContext](../../apps/server/src/engine/cognition/v2/rag.ts) | Recuperación preparada fuera de Fast, por consulta o por documento completo, referencias vinculadas a la versión de la fuente y comprobación de vigencia. |
+| [KnowledgePreparation](../../apps/server/src/engine/cognition/v2/knowledge.ts) | Paso del worker que publica los documentos vigentes como memorias atribuidas y deja resuelta la ficha de cada profesional. Sin él, Fast no ve documentos ni fichas nuevas. |
 | [CognitiveGraphQuery](../../apps/server/src/engine/cognition/v2/graph.ts) | Proyección de lectura acotada; verifica procedencia de relaciones derivadas y ámbito de las referencias. No dispara operaciones empresariales. |
 | [Selector longitudinal](../../apps/server/src/engine/cognition/v2/longitudinal/selector.ts) | Catálogo de skills versionadas, señales, coste y condiciones de parada; selección bajo presupuesto. |
 
@@ -42,6 +43,15 @@ Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hab
 - **Personas.** El mensaje queda guardado aunque la destinataria no esté; solo ella puede marcarlo como leído.
 
 Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la persona vuelve con LAIA. El clasificador externo (JEV) no está conectado a esta función.
+
+## Conocimiento preparado: documentos y ficha profesional
+
+La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, en pasos acotados y repetibles, y necesita `COGNITION_V2_EMBEDDED_WORKER=true` o un worker propio.
+
+- **Documentos.** Cada fragmento de una fuente vigente se publica en el diario como memoria de tipo `reported_fact`, con su documento y versión como evidencia. El proyector, el grafo y Atención lo tratan como a cualquier otra. Al cambiar o retirar la fuente, la lectura lo deniega en el momento y el worker lo revoca después.
+- **Selección.** Los documentos compiten entre sí por palabras de la pregunta y ocupan como mucho la mitad del contexto. No desplazan tarjetas, recibos ni memorias.
+- **Ficha.** Una fila por profesional con historia validada, agenda del día, procedimientos y trabajo registrado. Reúne su identidad operativa y la publicada sin unir sus autorizaciones. La historia es identidad narrativa: no prueba hechos empresariales. Solo ocupa el espacio que sobra en Fast; no se corta un turno porque cambie.
+- **Slow.** Recibe como evidencia hasta tres de los fragmentos que tuvo delante la conversación. En un encargo recibe además la ficha del profesional.
 
 ## Conocimiento y aprendizaje
 

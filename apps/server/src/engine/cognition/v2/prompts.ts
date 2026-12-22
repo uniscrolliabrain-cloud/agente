@@ -138,6 +138,18 @@ export function assembleFastPromptWithinBudget(base: string, messages: readonly 
   return text + notice;
 }
 
+/** PREPARED_KNOWLEDGE_V1 - lowest priority: added only in the room left over. What the prompt
+ * already carries (cards, receipts, screen) is never displaced. Each entry lists its versions
+ * from complete to brief; the first that fits is used. */
+export function appendWithinFastBudget(text: string, messages: readonly unknown[], extras: readonly (readonly string[])[]): string {
+  const used = Buffer.byteLength(JSON.stringify(messages), "utf8");
+  for (const versions of extras) {
+    const fit = versions.find(v => v && Buffer.byteLength(text + v, "utf8") + used <= FAST_GLOBAL_INPUT_BYTES);
+    if (fit) text += fit;
+  }
+  return text;
+}
+
 export class PromptRegistry {
   constructor(
     private readonly db: SqlStore,

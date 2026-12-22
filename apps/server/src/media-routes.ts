@@ -8,7 +8,7 @@ import type { Artifact } from "../../../packages/domain/src/index.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
-import { categoryFromMime, type Files } from "./files.ts";
+import { categoryFromMime, isDocument, type Files } from "./files.ts";
 
 export const MEDIA_COLLECTIONS = ["videos", "reels", "fotos", "marca", "audio", "documentos", "otros"] as const;
 export type MediaCollection = (typeof MEDIA_COLLECTIONS)[number];
@@ -50,8 +50,8 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files) {
   const view = async (owner: string, item: MediaItem, file: Artifact) => {
     const signed = files.signed(owner, file);
     // ARCHIVOS_LEGIBLES_V1 - si es un documento, dice si su texto quedó disponible para el equipo.
-    const readable = ["pdf", "office", "text"].includes(categoryFromMime(file.mimeType))
-      ? Boolean(await db.get(owner, "rag-chunks", `${item.fileId}-0`)) : undefined;
+    const source = isDocument(file.mimeType) ? await db.get<{ status: string }>(owner, "rag-sources", item.fileId) : null;
+    const readable = source ? source.status === "indexed" : undefined;
     return { ...(readable === undefined ? {} : { readable }), ...item, name: file.name, mimeType: file.mimeType, size: file.size, url: signed.url };
   };
 

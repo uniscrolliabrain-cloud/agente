@@ -1,3 +1,4 @@
+import { renderDossier } from "../../agents/personas/professional-brief.ts";
 import { readRepresentationReceipts } from "./representation-receipts.ts";
 import { modelosDeAgente } from "../../../modelos.ts";
 import { CodeWorkReader, renderCodeWork } from "./code-work.ts";
@@ -37,7 +38,7 @@ import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { LegacyCardBackfill, legacyEvidenceResolver } from "./legacy-backfill.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
-import { PromptRegistry, assembleFastPromptWithinBudget } from "./prompts.ts";
+import { PromptRegistry, assembleFastPromptWithinBudget, appendWithinFastBudget } from "./prompts.ts";
 import { authorizedConversationProfile, renderConversationProfile } from "../../agents/personas/conversation-profile.ts";
 import { readPublishedActorProfessionalContext } from "../../agents/personas/actor-knowledge.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
@@ -73,8 +74,8 @@ export class CognitionV2Runtime {
   readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   turnPromptPorts?: TurnPromptPorts;
-  /** FICHA_PROFESIONAL_V1 - historia validada, trabajo y documentos del profesional. Datos, no autoridad. */
-  professionalBriefs?: Pick<import("../../agents/personas/professional-brief.ts").ProfessionalBriefs, "read">;
+  /** PREPARED_KNOWLEDGE_V1 - prepares documents and professional dossiers in the worker. Fast only reads. */
+  knowledge?: import("./knowledge.ts").KnowledgePreparation;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
@@ -102,7 +103,9 @@ export class CognitionV2Runtime {
         if (record.ontology || record.runtimeOutcome) await this.ontology.assertApproved();
         if (record.runtimeOutcome && !await new RuntimeOutcomeProjector(db).validates(record)) return false;
         for (const ref of record.evidence) {
-          if (ref.kind === "document" && (!this.preparedRag || !await this.preparedRag.valid(identity, ref.id, this.context.currentProfessionalScope(identity)))) return false;
+          // Fragments of one document share its reference: one check per read, not one per fragment.
+          if (ref.kind === "document" && (!this.preparedRag || !await this.context.once(digest(["document", identity, ref.id]),
+            () => this.preparedRag!.valid(identity, ref.id, this.context.currentProfessionalScope(identity))))) return false;
         }
       }
       return Boolean(fresh && fresh.policyRevision === identity.policyRevision &&
@@ -230,8 +233,8 @@ export class CognitionV2Runtime {
       const lane="slow-observation";
       await this.db.rawQuery("INSERT INTO cognition_v2_lane_locks(tenant,lane) VALUES($1,$2) ON CONFLICT DO NOTHING",[tenant,lane]);
       await this.db.rawQuery("SELECT tenant FROM cognition_v2_lane_locks WHERE tenant=$1 AND lane=$2 FOR UPDATE",[tenant,lane]);
-      const [row]=await this.db.rawQuery<{id:string;actor:string;input_event_id:string;thread_id:string;run_id:string}>(
-        `SELECT r.id,r.actor,r.input_event_id,e.event->'payload'->>'threadId' AS thread_id,e.event->'payload'->>'runId' AS run_id
+      const [row]=await this.db.rawQuery<{id:string;actor:string;input_event_id:string;snapshot_id:string|null;thread_id:string;run_id:string}>(
+        `SELECT r.id,r.actor,r.input_event_id,r.snapshot_id,e.event->'payload'->>'threadId' AS thread_id,e.event->'payload'->>'runId' AS run_id
          FROM cognition_v2_chat_runs r LEFT JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id
          WHERE r.tenant=$1 AND r.state='completed' AND r.observation_pending ORDER BY r.id LIMIT 1`,[tenant]);
       if (!row) return false;
@@ -244,7 +247,7 @@ export class CognitionV2Runtime {
       if (limit>0 && identity && row.thread_id && row.run_id && row.input_event_id) {
         // A permission change between admission and observation is terminal for this receipt,
         // not a reason to block every subsequent observation in the tenant.
-        const job=await this.slowObservation.observeTurn(identity,{threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id},this.humanTurns,this.verifyHumanOrigin)
+        const job=await this.slowObservation.observeTurn(identity,{threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id},this.humanTurns,this.verifyHumanOrigin,await this.documentsSeen(identity,row.snapshot_id))
           .catch(error=>{ if(error instanceof Error && ["DENIED","EVIDENCE_DENIED","SLOW_ORIGIN_DENIED","REVOKED","EVIDENCE_REVOKED"].includes(error.message)) return null; throw error; });
         if(job) await this.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,$2,$3,1)
           ON CONFLICT(tenant,lane,day) DO UPDATE SET calls=cognition_v2_lane_usage.calls+1`,[tenant,lane,hour]);
@@ -252,6 +255,21 @@ export class CognitionV2Runtime {
       await this.db.rawQuery("UPDATE cognition_v2_chat_runs SET observation_pending=false WHERE tenant=$1 AND id=$2",[tenant,row.id]);
       return true;
     });
+  }
+  /** Slow deliberates on the same document fragments that Fast had in front of it. */
+  private async documentsSeen(identity: CognitiveIdentity, snapshotId: string | null) {
+    if (!snapshotId) return [];
+    const [row] = await this.db.rawQuery<{ refs: { id: string; revision: number }[] }>(
+      "SELECT data->'refs' AS refs FROM cognition_v2_snapshots WHERE tenant=$1 AND id=$2 AND actor=$3", [identity.tenantId, snapshotId, identity.actorId]);
+    return this.documentEvidence(identity, row?.refs ?? []);
+  }
+  async documentEvidence(identity: CognitiveIdentity, refs: readonly { id: string; revision: number }[]) {
+    const out: { tenantId: string; kind: "memory"; id: string; revision: number }[] = [];
+    for (const ref of refs) {
+      if (out.length >= 3) break;
+      if (ref.id.startsWith("rag:") && await this.context.resolve(identity, ref.id, ref.revision)) out.push({ tenantId: identity.tenantId, kind: "memory", id: ref.id, revision: ref.revision });
+    }
+    return out;
   }
   /** Trusted worker-facing closure; Fast never invokes the authority gate. */
   async readDeliberationClosure(identity: CognitiveIdentity, origin: Parameters<SlowCognitionQueue["readOperationDrafts"]>[1]) {
@@ -418,7 +436,8 @@ export class CognitionV2Runtime {
             professionalContext?.context?.topics??[]);
           const snapshot = prepared
             ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
-            : await this.context.prepared(identity,query);
+            // Room for documents only when the conversation leaves it; 4000 stays the floor.
+            : await this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000);
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           // Navigation hints never confer authority. Resolve on the server for this exact actor.
           const workspaceHint = (request.state as { workspaceReference?: unknown } | undefined)?.workspaceReference;
@@ -446,9 +465,6 @@ export class CognitionV2Runtime {
           } : undefined;
           const professionalProjection = this.professionalProjectionPorts
             ? await prepareProfessionalProjection(identity, this.professionalProjectionPorts, professionalSubject) : undefined;
-          // Solo el dueño de los datos los recibe: la conversación de otra persona no hereda su ficha.
-          const brief = personaId && this.professionalBriefs && identity.actorId === identity.owner
-            ? await this.professionalBriefs.read(identity, personaId, humanText) : null;
           const previousOrigin = retainedOrigins[0];
           const readPreviousBusiness = async () => {
             if(!previousOrigin || identity.actorId!==identity.owner) return null;
@@ -463,7 +479,6 @@ export class CognitionV2Runtime {
             await assertPersonaCurrent();
             await professionalProjection?.assertCurrent();
             await navigationPrompt?.assertCurrent();
-            await brief?.assertCurrent();
             if (workspaceReference && (await readWorkspaceReference())?.digest !== workspaceReference.digest) throw Error("WORKSPACE_REFERENCE_CHANGED");
             if(previousBusiness && digest(await readPreviousBusiness())!==digest(previousBusiness))throw Error("BUSINESS_CONTEXT_CHANGED");
           };
@@ -526,7 +541,10 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback, role override or
           // tool execution is on this path. Business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", ...(brief?.parts ?? []), workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
+          const assembled = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
+          // One prepared row. When LAIA's own chat speaks, it adds hers with its tools.
+          const dossier = speaks ? null : await this.knowledge?.dossier(identity, personaId ?? "agntia-laia");
+          const promptText = dossier ? appendWithinFastBudget(assembled, request.messages, renderDossier(dossier)) : assembled;
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];

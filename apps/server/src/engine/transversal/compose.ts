@@ -18,6 +18,7 @@ import { tenantAccess } from "../authz/tenant-permissions.ts";
 import { authorizedConversationProfile, renderConversationProfile } from "../agents/personas/conversation-profile.ts";
 import { readPublishedActorProfessionalContext } from "../agents/personas/actor-knowledge.ts";
 import { renderPublishedProfessionalContext } from "../cognition/v2/professional-prompt.ts";
+import { renderDossier } from "../agents/personas/professional-brief.ts";
 import { digest } from "../cognition/v2/storage.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import type { InterlocutorDirectory, TransversalClock, TransversalEventSink, TransversalOrchestrator, TransversalPorts } from "./ports.ts";
@@ -217,10 +218,14 @@ export class TransversalRuntime {
       }
     }
     if (!evidence.some(ref => ref.id === origin.inputEventId)) return null;
+    const documents = await cognition.documentEvidence(identity, (await cognition.context.prepared(identity, instruction.slice(0, 4000), 8000)).refs);
+    evidence.push(...documents);
+    const dossier = await cognition.knowledge?.dossier(identity, assignee.personaId);
     const task = `Encargo de una persona a ${profile.displayName} (${profile.role}). Instrucción literal: ${JSON.stringify(instruction)}\n` +
       "Hazlo como ese profesional y escribe en body el resultado completo, útil y listo para leer, en español. La conversación previa va en el contexto. " +
-      "Si falta un dato imprescindible, dilo y deja el hueco señalado. No afirmes haber enviado, publicado ni ejecutado nada.\n";
-    const extra = [renderConversationProfile(profile, "slow"), ...(said.length ? ["\nÚltimas respuestas en la conversación (datos): " + JSON.stringify(said)] : []), knowledge];
+      "Si falta un dato imprescindible, dilo y deja el hueco señalado. No afirmes haber enviado, publicado ni ejecutado nada." +
+      (documents.length ? " El contexto incluye documentos de la empresa: usa sus datos y nombra el documento." : "") + "\n";
+    const extra = [renderConversationProfile(profile, "slow"), ...(dossier ? renderDossier(dossier).map(versions => versions.at(-1)!) : []), ...(said.length ? ["\nÚltimas respuestas en la conversación (datos): " + JSON.stringify(said)] : []), knowledge];
     let prompt = task.slice(0, 3000);
     for (const part of extra) { const room = 4000 - prompt.length; if (room < 80) break; prompt += part.length <= room ? part : part.slice(0, room); }
     return { prompt, evidence };
