@@ -1,3 +1,4 @@
+import InkTitle from "../../components/InkTitle";
 import {useState,useSyncExternalStore} from "react";
 import {getSessionRevision,subscribeToSessionChanges,captureSession} from "../../api/client";
 import LiveTaskBoard from "../tasks-automations-v1/LiveTaskBoard";
@@ -16,7 +17,7 @@ function ScopedStudio(){
  const [tab,setTab]=useState<"work"|"projects">("work");
  if(!session.isCurrent()||session.session?.mode!=="live"||!session.session.tenantId)return null;
  return <div className="agntia-workspace bcs-workspace">
-  <header className="bcs-header"><div><h1>Estudio de operaciones<span>.</span></h1><p>Observa el trabajo y los proyectos disponibles en tu cuenta.</p></div></header>
+  <header className="bcs-header"><div><h1><InkTitle>Estudio de operaciones<span>.</span></InkTitle></h1><p>Observa el trabajo y los proyectos disponibles en tu cuenta.</p></div></header>
   <nav className="bcs-tabs" aria-label="Vistas del estudio">
    <button aria-pressed={tab==="work"} onClick={()=>setTab("work")}>Trabajo y agenda</button>
    <button aria-pressed={tab==="projects"} onClick={()=>setTab("projects")}>Proyectos</button>

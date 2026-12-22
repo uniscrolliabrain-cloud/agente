@@ -1,3 +1,4 @@
+import InkTitle from "../../components/InkTitle";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, CircleAlert, MessageCircle, MoreHorizontal, Phone, Plus, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import "./comunicaciones.css";
@@ -41,7 +42,7 @@ export default function ComunicacionesWorkspace({real=false}:{real?:boolean}){
  const togglePause=()=>{setPaused(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);setNotice("Estado de supervisión actualizado en la demo.");};
  const create=()=>{if(!newName.trim()||!newCompany.trim())return;const key="new-"+Date.now();setRows(v=>[{id:key,name:newName.trim(),company:newCompany.trim(),phone:"Sin conectar",initials:newName.trim().slice(0,2).toUpperCase(),owner:"humano",unread:0,intent:"Nueva conversación",summary:"Conversación creada en la simulación local.",note:"Sin conexión a WhatsApp Business.",tags:["Nuevo"],messages:[]},...v]);setShowNew(false);setNewName("");setNewCompany("");choose(key);};
  return <div className="comms">
-  <header className="comms-head"><div><p className="comms-eyebrow">Workspace · AgntiaPro</p><h1>Comunicaciones<span className="comms-star">✳</span></h1><p>Un solo lugar para conversar, supervisar y aprobar.</p></div><span className="comms-demo"><span/> {real&&tab==="whatsapp"?"WhatsApp real · solo lectura":"Simulación · sin conexiones externas"}</span></header>
+  <header className="comms-head"><div><p className="comms-eyebrow">Workspace · AgntiaPro</p><h1><InkTitle>Comunicaciones<span className="comms-star">✳</span></InkTitle></h1><p>Un solo lugar para conversar, supervisar y aprobar.</p></div><span className="comms-demo"><span/> {real&&tab==="whatsapp"?"WhatsApp real · solo lectura":"Simulación · sin conexiones externas"}</span></header>
   <nav className="comms-tabs" aria-label="Canales"><button className={tab==="whatsapp"?"on":""} onClick={()=>{setTab("whatsapp");setMobile("lista");}}><MessageCircle size={17}/> WhatsApp Business</button><button className={tab==="llamadas"?"on":""} onClick={()=>setTab("llamadas")}><Phone size={17}/> Llamadas y SMS</button><button className={tab==="slack"?"on":""} onClick={()=>setTab("slack")}><span className="comms-hash">#</span> Slack</button></nav>
   {/* COMMS_UNDER_CONSTRUCTION_V1 - en una empresa real, Llamadas/SMS y Slack
      no muestran la demo: estan en construccion hasta tener integracion. */}

@@ -14,8 +14,36 @@
       href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Apertura de marca: se pinta antes de que cargue la aplicación (motion-boot.ts la retira). */
+      #mo-boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; pointer-events: none; }
+      #mo-boot > i { position: absolute; inset: 0; background: radial-gradient(70% 42% at 50% 46%, #f1e7fc 0%, rgba(241, 231, 252, 0) 100%), #fdfbff; }
+      #mo-boot[data-dark] > i { background: radial-gradient(70% 42% at 50% 46%, rgba(122, 64, 214, .3) 0%, rgba(122, 64, 214, 0) 100%), #121013; }
+      #mo-boot > svg { position: relative; width: 104px; height: auto; }
+      #mo-boot > span { position: absolute; top: calc(50% + 84px); font: 500 15px/1.4 Manrope, system-ui, sans-serif; color: #7a6f86; }
+      #mo-boot[data-dark] > span { color: #a9a0b5; }
+      @media (prefers-reduced-motion: no-preference) {
+        #mo-boot > svg { animation: mo-boot-mark 1100ms cubic-bezier(.16, 1, .3, 1) both; }
+        #mo-boot path { animation: mo-boot-ribbon 720ms cubic-bezier(.22, 1, .36, 1) both; }
+        #mo-boot path:nth-of-type(2) { animation-delay: 80ms; } #mo-boot path:nth-of-type(3) { animation-delay: 170ms; } #mo-boot path:nth-of-type(4) { animation-delay: 270ms; }
+        #mo-boot > span { animation: mo-boot-word 900ms ease 2600ms both; }
+      }
+      @keyframes mo-boot-mark { 0% { scale: .86; filter: blur(12px); } 70% { scale: 1.02; filter: blur(0); } 100% { scale: 1; filter: blur(0); } }
+      @keyframes mo-boot-ribbon { from { opacity: 0; translate: 0 46px; } to { opacity: 1; translate: 0 0; } }
+      @keyframes mo-boot-word { from { opacity: 0; } to { opacity: 1; } }
+    </style>
   </head>
   <body>
+    <div id="mo-boot" aria-hidden="true"><i></i><svg viewBox="362 178 556 498" fill="none"><defs><linearGradient id="mo-b-r" x1="13%" y1="94%" x2="75%" y2="0%"><stop offset="0" stop-color="#7023bd"/><stop offset="0.27" stop-color="#8939e4"/><stop offset="0.69" stop-color="#6727b9"/><stop offset="1" stop-color="#4a186e"/></linearGradient><linearGradient id="mo-b-t" x1="12%" y1="8%" x2="83%" y2="84%"><stop offset="0" stop-color="#4a2068"/><stop offset="0.41" stop-color="#8c5a91"/><stop offset="0.8" stop-color="#d2a27e"/><stop offset="1" stop-color="#f9ce8b"/></linearGradient><linearGradient id="mo-b-g" x1="15%" y1="80%" x2="98%" y2="20%"><stop offset="0" stop-color="#d8a381"/><stop offset="0.8" stop-color="#ffdc97"/><stop offset="1" stop-color="#f9d99d"/></linearGradient><linearGradient id="mo-b-f" x1="90%" y1="20%" x2="10%" y2="67%"><stop offset="0" stop-color="#41135f"/><stop offset="1" stop-color="#65288c"/></linearGradient></defs><path d="M512 522H642L570 622Q514 690 430 660Z" fill="url(#mo-b-g)"/><path d="M639 522H783L832 620 757 650Q735 650 711 621Z" fill="url(#mo-b-f)"/><path d="M639 318C679 277 753 275 798 343L896 500C931 557 910 612 871 643C831 676 779 689 746 640C773 651 810 615 771 549Z" fill="url(#mo-b-t)"/><path d="M430 659C377 637 347 566 381 507L551 231C590 164 688 165 733 234L798 343C762 283 692 271 647 311Q637 320 625 338Z" fill="url(#mo-b-r)"/></svg><span>Preparando tu espacio</span></div>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("agente_theme");
+          if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.getElementById("mo-boot").dataset.dark = "";
+        } catch (e) {}
+        document.documentElement.classList.add("mo-boot");
+      })();
+    </script>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>

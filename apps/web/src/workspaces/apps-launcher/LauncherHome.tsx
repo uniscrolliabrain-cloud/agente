@@ -1,3 +1,4 @@
+import InkTitle from "../../components/InkTitle";
 import { Lock, Search, Sparkles } from "lucide-react";
 import { APP_BY_ID, COMPANY, FOLDERS, type LauncherApp } from "./launcher-catalog";
 import { DesktopIcons } from "./DesktopIcons";
@@ -73,7 +74,7 @@ export function LauncherHome({
         <div className="alp-home-main">
           <div className="alp-home-intro">
             <p className="alp-home-kicker">Escritorio · {shortDate.format(now)}</p>
-            <h1 className="alp-home-greeting">{greeting(now)}, {COMPANY.user.split(" ")[0]}</h1>
+            <h1 className="alp-home-greeting"><InkTitle>{greeting(now)}, {COMPANY.user.split(" ")[0]}</InkTitle></h1>
             <p className="alp-home-meta">
               {favorites.length} aplicaciones fijas · {COMPANY.workspace} mantiene tus agentes en marcha
             </p>
