@@ -4,7 +4,7 @@ Encargo de Alfonso: conservar todo el contenido sustantivo del chat de arqueolog
 - [HANDOFF-CODEX](HANDOFF-CODEX.md): encargo abierto a Codex para formular una propuesta de campañas desde main, con GPT/GitHub y Freebuf sólo tests. No es plan predecidido ni autorización de implementación.
 ## Propuesta de campañas
 - [13-CAMPANAS-CODEX](13-CAMPANAS-CODEX.md): propuesta de Codex al handoff, tres campañas, 23 fichas y cuatro cortes de certificación. Texto original, pendiente de revisión del fundador; no autoriza implementación.
-- [14-CAMPANA-COMPLETA](14-CAMPANA-COMPLETA.md): propuesta general, segunda versión, ordenada por la línea del README (Slow propone, Kernel autoriza, Runtime ejecuta, Fast comunica). Seis pasos sobre un terreno común, 39 fichas y cinco rondas. Recoge y corrige fichas de la 13. Pendiente de aprobación de Dirección; no autoriza implementación.
+- [14-CAMPANA-COMPLETA](14-CAMPANA-COMPLETA.md): propuesta general, ordenada por la línea del README (Slow propone, Kernel autoriza, Runtime ejecuta, Fast comunica). Seis pasos sobre un terreno común, 41 fichas y cinco rondas. Recoge y corrige fichas de la 13. Pendiente de aprobación de Dirección; no autoriza implementación.
 ## Índice
 - [01-PATRIMONIO-UX](01-PATRIMONIO-UX.md): 198 capacidades, 17 unidades, 15 workspaces, matriz original y UX-first.
 - [02-RAMAS-Y-CONVERGENCIA](02-RAMAS-Y-CONVERGENCIA.md): 58 MT, ramas, commits, PR, Agntia Code y experimentos históricos.

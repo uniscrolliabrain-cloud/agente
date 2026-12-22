@@ -1,6 +1,6 @@
 # Campaña completa: el recorrido de la empresa
 
-Segunda versión. Sustituye a la anterior, que ponía la propuesta y el kernel casi al final y trataba a los empleados como agentes que trabajan. La anterior queda en el historial de Git.
+Sustituye a la primera versión, que ponía la propuesta y el kernel casi al final y trataba a los empleados como agentes que trabajan. Las versiones previas quedan en el historial de Git.
 
 Base leída: `main` en `990fcbc66`. Es diseño, no autorización para programar. Implementan GPT y GitHub; Freebuf solo prueba y certifica. AgntiaPro está en construcción: lo que falta es la siguiente parte de la obra, no un fallo.
 
@@ -27,18 +27,31 @@ Es un **rol**: la interfaz y el cuaderno interactivo de un departamento, con car
 | **Runtime y worker** | Ejecutan lo compilado, de forma determinista, y dejan recibo | No interpretan |
 | **Empresa** | Datos, documentos, hechos y grafos que todos leen | — |
 
-No son agentes persistentes ni hablan entre ellos por su cuenta. Que un asunto pase de Pedro a Marcos es un cambio de estado en el software.
+### Existen cuando se habla con ellos
+
+> **Si alguien habla con el empleado, existe. Si no, es guion.**
+
+| | En conversación | Sin conversación |
+|---|---|---|
+| **El empleado** | Contesta con su carácter, su historia y los datos reales | No existe: no piensa, no habla, no gasta |
+| **Su historia** | La vive con quien le habla | Se sigue escribiendo fuera, con otro proceso y otro LLM, y se carga en la base |
+| **Su sprint** | Cuenta cómo va y puede nacer una propuesta | El worker ejecuta lo compilado a su hora, si el kernel lo admite; no despierta a nadie |
+| **Sus compañeros** | A petición, consulta a otro y trae la respuesta | No hablan entre ellos |
+
+La vida del empleado sale de juntar dos cosas al abrir la conversación: **la historia**, que nunca deja de escribirse, y **los resultados reales** del worker. La historia da tono, deseo y continuidad. No es fuente de hechos: si no hay recibo, el empleado no dice que algo se hizo.
+
+Escribir la historia es un proceso aparte. No comparte cola, presupuesto ni permisos con el worker, y su única entrada en la aplicación es la carga existente (`pnpm historias:cargar`).
 
 ## Un ejemplo entero
 
 | Paso | Revisión de gastos |
 |---|---|
-| 1. Origen | Dirección habla con Antonio, **o** toca en su sprint de esa hora |
-| 2. Lectura | Se lee lo necesario: movimientos, límites, decisiones |
-| 3. Propuesta | «Lanzar la revisión de gastos», con motivo y pruebas. JEV la evalúa |
+| 1. Origen | Dirección habla con Antonio, **o** llega la hora de un sprint ya compilado |
+| 2. Lectura | Se lee lo necesario: movimientos, límites, decisiones. Por horario, la hace el propio procedimiento |
+| 3. Propuesta | «Lanzar la revisión de gastos». Desde la conversación: Slow, con motivo y pruebas, y JEV la evalúa. Por horario: regla fija, sin IA |
 | 4. Kernel | Admite, deniega o pide revisión sobre el contenido exacto |
 | 5. Ejecución | El worker hace los cálculos y guarda el resultado con su recibo |
-| 6. Vuelta | Antonio lo explica con el resultado delante; pasa a ser conocimiento |
+| 6. Vuelta | El resultado queda como conocimiento; cuando se habla con Antonio, lo cuenta |
 
 **La conversación y el sprint son dos entradas al mismo camino.** Ninguna se salta el kernel.
 
@@ -104,7 +117,7 @@ Las lecturas las calcula el código al mirar. Abrir una pantalla no gasta IA.
 | Contexto de interfaz | La conversación sabe pantalla, objeto y versión | C1, C2 |
 | Composición UX | Reglas de código eligen la pieza | C3, R4 |
 | Atención | Orden explicable: espera, vence, contradice, es nuevo | L3 |
-| Proactividad | Sprint o conversación → propuesta al kernel | P1–P4 |
+| Proactividad | Conversación u horario → propuesta al kernel | P1–P4 |
 | Aprendizaje | Resultado repetido → borrador de procedimiento | M3 |
 | SOPs | Cuál toca, qué hará y qué dejó | E2, E4 |
 | Memoria | Histórico, vigente, previsto y aprendido | M1, M2 |
@@ -144,7 +157,7 @@ Cada paso deja algo que se puede usar y sostiene al siguiente. Cada ficha une un
 | **L2** | Tabla tipo de hecho × oficio → pregunta y datos. La revisa Dirección | `FOCUS` en `company-brief.ts` |
 | **L3** | Orden explicable | Reglas; después `GlobalAttentionWorkspace` |
 | **L4** | Hoy y cada departamento enseñan su lectura | `CommandCenterSpatial.tsx`, `TeamToday` |
-| **L5** | La conversación recibe la misma lectura, con tamaño máximo | `KnowledgePreparation` |
+| **L5** | Al abrir la conversación, el empleado recibe su historia del día y la misma lectura de hechos, separadas y con tamaño máximo | `KnowledgePreparation` |
 | **L6** | Tres tiempos, con el sprint de la hora a la vista | Agenda, historias, composiciones |
 | **C1** | El rol sabe en qué pantalla se está | Rescatar `turn-ports.ts`, después de T3 |
 | **C2** | Sabe qué objeto está abierto; el servidor comprueba el permiso | `navigationContext` |
@@ -154,7 +167,7 @@ Cada paso deja algo que se puede usar y sostiene al siguiente. Cada ficha une un
 | **R3** | Trabajo por proyecto, departamento y fecha | `product/work` |
 | **R4** | Regla de elección: pieza propia → visor común → vista servida → texto | C3, `ServedView` |
 
-Las herramientas de la conversación son de **solo lectura**, sin excepciones.
+Las herramientas de los roles en conversación son de **solo lectura**. LAIA usa hoy el chat completo, con herramientas; igualarla a los demás cambia su comportamiento y lo decide Dirección.
 
 ## Paso 3 · Compilar el trabajo
 
@@ -172,13 +185,17 @@ La IA solo entra en los pasos de redactar o interpretar, con salida tipada. Leer
 | Ficha | Resultado | Apoyo |
 |---|---|---|
 | **P1** | De la conversación sale una propuesta visible: qué, por qué, con qué pruebas y qué pasa si no | Slow, `slow-proposals.ts` |
-| **P2** | Del sprint de la hora sale la misma propuesta, una sola vez | Agenda, proponente de sistema por horario |
+| **P2** | A la hora del sprint se propone al kernel el procedimiento publicado, una sola vez y sin despertar al empleado | Agenda, proponente de sistema por horario |
 | **P3** | JEV evalúa antes del kernel; si no puede, se abstiene y consta | `jev-classifier.ts` |
 | **P4** | La propuesta llega al kernel con el rol configurado | `/slow/:id/submit`, `COGNITION_V2_SLOW_EXECUTORS` |
 | **P5** | Se aprueba viendo el contenido exacto; si cambia, caduca | `operations.ts`, `/api/operations` |
 | **P6** | Recorrido visible: leído → propuesto → decidido → ejecutado → contado | CognitionTimeline, `journey` |
+| **P7** | «Pregúntaselo a Marcos»: consulta a otro departamento y vuelta con la respuesta | `transversal/errands` |
+| **P8** | Tope de gasto diario para toda la IA de la aplicación; al llegar, se avisa y lo determinista sigue | Hoy hay un tope por hora para la observación de conversaciones (`SLOW_CALLS_PER_HOUR`), no uno diario común |
 
-P2 tiene dos formas. Si el sprint exige interpretar, abre un trabajo de Slow que lee y propone. Si es siempre igual, propone el horario directamente, con regla explícita del kernel.
+P2 no usa IA para decidir: propone el horario, con regla explícita del kernel. Si un procedimiento aprobado incluye un paso de redactar, ese paso cuenta en P8. Un sprint sin procedimiento publicado se queda como plan y así se muestra.
+
+P7 conserva lo que ya hace el código: el encargo nace de algo que pide una persona, es un solo trabajo y no abre otros encargos.
 
 ## Paso 5 · Memoria y aprendizaje
 
@@ -197,9 +214,9 @@ P2 tiene dos formas. Si el sprint exige interpretar, abre un trabajo de Slow que
 | **D2** | Sprint previsto frente a recibo real; sin recibo, «sin constancia» | Composiciones, entregas |
 | **D3** | Qué espera a qué, y qué se para si algo se retrasa | Relaciones del grafo |
 | **D4** | Al cambiar Mi Empresa, qué ofertas y contenidos hay que revisar | H3 |
-| **D5** | Bitácora de LAIA; sin novedades no avisa ni gasta | L1, planificador existente |
+| **D5** | Bitácora de LAIA: la calcula el código con los hechos; LAIA la cuenta cuando se habla con ella | L1, planificador existente |
 
-Total: **39 fichas**. Es un mapa: solo se detalla la ronda siguiente.
+Total: **41 fichas**. Es un mapa: solo se detalla la ronda siguiente.
 
 ---
 
@@ -208,8 +225,8 @@ Total: **39 fichas**. Es un mapa: solo se detalla la ronda siguiente.
 | Ronda | Fichas | Al terminar |
 |---|---|---|
 | **1. Leer** | T1, T2, H1, H2, L1, L2, L4, L5 | Un cambio real llega a Hoy y a la conversación, con lectura por departamento |
-| **2. Una vuelta entera** | R1, E1, E2, P4, P5, P1, P6 | Un solo procedimiento interno y sin efectos externos recorre la línea del README de punta a punta |
-| **3. Los sprints** | L6, P2, E4, H4, R2, R3 | El sprint de la hora propone por sí mismo |
+| **2. Una vuelta entera** | P8, R1, E1, E2, P4, P5, P1, P6 | Un solo procedimiento interno y sin efectos externos recorre la línea del README de punta a punta |
+| **3. Los sprints** | L6, P2, E4, H4, R2, R3, P7 | Lo compilado corre a su hora y el empleado lo cuenta cuando se le habla |
 | **4. Contexto y criterio** | T3, C1–C3, R4, L3, P3 | El rol entiende la pantalla y JEV evalúa |
 | **5. Crecer** | H3, E3, M1–M4, D1–D5 | Más procesos, aprendizaje y Dirección |
 
@@ -250,11 +267,11 @@ Certifica sobre un SHA fijo al cerrar cada ronda: tipos, `pnpm audit:coherence`,
 | Patrimonio | Tramo |
 |---|---|
 | Mi Empresa, 64 aspectos | Lectura: qué somos. L2, H3, D4 |
-| 112 jornadas | Personaje e intención. L6 |
+| 112 jornadas | Historia del personaje, escrita fuera y siempre en marcha. L5, L6 |
 | 784 sprints | Plano de los procedimientos y origen por horario. E1, P2, D2 |
 | 198 capacidades UX, 17 unidades | Cómo se ve cada tramo. Lectura: P02–P04, P06–P12. Decisión: P05. Procedimientos: P14. Composición: P01, P17 |
 | 58 macroturnos | Evidencia de lo construido; se consulta, no se repite |
-| Campañas de Codex | A01→T1; A02 y A03→R2; A04→H4 y R3; A05→C1; A06→H3; B01→P1; B03 y B04→H1; B06→P5. B02 pasa a ser un cambio de estado, no una conversación entre agentes. El resto se decide al cerrar la ronda 1 |
+| Campañas de Codex | A01→T1; A02 y A03→R2; A04→H4 y R3; A05→C1; A06→H3; B01→P1; B03 y B04→H1; B06→P5. B02→P7. El resto se decide al cerrar la ronda 1 |
 | CORE12 y TRANSVERSAL-V3 | Son la columna. Se usan; no se rehacen |
 | SOPs, patrones y repos hijos | Lo que el kernel puede admitir. E1–E3 |
 | Estudio y Formación | En pausa, se conservan |
@@ -264,8 +281,9 @@ La capacidad **CO07** pertenece a la unidad P05, según la consolidación MT16.
 
 ## Lo que no se construye
 
-- Agentes autónomos que hablan entre ellos o trabajan por su cuenta.
-- Herramientas de escritura en la conversación.
+- Empleados que piensen, hablen o gasten cuando nadie habla con ellos.
+- Un generador de historias dentro de la aplicación: se escriben fuera.
+- Herramientas de escritura para los roles.
 - Otro motor, otra memoria, otro bus, otro grafo o un Presenter central.
 - Una pantalla por sprint, ni pantallas con textos fijos que aparentan estar vivas.
 
@@ -278,7 +296,8 @@ La capacidad **CO07** pertenece a la unidad P05, según la consolidación MT16.
 | Primer procedimiento de la vuelta entera | E1 |
 | Qué rol puede llevar propuestas al kernel | P4 |
 | Aprobar viendo el contenido exacto (autoridad) | P5 |
-| Qué sprints proponen por horario, y tope de gasto diario | P2 |
+| Tope de gasto diario | P8 |
+| Qué sprints proponen por horario | P2 |
 | Política de datos para JEV | P3 |
 
 No hay fecha ni coste total: las dos primeras fichas miden lo que cuesta una de verdad.
