@@ -1,61 +1,76 @@
-// CHAT_INK_V3 - la respuesta se lee mientras nace: palabra a palabra, ya con su
-// formato definitivo y a ritmo de lectura humana (respira en comas, puntos y párrafos).
-// El ritmo no depende de lo que espere detrás. Quien no quiera esperar toca el texto.
-import { useEffect, useMemo, useRef, useState } from "react";
+// CHAT_FLOW_V1 - capa de pintado: enseña las palabras que decide el planificador.
+// Solo se anima lo nuevo; lo que se muestra de golpe (al tocar, al volver a la
+// pestaña o al reabrir el chat a medias) aparece sin animación.
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { CHAT_FLOW } from "../../chat-flow/config";
+import { FlowPlanner } from "../../chat-flow/planner";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { inkBeats, inkBlocks, InkMarkdown, readable } from "./Markdown";
+import { type InkBlock, inkBeats, inkBlocks, InkMarkdown, readable } from "./Markdown";
 
-/** Lo que tarda la última palabra en asentarse antes de cerrar la respuesta. */
-const SETTLE = 620;
-/** Palabras por segundo dentro de una frase; con sus pausas, unas 290 por minuto. */
-export const PACE = 6;
-/** Pausa que sigue a cada golpe, medida en palabras. */
-export function breath(word: string): number {
-  if (word.endsWith("\n")) return 3;
-  if (/[.!?…:]["»)]?$/.test(word)) return 1.8;
-  return /[,;]$/.test(word) ? 0.7 : 0;
+interface Props {
+  text: string;
+  done: boolean;
+  /** Ya se estaba escribiendo cuando se abrió esta vista: lo recibido no se repite. */
+  resumed?: boolean;
+  onSettled: () => void;
 }
 
-export default function LiveInk({ text, done, onSettled }: { text: string; done: boolean; onSettled: () => void }) {
+export default function LiveInk({ text, done, resumed, onSettled }: Props) {
   const reduced = useReducedMotion();
-  const blocks = useMemo(() => inkBlocks(readable(text, done)), [text, done]);
+  const cache = useRef(new Map<string, InkBlock>());
+  const blocks = useMemo(() => inkBlocks(readable(text, done), cache.current), [text, done]);
   const beats = useMemo(() => inkBeats(blocks), [blocks]);
-  const [shown, setShown] = useState(0);
-  const [all, setAll] = useState(false);
-  const whole = reduced || all;
-  const live = useRef({ beats, done, onSettled });
-  live.current = { beats, done, onSettled };
+  const [plan] = useState(() => new FlowPlanner());
+  const [view, setView] = useState(() => (resumed ? { shown: beats.length, instant: beats.length } : { shown: 0, instant: 0 }));
+  const frame = useRef(0);
+  const settle = useRef(onSettled);
+  settle.current = onSettled;
+  const started = useRef(false);
+
+  const flush = () => { const shown = plan.flush(); setView({ shown, instant: shown }); };
+  const run = useRef(() => {});
+  run.current = () => {
+    if (frame.current) return;
+    const step = (now: number) => {
+      frame.current = 0;
+      const before = plan.shown;
+      const shown = plan.tick(now);
+      if (shown !== before) setView((v) => ({ shown, instant: v.instant }));
+      // Sin nada pendiente se duerme; lo despierta la siguiente tanda.
+      if (plan.pending) frame.current = requestAnimationFrame(step);
+      else if (plan.done) frame.current = window.setTimeout(() => settle.current(), CHAT_FLOW.wordFade);
+    };
+    frame.current = requestAnimationFrame(step);
+  };
 
   useEffect(() => {
-    if (whole) return;
-    let raf = 0;
-    let timer = 0;
-    let count = 0;
-    let credit = 1;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const { beats: all, done: ended } = live.current;
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      const pending = all.length - count;
-      if (pending > 0) {
-        credit += dt * PACE;
-        let next = count;
-        while (credit >= 1 && next < all.length) {
-          const word = all[next++];
-          credit -= 1 + breath(word);
-        }
-        if (next !== count) { count = next; setShown(count); }
-      } else {
-        credit = Math.min(credit, 1);
-        if (ended) { timer = window.setTimeout(() => live.current.onSettled(), SETTLE); return; }
-      }
-      raf = requestAnimationFrame(tick);
+    if (reduced) return;
+    const now = performance.now();
+    plan.feed(beats, now);
+    if (!started.current) { started.current = true; if (resumed) plan.flush(); }
+    if (done) plan.end(now);
+    run.current();
+  }, [beats, done, reduced, plan, resumed]);
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === "visible" && plan.pending) flush(); };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      cancelAnimationFrame(frame.current);
+      clearTimeout(frame.current);
+      frame.current = 0;
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
-  }, [whole]);
+  }, []);
+  useEffect(() => { if (reduced && done) settle.current(); }, [reduced, done]);
 
-  useEffect(() => { if (whole && done) live.current.onSettled(); }, [whole, done]);
-  return <div onClick={() => setAll(true)}><InkMarkdown blocks={blocks} shown={whole ? beats.length : shown} /></div>;
+  // Con movimiento reducido el texto llega por bloques ya cerrados.
+  const whole = done ? beats.length : beats.length - (blocks.at(-1)?.beats.length ?? 0);
+  return (
+    <div
+      onClick={(event) => { if (!(event.target as Element).closest("a")) flush(); }}
+      style={{ "--ink-fade": `${CHAT_FLOW.wordFade}ms`, "--ink-block": `${CHAT_FLOW.blockFade}ms` } as CSSProperties}
+    >
+      <InkMarkdown blocks={blocks} shown={reduced ? whole : view.shown} instant={reduced ? whole : view.instant} />
+    </div>
+  );
 }

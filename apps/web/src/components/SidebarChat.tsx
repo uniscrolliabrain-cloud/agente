@@ -6,7 +6,7 @@ import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // pantalla que estes. En movil se monta como hoja a pantalla completa.
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, PanelLeftClose, Settings } from "lucide-react";
-import MessageList from "./MessageList";
+import MessageListUX from "./chat-ux-v2/MessageListUX";
 import ChatErrorNotice from "./ChatErrorNotice";
 import ChatInput from "./ChatInput";
 import { BrandMark } from "./BrandMark";
@@ -31,6 +31,7 @@ export interface DockChat {
   error: string | null;
   send: (text: string, attachment?: ChatAttachment) => void;
   cancel: () => void;
+  retry?: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
 }
@@ -62,18 +63,16 @@ export default function SidebarChat({
   const threadRef = useRef(chat.threadId);
   threadRef.current = chat.threadId;
   const bodyRef = useRef<HTMLDivElement>(null);
-  const pinnedToBottom = useRef(true);
   const call = selectedCall?.thread === chat.threadId ? selectedCall : null;
 
   useEffect(() => {
     setCall((current) => current?.thread === chat.threadId ? current : null);
-    pinnedToBottom.current = true;
   }, [chat.threadId]);
 
   useEffect(() => {
     const node = bodyRef.current;
-    if (node && pinnedToBottom.current) node.scrollTop = node.scrollHeight;
-  }, [chat.messages.length, chat.streamBuf, chat.streaming, notes.length, reports.length, call]);
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [notes.length, reports.length, call]);
 
   useEffect(() => {
     mounted.current = true;
@@ -114,8 +113,7 @@ export default function SidebarChat({
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
         onSend={(text, attachment) => {
-          pinnedToBottom.current = true;
-          onRevealMobileBody?.();
+                onRevealMobileBody?.();
           chat.send(text, attachment);
         }}
         onCancel={chat.cancel}
@@ -175,14 +173,13 @@ export default function SidebarChat({
           }}
         />
       )}
-      <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)} onScroll={() => {
-        const node = bodyRef.current;
-        if (node) pinnedToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
-      }}>
+      <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
           <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.interlocutor?.name ?? "LAIA"}</b></div>
         ) : (
-          <MessageList
+          <MessageListUX
+            key={chat.threadId ?? "no-thread"}
+            scroller={bodyRef}
             responseRevisions={chat.responseRevisions}
             onEdit={chat.editResponse}
             messages={chat.messages}
@@ -200,7 +197,7 @@ export default function SidebarChat({
             setCall({ thread: chat.threadId, mode: report.mode, report });
           }}>Ver informe de la {report.mode === "video" ? "videollamada" : "conversación por voz"}</button>
         ))}
-        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" />}
+        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} />}
       </div>
 
       {footer}

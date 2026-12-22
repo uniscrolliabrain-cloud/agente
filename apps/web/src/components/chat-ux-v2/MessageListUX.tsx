@@ -4,7 +4,9 @@ import type { ResponseEdit } from "../chat/InlineResponseEditor";
 // Conserva tope de 50 mensajes y ThinkingSpiral. Diferencia
 // solicitada: el autoscroll solo pega al fondo si el usuario ya estaba abajo,
 // para no perder la lectura del historial. El foco no se mueve.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowDown } from "lucide-react";
+import { Fragment, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CHAT_FLOW } from "../../chat-flow/config";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ThinkingSpiral } from "../../components/chat/ThinkingSpiral";
 import type { ToolCall } from "../../lib/toolsReducer";
@@ -21,25 +23,28 @@ interface Props {
   onQuickAction?: (kind: "responder" | "resumir" | "traducir", text: string) => void;
   /** Historial inicial: no reanima todas las filas al cargar. */
   seeded?: boolean;
-  /** Sube cuando la persona pide ver ya la respuesta entera. */
-  finish?: number;
-  onWriting?: (writing: boolean) => void;
+  /** El panel aporta su propia zona de desplazamiento; sin ella, la lista es la suya. */
+  scroller?: RefObject<HTMLDivElement | null>;
+  beforeMessages?: ReactNode;
+  afterMessage?: (index: number) => ReactNode;
 }
 
 const MAX_RENDERED_MESSAGES = 50;
-/** Suavidad del rodaje y su tope en px/s: un bloque alto entra sin salir disparado. */
-const ROLL = 3.2;
-const ROLL_MAX = 260;
 
-export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, finish = 0, onWriting }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
+export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, scroller, beforeMessages, afterMessage }: Props) {
+  const own = useRef<HTMLDivElement>(null);
+  const ref = scroller ?? own;
   const pinned = useRef(true);
+  const [away, setAway] = useState(false);
+  const pin = useCallback((value: boolean) => { pinned.current = value; setAway(!value); }, []);
   const initialIds = useRef(new Set(messages.map((m) => m.id)));
   // CHAT_INK_V2 - la respuesta que llega y el mensaje definitivo son la misma pieza en
   // pantalla (misma clave): al terminar no se sustituye nada, solo aparecen sus acciones.
   const turn = useRef({ n: 0, writing: false });
   const liveKeys = useRef(new Map<string, string>());
   const writing = streaming && Boolean(streamBuf.trim());
+  // Si el chat se abre con la respuesta a medias, lo recibido no se repite.
+  const resumed = useRef(writing ? 1 : 0);
   if (writing && !turn.current.writing) turn.current = { n: turn.current.n + 1, writing: true };
   const last = messages.at(-1);
   if (last?.role === "assistant" && !initialIds.current.has(last.id) && !liveKeys.current.has(last.id)) {
@@ -64,7 +69,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       el.scrollTop = restore.current.top + el.scrollHeight - restore.current.height;
       restore.current = null;
     }
-  }, [limit]);
+  }, [limit, ref]);
 
   // CHAT_ROLL_V1 - la pantalla rueda con la lectura: un solo movimiento continuo, con
   // inercia, que acompaña a la última línea. Solo la persona lo suelta, al subir; se
@@ -73,14 +78,14 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
   useEffect(() => {
     const el = ref.current;
     if (el && pinned.current && !following) el.scrollTop = el.scrollHeight;
-  }, [messages, tools, following]);
+  }, [messages, tools, following, ref]);
   const sent = last?.role === "user" && !initialIds.current.has(last.id) ? last.id : null;
   useEffect(() => {
     const el = ref.current;
     if (!sent || !el) return;
-    pinned.current = true;
+    pin(true);
     el.scrollTop = Math.max(el.scrollTop, el.scrollHeight - 2 * el.clientHeight);
-  }, [sent]);
+  }, [sent, ref, pin]);
 
   const handled = useRef(-Infinity);
   useEffect(() => {
@@ -90,13 +95,14 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       const el = ref.current;
       const dt = Math.min(0.05, (now - before) / 1000);
       before = now;
-      if (el && pinned.current && now - handled.current > 600) {
+      if (el && pinned.current && now - handled.current > CHAT_FLOW.handsOff) {
         // scrollTop puede redondearse: la posición exacta se lleva aparte.
         if (Math.abs(el.scrollTop - at) > 2) { at = el.scrollTop; speed = 0; }
         const end = el.scrollHeight - el.clientHeight;
         if (reduced) at = end;
         else {
-          speed = Math.max(0, Math.min(ROLL_MAX, speed + (ROLL * ROLL * (end - at) - 2 * ROLL * speed) * dt));
+          const k = CHAT_FLOW.rollStiffness;
+          speed = Math.max(0, speed + (k * k * (end - at) - 2 * k * speed) * dt);
           at = Math.min(end, at + speed * dt);
         }
         if (Math.abs(el.scrollTop - at) > 0.2) el.scrollTop = at;
@@ -105,41 +111,58 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     };
     raf = requestAnimationFrame(roll);
     return () => cancelAnimationFrame(raf);
-  }, [following, reduced]);
+  }, [following, reduced, ref]);
   const seenTop = useRef(0);
-  // Mostrar la respuesta entera no mueve la lectura.
-  useLayoutEffect(() => { if (finish) pinned.current = false; }, [finish]);
-  const hold = () => { handled.current = performance.now(); };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const hold = () => { handled.current = performance.now(); };
+    const moved = () => {
+      // Que el texto crezca no suelta la pantalla: solo subir la suelta.
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < CHAT_FLOW.atEnd) pin(true);
+      else if (el.scrollTop < seenTop.current - 1) pin(false);
+      seenTop.current = el.scrollTop;
+    };
+    // Tocar el texto lo enseña entero: se sigue leyendo donde se estaba.
+    const tap = (e: Event) => { if ((e.target as Element).closest('.cux-markdown[data-ink="live"]') && !(e.target as Element).closest("a")) pin(false); };
+    const quiet = { passive: true } as const;
+    el.addEventListener("wheel", hold, quiet);
+    el.addEventListener("touchmove", hold, quiet);
+    el.addEventListener("pointerdown", hold, quiet);
+    el.addEventListener("scroll", moved, quiet);
+    el.addEventListener("click", tap);
+    return () => {
+      el.removeEventListener("wheel", hold);
+      el.removeEventListener("touchmove", hold);
+      el.removeEventListener("pointerdown", hold);
+      el.removeEventListener("scroll", moved);
+      el.removeEventListener("click", tap);
+    };
+  }, [ref, pin]);
+  const toEnd = () => {
+    const el = ref.current;
+    if (!el) return;
+    handled.current = performance.now();
+    pin(true);
+    el.scrollTo({ top: el.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+  };
+  // El lector de pantalla recibe la respuesta una vez, al completarse.
+  const spoken = last?.role === "assistant" && !initialIds.current.has(last.id) ? last.content : "";
 
   return (
-    <div
-      className="v2-assistant-body cux-scroll-body"
-      ref={ref}
-      data-seeded={seeded ? "true" : "false"}
-      onWheel={hold}
-      onTouchMove={hold}
-      onPointerDown={hold}
-      onClick={(e) => {
-        // Tocar el texto lo enseña entero: se sigue leyendo donde se estaba.
-        if ((e.target as Element).closest('.cux-markdown[data-ink="live"]')) pinned.current = false;
-      }}
-      onScroll={() => {
-        const el = ref.current;
-        if (!el) return;
-        // Que el texto crezca no suelta la pantalla: solo subir la suelta.
-        if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) pinned.current = true;
-        else if (el.scrollTop < seenTop.current - 1) pinned.current = false;
-        seenTop.current = el.scrollTop;
-      }}
-    >
+    <div className={scroller ? "v2-assistant-body cux-flow" : "v2-assistant-body cux-scroll-body"} ref={own} data-seeded={seeded ? "true" : "false"}>
+      {beforeMessages}
       {messages.length > limit && <button type="button" className="v2-pill" onClick={() => {
         const el = ref.current;
         if (el) restore.current = {height:el.scrollHeight,top:el.scrollTop};
-        pinned.current = false;
+        pin(false);
         setLimit(n => n + MAX_RENDERED_MESSAGES);
       }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
       {rows.map(({ key, message: m, live }, index) => (
-        <MessageBubbleUX key={key} message={m} live={live} past={index < lastAsked} finish={finish} onWriting={live ? onWriting : undefined} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+        <Fragment key={key}>
+          <MessageBubbleUX message={m} live={live} resumed={resumed.current > 0 && key === `live-${resumed.current}`} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={m.partial ? undefined : onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+          {afterMessage?.(messages.length - visibleMessages.length + index)}
+        </Fragment>
       ))}
 
       {streaming && !writing && last?.role !== "assistant" && (
@@ -150,6 +173,10 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
           <ThinkingSpiral />
         </div>
       )}
+      {away && (following || messages.length > 1) && (
+        <div className="cux-to-end"><button type="button" onClick={toEnd} aria-label="Ir al final"><ArrowDown size={18} aria-hidden="true" /></button></div>
+      )}
+      <div className="cux-spoken" aria-live="polite">{spoken}</div>
     </div>
   );
 }

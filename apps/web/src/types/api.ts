@@ -172,4 +172,6 @@ export interface ChatMessage {
   attachment?: ChatAttachment;
   /** TRANSVERSAL_V3 - quién respondió, para mostrarlo. No acredita nada por sí mismo. */
   author?: string;
+  /** Solo en pantalla: respuesta detenida o cortada. No se guarda ni se envía. */
+  partial?: "stopped" | "failed";
 }

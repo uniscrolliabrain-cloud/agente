@@ -31,7 +31,6 @@
 @keyframes mo-exit { from { opacity: 1; scale: 1; filter: blur(0); } to { opacity: 0; translate: 0 26px; scale: .97; filter: blur(12px); } }
 @keyframes mo-fall { from { opacity: 0; translate: 0 -18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: none; } }
 /* Sin estado final de color: cada palabra acaba en el suyo (negrita, enlace…). */
-@keyframes mo-word { from { opacity: 0; translate: 0 -.42em; filter: blur(6px); color: var(--cv3-accent); } 45% { opacity: 1; } }
 @keyframes mo-send { from { opacity: 0; translate: 0 26px; scale: .94; filter: blur(8px); } to { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
 @keyframes mo-make-room { from { opacity: 0; max-height: 0; margin-block: 0; overflow: hidden; } to { opacity: 1; max-height: 60px; } }
 @keyframes mo-sheen { from { translate: -130% 0; } to { translate: 130% 0; } }
@@ -39,7 +38,6 @@
 /* Las palabras del título son piezas, pero se leen y se parten como siempre. */
 .ink-t { display: inline-block; }
 /* En el chat, igual: una palabra nunca se parte y un enlace largo no desborda. */
-.ink-w { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
 /* Luz de ambiente de la escena (la enciende y apaga motion-director.ts). */
 .mo-atmos { position: fixed; z-index: 1; overflow: hidden; pointer-events: none; contain: strict; }
@@ -112,12 +110,13 @@
     animation: mo-sheen 950ms cubic-bezier(.45, 0, .2, 1) var(--mo-sheen-delay, 0ms) both !important;
   }
 
-  /* 8. CHAT. La respuesta nace palabra a palabra, ya con su formato: cada una cae
-     desenfocada con un punto de luz y se asienta en tinta (LiveInk.tsx). Al terminar no
-     cambia nada en pantalla: solo aparecen sus acciones, en cascada. */
-  .cux-markdown[data-ink="live"] .ink-w { animation: mo-word 600ms var(--mo-out) backwards; }
-  .cux-markdown[data-ink="live"] .ink-b { animation: mo-settle-in 560ms var(--mo-out) backwards; }
-  .cux-markdown[data-ink="live"] .ink-li::marker { animation: none; }
+  /* 8. CHAT. La respuesta fluye palabra a palabra, ya con su formato, con un fundido corto
+     y nada más (chat-flow/config.ts). Al terminar solo aparecen sus acciones, en cascada. */
+  /* Lo que queda fuera de la pantalla mientras se escribe no se pinta. */
+  .cux-markdown[data-ink="live"] > :is(p, h3, h4, .cux-code, .cux-table-wrap) { content-visibility: auto; contain-intrinsic-block-size: auto 120px; }
+  .ink-w, .ink-l, .ink-b { opacity: var(--ink-o); }
+  .ink-w, .ink-l { animation: ink-fade var(--ink-fade, 180ms) ease-out backwards; }
+  .ink-b { animation: ink-fade var(--ink-block, 220ms) ease-out backwards; }
   .cux-assistant[data-ink="live"] { animation: none; }
   .cux-assistant[data-ink="done"] .steps { animation: mo-make-room 460ms var(--mo-out) backwards; }
   .cux-assistant[data-ink="done"] .cux-actions > *, .cux-assistant[data-ink="done"] .cux-assistant-text button { animation: mo-fall 460ms var(--mo-out) backwards; }
@@ -147,4 +146,7 @@
   from { clip-path: circle(0 at var(--mo-origin-x, calc(100% - 40px)) var(--mo-origin-y, 40px)); }
   to { clip-path: circle(150vmax at var(--mo-origin-x, calc(100% - 40px)) var(--mo-origin-y, 40px)); }
 }
-
+/* La opacidad pasa por una propiedad registrada para que cada palabra no abra su propia
+   capa de vídeo: con textos largos, eso era lo que hacía caer los fotogramas. */
+@property --ink-o { syntax: "<number>"; inherits: false; initial-value: 1; }
+@keyframes ink-fade { from { --ink-o: 0; } }
