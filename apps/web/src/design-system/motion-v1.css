@@ -1,0 +1,103 @@
+/* MOTION_V1 - capa de movimiento de AgntiaPro, según el canon de agntia-iamotion
+   (knowledge/agntia-aesthetic/CANON.md y src/factory/graphics/editorial-motion.ts):
+   respuesta 120–200 ms, paneles 200–350 ms, aparición 500–680 ms, cascada 35–85 ms;
+   curvas (.22,1,.36,1) y (.2,.8,.2,1). Reposo editorial, transición selectiva, retorno
+   sereno. Nada infinito. Con «reducir movimiento» la información se conserva sin moverse.
+   Última capa: no cambia colores ni tamaños, solo cómo entran y responden las cosas. */
+
+:root {
+  --mo-out: cubic-bezier(.22, 1, .36, 1);
+  --mo-std: cubic-bezier(.2, .8, .2, 1);
+  --mo-feedback: 160ms;
+  --mo-panel: 280ms;
+  --mo-reveal: 560ms;
+  --mo-step: 55ms;
+}
+
+@keyframes mo-view { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes mo-rise { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mo-sheet { from { opacity: 0; transform: translateY(18px) scale(.975); } to { opacity: 1; transform: none; } }
+@keyframes mo-ink { from { opacity: 0; transform: translateY(.22em); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes mo-settle { from { opacity: .55; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. Cambio de pantalla: la escena entra y se asienta. */
+  .shell__main > * { animation: mo-view var(--mo-reveal) var(--mo-out) both; }
+
+  /* 2. Cascadas: tarjetas, filas y resultados llegan en orden, no de golpe. */
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *,
+      .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel) {
+    animation: mo-rise var(--mo-reveal) var(--mo-out) both;
+    animation-delay: calc(90ms + var(--mo-i, 11) * var(--mo-step));
+  }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(1) { --mo-i: 0; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(2) { --mo-i: 1; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(3) { --mo-i: 2; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(4) { --mo-i: 3; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(5) { --mo-i: 4; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(6) { --mo-i: 5; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(7) { --mo-i: 6; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(8) { --mo-i: 7; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(9) { --mo-i: 8; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(10) { --mo-i: 9; }
+  :is(.cce-card, .fv-card, .av-card, .mt-card, .mt-results > li, .dx-files-grid > *, .alp-fav-grid > *, .alp-folder-grid > *, .alp-drawer-grid > *, .v2-suggestion-grid > *, .ta-panel):nth-child(11) { --mo-i: 10; }
+  /* Pestañas, chips y menú lateral: una ola corta al abrirse. */
+  :is(.mt-chips, .kw-home-tabs) > * { animation: mo-fade var(--mo-panel) var(--mo-std) both; }
+  :is(.mt-chips, .kw-home-tabs) > :nth-child(2) { animation-delay: 35ms; }
+  :is(.mt-chips, .kw-home-tabs) > :nth-child(3) { animation-delay: 70ms; }
+  :is(.mt-chips, .kw-home-tabs) > :nth-child(n+4) { animation-delay: 105ms; }
+
+  /* 3. Paneles, hojas y visores: suben y se enfocan; el fondo se atenúa. */
+  :is(.mt-sheet, [aria-modal="true"] > [class*="sheet"], [aria-modal="true"] > [class*="panel"]) { animation: mo-sheet var(--mo-panel) var(--mo-out) both; }
+  :is(.mt-scrim, [class*="scrim"]) { animation: mo-fade var(--mo-panel) var(--mo-std) both; }
+
+  /* 4. Respuesta al tacto: todo responde en 160 ms; las acciones se hunden al pulsar. */
+  button, a, [role="button"], input, select, textarea {
+    transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+    transition-duration: var(--mo-feedback);
+    transition-timing-function: var(--mo-std);
+  }
+  :is(.mt-upload, .mt-save, .mt-chips button, .kw-home-tabs button, .cux-send, .v2-send, .chip, .v2-nav-item, .cce-btn):active {
+    transform: scale(.97);
+    transition-duration: 90ms;
+  }
+  @media (hover: hover) {
+    :is(.cce-card, .fv-card, .av-card, .mt-card) { transition: transform 280ms var(--mo-out), box-shadow 280ms var(--mo-out); }
+    :is(.cce-card, .fv-card, .av-card, .mt-card):hover { transform: translateY(-3px); }
+    .mt-card:hover .mt-thumb :is(img, video) { transform: scale(1.035); }
+    .mt-thumb :is(img, video) { transition: transform 700ms var(--mo-out); }
+  }
+
+  /* 5. Acción principal: luz que sigue al puntero (variables de motion-light.ts). */
+  :is(.mt-upload, .cux-send, .v2-send, [data-light]) { position: relative; overflow: hidden; isolation: isolate; }
+  :is(.mt-upload, .cux-send, .v2-send, [data-light])::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(120px circle at var(--mo-x, 50%) var(--mo-y, 50%), rgba(255, 255, 255, .32), transparent 60%);
+    opacity: var(--mo-glow, 0); transition: opacity 320ms var(--mo-std);
+  }
+
+  /* 6. Chat: cada palabra nueva asienta la tinta (opacidad, desplazamiento y desenfoque). */
+  .ink-w { display: inline-block; white-space: pre; animation: mo-ink 520ms var(--mo-out) both; }
+  /* La respuesta terminada sustituye a la que se estaba escribiendo sin volver a animarse. */
+  .cux-assistant[data-enter="settle"] { animation: mo-settle 240ms var(--mo-std) both; }
+  /* Respuesta que llega entera: sus bloques entran en cascada. */
+  .cux-assistant[data-enter="true"] .cux-markdown > * { animation: mo-ink var(--mo-reveal) var(--mo-out) both; }
+  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(2) { animation-delay: 70ms; }
+  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(3) { animation-delay: 140ms; }
+  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(4) { animation-delay: 210ms; }
+  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(n+5) { animation-delay: 280ms; }
+
+  /* 7. Cambio de claro a oscuro: un círculo de luz que se abre desde los ajustes. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html.mo-theme-switch::view-transition-new(root) { animation: mo-reveal-circle 620ms var(--mo-out) both; }
+}
+
+@keyframes mo-reveal-circle {
+  from { clip-path: circle(0 at var(--mo-origin-x, calc(100% - 40px)) var(--mo-origin-y, 40px)); }
+  to { clip-path: circle(150vmax at var(--mo-origin-x, calc(100% - 40px)) var(--mo-origin-y, 40px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-w { display: inline; white-space: inherit; }
+}

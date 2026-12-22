@@ -21,7 +21,8 @@ interface Props {
   message: ChatMessage;
   onQuickAction?: (kind: "responder" | "resumir" | "traducir", text: string) => void;
   /** Entrada animada solo para mensajes que llegan en esta sesion. */
-  enter?: boolean;
+  /** true: entra en cascada; "settle": sustituye a la respuesta que se estaba escribiendo. */
+  enter?: boolean | "settle";
 }
 
 export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter }: Props) {
@@ -60,7 +61,7 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
     <div
       className="v2-assistant-row cux-assistant"
       data-message-id={message.id}
-      data-enter={enter ? "true" : undefined}
+      data-enter={enter === "settle" ? "settle" : enter ? "true" : undefined}
     >
       <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
         {message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}
