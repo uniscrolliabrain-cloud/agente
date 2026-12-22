@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createElement } from "react";
+import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { sampleText } from "../src/chat-flow/demo-stream.ts";
 import Markdown, { inkBeats, inkBlocks, InkMarkdown, readable } from "../src/components/chat-ux-v2/Markdown.tsx";
@@ -23,6 +23,10 @@ const ANSWER = `Esta semana has cerrado **tres ventas** por 4.280 €. La mejor 
 > Sin prisa, pero sin pausa.
 
 Hecho.`;
+
+// Desde la raíz del repositorio (pnpm test) el JSX se compila con la forma clásica, que
+// espera React como global; la app usa la automática.
+(globalThis as { React?: typeof React }).React = React;
 
 test("lo que ya se ha leído no cambia mientras llega el resto", () => {
   const full = inkBeats(inkBlocks(ANSWER)).map((w) => w.trim());
@@ -47,8 +51,8 @@ test("lo que se enseña al final es idéntico a lo recibido, también en escritu
   const plain = (html: string) => html.replace(/<[^>]+>/g, "");
   for (const source of [ANSWER, sampleText(400), "今日は三件の契約が成立しました。明日は電話します。", "```js\nconst a = 1;\n\nconst b = 2;\n```"]) {
     const blocks = inkBlocks(source);
-    const live = renderToStaticMarkup(createElement(InkMarkdown, { blocks, shown: inkBeats(blocks).length }));
-    assert.equal(plain(live), plain(renderToStaticMarkup(createElement(Markdown, { text: source }))));
+    const live = renderToStaticMarkup(React.createElement(InkMarkdown, { blocks, shown: inkBeats(blocks).length }));
+    assert.equal(plain(live), plain(renderToStaticMarkup(React.createElement(Markdown, { text: source }))));
   }
 });
 
