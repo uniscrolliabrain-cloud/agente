@@ -3,9 +3,10 @@
 // Unicas diferencias: la subida se inyecta (fixture sin red) y Enter respeta la
 // composicion IME. Documentado en matriz-paridad.md.
 
-import { ArrowUp, Check, CodeXml, LoaderCircle, Mic, Plus, Square, X } from "lucide-react";
+import { Check, CodeXml, LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
+import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
 import { useAttachment } from "../../shared/attachments/useAttachment";
 
 interface Props {
@@ -14,7 +15,11 @@ interface Props {
   onSend: (text: string, attachment?: ChatAttachment) => void;
   onCancel: () => void;
   streaming: boolean;
+  /** La respuesta ya llegó y aún se está escribiendo en pantalla. */
+  writing?: boolean;
+  onFinishWriting?: () => void;
   sendDisabled?: boolean;
+  threadId?: string | null;
   upload: (file: File) => Promise<ChatAttachment>;
   /** CODE_WORK_UI_V1 - encarga el borrador al agente de codigo (solo si el tenant lo tiene). */
   onDelegateCode?: (text: string) => Promise<void>;
@@ -41,7 +46,7 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
+export default function ChatComposerUX({ onSend, onCancel, streaming, writing = false, onFinishWriting, sendDisabled = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
   const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
@@ -77,15 +82,31 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     try { recognition.stop(); } catch { /* already stopped */ }
   }, []);
 
-  const submit = () => {
-    // CHAT_DRAFT_ADMISSION_V1 (core-07 PS-04, F35): keep draft until thread is ready.
-    if (streaming || blocked || sendDisabled) return;
-    if (!value.trim() && attach?.kind !== "ready") return;
+  // Lo que llegue después de escribir o enviar ya no toca el texto.
+  const endVoice = () => {
+    const recognition = recognitionRef.current;
+    if (!recognition) return;
+    recognitionRef.current = null;
+    setListening(false);
+    try { recognition.stop(); } catch { /* already stopped */ }
+  };
+
+  const empty = !value.trim() && attach?.kind !== "ready";
+  const deliver = () => {
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
     onSend(value.trim(), attachment);
     setValue("");
     clear();
     if (ref.current) ref.current.style.height = "auto";
+    foldKeyboard(ref.current);
+  };
+  const waiting = useQueuedSend(!sendDisabled && !streaming, threadId, deliver);
+  const submit = () => {
+    // CHAT_DRAFT_ADMISSION_V1 (core-07 PS-04, F35): keep draft until thread is ready.
+    if (streaming || blocked || empty) return;
+    endVoice();
+    if (sendDisabled) waiting.queue();
+    else deliver();
   };
 
   const startVoice = () => {
@@ -147,7 +168,6 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     }
   };
 
-  const canSend = !sendDisabled && !blocked && (Boolean(value.trim()) || attach?.kind === "ready");
   const delegate = async () => {
     if (!onDelegateCode || delegating || streaming || attach || !value.trim()) return;
     setDelegating(true);
@@ -165,16 +185,15 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     <div
       className="v2-composer cux-composer"
       data-listening={listening ? "true" : undefined}
-      // Botón único a la derecha como en los asistentes de IA: vacío → micrófono, con texto → enviar,
-      // respondiendo o dictando → parar.
-      data-empty={!value.trim() && attach?.kind !== "ready" ? "true" : undefined}
+      data-empty={empty ? "true" : undefined}
       data-streaming={streaming ? "true" : undefined}
+      onMouseDown={keepFocus}
     >
       <textarea
         ref={ref}
         value={value}
         aria-label="Escribe tu mensaje"
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => { endVoice(); waiting.forget(); setValue(e.target.value); }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
@@ -183,10 +202,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
         }}
         placeholder="Escribe un mensaje…"
         rows={1}
-        disabled={streaming}
       />
-
-      {voiceError && <div role="status" className="cux-chat-error">{voiceError}</div>}
 
       {attach && (
         <div className="v2-composer-chip cux-attach" data-kind={attach.kind}>
@@ -228,17 +244,6 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
           >
             <Plus size={21} aria-hidden="true" />
           </button>
-          <button
-            className="v2-composer-tool cux-tool cux-mic"
-            type="button"
-            onClick={startVoice}
-            disabled={streaming}
-            title="Transcribir voz"
-            aria-label="Transcribir voz"
-            aria-pressed={listening}
-          >
-            {listening ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-          </button>
           {onDelegateCode && (
             <button
               className="v2-composer-tool cux-tool"
@@ -252,28 +257,17 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             </button>
           )}
         </div>
-        {streaming ? (
-          <button
-            className="v2-send cux-send"
-            type="button"
-            onClick={onCancel}
-            title="Detener"
-            aria-label="Detener respuesta"
-          >
-            <Square size={14} fill="currentColor" aria-hidden="true" />
-          </button>
-        ) : (
-          <button
-            className="v2-send cux-send"
-            type="button"
-            disabled={!canSend}
-            onClick={submit}
-            title="Enviar"
-            aria-label="Enviar mensaje"
-          >
-            <ArrowUp size={17} strokeWidth={2.2} aria-hidden="true" />
-          </button>
-        )}
+        <ComposerKeys
+          empty={empty}
+          busy={streaming || (writing && empty)}
+          queued={waiting.queued}
+          canSend={!blocked}
+          listening={listening}
+          onDictate={startVoice}
+          onSend={submit}
+          onStop={streaming ? onCancel : () => onFinishWriting?.()}
+          notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : voiceError}
+        />
       </div>
     </div>
   );

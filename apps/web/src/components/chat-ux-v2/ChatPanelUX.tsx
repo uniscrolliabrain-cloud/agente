@@ -53,6 +53,8 @@ function greetingFor(name?: string): string {
 
 export default function ChatPanelUX({ chat, userName, upload }: Props) {
   const [seed, setSeed] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [finish, setFinish] = useState(0);
   // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
   const codeWork = useCodeWork();
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
@@ -105,6 +107,8 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           streamBuf={chat.streamBuf}
           tools={chat.tools}
           seeded={seeded}
+          finish={finish}
+          onWriting={setWriting}
         />
       )}
 
@@ -122,7 +126,10 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           onSend={chat.send}
           onCancel={chat.cancel}
           streaming={chat.streaming}
+          writing={writing && !isEmpty}
+          onFinishWriting={() => setFinish((n) => n + 1)}
           sendDisabled={chat.sendDisabled}
+          threadId={chat.threadId}
           seed={seed}
           onSeedConsumed={() => setSeed("")}
           upload={upload}

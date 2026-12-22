@@ -21,6 +21,9 @@ interface Props {
   onQuickAction?: (kind: "responder" | "resumir" | "traducir", text: string) => void;
   /** Historial inicial: no reanima todas las filas al cargar. */
   seeded?: boolean;
+  /** Sube cuando la persona pide ver ya la respuesta entera. */
+  finish?: number;
+  onWriting?: (writing: boolean) => void;
 }
 
 const MAX_RENDERED_MESSAGES = 50;
@@ -28,7 +31,7 @@ const MAX_RENDERED_MESSAGES = 50;
 const ROLL = 3.2;
 const ROLL_MAX = 260;
 
-export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded }: Props) {
+export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, finish = 0, onWriting }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const initialIds = useRef(new Set(messages.map((m) => m.id)));
@@ -104,6 +107,8 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     return () => cancelAnimationFrame(raf);
   }, [following, reduced]);
   const seenTop = useRef(0);
+  // Mostrar la respuesta entera no mueve la lectura.
+  useLayoutEffect(() => { if (finish) pinned.current = false; }, [finish]);
   const hold = () => { handled.current = performance.now(); };
 
   return (
@@ -134,7 +139,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
         setLimit(n => n + MAX_RENDERED_MESSAGES);
       }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
       {rows.map(({ key, message: m, live }, index) => (
-        <MessageBubbleUX key={key} message={m} live={live} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+        <MessageBubbleUX key={key} message={m} live={live} past={index < lastAsked} finish={finish} onWriting={live ? onWriting : undefined} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
       ))}
 
       {streaming && !writing && last?.role !== "assistant" && (
