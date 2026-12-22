@@ -8,6 +8,7 @@ import { parseInterlocutorEvent } from "../transversal/custom-event";
 import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
+import { requestOf, type AskedTurn } from "../lib/asked-turn";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 
@@ -140,18 +141,21 @@ export function useChat(
   // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
+  // Lo que de verdad se pidió en el último envío: el texto visible puede ser solo el nombre elegido.
+  const asked = useRef<AskedTurn | null>(null);
   const runTurn = useCallback(
-    async (threadId: string, expectedUpdatedAt: string, text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage) => {
+    async (threadId: string, expectedUpdatedAt: string, text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage, shownAs?: string) => {
       const session = captureSession();
       const turnNavigation = navigationContext ? snapshotChatNavigation(navigationContext) : undefined;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
         id: uid(),
         role: "user",
-        content: trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`,
+        content: shownAs ?? (trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`),
         timestamp: now(),
-        attachment,
+        ...(shownAs ? {} : { attachment }),
       };
+      asked.current = { id: userMsg.id, text: trimmed, attachment, chosen, shownAs };
       // Reintentar sustituye la petición sin respuesta; no la duplica.
       const history = [...(again ? messages.filter((m) => m !== again) : messages), userMsg];
       if (again) setPartials((old) => old.filter((p) => p.after !== again.id));
@@ -205,7 +209,7 @@ export function useChat(
       };
 
       try {
-        if (trimmed && !again) onUserIntent?.(trimmed, userMsg.id, threadId);
+        if (trimmed && !again && !shownAs) onUserIntent?.(trimmed, userMsg.id, threadId);
         await streamChat(
           {
             threadId,
@@ -339,22 +343,27 @@ export function useChat(
   );
 
   // CHAT_SEND_RECEIPT_V1 - dice al momento si el mensaje se admite: sin un sí, el cajón conserva el texto.
-  const send = useCallback((text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage): boolean => {
+  const send = useCallback((text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage, shownAs?: string): boolean => {
     if (loadedRevision.current !== getSessionRevision()) return false;
     if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return false;
-    void runTurn(threadId, threadVersion.current, text, attachment, chosen, again);
+    void runTurn(threadId, threadVersion.current, text, attachment, chosen, again, shownAs);
     return true;
   }, [runTurn, streaming, historyBlocked, threadId, loadedThreadId]);
 
-  // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.
+  // Botón de «¿a quién te refieres?»: continúa la petición pendiente, con su archivo, hacia la
+  // persona elegida. En el hilo se lee la respuesta («Marcos»), no la petición repetida.
   const clarify = useCallback((candidate: InterlocutorCandidate) => {
     const last = messages.filter((m) => m.role === "user").at(-1);
-    if (last) send(last.content, undefined, candidate.ref);
+    if (!last) return;
+    const request = requestOf(last, asked.current);
+    send(request.text, request.attachment, candidate.ref, undefined, candidate.display.displayName);
   }, [messages, send]);
 
   const retry = useCallback(() => {
     const last = messages.at(-1);
-    if (last?.role === "user") send(last.attachment && last.content === `Adjunto: ${last.attachment.name}` ? "" : last.content, last.attachment, undefined, last);
+    if (last?.role !== "user") return;
+    const request = requestOf(last, asked.current);
+    send(request.text, request.attachment, request.chosen, last, request.shownAs);
   }, [messages, send]);
   const shown = useMemo(() => partials.length === 0 ? messages
     : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);

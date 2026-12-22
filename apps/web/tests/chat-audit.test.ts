@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { requestOf } from "../src/lib/asked-turn.ts";
 import { sentText } from "../src/components/chat/sent-text.ts";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
@@ -54,4 +55,15 @@ test("DEEP-009: la pantalla deja de rodar cuando la respuesta ya está escrita y
   assert.match(list, /following = streaming \|\| \(closing !== null && resting !== closing\)/);
   assert.equal(list.match(/setResting\(closing\); return;/g)?.length, 2);
   assert.match(read("components/chat-ux-v2/MessageBubbleUX.tsx"), /settled && live === "closing"\) onSettled\?\.\(message\.id\)/);
+});
+
+test("DEEP-004: aclarar a quién va dirigida una petición conserva su texto y su archivo", () => {
+  const attachment = { id: "f", name: "informe.pdf" };
+  const shown = { id: "2", role: "user" as const, content: "Marcos", timestamp: "" };
+  const asked = { id: "2", text: "Escríbele esto", attachment, chosen: { kind: "persona" as const, personaId: "marcos" }, shownAs: "Marcos" };
+  assert.deepEqual(requestOf(shown, asked), asked);
+  // Tras recargar no hay memoria del envío: se usa lo guardado en el mensaje.
+  assert.deepEqual(requestOf({ ...shown, content: "Adjunto: informe.pdf", attachment }, null), { text: "", attachment });
+  assert.deepEqual(requestOf(shown, { ...asked, id: "otro" }), { text: "Marcos" });
+  assert.match(read("hooks/useChat.ts"), /send\(request\.text, request\.attachment, candidate\.ref, undefined, candidate\.display\.displayName\)/);
 });
