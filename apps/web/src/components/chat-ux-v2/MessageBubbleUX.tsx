@@ -9,7 +9,7 @@ import ResponseActions from "../chat/ResponseActions";
 
 import { Check, Copy } from "lucide-react";
 import { memo, useEffect, useState } from "react";
-import AttachmentPreview from "../../components/AttachmentPreview";
+import SentMessage from "../chat/SentMessage";
 import ToolCallsGroup from "../../components/ToolCallsGroup";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatMessage } from "../../types/api";
@@ -38,7 +38,6 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
   const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
-  const [preview] = useState<{ url: string; name: string; mimeType?: string } | null>(null);
 
   const copy = async () => {
     try {
@@ -53,7 +52,7 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
   if (isUser) {
     return (
       <div className="v2-user-bubble cux-user" data-message-id={message.id} data-enter={enter ? "true" : undefined}>
-        <div className="v2-user-bubble-inner cux-user-inner">{message.content}</div>
+        <div className="v2-user-bubble-inner cux-user-inner"><SentMessage message={message} /></div>
       </div>
     );
   }
@@ -127,16 +126,6 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
               </>
             )}
           </div>
-        )}
-        {preview && (
-          <AttachmentPreview
-            url={preview.url}
-            name={preview.name}
-            mimeType={preview.mimeType}
-            onClose={() => {
-              /* noop */
-            }}
-          />
         )}
       </div>
     </div>

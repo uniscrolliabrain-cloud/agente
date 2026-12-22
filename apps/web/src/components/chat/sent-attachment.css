@@ -1,0 +1,16 @@
+.sent-attachment {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sent-attachment[data-alone] { margin-top: 0; }
+.sent-attachment svg { flex: none; }
+.sent-attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

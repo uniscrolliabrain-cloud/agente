@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { sentText } from "../src/components/chat/sent-text.ts";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const COMPOSERS = ["components/ChatInput.tsx", "components/chat-ux-v2/ChatComposerUX.tsx"];
@@ -20,4 +21,13 @@ test("AUD-003: la edición a medias se guarda en memoria y se recupera al volver
   assert.match(editor, /responseDrafts\.set\(messageId, base !== null && draft !== base/);
   for (const file of ["shared/drafts/draft-shelf.ts", "shared/drafts/response-drafts.ts", "shared/drafts/useChatDraft.ts"])
     assert.doesNotMatch(read(file), /localStorage\.|sessionStorage\.|indexedDB/);
+});
+
+test("DEEP-002: el archivo enviado se ve en el mensaje, sin repetir su nombre", () => {
+  const attachment = { id: "f", name: "informe.pdf" };
+  assert.equal(sentText({ content: "Adjunto: informe.pdf", attachment }), "");
+  assert.equal(sentText({ content: "Mira esto", attachment }), "Mira esto");
+  assert.equal(sentText({ content: "Adjunto: informe.pdf" }), "Adjunto: informe.pdf");
+  for (const file of ["components/MessageBubble.tsx", "components/chat-ux-v2/MessageBubbleUX.tsx"])
+    assert.match(read(file), /<SentMessage message=\{message\} \/>/);
 });
