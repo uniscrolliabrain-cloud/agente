@@ -18,3 +18,6 @@ Vista dirección: objetivos y decisiones vigentes, seis profesionales con activi
 
 ## Implementación posterior
 Verificar contratos y puertos reales, lectura autorizada, consistencia de proyecciones, deduplicación, concurrencia, revisiones de aprobación, recuperación, fallos parciales y continuidad independiente de LAIA. Tests NOT_RUN. No cambios de código, datos, permisos ni producción.
+
+## Bitácora transversal
+Decisión del fundador: actualización cada diez minutos. Ver [contrato candidato](BITACORA-10-MIN.md). Independiente de los 112 sprints.
