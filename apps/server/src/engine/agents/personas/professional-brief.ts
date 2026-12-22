@@ -19,11 +19,6 @@ export const governedId = (person: Professional) => (person === "juan" ? "agntia
 export const identitiesOf = (person: Professional): string[] => [governedId(person), person];
 export const professionalOf = (personaId: string): Professional | undefined => PROFESSIONALS.find((p) => identitiesOf(p).includes(personaId));
 
-/** Identidad con la que se puede conversar ahora mismo, o nula. Lo decide el registro, no la pantalla. */
-export function talkIdOf(registry: Pick<PersonaRegistry, "get" | "canStartWork">, tenantId: string, person: Professional, owner: string): string | null {
-  return identitiesOf(person).find((id) => typeof registry.get(tenantId, id)?.persona.metadata?.identityId === "string" && registry.canStartWork(tenantId, id, { owner }).allowed) ?? null;
-}
-
 export const STORY_KIND = "professional-stories";
 export const STORY_MAX = 8000;
 /** `draft` es lo que se está escribiendo; `validated`, lo último que el fundador dio por bueno. */
@@ -62,26 +57,13 @@ export interface Dossier {
   work: { trabajo: string; estado: string; cuando: string }[];
   /** HISTORIA_POR_DIAS_V1 - ausentes en fichas anteriores y mientras nadie las cargue. */
   start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
-  /** CARTERA_VIVA_V1 - proyectos y oportunidades registrados. */
-  business?: Business;
   /** Mi Empresa: se añade al leer, nunca se guarda en la ficha de una persona. */
   company?: CompanyBrief;
-}
-/** Lo registrado en Cartera. Estar en la lista no es haber hablado ni vendido. */
-export interface Business { projects: { nombre: string; estado: string }[]; projectCount: number; leads: { nombre: string; zona: string }[]; leadCount: number }
-const ABOUT_BUSINESS = /(?<!\p{L})(proyectos?|cartera|clientes?|oportunidad(?:es)?|leads?|contactos?|negocios?|prospect\p{L}*|captaci[oó]n|ventas?)(?!\p{L})/iu;
-function renderBusiness(b: Business, question: string): string[] {
-  if (!b.projectCount && !b.leadCount) return [];
-  const q = question.toLowerCase(), named = b.projects.filter((p) => q.includes(p.nombre.toLowerCase()));
-  const base = "\nEn la cartera de la empresa hay " + `${b.projectCount} proyectos y ${b.leadCount} oportunidades guardadas. Una oportunidad guardada no es un cliente ni una conversación.`;
-  const rich = (projects: Business["projects"], leads: Business["leads"]) => base + " " + JSON.stringify({ ...(projects.length ? { proyectos: projects } : {}), ...(leads.length ? { oportunidades_recientes: leads } : {}) }) + "\n";
-  if (ABOUT_BUSINESS.test(question)) return [rich(b.projects.slice(0, 8), b.leads.slice(0, 5)), base + "\n"];
-  return named.length ? [rich(named.slice(0, 3), []), base + "\n"] : [base + "\n"];
 }
 const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan" };
 export const DOSSIER_KIND = "professional-dossiers";
 
-export async function buildDossier(db: Db, registry: Registry, scope: { tenantId: string; owner: string }, person: Professional, signature: string, now: Date, business?: Business): Promise<Dossier> {
+export async function buildDossier(db: Db, registry: Registry, scope: { tenantId: string; owner: string }, person: Professional, signature: string, now: Date): Promise<Dossier> {
   const { tenantId, owner } = scope, day = today(now);
   const story = await db.get<ProfessionalStory>(owner, STORY_KIND, person);
   const chapters = await db.get<StoryDays>(owner, DAYS_KIND, person);
@@ -92,7 +74,6 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
       .map((i) => ({ hora: i.time, tarea: i.title, minutos: i.minutes, prioridad: i.priority, marcada_hecha: i.done.includes(day) })),
     procedures: (await proceduresOf(db, registry, tenantId, owner, person)).slice(0, 12).map((s) => ({ nombre: s.name, para: s.description.slice(0, 200), activo: s.active })),
     work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })),
-    ...(business ? { business } : {}),
     ...(chapters ? { start: chapters.start, days: chapters.days,
       team: mates.map((m) => ({ nombre: NAMES[m.id as Professional] ?? m.id, dias: Array.from({ length: chapters.days.length }, (_, i) => m.days.find((d) => d.day === i + 1)?.title ?? "") })) } : {}) };
 }
@@ -112,7 +93,6 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
     out.push([...(ABOUT_WORK.test(question) ? [text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work })] : []),
       text({ hoy: d.day, agenda: agenda.slice(0, 5).map((a) => `${a.hora} ${a.tarea.slice(0, 80)}`), procedimientos: d.procedures.map((p) => p.nombre), trabajos: d.work.slice(0, 3) })]);
   }
-  if (d.business) { const business = renderBusiness(d.business, question); if (business.length) out.push(business); }
   if (d.company) { const company = renderCompanyBrief(d.company, d.id, question); if (company.length) out.push(company); }
   if (d.story) {
     const text = (story: string) => "\nTu historia, validada por el fundador. Es identidad narrativa: da forma a tu carácter, tus principios y tus relaciones. " +

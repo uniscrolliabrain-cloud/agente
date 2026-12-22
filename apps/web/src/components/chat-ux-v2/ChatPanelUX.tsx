@@ -5,8 +5,7 @@
 // (FLIP) al pasar de portada a conversacion. Sin cambios de contrato.
 import type { ResponseRevisionSeries } from "../../api/threads";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { onDraft, takeDraft } from "../../lib/app-bridge";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../../types/api";
@@ -56,8 +55,6 @@ function greetingFor(name?: string): string {
 
 export default function ChatPanelUX({ chat, userName, upload }: Props) {
   const [seed, setSeed] = useState("");
-  // PUENTE_APP_V1 - lo que otra pantalla dejó escrito aparece en el cajón, sin enviarse.
-  useEffect(() => { const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, []);
   // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
   const codeWork = useCodeWork();
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
