@@ -6,7 +6,7 @@
 // documento y devuelve el fragmento que mejor responde, con lo encontrado marcado.
 import { PHRASE_SYNONYMS, editDistance, fold, synonymsOf, terms, words } from "./analyzer.ts";
 
-export type SearchDocKind = "archivo" | "chat";
+export type SearchDocKind = "archivo" | "chat" | "medio";
 
 export interface SearchDoc {
   id: string;
@@ -19,7 +19,9 @@ export interface SearchDoc {
   text: string;
   updatedAt?: string;
   hash?: string;
-  /** Solo para chats: quién puede verlos. Los archivos no llevan dueño. */
+  /** Palabras clave que ayudan a encontrar el documento pero no se muestran (p. ej. claves de un JSON). */
+  keywords?: string;
+  /** Chats y medios: quién puede verlos. Los archivos de los repos no llevan dueño. */
   owner?: string;
 }
 
@@ -110,7 +112,7 @@ export class SearchIndex {
 
   add(doc: SearchDoc): void {
     const di = this.docs.push(doc) - 1;
-    const pathTerms = terms(doc.path.replace(/[\/_.-]+/g, " "));
+    const pathTerms = terms(`${doc.path.replace(/[\/_.-]+/g, " ")} ${doc.keywords ?? ""}`);
     const titleTerms = terms(doc.title);
     for (const p of passages(doc.text)) {
       const pi = this.passagesList.length;

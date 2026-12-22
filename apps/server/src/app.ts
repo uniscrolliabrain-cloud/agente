@@ -45,7 +45,7 @@ import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { logContext } from "./log.ts";
-import { Files } from "./files.ts";
+import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { WorkspaceService } from "./workspace.ts";
@@ -54,6 +54,7 @@ import { authRoutes } from "./auth-routes.ts";
 import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
+import { byteRange, mediaRoutes } from "./media-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -621,13 +622,17 @@ export async function createApp(
       credentials: true,
     }),
   );
-  app.use(
-    "*",
-    bodyLimit({
+  // MEDIATECA_V1 - la subida de la mediateca lleva su propio límite (vídeos).
+  const generalBodyLimit = bodyLimit({
       maxSize: 12 * 1024 * 1024,
       onError: (c) => c.json({ error: "Request is too large; PDFs must be 10 MB or smaller" }, 413),
-    }),
-  );
+    });
+  const mediaBodyLimit = bodyLimit({
+    maxSize: MEDIA_MAX_BYTES + 1024 * 1024,
+    onError: (c) => c.json({ error: `El archivo supera el máximo de ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB` }, 413),
+  });
+  app.use("*", (c, next) =>
+    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next) : generalBodyLimit(c, next));
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
       const fields: Record<string, string> = {};
@@ -1187,6 +1192,8 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // BUSCADOR_V1 - patrimonio de información (repos y chats), índice local del rastreador.
   app.route("/api/buscador", searchRoutes());
+  // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
+  app.route("/api/mediateca", mediaRoutes(tdb, files));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {
@@ -1592,11 +1599,26 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   app.get("/api/files/:id/content", async (c) => {
     const file = await files.get(c.get("owner"), c.req.param("id"));
     c.header("Content-Type", file.mimeType);
-    const disposition = file.mimeType.startsWith("image/") || file.mimeType === "application/pdf"
+    // MEDIATECA_V1 - vídeo y audio se reproducen en la página y admiten saltos (Range).
+    const playable = /^(video|audio)\//.test(file.mimeType);
+    const disposition = file.mimeType.startsWith("image/") || file.mimeType === "application/pdf" || playable
       ? "inline"
       : "attachment";
     c.header("Content-Disposition", `${disposition}; filename*=UTF-8'${encodeURIComponent(file.name)}`);
-    return c.body(await files.bytes(c.get("owner"), file.id));
+    const bytes = await files.bytes(c.get("owner"), file.id);
+    if (playable) {
+      c.header("Accept-Ranges", "bytes");
+      const range = byteRange(c.req.header("Range"), bytes.length);
+      if (range === "invalid") {
+        c.header("Content-Range", `bytes */${bytes.length}`);
+        return c.body(null, 416);
+      }
+      if (range) {
+        c.header("Content-Range", `bytes ${range.start}-${range.end}/${bytes.length}`);
+        return c.body(bytes.subarray(range.start, range.end + 1), 206);
+      }
+    }
+    return c.body(bytes);
   });
   app.post("/api/files/:id/fill", async (c) => {
     const body = z

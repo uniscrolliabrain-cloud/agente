@@ -6,6 +6,7 @@
 
 const STOPWORDS = new Set(
   (
+    "cuanto cuanta cuantos cuantas cual cuales donde adonde quien quienes como cuando que hay tengo tenemos puedo podemos quiero hacer hago " +
     "a al algo algun alguna algunas alguno algunos ante antes aqui asi aun cada como con contra cual cuales cuando de del desde donde dos e el ella ellas ello ellos en entre era eran es esa esas ese eso esos esta estaba estan estar estas este esto estos fue fueron ha han hasta hay la las le les lo los mas me mi mis mucho muy nada ni no nos nosotros o os otra otras otro otros para pero poco por porque que quien quienes se sea sean ser si sin sino sobre son su sus tambien te tiene tienen todo todos tu tus un una unas uno unos y ya yo " +
     "the of and to in is it for on with as at by be or an are this that from"
   ).split(" "),

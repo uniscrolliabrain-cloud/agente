@@ -29,6 +29,14 @@ Se indexan Markdown, texto, JSON, YAML y HTML. Cada fila de CSV, TSV o JSONL es 
 - Los repositorios solo se leen; el rastreador nunca escribe en ellos.
 - El índice vive en `~/.agntia/buscador/indice.json.gz` (o `AGNTIA_BUSCADOR_DIR`) y se escribe de forma atómica. Sin índice, la ruta responde sin resultados.
 - Un chat solo se devuelve a su dueño. Los documentos de `legacy` y archivos históricos puntúan menos: son evidencia, no fuente vigente. Las copias idénticas se muestran una vez.
-- La calidad se mide con `pnpm exec tsx scripts/search/evaluar.ts`: veinte preguntas reales con su documento esperado.
+- La calidad se mide con `pnpm exec tsx scripts/search/evaluar.ts`: veintidós preguntas reales con su documento esperado.
 
 Código: `apps/server/src/engine/search/` (analizador, motor, almacenamiento), `apps/server/src/search-routes.ts`, `scripts/search/`.
+
+## Mediateca
+
+Conocimiento tiene tres pestañas: **Mediateca**, **Buscar en todo** y **Memoria**. La mediateca guarda vídeos, reels, fotos, material de marca (guía de marca, logotipos), audio y documentos. Se sube con el botón «Subir» o arrastrando archivos; si hay una colección seleccionada, lo subido entra en ella.
+
+- Servidor: `apps/server/src/media-routes.ts`, rutas `GET/POST /api/mediateca` y `PATCH /api/mediateca/:id`. Los bytes se guardan con el almacén de archivos existente (`files.ts`, importación durable con huella SHA-256); la ficha (`records`, tipo `media-items`) guarda colección, título, descripción y etiquetas.
+- Vídeo y audio admiten hasta 200 MB (`AGNTIA_MEDIA_MAX_MB`); solo la ruta de subida de la mediateca acepta ese tamaño, el resto sigue limitado a 12 MB. Se reproducen en la página con saltos (cabecera `Range`).
+- El rastreador indexa las fichas de la mediateca (tipo `medio`); cada una solo se devuelve a su dueño.
