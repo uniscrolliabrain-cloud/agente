@@ -1,0 +1,24 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2026-12-22T13:45:27.131Z",
+  "sha": "171268fb09d809c0e3a367ad03f20321fd441c78",
+  "data": {
+    "branches": [
+      {
+        "ref": "campaign/agntia-convergencia-operativa",
+        "sha": "171268fb0",
+        "behind": 0,
+        "codeCommits": 0,
+        "byScope": {},
+        "files": 0,
+        "areas": [],
+        "newTests": [],
+        "conflictsWithMain": [],
+        "contains": []
+      }
+    ],
+    "pairs": [],
+    "pending": [],
+    "agentRefs": []
+  }
+}
