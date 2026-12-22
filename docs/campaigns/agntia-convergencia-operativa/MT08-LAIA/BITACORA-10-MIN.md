@@ -1,12 +1,15 @@
-# Bitácora empresarial — actualización cada diez minutos
+# Bitácora empresarial de LAIA — actualización cada diez minutos
 
-Decisión del fundador: LAIA actualiza la bitácora de la empresa cada diez minutos, alimentando interfaces y notificaciones. Función transversal independiente de las ocho ventanas diarias.
+Decisión del fundador, 22 diciembre 2026: LAIA actualiza la bitácora empresarial cada diez minutos para alimentar la evolución de interfaces y notificaciones. Diseño pendiente de implementación.
 
-## Composición candidata
-Reutilizar scheduler, eventos, recibos, tareas, PG, cognición y notificaciones existentes. Cada intervalo de diez minutos, recuperar incrementalmente acontecimientos desde el último cursor confirmado, relacionar referencias canónicas y producir una síntesis breve de avances, resultados, bloqueos, decisiones y aprendizajes. Conservar periodo, fuentes, cobertura y revisión. Si no hay novedades, registrar comprobación sin inventar actividad ni generar notificaciones redundantes. Si falla la síntesis, conservar cursor y recuperar posteriormente; no perder acontecimientos. Evitar ejecuciones solapadas y duplicados mediante identidad estable del intervalo y mecanismos nativos. No construir otro scheduler ni otra fuente de verdad.
+## Circuito
+Cada diez minutos, mediante el scheduler/runtime existente, consultar cambios desde el último corte confirmado: tareas, eventos, recibos, oportunidades, encargos, cobros acreditados, decisiones, documentos y actividad profesional. Generar síntesis cognitiva con referencias a hechos, avances, bloqueos, próximas acciones y aprendizajes. Persistir entrada versionada y cursor de lectura mediante contratos existentes. No inventar actividad si no hay cambios; registrar corte sin novedades. No crear otro scheduler ni otro almacén de verdad.
 
-## Interfaces
-Los datos operativos se proyectan directamente desde sus registros y eventos, sin esperar al intervalo. La bitácora aporta relato contextual, resumen ejecutivo, avances por profesional, cronología empresarial y contexto para notificaciones. Cada afirmación enlaza evidencia. No convertir hipótesis en hechos. Notificaciones urgentes no esperan diez minutos; reutilizar eventos y reglas existentes, deduplicar y agrupar novedades ordinarias. La bitácora no concede autoridad ni modifica estados comerciales.
+## Disciplina
+Una ejecución por ventana lógica, idempotencia, exclusión de ejecuciones solapadas, recuperación del cursor tras interrupción y reconciliación de cortes pendientes. No perder acontecimientos ni duplicar notificaciones. La síntesis no modifica estados de negocio ni autoriza efectos. Los eventos críticos y las proyecciones deterministas pueden actualizar interfaces inmediatamente, sin esperar diez minutos. LAIA complementa, no bloquea, la operación. Notificaciones externas solo por autoridad y canales configurados.
+
+## UX
+Timeline empresarial viva, resumen de novedades, actividad por profesional, avances de objetivos, decisiones pendientes y enlaces a registros canónicos. Mostrar hora del último corte, cobertura, estado de actualización y ausencia de novedades. Notificaciones internas por cambio relevante, deduplicadas por evento y destinatario; no emitir una alerta por cada corte vacío. No inventar porcentajes. Claude debe consumir proyecciones y bitácora, no crear estados empresariales paralelos.
 
 ## Pendiente
-Confirmar contratos nativos, horario efectivo (no se ha especificado si opera 24h o durante jornada), coste y consumo en OPPO, recuperación tras suspensión, canales y preferencias de notificación. Diseño no implementado; tests NOT_RUN.
+Verificar scheduler, eventos, store, notificaciones y contratos nativos; concretar horario activo, comportamiento nocturno, recuperación OPPO suspendido y coste de inferencia. Cadencia de diez minutos fijada por fundador; horario no decidido. Tests NOT_RUN. No automatización activada ni código modificado.

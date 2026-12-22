@@ -21,3 +21,7 @@ Verificar contratos y puertos reales, lectura autorizada, consistencia de proyec
 
 ## Bitácora transversal
 Decisión del fundador: actualización cada diez minutos. Ver [contrato candidato](BITACORA-10-MIN.md). Independiente de los 112 sprints.
+
+
+## Bitácora empresarial
+Decisión del fundador: actualización cada diez minutos. Ver [contrato de bitácora](BITACORA-10-MIN.md), transversal a las 14 jornadas y al handoff MT09.
