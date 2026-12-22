@@ -140,4 +140,17 @@ Ventana D10 (ampliación por resultados): 56 sprints + 8 perspectivas, misma not
 - AG07 LAIA: [COMPOSICION D10](agentes/AG07-LAIA/DIA-10/COMPOSICION.md) — `L-10-1…8`.
 - AG08 Alfonso: [COMPOSICION D10](agentes/AG08-ALFONSO/DIA-10/COMPOSICION.md) — `D10-V01…V08`.
 
-Estado: D01–D10 completos en diseño técnico (560 sprints + 80 perspectivas). D11–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
+Estado D10: completo en diseño técnico (56 sprints + 8 perspectivas).
+
+## Descomposición técnica granular D11
+Ventana D11 (reputación y continuidad): 56 sprints + 8 perspectivas, misma notación y estados.
+- AG01 Marcos: [COMPOSICION D11](agentes/AG01-MARCOS/DIA-11/COMPOSICION.md) — `M-11-1…8`.
+- AG02 Pedro: [COMPOSICION D11](agentes/AG02-PEDRO/DIA-11/COMPOSICION.md) — `P-11-1…8`.
+- AG03 Ana: [COMPOSICION D11](agentes/AG03-ANA/DIA-11/COMPOSICION.md) — `A-11-1…8`.
+- AG04 Carla: [COMPOSICION D11](agentes/AG04-CARLA/DIA-11/COMPOSICION.md) — `C-11-1…8`.
+- AG05 Antonio: [COMPOSICION D11](agentes/AG05-ANTONIO/DIA-11/COMPOSICION.md) — `ANT-11-1…8`.
+- AG06 Juan: [COMPOSICION D11](agentes/AG06-JUAN/DIA-11/COMPOSICION.md) — `J-11-1…8`.
+- AG07 LAIA: [COMPOSICION D11](agentes/AG07-LAIA/DIA-11/COMPOSICION.md) — `L-11-1…8`.
+- AG08 Alfonso: [COMPOSICION D11](agentes/AG08-ALFONSO/DIA-11/COMPOSICION.md) — `D11-V01…V08`.
+
+Estado: D01–D11 completos en diseño técnico (616 sprints + 88 perspectivas). D12–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
