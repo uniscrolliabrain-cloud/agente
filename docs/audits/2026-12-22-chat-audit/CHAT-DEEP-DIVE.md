@@ -9,7 +9,7 @@
 
 ## Resumen
 
-Esta pasada estática identifica cinco problemas adicionales. Cuatro salen de conexiones concretas entre componentes del chat; uno está reproducido por la ejecución de GitHub Actions. No se ha modificado código de producto ni se han ejecutado pruebas locales/E2E en navegador.
+Esta pasada estática identifica nueve problemas adicionales. Ocho salen de conexiones concretas entre componentes del chat; uno está reproducido por la ejecución de GitHub Actions. No se ha modificado código de producto ni se han ejecutado pruebas locales/E2E en navegador.
 
 ## CHAT-DEEP-001 — El borrador y el adjunto sobreviven al cambio de conversación y pueden enviarse al hilo equivocado
 
@@ -146,3 +146,19 @@ No se incluyen aquí hallazgos generales de workers, leases, tenancy, idempotenc
   - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/hooks/useChat.ts
   - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx
   - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/ComposerKeys.tsx
+
+
+## CHAT-DEEP-009 — El chat mantiene un bucle de animación activo cuando la respuesta ya terminó
+
+- **Prioridad:** P3 — consumo innecesario de CPU/batería en sesiones abiertas.
+- **Archivo:** `apps/web/src/components/chat-ux-v2/MessageListUX.tsx`.
+- **Evidencia estática:**
+  1. Al aparecer una respuesta nueva, `liveKeys.current.set(last.id, ...)` registra su ID.
+  2. `following` se calcula como `streaming || Boolean(last && liveKeys.current.has(last.id))`.
+  3. El efecto asociado a `following` inicia un ciclo con `requestAnimationFrame(roll)`; la función vuelve a solicitar otro frame al final de cada ejecución.
+  4. No se elimina de `liveKeys.current` la clave de la última respuesta cuando `LiveInk` termina de pintarla. Por tanto, si el último mensaje sigue siendo esa respuesta, `following` permanece en true aunque `streaming` ya sea false.
+  5. El ciclo sigue leyendo la posición/altura del contenedor y evaluando el seguimiento en cada frame, incluso cuando no hay texto nuevo ni desplazamiento pendiente.
+- **Impacto:** una conversación abierta después de recibir una respuesta puede mantener trabajo de animación continuo en primer plano. En móviles, varias sesiones o paneles abiertos pueden aumentar consumo de CPU y batería sin aportar una animación visible.
+- **Estado:** consecuencia directa del estado derivado y del ciclo RAF; no se ha medido consumo real en navegador.
+- **Corrección propuesta:** separar «respuesta recién cerrándose» de «respuesta ya asentada» y detener el RAF al recibir el callback de finalización de `LiveInk` (o retirar la clave live al asentarse). Mantener el bucle solo mientras haya streaming o una animación de cierre activa. Añadir test que compruebe que el ciclo se detiene tras completar una respuesta y vuelve a arrancar al comenzar la siguiente.
+- **Referencia:** https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/components/chat-ux-v2/MessageListUX.tsx
