@@ -55,6 +55,8 @@ import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
+import { professionalRoutes } from "./professional-routes.ts";
+import { ProfessionalBriefs } from "./engine/agents/personas/professional-brief.ts";
 import { agendaRoutes } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
@@ -1197,6 +1199,10 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
+  // FICHA_PROFESIONAL_V1 - historia, trabajo y documentos que acompañan a cada profesional.
+  app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry));
+  agent.professionalBriefs = new ProfessionalBriefs(tdb, personaRegistry, rag);
+  if (cognitionV2) cognitionV2.professionalBriefs = agent.professionalBriefs;
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {

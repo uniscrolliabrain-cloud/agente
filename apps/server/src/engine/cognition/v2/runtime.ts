@@ -73,6 +73,8 @@ export class CognitionV2Runtime {
   readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   turnPromptPorts?: TurnPromptPorts;
+  /** FICHA_PROFESIONAL_V1 - historia validada, trabajo y documentos del profesional. Datos, no autoridad. */
+  professionalBriefs?: Pick<import("../../agents/personas/professional-brief.ts").ProfessionalBriefs, "read">;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
@@ -444,6 +446,9 @@ export class CognitionV2Runtime {
           } : undefined;
           const professionalProjection = this.professionalProjectionPorts
             ? await prepareProfessionalProjection(identity, this.professionalProjectionPorts, professionalSubject) : undefined;
+          // Solo el dueño de los datos los recibe: la conversación de otra persona no hereda su ficha.
+          const brief = personaId && this.professionalBriefs && identity.actorId === identity.owner
+            ? await this.professionalBriefs.read(identity, personaId, humanText) : null;
           const previousOrigin = retainedOrigins[0];
           const readPreviousBusiness = async () => {
             if(!previousOrigin || identity.actorId!==identity.owner) return null;
@@ -458,6 +463,7 @@ export class CognitionV2Runtime {
             await assertPersonaCurrent();
             await professionalProjection?.assertCurrent();
             await navigationPrompt?.assertCurrent();
+            await brief?.assertCurrent();
             if (workspaceReference && (await readWorkspaceReference())?.digest !== workspaceReference.digest) throw Error("WORKSPACE_REFERENCE_CHANGED");
             if(previousBusiness && digest(await readPreviousBusiness())!==digest(previousBusiness))throw Error("BUSINESS_CONTEXT_CHANGED");
           };
@@ -520,7 +526,7 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback, role override or
           // tool execution is on this path. Business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
+          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", ...(brief?.parts ?? []), workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];

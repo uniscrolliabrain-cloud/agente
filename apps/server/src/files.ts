@@ -10,6 +10,7 @@ import type { Store } from "./db.ts";
 import { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { currentTenantScope, runInTenantScope } from "./tenant-scope.ts";
+import { readableText } from "./file-text.ts";
 import { chunkText, embedTexts, RAG_MAX_CHUNKS_PER_SOURCE } from "./engine/rag.ts";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -267,17 +268,14 @@ export class Files {
     const published = await this.reconcileImport(owner, id, tenantSegment);
     if (!published) throw new AppError("File import pending recovery", 503);
 
-    // Ingesta automatica en RAG para archivos de texto plano. Los embeddings van con
-    // concurrencia acotada (embedTexts) y el numero de chunks tiene tope: antes era un bucle
-    // serial, asi que un .txt de 500 KB (~600 chunks) bloqueaba la subida durante minutos.
-    if (
-      artifact.mimeType.startsWith("text/") ||
-      artifact.mimeType === "application/json" ||
-      artifact.mimeType === "application/xml"
-    ) {
+    // Ingesta automatica en RAG de los documentos con texto (texto, Word y PDF). Los
+    // embeddings van con concurrencia acotada (embedTexts) y el numero de chunks tiene tope.
+    const text = await readableText(artifact.mimeType, bytes);
+    if (text) {
       try {
-        const text = new TextDecoder("utf-8").decode(bytes);
-        const chunks = chunkText(text).slice(0, RAG_MAX_CHUNKS_PER_SOURCE);
+        const parts = chunkText(text);
+        // El troceador descarta lo muy corto; una nota de una línea también cuenta.
+        const chunks = (parts.length ? parts : [text]).slice(0, RAG_MAX_CHUNKS_PER_SOURCE);
         const { retryWithBackoff } = await import("./engine/retry.ts");
         const vectors = await retryWithBackoff(() => embedTexts(chunks), { maxAttempts: 3, baseMs: 500, maxMs: 5000 });
         const createdAt = new Date().toISOString();
