@@ -12,6 +12,9 @@ import { parseCron } from "./engine/sop-triggers.ts";
 import { AppError } from "./errors.ts";
 
 export const AGENDA_PEOPLE = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan"] as const;
+/** Quien conversa es la identidad publicada («agntia-marcos»); los procedimientos pueden
+ *  seguir asignados a la persona operativa de la empresa («marcos»). Son la misma cara. */
+const governedId = (person: string) => (person === "juan" ? "agntia-juan-gestoria" : `agntia-${person}`);
 const KIND = "agenda-items";
 const MAX_ITEMS = 2000;
 const DAY = 86_400_000;
@@ -73,13 +76,17 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     const all = await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS });
     const tenantId = c.get("ctx")?.tenantId;
     const routines: AgendaRoutine[] = [];
-    const available: string[] = [];
+    const available: Record<string, string> = {};
     for (const person of tenantId ? AGENDA_PEOPLE : []) {
-      const entry = registry.get(tenantId!, person);
-      if (!entry) continue;
-      if (typeof entry.persona.metadata?.identityId === "string" && registry.canStartWork(tenantId!, person, { owner }).allowed) available.push(person);
+      const sopIds = new Set<string>();
+      for (const id of [governedId(person), person]) {
+        const entry = registry.get(tenantId!, id);
+        if (!entry) continue;
+        for (const sopId of entry.activation?.sopIds ?? []) sopIds.add(sopId);
+        if (!available[person] && typeof entry.persona.metadata?.identityId === "string" && registry.canStartWork(tenantId!, id, { owner }).allowed) available[person] = id;
+      }
       const sops: SOP[] = [];
-      for (const id of entry.activation?.sopIds ?? []) {
+      for (const id of sopIds) {
         const sop = await db.get<SOP>(owner, "sops", id);
         if (sop) sops.push(sop);
       }

@@ -162,7 +162,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
             <section className="ag-person">
               <Face person={current} size={84} />
               <div><h2>{current.name}</h2><p>{current.area}</p>
-                {data.available.includes(current.id) && <button type="button" className="ag-soft" onClick={() => onTalk(current.id)}><MessageCircle size={16} />Hablar</button>}
+                {data.available[current.id] && <button type="button" className="ag-soft" onClick={() => onTalk(data.available[current.id]!)}><MessageCircle size={16} />Hablar</button>}
               </div>
               {goal.total > 0 && <div className="ag-goal">
                 <p>Esta semana</p><p className="ag-goal-n"><strong>{goal.done}</strong> de {goal.total} tareas</p>

@@ -1,5 +1,5 @@
 // AGENDA_V1 - agenda de ejemplo, solo en memoria y siempre en la semana actual.
-import type { AgendaItem, AgendaWeek, PersonId } from "../api/agenda";
+import type { AgendaItem, AgendaWeek } from "../api/agenda";
 import { PEOPLE, addDays, keyOf, mondayOf, rotaFor, occursOn } from "../workspaces/agenda-v1/model";
 
 let items: AgendaItem[] | null = null;
@@ -23,7 +23,7 @@ export function demoAgenda(method: string, path: string, body: Record<string, un
       items = [...items, item];
       return item;
     }
-    return { items, routines: [], available: ["laia" satisfies PersonId] } satisfies AgendaWeek;
+    return { items, routines: [], available: { laia: "laia" } } satisfies AgendaWeek;
   }
   if (method === "DELETE") { items = items.filter((i) => i.id !== id); return { ok: true }; }
   const item = items.find((i) => i.id === id);

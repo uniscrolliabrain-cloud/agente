@@ -76,6 +76,10 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     const selectable = personas.filter(p => p.chatSelectable).map(p => p.personaId).sort();
     assert.deepEqual(selectable, ["agntia-ana-publicista", "agntia-antonio", "agntia-carla", "agntia-juan-gestoria", "agntia-laia", "agntia-marcos", "agntia-pedro"]);
 
+    // AGENDA_V1 - la agenda reconoce a las identidades publicadas, no a un alias.
+    const agenda = await (await app.request("/api/agenda?desde=2026-12-21&hasta=2026-12-27", { headers })).json() as { available: Record<string, string> };
+    assert.deepEqual(Object.values(agenda.available).sort(), selectable);
+
     const run = async (state: Record<string, unknown>, text: string) => {
       const res = await app.request("/api/copilotkit/run", { method: "POST", headers, body: JSON.stringify({
         threadId: "t-" + randomUUID(), runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: text }],

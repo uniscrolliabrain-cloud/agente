@@ -24,7 +24,8 @@ test("agenda: crear, repetir envío, versión, hecha, pendientes de antes, aisla
   const db = await createStore({ dataDir });
   t.after(async () => { await db.close(); await rm(dataDir, { recursive: true, force: true }); });
   const registry = {
-    get: (_t: string, id: string) => (id === "laia" ? { persona: { id, metadata: { identityId: "x" } }, activation: { sopIds: ["cobros"] } } : undefined),
+    get: (_t: string, id: string) => (id === "agntia-laia" ? { persona: { id, metadata: { identityId: id } }, activation: { sopIds: [] } }
+      : id === "laia" ? { persona: { id, metadata: {} }, activation: { sopIds: ["cobros"] } } : undefined),
     canStartWork: () => ({ allowed: true }),
   } as unknown as Parameters<typeof agendaRoutes>[1];
   const call = (owner: string, method: string, path: string, body?: unknown) => {
@@ -44,7 +45,7 @@ test("agenda: crear, repetir envío, versión, hecha, pendientes de antes, aisla
   const first = await week("ana");
   assert.equal(first.items.length, 1);
   assert.equal(first.routines.length, 1);
-  assert.deepEqual(first.available, ["laia"]);
+  assert.deepEqual(first.available, { laia: "agntia-laia" });
   assert.equal((await week("juan")).items.length, 0);
 
   assert.equal((await week("ana", "?desde=2026-12-28&hasta=2027-01-03")).items.length, 1, "lo no hecho sigue visible");

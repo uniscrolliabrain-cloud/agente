@@ -10,7 +10,7 @@ export interface AgendaDraft {
 }
 export interface AgendaItem extends AgendaDraft { done: string[]; version: number; createdAt: string; updatedAt: string }
 export interface AgendaRoutine { id: string; person: PersonId; title: string; at: string }
-export interface AgendaWeek { items: AgendaItem[]; routines: AgendaRoutine[]; available: string[] }
+export interface AgendaWeek { items: AgendaItem[]; routines: AgendaRoutine[]; /** Con quién se puede hablar: profesional → identidad que conversa. */ available: Partial<Record<PersonId, string>> }
 
 const one = (id: string) => `/api/agenda/${encodeURIComponent(id)}`;
 export const readAgenda = (from: string, to: string, signal?: AbortSignal) => apiFetch<AgendaWeek>(`/api/agenda?desde=${from}&hasta=${to}`, { signal });
