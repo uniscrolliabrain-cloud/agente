@@ -409,3 +409,9 @@ html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-decisions articl
 html[data-agntia-visual][data-theme="dark"] .v2-content .ta-decisions h3 { color: var(--cv3-ink) !important; }
 html[data-agntia-visual][data-theme="dark"] .v2-content :is(.ta-decisions article small, .ta-decisions article p, .tev-root > header p, .tev-count, .tev-summary, .cv-heading > p) { color: var(--cv3-muted) !important; }
 html[data-agntia-visual][data-theme="dark"] .v2-content .tev-summary > button { color: #fff !important; }
+
+/* Respuestas del chat en oscuro: tablas, código, citas y enlaces tenían colores fijos de claro. */
+html[data-agntia-visual][data-theme="dark"] .cux-markdown :is(.cux-table-wrap, table, .cux-code, .cux-code pre, tr, td) { background: var(--cv3-card) !important; border-color: var(--cv3-line) !important; color: var(--cv3-ink) !important; }
+html[data-agntia-visual][data-theme="dark"] .cux-markdown :is(thead tr, th) { background: var(--cv3-fill) !important; border-color: var(--cv3-line) !important; color: var(--cv3-muted) !important; }
+html[data-agntia-visual][data-theme="dark"] .cux-markdown :is(code, blockquote) { background: var(--cv3-fill); border-color: var(--cv3-line-strong); color: var(--cv3-ink); }
+html[data-agntia-visual][data-theme="dark"] .cux-markdown a { color: var(--cv3-accent); }

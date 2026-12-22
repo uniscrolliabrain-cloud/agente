@@ -4,6 +4,7 @@
 // negrita, cursiva, codigo inline y enlaces http(s).
 import type { ReactNode } from "react";
 
+
 function inline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
@@ -149,16 +150,16 @@ function renderBlock(block: Block, key: string): ReactNode {
     case "ul":
       return (
         <ul key={key}>
-          {block.items.map((item) => (
-            <li key={`${key}-${item}`}>{inline(item, `${key}-${item}`)}</li>
+          {block.items.map((item, i) => (
+            <li key={`${key}-${i}`}>{inline(item, `${key}-${i}`)}</li>
           ))}
         </ul>
       );
     case "ol":
       return (
         <ol key={key}>
-          {block.items.map((item) => (
-            <li key={`${key}-${item}`}>{inline(item, `${key}-${item}`)}</li>
+          {block.items.map((item, i) => (
+            <li key={`${key}-${i}`}>{inline(item, `${key}-${i}`)}</li>
           ))}
         </ol>
       );
@@ -181,8 +182,7 @@ function renderBlock(block: Block, key: string): ReactNode {
       );
     case "table":
       return (
-        <>
-          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: la tabla con scroll debe poder recorrerse con teclado */}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: la tabla con scroll debe poder recorrerse con teclado
           <section className="cux-table-wrap" key={key} aria-label="Tabla de datos" tabIndex={0}>
             <table>
               <thead>
@@ -203,13 +203,155 @@ function renderBlock(block: Block, key: string): ReactNode {
               </tbody>
             </table>
           </section>
-        </>
       );
     case "hr":
       return <hr key={key} />;
     default:
       return null;
   }
+}
+
+// CHAT_INK_V2 - lectura en directo: el mismo texto y formato, dividido en palabras
+// estables. Una palabra puede llevar varios trozos («**ventas**.») y nunca se parte.
+type Piece = { text: string; mark?: "strong" | "em" | "code" | "a"; href?: string };
+type Word = Piece[];
+export type InkBlock =
+  | { kind: "p"; words: Word[] }
+  | { kind: "h3"; words: Word[] }
+  | { kind: "h4"; words: Word[] }
+  | { kind: "ul"; items: Word[][] }
+  | { kind: "ol"; items: Word[][] }
+  | { kind: "quote"; items: Word[][] }
+  | { kind: "table"; head: Word[][]; rows: Word[][][] }
+  | { kind: "code"; code: string }
+  | { kind: "hr" };
+
+function wordsOf(text: string): Word[] {
+  const pieces: Piece[] = [];
+  const pattern = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  let last = 0;
+  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+    if (m.index > last) pieces.push({ text: text.slice(last, m.index) });
+    const token = m[0];
+    const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(token);
+    if (token.startsWith("**")) pieces.push({ text: token.slice(2, -2), mark: "strong" });
+    else if (token.startsWith("`")) pieces.push({ text: token.slice(1, -1), mark: "code" });
+    else if (link) pieces.push({ text: link[1], mark: "a", href: link[2] });
+    else pieces.push({ text: token.slice(1, -1), mark: "em" });
+    last = m.index + token.length;
+  }
+  if (last < text.length) pieces.push({ text: text.slice(last) });
+  const words: Word[] = [];
+  let open: Word | null = null;
+  for (const piece of pieces) {
+    // El código en línea es una sola pieza aunque tenga espacios.
+    for (const part of piece.mark === "code" ? [piece.text] : piece.text.split(/(\s+)/)) {
+      if (!part) continue;
+      if (piece.mark !== "code" && /^\s+$/.test(part)) { open = null; continue; }
+      if (!open) { open = []; words.push(open); }
+      open.push({ ...piece, text: part });
+    }
+  }
+  return words;
+}
+
+/** Quita del final lo que aún está a medio llegar, para no enseñar marcas sueltas. */
+export function readable(source: string, done: boolean): string {
+  if (done) return source;
+  let text = source.replace(/\S+$/, "");
+  const lines = text.split("\n");
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  // Una tabla se enseña cuando ya se sabe que lo es.
+  let from = lines.length;
+  while (from > 0 && lines[from - 1].trim().startsWith("|")) from--;
+  if (from < lines.length && !/^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[from + 1] ?? "")) lines.length = from;
+  text = lines.join("\n").replace(/(^|\n)\s*([-*>]|#{1,4}|\d+[.)])\s*$/, "$1");
+  if ((text.match(/```/g)?.length ?? 0) % 2) return text;
+  const tail = text.slice(text.lastIndexOf("\n") + 1);
+  if (/\[[^\]]*(\]\([^)]*)?$/.test(tail)) return text.replace(/\[[^\]\n]*(\]\([^)\n]*)?$/, "");
+  // El código en línea se enseña entero, cuando ya se ha cerrado.
+  if ((tail.match(/`/g)?.length ?? 0) % 2) return text.slice(0, text.lastIndexOf("`"));
+  if ((tail.match(/\*\*/g)?.length ?? 0) % 2) return /\*\*\s*$/.test(tail) ? text.replace(/\*\*\s*$/, "") : `${text.trimEnd()}**`;
+  return text;
+}
+
+export function inkBlocks(source: string): InkBlock[] {
+  return parse(source).map((b): InkBlock => {
+    switch (b.kind) {
+      case "p": return { kind: "p", words: wordsOf(b.lines.join(" ")) };
+      case "h": return { kind: b.level <= 2 ? "h3" : "h4", words: wordsOf(b.text) };
+      case "ul": case "ol": return { kind: b.kind, items: b.items.map(wordsOf) };
+      case "quote": return { kind: "quote", items: b.lines.map(wordsOf) };
+      case "table": return { kind: "table", head: b.head.map(wordsOf), rows: b.rows.map((row) => row.map(wordsOf)) };
+      case "code": return { kind: "code", code: b.code };
+      default: return { kind: "hr" };
+    }
+  });
+}
+
+/** Una entrada por golpe de lectura, en orden: palabra, bloque de código o línea. */
+export function inkBeats(blocks: InkBlock[]): string[] {
+  const text = (w: Word) => w.map((p) => p.text).join("");
+  return blocks.flatMap((b, i) => {
+    const beats = b.kind === "p" || b.kind === "h3" || b.kind === "h4" ? b.words.map(text)
+      : b.kind === "table" ? [...b.head, ...b.rows.flat()].flat().map(text)
+      : b.kind === "code" || b.kind === "hr" ? ["\n"] : b.items.flat().map(text);
+    // El cambio de párrafo es una respiración.
+    if (beats.length && i < blocks.length - 1) beats[beats.length - 1] += "\n";
+    return beats;
+  });
+}
+
+export function InkMarkdown({ blocks, shown }: { blocks: InkBlock[]; shown: number }) {
+  let beat = 0;
+  const run = (words: Word[]): ReactNode[] => {
+    const out: ReactNode[] = [];
+    for (const word of words) {
+      const at = beat++;
+      if (at >= shown) continue;
+      if (out.length) out.push(" ");
+      out.push(
+        <span className="ink-w" key={at}>
+          {word.map((p, i) => {
+            const key = `${at}-${i}`;
+            if (p.mark === "strong") return <strong key={key}>{p.text}</strong>;
+            if (p.mark === "em") return <em key={key}>{p.text}</em>;
+            if (p.mark === "code") return <code key={key}>{p.text}</code>;
+            if (p.mark === "a") return <a key={key} href={p.href} target="_blank" rel="noreferrer">{p.text}</a>;
+            return p.text;
+          })}
+        </span>,
+      );
+    }
+    return out;
+  };
+  return (
+    <div className="cux-markdown" data-ink="live">
+      {blocks.map((b, i) => {
+        const key = `b${i}`;
+        if (beat >= shown) return null;
+        if (b.kind === "p" || b.kind === "h3" || b.kind === "h4") { const Tag = b.kind; return <Tag key={key}>{run(b.words)}</Tag>; }
+        if (b.kind === "code") { beat++; return <div className="cux-code ink-b" key={key}><pre><code>{b.code}</code></pre></div>; }
+        if (b.kind === "hr") { beat++; return <hr className="ink-b" key={key} />; }
+        if (b.kind === "table") {
+          const cells = (row: Word[][], Cell: "th" | "td") => row.map((c, n) => <Cell key={n}>{run(c)}</Cell>);
+          return (
+            <section className="cux-table-wrap ink-b" key={key}>
+              <table>
+                <thead><tr>{cells(b.head, "th")}</tr></thead>
+                <tbody>{b.rows.map((row, n) => (beat < shown ? <tr className="ink-b" key={n}>{cells(row, "td")}</tr> : null))}</tbody>
+              </table>
+            </section>
+          );
+        }
+        const lines = b.items.map((words, n) => {
+          if (beat >= shown) return null;
+          return b.kind === "quote" ? <p key={n}>{run(words)}</p> : <li className="ink-li" key={n}>{run(words)}</li>;
+        });
+        return b.kind === "ul" ? <ul key={key}>{lines}</ul> : b.kind === "ol" ? <ol key={key}>{lines}</ol> : <blockquote className="ink-b" key={key}>{lines}</blockquote>;
+      })}
+    </div>
+  );
 }
 
 export default function Markdown({ text }: { text: string }) {

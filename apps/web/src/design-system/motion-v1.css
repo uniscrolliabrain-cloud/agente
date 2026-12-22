@@ -30,12 +30,16 @@
 /* DISOLVER: lo que se va se aleja, se desenfoca y desaparece. */
 @keyframes mo-exit { from { opacity: 1; scale: 1; filter: blur(0); } to { opacity: 0; translate: 0 26px; scale: .97; filter: blur(12px); } }
 @keyframes mo-fall { from { opacity: 0; translate: 0 -18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: none; } }
-@keyframes mo-ink { from { opacity: 0; translate: 0 .22em; filter: blur(5px); } to { opacity: 1; translate: 0 0; filter: none; } }
-@keyframes mo-settle { from { opacity: .55; } to { opacity: 1; } }
+/* Sin estado final de color: cada palabra acaba en el suyo (negrita, enlace…). */
+@keyframes mo-word { from { opacity: 0; translate: 0 -.42em; filter: blur(6px); color: var(--cv3-accent); } 45% { opacity: 1; } }
+@keyframes mo-send { from { opacity: 0; translate: 0 26px; scale: .94; filter: blur(8px); } to { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+@keyframes mo-make-room { from { opacity: 0; max-height: 0; margin-block: 0; overflow: hidden; } to { opacity: 1; max-height: 60px; } }
 @keyframes mo-sheen { from { translate: -130% 0; } to { translate: 130% 0; } }
 
 /* Las palabras del título son piezas, pero se leen y se parten como siempre. */
 .ink-t { display: inline-block; }
+/* En el chat, igual: una palabra nunca se parte y un enlace largo no desborda. */
+.ink-w { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
 /* Luz de ambiente de la escena (la enciende y apaga motion-director.ts). */
 .mo-atmos { position: fixed; z-index: 1; overflow: hidden; pointer-events: none; contain: strict; }
@@ -108,19 +112,24 @@
     animation: mo-sheen 950ms cubic-bezier(.45, 0, .2, 1) var(--mo-sheen-delay, 0ms) both !important;
   }
 
-  /* 8. CHAT. Cada palabra nueva asienta la tinta; la respuesta terminada sustituye
-     a la que se escribía sin volver a animarse; la que llega entera entra por bloques. */
-  .ink-w { display: inline-block; white-space: pre; animation: mo-ink 520ms var(--mo-out) both; }
+  /* 8. CHAT. La respuesta nace palabra a palabra, ya con su formato: cada una cae
+     desenfocada con un punto de luz y se asienta en tinta (LiveInk.tsx). Al terminar no
+     cambia nada en pantalla: solo aparecen sus acciones, en cascada. */
+  .cux-markdown[data-ink="live"] .ink-w { animation: mo-word 600ms var(--mo-out) backwards; }
+  .cux-markdown[data-ink="live"] .ink-b { animation: mo-settle-in 560ms var(--mo-out) backwards; }
+  .cux-markdown[data-ink="live"] .ink-li::marker { animation: none; }
+  .cux-assistant[data-ink="live"] { animation: none; }
+  .cux-assistant[data-ink="done"] .steps { animation: mo-make-room 460ms var(--mo-out) backwards; }
+  .cux-assistant[data-ink="done"] .cux-actions > *, .cux-assistant[data-ink="done"] .cux-assistant-text button { animation: mo-fall 460ms var(--mo-out) backwards; }
+  .cux-assistant[data-ink="done"] .cux-actions > :nth-child(2) { animation-delay: 60ms; }
+  .cux-assistant[data-ink="done"] .cux-actions > :nth-child(n+3) { animation-delay: 120ms; }
+  /* Tu mensaje sale del cuadro de escribir y se posa en su sitio. */
+  .cux-user[data-enter="true"] { animation: mo-send 520ms var(--mo-cine) both; transform-origin: 100% 100%; }
+  .cux-stream-row { animation: mo-settle-in 460ms var(--mo-out) 180ms both; }
   .cux-home[data-enter="true"] > svg { animation: mo-mark 1000ms var(--mo-cine) both; }
   .cux-home[data-enter="true"] > h1 { animation: mo-fall 760ms var(--mo-out) 160ms both; }
   .cux-home[data-enter="true"] > p { animation: mo-fall 760ms var(--mo-out) 260ms both; }
   .cux-stage[data-phase="home"] .cux-dock { animation: mo-settle-in 620ms var(--mo-out) 340ms backwards; }
-  .cux-assistant[data-enter="settle"] { animation: mo-settle 240ms var(--mo-std) both; }
-  .cux-assistant[data-enter="true"] .cux-markdown > * { animation: mo-ink 620ms var(--mo-out) both; }
-  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(2) { animation-delay: 70ms; }
-  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(3) { animation-delay: 140ms; }
-  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(4) { animation-delay: 210ms; }
-  .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(n+5) { animation-delay: 280ms; }
 
   /* 9. SALIDAS. Una copia inerte se desmonta en dominó inverso, hacia abajo y de sólido a
      borroso (motion-director.ts). En las ventanas, el cuerpo se disuelve al vaciarse. */
@@ -139,6 +148,3 @@
   to { clip-path: circle(150vmax at var(--mo-origin-x, calc(100% - 40px)) var(--mo-origin-y, 40px)); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ink-w { display: inline; white-space: inherit; }
-}
