@@ -39,3 +39,10 @@ test("nunca se enseñan marcas de formato a medio llegar", () => {
 test("la puntuación pegada a una negrita viaja con su palabra", () => {
   assert.deepEqual(inkBeats(inkBlocks("Son **tres ventas**. Bien")).map((w) => w.trim()), ["Son", "tres", "ventas.", "Bien"]);
 });
+
+test("el texto sale a ritmo de lectura humana", async () => {
+  const { breath, PACE } = await import("../src/components/chat-ux-v2/LiveInk.tsx");
+  const beats = inkBeats(inkBlocks(ANSWER));
+  const perMinute = (60 * PACE * beats.length) / beats.reduce((sum, w) => sum + 1 + breath(w), 0);
+  assert.ok(perMinute > 180 && perMinute < 320, `${Math.round(perMinute)} palabras por minuto`);
+});

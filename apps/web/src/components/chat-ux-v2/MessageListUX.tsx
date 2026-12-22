@@ -5,6 +5,7 @@ import type { ResponseEdit } from "../chat/InlineResponseEditor";
 // solicitada: el autoscroll solo pega al fondo si el usuario ya estaba abajo,
 // para no perder la lectura del historial. El foco no se mueve.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ThinkingSpiral } from "../../components/chat/ThinkingSpiral";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatMessage } from "../../types/api";
@@ -23,6 +24,9 @@ interface Props {
 }
 
 const MAX_RENDERED_MESSAGES = 50;
+/** Suavidad del rodaje y su tope en px/s: un bloque alto entra sin salir disparado. */
+const ROLL = 3.2;
+const ROLL_MAX = 260;
 
 export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -49,6 +53,8 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     return key ? { key, message, live: "closing" } : { key: message.id, message };
   });
   if (writing && turn.current.writing) rows.push({ key: `live-${turn.current.n}`, message: { id: "live", role: "assistant", content: streamBuf } as ChatMessage, live: "writing" });
+  // Una respuesta queda atrás cuando la persona ya ha enviado otro mensaje.
+  const lastAsked = rows.map((row) => row.message.role).lastIndexOf("user");
   useLayoutEffect(() => {
     const el = ref.current;
     if (el && restore.current) {
@@ -57,30 +63,47 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     }
   }, [limit]);
 
+  // CHAT_ROLL_V1 - la pantalla rueda con la lectura: un solo movimiento continuo, con
+  // inercia, que acompaña a la última línea. Solo la persona lo suelta, al subir; se
+  // vuelve a enganchar al llegar abajo o al enviar otro mensaje.
+  const reduced = useReducedMotion();
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
-    if (pinned.current || nearBottom) el.scrollTop = el.scrollHeight;
-  }, [messages, tools, streaming]);
+    if (el && pinned.current && !following) el.scrollTop = el.scrollHeight;
+  }, [messages, tools, following]);
+  const sent = last?.role === "user" && !initialIds.current.has(last.id) ? last.id : null;
+  useEffect(() => {
+    const el = ref.current;
+    if (!sent || !el) return;
+    pinned.current = true;
+    el.scrollTop = Math.max(el.scrollTop, el.scrollHeight - 2 * el.clientHeight);
+  }, [sent]);
 
-  // El texto que crece se acompaña deslizando, no a saltos de línea. Si la persona
-  // mueve la conversación, se le deja leer donde esté.
   const handled = useRef(-Infinity);
   useEffect(() => {
     if (!following) return;
-    let raf = 0;
-    const glide = () => {
+    let raf = 0, speed = 0, at = -1, before = performance.now();
+    const roll = (now: number) => {
       const el = ref.current;
-      if (el && pinned.current && performance.now() - handled.current > 600) {
-        const gap = el.scrollHeight - el.clientHeight - el.scrollTop;
-        if (gap > 0.5) el.scrollTop += Math.max(1, gap * 0.14);
-      }
-      raf = requestAnimationFrame(glide);
+      const dt = Math.min(0.05, (now - before) / 1000);
+      before = now;
+      if (el && pinned.current && now - handled.current > 600) {
+        // scrollTop puede redondearse: la posición exacta se lleva aparte.
+        if (Math.abs(el.scrollTop - at) > 2) { at = el.scrollTop; speed = 0; }
+        const end = el.scrollHeight - el.clientHeight;
+        if (reduced) at = end;
+        else {
+          speed = Math.max(0, Math.min(ROLL_MAX, speed + (ROLL * ROLL * (end - at) - 2 * ROLL * speed) * dt));
+          at = Math.min(end, at + speed * dt);
+        }
+        if (Math.abs(el.scrollTop - at) > 0.2) el.scrollTop = at;
+      } else speed = 0;
+      raf = requestAnimationFrame(roll);
     };
-    raf = requestAnimationFrame(glide);
+    raf = requestAnimationFrame(roll);
     return () => cancelAnimationFrame(raf);
-  }, [following]);
+  }, [following, reduced]);
+  const seenTop = useRef(0);
   const hold = () => { handled.current = performance.now(); };
 
   return (
@@ -91,10 +114,17 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       onWheel={hold}
       onTouchMove={hold}
       onPointerDown={hold}
+      onClick={(e) => {
+        // Tocar el texto lo enseña entero: se sigue leyendo donde se estaba.
+        if ((e.target as Element).closest('.cux-markdown[data-ink="live"]')) pinned.current = false;
+      }}
       onScroll={() => {
         const el = ref.current;
         if (!el) return;
-        pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+        // Que el texto crezca no suelta la pantalla: solo subir la suelta.
+        if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) pinned.current = true;
+        else if (el.scrollTop < seenTop.current - 1) pinned.current = false;
+        seenTop.current = el.scrollTop;
       }}
     >
       {messages.length > limit && <button type="button" className="v2-pill" onClick={() => {
@@ -103,8 +133,8 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
         pinned.current = false;
         setLimit(n => n + MAX_RENDERED_MESSAGES);
       }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
-      {rows.map(({ key, message: m, live }) => (
-        <MessageBubbleUX key={key} message={m} live={live} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+      {rows.map(({ key, message: m, live }, index) => (
+        <MessageBubbleUX key={key} message={m} live={live} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
       ))}
 
       {streaming && !writing && last?.role !== "assistant" && (
