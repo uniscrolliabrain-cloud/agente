@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   Brain,
+  CalendarDays,
   ChevronsRight,
   ClipboardList,
   Files,
@@ -36,7 +37,7 @@ import type {PreferenceOwner} from "../product/navigation/preferences";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation";
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda";
 
 interface Props {
   preferenceOwner?:PreferenceOwner;
@@ -130,6 +131,7 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   { id: "today", label: "Centro de mando", icon: Gauge },
   { id: "command-studio", label: "Estudio", icon: PanelsTopLeft },
   { id: "chat", label: "Chat", icon: MessageSquareText },
+  { id: "agenda", label: "Agenda", icon: CalendarDays },
   { id: "tasks", label: "Tareas", icon: LayoutDashboard },
   { id: "whatsapp", label: "WhatsApp", icon: WhatsAppIcon },
   { id: "documents", label: "Documentos", icon: Files },

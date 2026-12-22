@@ -127,9 +127,10 @@ function cascadeOut(pieces: Piece[]): number {
   return total + EXIT.time;
 }
 
-/** Cambio de pantalla: la actual se desmonta pieza a pieza sobre la nueva, que espera. */
-export function withSceneTransition(apply: () => void): void {
-  const stage = document.querySelector<HTMLElement>(STAGE);
+/** Cambio de pantalla: la actual se desmonta pieza a pieza sobre la nueva, que espera.
+ *  Con `scope` cambia solo una parte (una pestaña, un filtro); su contenedor debe estar posicionado. */
+export function withSceneTransition(apply: () => void, scope?: HTMLElement | null): void {
+  const stage = scope ?? document.querySelector<HTMLElement>(STAGE);
   const parent = stage?.parentElement;
   if (!stage || !parent || reduced() || document.hidden) { queueMicrotask(apply); return; }
   document.querySelectorAll("[data-mo-leaving]").forEach((n) => n.remove());

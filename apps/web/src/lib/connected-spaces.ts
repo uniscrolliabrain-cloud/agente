@@ -17,6 +17,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   // (tests/conexion/read-spaces-isolation.test.ts). Solo lectura: ningun
   // boton escribe sin su circuito gobernado.
   "tasks", // GET /api/agent/tasks: tareas nativas de la empresa.
+  "agenda", // /api/agenda: planificación de la empresa activa (AGENDA_V1).
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
@@ -42,6 +43,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   "command-studio": "Estudio",
   chat: "Chat",
   tasks: "Tareas",
+  agenda: "Agenda",
   whatsapp: "WhatsApp",
   documents: "Documentos",
   memory: "Conocimiento",

@@ -422,3 +422,6 @@ html[data-agntia-visual] :is(.cv-hero, .cv-card) progress { appearance: none; he
 html[data-agntia-visual] :is(.cv-hero, .cv-card) progress::-webkit-progress-bar { background: transparent; }
 html[data-agntia-visual] :is(.cv-hero, .cv-card) progress::-webkit-progress-value { background: #b99bf5; border-radius: 99px; }
 html[data-agntia-visual] :is(.cv-hero, .cv-card) progress::-moz-progress-bar { background: #b99bf5; border-radius: 99px; }
+
+/* Barra superior en ordenador, modo oscuro: heredaba el blanco translúcido del claro. */
+html[data-agntia-visual][data-theme="dark"] .shell__main > .v2-topbar { background: var(--cv3-bg); }
