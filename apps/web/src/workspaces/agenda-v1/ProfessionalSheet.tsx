@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { STORY_MAX, readProfessional, saveStory, validateStory, type ProfessionalFile, type WorkState } from "../../api/professionals";
+import { useAppBridge } from "../../lib/app-bridge";
 import type { Person } from "./model";
 import { Face } from "./AgendaWorkspace";
 import { useSheet } from "./useSheet";
@@ -23,6 +24,7 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
   const panel = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const story = file?.story;
+  const bridge = useAppBridge();
   const dirty = editing && text.trim() !== (story?.draft ?? "");
   const leave = () => { if (!busy && (!dirty || window.confirm("Tienes cambios sin guardar. ¿Cerrar la ficha?"))) onClose(); };
   useSheet(panel, leave);
@@ -52,6 +54,7 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
         {error && <p className="ag-notice" role="alert">{error}</p>}
         {!file && !error && <p className="ag-wait">Abriendo la ficha…</p>}
         {file && story && <>
+          {bridge && file.talk && <button type="button" className="ag-main" disabled={dirty} onClick={() => { onClose(); bridge.talk(file.talk!); }}>Hablar con {person.name}</button>}
           <section>
             <div className="ag-file-title"><h3>Su historia</h3><span data-ok={status === "Validada" || undefined}>{status}</span></div>
             {editing
@@ -73,8 +76,9 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
               <summary><b>{d.day}</b><span>{d.title}</span></summary><p>{d.text}</p></details>)}</div>
           </section>}
           {file.company && <section><h3>Qué sabe de tu empresa</h3>
-            {file.company.length ? <ul>{file.company.map((k) => <li key={k.id}><strong>{k.title}</strong><span>{k.known || "Aún no se lo has contado. Puedes hacerlo en Mi Empresa."}</span></li>)}</ul>
-              : <p className="ag-wait">Cuéntaselo en Mi Empresa y lo tendrá en cuenta.</p>}</section>}
+            {file.company.length ? <ul>{file.company.map((k) => <li key={k.id}><strong>{k.title}</strong><span>{k.known || "Aún no se lo has contado."}</span></li>)}</ul>
+              : <p className="ag-wait">Cuéntaselo en Mi Empresa y lo tendrá en cuenta.</p>}
+            {bridge && file.company.some((k) => !k.known) && <div className="ag-file-actions"><button type="button" className="ag-soft" disabled={dirty} onClick={() => { onClose(); bridge.openCompany(); }}>Contárselo en Mi Empresa</button></div>}</section>}
           <section><h3>Cómo trabaja</h3>
             {file.procedures.length ? <ul>{file.procedures.map((p) => <li key={p.id}><strong>{p.name}</strong><span>{p.active ? p.description : "En pausa"}</span></li>)}</ul> : <p className="ag-wait">Todavía no tiene procedimientos asignados.</p>}</section>
           <section><h3>Qué ha hecho</h3>
