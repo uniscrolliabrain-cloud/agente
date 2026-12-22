@@ -11,3 +11,16 @@ MT01 — auditoría inicial documentada en MT01-AUDIT.md y CENSO-784.md: 784 IDs
 
 ## Estado de preparación
 8/8 expedientes documentales completos (MT02–MT09), cada uno con dossier, catálogo, workspaces y ocho prompts/perspectivas para D01 (64 en total; AG01 ya estaba completo). Evaluar D01 tras ocho rondas antes de D02. No se han ejecutado sprints, servicios, cambios de producto, tests ni lanzado agentes. Checkout físico de worktrees y lanzamiento pendientes de revisión humana. Leer fuentes fijadas (SHA) y storytelling de cada ventana antes de planificar; no inventar actividad, instalaciones ni autorizaciones.
+
+## Descomposición técnica granular D01
+Primera ronda de planificación documentada: cada sprint original de D01 se descompone en cadena de átomos (lectura, determinista, cognición, SOP/capacidad, autoridad/efecto, proyección) con estado `E`/`A`/`N`, esquemas candidatos y `GAP`. Notación común en [ATOMOS-COMPOSICION](CONTEXTO-COMPARTIDO/ATOMOS-COMPOSICION.md).
+- AG01 Marcos: [COMPOSICION D01](agentes/AG01-MARCOS/DIA-01/COMPOSICION.md) — 8 sprints `M-01-1…8`.
+- AG02 Pedro: [COMPOSICION D01](agentes/AG02-PEDRO/DIA-01/COMPOSICION.md) — 8 sprints `P-01-1…8`.
+- AG03 Ana: [COMPOSICION D01](agentes/AG03-ANA/DIA-01/COMPOSICION.md) — 8 sprints `A-01-1…8`.
+- AG04 Carla: [COMPOSICION D01](agentes/AG04-CARLA/DIA-01/COMPOSICION.md) — 8 sprints `C-01-1…8`.
+- AG05 Antonio: [COMPOSICION D01](agentes/AG05-ANTONIO/DIA-01/COMPOSICION.md) — 8 sprints `ANT-01-1…8`.
+- AG06 Juan: [COMPOSICION D01](agentes/AG06-JUAN/DIA-01/COMPOSICION.md) — 8 sprints `J-01-1…8`.
+- AG07 LAIA: [COMPOSICION D01](agentes/AG07-LAIA/DIA-01/COMPOSICION.md) — 8 sprints `L-01-1…8`.
+- AG08 Alfonso: [COMPOSICION D01](agentes/AG08-ALFONSO/DIA-01/COMPOSICION.md) — 8 perspectivas `D01-V01…V08`.
+
+Estado: D01 completo en diseño técnico (56 sprints + 8 perspectivas). D02–D14 pendientes, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
