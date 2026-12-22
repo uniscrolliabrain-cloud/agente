@@ -1,0 +1,15 @@
+# Convergencia UX e inteligencia empresarial distribuida — 22/12/2026
+Encargo de Alfonso: conservar todo el contenido sustantivo del chat de arqueología de miniapps, brancheado de interfaces de las últimas tres semanas, sprints de dos semanas e inteligencia distribuida. Decisión posterior: nueva rama independiente desde main 990fcbc667f9961d7d2c323df551a8824b110973, no escribir en los trabajos de Claude. Dossier documental, no autoriza implementación, merge, despliegue, modificación de configuración ni ejecución. El storytelling privado no se copia; se preservan referencias. Las imágenes ilustrativas de chat no representan avatares oficiales y no son patrimonio técnico.
+## Índice
+- [01-PATRIMONIO-UX](01-PATRIMONIO-UX.md): 198 capacidades, 17 unidades, 15 workspaces, matriz original y UX-first.
+- [02-RAMAS-Y-CONVERGENCIA](02-RAMAS-Y-CONVERGENCIA.md): 58 MT, ramas, commits, PR, Agntia Code y experimentos históricos.
+- [03-SPRINTS-EMPRESARIALES](03-SPRINTS-EMPRESARIALES.md): 784 sprints, 8 expedientes, 7 días descompuestos, átomos, procedimientos, ejemplos.
+- [04-PERSPECTIVAS-PROFESIONALES](04-PERSPECTIVAS-PROFESIONALES.md): workspaces y ocho ventanas D01 de cada rol.
+- [05-COGNICION-DISTRIBUIDA](05-COGNICION-DISTRIBUIDA.md): CORE12, TRANSVERSAL-V3, memoria, JEV, contexto, Fast/Slow, colaboración, feedback.
+- [06-INTERFACES-Y-ACCIONES](06-INTERFACES-Y-ACCIONES.md): semántica, acciones tipadas, representación, bloques vivos, Spatial, WeLabs.
+- [07-COMPOSICION-Y-REPOS-HIJOS](07-COMPOSICION-Y-REPOS-HIJOS.md): SOP, skills, pipelines, esquemas, adaptadores y límites.
+- [08-MATRIZ-Y-BRANCHEADO](08-MATRIZ-Y-BRANCHEADO.md): cruce UX, sprints y cognición; ocho líneas propuestas, aceptación.
+- [09-RELACION-CON-CLAUDE](09-RELACION-CON-CLAUDE.md): Empresa viva y Mesas y expediente, contraste y coordinación.
+- [10-FUENTES-Y-RECIBO](10-FUENTES-Y-RECIBO.md): fuentes, estado, limitaciones y validación.
+## Lectura y tesis
+Evidencia = documento/commit/PR consultado, no E2E; histórico = decisión recuperada del chat, posiblemente superada; propuesta = síntesis nueva a contrastar; NOT_RUN = no se ejecutó motor, proveedor, test funcional ni OPPO. Las versiones actuales de código/manual prevalecen frente al relato. Convergen tres patrimonios: UX (198 capacidades, 17 unidades, 15 espacios), actividad empresarial (784 sprints de siete profesionales y Alfonso en dirección humana asistida) y cognición (CORE12, TRANSVERSAL-V3, Dirección Sistémica y Cognition V2). Una realidad, muchos consumidores; el producto es una web dinámica normal con interfaz conversacional adicional; autoridad y ejecución siguen en código. Empresa única Agntia como prioridad de producto, sin retirar controles de identidad/ámbito. Reutilizar, cablear, probar y certificar; no otro motor, CRM, memoria, store, scheduler, grafo, bus, runner o kernel. No son 198 servicios ni 784 SOPs o pantallas.
