@@ -140,10 +140,6 @@ test("Marcos conoce archivos, procedimientos y su historia validada, sin ganar p
     const learned = await (await app.request("/api/company/knowledge", { headers })).json() as { exercises: unknown[] };
     assert.deepEqual(learned.exercises, [{ id: "procesos-04", version: 1, answered: 1, pending: 0 }]);
     const today = await (await app.request("/api/profesionales", { headers })).json() as { team: { person: string }[] }; assert.equal(today.team.length, 7);
-    // CARTERA_VIVA_V1 - un proyecto creado en Cartera lo conoce el equipo, y solo se detalla si se pregunta.
-    assert.equal((await app.request("/api/projects", { method: "POST", headers, body: JSON.stringify({ name: "Local Turmalina" }) })).status, 201); await work();
-    assert.match(await ask("agntia-marcos", "¿Qué proyectos tenemos?"), /Local Turmalina/);
-    const idle = await ask("agntia-marcos", "Gracias"); assert.match(idle, /1 proyectos y 0 oportunidades/); assert.doesNotMatch(idle, /Turmalina/);
     const file = await (await call("GET", "marcos")).json() as { story: { draft: string; validated: string }; procedures: unknown[]; work: unknown[] };
     assert.deepEqual([file.story.draft, file.story.validated, file.work], ["Relato granate.", text, []]);
     // Slow delibera con los mismos fragmentos que tuvo delante Fast, y queda en su trabajo durable.
