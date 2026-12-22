@@ -1,0 +1,199 @@
+// MEDIATECA_V1 - biblioteca de Conocimiento: vídeos, reels, fotos, marca, audio y
+// documentos. Se sube arrastrando o con el botón; cada elemento tiene su ficha
+// (título, colección, etiquetas, descripción) y se abre en un visor.
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { FileText, Film, Image as ImageIcon, Music, Play, Search, Upload, X } from "lucide-react";
+import { COLLECTIONS, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
+import "./mediateca.css";
+
+type Filter = Collection | "todo";
+interface Pending { key: string; name: string; pct: number; error?: string }
+
+const labelOf = (c: Collection) => COLLECTIONS.find(x => x.id === c)?.label ?? "Otros";
+const isVideo = (m: MediaItem) => m.mimeType.startsWith("video/");
+const isImage = (m: MediaItem) => m.mimeType.startsWith("image/");
+const isAudio = (m: MediaItem) => m.mimeType.startsWith("audio/");
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
+function size(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1048576).toFixed(bytes < 10 * 1048576 ? 1 : 0)} MB`;
+}
+const ACCEPT = "image/*,video/*,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.txt,.md,.csv,.zip";
+
+export default function Mediateca() {
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<Filter>("todo");
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [open, setOpen] = useState<MediaItem | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    listMedia(ctrl.signal)
+      .then(r => { setItems(r.items); setLoading(false); })
+      .catch(() => { if (!ctrl.signal.aborted) { setError("No he podido abrir la mediateca."); setLoading(false); } });
+    return () => ctrl.abort();
+  }, []);
+
+  const counts = useMemo(() => {
+    const m = new Map<Filter, number>([["todo", items.length]]);
+    for (const i of items) m.set(i.collection, (m.get(i.collection) ?? 0) + 1);
+    return m;
+  }, [items]);
+
+  const visible = useMemo(() => {
+    const q = fold(query.trim());
+    return items.filter(i => (filter === "todo" || i.collection === filter) &&
+      (!q || fold(`${i.title} ${i.name} ${i.tags.join(" ")} ${i.description}`).includes(q)));
+  }, [items, filter, query]);
+
+  const upload = (files: FileList | File[]) => {
+    for (const file of Array.from(files)) {
+      const key = `${file.name}-${file.size}-${Math.random()}`;
+      setPending(p => [...p, { key, name: file.name, pct: 0 }]);
+      uploadMedia(file, filter === "todo" ? undefined : filter, pct => setPending(p => p.map(x => x.key === key ? { ...x, pct } : x)))
+        .then(item => { setItems(xs => [item, ...xs]); setPending(p => p.filter(x => x.key !== key)); })
+        .catch((e: Error) => setPending(p => p.map(x => x.key === key ? { ...x, error: e.message } : x)));
+    }
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    if (e.dataTransfer.files.length) upload(e.dataTransfer.files);
+  };
+
+  return (
+    <section className={`mt-root${dragging ? " is-dragging" : ""}`}
+      onDragOver={e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={e => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={onDrop}>
+      <header className="mt-head">
+        <div>
+          <h2>Mediateca</h2>
+          <p>Vídeos, reels, fotos, guía de marca y todo el material de la empresa.</p>
+        </div>
+        <button className="mt-upload" onClick={() => input.current?.click()}>
+          <Upload size={17} strokeWidth={2} aria-hidden="true" /> Subir
+        </button>
+        <input ref={input} type="file" multiple accept={ACCEPT} hidden
+          onChange={e => { if (e.target.files) upload(e.target.files); e.target.value = ""; }} />
+      </header>
+
+      <nav className="mt-chips" aria-label="Colecciones">
+        {(["todo", ...COLLECTIONS.map(c => c.id)] as Filter[]).map(c => (
+          (c === "todo" || counts.get(c) || c === "videos" || c === "reels" || c === "fotos" || c === "marca") &&
+          <button key={c} aria-pressed={filter === c} onClick={() => setFilter(c)}>
+            {c === "todo" ? "Todo" : labelOf(c)}{counts.get(c) ? <span>{counts.get(c)}</span> : null}
+          </button>
+        ))}
+      </nav>
+
+      <label className="mt-search">
+        <Search size={16} aria-hidden="true" />
+        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar por título o etiqueta" />
+      </label>
+
+      {pending.length > 0 && (
+        <ul className="mt-pending">
+          {pending.map(p => (
+            <li key={p.key}>
+              <span>{p.name}</span>
+              {p.error
+                ? <><em role="alert">{p.error}</em><button aria-label="Descartar" onClick={() => setPending(x => x.filter(y => y.key !== p.key))}><X size={14} /></button></>
+                : <i style={{ "--pct": `${p.pct}%` } as React.CSSProperties} aria-label={`${p.pct}%`} />}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {loading && <p className="mt-note" role="status">Abriendo la mediateca…</p>}
+      {error && <p className="mt-note" role="alert">{error}</p>}
+      {!loading && !error && visible.length === 0 && (
+        <button className="mt-empty" onClick={() => input.current?.click()}>
+          <Upload size={22} aria-hidden="true" />
+          <strong>{items.length ? "No hay nada con ese filtro" : "Sube tu primer vídeo, foto o guía de marca"}</strong>
+          <span>Arrastra aquí los archivos o pulsa para elegirlos. Vídeos de hasta 200 MB.</span>
+        </button>
+      )}
+
+      <div className="mt-grid">
+        {visible.map(m => (
+          <button key={m.id} className="mt-card" onClick={() => setOpen(m)}>
+            <div className="mt-thumb">
+              {isImage(m) && <img src={m.url} alt="" loading="lazy" />}
+              {isVideo(m) && <><video src={`${m.url}#t=0.1`} preload="metadata" muted playsInline /><span className="mt-play"><Play size={18} fill="currentColor" /></span></>}
+              {isAudio(m) && <Music size={30} aria-hidden="true" />}
+              {!isImage(m) && !isVideo(m) && !isAudio(m) && <FileText size={30} aria-hidden="true" />}
+            </div>
+            <div className="mt-meta">
+              <strong>{m.title}</strong>
+              <span>{labelOf(m.collection)} · {size(m.size)}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {dragging && <div className="mt-drop"><Upload size={28} /> Suelta para subir{filter !== "todo" ? ` a ${labelOf(filter)}` : ""}</div>}
+      {open && <Viewer item={open} onClose={() => setOpen(null)} onSaved={next => { setItems(xs => xs.map(x => x.id === next.id ? next : x)); setOpen(next); }} />}
+    </section>
+  );
+}
+
+function Viewer({ item, onClose, onSaved }: { item: MediaItem; onClose: () => void; onSaved: (m: MediaItem) => void }) {
+  const [title, setTitle] = useState(item.title);
+  const [collection, setCollection] = useState<Collection>(item.collection);
+  const [tags, setTags] = useState(item.tags.join(", "));
+  const [description, setDescription] = useState(item.description);
+  const [state, setState] = useState<"" | "saving" | "saved" | "error">("");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const changed = title !== item.title || collection !== item.collection || tags !== item.tags.join(", ") || description !== item.description;
+  const save = () => {
+    setState("saving");
+    updateMedia(item.id, { title: title.trim() || item.title, collection, description, tags: tags.split(/[,#]/).map(t => t.trim()).filter(Boolean) })
+      .then(m => { onSaved(m); setState("saved"); })
+      .catch(() => setState("error"));
+  };
+  return (
+    <div className="mt-viewer" role="dialog" aria-modal="true" aria-label={item.title}>
+      <button className="mt-scrim" aria-label="Cerrar" onClick={onClose} />
+      <div className="mt-sheet">
+        <div className="mt-stage">
+          {isImage(item) && <img src={item.url} alt={item.title} />}
+          {isVideo(item) && <video src={item.url} controls autoPlay playsInline />}
+          {isAudio(item) && <div className="mt-audio"><Music size={40} /><audio src={item.url} controls autoPlay /></div>}
+          {item.mimeType === "application/pdf" && <iframe src={item.url} title={item.title} />}
+          {!isImage(item) && !isVideo(item) && !isAudio(item) && item.mimeType !== "application/pdf" &&
+            <a className="mt-open" href={item.url} target="_blank" rel="noreferrer"><FileText size={34} /> Abrir {item.name}</a>}
+        </div>
+        <aside className="mt-form">
+          <header><span>{isVideo(item) ? <Film size={15} /> : isImage(item) ? <ImageIcon size={15} /> : <FileText size={15} />} {item.name}</span>
+            <button aria-label="Cerrar" onClick={onClose}><X size={18} /></button></header>
+          <label>Título<input value={title} onChange={e => { setTitle(e.target.value); setState(""); }} /></label>
+          <label>Colección
+            <select value={collection} onChange={e => { setCollection(e.target.value as Collection); setState(""); }}>
+              {COLLECTIONS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+          <label>Etiquetas<input value={tags} placeholder="navidad, ofertas, logo" onChange={e => { setTags(e.target.value); setState(""); }} /></label>
+          <label>Descripción<textarea rows={4} value={description} placeholder="Para qué sirve, dónde se ha usado…" onChange={e => { setDescription(e.target.value); setState(""); }} /></label>
+          <footer>
+            <small>{size(item.size)} · {new Date(item.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small>
+            <button className="mt-save" disabled={!changed || state === "saving"} onClick={save}>
+              {state === "saving" ? "Guardando…" : state === "saved" && !changed ? "Guardado" : "Guardar"}
+            </button>
+          </footer>
+          {state === "error" && <p role="alert">No se ha podido guardar. Inténtalo de nuevo.</p>}
+        </aside>
+      </div>
+    </div>
+  );
+}

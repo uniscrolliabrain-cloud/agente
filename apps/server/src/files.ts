@@ -13,6 +13,9 @@ import { currentTenantScope, runInTenantScope } from "./tenant-scope.ts";
 import { chunkText, embedTexts, RAG_MAX_CHUNKS_PER_SOURCE } from "./engine/rag.ts";
 
 const MAX_BYTES = 10 * 1024 * 1024;
+// MEDIATECA_V1 - vídeo y audio (reels, grabaciones) admiten más tamaño. Solo la ruta
+// de la mediateca acepta cuerpos de ese tamaño; las demás siguen limitadas a 12 MB.
+export const MEDIA_MAX_BYTES = (Number(process.env.AGNTIA_MEDIA_MAX_MB ?? "200") || 200) * 1024 * 1024;
 
 type FileImportIntent = {
   id: string; tenantId: string; owner: string; artifact: Artifact; sha256: string;
@@ -47,6 +50,16 @@ const MIME_BY_EXT: Record<string, string> = {
   jpeg: "image/jpeg",
   gif: "image/gif",
   webp: "image/webp",
+  avif: "image/avif",
+  heic: "image/heic",
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
   svg: "image/svg+xml",
   txt: "text/plain",
   // Source files are stored as inert text, never served as executable scripts.
@@ -90,8 +103,10 @@ function mimeFromName(name: string): string | null {
   return MIME_BY_EXT[extensionOf(name)] ?? null;
 }
 
-function categoryFromMime(mime: string): "pdf" | "image" | "text" | "office" | "archive" | "other" {
+export function categoryFromMime(mime: string): "pdf" | "image" | "video" | "audio" | "text" | "office" | "archive" | "other" {
   if (mime === "application/pdf") return "pdf";
+  if (mime.startsWith("video/")) return "video";
+  if (mime.startsWith("audio/")) return "audio";
   if (mime.startsWith("image/")) return "image";
   if (mime.startsWith("text/")) return "text";
   if (
@@ -194,7 +209,9 @@ export class Files {
       return runInTenantScope({tenantId: tenant, actorId: owner}, () => this.import(owner, name, bytes, source, tenant, parentId));
     }
     if (bytes.length === 0) throw new AppError("Empty file", 422);
-    if (bytes.length > MAX_BYTES) throw new AppError("Files must be 10 MB or smaller", 413);
+    const isMedia = /^(video|audio)\//.test(mimeFromName(name.split(/[\\/]/).at(-1) ?? "") ?? "");
+    if (bytes.length > (isMedia ? MEDIA_MAX_BYTES : MAX_BYTES))
+      throw new AppError(isMedia ? `Los vídeos y audios deben ocupar ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB o menos` : "Files must be 10 MB or smaller", 413);
     // PARENT_OWNED — si hay parentId, debe existir y ser del mismo owner.
     if (parentId !== undefined) await this.get(owner, parentId);
 
@@ -206,7 +223,7 @@ export class Files {
     const mimeType = mimeFromName(safeName);
     if (!mimeType)
       throw new AppError(
-        `Unsupported file type${extensionOf(safeName) ? ` (.${extensionOf(safeName)})` : ""}. Allowed: PDF, images, text, Office docs, zip.`,
+        `Unsupported file type${extensionOf(safeName) ? ` (.${extensionOf(safeName)})` : ""}. Allowed: PDF, images, video, audio, text, Office docs, zip.`,
         422,
       );
 

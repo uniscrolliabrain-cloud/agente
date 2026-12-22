@@ -17,6 +17,8 @@ const GOLD: [string, string, string | RegExp][] = [
   ["biografía profesional", "agntiapro-tenant", "AUTONOMO/ACTIVOS-COMERCIALES/03-BIO-PROFESIONAL.md"],
   ["ficha de la oferta", "agntiapro-tenant", "AUTONOMO/ACTIVOS-COMERCIALES/02-FICHA-OFERTA.md"],
   ["cuánto cobro por una intervención puntual", "agente", "clientes/agntia/agency.json"],
+  ["cuánto cobro por una intervención", "agente", "clientes/agntia/agency.json"],
+  ["qué precio tiene la auditoría inicial", "agente", "clientes/agntia/agency.json"],
   ["peluquerias clinicas talleres cliente ideal", "agente", /^clientes\/agntia\/(agency\.json|personas\/marcos\/actor\/cognition\.json)$/],
   ["familias comerciales de SeVende", "agntia-sevende", "README.md"],
   ["misión de cierre de Claude", "agente", "docs/ux-audit/MT62-MISION-CIERRE-CLAUDE.md"],

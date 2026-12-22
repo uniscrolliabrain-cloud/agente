@@ -14,7 +14,7 @@ export function searchRoutes(live = new LiveSearchIndex()) {
     const q = z.string().trim().min(1).max(300).parse(c.req.query("q"));
     const limit = z.coerce.number().int().min(1).max(50).default(10).parse(c.req.query("limite") ?? undefined);
     const project = c.req.query("proyecto")?.trim() || undefined;
-    const kind = z.enum(["archivo", "chat"]).optional().parse(c.req.query("tipo") || undefined);
+    const kind = z.enum(["archivo", "chat", "medio"]).optional().parse(c.req.query("tipo") || undefined);
     const current = live.current();
     if (!current) return c.json({ results: [], indexed: false, message: "El buscador aún no tiene índice." });
     const t0 = performance.now();
