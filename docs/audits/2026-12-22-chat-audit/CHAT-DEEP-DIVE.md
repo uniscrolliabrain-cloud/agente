@@ -96,3 +96,21 @@ No se incluyen aquí hallazgos generales de workers, leases, tenancy, idempotenc
 4. Verificar representación y descarga de adjuntos desde el historial.
 5. Corregir el fallo del test de Markdown y volver a consultar el estado del CI.
 6. Ejecutar E2E del chat principal, lateral y móvil con dos hilos y dos sesiones/tenants.
+
+
+## CHAT-DEEP-006 — El historial completo acaba bloqueando turnos largos aunque el runtime solo despacha los últimos 20 mensajes
+
+- **Prioridad:** P2 — degradación progresiva de conversaciones largas.
+- **Archivos:** `apps/web/src/hooks/useChat.ts`, `apps/server/src/engine/cognition/v2/runtime.ts`, `apps/server/src/engine/cognition/v2/prompts.ts`.
+- **Evidencia estática contrastada en la misma rama:**
+  1. En `useChat.send`, el cliente construye `messages` con todo `history`; el `.slice(personaId ? -16 : 0)` deja el historial completo cuando no hay `personaId`.
+  2. En `runtime.ts`, cuando el turno no entra por la rama `routed`, el runtime comprueba antes de cargar su historial canónico que el cuerpo recibido no supere 100 mensajes ni 24.000 bytes; si lo supera, lanza `CHAT_INPUT_BUDGET`.
+  3. Más adelante el runtime construye `dispatched` con los últimos 20 mensajes, pero esa selección ocurre después del límite de entrada. Por tanto, el usuario puede superar el presupuesto por el tamaño acumulado del historial aunque los últimos 20 mensajes que realmente se enviarían al proveedor quepan.
+  4. La ruta `routed` reduce primero el input a la intervención actual; por eso el hallazgo se limita a los caminos no routed de Cognition V2 y no se generaliza a todos los tenants/configuraciones.
+- **Impacto:** una conversación suficientemente larga puede dejar de aceptar nuevos mensajes con un error de presupuesto. El fallo depende del tamaño serializado y de la ruta de runtime, no de un número fijo de turnos.
+- **Estado:** evidencia estática de extremo a extremo; no se ha reproducido con una conversación real ni verificado qué configuración de producción activa cada ruta.
+- **Corrección propuesta:** no enviar el historial completo desde el cliente si el runtime reconstruye historial canónico; enviar solo el turno actual y derivar contexto previo de la fuente durable. Alternativamente, recortar antes del límite de admisión con una política explícita y preservación de continuidad. Añadir tests de conversación que exceda 24 KB con últimos 20 mensajes por debajo del presupuesto, tanto routed como no routed.
+- **Referencias de código:**
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/web/src/hooks/useChat.ts
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/server/src/engine/cognition/v2/runtime.ts
+  - https://github.com/uniscrolliabrain-cloud/agente/blob/audit/chat-issues-2026-12-22/apps/server/src/engine/cognition/v2/prompts.ts
