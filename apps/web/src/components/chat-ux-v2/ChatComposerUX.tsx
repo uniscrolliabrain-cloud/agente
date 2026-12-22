@@ -6,7 +6,7 @@
 import { Check, CodeXml, LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
-import ComposerKeys, { foldKeyboard, keepFocus, REOPEN_NOTICE, useQueuedSend, WAITING_NOTICE } from "../ComposerKeys";
+import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
 import { useChatDraft } from "../../shared/drafts/useChatDraft";
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
   onCancel: () => void;
   streaming: boolean;
   sendDisabled?: boolean;
-  /** Bloqueo que no se resuelve esperando. */
+  /** Bloqueo que no se resuelve esperando: el aviso del chat ofrece volver a abrir. */
   historyBlocked?: boolean;
   threadId?: string | null;
   upload: (file: File) => Promise<ChatAttachment>;
@@ -48,7 +48,6 @@ interface SpeechWindow extends Window {
 
 export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, historyBlocked = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
-  const [reopen, setReopen] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const { value, setValue, attach, clear, pickFile, blocked } = useChatDraft(threadId, upload);
@@ -112,7 +111,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     // CHAT_DRAFT_ADMISSION_V1 (core-07 PS-04, F35): keep draft until thread is ready.
     if (streaming || blocked || empty) return;
     endVoice();
-    if (historyBlocked) { setReopen(true); return; }
+    if (historyBlocked) return;
     if (sendDisabled) waiting.queue();
     else deliver();
   };
@@ -270,12 +269,12 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
           empty={empty}
           busy={streaming}
           queued={waiting.queued}
-          canSend={!blocked}
+          canSend={!blocked && !historyBlocked}
           listening={listening}
           onDictate={startVoice}
           onSend={submit}
           onStop={onCancel}
-          notice={reopen && historyBlocked ? REOPEN_NOTICE : waiting.late ? WAITING_NOTICE : voiceError}
+          notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : voiceError}
         />
       </div>
     </div>

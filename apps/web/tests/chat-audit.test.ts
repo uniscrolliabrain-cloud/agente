@@ -44,7 +44,7 @@ test("DEEP-007: encargar al agente de código corta el dictado antes de enviar",
 
 test("DEEP-008: con el historial bloqueado se dice qué hacer, sin simular una espera", () => {
   for (const file of COMPOSERS)
-    assert.match(read(file), /if \(historyBlocked\) \{ setReopen\(true\); return; \}\s*if \(sendDisabled\) waiting\.queue\(\)/);
+    assert.match(read(file), /if \(historyBlocked\) return;\s*if \(sendDisabled\) waiting\.queue\(\)/);
   for (const file of ["components/SidebarChat.tsx", "components/chat-ux-v2/ChatPanelUX.tsx"])
     assert.match(read(file), /historyBlocked=\{chat\.historyBlocked\}/);
   assert.match(read("hooks/useChat.ts"), /historyBlocked && !streaming \? \{ reopen \}/);

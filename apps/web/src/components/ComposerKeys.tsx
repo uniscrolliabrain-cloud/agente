@@ -28,9 +28,6 @@ export function foldKeyboard(field: HTMLTextAreaElement | null) {
   if (window.matchMedia("(pointer: coarse)").matches) field?.blur();
 }
 
-export const WAITING_NOTICE = "La conversación aún no está lista. Tu texto sigue aquí.";
-export const REOPEN_NOTICE = "No se ha guardado la última respuesta. Vuelve a abrir la conversación para seguir; tu texto te espera aquí.";
-
 /** Si la conversación aún se está abriendo o guardando, el envío espera un momento y sale solo. */
 export function useQueuedSend(ready: boolean, threadId: string | null, send: () => void) {
   const [queued, setQueued] = useState(false);
