@@ -378,3 +378,10 @@ html[data-agntia-visual][data-theme="dark"] .cce-root *:not(.cce-tag):not(.cce-b
 html[data-agntia-visual][data-theme="dark"] .cce-root .cce-empty { border-color: var(--cv3-line-strong); }
 html[data-agntia-visual][data-theme="dark"] .cce-root .cce-avatar { background: var(--cv3-fill) !important; color: var(--cv3-accent) !important; }
 html[data-agntia-visual][data-theme="dark"] .fv-root .fv-hero { border-color: var(--cv3-line) !important; }
+
+/* Chat en oscuro: la burbuja del usuario y los botones de acción tenían colores
+   fijos de modo claro (fondo crema con texto claro, ilegible). */
+html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .cux-user-inner.v2-user-bubble-inner { background: var(--cv3-fill); border-color: var(--cv3-line); color: var(--cv3-ink); box-shadow: none; }
+html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .cux-icon-action { background: transparent; border-color: transparent; color: var(--cv3-muted); }
+html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .cux-icon-action:hover { background: var(--cv3-fill); color: var(--cv3-ink); }
+html[data-agntia-visual][data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) details.steps > summary { background: var(--cv3-fill); border-color: var(--cv3-line); color: var(--cv3-muted); }

@@ -11,37 +11,45 @@
 :root {
   --mo-out: cubic-bezier(.22, 1, .36, 1);
   --mo-std: cubic-bezier(.2, .8, .2, 1);
+  /* Curva de cine: arranca decidida y se posa muy despacio. */
+  --mo-cine: cubic-bezier(.16, 1, .3, 1);
   --mo-feedback: 160ms;
-  --mo-panel: 280ms;
-  --mo-reveal: 560ms;
-  --mo-step: 55ms;
+  --mo-panel: 520ms;
+  --mo-reveal: 860ms;
+  --mo-exit: 560ms;
+  --mo-ease-exit: cubic-bezier(.4, 0, .2, 1);
+  --mo-step: 70ms;
 }
 
 /* Movimiento con translate/scale (propiedades independientes): nunca pisa el
    transform propio de un componente. */
-@keyframes mo-view { from { opacity: 0; translate: 0 12px; filter: blur(4px); } to { opacity: 1; translate: 0 0; filter: none; } }
-@keyframes mo-rise { from { opacity: 0; translate: 0 16px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes mo-drop { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
-@keyframes mo-lift { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
-@keyframes mo-slide { from { opacity: 0; translate: -14px 0; } to { opacity: 1; translate: 0 0; } }
-@keyframes mo-slide-open { from { opacity: 0; translate: -18px 0; } to { opacity: 1; translate: 0 0; } }
-@keyframes mo-pop { from { opacity: 0; translate: 0 10px; scale: .965; } to { opacity: 1; translate: 0 0; scale: 1; } }
+/* MATERIALIZAR: llega desenfocado y pequeño, se enfoca con un zoom leve y respira al posarse. */
+@keyframes mo-view { 0% { opacity: 0; scale: .965; filter: blur(14px); } 65% { opacity: 1; scale: 1.004; filter: blur(0); } 100% { opacity: 1; scale: 1; filter: none; } }
+@keyframes mo-rise { 0% { opacity: 0; translate: 0 10px; scale: .955; filter: blur(10px); } 70% { opacity: 1; translate: 0 0; scale: 1.006; filter: blur(0); } 100% { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+@keyframes mo-fade { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: none; } }
+@keyframes mo-dim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mo-drop { from { opacity: 0; translate: 0 -8px; filter: blur(6px); } to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes mo-lift { from { opacity: 0; translate: 0 14px; filter: blur(6px); } to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes mo-slide { from { opacity: 0; translate: -12px 0; filter: blur(6px); } to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes mo-slide-open { from { opacity: 0; translate: -16px 0; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes mo-pop { 0% { opacity: 0; scale: .94; filter: blur(12px); } 70% { opacity: 1; scale: 1.005; filter: blur(0); } 100% { opacity: 1; scale: 1; filter: none; } }
 @keyframes mo-icon { 0% { scale: 1; } 40% { scale: 1.18; translate: 0 -2px; } 100% { scale: 1; translate: 0 0; } }
 @keyframes mo-unfold { from { opacity: 0; translate: 0 -6px; clip-path: inset(0 0 100% 0); } to { opacity: 1; translate: 0 0; clip-path: inset(0 0 0 0); } }
-@keyframes mo-sheet { from { opacity: 0; translate: 0 22px; scale: .975; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes mo-sheet { 0% { opacity: 0; translate: 0 18px; scale: .95; filter: blur(12px); } 70% { opacity: 1; translate: 0 0; scale: 1.004; filter: blur(0); } 100% { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+/* DISOLVER: lo que se va se aleja, se desenfoca y desaparece. */
+@keyframes mo-exit { from { opacity: 1; scale: 1; filter: blur(0); } to { opacity: 0; scale: .955; filter: blur(12px); } }
 @keyframes mo-ink { from { opacity: 0; translate: 0 .22em; filter: blur(5px); } to { opacity: 1; translate: 0 0; filter: none; } }
 @keyframes mo-settle { from { opacity: .55; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* 1. ESCENA. Cada pantalla entra, se enfoca y se asienta. */
-  .shell__main > * { animation: mo-view var(--mo-reveal) var(--mo-out) both; }
+  .shell__main > * { animation: mo-view var(--mo-reveal) var(--mo-cine) both; }
   .v2-topbar, .cn-top { animation: mo-drop 420ms var(--mo-out) both; }
 
   /* 2. CASCADA. Todo lo que es tarjeta, fila, elemento, panel o sección llega en
      orden (55 ms entre hermanos, máximo 12 pasos). Vale para todas las pantallas. */
   .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) {
-    animation: mo-rise var(--mo-reveal) var(--mo-out) backwards;
+    animation: mo-rise var(--mo-reveal) var(--mo-cine) backwards;
     animation-delay: calc(110ms + var(--mo-i, 12) * var(--mo-step));
   }
   .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]):nth-child(1) { --mo-i: 0; }
@@ -56,8 +64,8 @@
   .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]):nth-child(10) { --mo-i: 9; }
   .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]):nth-child(11) { --mo-i: 10; }
   .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]):nth-child(12) { --mo-i: 11; }
-  .shell__main :is(h1, h2):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { animation: mo-view 640ms var(--mo-out) 40ms backwards; }
-  .shell__main img:not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { animation: mo-fade 700ms var(--mo-std) backwards; }
+  .shell__main :is(h1, h2):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { animation: mo-view 960ms var(--mo-cine) 40ms backwards; }
+  .shell__main img:not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { animation: mo-fade 1100ms var(--mo-cine) backwards; }
 
   /* 3. NAVEGACIÓN. El menú lateral entra en ola; al abrirlo en el móvil, otra vez. */
   .shell__left :is(.v2-nav-item, .v2-sidebar-section, [class*="-nav-item"]) { animation: mo-slide 460ms var(--mo-out) backwards; }
@@ -75,10 +83,10 @@
   .mnav { animation: mo-lift 460ms var(--mo-out) 120ms backwards; }
 
   /* 4. CAPAS. Ajustes, diálogos, menús y avisos emergen; el fondo se atenúa. */
-  :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { animation: mo-pop var(--mo-panel) var(--mo-out) both; }
-  :is(.mt-sheet, [aria-modal="true"] > [class*="sheet"], [aria-modal="true"] > [class*="panel"]) { animation: mo-sheet 340ms var(--mo-out) both; }
-  :is(.mt-scrim, [class*="scrim"], [class*="backdrop"]) { animation: mo-fade var(--mo-panel) var(--mo-std) both; }
-  .aj :is(.aj-group, .aj-row, .aj-welabs-entry) { animation: mo-rise 420ms var(--mo-out) backwards; }
+  :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { animation: mo-pop var(--mo-panel) var(--mo-cine) both; }
+  :is(.mt-sheet, [aria-modal="true"] > [class*="sheet"], [aria-modal="true"] > [class*="panel"]) { animation: mo-sheet var(--mo-panel) var(--mo-cine) both; }
+  :is(.mt-scrim, [class*="scrim"], [class*="backdrop"]) { animation: mo-dim var(--mo-panel) var(--mo-std) both; backdrop-filter: blur(6px); }
+  .aj :is(.aj-group, .aj-row, .aj-welabs-entry) { animation: mo-rise 760ms var(--mo-cine) backwards; }
   .aj .aj-group:nth-of-type(2) { animation-delay: 60ms; }
   .aj .aj-group:nth-of-type(3) { animation-delay: 120ms; }
   .aj .aj-group:nth-of-type(n+4) { animation-delay: 180ms; }
@@ -98,8 +106,8 @@
   :is(button, [role="button"], [role="tab"], summary):not(:disabled):not(.agcode-shell *):active { scale: .97; transition-duration: 90ms; }
   :is(input, textarea, select):focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cv3-accent, #7b4fd6) 18%, transparent); }
   @media (hover: hover) {
-    .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { transition: translate 300ms var(--mo-out), box-shadow 300ms var(--mo-out), background-color 160ms var(--mo-std); }
-    .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]):hover { translate: 0 -3px; box-shadow: var(--cv3-lift, 0 12px 30px rgba(43, 29, 54, .09)); }
+    .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "], [class$="-row"], [class*="-row "], [class$="-item"], [class*="-item "], [class$="-panel"], [class*="-panel "], [class$="-section"], [class*="-section "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]) { transition: translate 600ms var(--mo-cine), scale 600ms var(--mo-cine), box-shadow 600ms var(--mo-cine), background-color 160ms var(--mo-std); }
+    .shell__main :is([class$="-card"], [class*="-card "], [class$="-tile"], [class*="-tile "]):not(:is(.agcode-shell, .chat-ux-v2, .ctv, .cux-markdown) *):not([class*="skeleton"]):not([class*="spin"]):not([class*="pulse"]):not([class*="loader"]):not([class*="cursor"]):not([class*="blink"]):hover { translate: 0 -2px; scale: 1.008; box-shadow: var(--cv3-lift, 0 12px 30px rgba(43, 29, 54, .09)); }
     .mt-card:hover .mt-thumb :is(img, video) { scale: 1.04; }
     .mt-thumb :is(img, video) { transition: scale 800ms var(--mo-out); }
   }
@@ -122,7 +130,18 @@
   .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(4) { animation-delay: 210ms; }
   .cux-assistant[data-enter="true"] .cux-markdown > :nth-child(n+5) { animation-delay: 280ms; }
 
-  /* 9. TEMA. Claro y oscuro cambian con un círculo de luz que se abre desde el botón. */
+  /* 9. SALIDAS. La pantalla que se va se aleja y se desenfoca mientras la nueva se
+     materializa (View Transitions); ventanas y menús que se cierran se disuelven
+     igual (copia visual de motion-light.ts). */
+  html.mo-nav .shell__main { view-transition-name: mo-scene; }
+  html.mo-nav::view-transition-group(mo-scene) { animation-duration: var(--mo-reveal); }
+  html.mo-nav::view-transition-old(mo-scene) { animation: mo-exit var(--mo-exit) var(--mo-ease-exit) both; }
+  html.mo-nav::view-transition-new(mo-scene) { animation: none; }
+  html.mo-nav::view-transition-old(root), html.mo-nav::view-transition-new(root) { animation: none; }
+  [data-mo-ghost] { pointer-events: none !important; animation: mo-exit var(--mo-exit) var(--mo-ease-exit) both !important; }
+  [data-mo-ghost] * { animation: none !important; transition: none !important; }
+
+  /* 10. TEMA. Claro y oscuro cambian con un círculo de luz que se abre desde el botón. */
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
   html.mo-theme-switch::view-transition-new(root) { animation: mo-reveal-circle 620ms var(--mo-out) both; }
 }

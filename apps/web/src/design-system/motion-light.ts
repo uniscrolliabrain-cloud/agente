@@ -37,3 +37,52 @@ export function withThemeTransition(apply: () => void, origin?: { x: number; y: 
   root.classList.add("mo-theme-switch");
   doc.startViewTransition(apply).finished.finally(() => root.classList.remove("mo-theme-switch"));
 }
+
+type VTDoc = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Cambio de pantalla: la escena actual se aleja y se desenfoca mientras entra la nueva. */
+export function withSceneTransition(apply: () => void): void {
+  const doc = document as VTDoc;
+  if (!doc.startViewTransition || reduced() || document.documentElement.classList.contains("mo-theme-switch")) { apply(); return; }
+  const root = document.documentElement;
+  root.classList.add("mo-nav");
+  doc.startViewTransition(apply).finished.finally(() => root.classList.remove("mo-nav"));
+}
+
+// Lo que se cierra (ventanas, menús, hojas, fondos) no desaparece de golpe: se deja
+// una copia visual inerte en su sitio que se aleja, se desenfoca y se borra.
+const EXIT = '[role="dialog"], [aria-modal="true"], [role="menu"], [role="listbox"], [role="tooltip"], .mt-sheet, [class*="scrim"]';
+const FLOATING = new Set(["fixed", "absolute", "sticky"]);
+
+export function installExitGhosts(): () => void {
+  if (typeof MutationObserver === "undefined" || reduced()) return () => {};
+  const ghost = (node: Element, parent: Node, next: Node | null) => {
+    if (!(parent as Element).isConnected || node.closest?.(".agcode-shell") || (parent as Element).closest?.(".agcode-shell")) return;
+    if (!(node.matches(EXIT) || node.querySelector(EXIT))) return;
+    const copy = node.cloneNode(true) as HTMLElement;
+    copy.setAttribute("data-mo-ghost", "");
+    copy.setAttribute("aria-hidden", "true");
+    copy.setAttribute("inert", "");
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    try { parent.insertBefore(copy, next && next.parentNode === parent ? next : null); } catch { return; }
+    // Solo capas flotantes: si la copia ocuparía sitio en la página, se retira ya.
+    const target = copy.matches(EXIT) ? copy : (copy.querySelector(EXIT) as HTMLElement | null);
+    const pos = target ? getComputedStyle(target).position : "static";
+    const own = getComputedStyle(copy).position;
+    if (!FLOATING.has(own) && !FLOATING.has(pos)) { copy.remove(); return; }
+    const done = () => copy.remove();
+    copy.addEventListener("animationend", done, { once: true });
+    window.setTimeout(done, 900);
+  };
+  const obs = new MutationObserver((records) => {
+    for (const r of records) {
+      r.removedNodes.forEach((n) => {
+        if (n.nodeType === 1 && !(n as Element).hasAttribute("data-mo-ghost")) ghost(n as Element, r.target, r.nextSibling);
+      });
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+  return () => obs.disconnect();
+}
