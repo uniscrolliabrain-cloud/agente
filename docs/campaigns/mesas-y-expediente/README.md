@@ -2,7 +2,7 @@
 
 **Estado:** propuesta de diseño, segunda versión. Nada está implementado ni activado. Pruebas: NOT_RUN.
 **Código leído:** `main` @ `9cfbc2d83`.
-**Plan leído:** los títulos de los 784 sprints y los catálogos, piezas y circuitos de los ocho puestos (`campaign/agntia-convergencia-operativa` y `campaign/task-planner-20261222`). De los cuerpos de sprint solo se ha leído una parte. Las historias de `agntiapro-tenant` **no se han leído**.
+**Plan leído:** los títulos de los 784 sprints y los catálogos, piezas y circuitos de los ocho puestos (`campaign/agntia-convergencia-operativa` y `campaign/task-planner-20261222`). De los cuerpos de sprint solo se ha leído una parte. De las historias privadas de los profesionales se han leído las siete primeras jornadas y una muestra del resto; sus textos no se copian aquí porque este repositorio es público.
 
 ## Qué se corrige
 
@@ -15,6 +15,10 @@ La primera versión ponía el expediente de cliente en el centro. Es parcial: de
 3. Lo que une a los profesionales es que **el resultado de uno es la entrada de otro**.
 4. Una mesa es el lugar donde se ven y se mueven esas piezas. Si la pieza sabe mostrarse, los 784 sprints tienen pantalla sin diseñar 784 pantallas.
 5. Slow, grafo, Attention y RAG trabajan sobre toda la red, no dentro de una ficha.
+
+## Las historias
+
+Cada profesional tiene catorce jornadas en primera persona: qué quiere conseguir, por qué y con quién. Son **deseo, no memoria**. En `main` ya existe la carga privada (`pnpm historias:cargar`) y cada agente recibe la jornada que le toca, el recorrido y lo que buscan sus compañeros. La historia da el motivo; la receta del sprint, el cómo; solo los resultados cuentan lo ocurrido.
 
 ## Documentos
 
