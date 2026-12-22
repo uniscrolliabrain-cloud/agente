@@ -45,6 +45,8 @@ export function useChat(
   const [editing, setEditing] = useState(false);
   const editScope = useRef<object | null>(null);
   const [historyBlocked, setHistoryBlocked] = useState(false);
+  /** Volver a abrir la misma conversación: se lee otra vez lo que consta guardado. */
+  const [reopened, setReopened] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   /** La respuesta ya está completa y solo falta el recibo de guardado: no hay nada que detener. */
@@ -131,7 +133,7 @@ export function useChat(
       abortRef.current = null;
       previousRun?.abort();
     };
-  }, [enabled, threadId, revision]);
+  }, [enabled, threadId, revision, reopened]);
 
   const [roleId, setRoleId] = useState<string | undefined>(undefined);
   // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
@@ -400,6 +402,8 @@ export function useChat(
     }
   }, [enabled, threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
 
+  const reopen = useCallback(() => setReopened((n) => n + 1), []);
+
   const cancel = useCallback(() => {
     abortRef.current?.abort();
   }, []);
@@ -408,6 +412,8 @@ export function useChat(
     messages: loadedRevision.current === revision && loadedThreadId === threadId ? shown : [],
     streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming && !saving,
     sendDisabled: !enabled || saving || editing || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    /** El historial no se pudo guardar: esperar no lo arregla, hay que volver a abrir la conversación. */
+    historyBlocked: loadedRevision.current === revision && loadedThreadId === threadId && historyBlocked,
     streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
     tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
@@ -417,6 +423,7 @@ export function useChat(
     editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
     cancel,
+    ...(historyBlocked && !streaming ? { reopen } : {}),
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
     threadId,
     roleId: loadedRevision.current === revision ? roleId : undefined,

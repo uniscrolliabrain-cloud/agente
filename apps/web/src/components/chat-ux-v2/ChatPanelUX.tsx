@@ -29,6 +29,8 @@ export interface ChatUXState {
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
+  historyBlocked?: boolean;
+  reopen?: () => void;
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
@@ -116,7 +118,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
 
 
       <div className="cux-dock" ref={dockRef} data-phase={phase}>
-        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="cux-chat-error" onRetry={chat.retry} />}
+        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="cux-chat-error" onRetry={chat.retry} onReopen={chat.reopen} />}
         {chat.interlocutor && <TransversalInbox />}
         <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
         <ChatComposerUX
@@ -125,6 +127,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           onCancel={chat.cancel}
           streaming={chat.streaming}
           sendDisabled={chat.sendDisabled}
+          historyBlocked={chat.historyBlocked}
           threadId={chat.threadId}
           seed={seed}
           onSeedConsumed={() => setSeed("")}

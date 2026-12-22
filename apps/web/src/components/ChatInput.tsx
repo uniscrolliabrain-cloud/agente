@@ -5,7 +5,7 @@ import { uploadFile } from "../api/files";
 import { useChatDraft } from "../shared/drafts/useChatDraft";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
-import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "./ComposerKeys";
+import ComposerKeys, { foldKeyboard, keepFocus, REOPEN_NOTICE, useQueuedSend, WAITING_NOTICE } from "./ComposerKeys";
 import type { MobileCallMode } from "./MobileChatCall";
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   onCancel: () => void;
   streaming: boolean;
   sendDisabled?: boolean;
+  /** Bloqueo que no se resuelve esperando. */
+  historyBlocked?: boolean;
   threadId?: string | null;
   multimodal?: {
     onCall: (mode: MobileCallMode) => void;
@@ -30,8 +32,9 @@ async function uploadForChat(file: File): Promise<ChatAttachment> {
   return { id: uploaded.id, name: uploaded.name, size: uploaded.size };
 }
 
-export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
+export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
+  const [reopen, setReopen] = useState(false);
   const [videoSelection, setVideoSelection] = useState<File | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const plusRef = useRef<HTMLButtonElement>(null);
@@ -94,6 +97,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
     if (streaming || (multimodal && attach?.kind === "uploading")) return;
     if (!value.trim() && attach?.kind !== "ready") return;
     hush();
+    if (historyBlocked) { setReopen(true); return; }
     if (sendDisabled) waiting.queue();
     else deliver();
   };
@@ -340,7 +344,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
             onDictate={SpeechRecognition ? startVoice : () => setDictationError(true)}
             onSend={submit}
             onStop={onCancel}
-            notice={waiting.late ? "La conversación aún no está lista. Tu texto sigue aquí." : dictationError ? "El dictado no está disponible. Revisa el permiso del micrófono." : null}
+            notice={reopen && historyBlocked ? REOPEN_NOTICE : waiting.late ? WAITING_NOTICE : dictationError ? "El dictado no está disponible. Revisa el permiso del micrófono." : null}
           />
         ) : streaming ? (
           <button className="v2-send" type="button" onClick={onCancel} aria-label="Detener" title="Detener">
