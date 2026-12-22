@@ -1,15 +1,11 @@
-# Seguimiento — Task Planner
-Dueño de edición: coordinador de campaña.
-Base inicial: 4efeb0220fa5129bd10e7f73a1eb63fb8acb2f52.
-| Nodo | Estado | Entregable |
-|---|---|---|
-| MT00 | Expediente preparado; pendiente verificación de checkout | README, AGENTS, REPARTO, PROMPT, SEGUIMIENTO |
-| MT01 AG1 | PENDIENTE | agentes/AG1/MT01.md |
-| MT01 AG2 | PENDIENTE | agentes/AG2/MT01.md |
-| MT01 AG3 | PENDIENTE | agentes/AG3/MT01.md |
-| MT01 AG4 | PENDIENTE | agentes/AG4/MT01.md |
-| MT02 | BLOQUEADO por MT01 | Reserva de rutas, corte vertical y pruebas |
-| MT03 | BLOQUEADO por MT02 | Certificación sobre SHA exacto |
-
-No se ha iniciado trabajo paralelo ni ejecutado tests de producto en MT00.
-Transición: lanzar MT01 con el prompt común, cuatro sesiones aisladas, recibir y publicar los informes en serie. No fusionar a main.
+# Seguimiento
+MT01 — auditoría inicial documentada en MT01-AUDIT.md y CENSO-784.md: 784 IDs únicos, 98 jornadas-documento; verificación de fuentes y patrimonio focal, no certificación runtime. Fundador confirma AG08 = Alfonso/dirección general; no se amplía censo.
+- MT02 AG01 Marcos: PENDIENTE dossier técnico especializado y prompt.
+- MT03 AG02 Pedro: PENDIENTE dossier técnico especializado y prompt.
+- MT04 AG03 Ana: PENDIENTE dossier técnico especializado y prompt.
+- MT05 AG04 Carla: PENDIENTE dossier técnico especializado y prompt.
+- MT06 AG05 Antonio: PENDIENTE dossier técnico especializado y prompt.
+- MT07 AG06 Juan: PENDIENTE dossier técnico especializado y prompt.
+- MT08 AG07 LAIA: PENDIENTE dossier técnico especializado y prompt.
+- MT09 AG08 Alfonso: PENDIENTE dossier técnico especializado y prompt.
+Tras MT09: lanzamiento 8 GPT, planificación un sprint por MT de cada profesional (112 ventanas originales sincronizadas). No se han ejecutado sprints, servicios, cambios de producto, tests ni lanzado agentes. Checkout físico pendiente de materialización; rama remota común preparada.
