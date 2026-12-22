@@ -1199,3 +1199,27 @@ html:not([data-theme="dark"]) .mobile-chat-sheet, html:not([data-theme="dark"]) 
 .cux-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cux-partial { margin: 8px 0 0; font-size: 12.5px; color: var(--cux-muted); }
 .chat-retry { margin-left: 10px; padding: 5px 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* CHAT_FLOTANTE_V1 - en el móvil la conversación ocupa toda la pantalla: el menú, la
+   tuerca y la caja de escribir flotan encima y el texto se desvanece al pasar por debajo. */
+@media (max-width: 900px) {
+  html[data-agntia-visual] .shell__main:has(.cux-stage[data-phase="conv"]) > .v2-topbar {
+    position: absolute; inset: 0 0 auto; z-index: 5; height: 68px; padding: 0 12px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none;
+  }
+  html[data-agntia-visual] .shell__main:has(.cux-stage[data-phase="conv"]) > .v2-topbar :is(.v2-topbar-menu, .v2-topbar-gear) {
+    width: 48px; min-width: 48px; height: 48px; flex: 0 0 48px; padding: 0; margin: 0; pointer-events: auto; border-radius: 50%;
+    background: var(--cv3-card); border: 1px solid var(--v2-border); box-shadow: 0 6px 20px -8px rgba(58, 30, 84, .28);
+  }
+  html[data-agntia-visual] .shell__main:has(.cux-stage[data-phase="conv"]) > .v2-topbar .v2-topbar-menu svg { width: 24px; height: 24px; }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] { --cux-over: 76px; --cux-under: 56px; padding-top: 0; }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] > .cux-scroll-body.v2-assistant-body {
+    padding-top: var(--cux-over); margin-bottom: calc(-1 * var(--cux-under)); padding-bottom: calc(var(--cux-under) + 18px); scroll-padding-top: var(--cux-over);
+    --cux-veil: linear-gradient(to bottom, rgba(0, 0, 0, .1) 0, rgba(0, 0, 0, .3) 44px, #000 104px, #000 calc(100% - var(--cux-under) - 20px), transparent calc(100% - 14px));
+    -webkit-mask-image: var(--cux-veil); mask-image: var(--cux-veil);
+  }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] .cux-to-end { bottom: calc(var(--cux-under) + 8px); }
+  html[data-agntia-visual] .cux-stage[data-phase="conv"] > :is(.cux-dock, .interlocutor-line) { position: relative; z-index: 2; }
+  /* Con LAIA se habla por defecto: solo se avisa cuando es otra persona del equipo. */
+  .cux-stage[data-phase="conv"] > .interlocutor-line[data-laia] { display: none; }
+  .cux-stage[data-phase="conv"] > .interlocutor-line { align-self: flex-start; margin-bottom: 6px; padding: 4px 12px; border-radius: 999px; background: var(--cv3-card); border: 1px solid var(--v2-border); }
+}
