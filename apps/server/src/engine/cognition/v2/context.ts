@@ -4,7 +4,7 @@ import { professionalRagScopeSchema, professionalRagScopeDigest, type Profession
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
+import { CognitiveProjectionStore, digest, canonicalJson, rankingWords } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
@@ -62,7 +62,7 @@ export async function resolveTurnLocation(
 
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
 export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
-  const words = [...new Set(query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
+  const words = rankingWords(query);
   return (record) => {
     const content = `${record.title} ${record.body}`.normalize("NFKC").toLowerCase();
     const { relevance, urgency, novelty } = record.signals;
@@ -88,7 +88,9 @@ function renderRecord(record: CognitiveRecord): string {
     title: record.title,
     content: record.body,
     epistemic: record.epistemic,
-    evidence: record.evidence,
+    // Hashes and scopes say nothing to the reader and used most of the budget; the record keeps them.
+    basis: [...new Set(record.evidence.map(ref => ref.kind))].sort(),
+    noted: record.createdAt.slice(0, 10),
     ...(record.ontology ? {
       ontology: {
         version: record.ontology.ontologyVersion,
@@ -334,7 +336,8 @@ export class ContextServingFacade {
     }
     const weights = await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
     const score = contextScorer(options.query,weights);
-    eligible.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
+    // At equal value the newest note wins; the identifier only breaks exact ties.
+    eligible.sort((a, b) => score(b) - score(a) || Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id));
     const refs: ContextSnapshotV2["refs"] = [], segments: ContextSnapshotV2["segments"] = [];
     let usedTokens = 0;
     // Prepare narrative first (bounded local retrieval), but append after records

@@ -265,7 +265,7 @@ const openrouterKey = (...names: string[]): Probe => async ({ read }) => {
   });
   return { ok: status === 200, detail: status === 200 ? "credencial aceptada; no acredita inferencia" : `OpenRouter responde ${status}` };
 };
-const openrouter = openrouterKey("JEV_OPENROUTER_API_KEY", "OPENROUTER_API_KEY");
+const openrouter = openrouterKey("JEV_API_KEY", "JEV_OPENROUTER_API_KEY", "OPENROUTER_API_KEY");
 const openrouterSlow = openrouterKey("OPEN_ROUTER_API_KEY");
 
 const openai: Probe = async ({ read }) => {
@@ -437,7 +437,7 @@ export const CONNECTIONS: ConnectionSpec[] = [
     id: "openrouter",
     label: "OpenRouter JEV (Decisions)",
     feature: "llm",
-    names: ["JEV_OPENROUTER_API_KEY", "OPENROUTER_API_KEY"],
+    names: ["JEV_API_KEY", "JEV_OPENROUTER_API_KEY", "OPENROUTER_API_KEY"],
     need: "optional",
     note: "Cuenta nueva de JEV; verificar clave no acredita inferencia ni egress autorizado.",
     probe: openrouter,

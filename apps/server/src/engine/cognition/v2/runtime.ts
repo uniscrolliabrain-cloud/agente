@@ -31,8 +31,8 @@ import { professionalContextQuery, renderAuthenticatedHumanContext, renderAuthor
 import { prepareProfessionalProjection, type ProfessionalProjectionPorts } from "../../capabilities/professional-projection.ts";
 import { InferenceLane } from "./inference.ts";
 import { recordFastTurnTiming } from "../../observation/fast-timing.ts";
-import { SlowObservationBridge } from "./slow-observation.ts";
-import { SlowCognitionQueue, type SlowProvider, type SemanticClassifier } from "./slow.ts";
+import { SlowObservationBridge, isCourtesy, type CompletedTurnContext } from "./slow-observation.ts";
+import { SlowCognitionQueue, type SlowInput, type SlowProvider, type SemanticClassifier } from "./slow.ts";
 import { CopilotInferenceProvider, type StreamingProvider } from "./provider.ts";
 import { observeProviderCall } from "../../observation/provider-usage.ts";
 import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
@@ -239,10 +239,10 @@ export class CognitionV2Runtime {
       const lane="slow-observation";
       await this.db.rawQuery("INSERT INTO cognition_v2_lane_locks(tenant,lane) VALUES($1,$2) ON CONFLICT DO NOTHING",[tenant,lane]);
       await this.db.rawQuery("SELECT tenant FROM cognition_v2_lane_locks WHERE tenant=$1 AND lane=$2 FOR UPDATE",[tenant,lane]);
-      const [row]=await this.db.rawQuery<{id:string;actor:string;input_event_id:string;snapshot_id:string|null;thread_id:string;run_id:string}>(
-        `SELECT r.id,r.actor,r.input_event_id,r.snapshot_id,e.event->'payload'->>'threadId' AS thread_id,e.event->'payload'->>'runId' AS run_id
+      const [row]=await this.db.rawQuery<{id:string;actor:string;input_event_id:string;snapshot_id:string|null;persona_id:string|null;thread_id:string;run_id:string}>(
+        `SELECT r.id,r.actor,r.input_event_id,r.snapshot_id,r.persona_id,e.event->'payload'->>'threadId' AS thread_id,e.event->'payload'->>'runId' AS run_id
          FROM cognition_v2_chat_runs r LEFT JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id
-         WHERE r.tenant=$1 AND r.state='completed' AND r.observation_pending ORDER BY r.id LIMIT 1`,[tenant]);
+         WHERE r.tenant=$1 AND r.state='completed' AND r.observation_pending ORDER BY e.sequence NULLS FIRST,r.id LIMIT 1`,[tenant]);
       if (!row) return false;
       const hour=new Date().toISOString().slice(0,13);
       const [usage]=await this.db.rawQuery<{calls:number}>("SELECT calls FROM cognition_v2_lane_usage WHERE tenant=$1 AND lane=$2 AND day=$3",[tenant,lane,hour]);
@@ -253,7 +253,14 @@ export class CognitionV2Runtime {
       if (limit>0 && identity && row.thread_id && row.run_id && row.input_event_id) {
         // A permission change between admission and observation is terminal for this receipt,
         // not a reason to block every subsequent observation in the tenant.
-        const job=await this.slowObservation.observeTurn(identity,{threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id},this.humanTurns,this.verifyHumanOrigin,await this.documentsSeen(identity,row.snapshot_id))
+        const origin={threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id};
+        const job=await (async()=>{
+          const human=await this.humanTurns.resolve(identity,origin.threadId,origin.inputEventId);
+          if(!human||isCourtesy(human.payload.text)) return null;
+          const documents=await this.documentsSeen(identity,row.snapshot_id);
+          return this.slowObservation.observeTurn(identity,origin,this.humanTurns,this.verifyHumanOrigin,documents,
+            await this.turnContext(identity,origin,row.persona_id,row.snapshot_id,human.emittedAt,documents));
+        })()
           .catch(error=>{ if(error instanceof Error && ["DENIED","EVIDENCE_DENIED","SLOW_ORIGIN_DENIED","REVOKED","EVIDENCE_REVOKED"].includes(error.message)) return null; throw error; });
         if(job) await this.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,$2,$3,1)
           ON CONFLICT(tenant,lane,day) DO UPDATE SET calls=cognition_v2_lane_usage.calls+1`,[tenant,lane,hour]);
@@ -262,12 +269,57 @@ export class CognitionV2Runtime {
       return true;
     });
   }
-  /** Slow deliberates on the same document fragments that Fast had in front of it. */
-  private async documentsSeen(identity: CognitiveIdentity, snapshotId: string | null) {
+  /** SLOW_TURN_CONTEXT_V1 - the conversation around one completed turn: who answered, what was said on both
+   * sides before, and which notes were already in front of Fast. Only verified journal and receipts. */
+  private async turnContext(identity: CognitiveIdentity, origin: {threadId:string;runId:string;inputEventId:string},
+    personaId: string | null, snapshotId: string | null, at: string, documents: SlowInput["evidence"]): Promise<CompletedTurnContext> {
+    const profile = personaId && this.personaRegistry ? authorizedConversationProfile(this.personaRegistry, identity, personaId) : null;
+    const published = profile ? await readPublishedActorProfessionalContext(this.db, this.personaRegistry!, identity, personaId!).catch(() => null) : null;
+    const size = (source: object) => Buffer.byteLength(JSON.stringify(source), "utf8");
+    // The queue rejects a context over 32000 bytes: earlier turns only use what the current one leaves.
+    let bytes = 0;
+    for (const ref of [{ tenantId: identity.tenantId, kind: "event" as const, id: origin.inputEventId, revision: 1 }, ...documents]) {
+      const source = await this.context.resolveInferenceEvidence(identity, ref);
+      if (source) bytes += size(source);
+    }
+    const rows = await this.db.rawQuery<{ event_id: string; run_id: string }>(
+      `SELECT e.event_id,e.event->'payload'->>'runId' AS run_id FROM cognition_v2_events e
+       JOIN cognition_v2_chat_runs r ON r.tenant=e.tenant AND r.input_event_id=e.event_id
+       WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.turn.admitted' AND e.event->>'owner'=$2 AND e.event->>'actorId'=$3 AND r.actor=$3
+       AND e.event->'payload'->>'threadId'=$4 AND r.state='completed'
+       AND e.sequence<(SELECT sequence FROM cognition_v2_events WHERE tenant=$1 AND event_id=$5) ORDER BY e.sequence DESC LIMIT 4`,
+      [identity.tenantId, identity.owner, identity.actorId, origin.threadId, origin.inputEventId]);
+    const previous: NonNullable<CompletedTurnContext["previous"]> = [];
+    for (const row of rows) {
+      const evidence = { tenantId: identity.tenantId, kind: "event" as const, id: row.event_id, revision: 1 };
+      const source = await this.context.resolveInferenceEvidence(identity, evidence);
+      if (!source) continue;
+      bytes += size(source);
+      if (bytes > 24000) break;
+      const answer = await this.humanTurns.readCompletedResponse(identity, origin.threadId, row.run_id, row.event_id);
+      previous.push({ evidence, ...(answer ? { answer: answer.response } : {}) });
+    }
+    const known: string[] = [];
+    for (const ref of await this.snapshotRefs(identity, snapshotId)) {
+      if (known.length >= 5) break;
+      if (!ref.id.startsWith("slow:")) continue;
+      const card = await this.context.resolve(identity, ref.id, ref.revision);
+      if (card) known.push(card.title);
+    }
+    const answer = await this.humanTurns.readCompletedResponse(identity, origin.threadId, origin.runId, origin.inputEventId);
+    return { at, previous, known, ...(answer ? { answer: answer.response } : {}),
+      professional: { name: profile?.displayName ?? "LAIA", role: profile?.role ?? "asistente de la empresa",
+        ...(published?.context ? { knowledge: JSON.stringify(published.context) } : {}) } };
+  }
+  private async snapshotRefs(identity: CognitiveIdentity, snapshotId: string | null) {
     if (!snapshotId) return [];
     const [row] = await this.db.rawQuery<{ refs: { id: string; revision: number }[] }>(
       "SELECT data->'refs' AS refs FROM cognition_v2_snapshots WHERE tenant=$1 AND id=$2 AND actor=$3", [identity.tenantId, snapshotId, identity.actorId]);
-    return this.documentEvidence(identity, row?.refs ?? []);
+    return row?.refs ?? [];
+  }
+  /** Slow deliberates on the same document fragments that Fast had in front of it. */
+  private async documentsSeen(identity: CognitiveIdentity, snapshotId: string | null) {
+    return this.documentEvidence(identity, await this.snapshotRefs(identity, snapshotId));
   }
   async documentEvidence(identity: CognitiveIdentity, refs: readonly { id: string; revision: number }[]) {
     const out: { tenantId: string; kind: "memory"; id: string; revision: number }[] = [];

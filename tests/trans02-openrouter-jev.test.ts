@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   OpenRouterJevClassifier,
-  openRouterJevFromEnvironment,
+  jevFromEnvironment,
   type JevEgressGate,
   type JevEgressGrant,
 } from "../apps/server/src/engine/cognition/v2/jev-classifier.ts";
@@ -110,11 +110,11 @@ test("OpenRouter Decisions keeps the JEV contract, minimized source, canonical m
 test("old underscored OpenRouter key never silently funds JEV", async () => {
   const gate = new Gate();
   assert.throws(
-    () => openRouterJevFromEnvironment(gate, new Set(["A"]), { OPEN_ROUTER_API_KEY: "slow-key" }),
+    () => jevFromEnvironment(gate, new Set(["A"]), { OPEN_ROUTER_API_KEY: "slow-key" }),
     /UNCONFIGURED/,
   );
-  assert.throws(() => openRouterJevFromEnvironment(gate, new Set(["A"]), { OPENROUTER_API_KEY: "generic-key" }), /UNCONFIGURED/);
-  const adapter = openRouterJevFromEnvironment(
+  assert.throws(() => jevFromEnvironment(gate, new Set(["A"]), { OPENROUTER_API_KEY: "generic-key" }), /UNCONFIGURED/);
+  const adapter = jevFromEnvironment(
     gate,
     new Set(["A"]),
     { JEV_OPENROUTER_API_KEY: "jev-key", OPENROUTER_API_KEY: "generic-key", OPEN_ROUTER_API_KEY: "slow-key" },
@@ -123,6 +123,15 @@ test("old underscored OpenRouter key never silently funds JEV", async () => {
       return Response.json(answer(JSON.parse(String(options?.body))));
     },
   );
+  await adapter.classify("fixture", new AbortController().signal, scope);
+});
+
+test("JEV_API_KEY wins over the previous name and always goes to OpenRouter", async () => {
+  const adapter = jevFromEnvironment(new Gate(), new Set(["A"]), { JEV_API_KEY: "new", JEV_OPENROUTER_API_KEY: "old" }, async (target, options) => {
+    assert.equal(String(target), "https://openrouter.ai/api/alpha/decisions");
+    assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer new");
+    return Response.json(answer(JSON.parse(String(options?.body))));
+  });
   await adapter.classify("fixture", new AbortController().signal, scope);
 });
 

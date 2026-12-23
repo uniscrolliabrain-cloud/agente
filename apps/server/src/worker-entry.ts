@@ -1,5 +1,6 @@
 // R2_APPLIED
 import { createApp } from "./app.ts";
+import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-composition.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
@@ -14,6 +15,7 @@ const db = await createStore({ databaseUrl: config.databaseUrl });
 // que quedaron en "executing" por un crash previo.
 await db.recoverInterruptedActions();
 const { agent } = await createApp(db, config, {
+  jevEgressPolicies: jevPoliciesFromEnvironment(),
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
 const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");

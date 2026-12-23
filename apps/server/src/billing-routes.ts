@@ -26,8 +26,9 @@ const stripeEventSchema = z.object({
   data: z.object({ object: z.record(z.string(), z.unknown()) }),
 });
 
-export function billingRoutes(db: Store) {
-  const app = new Hono<{ Variables: { owner: string } }>();
+/** Stripe signs with HMAC and sends no session: mounted before user authentication. */
+export function billingWebhookRoutes(db: Pick<Store, "insertIfAbsent">) {
+  const app = new Hono();
 
   // POST /api/billing/webhook - recibe eventos de Stripe.
   // BILLING_WEBHOOK_HMAC_V1
@@ -43,7 +44,7 @@ export function billingRoutes(db: Store) {
     const timestamps = parts.filter(p => p[0] === "t").map(p => p[1]);
     const signatures = parts.filter(p => p[0] === "v1").map(p => p[1]);
     const timestamp = timestamps[0];
-    if (timestamps.length !== 1 || !timestamp || !/^\\d+$/.test(timestamp) || !signatures.length)
+    if (timestamps.length !== 1 || !timestamp || !/^\d+$/.test(timestamp) || !signatures.length)
       throw new AppError("Malformed signature", 401);
     if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) throw new AppError("Stripe signature expired", 401);
 
@@ -71,6 +72,11 @@ export function billingRoutes(db: Store) {
 
     return c.json({ ok: true, deduped: !inserted });
   });
+  return app;
+}
+
+export function billingRoutes(db: Store) {
+  const app = new Hono<{ Variables: { owner: string } }>();
 
   // GET /api/billing/invoices?customerId=cus_...
   app.get("/invoices", async (c) => {
