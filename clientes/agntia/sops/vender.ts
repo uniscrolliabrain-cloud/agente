@@ -149,7 +149,316 @@ const pilotProposal = receta({
   ],
 });
 
+const prepararReunion = receta({
+  id: "preparar-reunion",
+  name: "Preparar reunión",
+  para: "Prepara el contexto, las preguntas y el objetivo de una llamada con un lead o cliente antes de entrar.",
+  cuando: "Con la cita acordada y antes de la llamada.",
+  category: "Ventas",
+  assignedTo: "marcos",
+  recibeDe: ["agendar-discovery-call", "investigar-leads"],
+  alimentaA: ["resumir-reunion", "preparar-propuesta-piloto"],
+  inputs: [{ name: "lead", description: "nombre del negocio o persona" }, { name: "objetivo", description: "qué se quiere conseguir en la llamada", required: false }, { name: "contexto_previo", description: "correos o notas anteriores de la relación", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: { query: "Reunión {{input.lead}} {{input.contexto_previo}}" },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Marcos, responsable de ventas.\nTarea: Prepara la llamada con {{input.lead}}: contexto, preguntas y objetivo.\nCriterios de calidad: Resume lo que ya sabemos del lead y lo que no. Propón un objetivo de llamada comprobable, de seis a ocho preguntas abiertas ordenadas para entender el problema y una pregunta de cierre para acordar el siguiente paso. Marca los datos que habría que confirmar en la llamada.\nFormato de salida: Ficha de una página: contexto, objetivo, preguntas numeradas, datos a confirmar y siguiente paso deseado. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes lo que dijo el lead ni presupongas presupuesto. No prometas precio ni plazo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Objetivo: {{input.objetivo}}. Contexto previo: {{input.contexto_previo}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Las preguntas deben ser abiertas y no sugerir la respuesta; el contexto no puede incluir datos que no estén en las notas. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: lead={{input.lead}} objetivo={{input.objetivo}} contexto={{contexto}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Preparación de la reunión: {{input.lead}}",
+        summary: "Contexto, preguntas y objetivo para la llamada",
+        data: {
+          preparacion: "{{revisar}}",
+          lead: "{{input.lead}}",
+          falta: "lo que indique la línea FALTA_DATO de la preparación",
+          decision: "confirmar el objetivo de la llamada antes de entrar",
+        },
+      },
+    },
+  ],
+});
+
+const resumirReunion = receta({
+  id: "resumir-reunion",
+  name: "Resumir reunión",
+  para: "Deja por escrito lo acordado en una reunión, la necesidad del cliente y el siguiente paso con responsable.",
+  cuando: "Al terminar una llamada o visita, con las notas a mano.",
+  category: "Ventas",
+  assignedTo: "marcos",
+  recibeDe: ["preparar-reunion", "agendar-discovery-call"],
+  alimentaA: ["preparar-propuesta-piloto", "negociar-condiciones", "empezar-cliente"],
+  inputs: [{ name: "lead", description: "nombre del negocio o persona" }, { name: "notas", description: "lo tratado y lo acordado en la reunión" }, { name: "asistentes", description: "quién asistió", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: { query: "Reunión acuerdos {{input.lead}} {{input.notas}}" },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Marcos, responsable de ventas.\nTarea: Resume la reunión con {{input.lead}} y separa lo acordado de lo pendiente.\nCriterios de calidad: Apartados: lo que necesita el cliente con sus palabras, lo acordado con responsable y fecha solo si se dijeron, lo que quedó dudoso o pendiente y el siguiente paso. Si algo no está en las notas, no aparece o queda como no hablado.\nFormato de salida: Resumen breve por apartados y lista de siguientes pasos con responsable y fecha o «a confirmar». Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes acuerdos, importes ni fechas que no estén en las notas. No afirmes que se envió nada.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Notas: {{input.notas}}. Asistentes: {{input.asistentes}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Cada acuerdo debe salir literalmente de las notas; lo que no se dijo no puede convertirse en acuerdo. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: notas={{input.notas}} contexto={{contexto}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Resumen de la reunión: {{input.lead}}",
+        summary: "Acuerdos, necesidad y siguiente paso",
+        data: {
+          resumen: "{{revisar}}",
+          lead: "{{input.lead}}",
+          falta: "lo que indique la línea FALTA_DATO del resumen",
+          decision: "confirmar los acuerdos y el siguiente paso con el cliente",
+        },
+      },
+    },
+  ],
+});
+
+const responderObjeciones = receta({
+  id: "responder-objeciones",
+  name: "Responder objeciones",
+  para: "Prepara respuestas sinceras a las dudas concretas de un lead, sin bajar el precio ni prometer de más.",
+  cuando: "Cuando un lead plantea dudas o frenos después de una llamada o propuesta.",
+  category: "Ventas",
+  assignedTo: "marcos",
+  recibeDe: ["preparar-propuesta-piloto", "resumir-reunion"],
+  alimentaA: ["negociar-condiciones", "recuperar-oportunidad"],
+  inputs: [{ name: "lead", description: "nombre del negocio o persona" }, { name: "objeciones", description: "dudas o frenos planteados, en sus palabras" }, { name: "oferta", description: "qué se ha ofrecido y en qué condiciones", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: { query: "Objeciones {{input.lead}} {{input.objeciones}}" },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Marcos, responsable de ventas.\nTarea: Prepara la respuesta a cada objeción de {{input.lead}}: {{input.objeciones}}.\nCriterios de calidad: Para cada objeción: qué está preguntando de verdad, qué se puede responder con honestidad, qué no se puede prometer y una pregunta para seguir hablando. Si la objeción es de precio, defiende el valor con lo que incluye la oferta y no rebajes sin permiso del fundador.\nFormato de salida: Una ficha por objeción con respuesta breve para decir en voz alta y pregunta de seguimiento; al final, lo que no se puede responder sin el fundador. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes descuentos, plazos, garantías ni casos de clientes. No prometas resultados.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Oferta: {{input.oferta}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Ninguna respuesta puede ofrecer descuentos ni condiciones que no estén en la oferta; las preguntas deben ser sinceras. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: objeciones={{input.objeciones}} oferta={{input.oferta}} contexto={{contexto}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Respuestas a objeciones: {{input.lead}}",
+        summary: "Respuestas sinceras a las dudas concretas del lead",
+        data: {
+          respuestas: "{{revisar}}",
+          lead: "{{input.lead}}",
+          falta: "lo que indique la línea FALTA_DATO de las respuestas",
+          decision: "aprobar la respuesta y si se puede ceder algo",
+        },
+      },
+    },
+  ],
+});
+
+const negociarCondiciones = receta({
+  id: "negociar-condiciones",
+  name: "Negociar condiciones",
+  para: "Prepara qué ceder y qué pedir a cambio en una negociación, con el precio resultante calculado y el límite del fundador.",
+  cuando: "Cuando el cliente pide cambios de precio, plazo o alcance y hay que decidir antes de responder.",
+  category: "Ventas",
+  assignedTo: "marcos",
+  recibeDe: ["responder-objeciones", "calcular-presupuesto"],
+  alimentaA: ["preparar-propuesta-piloto", "cambio-de-alcance", "recuperar-oportunidad"],
+  inputs: [{ name: "lead", description: "nombre del negocio o persona" }, { name: "peticion_cliente", description: "qué pide el cliente (descuento, más alcance, otro plazo)" }, { name: "precio_actual", description: "precio neto actual en céntimos enteros" }, { name: "descuento_pct", description: "porcentaje entero de descuento que se está evaluando (0 si no hay)" }, { name: "minimo", description: "precio mínimo que acepta el fundador en céntimos enteros", required: false }, { name: "moneda", description: "moneda ISO 4217 si no viene en los demás datos", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: { query: "Negociación {{input.lead}} {{input.peticion_cliente}}" },
+    },
+    {
+      id: "descuento",
+      title: "Calcular el descuento evaluado",
+      tool: "calculate",
+      params: {
+        op: "percent",
+        of: "{{input.precio_actual}}",
+        rate: "{{input.descuento_pct}}",
+        money: true,
+        currency: "{{input.moneda}}",
+      },
+    },
+    {
+      id: "precio_nuevo",
+      title: "Calcular el precio con descuento",
+      tool: "calculate",
+      params: {
+        op: "subtract",
+        left: "{{input.precio_actual}}",
+        right: "{{descuento.total}}",
+        money: true,
+        currency: "{{input.moneda}}",
+      },
+    },
+    {
+      id: "margen_sobre_minimo",
+      title: "Comparar con el mínimo",
+      tool: "calculate",
+      params: {
+        op: "subtract",
+        left: "{{precio_nuevo.value}}",
+        right: "{{input.minimo}}",
+        money: true,
+        currency: "{{input.moneda}}",
+      },
+      required: false,
+      when: "{{input.minimo}}",
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Marcos, responsable de ventas.\nTarea: Prepara la negociación con {{input.lead}} sobre: {{input.peticion_cliente}}.\nCriterios de calidad: Cita el descuento y el precio nuevo tal como los ha calculado el motor; si hay mínimo, di cuánto queda por encima o por debajo. Propón qué pedir a cambio de cada cesión (plazo, forma de pago, alcance, testimonio). Si el precio nuevo queda por debajo del mínimo, dilo con claridad y no lo recomiendes.\nFormato de salida: Ficha con tres opciones (ceder, intercambiar, no ceder), cifras del motor, frases para decir y límite. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes precios, plazos ni descuentos. No prometas nada en nombre del fundador.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Petición: {{input.peticion_cliente}}. Precio actual: {{input.precio_actual}}. Descuento calculado: {{descuento}}. Precio nuevo: {{precio_nuevo}}. Diferencia con el mínimo: {{margen_sobre_minimo}}. Mínimo: {{input.minimo}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Las cifras deben coincidir con el cálculo; ninguna opción puede quedar por debajo del mínimo sin avisarlo. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: descuento={{descuento}} precio_nuevo={{precio_nuevo}} margen_sobre_minimo={{margen_sobre_minimo}} minimo={{input.minimo}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Negociación: {{input.lead}}",
+        summary: "Qué ceder, qué pedir a cambio y precio calculado",
+        data: {
+          negociacion: "{{revisar}}",
+          cifras: {
+            descuento: "{{descuento}}",
+            precio_nuevo: "{{precio_nuevo}}",
+            margen_sobre_minimo: "{{margen_sobre_minimo}}",
+          },
+          falta: "lo que indique la línea FALTA_DATO de la negociación",
+          decision: "elegir la opción y confirmar el límite antes de responder al cliente",
+        },
+      },
+    },
+  ],
+});
+
+const recuperarOportunidad = receta({
+  id: "recuperar-oportunidad",
+  name: "Recuperar oportunidad",
+  para: "Explica por qué se perdió una oportunidad y si merece la pena volver a escribir, sin presión ni datos inventados.",
+  cuando: "Cuando un lead lleva tiempo sin responder o dijo que no.",
+  category: "Ventas",
+  assignedTo: "marcos",
+  recibeDe: ["revisar-pipeline", "responder-objeciones"],
+  alimentaA: ["preparar-reunion", "primer-contacto", "preparar-decision"],
+  inputs: [{ name: "lead", description: "nombre del negocio o persona" }, { name: "motivo_perdida", description: "lo último que dijo o lo que se sabe", required: false }, { name: "ultimo_contacto", description: "cuándo y cómo fue el último contacto", required: false }, { name: "oferta", description: "qué se le ofreció", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: {
+        query: "Oportunidad perdida {{input.lead}} {{input.motivo_perdida}} {{input.ultimo_contacto}}",
+      },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Marcos, responsable de ventas.\nTarea: Analiza la oportunidad con {{input.lead}} y decide si tiene sentido volver a escribir.\nCriterios de calidad: Separa lo que el lead dijo de lo que suponemos. Distingue si el motivo fue precio, momento, decisión de otro o falta de necesidad. Si conviene volver, propón un mensaje corto con una novedad útil y máxima de dos intentos; si no conviene, dilo y explica por qué.\nFormato de salida: Diagnóstico breve, recomendación (volver o cerrar) y mensaje propuesto si conviene. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes motivos, culpes al cliente ni prometas descuentos. No escribas más de un mensaje.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Motivo: {{input.motivo_perdida}}. Último contacto: {{input.ultimo_contacto}}. Oferta: {{input.oferta}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: La recomendación debe apoyarse en los motivos conocidos; si no hay datos suficientes, debe decirlo. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: lead={{input.lead}} motivo={{input.motivo_perdida}} contexto={{contexto}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Oportunidad: {{input.lead}}",
+        summary: "Por qué se perdió y si conviene volver a escribir",
+        data: {
+          analisis: "{{revisar}}",
+          lead: "{{input.lead}}",
+          falta: "lo que indique la línea FALTA_DATO del análisis",
+          decision: "volver a escribir con el mensaje propuesto o cerrar la oportunidad",
+        },
+      },
+    },
+  ],
+});
+
 export const venderSops: SOP[] = [
+  prepararReunion,
+  resumirReunion,
+  responderObjeciones,
+  negociarCondiciones,
+  recuperarOportunidad,
   followUp,
   firstContact,
   pipeline,
