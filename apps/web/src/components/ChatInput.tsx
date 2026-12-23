@@ -7,6 +7,8 @@ import { addSuggestion } from "../shared/drafts/chat-draft";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "./ComposerKeys";
+import { isSyntheticWorkspace } from "../api/client";
+import { startCall } from "../lib/call";
 import type { MobileCallMode } from "./MobileChatCall";
 
 interface Props {
@@ -167,7 +169,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
   };
   const openCall = (mode: MobileCallMode) => {
     recognitionRef.current?.stop();
-    multimodal?.onCall(mode);
+    if (isSyntheticWorkspace()) multimodal?.onCall(mode);
+    else startCall(mode);
   };
 
   return (

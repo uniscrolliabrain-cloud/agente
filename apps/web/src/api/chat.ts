@@ -28,6 +28,8 @@ export interface RunInput {
   workspaceReference?: WorkspaceReferenceHint;
   /** TRANSVERSAL_V3 - elección explícita en este turno; el servidor la decide. */
   interlocutorChoice?: InterlocutorRef;
+  /** CALLS_V1 - la respuesta se va a escuchar. */
+  call?: boolean;
 }
 
 
@@ -99,6 +101,7 @@ async function streamForSession(
         ...(input.roleId ? { roleId: input.roleId } : {}),
         ...(input.personaId ? { personaId: input.personaId } : {}),
         ...(input.interlocutorChoice ? { interlocutorChoice: input.interlocutorChoice } : {}),
+        ...(input.call ? { call: true } : {}),
         ...(input.workspaceReference ? {workspaceReference: input.workspaceReference} : {}),
         ...(input.navigationContext ? { navigationContext: input.navigationContext } : {}),
       },

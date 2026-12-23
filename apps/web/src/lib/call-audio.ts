@@ -1,0 +1,106 @@
+// CALLS_V1 - altavoz y micrófono de una llamada.
+import type { Speaker } from "./call-voice.ts";
+
+export function loudspeaker(context: AudioContext, rate: number): Speaker {
+  let next = 0;
+  const playing = new Set<AudioBufferSourceNode>();
+  return {
+    push(pcm) {
+      const view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength), samples = pcm.byteLength / 2;
+      const buffer = context.createBuffer(1, samples, rate), data = buffer.getChannelData(0);
+      for (let i = 0; i < samples; i += 1) data[i] = view.getInt16(i * 2, true) / 32768;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      // Un pequeño margen al empezar evita cortes si el siguiente trozo tarda.
+      if (next < context.currentTime) next = context.currentTime + 0.08;
+      source.start(next);
+      next += buffer.duration;
+      playing.add(source);
+      source.onended = () => playing.delete(source);
+    },
+    end() {},
+    stop() { for (const source of playing) { source.onended = null; source.stop(); } playing.clear(); next = 0; },
+    close() { this.stop(); },
+    remaining: () => Math.max(0, (next - context.currentTime) * 1000),
+  };
+}
+
+/** Decide cuándo empieza y cuándo termina de hablar la persona, según el volumen. */
+export class SpeechGate {
+  private floor = 0.006;
+  private loud = 0;
+  private quiet = 0;
+  private voiced = 0;
+  private open = false;
+  /** `talking`: el profesional está hablando, y su propia voz puede colarse por el micrófono. */
+  feed(level: number, ms: number, talking: boolean): "start" | "end" | "drop" | null {
+    const threshold = Math.max(0.014, this.floor * 3) * (talking && !this.open ? 2.4 : 1);
+    const voice = level > threshold;
+    if (!voice && !this.open) this.floor = this.floor * 0.97 + Math.min(level, 0.03) * 0.03;
+    if (!this.open) {
+      this.loud = voice ? this.loud + ms : Math.max(0, this.loud - ms);
+      if (this.loud < (talking ? 260 : 120)) return null;
+      this.open = true; this.voiced = this.loud; this.quiet = 0; this.loud = 0;
+      return "start";
+    }
+    if (voice) { this.voiced += ms; this.quiet = 0; } else this.quiet += ms;
+    if (this.quiet < 850 && this.voiced + this.quiet < 60_000) return null;
+    const real = this.voiced >= 240;
+    this.open = false; this.voiced = 0; this.quiet = 0;
+    return real ? "end" : "drop";
+  }
+}
+
+export function wav(chunks: Float32Array[], rate: number): Blob {
+  const samples = chunks.reduce((sum, chunk) => sum + chunk.length, 0), out = new DataView(new ArrayBuffer(44 + samples * 2));
+  const word = (at: number, text: string) => { for (let i = 0; i < text.length; i += 1) out.setUint8(at + i, text.charCodeAt(i)); };
+  word(0, "RIFF"); out.setUint32(4, 36 + samples * 2, true); word(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); word(36, "data"); out.setUint32(40, samples * 2, true);
+  let at = 44;
+  for (const chunk of chunks) for (const value of chunk) { out.setInt16(at, Math.max(-1, Math.min(1, value)) * 32767, true); at += 2; }
+  return new Blob([out.buffer as ArrayBuffer], { type: "audio/wav" });
+}
+
+const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
+export interface Mic { mute(muted: boolean): void; close(): void }
+
+export async function openMic(events: { talking(): boolean; onStart(): void; onSaid(audio: Blob): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  let context: AudioContext, source: MediaStreamAudioSourceNode;
+  // A 16 kHz pesa la tercera parte; si el navegador no lo admite, se usa el suyo.
+  try { context = new AudioContext({ sampleRate: 16000 }); source = context.createMediaStreamSource(stream); }
+  catch { context = new AudioContext(); source = context.createMediaStreamSource(stream); }
+  let closed = false;
+  const close = () => { closed = true; stream.getTracks().forEach((track) => track.stop()); void context.close().catch(() => {}); };
+  try {
+    const url = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
+    await context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+    await context.resume();
+    const tap = new AudioWorkletNode(context, "tap", { numberOfOutputs: 0 });
+    source.connect(tap);
+    let gate = new SpeechGate(), muted = false, recording = false, chunks: Float32Array[] = [];
+    const ms = 1024 / context.sampleRate * 1000;
+    tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+      if (closed || muted) return;
+      let sum = 0;
+      for (const value of data) sum += value * value;
+      const level = Math.sqrt(sum / data.length);
+      events.onLevel(level);
+      chunks.push(data);
+      // Se guarda un poco de antes para no comerse la primera sílaba.
+      if (!recording) while (chunks.length * ms > 600) chunks.shift();
+      const change = gate.feed(level, ms, events.talking());
+      if (change === "start") { recording = true; events.onStart(); }
+      else if (change) {
+        const said = chunks; chunks = []; recording = false;
+        if (change === "end") events.onSaid(wav(said, context.sampleRate)); else events.onDrop();
+      }
+    };
+    return { close, mute(value) {
+      muted = value; stream.getAudioTracks().forEach((track) => { track.enabled = !value; });
+      if (recording) events.onDrop();
+      gate = new SpeechGate(); chunks = []; recording = false;
+    } };
+  } catch (error) { close(); throw error; }
+}

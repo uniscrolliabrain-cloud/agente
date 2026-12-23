@@ -1,9 +1,11 @@
 // COMPOSER_KEYS_V1 - las teclas de la derecha del cajón, iguales en el chat completo y en el panel.
 // Vacío: micrófono. Con texto: micrófono pegado a enviar. Dictando: parar. Turno de LAIA: parar.
 // Pulsación larga en el micrófono: teléfono; otra larga: cámara; otra: vuelve al micrófono.
-// Las llamadas de voz y vídeo aún no están conectadas: se dice, no se simulan.
+// Las llamadas abren la conversación de voz o vídeo; en la demo se dice que no están, no se simulan.
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, LoaderCircle, Mic, Phone, Square, Video } from "lucide-react";
+import { isSyntheticWorkspace } from "../api/client";
+import { startCall } from "../lib/call";
 import "./composer-keys.css";
 
 const HOLD_MS = 450;
@@ -13,11 +15,11 @@ export const nextVoiceMode = (mode: VoiceMode): VoiceMode => MODES[(MODES.indexO
 
 const KEY = {
   voice: { Icon: Mic, label: "Dictar. Mantén pulsado para llamar" },
-  phone: { Icon: Phone, label: "Llamar a LAIA. Mantén pulsado para videollamada" },
-  video: { Icon: Video, label: "Videollamada con LAIA. Mantén pulsado para volver al micrófono" },
+  phone: { Icon: Phone, label: "Llamar. Mantén pulsado para videollamada" },
+  video: { Icon: Video, label: "Videollamada. Mantén pulsado para volver al micrófono" },
 } as const;
 const HINT = { voice: "", phone: "Toca para llamar", video: "Toca para videollamada" } as const;
-const SOON = { voice: "", phone: "Las llamadas con LAIA llegarán pronto.", video: "Las videollamadas con LAIA llegarán pronto." } as const;
+const SOON = { voice: "", phone: "Las llamadas no están en la demo.", video: "Las videollamadas no están en la demo." } as const;
 
 /** Tocar una tecla no quita el foco al texto: con el teclado abierto, nada se mueve bajo el dedo. */
 export function keepFocus(event: React.MouseEvent) {
@@ -106,7 +108,11 @@ export default function ComposerKeys({ empty, busy, queued, canSend, listening, 
           onClick={(event) => {
             if (event.detail && held.current) { held.current = false; return; }
             if (listening || mode === "voice") { setSoon(""); onDictate(); }
-            else { setSoon(SOON[mode]); setMode("voice"); }
+            else {
+              if (isSyntheticWorkspace()) setSoon(SOON[mode]);
+              else startCall(mode === "video" ? "video" : "voice");
+              setMode("voice");
+            }
           }}
         >
           <span className="composer-glyph" key={listening ? "stop" : mode}>

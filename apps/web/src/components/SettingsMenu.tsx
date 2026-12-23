@@ -3,9 +3,10 @@
 // y mismos contratos, con una portada corta y una página por tarea.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { GitBranch, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import CallFacesPage from "./CallFacesPage";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
 import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
@@ -31,8 +32,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", welabs: "WeLabs" };
+type Page = "home" | "account" | "google" | "github" | "calls" | "welabs";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", calls: "Voces y caras", welabs: "WeLabs" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -168,6 +169,7 @@ function SettingsDialog({
               {row(<UserRound size={20} aria-hidden="true" />, "Mi cuenta", () => setPage("account"), user.name)}
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
               {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
+              {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
               <div className="aj-row aj-row--static">
                 <span className="aj-swatch" aria-hidden="true" />
                 <span>Color</span>
@@ -226,6 +228,7 @@ function SettingsDialog({
         )}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
+        {page === "calls" && <CallFacesPage />}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
         {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
       </div>

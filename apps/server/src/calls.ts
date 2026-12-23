@@ -1,0 +1,163 @@
+// CALLS_V1 - voz (ElevenLabs) y cara (Anam) de cada profesional en las llamadas del chat.
+//
+// El cerebro sigue siendo el chat de siempre: aqui solo se convierte texto en voz, voz en
+// texto y se abre la cara. Las llaves no salen del servidor. Cada profesional usa la voz y
+// la cara que se le han elegido; si le faltan se dice, nunca se le presta la de otro.
+import { Hono } from "hono";
+import { z } from "zod";
+import type { Store } from "./db.ts";
+import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
+import { resolveAllSkins } from "./engine/agents/personas/resolver.ts";
+import { STARTING_FACES, STARTING_VOICES } from "./call-voices.ts";
+import { AppError } from "./errors.ts";
+
+const KIND = "callFaces";
+/** El asistente general, cuando la empresa no tiene una LAIA publicada. */
+const HOME = "home";
+const MAX_AUDIO = 6 * 1024 * 1024;
+
+const pick = z.strictObject({ id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), name: z.string().trim().min(1).max(120) });
+type Pick_ = z.infer<typeof pick>;
+interface Look { id: string; voice?: Pick_ | null; face?: Pick_ | null }
+const lookInput = z.strictObject({ voice: pick.nullable().optional(), face: pick.nullable().optional() });
+const speechInput = z.strictObject({ agent: z.string().min(1).max(200), text: z.string().trim().min(1).max(1500), rate: z.union([z.literal(16000), z.literal(24000)]) });
+
+export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: Pick_ | null; face: Pick_ | null }
+export interface CallsDeps {
+  db: Pick<Store, "get" | "put">;
+  registry: PersonaRegistry;
+  elevenLabsApiKey?: string;
+  anamApiKey?: string;
+  /** Voz y cara de LAIA que ya vienen en la configuracion. */
+  elevenLabsVoiceId?: string;
+  anamAvatarId?: string;
+  fetch?: typeof fetch;
+}
+
+export function callsRoutes(deps: CallsDeps) {
+  const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
+  const http = deps.fetch ?? fetch;
+
+  const ask = async (service: "ElevenLabs" | "Anam", url: string, init: RequestInit, signal: AbortSignal): Promise<Response> => {
+    const key = service === "Anam" ? deps.anamApiKey : deps.elevenLabsApiKey;
+    if (!key) throw new AppError(`Falta la llave de ${service} en el servidor.`, 503);
+    const headers = new Headers(init.headers);
+    if (service === "Anam") headers.set("Authorization", `Bearer ${key}`);
+    else headers.set("xi-api-key", key);
+    let response: Response;
+    try {
+      response = await http(url, { ...init, headers, redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) });
+    } catch {
+      throw new AppError(`${service} no responde.`, 502);
+    }
+    if (response.ok) return response;
+    await response.body?.cancel();
+    throw new AppError(
+      response.status === 401 || response.status === 403 ? `${service} no acepta la llave o le falta un permiso.`
+        : response.status === 402 ? `La cuenta de ${service} no tiene saldo o su plan no lo permite.`
+        : response.status === 429 ? `${service} está al límite de uso. Espera un momento.`
+        : `${service} no pudo completarlo (${response.status}).`, 502);
+  };
+
+  const agents = async (owner: string, tenantId: string): Promise<CallAgent[]> => {
+    const people = resolveAllSkins(deps.registry, tenantId).filter((skin) => {
+      const entry = deps.registry.get(tenantId, skin.personaId);
+      return Boolean(entry && typeof entry.persona.metadata.identityId === "string" && deps.registry.canStartWork(tenantId, skin.personaId, { owner }).allowed);
+    }).map(({ personaId, persona }) => {
+      const url = persona.avatar && "url" in persona.avatar ? persona.avatar.url : undefined;
+      return { key: personaId, name: persona.displayName, role: persona.role, portrait: typeof url === "string" && url.startsWith("https://") ? url : null };
+    });
+    if (!people.some((a) => a.name.trim().toLowerCase() === "laia")) people.unshift({ key: HOME, name: "LAIA", role: "Asistente", portrait: null });
+    return Promise.all(people.map(async (a) => {
+      const look = await deps.db.get<Look>(owner, KIND, a.key);
+      // La configurada es solo de LAIA: a los demas no se les presta. Lo elegido en Ajustes manda, tambien «sin elegir».
+      const laia = a.key === HOME || a.name.trim().toLowerCase() === "laia";
+      const usual = (id: string | undefined, name: string): Pick_ | null => laia && id && pick.shape.id.safeParse(id).success ? { id, name } : null;
+      return { ...a, voice: look?.voice === undefined ? usual(deps.elevenLabsVoiceId, "Voz de LAIA") ?? STARTING_VOICES[a.key] ?? null : look.voice, face: look?.face === undefined ? usual(deps.anamAvatarId, "Cara de LAIA") ?? STARTING_FACES[a.key] ?? null : look.face };
+    }));
+  };
+  const agent = async (owner: string, tenantId: string, key: string): Promise<CallAgent> => {
+    const all = await agents(owner, tenantId);
+    const found = all.find((a) => a.key === key) ?? (key === HOME ? all.find((a) => a.name.trim().toLowerCase() === "laia") : undefined);
+    if (!found) throw new AppError("Ese profesional no está disponible para ti.", 404);
+    return found;
+  };
+
+  app.get("/", async (c) => c.json({ voice: Boolean(deps.elevenLabsApiKey), video: Boolean(deps.anamApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId) }));
+
+  app.get("/options", async (c) => {
+    const signal = c.req.raw.signal;
+    const voices = async () => {
+      const data = await (await ask("ElevenLabs", "https://api.elevenlabs.io/v1/voices", {}, signal)).json() as { voices?: { voice_id: string; name: string; preview_url?: string | null }[] };
+      return (data.voices ?? []).map((v) => ({ id: v.voice_id, name: v.name, preview: v.preview_url?.startsWith("https://") ? v.preview_url : null }));
+    };
+    const faces = async () => {
+      const all: { id: string; name: string; image: string | null }[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const data = await (await ask("Anam", `https://api.anam.ai/v1/avatars?page=${page}&perPage=100`, {}, signal)).json() as
+          { data?: { id: string; displayName: string; variantName?: string | null; imageUrl?: string | null }[]; meta?: { lastPage?: number } };
+        for (const f of data.data ?? []) all.push({ id: f.id, name: [f.displayName, f.variantName].filter(Boolean).join(" · "), image: f.imageUrl?.startsWith("https://") ? f.imageUrl : null });
+        if (page >= (data.meta?.lastPage ?? 1)) break;
+      }
+      return all;
+    };
+    // Que falle una no esconde la otra: cada lista llega con su propio aviso.
+    const settle = async <T>(on: boolean, work: () => Promise<T[]>) => {
+      if (!on) return { items: [] as T[], error: null };
+      try { return { items: await work(), error: null }; }
+      catch (e) { return { items: [] as T[], error: e instanceof AppError ? e.message : "No se pudo leer la lista." }; }
+    };
+    const [v, f] = await Promise.all([settle(Boolean(deps.elevenLabsApiKey), voices), settle(Boolean(deps.anamApiKey), faces)]);
+    return c.json({ voices: v, faces: f });
+  });
+
+  app.put("/agents/:key", async (c) => {
+    const input = lookInput.parse(await c.req.json());
+    const owner = c.get("owner"), current = await agent(owner, c.get("ctx")!.tenantId, c.req.param("key"));
+    const voice = input.voice === undefined ? current.voice : input.voice, face = input.face === undefined ? current.face : input.face;
+    await deps.db.put<Look>(owner, KIND, { ...(await deps.db.get<Look>(owner, KIND, current.key)), id: current.key, ...(input.voice === undefined ? {} : { voice }), ...(input.face === undefined ? {} : { face }) });
+    return c.json({ ...current, voice, face });
+  });
+
+  /** Una frase con la voz de quien habla: PCM de 16 bits, segun se genera. */
+  app.post("/speech", async (c) => {
+    const input = speechInput.parse(await c.req.json());
+    const who = await agent(c.get("owner"), c.get("ctx")!.tenantId, input.agent);
+    if (!who.voice) throw new AppError(`${who.name} todavía no tiene voz. Elígesela en Ajustes.`, 409);
+    const response = await ask("ElevenLabs", `https://api.elevenlabs.io/v1/text-to-speech/${who.voice.id}/stream?output_format=pcm_${input.rate}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: input.text, model_id: "eleven_flash_v2_5", language_code: "es" }),
+    }, c.req.raw.signal);
+    return new Response(response.body, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
+  });
+
+  /** Abre la cara de un profesional: el navegador recibe un pase de un solo uso, no la llave. */
+  app.post("/face", async (c) => {
+    const { agent: key } = z.strictObject({ agent: z.string().min(1).max(200) }).parse(await c.req.json());
+    const who = await agent(c.get("owner"), c.get("ctx")!.tenantId, key);
+    if (!who.face) throw new AppError(`${who.name} todavía no tiene cara. Elígesela en Ajustes.`, 409);
+    const response = await ask("Anam", "https://api.anam.ai/v1/auth/session-token", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      // La voz llega de ElevenLabs y las respuestas del chat: Anam solo pone la cara.
+      body: JSON.stringify({ personaConfig: { avatarId: who.face.id, enableAudioPassthrough: true } }),
+    }, c.req.raw.signal);
+    const { sessionToken } = await response.json() as { sessionToken?: unknown };
+    if (typeof sessionToken !== "string" || !sessionToken) throw new AppError("Anam no abrió la cara.", 502);
+    return c.json({ token: sessionToken }, 200, { "Cache-Control": "no-store" });
+  });
+
+  /** Lo que acaba de decir la persona, en texto. El audio no se guarda. */
+  app.post("/hear", async (c) => {
+    const audio = await c.req.arrayBuffer();
+    if (audio.byteLength < 100 || audio.byteLength > MAX_AUDIO) throw new AppError("Ese audio no se puede escuchar.", 422);
+    const form = new FormData();
+    form.set("file", new Blob([audio], { type: "audio/wav" }), "voz.wav");
+    form.set("model_id", "scribe_v2");
+    form.set("language_code", "es");
+    form.set("tag_audio_events", "false");
+    const response = await ask("ElevenLabs", "https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", body: form }, c.req.raw.signal);
+    const { text } = await response.json() as { text?: unknown };
+    return c.json({ text: typeof text === "string" ? text.trim().slice(0, 4000) : "" });
+  });
+  return app;
+}
