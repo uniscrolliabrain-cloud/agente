@@ -98,6 +98,7 @@ async function streamForSession(
       // El rol viaja en state: es lo que lee ConversationAgent para anteponer el objetivo
       // del rol al prompt. Sin roleId, state va vacio como antes.
       state: {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(input.roleId ? { roleId: input.roleId } : {}),
         ...(input.personaId ? { personaId: input.personaId } : {}),
         ...(input.interlocutorChoice ? { interlocutorChoice: input.interlocutorChoice } : {}),

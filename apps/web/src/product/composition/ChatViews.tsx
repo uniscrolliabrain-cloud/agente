@@ -58,7 +58,8 @@ export function useChatViews(threadId: string | null, streaming: boolean, messag
   useTurnEnd(streaming, useCallback((signal: AbortSignal) => {
     if (!threadId) return;
     // Sin respuesta no se estorba a la conversación: se conserva lo que había.
-    void readChatViews(threadId, signal).then(({ views, waiting = [] }) => {
+    const read = () => readChatViews(threadId, signal);
+    void read().catch(async () => { await new Promise((go) => setTimeout(go, 1500)); signal.throwIfAborted(); return read(); }).then(({ views, waiting = [] }) => {
       if (signal.aborted) return;
       if (first.current !== threadId) { first.current = threadId; opening.current = new Set(views.map((v) => v.id)); }
       setShown({ thread: threadId, list: views, waiting });

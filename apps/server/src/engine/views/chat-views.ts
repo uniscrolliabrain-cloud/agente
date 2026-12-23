@@ -47,7 +47,7 @@ export async function viewToolset(db: ViewDb, scope: ViewScope, authorize: Autho
       },
     }],
     instructions: "\nENSEÑAR: puedes enseñar una vista con datos reales en la conversación (show_view). Úsala si la persona pide ver algo o si se entiende mejor viéndolo; como mucho una por respuesta. " +
-      "Los nombres y las cifras salen de lo que devuelve: no inventes ninguno ni escribas tablas a mano. No nombres la herramienta.\n",
+      "Los nombres y las cifras salen de lo que devuelve: no inventes ninguno ni escribas tablas a mano. Di que se lo has puesto solo si acaba de contestar que está mostrada; saber el dato no es enseñarlo. No nombres la herramienta.\n",
   };
 }
 

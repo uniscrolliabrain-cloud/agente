@@ -90,6 +90,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     answer = "Claro, cuéntame más de la peluquería Rizos.";
     const r = await say(hilo, "Hola, quiero lanzar una campaña para la peluquería Rizos, con 400 euros.");
     speaking(r.prompt, "Laia"); assert.equal(r.phases.length, 0);
+    assert.match(r.prompt!, /Ahora mismo son las \d\d:\d\d del /, "sabe qué hora es");
     assert.equal((await open(hilo)).transversalInterlocutor?.display?.displayName, "Laia");
   });
   let laia = "", marcos = "";
@@ -99,6 +100,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     marcos = r.prompt!; speaking(marcos, "Marcos"); assert.doesNotMatch(marcos, /Perfil: \{[^}]*"displayName":"Laia"/);
     assert.deepEqual(r.phases.map(p => p.phase), ["connecting", "connected"]);
     assert.equal(r.phases[0]!.line, "Conectando con Marcos…"); assert.equal(r.phases[1]!.revision, 1);
+    assert.match(marcos, /Ahora mismo son las \d\d:\d\d del /);
     assert.match(marcos, /peluquería Rizos, con 400 euros/, "Marcos recibe lo hablado con LAIA");
     const publication = (p: string) => /"publicationId":"([a-f0-9]{64})"/.exec(p)?.[1];
     assert.ok(publication(marcos) && publication(laia)); assert.notEqual(publication(marcos), publication(laia), "cada uno con su publicación profesional");

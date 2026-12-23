@@ -4,8 +4,17 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { META_BASE_URL, OPENROUTER_BASE_URL, type LaneProfile } from "../llm-config.ts";
 import type { ProviderSpec } from "../kernel/config/provider-spec.ts";
 import { normalizeModelSpec } from "./model-chain.ts";
+/** LLAMADA_RAPIDA_V1 - sin decirlo, el modelo razona varios segundos antes de la primera palabra. */
+function briefly(profile: LaneProfile, transport: typeof fetch = fetch): typeof fetch {
+  const effort = profile.provider === "openrouter" ? { reasoning: { effort: "low" } } : profile.provider === "meta" ? { reasoning_effort: "low" } : null;
+  return (url, init) => transport(url, effort && typeof init?.body === "string" ? { ...init, body: JSON.stringify({ ...JSON.parse(init.body), ...effort }) } : init);
+}
 /** Per-instance clients; no mutation of provider globals across concurrent lanes. */
 export function languageModelForProfile(profile: LaneProfile, transport?: typeof fetch) {
+  if (profile.quick) {
+    const { quick: _, ...usual } = profile;
+    return languageModelForProfile(usual, briefly(profile, transport));
+  }
   const options = { apiKey: profile.apiKey, ...(transport ? { fetch: transport } : {}) };
   if (profile.provider === "meta") {
     if ((profile.baseUrl ?? META_BASE_URL).replace(/\/+$/, "") !== META_BASE_URL) throw Error("META_ENDPOINT_INVALID");
@@ -27,10 +36,10 @@ export function languageModelForProfile(profile: LaneProfile, transport?: typeof
   throw Error("LLM_PROVIDER_UNSUPPORTED");
 }
 /** Legacy model chains keep their ordering, with each matched profile's endpoint. */
-export function configuredModelForSpec(spec: string, profiles: (ProviderSpec | undefined)[]) {
+export function configuredModelForSpec(spec: string, profiles: (ProviderSpec | undefined)[], quick = false) {
   const profile = profiles.find(
     (candidate) =>
       candidate?.apiKey && normalizeModelSpec(`${candidate.provider}/${candidate.model}`) === normalizeModelSpec(spec),
   );
-  return profile ? languageModelForProfile(profile) : undefined;
+  return profile ? languageModelForProfile(quick ? { ...profile, quick: true } : profile) : undefined;
 }
