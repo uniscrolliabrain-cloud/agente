@@ -34,7 +34,7 @@ No crear otro planificador, otro motor, otra cola, otra base de datos ni otro cl
 ## Decisiones tomadas
 
 1. **El runtime ejecuta.** Cada sprint es una tarea `kind: "sop"` del `TaskWorker` que ya existe, con sus pasos, reintentos, reinicios y cancelación. No crear otro carril, otra cola ni un bucle propio que llame a modelos.
-2. **El papel es una piel.** Un solo motor para los siete. La persona viaja como dato en la entrada de la tarea; no se arranca ningún agente ni se usa su chat.
+2. **El runtime es la mente inconsciente; el agente, el yo.** El runtime (Slow, JEV, atención, memoria) hace siempre el trabajo pesado, no habla y no tiene personalidad. El profesional es quien habla con el fundador: tiene identidad, lo cuenta en primera persona y lo siente suyo. El papel es una piel: aporta oficio y criterios, no voz, carácter ni historia personal. Los informes se escriben en tono neutro. Un solo motor para los siete. El papel viaja como dato en la entrada de la tarea; no se arranca ningún agente ni se usa su chat.
 3. **Modelos de los pasos**, por OpenRouter y con la clave de los carriles (`openRouterLaneKey`), nunca la de JEV. Primero `z-ai/glm-5.3:free`; reserva `deepseek/deepseek-v4.1-flash-1214`. En `modelos.ts`, en una entrada propia para sprints que se cambie en una línea. No usar `openrouter/free`: cambia de modelo en cada llamada. Las demás tareas conservan su modelo.
 4. **Dos pasos de modelo por sprint**, preparar y revisar: 112 llamadas al día para 56 sprints. La reserva entra si el gratis falla o si su JSON no es válido.
 5. **Preparado no es realizado.** Un sprint terminado significa que hay material listo. No marca la agenda como hecha ni afirma que se llamó, envió, publicó o cobró nada.
@@ -52,7 +52,7 @@ Un procedimiento nativo `hacer-sprint` que sirve para cualquier sprint; lo parti
 
 | Paso | Tipo | Qué hace |
 |---|---|---|
-| `reunir` | determinista | Lee el sprint, la historia validada, lo que sabe de la empresa, los recuentos del negocio y los recuerdos de los sprints de los que depende |
+| `reunir` | determinista | Lee el sprint, los criterios del oficio, lo que sabe de la empresa, los recuentos del negocio y los recuerdos de los sprints de los que depende |
 | `preparar` | modelo | Con la piel puesta, hace el trabajo del sprint y devuelve JSON |
 | `comprobar` | determinista | Valida el esquema, los topes y que no afirme acciones realizadas; suma y compara las cifras con código |
 | `revisar` | modelo | Compara el resultado con el objetivo del sprint y corrige lo flojo, sin añadir hechos |
@@ -85,12 +85,16 @@ Lo escribe el paso `guardar`, nunca el agente. `origin` deja sitio para que otra
 
 **Dos formas de tener un recuerdo.** Los agentes existen para el fundador: sin él no viven nada.
 
-- `sprint`: lo hizo el runtime. El informe queda guardado y el agente no lo tiene en la cabeza; lo busca cuando el fundador le pregunta y lo cuenta como algo preparado.
-- `vivido`: el sprint se hizo en el chat con el fundador delante. El agente lo vivió y lo recuerda con lo que se dijo y se decidió. Al cerrarlo, el fundador lo confirma con una tarjeta como la de `sprint-proposals.ts`; el agente no puede declararlo por su cuenta. Si el fundador lo empieza antes de la hora, el runtime no lo repite; si el runtime ya lo hizo, se parte de su informe.
+**El sprint lo hace siempre el runtime.** Lo único que cambia es si el fundador y el agente lo estaban siguiendo:
+
+- `sprint`: ocurrió sin ellos. El informe queda guardado y el agente lo recuerda cuando el fundador le pregunta.
+- `vivido`: lo siguieron juntos en el chat mientras el runtime trabajaba. El agente conoce lo que iba saliendo, lo comenta, y el recuerdo guarda además lo que hablaron y decidieron. Es la misma tarea y el mismo informe, no una segunda ejecución.
+
+Qué es `vivido` lo decide el código, no el agente: hubo conversación del fundador con ese profesional sobre ese sprint mientras su tarea corría. Lo que el fundador diga mientras tanto entra como dato en el siguiente paso; no detiene ni duplica la tarea. El agente puede decir «hemos hecho», porque el trabajo de su mente es suyo, pero nunca que se envió, publicó o cobró algo.
 
 **La memoria de cada uno.** Los informes completos forman la RAG del profesional, separados por día y sprint. Reutilizar la RAG con ámbito profesional que ya existe (`cognition/v2/rag.ts`, `professional-rag-scope.ts`, `professional-rag-bindings.ts`), no crear otra. Fijarse en que hoy fija versiones publicadas: comprobar cómo admitir informes diarios sin publicar a la persona cada vez. No indexarlos en la RAG común de la empresa, que leen todos. LAIA lee los resúmenes de todos.
 
-Aceptado cuando repetir el paso no duplica el recuerdo, un sprint fallido no deja ninguno, Pedro no encuentra el informe de Marcos y un sprint vivido no lo vuelve a hacer el runtime.
+Aceptado cuando repetir el paso no duplica el recuerdo, un sprint fallido no deja ninguno, Pedro no encuentra el informe de Marcos y seguir un sprint en el chat no crea otra tarea.
 
 ### N4 · Que el agente lo cuente si le preguntan
 
