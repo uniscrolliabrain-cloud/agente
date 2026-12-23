@@ -1,6 +1,8 @@
 // CAPABILITIES_BOOTSTRAP_V1 - registra las capabilities del sistema al arrancar.
 
+import { z } from "zod";
 import { CapabilityRegistry } from "./registry.ts";
+import { READ_TOOL_IDS, readToolDescriptions, readToolSchemas } from "./read-tool-schemas.ts";
 import type {
   CapabilityCost,
   CapabilityRisk,
@@ -116,15 +118,17 @@ export function bootstrapCapabilities(registry: CapabilityRegistry): void {
     }),
   );
 
+  const readToolIds = new Set<string>(READ_TOOL_IDS);
   for (const t of tools) {
     const meta = toolMeta[t.id];
+    const readId = readToolIds.has(t.id) ? t.id as keyof typeof readToolSchemas : undefined;
     registry.register({
       id: t.id,
       version: "1.0.0",
       name: t.id,
-      description: t.id,
+      description: readId ? readToolDescriptions[readId] : t.id,
       kind: "tool",
-      inputs: {},
+      inputs: readId ? { schema: z.toJSONSchema(readToolSchemas[readId]) } : {},
       outputs: {},
       preconditions: [],
       sideEffects: t.sideEffects.map((s) => ({

@@ -12,6 +12,7 @@ import { confirmed } from "./outcome.ts";
 import { z } from "zod";
 import { emailDraftSchema } from "../../../../../packages/domain/src/index.ts";
 import { codeRunExecutor } from "./code-run.ts";
+import { readToolSchemas } from "../capabilities/read-tool-schemas.ts";
 
 // TOOL_EXECUTORS_IDEMPOTENCY_V1 - firma opcional con idempotencyKey. Los executors que la usan la reciben; los que no, la ignoran.
 export interface ToolExecutor {
@@ -59,18 +60,17 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   map.set("code_run", codeRunExecutor(() => service.codeBridge));
 
   wrap("read_mail_thread", async (ctx, inputs) => {
-    const threadId = String(inputs.threadId ?? "");
-    if (!threadId) throw new Error("threadId required");
-    return service.workspace.thread(ctx.owner, threadId);
+    const { threadId } = checked(readToolSchemas.read_mail_thread, inputs);
+    return confirmed(await service.workspace.thread(ctx.owner, threadId));
   });
 
   wrap("read_workspace", async (ctx) => {
-    return service.workspace.snapshot(ctx.owner);
+    return confirmed(await service.workspace.snapshot(ctx.owner));
   });
 
   wrap("query_business", async (ctx, inputs) => {
-    const data=checked(z.strictObject({source:z.enum(["postgres","csv","api","sheets"]).default("postgres"),query:text,params:z.record(z.string(),z.unknown()).optional()}),inputs);
-    return service.business.query(ctx.owner,data);
+    const data = checked(readToolSchemas.query_business, inputs);
+    return confirmed(await service.business.query(ctx.owner, data));
   });
 
   // TOOL_EXECUTORS_USE_IDEMPOTENCY_V1 - save_artifact usa key para deduplicar titulo.
@@ -99,13 +99,13 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   });
 
   wrap("recall_memory", async (ctx, inputs) => {
-    return service.memory.recall(ctx.owner, String(inputs.query ?? ""));
+    const { query } = checked(readToolSchemas.recall_memory, inputs);
+    return confirmed(await service.memory.recall(ctx.owner, query));
   });
 
   wrap("read_web", async (ctx, inputs) => {
-    const url = String(inputs.url ?? "");
-    if (!url) throw new Error("url required");
-    return service.browser.observe(ctx.owner, url);
+    const { url } = checked(readToolSchemas.read_web, inputs);
+    return confirmed(await service.browser.observe(ctx.owner, url));
   });
 
   // TOOL_EXECUTORS_USE_IDEMPOTENCY_V1 - computer_command pasa key al sandbox (si lo soporta).

@@ -79,7 +79,7 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
       </div>
       <div className="v2-assistant-body cux-assistant-body">
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)", marginBottom: 2 }}>{message.author}</div>}
-        {!inking && toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
+        {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text cux-assistant-text">
           {inking ? <LiveInk text={displayed} done={live === "closing"} resumed={resumed} onSettled={() => setSettled(true)} /> : onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
         </div>

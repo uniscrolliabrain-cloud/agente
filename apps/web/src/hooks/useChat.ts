@@ -260,6 +260,23 @@ export function useChat(
                 at,
               });
               setTools([...localTools]);
+            } else if (event.type === "TOOL_CALL_RESULT") {
+              let failed = false;
+              if (typeof event.content === "string") {
+                try {
+                  const parsed: unknown = JSON.parse(event.content);
+                  failed = Boolean(parsed && typeof parsed === "object" && (parsed as { ok?: unknown }).ok === false);
+                } catch { /* resultado no JSON: conserva el estado actual */ }
+              }
+              if (failed) {
+                localTools = toolsReducer(localTools, {
+                  type: "TOOL_CALL_END",
+                  id: String(event.toolCallId ?? ""),
+                  at,
+                  error: true,
+                });
+                setTools([...localTools]);
+              }
             } else if (event.type === "RUN_ERROR") {
               runErrorMessage = String(event.message ?? "Error del modelo");
             }

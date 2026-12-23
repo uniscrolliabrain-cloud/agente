@@ -180,6 +180,23 @@ export class AgentService {
   slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
+  /** CONVERSATIONAL_TOOLS_V1 - runner unico para lecturas conversacionales gobernadas. */
+  readonly capabilityRunner!: CapabilityRunner;
+  /** Resuelve el rol del profesional en el almacen del tenant.
+   * CONVERSATIONAL_ROLE_LOOKUP_V1 - tambien acepta el rol creado con el
+   * mecanismo existente POST /api/agent/roles, que lo guarda bajo el actor
+   * autenticado de la peticion en el mismo tenant. Sigue exigiendo rol activo,
+   * allowedTools y permiso PDP; no concede nada por si mismo. */
+  readonly getAgentRole = async (tenantId: string, roleId: string) => {
+    type Role = import("../../../../packages/domain/src/agent.ts").AgentRole;
+    const tenantRole = await this.db.get<Role>(tenantId, "agent-roles", roleId);
+    if (tenantRole) return tenantRole;
+    const scope = currentTenantScope();
+    if (scope?.tenantId === tenantId && scope.actorId && scope.actorId !== tenantId) {
+      return this.db.get<Role>(scope.actorId, "agent-roles", roleId);
+    }
+    return null;
+  };
   // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
   // solo si CODE_RUN_ENABLED=1. Sin el, code_run se rechaza antes de despachar.
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
@@ -374,7 +391,7 @@ export class AgentService {
       this.capabilities,
       toolExecutors,
       this.governance,
-      (tid: string, rid: string) => this.db.get<import("../../../../packages/domain/src/agent.ts").AgentRole>(tid, "agent-roles", rid),
+      this.getAgentRole,
       // SERVICE_CAPABILITY_RUNNER_DB_V1 - db para idempotency claims.
       this.db,
       capabilityProfile,
@@ -391,6 +408,7 @@ export class AgentService {
       },
       dispatchCapabilityProvider(capabilityMode,this.tenantCapabilities),
     );
+    this.capabilityRunner = capabilityRunner;
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);

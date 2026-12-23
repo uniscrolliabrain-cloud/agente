@@ -149,7 +149,11 @@ export class CapabilityRunner implements StepRunner {
     const validated = capabilityContractSchema.parse(capability);
     if (validated.id !== step.capabilityId) throw Error("CAPABILITY_ID_MISMATCH");
     const contractDigest=options||read?digest(validated):undefined;
-    if(read&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==read.expectedContractDigest))
+    // CONVERSATIONAL_READ_TURN_V1 - una lectura conversacional autenticada puede
+    // anclarse a `turnId` en vez de a una tarea. No se crea una tarea ficticia;
+    // el principal, el rol, el PDP y el digest del contrato siguen obligatorios.
+    const operationAnchor = Boolean(ctx.taskId || ctx.turnId);
+    if(read&&(!operationAnchor||!ctx.actorId||!ctx.roleId||contractDigest!==read.expectedContractDigest))
       throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
     if(options&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==options.expectedContractDigest))
       throw Error("CAPABILITY_RESULT_BINDING_CHANGED");

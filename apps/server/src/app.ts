@@ -436,10 +436,15 @@ export async function createApp(
   const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
     legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
   });
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
-    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
-    if(currentTenantScope()?.tenantId!==tenantId)return null;
-    return tdb.get(tenantId,"agent-roles",roleId);
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string): Promise<import("../../../packages/domain/src/agent.ts").AgentRole | null> => {
+    type Role = import("../../../packages/domain/src/agent.ts").AgentRole;
+    if(compositionMode==="legacy")return db.get<Role>(tenantId,"agent-roles",roleId);
+    const scope=currentTenantScope();
+    if(scope?.tenantId!==tenantId)return null;
+    const tenantRole=await tdb.get<Role>(tenantId,"agent-roles",roleId);
+    if(tenantRole)return tenantRole;
+    // CONVERSATIONAL_ROLE_LOOKUP_V1 - rol creado por POST /api/agent/roles bajo el actor del tenant.
+    return scope.actorId&&scope.actorId!==tenantId?tdb.get<Role>(scope.actorId,"agent-roles",roleId):null;
   } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
   const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
@@ -518,6 +523,32 @@ export async function createApp(
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
     options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead, webstudioSource: tdb }, installedCapabilityEvidence);
+  // COMPOSIO_READ_WIRE_V1 - integracion minima de lectura por entorno. Sin
+  // COMPOSIO_API_KEY no se registra nada; el rol y el PDP siguen siendo la concesion.
+  if (process.env.COMPOSIO_API_KEY?.trim()) {
+    try {
+      const { installComposioReadTools } = await import("./engine/capabilities/composio-read.ts");
+      await installComposioReadTools({ registry: agent.capabilities, executors: agent.toolExecutors }, { env: process.env });
+    } catch (error) {
+      console.warn("[composio] registro de lectura omitido:", error instanceof Error ? error.message.slice(0, 120) : "error");
+    }
+  }
+  // CONVERSATIONAL_TOOLS_WIRE_V1 - catalogo efectivo de lecturas de Fast resuelto
+  // en servidor con el registro, el runner gobernado y el PDP existentes.
+  if (cognitionV2) {
+    const { createConversationalToolsPort } = await import("./engine/cognition/v2/conversational-tools.ts");
+    const configuredRounds = Number.parseInt(process.env.FAST_CHAT_TOOL_ROUNDS ?? "4", 10);
+    cognitionV2.conversationalTools = createConversationalToolsPort({
+      listCapabilities: async (tenantId) => compositionMode === "legacy"
+        ? agent.capabilities.list()
+        : (await agent.tenantCapabilities.resolveBundle(tenantId, true)).capabilities,
+      executors: agent.toolExecutors,
+      governance,
+      getAgentRole: agent.getAgentRole,
+      runner: agent.capabilityRunner,
+      maxRounds: Number.isInteger(configuredRounds) ? configuredRounds : 4,
+    });
+  }
   const professionalProjectionSource = options.professionalProjectionSource;
   if (cognitionV2 && professionalProjectionSource) {
     const installations = Object.freeze(installedCapabilityEvidence.map(({ packageName, nativeId, version, contractDigest, state }) =>
