@@ -8,7 +8,7 @@ import { memo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import type { ChatMessage } from "../types/api";
 import ToolCallsGroup from "./ToolCallsGroup";
-import AttachmentPreview from "./AttachmentPreview";
+import SentMessage from "./chat/SentMessage";
 import type { ToolCall } from "../lib/toolsReducer";
 
 interface Props {
@@ -24,7 +24,6 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
   const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
-  const [preview] = useState<{ url: string; name: string; mimeType?: string } | null>(null);
 
   const copy = async () => {
     try {
@@ -37,7 +36,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
   if (isUser) {
     return (
       <div className="v2-user-bubble">
-        <div className="v2-user-bubble-inner">{message.content}</div>
+        <div className="v2-user-bubble-inner"><SentMessage message={message} /></div>
       </div>
     );
   }
@@ -88,15 +87,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
             )}
           </div>
         )}
-                {preview && (
-          <AttachmentPreview
-            url={preview.url}
-            name={preview.name}
-            mimeType={preview.mimeType}
-            onClose={() => { /* noop */ }}
-          />
-        )}
-      </div>
+              </div>
     </div>
   );
 }

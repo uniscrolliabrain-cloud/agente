@@ -366,12 +366,14 @@ export class CognitionV2Runtime {
           // FAST_TEXT_ENVELOPE_V1 (core-07 PS-02, F18): recorded messages must equal dispatched text.
           if (request.messages.some(m => (m.role === "user" || m.role === "assistant") && typeof m.content !== "string"))
             throw Error("CHAT_TEXT_MESSAGES_REQUIRED");
-          // Bounded global envelope, not merely the cognitive sub-budget.
-          if (request.messages.length > 100 || Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
+          // Bounded global envelope, not merely the cognitive sub-budget. Only the current turn is
+          // client supplied (C04), so it alone is measured here: the transcript the client also sends
+          // is discarded below, and the rebuilt history is measured again before dispatch.
+          const latest = request.messages.filter((message) => message.role === "user").at(-1);
+          if (latest && Buffer.byteLength(JSON.stringify([latest]), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           const identity = await this.identity(scope.tenantId, scope.actorId, owner, "chat");
           controller.signal.throwIfAborted();
           const key = digest([identity.tenantId, identity.actorId, request.threadId, request.runId]);
-          const latest = request.messages.filter((message) => message.role === "user").at(-1);
           if (!latest || typeof latest.content !== "string") throw Error("HUMAN_TURN_TEXT_REQUIRED");
           const humanText = latest.content;
           const requestedPersona = (request.state as { personaId?: unknown } | undefined)?.personaId;

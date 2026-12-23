@@ -26,10 +26,12 @@ export interface DockChat {
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
+  historyBlocked?: boolean;
+  reopen?: () => void;
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
-  send: (text: string, attachment?: ChatAttachment) => void;
+  send: (text: string, attachment?: ChatAttachment) => boolean | void;
   cancel: () => void;
   retry?: () => void;
   threadId: string | null;
@@ -114,11 +116,12 @@ export default function SidebarChat({
         multimodal={multimodal}
         onSend={(text, attachment) => {
                 onRevealMobileBody?.();
-          chat.send(text, attachment);
+          return chat.send(text, attachment);
         }}
         onCancel={chat.cancel}
         streaming={chat.streaming}
         sendDisabled={chat.sendDisabled}
+        historyBlocked={chat.historyBlocked}
         threadId={chat.threadId}
       />
     </div>
@@ -197,7 +200,7 @@ export default function SidebarChat({
             setCall({ thread: chat.threadId, mode: report.mode, report });
           }}>Ver informe de la {report.mode === "video" ? "videollamada" : "conversación por voz"}</button>
         ))}
-        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} />}
+        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} onReopen={chat.reopen} />}
       </div>
 
       {footer}

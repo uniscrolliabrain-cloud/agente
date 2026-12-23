@@ -693,8 +693,8 @@ export class AgentService {
             if (this.capabilityMode !== "legacy") return;
             await this.decideIdea(owner, value.id, "accept").catch(async error => {
               backgroundFailure("recover accepted idea", error);
-              await this.notify(owner, "Accepted idea needs attention",
-                "Open the idea again after making room for another task.", undefined, `idea-recovery:${value.id}`);
+              await this.notify(owner, "No se pudo empezar una idea aceptada",
+                "Vuelve a abrirla cuando haya sitio para otro trabajo.", undefined, `idea-recovery:${value.id}`);
             });
           }
         }).catch(error => backgroundFailure("recover idea scope", error));
@@ -704,8 +704,8 @@ export class AgentService {
         if (value.id !== "identity") continue;
         if (!value.lastIdeasAt || Date.now() - Date.parse(value.lastIdeasAt) > 15 * 60000)
           await this.inMaintenanceRow(row, () => this.refreshIdeas(owner).catch(async () => {
-            await this.notify(owner, "Source refresh needs attention",
-              "Reconnect the source or refresh Ideas to see the error.", undefined,
+            await this.notify(owner, "No se pudieron actualizar las ideas",
+              "Vuelve a conectar la fuente e inténtalo otra vez.", undefined,
               `source-error:${Math.floor(Date.now() / 3600000)}`);
           })).catch(error => backgroundFailure("refresh idea scope", error));
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
@@ -2920,7 +2920,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         await this.inMaintenanceRow({ owner: targetOwner, tenantId: scoped ? tenantId : null }, () => this.notify(
           targetOwner,
           "Muchas tareas fallidas",
-`${recentFailed.length} tareas fallidas en tu tenant en laltima hora.`,
+`${recentFailed.length} tareas fallidas en tu empresa en la última hora.`,
           undefined,
           `alert-failed:${tenantId}:${targetOwner}:${Math.floor(now / 3600000)}`,
         )).catch(() => {});
@@ -3073,7 +3073,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       await this.notify(
         owner,
         task.title,
-        task.result ?? "Work completed",
+        task.result ?? "Trabajo terminado",
         task.id,
         `task-done:${task.id}`,
       );
@@ -3098,7 +3098,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } else if (task.status === "failed") {
       await this.notify(
         owner,
-        "Task needs attention",
+        "Un trabajo no ha salido bien",
         task.error ?? task.title,
         task.id,
         `task-error:${task.id}:${task.attempts}`,
@@ -3106,7 +3106,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } else if (task.status === "waiting_input") {
       await this.notify(
         owner,
-        "Your details are needed",
+        "Necesito que me respondas",
         task.question ?? task.title,
         task.id,
         `input:${task.id}:${hash(task.question ?? "")}`,
@@ -3114,7 +3114,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } else if (task.status === "waiting_approval") {
       await this.notify(
         owner,
-        "Ready for your review",
+        "Listo para que lo revises",
         task.title,
         task.id,
         `review:${task.actionId}`,

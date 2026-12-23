@@ -33,10 +33,12 @@ interface ChatState {
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
+  historyBlocked?: boolean;
+  reopen?: () => void;
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
-  send: (text: string) => void;
+  send: (text: string, attachment?: ChatAttachment) => boolean | void;
   cancel: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
@@ -107,6 +109,7 @@ export default function ChatPanel({ chat, userName }: Props) {
           onCancel={chat.cancel}
           streaming={chat.streaming}
           sendDisabled={chat.sendDisabled}
+          historyBlocked={chat.historyBlocked}
           seed={seed}
           onSeedConsumed={() => setSeed("")}
         />
@@ -134,6 +137,7 @@ export default function ChatPanel({ chat, userName }: Props) {
           onCancel={chat.cancel}
           streaming={chat.streaming}
           sendDisabled={chat.sendDisabled}
+          historyBlocked={chat.historyBlocked}
           seed=""
           onSeedConsumed={() => {}}
         />

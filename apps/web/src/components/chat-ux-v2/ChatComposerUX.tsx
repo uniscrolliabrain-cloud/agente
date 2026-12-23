@@ -7,15 +7,19 @@ import { Check, CodeXml, LoaderCircle, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
-import { useAttachment } from "../../shared/attachments/useAttachment";
+import { useChatDraft } from "../../shared/drafts/useChatDraft";
+import { addSuggestion } from "../../shared/drafts/chat-draft";
 
 interface Props {
   seed?: string;
   onSeedConsumed?: () => void;
-  onSend: (text: string, attachment?: ChatAttachment) => void;
+  /** Devuelve false si el mensaje no se ha admitido: el borrador se conserva. */
+  onSend: (text: string, attachment?: ChatAttachment) => boolean | void;
   onCancel: () => void;
   streaming: boolean;
   sendDisabled?: boolean;
+  /** Bloqueo que no se resuelve esperando: el aviso del chat ofrece volver a abrir. */
+  historyBlocked?: boolean;
   threadId?: string | null;
   upload: (file: File) => Promise<ChatAttachment>;
   /** CODE_WORK_UI_V1 - encarga el borrador al agente de codigo (solo si el tenant lo tiene). */
@@ -43,12 +47,11 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
+export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, historyBlocked = false, threadId = null, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
-  const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const { attach, clear, pickFile, blocked } = useAttachment(upload);
+  const { value, setValue, attach, clear, pickFile, blocked } = useChatDraft(threadId, upload);
 
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -64,10 +67,11 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
 
   useEffect(() => {
     if (seed) {
-      setValue(seed);
+      // Una sugerencia se añade a lo ya escrito; nunca lo borra.
+      setValue((written) => addSuggestion(written, seed));
       onSeedConsumed?.();
     }
-  }, [seed, onSeedConsumed]);
+  }, [seed, onSeedConsumed, setValue]);
 
   useEffect(() => () => {
     const recognition = recognitionRef.current;
@@ -88,10 +92,17 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     try { recognition.stop(); } catch { /* already stopped */ }
   };
 
+  // El dictado era para la conversación que se deja.
+  const heard = useRef(threadId);
+  useEffect(() => {
+    if (heard.current !== null && heard.current !== threadId) endVoice();
+    heard.current = threadId;
+  }, [threadId]);
+
   const empty = !value.trim() && attach?.kind !== "ready";
   const deliver = () => {
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
-    onSend(value.trim(), attachment);
+    if (onSend(value.trim(), attachment) === false) return;
     setValue("");
     clear();
     if (ref.current) ref.current.style.height = "auto";
@@ -102,6 +113,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     // CHAT_DRAFT_ADMISSION_V1 (core-07 PS-04, F35): keep draft until thread is ready.
     if (streaming || blocked || empty) return;
     endVoice();
+    if (historyBlocked) return;
     if (sendDisabled) waiting.queue();
     else deliver();
   };
@@ -167,6 +179,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
 
   const delegate = async () => {
     if (!onDelegateCode || delegating || streaming || attach || !value.trim()) return;
+    endVoice();
     setDelegating(true);
     try {
       await onDelegateCode(value.trim());
@@ -258,7 +271,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
           empty={empty}
           busy={streaming}
           queued={waiting.queued}
-          canSend={!blocked}
+          canSend={!blocked && !historyBlocked}
           listening={listening}
           onDictate={startVoice}
           onSend={submit}

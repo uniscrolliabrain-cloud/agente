@@ -165,3 +165,35 @@ for (const port of ["directory", "authority", "apply"] as const) test(`si falla 
   assert.equal(result.presentations.some(p => p.phase === "connected"), false); assert.equal(result.presentations.at(-1)?.phase, "denied");
   assert.deepEqual(result.nextInterlocutor, laia.ref); assert.ok(result.facts.some(x => /no consta como hecha/.test(x)));
 });
+
+test("AUD-001: una decisión de otra propuesta no envía mensajes a una persona", async () => {
+  for (const [proposalId, expected] of [["otra", 0], [undefined, 0], ["propia", 1]] as const) {
+    const f = makePorts("human_contact");
+    let sent = 0;
+    f.ports.directory.resolve = async () => ({ status: "resolved", candidate: juan });
+    f.ports.authority.decide = async (_identity, p) => ({ status: "allowed", proposalId: proposalId === "propia" ? p.proposalId : proposalId as string, decisionId: "d", policyRevision: "p", profileDigest: null, decidedAt: "2026-12-16T12:00:00.000Z" });
+    f.ports.humans.availability = async () => ({ actorId: "juan", state: "online", acceptsMessages: true }) as never;
+    f.ports.humans.send = async () => { sent++; throw Error("fin del ensayo"); };
+    await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, { ...turn, text: "Escribe a Marcos: hola" });
+    assert.equal(sent, expected, String(proposalId));
+  }
+});
+
+test("AUD-002: un encargo de más de 2.000 caracteres se explica y no llega al registro", async () => {
+  for (const [length, reaches] of [[1999, true], [2000, true], [2001, false]] as const) {
+    const f = makePorts("human_contact");
+    let received = 0;
+    f.ports.errands.propose = async (_identity, e) => { received = e.instruction.length; throw Error("fin del ensayo"); };
+    const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, { ...turn, text: "Marcos " + "a".repeat(length) });
+    assert.equal(received, reaches ? length : 0);
+    assert.equal(result.facts.some(x => /supera 2000 caracteres/.test(x)), !reaches);
+  }
+});
+
+test("AUD-002: un mensaje a una persona de más de 4.000 caracteres se explica y no se envía", async () => {
+  const f = makePorts("human_contact");
+  f.ports.directory.resolve = async () => ({ status: "resolved", candidate: juan });
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, { ...turn, text: "Marcos " + "a".repeat(4001) });
+  assert.equal(f.calls.includes("decide"), false);
+  assert.ok(result.facts.some(x => /supera 4000 caracteres/.test(x)));
+});

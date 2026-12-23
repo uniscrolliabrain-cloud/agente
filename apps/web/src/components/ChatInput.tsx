@@ -2,6 +2,8 @@ import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike }
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Plus, Square, Video, X } from "lucide-react";
 import { uploadFile } from "../api/files";
+import { useChatDraft } from "../shared/drafts/useChatDraft";
+import { addSuggestion } from "../shared/drafts/chat-draft";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "./ComposerKeys";
@@ -10,10 +12,13 @@ import type { MobileCallMode } from "./MobileChatCall";
 interface Props {
   seed?: string;
   onSeedConsumed?: () => void;
-  onSend: (text: string, attachment?: ChatAttachment) => void;
+  /** Devuelve false si el mensaje no se ha admitido: el borrador se conserva. */
+  onSend: (text: string, attachment?: ChatAttachment) => boolean | void;
   onCancel: () => void;
   streaming: boolean;
   sendDisabled?: boolean;
+  /** Bloqueo que no se resuelve esperando: el aviso del chat ofrece volver a abrir. */
+  historyBlocked?: boolean;
   threadId?: string | null;
   multimodal?: {
     onCall: (mode: MobileCallMode) => void;
@@ -23,27 +28,31 @@ interface Props {
   onDelegateCode?: (text: string) => Promise<void>;
 }
 
-type AttachState =
-  | { kind: "uploading"; file: File }
-  | { kind: "ready"; file: File; attachment: ChatAttachment }
-  | { kind: "error"; file: File; message: string };
+async function uploadForChat(file: File): Promise<ChatAttachment> {
+  const uploaded = await uploadFile(file);
+  return { id: uploaded.id, name: uploaded.name, size: uploaded.size };
+}
 
-export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
+export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
   const [delegating, setDelegating] = useState(false);
   const [videoSelection, setVideoSelection] = useState<File | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const plusRef = useRef<HTMLButtonElement>(null);
-  const pendingUpload = useRef(0);
-  const [value, setValue] = useState("");
+  const { value, setValue, attach, clear, pickFile } = useChatDraft(threadId, uploadForChat);
   const [dictationError, setDictationError] = useState(false);
   const availabilityId = useId();
   const SpeechRecognition = speechRecognitionConstructor();
   const [listening, setListening] = useState(false);
-  const [attach, setAttach] = useState<AttachState | null>(null);
 
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // Lo que llegue después de escribir o enviar ya no toca el texto.
+  const hush = () => {
+    if (!recognitionRef.current) return;
+    recognitionRef.current.onresult = null;
+    recognitionRef.current.stop();
+  };
   useEffect(() => () => {
     const recognition = recognitionRef.current;
     if (!recognition) return;
@@ -63,38 +72,24 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
 
   useEffect(() => {
     if (seed) {
-      setValue(seed);
+      // Una sugerencia se añade a lo ya escrito; nunca lo borra.
+      setValue((written) => addSuggestion(written, seed));
       onSeedConsumed?.();
     }
-  }, [seed, onSeedConsumed]);
+  }, [seed, onSeedConsumed, setValue]);
 
-  const pickFile = async (file: File) => {
-    const request = ++pendingUpload.current;
-    setAttach({ kind: "uploading", file });
-    try {
-      const uploaded = await uploadFile(file);
-      if (request !== pendingUpload.current) return;
-      setAttach({
-        kind: "ready",
-        file,
-        attachment: { id: uploaded.id, name: uploaded.name, size: uploaded.size },
-      });
-    } catch (err) {
-      if (request !== pendingUpload.current) return;
-      setAttach({
-        kind: "error",
-        file,
-        message: err instanceof Error ? err.message : "Error al subir",
-      });
-    }
-  };
+  // El dictado era para la conversación que se deja.
+  const heard = useRef(threadId);
+  useEffect(() => {
+    if (heard.current !== null && heard.current !== threadId) hush();
+    heard.current = threadId;
+  }, [threadId]);
 
   const deliver = () => {
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
-    onSend(value.trim(), attachment);
+    if (onSend(value.trim(), attachment) === false) return;
     setValue("");
-    pendingUpload.current += 1;
-    setAttach(null);
+    clear();
     if (ref.current) ref.current.style.height = "auto";
     foldKeyboard(ref.current);
   };
@@ -102,10 +97,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
   const submit = () => {
     if (streaming || (multimodal && attach?.kind === "uploading")) return;
     if (!value.trim() && attach?.kind !== "ready") return;
-    if (recognitionRef.current) {
-      recognitionRef.current.onresult = null;
-      recognitionRef.current.stop();
-    }
+    hush();
+    if (historyBlocked) return;
     if (sendDisabled) waiting.queue();
     else deliver();
   };
@@ -157,6 +150,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
   const canDelegate = Boolean(onDelegateCode) && !streaming && !delegating && !attach && Boolean(value.trim());
   const delegate = async () => {
     if (!onDelegateCode || !canDelegate) return;
+    hush();
     setDelegating(true);
     try {
       await onDelegateCode(value.trim());
@@ -208,10 +202,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
         ref={ref}
         value={value}
         onChange={(e) => {
-          if (recognitionRef.current) {
-            recognitionRef.current.onresult = null;
-            recognitionRef.current.stop();
-          }
+          hush();
           waiting.forget();
           setValue(e.target.value);
         }}
@@ -235,7 +226,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
           </span>
           <button
             type="button"
-            onClick={() => { pendingUpload.current += 1; setAttach(null); }}
+            onClick={clear}
             title="Quitar archivo"
             style={{ border: 0, background: "transparent", cursor: "pointer", color: "var(--v2-text-3)", display: "grid", placeItems: "center" }}
           >
@@ -349,7 +340,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, t
             empty={!value.trim() && attach?.kind !== "ready"}
             busy={streaming}
             queued={waiting.queued}
-            canSend={canSend}
+            canSend={canSend && !historyBlocked}
             listening={listening}
             onDictate={SpeechRecognition ? startVoice : () => setDictationError(true)}
             onSend={submit}

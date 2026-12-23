@@ -33,7 +33,7 @@ test("late streaming events remain bound to the active thread", () => {
 test("drawer preserves mobile controls and reveals messages on send", () => {
   const source = read("components/SidebarChat.tsx");
   assert.doesNotMatch(source, /QUICK_PROMPTS|Habla con tu equipo/);
-  assert.match(source, /onRevealMobileBody\?\.\(\);\s*chat\.send\(text, attachment\)/);
+  assert.match(source, /onRevealMobileBody\?\.\(\);\s*return chat\.send\(text, attachment\)/);
   assert.match(source, /multimodal=\{multimodal\}/);
 });
 
