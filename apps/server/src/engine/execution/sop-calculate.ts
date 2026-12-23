@@ -39,6 +39,19 @@ function rowsOf(value: unknown, label = "rows"): Row[] {
   });
 }
 
+function filteredRows(params: Record<string, unknown>): Row[] {
+  const rows = rowsOf(params.rows);
+  const where = params.where;
+  if (where === undefined) return rows;
+  if (!where || typeof where !== "object" || Array.isArray(where)) invalid("where debe ser un objeto campo: valor");
+  const entries = Object.entries(where as Record<string, unknown>);
+  return rows.filter((row) =>
+    entries.every(([key, expected]) =>
+      Array.isArray(expected) ? expected.some((value) => value === row[key]) : row[key] === expected,
+    ),
+  );
+}
+
 function fieldOf(row: Row, field: string, index: number): unknown {
   return Object.hasOwn(row, field) ? row[field] : undefined;
 }
@@ -137,19 +150,33 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
 
   switch (op as Op) {
     case "count": {
-      const rows = rowsOf(params.rows);
+      const rows = filteredRows(params);
       return { op: "count", count: rows.length };
     }
     case "sum": {
-      if (!field) invalid("sum necesita field");
-      const rows = rowsOf(params.rows);
+      if (Array.isArray(params.values)) {
+        const declared = typeof params.currency === "string" ? params.currency.trim().toUpperCase() : "";
+        const values = params.values.map((value, index) => numberParam(value, `values[${index}]`, money));
+        let currency: string | undefined;
+        if (money) {
+          if (values.length === 0) currency = declared || undefined;
+          else {
+            if (!declared) invalid("indica la moneda en currency para sumar importes", "CALCULATE_CURRENCY_REQUIRED");
+            currency = declared;
+          }
+        }
+        const total = values.reduce((acc, value) => acc + value, 0);
+        return { op: "sum", count: values.length, missing: 0, complete: true, total, ...moneyFields(money, currency) };
+      }
+      if (!field) invalid("sum necesita field o values");
+      const rows = filteredRows(params);
       const { values, currency, missing } = valuesWithCurrency(params, rows, field, money);
       const total = values.reduce((acc, value) => acc + value, 0);
       return { op: "sum", count: values.length, missing, complete: missing === 0, total, ...moneyFields(money, currency) };
     }
     case "aggregate": {
       if (!field) invalid("aggregate necesita field");
-      const rows = rowsOf(params.rows);
+      const rows = filteredRows(params);
       const { values, currency, missing } = valuesWithCurrency(params, rows, field, money);
       if (values.length === 0)
         return { op: "aggregate", count: 0, missing, complete: missing === 0, ...moneyFields(money, currency) };
@@ -175,6 +202,25 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
       return { op: "subtract", left, right, value: left - right, ...moneyFields(money, currency) };
     }
     case "percent": {
+      // Dos formas: {part, total} devuelve el porcentaje que representa la parte;
+      // {of, rate} devuelve el importe que supone ese porcentaje (por ejemplo un IVA).
+      if (params.of !== undefined || params.rate !== undefined) {
+        const base = numberParam(params.of, "of", money);
+        const rate = numberParam(params.rate, "rate", false);
+        if (rate < 0 || rate > 100) invalid("rate debe estar entre 0 y 100");
+        const exact = (base * rate) / 100;
+        if (money && !Number.isSafeInteger(exact)) {
+          const rounded = Math.round(exact);
+          const declared = typeof params.currency === "string" ? params.currency.trim().toUpperCase() : "";
+          if (!declared) invalid("indica la moneda en currency (por ejemplo EUR)", "CALCULATE_CURRENCY_REQUIRED");
+          return { op: "percent", of: base, rate, total: rounded, rounding: "cents", ...moneyFields(true, declared) };
+        }
+        const value = money ? exact : Math.round(exact * 100) / 100;
+        const currency = money
+          ? ensureSameCurrency(true, [typeof params.currency === "string" ? params.currency.trim().toUpperCase() : undefined])
+          : undefined;
+        return { op: "percent", of: base, rate, total: value, ...moneyFields(money, currency) };
+      }
       const part = numberParam(params.part, "part", money);
       const total = numberParam(params.total, "total", money);
       if (total === 0) invalid("no se puede calcular un porcentaje sobre cero", "CALCULATE_ZERO_TOTAL");
@@ -193,7 +239,7 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
       const aggregate = params.aggregate === undefined ? "count" : String(params.aggregate);
       if (aggregate !== "count" && aggregate !== "sum") invalid("group.aggregate debe ser count o sum");
       if (aggregate === "sum" && !field) invalid("group con sum necesita field");
-      const rows = rowsOf(params.rows);
+      const rows = filteredRows(params);
       const declared = typeof params.currency === "string" ? params.currency.trim().toUpperCase() : "";
       const buckets = new Map<string, { key: string; count: number; total: number; currencies: Array<string | undefined> }>();
       let missing = 0;
@@ -249,7 +295,7 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
       if (!by) invalid("sort necesita by");
       const direction = params.direction === undefined ? "asc" : String(params.direction);
       if (direction !== "asc" && direction !== "desc") invalid("sort.direction debe ser asc o desc");
-      const rows = rowsOf(params.rows);
+      const rows = filteredRows(params);
       const sorted = rows
         .map((row, index) => ({ row, index }))
         .sort((a, b) => {

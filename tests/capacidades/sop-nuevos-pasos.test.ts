@@ -76,6 +76,21 @@ test("calculate: moneda distinta, importe no entero, moneda ausente y cero falla
     /CALCULATE_CURRENCY_REQUIRED/,
   );
   assert.throws(() => runCalculate({ op: "percent", part: 10, total: 0 }), /CALCULATE_ZERO_TOTAL/);
+  // Porcentaje de un importe (IVA, señal): céntimos enteros y moneda.
+  assert.deepEqual(runCalculate({ op: "percent", of: 100000, rate: 21, money: true, currency: "EUR" }), {
+    op: "percent", of: 100000, rate: 21, total: 21000, currency: "EUR", unit: "cents",
+  });
+  assert.deepEqual(runCalculate({ op: "percent", of: 999, rate: 50, money: true, currency: "EUR" }), {
+    op: "percent", of: 999, rate: 50, total: 500, rounding: "cents", currency: "EUR", unit: "cents",
+  });
+  // Sumar valores sueltos y filtrar filas con where.
+  assert.deepEqual(runCalculate({ op: "sum", values: ["1000", 2500], money: true, currency: "EUR" }), {
+    op: "sum", count: 2, missing: 0, complete: true, total: 3500, currency: "EUR", unit: "cents",
+  });
+  assert.deepEqual(
+    runCalculate({ op: "count", rows: [{ type: "lead", status: "new" }, { type: "invoice", status: "new" }], where: { type: "lead" } }),
+    { op: "count", count: 1 },
+  );
   assert.throws(() => runCalculate({ op: "desconocida" }), /CALCULATE_OP_UNKNOWN/);
   assert.throws(() => runCalculate({ op: "sum", rows: "no-es-json", field: "amount" }), /CALCULATE_INVALID/);
 });

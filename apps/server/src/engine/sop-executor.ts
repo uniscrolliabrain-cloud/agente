@@ -522,7 +522,7 @@ export class SOPExecutor {
         // (outcome_unknown) no se convierte en "skipped"; la tarea falla y queda
         // para conciliacion en vez de declararse completada.
         const uncertain = hasExplicitUncertainty(error);
-        if (!uncertain && step.required === false && (runtimeFailureDisposition(error) === "retry_safe" || ["read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
+        if (!uncertain && step.required === false && (runtimeFailureDisposition(error) === "retry_safe" || ["read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business","calculate"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };
