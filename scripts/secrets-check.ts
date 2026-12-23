@@ -53,7 +53,7 @@ const SECRETS: Secret[] = [
   { name: "OPENAI_API_KEY", need: "optional", group: "llm", note: "proveedor principal si MODEL empieza por openai/" },
   { name: "GEMINI_API_KEY", need: "optional", group: "llm", note: "proveedor google/" },
   { name: "OPENROUTER_API_KEY", need: "optional", group: "jev", note: "cuenta nueva de JEV Decisions, nunca alias de Slow" },
-  { name: "JEV_API_KEY", need: "optional", group: "jev", note: "clave de JEV (OpenRouter o TypeSafe)" },
+  { name: "JEV_API_KEY", need: "optional", group: "jev", note: "clave de JEV en OpenRouter" },
   { name: "JEV_MODEL", need: "optional", group: "jev", note: "default typesafe/jev-1.14; versiones explicitas 1.14 o 1.13" },
   { name: "OPEN_ROUTER_API_KEY", need: "optional", group: "kernel", note: "cuenta antigua para DeepSeek Slow" },
   { name: "MUSE_API_KEY", need: "optional", group: "kernel", note: "Meta directo; default muse-spark-1.3-contributor en api.meta.ai" },

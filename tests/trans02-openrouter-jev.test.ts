@@ -126,21 +126,13 @@ test("old underscored OpenRouter key never silently funds JEV", async () => {
   await adapter.classify("fixture", new AbortController().signal, scope);
 });
 
-test("JEV_API_KEY wins and goes to the service that issued it", async () => {
-  for (const [key, url, model] of [["sk-or-v1-x", "https://openrouter.ai/api/alpha/decisions", "typesafe/jev-1.14"],
-    ["native-key", "https://api.typesafe.ai/v1/systemone", "jev-1.14.0"]] as const) {
-    let called = "";
-    const adapter = jevFromEnvironment(new Gate(), new Set(["A"]), { JEV_API_KEY: key, JEV_OPENROUTER_API_KEY: "old" }, async (target, options) => {
-      called = String(target);
-      assert.equal(new Headers(options?.headers).get("Authorization"), `Bearer ${key}`);
-      const request = JSON.parse(String(options?.body));
-      assert.equal(request.model, model);
-      const { id: _id, provider: _provider, ...body } = answer(request);
-      return Response.json({ ...body, model, usage: { input_tokens: 1, output_tokens: 1 } });
-    });
-    await adapter.classify("fixture", new AbortController().signal, scope);
-    assert.equal(called, url);
-  }
+test("JEV_API_KEY wins over the previous name and always goes to OpenRouter", async () => {
+  const adapter = jevFromEnvironment(new Gate(), new Set(["A"]), { JEV_API_KEY: "new", JEV_OPENROUTER_API_KEY: "old" }, async (target, options) => {
+    assert.equal(String(target), "https://openrouter.ai/api/alpha/decisions");
+    assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer new");
+    return Response.json(answer(JSON.parse(String(options?.body))));
+  });
+  await adapter.classify("fixture", new AbortController().signal, scope);
 });
 
 test("cross-provider grant, model drift, refusal and invalid probabilities fail closed", async () => {
