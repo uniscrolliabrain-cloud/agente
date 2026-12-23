@@ -409,6 +409,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* FORMATO_CHAT_V1 - ritmo de lectura: aire entre ideas, títulos que se ven y listas que respiran. */
+.cux-assistant-text.v2-assistant-text { font-size: 16px; line-height: 1.55; }
+.cux-markdown p { margin-bottom: 14px; }
+.cux-markdown h3 { margin: 26px 0 10px; font-size: 19px; letter-spacing: -0.02em; line-height: 1.25; }
+.cux-markdown h4 { margin: 20px 0 8px; font-size: 16.5px; }
+.cux-markdown :is(ul, ol) { margin-bottom: 16px; padding-left: 26px; }
+.cux-markdown li { margin-bottom: 9px; padding-left: 4px; }
+.cux-markdown li:last-child { margin-bottom: 0; }
+.cux-markdown ol > li::marker { color: inherit; font-weight: 650; }
+.cux-markdown ol + ul { margin-left: 26px; }
+.cux-markdown :is(td, th):first-child { font-weight: 650; }
+.cux-markdown table { font-size: 14.5px; }
+.cux-markdown th { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.cux-markdown :is(td, th):not(:first-child) { text-align: left; }
+
 .cux-actions {
   display: flex;
   align-items: center;

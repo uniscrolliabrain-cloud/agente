@@ -80,7 +80,7 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
       story: story ?? empty(person),
       plan: agenda.filter((i) => i.person === person && occursOn(i, day)).sort((a, b) => a.time.localeCompare(b.time)).map((i) => ({ id: i.id, time: i.time, title: i.title, done: i.done.includes(day) })),
       journey: chapters ? { start: chapters.start, day: storyDayOn(chapters.start, today(new Date())), days: chapters.days } : null,
-      company: company ? FOCUS[person].map((id) => ({ id, title: companyExercise(id)?.title ?? id, known: (company.pages.find((p) => p.id === id)?.answers ?? []).map((a) => a.a).join(" ").slice(0, 280) })) : null,
+      company: company ? FOCUS[person].map((id) => ({ id, title: companyExercise(id)?.title ?? id, known: (company.pages.find((p) => p.id === id)?.answers ?? []).map((a) => a.a.trim()).join("\n\n").slice(0, 1500) })) : null,
       procedures: procedures.map((s) => ({ id: s.id, name: s.name, description: s.description, active: s.active })),
       reports: { day: reportDay, today: reportDay === day, items: reportItems.map((m) => ({ id: m.id, day: m.day, title: m.title, summary: m.summary, proposals: m.proposals ?? [], missing: m.missing ?? [], reviewed: m.reviewed !== false })) },
       work: work.map((a) => ({ id: a.taskId ?? a.at, title: a.subject, state: a.kind, at: a.at })) });
