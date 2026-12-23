@@ -13,13 +13,15 @@ import { pathToFileURL } from "node:url";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
-import type { Professional } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
+import type { Professional as Everyone } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { isDay } from "../apps/server/src/engine/agents/personas/professional-days.ts";
 import { SPRINTS_KIND, type Sprint, type SprintPlan } from "../apps/server/src/engine/agents/personas/professional-sprints.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { UserService } from "../apps/server/src/users.ts";
 
+/** Lucas trabaja sus objetivos con el fundador: no tiene plan de 14 días que cargar. */
+type Professional = Exclude<Everyone, "lucas">;
 export const TEAM: Record<Professional, { folder: string; code: string; name: string }> = {
   marcos: { folder: "AG01-MARCOS", code: "MARCOS", name: "Marcos" }, pedro: { folder: "AG02-PEDRO", code: "PEDRO", name: "Pedro" },
   "ana-publicista": { folder: "AG03-ANA", code: "ANA", name: "Ana" }, carla: { folder: "AG04-CARLA", code: "CARLA", name: "Carla" },

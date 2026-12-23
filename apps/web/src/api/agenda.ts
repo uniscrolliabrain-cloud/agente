@@ -1,7 +1,7 @@
 // AGENDA_V1 - cliente de la agenda del equipo.
 import { apiFetch } from "./client";
 
-export type PersonId = "laia" | "marcos" | "carla" | "ana-publicista" | "pedro" | "antonio" | "juan";
+export type PersonId = "laia" | "marcos" | "carla" | "ana-publicista" | "pedro" | "antonio" | "juan" | "lucas";
 export type Priority = "baja" | "media" | "alta";
 export type Repeat = "no" | "laborables" | "semanal";
 export interface AgendaDraft {

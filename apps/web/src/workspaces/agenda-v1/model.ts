@@ -10,6 +10,7 @@ export const PEOPLE: readonly Person[] = [
   { id: "pedro", name: "Pedro", area: "Tecnología", photo: "pedro", tone: "#5574c8" },
   { id: "antonio", name: "Antonio", area: "Finanzas", tone: "#b58a35" },
   { id: "juan", name: "Juan", area: "Gestoría", photo: "juan", tone: "#c4764c" },
+  { id: "lucas", name: "Lucas", area: "Videojuegos", tone: "#5f9e3f" },
 ];
 export const personOf = (id: PersonId): Person => PEOPLE.find((p) => p.id === id) ?? PEOPLE[0]!;
 /** El mismo profesional tiene identidad publicada («agntia-marcos») y nombre de trabajo («marcos»). */
@@ -85,6 +86,7 @@ export const ROTA: Record<PersonId, Slot[]> = {
   pedro: [[0, "09:30", 120, "Implementaciones en curso", "Proyectos", "alta"], [2, "11:30", 90, "Pruebas de principio a fin", "Calidad"], [3, "09:30", 60, "Accesos y seguridad", "Seguridad"], [4, "10:00", 60, "Manual para el cliente", "Entrega"]],
   antonio: [[1, "09:00", 45, "Cobros pendientes", "Cobros", "alta"], [2, "09:30", 60, "Precio y margen", "Rentabilidad"], [4, "09:30", 45, "Tesorería de la semana", "Tesorería"]],
   juan: [[0, "10:30", 60, "Contratos y alcances", "Contratos"], [2, "13:00", 45, "Consentimientos y bajas", "Cumplimiento", "alta"], [3, "12:30", 45, "Archivo de documentos", "Archivo"], [4, "12:30", 60, "Facturas con Antonio", "Facturación"]],
+  lucas: [[4, "17:00", 60, "Tarde de ideas y juego", "Videojuegos", "alta"]],
 };
 export const rotaFor = (person: PersonId, monday: string): Omit<AgendaDraft, "id">[] => ROTA[person].map(([weekday, time, minutes, title, category, priority = "media", repeat = undefined]) =>
   ({ person, title, date: addDays(monday, weekday), time, minutes, category, priority, repeat: repeat ?? "semanal" }));

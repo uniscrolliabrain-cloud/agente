@@ -13,13 +13,15 @@ import type { AgendaItem } from "../apps/server/src/agenda-routes.ts";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
-import { AGENDA_KIND, type Professional } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
+import { AGENDA_KIND, type Professional as Everyone } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { isDay } from "../apps/server/src/engine/agents/personas/professional-days.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { UserService } from "../apps/server/src/users.ts";
 
 const ROOT = "docs/campaigns/agntia-convergencia-operativa";
+/** Lucas trabaja sus objetivos con el fundador: no tiene plan de 14 días que cargar. */
+type Professional = Exclude<Everyone, "lucas">;
 export const SPRINT_FOLDERS: Record<Professional, string> = { marcos: "MT02-MARCOS", pedro: "MT03-PEDRO", "ana-publicista": "MT04-ANA", carla: "MT05-CARLA", antonio: "MT06-ANTONIO", juan: "MT07-JUAN", laia: "MT08-LAIA" };
 export interface Sprint { ref: string; person: Professional; day: number; time: string; minutes: number; title: string }
 

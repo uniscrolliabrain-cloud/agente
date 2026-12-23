@@ -10,7 +10,7 @@ import { SPRINTS_KIND, renderSprints, type Sprint, type SprintPlan } from "./pro
 import { renderCompanyBrief, type CompanyBrief } from "./company-brief.ts";
 import type { PersonaRegistry } from "./registry.ts";
 
-export const PROFESSIONALS = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan"] as const;
+export const PROFESSIONALS = ["laia", "marcos", "carla", "ana-publicista", "pedro", "antonio", "juan", "lucas"] as const;
 export type Professional = (typeof PROFESSIONALS)[number];
 
 /** UN_SOLO_PROFESIONAL_V1 - quien conversa es la identidad publicada («agntia-marcos»); el
@@ -81,7 +81,7 @@ function renderBusiness(b: Business, question: string): string[] {
   if (ABOUT_BUSINESS.test(question)) return [rich(b.projects.slice(0, 8), b.leads.slice(0, 5)), base + "\n"];
   return named.length ? [rich(named.slice(0, 3), []), base + "\n"] : [base + "\n"];
 }
-const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan" };
+const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan", lucas: "Lucas" };
 export const DOSSIER_KIND = "professional-dossiers";
 
 export async function buildDossier(db: Db, registry: Registry, scope: { tenantId: string; owner: string }, person: Professional, signature: string, now: Date, business?: Business): Promise<Dossier> {

@@ -139,7 +139,7 @@ test("Marcos conoce archivos, procedimientos y su historia validada, sin ganar p
     assert.doesNotMatch(await ask("agntia-marcos", "Gracias, buen trabajo"), /amatista/, "si no viene a cuento, no ocupa contexto");
     const learned = await (await app.request("/api/company/knowledge", { headers })).json() as { exercises: unknown[] };
     assert.deepEqual(learned.exercises, [{ id: "procesos-04", version: 1, answered: 1, pending: 0 }]);
-    const today = await (await app.request("/api/profesionales", { headers })).json() as { team: { person: string }[] }; assert.equal(today.team.length, 7);
+    const today = await (await app.request("/api/profesionales", { headers })).json() as { team: { person: string }[] }; assert.equal(today.team.length, 8);
     // CARTERA_VIVA_V1 - un proyecto creado en Cartera lo conoce el equipo, y solo se detalla si se pregunta.
     assert.equal((await app.request("/api/projects", { method: "POST", headers, body: JSON.stringify({ name: "Local Turmalina" }) })).status, 201); await work();
     assert.match(await ask("agntia-marcos", "¿Qué proyectos tenemos?"), /Local Turmalina/);
