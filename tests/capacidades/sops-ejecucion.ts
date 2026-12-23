@@ -18,10 +18,11 @@ type Detalle = {
 const ESTADOS_VALIDOS = new Set(["succeeded", "waiting_approval"]);
 
 /** Devuelve el artefacto (data) de cada receta ejecutada, indexado por id. */
-export async function ejecutarRecetas(t: TestContext, casos: CasoReceta[], sopsDisponibles: SOP[] = agencySops) {
+export async function ejecutarRecetas(t: TestContext, casos: CasoReceta[], sopsDisponibles: SOP[] = agencySops, preparar?: (h: Awaited<ReturnType<typeof arrancar>>) => Promise<void>) {
   await modelFixture(t, () => ({ chunks: ["Texto de prueba con DECISIÓN DEL FUNDADOR."] }));
   const h = await arrancar({ config: { model: "openai/fixture" } });
   t.after(() => h.cerrar());
+  await preparar?.(h);
   const porId = new Map(sopsDisponibles.map((sop) => [sop.id, sop]));
   for (const caso of casos) {
     const sop = porId.get(caso.id);

@@ -178,7 +178,391 @@ const resolverIncidencia = receta({
   ],
 });
 
+const diagnosticarProblema = receta({
+  id: "diagnosticar-problema",
+  name: "Diagnosticar problema",
+  para: "Ordena los síntomas de un fallo, propone la causa más probable, cómo confirmarla y un arreglo reversible.",
+  cuando: "Cuando algo no funciona en un proyecto o en un sistema del cliente y todavía no se sabe por qué.",
+  category: "Produccion",
+  assignedTo: "pedro",
+  recibeDe: ["resolver-incidencia", "revisar-calidad"],
+  alimentaA: ["preparar-encargo-codigo", "revisar-calidad", "resolver-incidencia"],
+  inputs: [{ name: "cliente", description: "nombre del cliente o proyecto" }, { name: "sintomas", description: "qué falla exactamente y qué mensaje de error aparece" }, { name: "cuando_empezo", description: "desde cuándo ocurre", required: false }, { name: "cambios_recientes", description: "qué cambió justo antes del fallo", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: {
+        query: "Problema {{input.cliente}} {{input.sintomas}} {{input.cambios_recientes}}",
+      },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Pedro, responsable técnico.\nTarea: Diagnostica el problema de {{input.cliente}}: {{input.sintomas}}.\nCriterios de calidad: Separa HECHO OBSERVADO, HIPÓTESIS y LO QUE FALTA POR COMPROBAR. Ordena hasta tres causas probables por probabilidad y esfuerzo de comprobación. Para cada una indica la prueba concreta que la confirma o la descarta y el arreglo menor que la resolvería, con su marcha atrás.\nFormato de salida: Ficha con hechos, hipótesis ordenadas, pruebas, arreglo mínimo propuesto y riesgo. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No toques sistemas ni des por confirmada una causa sin prueba. No inventes registros ni mensajes de error.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Cuándo empezó: {{input.cuando_empezo}}. Cambios recientes: {{input.cambios_recientes}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Ninguna hipótesis puede aparecer como hecho; cada prueba debe poder hacerse sin dañar datos. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: sintomas={{input.sintomas}} contexto={{contexto}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Diagnóstico: {{input.cliente}}",
+        summary: "Causa probable, pruebas y arreglo propuesto",
+        data: {
+          diagnostico: "{{revisar}}",
+          cliente: "{{input.cliente}}",
+          falta: "lo que indique la línea FALTA_DATO del diagnóstico",
+          decision: "aprobar la prueba o el arreglo mínimo antes de tocar nada",
+        },
+      },
+    },
+  ],
+});
+
+const prepararEncargoCodigo = receta({
+  id: "preparar-encargo-codigo",
+  name: "Preparar encargo de código",
+  para: "Deja un encargo listo para programar: objetivo, fuera de alcance, criterios de aceptación comprobables y pruebas.",
+  cuando: "Cuando hay que pedir un cambio de código y el alcance ya está claro.",
+  category: "Produccion",
+  assignedTo: "pedro",
+  recibeDe: ["diagnosticar-problema", "cambio-de-alcance"],
+  alimentaA: ["revisar-calidad", "plan-implementacion-piloto", "revisar-seguridad-entrega"],
+  inputs: [{ name: "proyecto", description: "proyecto o cliente" }, { name: "objetivo", description: "qué tiene que hacer el código cuando esté terminado" }, { name: "criterios_aceptacion", description: "cómo se comprueba que está bien hecho" }, { name: "restricciones", description: "lenguaje, archivos, permisos o cosas que no se deben tocar", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: {
+        query: "Encargo código {{input.proyecto}} {{input.objetivo}} {{input.criterios_aceptacion}}",
+      },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Pedro, responsable técnico.\nTarea: Escribe el encargo de programación para {{input.proyecto}}: {{input.objetivo}}.\nCriterios de calidad: El encargo incluye contexto, objetivo en una frase, fuera de alcance, criterios de aceptación que se puedan comprobar uno a uno, pruebas mínimas que deben pasar, riesgos y datos o accesos que faltan. Cada criterio debe ser observable; si no se puede probar, no vale.\nFormato de salida: Encargo en secciones con lista numerada de criterios de aceptación y lista de pruebas. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes archivos, librerías ni datos que no estén en el contexto. No cambies el objetivo ni añadas mejoras no pedidas.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Criterios: {{input.criterios_aceptacion}}. Restricciones: {{input.restricciones}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Cada criterio de aceptación debe ser comprobable y no puede colarse alcance que no esté en el objetivo. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: objetivo={{input.objetivo}} criterios={{input.criterios_aceptacion}} restricciones={{input.restricciones}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Encargo de código: {{input.proyecto}}",
+        summary: "Encargo listo para programar con criterios de aceptación",
+        data: {
+          encargo: "{{revisar}}",
+          proyecto: "{{input.proyecto}}",
+          falta: "lo que indique la línea FALTA_DATO del encargo",
+          decision: "aprobar el alcance y los criterios antes de programar",
+        },
+      },
+    },
+  ],
+});
+
+const revisarSeguridadEntrega = receta({
+  id: "revisar-seguridad-entrega",
+  name: "Revisar seguridad de la entrega",
+  para: "Revisa los riesgos de seguridad antes de publicar o entregar un sistema y deja claro qué queda pendiente.",
+  cuando: "Antes de entregar un proyecto o abrir un sistema a usuarios reales.",
+  category: "Produccion",
+  assignedTo: "pedro",
+  recibeDe: ["revisar-calidad", "preparar-encargo-codigo", "entregar-proyecto"],
+  alimentaA: ["entregar-proyecto", "revisar-datos-personales"],
+  inputs: [{ name: "proyecto", description: "proyecto o cliente" }, { name: "entrega", description: "qué se va a publicar o entregar y cómo se accede" }, { name: "activos_ref", description: "referencia de lectura de activos de seguridad aprobada", required: false }, { name: "findings_ref", description: "referencia de lectura de hallazgos de seguridad aprobada", required: false }, { name: "jobs_ref", description: "referencia de lectura de trabajos de seguridad aprobada", required: false }],
+  steps: [
+    {
+      id: "activos",
+      title: "Leer activos de seguridad con la capacidad si esta disponible",
+      tool: "capability",
+      required: false,
+      when: "{{input.activos_ref}}",
+      params: {
+        capabilityId: "security.assets.read",
+        input: { requestRef: "{{input.activos_ref}}" },
+      },
+    },
+    {
+      id: "hallazgos",
+      title: "Leer hallazgos de seguridad con la capacidad si esta disponible",
+      tool: "capability",
+      required: false,
+      when: "{{input.findings_ref}}",
+      params: {
+        capabilityId: "security.findings.read",
+        input: { requestRef: "{{input.findings_ref}}" },
+      },
+    },
+    {
+      id: "trabajos",
+      title: "Leer trabajos de seguridad con la capacidad si esta disponible",
+      tool: "capability",
+      required: false,
+      when: "{{input.jobs_ref}}",
+      params: {
+        capabilityId: "security.jobs.read",
+        input: { requestRef: "{{input.jobs_ref}}" },
+      },
+    },
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: { query: "Seguridad entrega {{input.proyecto}} {{input.entrega}}" },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Pedro, responsable técnico.\nTarea: Revisa los riesgos de seguridad de la entrega de {{input.proyecto}} antes de publicarla.\nCriterios de calidad: Repasa: accesos y permisos mínimos, secretos y claves fuera del código, datos personales tratados y dónde se guardan, copias de seguridad, cómo se revierte la publicación, dependencias externas y qué pasa si alguien entra donde no debe. Clasifica cada riesgo como ALTO, MEDIO o BAJO con una acción concreta. Lo que no se haya podido leer con las capacidades queda como PENDIENTE y se dice.\nFormato de salida: Tabla de riesgos con nivel, motivo y acción; lista de bloqueos que impiden publicar y lista de pendientes. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No afirmes que algo es seguro del todo ni inventes resultados de escaneos. No inventes los datos de las capacidades si no vinieron.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Activos: {{activos}}. Hallazgos: {{hallazgos}}. Trabajos: {{trabajos}}. Entrega: {{input.entrega}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Cada riesgo debe salir de la entrega o de las capacidades; lo no comprobado queda PENDIENTE y no como aprobado. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: entrega={{input.entrega}} activos={{activos}} hallazgos={{hallazgos}} trabajos={{trabajos}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Seguridad de la entrega: {{input.proyecto}}",
+        summary: "Riesgos antes de publicar y pendientes",
+        data: {
+          revision: "{{revisar}}",
+          capacidades: {
+            activos: "{{activos}}",
+            hallazgos: "{{hallazgos}}",
+            trabajos: "{{trabajos}}",
+          },
+          falta: "lo que indique la línea FALTA_DATO de la revisión",
+          decision: "resolver los bloqueos ALTOS o decidir publicar sin ellos, con motivo",
+        },
+      },
+    },
+  ],
+});
+
+const formarCliente = receta({
+  id: "formar-cliente",
+  name: "Formar cliente",
+  para: "Escribe una guía de uso sencilla para que el cliente use lo entregado sin depender de nadie.",
+  cuando: "Al entregar un proyecto o al formar a una persona del cliente en una herramienta.",
+  category: "Produccion",
+  assignedTo: "pedro",
+  recibeDe: ["entregar-proyecto", "revisar-calidad"],
+  alimentaA: ["pedir-testimonio", "resolver-incidencia", "pedir-accesos"],
+  inputs: [{ name: "cliente", description: "nombre del cliente" }, { name: "servicio", description: "servicio o herramienta entregada" }, { name: "dudas_frecuentes", description: "dudas que ya han surgido", required: false }, { name: "manual_ref", description: "material o manual existente", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: {
+        query: "Formación {{input.cliente}} {{input.servicio}} {{input.dudas_frecuentes}}",
+      },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Pedro, responsable de entrega.\nTarea: Escribe la guía de uso de {{input.servicio}} para el equipo de {{input.cliente}}.\nCriterios de calidad: Empieza por lo más simple: cómo entrar, qué se ve al entrar y tres tareas frecuentes paso a paso con lo que debe aparecer en cada paso. Después: qué no tocar, cómo pedir ayuda y qué hacer si algo falla. Sin jerga; si un tecnicismo es inevitable, se explica entre paréntesis. Responde las dudas frecuentes si vienen.\nFormato de salida: Guía breve por tareas con pasos numerados, sección de ayuda y lista de dudas frecuentes. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes pantallas, botones, contraseñas ni direcciones. No prometas soporte ni plazos que no estén en los datos.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Dudas frecuentes: {{input.dudas_frecuentes}}. Manual: {{input.manual_ref}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Cada paso debe poder seguirse sin conocimiento previo; no puede aparecer ninguna pantalla ni dirección inventada. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: servicio={{input.servicio}} dudas={{input.dudas_frecuentes}} manual={{input.manual_ref}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Guía de uso: {{input.servicio}}",
+        summary: "Guía de uso sencilla para el equipo del cliente",
+        data: {
+          guia: "{{revisar}}",
+          cliente: "{{input.cliente}}",
+          falta: "lo que indique la línea FALTA_DATO de la guía",
+          decision: "aprobar la guía y quién hace la sesión de formación",
+        },
+      },
+    },
+  ],
+});
+
+const cambioDeAlcance = receta({
+  id: "cambio-de-alcance",
+  name: "Cambio de alcance",
+  para: "Dice qué cambia en trabajo, plazo y coste cuando el cliente pide algo nuevo, con el precio nuevo calculado.",
+  cuando: "Cuando el cliente pide algo que no estaba en el acuerdo o en la propuesta.",
+  category: "Produccion",
+  assignedTo: "pedro",
+  recibeDe: ["empezar-cliente", "entregar-proyecto"],
+  alimentaA: ["preparar-propuesta-piloto", "calcular-presupuesto", "informe-de-avance"],
+  inputs: [{ name: "cliente", description: "nombre del cliente" }, { name: "servicio", description: "servicio acordado" }, { name: "cambio", description: "qué pide el cliente y por qué" }, { name: "precio_actual", description: "precio neto actual en céntimos enteros" }, { name: "importe_cambio", description: "importe del cambio en céntimos enteros (0 si es solo plazo)" }, { name: "moneda", description: "moneda ISO 4217 si no viene en los demás datos", required: false }, { name: "impacto_plazo", description: "efecto en el plazo según lo consultado", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: { query: "Cambio alcance {{input.cliente}} {{input.cambio}}" },
+    },
+    {
+      id: "precio_nuevo",
+      title: "Calcular el precio nuevo",
+      tool: "calculate",
+      params: {
+        op: "sum",
+        values: ["{{input.precio_actual}}", "{{input.importe_cambio}}"],
+        money: true,
+        currency: "{{input.moneda}}",
+      },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Pedro, responsable de entrega.\nTarea: Explica el cambio de alcance pedido por {{input.cliente}}: {{input.cambio}}.\nCriterios de calidad: Separa lo que está dentro del acuerdo de lo que es nuevo. Cita el importe del cambio y el precio nuevo tal como los calcula el motor. Indica qué pasa con el plazo usando solo lo que se haya dicho; si no se sabe, queda como «a confirmar». Propón cómo se documenta el cambio y qué pasa si no se acepta.\nFormato de salida: Ficha de cambio con dentro/fuera, cifras del motor, plazo, opciones (aceptar, rechazar, aplazar) y texto breve para el cliente. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes importes ni plazos. No empieces el trabajo nuevo ni prometas fecha antes de que el cliente acepte.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Cambio: {{input.cambio}}. Precio actual: {{input.precio_actual}}. Importe del cambio: {{input.importe_cambio}}. Precio nuevo: {{precio_nuevo}}. Plazo: {{input.impacto_plazo}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Las cifras deben coincidir con el cálculo; el plazo solo puede darse si está en los datos. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: precio_actual={{input.precio_actual}} importe_cambio={{input.importe_cambio}} precio_nuevo={{precio_nuevo}} plazo={{input.impacto_plazo}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Cambio de alcance: {{input.cliente}}",
+        summary: "Qué cambia en alcance, plazo y coste",
+        data: {
+          cambio: "{{revisar}}",
+          cifras: { precio_nuevo: "{{precio_nuevo}}" },
+          falta: "lo que indique la línea FALTA_DATO del cambio",
+          decision: "aprobar la propuesta de cambio y enviarla al cliente",
+        },
+      },
+    },
+  ],
+});
+
+const informeDeAvance = receta({
+  id: "informe-de-avance",
+  name: "Informe de avance",
+  para: "Cuenta al cliente cómo va el proyecto, qué viene después y qué bloquea, con un correo preparado para aprobarlo.",
+  cuando: "Cada semana o al llegar una fecha de revisión acordada.",
+  category: "Produccion",
+  assignedTo: "pedro",
+  recibeDe: ["plan-implementacion-piloto", "revisar-calidad", "cambio-de-alcance"],
+  alimentaA: ["entregar-proyecto", "salud-cliente", "resolver-incidencia"],
+  inputs: [{ name: "cliente", description: "nombre del cliente" }, { name: "email", description: "correo del cliente" }, { name: "servicio", description: "proyecto o servicio" }, { name: "avances", description: "qué se ha hecho desde el último informe" }, { name: "bloqueos", description: "qué está esperando al cliente o a terceros", required: false }, { name: "siguiente", description: "qué toca después", required: false }],
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar datos de la empresa",
+      tool: "recall_memory",
+      params: {
+        query: "Avance {{input.cliente}} {{input.servicio}} {{input.avances}} {{input.bloqueos}}",
+      },
+    },
+    {
+      id: "borrador",
+      title: "Redactar",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres Pedro, responsable de entrega.\nTarea: Escribe el informe de avance de {{input.servicio}} para {{input.cliente}}.\nCriterios de calidad: Tres apartados: hecho desde el último informe, pendiente de tu lado (con la acción concreta que se espera) y siguiente paso con fecha solo si está acordada. Cada avance debe salir de los datos; no se redondean ni se adornan avances que no existan.\nFormato de salida: Correo breve en texto llano con los tres apartados y una frase de cierre. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes fechas, avances ni compromisos. No afirmes que el correo está enviado.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Avances: {{input.avances}}. Bloqueos: {{input.bloqueos}}. Siguiente: {{input.siguiente}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "revisar",
+      title: "Revisar el borrador",
+      tool: "llm_generate",
+      params: {
+        instruction: "Papel: Eres el revisor de calidad de la empresa.\nTarea: Revisa el borrador que está en {{borrador}} y devuelve la versión final corregida.\nCriterios de calidad: Lo que se dice hecho debe estar en los avances; las fechas solo pueden aparecer si están en los datos. Comprueba cada cifra, nombre, precio y fecha contra los datos; si algo no se sostiene, quítalo o márcalo como hipótesis.\nFormato de salida: Texto final completo, listo para leer, con los mismos apartados que el borrador.\nLo que no puedes hacer: No añadas datos nuevos ni promesas. No cambies el sentido sin motivo.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: avances={{input.avances}} bloqueos={{input.bloqueos}} siguiente={{input.siguiente}}\nBorrador: {{borrador}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el resultado",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Informe de avance: {{input.cliente}}",
+        summary: "Cómo va el proyecto, para el cliente",
+        data: {
+          informe: "{{revisar}}",
+          cliente: "{{input.cliente}}",
+          falta: "lo que indique la línea FALTA_DATO del informe",
+          decision: "aprobar el envío del informe al cliente",
+        },
+      },
+    },
+    {
+      id: "enviar",
+      title: "Preparar el correo de avance",
+      tool: "prepare_email",
+      params: {
+        to: ["{{input.email}}"],
+        subject: "Avance de {{input.servicio}}",
+        body: "{{revisar}}",
+      },
+    },
+  ],
+});
+
 export const entregarSops: SOP[] = [
+  diagnosticarProblema,
+  prepararEncargoCodigo,
+  revisarSeguridadEntrega,
+  formarCliente,
+  cambioDeAlcance,
+  informeDeAvance,
   empezarCliente,
   pedirAccesos,
   revisarCalidad,
