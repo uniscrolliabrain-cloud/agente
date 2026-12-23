@@ -194,3 +194,33 @@ Sin aprobar:
 - Autorizar Trello y Notion en Composio cuando toque.
 - ¿Cuáles de las 20 apps, y en qué orden?
 - ¿Dónde vivirá el motor cuando haya trabajo largo: móvil o servidor?
+
+## 13. WSpain: el mundo donde viven los agentes
+
+**La idea.** WSpain es un juego de Roblox y también el sitio donde los agentes tienen su vida privada. De ahí sale lo que les pasa y lo que hacen cada día fuera del trabajo. En el juego vive una versión suya que no conversa con IA. Lucas, 13 años, es el agente que lo diseña con el fundador; los objetivos se trabajan con él, uno a uno.
+
+**La historia no se apaga.** Roblox cierra el juego cuando no hay nadie. El mundo sigue, porque la historia vive en el servidor propio y WSpain es la ventana donde se ve. Se escribe por jornadas, como los primeros días profesionales del equipo.
+
+### Cómo encaja (propuesta)
+
+1. **El fundador escribe la temporada:** qué quiere cada uno, con quién se lleva bien y hacia dónde va su historia, día a día.
+2. **El servidor la vive con reglas, sin IA:** horarios, casas, lugares, relaciones y una lista cerrada de sucesos.
+3. **WSpain la enseña.** Los personajes se mueven con las herramientas de Roblox. Una IA puede hacer de director y elegir, cada pocos minutos, acciones de una lista.
+4. **Los jugadores influyen:** vuelven sucesos de una lista cerrada, como «la fiesta se llenó».
+5. **Cada noche, una llamada barata** resume lo ocurrido en un diario corto por agente. Al día siguiente lo recuerdan cuando viene a cuento.
+
+Lo escrito para un día es intención. Lo que quedó registrado en la simulación es lo que pasó.
+
+### Lo que no se mezcla
+
+- Su vida en WSpain nunca es un hecho de la empresa: vender un yate allí no es una venta.
+- Al juego no van clientes, cifras ni conversaciones. Del juego no vuelven nombres ni textos de jugadores.
+- Dentro del juego nadie habla con IA: usan frases escritas y revisadas antes. Roblox clasifica como Restringido un juego con conversaciones largas con personajes de IA (consultado el 23 de diciembre de 2026; repasar antes de publicar).
+- La vida de Lucas es la de un crío.
+
+### Orden propuesto
+
+1. Los ocho del equipo, seis lugares y unos veinte sucesos, solo con texto en el servidor.
+2. El diario de cada noche llega a la ficha de cada agente.
+3. Una calle de WSpain en Roblox, hecha desde el servidor y probada en el móvil.
+4. Conectar la calle con la simulación.
