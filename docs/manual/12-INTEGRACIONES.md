@@ -52,7 +52,7 @@ Al navegador llega qué se está consultando y si falló, nunca los argumentos n
 
 ## Llamadas con voz y cara
 
-`ELEVENLABS_API_KEY` activa la voz y `ANAM_API_KEY` la cara. En Ajustes > Voces y caras cada persona elige la voz y la cara de cada profesional; la elección se guarda en su empresa (`callFaces`). LAIA parte de `ELEVENLABS_VOICE_ID` y de `ANAM_AVATAR_ID` (o `ANAM_AVATAR_ID_2`) hasta que se elija otra. Las teclas de teléfono y cámara del chat abren la [llamada](../../apps/web/src/components/LiveCall.tsx).
+`ELEVENLABS_API_KEY` activa la voz y `ANAM_API_KEY` la cara. En Ajustes > Voces y caras cada persona elige la voz y la cara de cada profesional; la elección se guarda en su empresa (`callFaces`). LAIA parte de `ELEVENLABS_VOICE_ID` y de `ANAM_AVATAR_ID` (o `ANAM_AVATAR_ID_2`) hasta que se elija otra; los demás profesionales de AgntiaPro parten de una [voz propia](../../apps/server/src/call-voices.ts) y sin cara. Las teclas de teléfono y cámara del chat abren la [llamada](../../apps/web/src/components/LiveCall.tsx).
 
 El cerebro es el chat de siempre: lo dicho se transcribe con ElevenLabs y entra en el mismo hilo, y la conversación transversal decide quién contesta. El turno lleva `state.call`, que solo pide respuestas habladas. El [motor de voz](../../apps/web/src/lib/call-voice.ts) lee por frases en una única cola: un cambio de persona espera a que termine la anterior y cambia a la vez voz y cara. Anam recibe la voz ya hecha, sin micrófono ni modelo propios.
 

@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { resolveAllSkins } from "./engine/agents/personas/resolver.ts";
+import { STARTING_VOICES } from "./call-voices.ts";
 import { AppError } from "./errors.ts";
 
 const KIND = "callFaces";
@@ -69,10 +70,10 @@ export function callsRoutes(deps: CallsDeps) {
     if (!people.some((a) => a.name.trim().toLowerCase() === "laia")) people.unshift({ key: HOME, name: "LAIA", role: "Asistente", portrait: null });
     return Promise.all(people.map(async (a) => {
       const look = await deps.db.get<Look>(owner, KIND, a.key);
-      // Solo para LAIA: a los demas no se les presta. Lo elegido en Ajustes manda, tambien «sin elegir».
+      // La configurada es solo de LAIA: a los demas no se les presta. Lo elegido en Ajustes manda, tambien «sin elegir».
       const laia = a.key === HOME || a.name.trim().toLowerCase() === "laia";
       const usual = (id: string | undefined, name: string): Pick_ | null => laia && id && pick.shape.id.safeParse(id).success ? { id, name } : null;
-      return { ...a, voice: look?.voice === undefined ? usual(deps.elevenLabsVoiceId, "Voz de LAIA") : look.voice, face: look?.face === undefined ? usual(deps.anamAvatarId, "Cara de LAIA") : look.face };
+      return { ...a, voice: look?.voice === undefined ? usual(deps.elevenLabsVoiceId, "Voz de LAIA") ?? STARTING_VOICES[a.key] ?? null : look.voice, face: look?.face === undefined ? usual(deps.anamAvatarId, "Cara de LAIA") : look.face };
     }));
   };
   const agent = async (owner: string, tenantId: string, key: string): Promise<CallAgent> => {
