@@ -9,6 +9,7 @@ import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Business, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
 import { SPRINTS_KIND } from "../../agents/personas/professional-sprints.ts";
+import { MEMORIES_KIND } from "../../agents/personas/professional-memories.ts";
 import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
 import type { Project } from "../../../../../../packages/domain/src/agent.ts";
@@ -22,7 +23,7 @@ const PROGRESS_KIND = "prepared-knowledge";
 const BATCH = 10;
 const PROJECT_STATE: Record<string, string> = { active: "en marcha", paused: "en pausa", completed: "terminado" };
 const IDLE_MS = 5_000;
-const WORK_KINDS = [STORY_KIND, DAYS_KIND, SPRINTS_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
+const WORK_KINDS = [STORY_KIND, DAYS_KIND, SPRINTS_KIND, MEMORIES_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
 interface Progress { id: string; version: string; policyRevision: string; next: number | null }
 
 export class KnowledgePreparation {
