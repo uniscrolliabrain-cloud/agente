@@ -83,6 +83,9 @@ const formField = z.object({
   provenance: z.enum(["auto", "alta", "media", "sugerido", "tu", "missing"]).default("missing"),
 });
 
+/** Una frase corta para la persona: de qué día es o cuánto queda fuera. */
+const viewNote = z.string().min(1).max(200).optional();
+
 export const runtimeViewSpecSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("dashboard"),
@@ -92,6 +95,7 @@ export const runtimeViewSpecSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("queue"),
     title: z.string().min(1).max(300),
+    note: viewNote,
     items: z.array(queueItem).max(50),
   }),
   z.object({
@@ -102,6 +106,7 @@ export const runtimeViewSpecSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("board"),
     title: z.string().min(1).max(300),
+    note: viewNote,
     entityType: z.string().max(100).optional(),
     columns: z.array(boardColumn).max(10),
     cards: z.array(boardCard).max(200),
@@ -109,6 +114,7 @@ export const runtimeViewSpecSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("table"),
     title: z.string().min(1).max(300),
+    note: viewNote,
     columns: z.array(tableColumn).max(20),
     rows: z.array(z.record(z.string(), z.unknown())).max(200),
   }),

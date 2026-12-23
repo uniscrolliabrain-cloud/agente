@@ -1,34 +1,32 @@
 import type { RuntimeViewSpec } from "@agente/domain/views";
+import { ago } from "../format";
+import { Empty, Frame, type TemplateProps } from "../Frame";
 
 type BoardSpec = Extract<RuntimeViewSpec, { kind: "board" }>;
 
-export default function BoardTemplate({ spec }: { spec: BoardSpec }) {
+/** En estrecho se recorre columna a columna; la página no se desplaza de lado. */
+export default function BoardTemplate({ spec, bare, limit }: TemplateProps<BoardSpec>) {
   return (
-    <section className="tpl tpl--board">
-      <h3 className="tpl__title">{spec.title}</h3>
-      {spec.columns.length === 0 ? (
-        <div className="tpl-empty">No hay columnas para mostrar.</div>
-      ) : (
-        <div className="tpl-board">
-          {spec.columns.map((column) => (
-            <div className="tpl-board__column" key={column.id}>
-              <h4>
-                {column.label}
-                <span>{spec.cards.filter((card) => card.columnId === column.id).length}</span>
-              </h4>
-              {spec.cards
-                .filter((card) => card.columnId === column.id)
-                .map((card) => (
-                  <article className="tpl-board__card" key={card.id}>
-                    <b>{card.title}</b>
-                    {card.subtitle && <small>{card.subtitle}</small>}
-                    {card.updatedAt && <time>{card.updatedAt}</time>}
+    <Frame spec={spec} bare={bare}>
+      {spec.columns.length === 0 ? <Empty>No hay columnas para mostrar.</Empty> : (
+        <div className="vw-board" role="group" aria-label={`${spec.title}, por columnas`} tabIndex={0}>
+          {spec.columns.map((column) => {
+            const cards = spec.cards.filter((card) => card.columnId === column.id), shown = cards.slice(0, limit);
+            return (
+              <section className="vw-col" key={column.id} aria-label={column.label}>
+                <h4>{column.label}<span>{cards.length}</span></h4>
+                {shown.map((card) => (
+                  <article className="vw-item" key={card.id}>
+                    <strong>{card.title}</strong>
+                    {(card.subtitle || card.updatedAt) && <span>{[card.subtitle, ago(card.updatedAt)].filter(Boolean).join(" · ")}</span>}
                   </article>
                 ))}
-            </div>
-          ))}
+                {cards.length > shown.length && <p className="vw-more">y {cards.length - shown.length} más</p>}
+              </section>
+            );
+          })}
         </div>
       )}
-    </section>
+    </Frame>
   );
 }

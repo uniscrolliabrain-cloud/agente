@@ -185,6 +185,8 @@ export class AgentService {
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   /** GITHUB_CHAT_V1 - herramientas de GitHub de quien habla, si conecto su cuenta. */
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
+  /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
+  authorizeViews?: import("./views/chat-views.ts").AuthorizeRead;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se

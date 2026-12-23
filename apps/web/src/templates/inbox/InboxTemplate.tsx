@@ -1,46 +1,20 @@
 import type { RuntimeViewSpec } from "@agente/domain/views";
+import { Empty, Frame, type TemplateProps } from "../Frame";
 
 type InboxSpec = Extract<RuntimeViewSpec, { kind: "inbox" }>;
 
-export default function InboxTemplate({
-  spec,
-  onAction,
-}: {
-  spec: InboxSpec;
-  onAction?: (itemId: string, actionId: string) => void;
-}) {
+export default function InboxTemplate({ spec, bare, limit, onAction }: TemplateProps<InboxSpec> & { onAction?: (itemId: string, actionId: string) => void }) {
   return (
-    <section className="tpl tpl--inbox">
-      <h3 className="tpl__title">{spec.title}</h3>
-      {spec.items.length === 0 ? (
-        <div className="tpl-empty">No hay elementos pendientes.</div>
-      ) : (
-        <div className="tpl-inbox">
-          {spec.items.map((item) => (
-            <article className="tpl-inbox__item" key={item.id} data-priority={item.priority}>
-              <div>
-                <b>{item.title}</b>
-                {item.subtitle && <small>{item.subtitle}</small>}
-              </div>
-              <span className="tpl-chip">{item.priority}</span>
-              {onAction && item.actions.length > 0 && (
-                <div className="tpl-actions">
-                  {item.actions.map((action) => (
-                    <button
-                      key={action.id}
-                      type="button"
-                      className="btn"
-                      onClick={() => onAction(item.id, action.id)}
-                    >
-                      {action.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
+    <Frame spec={spec} bare={bare}>
+      {spec.items.length === 0 ? <Empty>No hay nada pendiente.</Empty> : (
+        <ul className="vw-list">{spec.items.slice(0, limit).map((i) => (
+          <li className="vw-item vw-row" key={i.id}>
+            <div><strong>{i.title}</strong>{i.subtitle && <span>{i.subtitle}</span>}</div>
+            {i.priority === "high" && <em className="vw-chip" data-status="error">Urgente</em>}
+            {onAction && i.actions.length > 0 && <div className="vw-actions">{i.actions.map((a) =>
+              <button key={a.id} type="button" data-kind={a.kind} onClick={() => onAction(i.id, a.id)}>{a.label}</button>)}</div>}
+          </li>))}</ul>
       )}
-    </section>
+    </Frame>
   );
 }
