@@ -48,24 +48,28 @@ export async function listSprintMemories(db: Db, owner: string, person?: string)
 }
 
 /** SPRINT_VIVIDO_V1 - si el fundador habla con ese profesional de un sprint que está
- * corriendo, el recuerdo de ese sprint será `vivido`. No crea otra tarea ni detiene nada. */
+ * corriendo, el recuerdo de ese sprint será `vivido`. La marca va en su propia ficha: el
+ * estado de la tarea es del worker que la está ejecutando y escribir en él le borraría pasos. */
+export const VIVIDO_KIND = "sprint-vivido";
+const SPRINT_ID = /(?<![\p{L}\p{N}])\p{L}{1,3}-\d{1,2}-\d{1,2}(?!\d)/u;
+const plainOf = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 export async function markVividoSprintOnChat(
-  db: { list: (owner: string, kind: string, options?: { limit?: number }) => Promise<unknown[]>; compareAndSwap?: (owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>) => Promise<unknown> },
+  db: Pick<Store, "list" | "insertIfAbsent"> | Pick<TenantScopedStore, "list" | "insertIfAbsent">,
   owner: string, person: string, text: string,
 ): Promise<number> {
-  const plain = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  if (!plain.trim()) return 0;
-  const tasks = await db.list(owner, "tasks", { limit: 500 }) as Array<{ id: string; status: string; title?: string; state?: { sprint?: { person?: string; sprintId?: string }; sprintOrigin?: string } }>;
+  // La mayoría de los mensajes no hablan de sprints: no se mira la base en cada turno.
+  if (!SPRINT_ID.test(text) && !/sprint/i.test(text)) return 0;
+  const plain = plainOf(text);
+  const tasks = await db.list<{ status: string; title?: string; state?: { sprint?: { person?: string; sprintId?: string; day?: string } } }>(owner, "tasks", { limit: 500 });
   let marked = 0;
   for (const task of tasks) {
     if (task.status !== "queued" && task.status !== "running") continue;
     const sprint = task.state?.sprint;
-    if (!sprint?.sprintId || sprint.person !== person) continue;
-    const mentioned = plain.includes(sprint.sprintId.toLowerCase()) || (task.title ? plain.includes(task.title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(":").at(-1)!.trim()) : false);
-    if (!mentioned) continue;
-    const state = { ...(task.state ?? {}), sprintOrigin: "vivido" };
-    if (db.compareAndSwap) await db.compareAndSwap(owner, "tasks", task.id, { status: task.status }, { state });
-    if (task.state?.sprintOrigin !== "vivido") marked += 1;
+    if (!sprint?.sprintId || !sprint.day || sprint.person !== person) continue;
+    const title = plainOf(task.title ?? "").split(":").at(-1)!.trim();
+    if (!plain.includes(sprint.sprintId.toLowerCase()) && !(title && plain.includes(title))) continue;
+    if (await db.insertIfAbsent(owner, VIVIDO_KIND, { id: sprintMemoryId(person, sprint.sprintId, sprint.day) })) marked += 1;
   }
   return marked;
 }

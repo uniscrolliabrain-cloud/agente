@@ -70,7 +70,7 @@ import { BusinessDataService } from "./business.ts";
 import { LearningService } from "./learning.ts";
 import { SOPExecutor } from "./sop-executor.ts";
 import { SPRINTS_KIND, type SprintPlan } from "./agents/personas/professional-sprints.ts";
-import { SPRINT_SOP_ID, ensureSprintSop } from "./agents/personas/sprint-sop.ts";
+import { SPRINT_SOP_ID, ensureSprintSop, isSprintTask } from "./agents/personas/sprint-sop.ts";
 import { dueSprints } from "./agents/personas/sprint-schedule.ts";
 import type { BusinessGraph } from "./business/graph.ts";
 import type { BusinessTruth } from "./business/truth.ts";
@@ -413,8 +413,9 @@ export class AgentService {
       ...(this.tenantService
         ? {
             // USER_PRESENCE_V1 - sin nadie delante la tarea espera en cola, como con una empresa suspendida.
-            tenantActive: async (tenantId: string) =>
-              !(await this.tenantService!.tenantState(tenantId)).suspended && (await this.userPresence?.active(tenantId) ?? true),
+            // Los sprints son la excepción: se hacen a su hora aunque no haya nadie.
+            tenantActive: async (tenantId: string, task: AgentTask) =>
+              !(await this.tenantService!.tenantState(tenantId)).suspended && (isSprintTask(task) || (await this.userPresence?.active(tenantId) ?? true)),
           }
         : {}),
       // WORKER_ASSIGNEE_ACTIVE_V1 - el agente asignado se revalida en cada

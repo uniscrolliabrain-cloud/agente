@@ -70,9 +70,7 @@ export const sopSchema = z.object({
         // Computer (code_run, efecto con claim) y esperar su resultado (code_await).
         "code_run",
         "code_await",
-        // SOP_CALCULATE_V1
         "calculate",
-        // SOP_CAPABILITY_STEP_V1
         "capability",
         // SPRINT_RUNTIME_V1
         "sprint_context", "sprint_model", "sprint_check", "sprint_save",

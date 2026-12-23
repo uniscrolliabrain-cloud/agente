@@ -88,7 +88,7 @@ export class TaskWorker {
        * guard la corta antes del siguiente paso. Sin este dep (tests/worker sin
        * servicio) se conserva el comportamiento previo.
        */
-      tenantActive?: (tenantId: string) => Promise<boolean>;
+      tenantActive?: (tenantId: string, task: AgentTask) => Promise<boolean>;
       /**
        * WORKER_ASSIGNEE_ACTIVE_V1 - un agente deshabilitado DESPUES de encolar
        * no ejecuta el trabajo: la tarea queda en cola y se reanuda al
@@ -247,7 +247,7 @@ export class TaskWorker {
       const due: typeof scanned = [];
       for (const record of scanned) {
         if (record.tenantId && this.options.tenantActive) {
-          const active = await this.options.tenantActive(record.tenantId).catch(() => false);
+          const active = await this.options.tenantActive(record.tenantId, record.value).catch(() => false);
           if (!active) continue;
         }
         due.push(record);
@@ -459,7 +459,7 @@ export class TaskWorker {
     const stillAuthorized = async (current:AgentTask=task): Promise<boolean> => {
       const tenantId = currentTenantScope()?.tenantId;
       if (tenantId && this.options.tenantActive) {
-        if (!(await this.options.tenantActive(tenantId).catch(() => false))) return false;
+        if (!(await this.options.tenantActive(tenantId, current).catch(() => false))) return false;
       }
       if (this.options.assigneeActive) {
         if (!(await this.options.assigneeActive(owner, current).catch(() => false))) return false;

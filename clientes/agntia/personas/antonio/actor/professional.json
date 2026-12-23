@@ -18,7 +18,8 @@
     "calcular-presupuesto",
     "preparar-factura",
     "recordar-pago-vencido",
-    "conciliacion-mensual"
+    "conciliacion-mensual",
+    "hacer-sprint"
   ],
   "skillRefs": []
 }

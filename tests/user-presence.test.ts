@@ -6,6 +6,7 @@ import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import { currentTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { TaskWorker } from "../apps/server/src/engine/worker.ts";
 import { UserPresence, asksForWork, pauseAfterMs } from "../apps/server/src/engine/user-presence.ts";
+import { isSprintTask } from "../apps/server/src/engine/agents/personas/sprint-sop.ts";
 import { runCognitionWorkers, cognitionWorkerReady } from "../apps/server/src/engine/cognition/v2/workers.ts";
 import { installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import type { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runtime.ts";
@@ -69,6 +70,23 @@ test("una tarea a medias vuelve a la cola sin gastar intentos y termina cuando v
     await worker.tick(); assert.equal(steps, 1);
     await presence.mark("a"); now += 1000; await worker.tick();
     assert.deepEqual([steps, (await task())!.status], [2, "succeeded"]);
+  } finally { await db.close(); }
+});
+
+test("un sprint se hace a su hora aunque no haya nadie; lo demás espera", async () => {
+  const db = await createStore();
+  try {
+    const presence = new UserPresence(db, 10 * MIN), at = new Date().toISOString();
+    const row = (id: string, input: Record<string, unknown>) => db.put("a:ana", "tasks", { id, tenantId: "a", assignedBy: "ana", title: id, prompt: "x", kind: "sop", status: "queued", plan: [], evidence: [],
+      input, state: {}, createdAt: at, updatedAt: at, attempts: 0, leaseId: null, leaseUntil: null, artifactIds: [] } as unknown as AgentTask);
+    await row("sprint", { sopId: "hacer-sprint", sprint: { sprintId: "M-01-1" } });
+    await row("otra", { sopId: "resumen-negocio" });
+    const ran: string[] = [];
+    const worker = new TaskWorker(new TenantScopedStore(db, async () => currentTenantScope()?.tenantId ?? "a"), async (_owner, task) => { ran.push(task.id); return { status: "succeeded" }; },
+      { tenantActive: async (tenant, task) => isSprintTask(task) || presence.active(tenant) });
+    await worker.tick();
+    await wait(() => ran.length > 0);
+    assert.deepEqual(ran, ["sprint"]);
   } finally { await db.close(); }
 });
 
