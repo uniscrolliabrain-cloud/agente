@@ -19,6 +19,8 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | JEV_TENANTS / JEV_CALLS_PER_DAY | Empresas, separadas por comas, cuyas notas de Slow clasifica JEV, y su tope diario (500). Usa `JEV_API_KEY` (cuenta de OpenRouter); si falta, los nombres anteriores `JEV_OPENROUTER_API_KEY` y `OPENROUTER_API_KEY`. Sin clave o sin empresa clasifican las reglas locales. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings; por defecto `gemini-embedding-001` a 768 dimensiones. `text-embedding-004`, retirado por Google, se sustituye solo. |
 | COMPUTER_ENABLED / BROWSER_WORKER_URL | Servicios auxiliares |
+| COMPUTER_MEMORY_MB / COMPUTER_CPUS / COMPUTER_PIDS | Tamaño del Computer: 512 MB, 1 núcleo y 128 procesos por defecto; máximos 8192, 8 y 2048. Al arrancarlo, uno existente se ajusta sin perder `/workspace` |
+| COMPUTER_COMMAND_MS | Tiempo máximo de cada comando del Computer, hasta 150000 |
 
 No asumir que una variable declarada habilita un recorrido certificado. Los flags cognitivos y permisos de tenant se administran explícitamente. Los pins de paquetes se fijan en configuración de confianza, no en peticiones de usuario.
 

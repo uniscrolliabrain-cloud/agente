@@ -68,6 +68,7 @@ export interface Config {
   recordHistoryEnabled: boolean;
   computerEnabled?: boolean;
   computerImage?: string;
+  computerSize?: { memoryMb?: number; cpus?: number; pids?: number };
   computerDeploymentId?: string;
   whatsappApiKey?: string;
   whatsappBaseUrl?: string;
@@ -206,6 +207,11 @@ export function readConfig(): Config {
     computerEnabled: process.env.COMPUTER_ENABLED === "true",
     computerImage: process.env.COMPUTER_IMAGE ?? "agente-computer:local",
     computerDeploymentId: process.env.COMPUTER_DEPLOYMENT_ID,
+    computerSize: {
+      memoryMb: process.env.COMPUTER_MEMORY_MB ? Number(process.env.COMPUTER_MEMORY_MB) : undefined,
+      cpus: process.env.COMPUTER_CPUS ? Number(process.env.COMPUTER_CPUS) : undefined,
+      pids: process.env.COMPUTER_PIDS ? Number(process.env.COMPUTER_PIDS) : undefined,
+    },
     whatsappApiKey: process.env.WHATSAPP_API_KEY, // o EVOLUTION_API_KEY
     whatsappBaseUrl: process.env.WHATSAPP_BASE_URL, // ej: http://evolution:8080
     whatsappInstance: process.env.WHATSAPP_INSTANCE, // nombre de la instancia Evolution

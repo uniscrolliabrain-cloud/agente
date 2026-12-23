@@ -23,6 +23,26 @@ const outputLimit = 128 * 1024;
 const fileLimit = 256 * 1024;
 const controlTimeout = 10000;
 const leaseDuration = 180000;
+
+const MB = 1024 * 1024;
+const computerMax = { memoryMb: 8192, cpus: 8, pids: 2048 };
+/** Size of each private computer. Invalid values fail instead of silently shrinking or growing it. */
+export function computerLimits(config: Config) {
+  const pick = (name: string, value: number | undefined, fallback: number, min: number, max: number, integer = true) => {
+    const chosen = value ?? fallback;
+    if (!Number.isFinite(chosen) || chosen < min || chosen > max || (integer && !Number.isInteger(chosen)))
+      throw new AppError(`${name} must be between ${min} and ${max}`, 503);
+    return chosen;
+  };
+  const size = config.computerSize ?? {};
+  return {
+    memoryMb: pick("COMPUTER_MEMORY_MB", size.memoryMb, 512, 256, computerMax.memoryMb),
+    cpus: pick("COMPUTER_CPUS", size.cpus, 1, 0.5, computerMax.cpus, false),
+    pids: pick("COMPUTER_PIDS", size.pids, 128, 64, computerMax.pids),
+    // The lease lasts 180 s: a longer command could lose it while still running.
+    commandMs: pick("COMPUTER_COMMAND_MS", config.toolTimeouts?.computerCommandMs, 30000, 1000, 150000),
+  };
+}
 export const computerCommandSchema = z.object({
   command: z.string().trim().min(1).max(16000),
   cwd: z.string().default("/workspace"),
@@ -347,13 +367,13 @@ export class ComputerService {
       h.SecurityOpt.some((opt) => opt === "no-new-privileges" || opt === "no-new-privileges:true") &&
       h.NetworkMode === "none" &&
       h.Memory > 0 &&
-      h.Memory <= 536870912 &&
+      h.Memory <= computerMax.memoryMb * MB &&
       h.MemorySwap === h.Memory &&
       h.PidsLimit !== null &&
       h.PidsLimit > 0 &&
-      h.PidsLimit <= 128 &&
+      h.PidsLimit <= computerMax.pids &&
       h.NanoCpus > 0 &&
-      h.NanoCpus <= 1000000000 &&
+      h.NanoCpus <= computerMax.cpus * 1e9 &&
       empty(h.Binds) &&
       empty(h.Devices) &&
       empty(h.DeviceRequests) &&
@@ -529,7 +549,24 @@ export class ComputerService {
     await this.exclusive(owner, async () => {
       const identity = await this.identity(owner);
       const existing = await this.inspect(owner);
+      const size = computerLimits(this.config);
       if (existing) {
+        const h = existing.HostConfig;
+        // Grow or shrink the existing computer in place; its workspace is untouched.
+        if (h.Memory !== size.memoryMb * MB || h.PidsLimit !== size.pids || h.NanoCpus !== size.cpus * 1e9)
+          await this.checked([
+            "container",
+            "update",
+            "--memory",
+            `${size.memoryMb}m`,
+            "--memory-swap",
+            `${size.memoryMb}m`,
+            "--cpus",
+            String(size.cpus),
+            "--pids-limit",
+            String(size.pids),
+            identity.container,
+          ]);
         if (!existing.State.Running) await this.checked(["container", "start", identity.container]);
         return;
       }
@@ -571,13 +608,13 @@ export class ComputerService {
         "--ipc",
         "private",
         "--memory",
-        "512m",
+        `${size.memoryMb}m`,
         "--memory-swap",
-        "512m",
+        `${size.memoryMb}m`,
         "--cpus",
-        "1",
+        String(size.cpus),
         "--pids-limit",
-        "128",
+        String(size.pids),
         "--restart",
         "no",
         "--tmpfs",
@@ -735,6 +772,7 @@ export class ComputerService {
             completedAt: new Date().toISOString(),
           });
         let result: DockerResult;
+        const { commandMs } = computerLimits(this.config);
         try {
           result = await this.docker(
             [
@@ -747,14 +785,14 @@ export class ComputerService {
               "/usr/bin/timeout",
               "--signal=TERM",
               "--kill-after=2s",
-              "30s",
+              `${commandMs / 1000}s`,
               "/bin/bash",
               "--noprofile",
               "--norc",
               "-c",
               args.command,
             ],
-            { timeoutMs: 35000, signal: options.signal },
+            { timeoutMs: commandMs + 5000, signal: options.signal },
           );
         } catch {
           result = {
