@@ -5,70 +5,114 @@ import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
 import type { SlowInferenceInput, SlowProvider } from "./slow.ts";
 import { renderCognitiveSkillPrompt } from "./prompts.ts";
 import { PublicTextStream } from "./public-text-event.ts";
+import { z } from "zod";
+import type { ChatTool } from "../../chat-tool.ts";
 import { emptyOntologyProposal } from "../chromatic/card-ontology.ts";
 export type ProviderUsage = { provider:string; model:string; inputTokens:number|null; outputTokens:number|null };
 export type UsageObserver = (usage:ProviderUsage) => void;
 export interface StreamingProvider {
   /** `models` (MODELOS_POR_AGENTE_V1) replaces the lane profile with an ordered list for this agent. */
   stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[]): Promise<string>;
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools?: readonly ChatTool[]): Promise<string>;
 }
+/** Model calls allowed in one turn with tools; the last one must answer in words. */
+const MAX_STEPS = 12;
 export class CopilotInferenceProvider implements StreamingProvider, SlowProvider {
   async stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[]): Promise<string> {
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools: readonly ChatTool[] = []): Promise<string> {
     const candidates = models?.length ? models : [requireLaneProfile(profile)];
     // MODELOS_POR_AGENTE_V1 - a reserve only runs when the previous model failed before
     // delivering any text; a half-written answer is never restarted elsewhere.
     for (let index = 0; ; index += 1) {
       let delivered = false;
       try {
-        return await this.streamWith(candidates[index]!, input, prompt, profile, signal, (event) => { delivered = true; onEvent(event); }, onUsage);
+        return await this.streamWith(candidates[index]!, input, prompt, profile, signal, (event) => { delivered = true; onEvent(event); }, onUsage,
+          // Once a tool has run, another model must not start the turn again and repeat its effects.
+          tools.map((tool) => ({ ...tool, execute: (args) => { delivered = true; return tool.execute(args); } })));
       } catch (error) {
         if (delivered || signal.aborted || index + 1 >= candidates.length) throw error;
       }
     }
   }
   private async streamWith(configured: LaneProfile, input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver): Promise<string> {
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, tools: readonly ChatTool[] = []): Promise<string> {
     const languageModel = languageModelForProfile(configured);
     let usageReported = false;
     // Classic mode injects AG-UI state tools even with tools:[]. The supported
-    // custom factory keeps the same lifecycle while making one text-only call.
+    // custom factory keeps the same lifecycle; without tools it makes one text-only call.
     const agent = new BuiltInAgent({ type: "custom", factory: async function* ({ input: runInput, abortSignal }) {
       const messageId = crypto.randomUUID();
       const messages = runInput.messages.flatMap(message =>
         (message.role === "user" || message.role === "assistant") && typeof message.content === "string"
           ? [{ role: message.role, content: [{ type: "text" as const, text: message.content }] }] : []);
+      const count = (value: unknown): number | null => {
+        const total = typeof value === "object" && value !== null && "total" in value ? value.total : value;
+        return typeof total === "number" && Number.isSafeInteger(total) && total >= 0 ? total : null;
+      };
+      const add = (sum: number | null, value: number | null) => sum === null || value === null ? null : sum + value;
+      let inputTokens: number | null = 0, outputTokens: number | null = 0, spoke = false;
+      const conversation: Parameters<typeof languageModel.doStream>[0]["prompt"] = [{ role: "system", content: prompt }, ...messages];
       try {
-        abortSignal.throwIfAborted();
-        const response = await languageModel.doStream({
-          prompt: [{ role: "system", content: prompt }, ...messages],
-          maxOutputTokens: profile === "fast" ? 2048 : 4096,
-          abortSignal,
-        });
-        const reader = response.stream.getReader();
-        const cancel = () => { void reader.cancel().catch(() => {}); };
-        abortSignal.addEventListener("abort", cancel, { once: true });
-        try {
-          if (abortSignal.aborted) { await reader.cancel(); abortSignal.throwIfAborted(); }
-          while (true) {
-            const next = await reader.read();
-            abortSignal.throwIfAborted();
-            if (next.done) break;
-            const part = next.value;
-            if (part.type === "error" || part.type.startsWith("tool-")) throw Error("PROVIDER_TEXT_ONLY_REQUIRED");
-            if (part.type === "finish" && !usageReported) {
-              usageReported = true;
-              const u = part.usage as unknown as {inputTokens?:unknown;outputTokens?:unknown};
-              const tokenCount = (value:unknown):number|null => {
-                const total = typeof value === "object" && value !== null && "total" in value ? value.total : value;
-                return typeof total === "number" && Number.isSafeInteger(total) && total >= 0 ? total : null;
-              };
-              try { onUsage?.({provider:configured.provider,model:configured.model,inputTokens:tokenCount(u?.inputTokens),outputTokens:tokenCount(u?.outputTokens)}); } catch { /* telemetry cannot change inference */ }
+        for (let step = 1; ; step += 1) {
+          abortSignal.throwIfAborted();
+          const response = await languageModel.doStream({
+            prompt: conversation,
+            maxOutputTokens: tools.length ? 8192 : profile === "fast" ? 2048 : 4096,
+            abortSignal,
+            ...(tools.length ? {
+              tools: tools.map((tool) => ({ type: "function" as const, name: tool.name, description: tool.description,
+                inputSchema: z.toJSONSchema(tool.parameters, { target: "draft-7", io: "input" }) as never })),
+              toolChoice: { type: step < MAX_STEPS ? "auto" as const : "none" as const },
+            } : {}),
+          });
+          const reader = response.stream.getReader();
+          const cancel = () => { void reader.cancel().catch(() => {}); };
+          abortSignal.addEventListener("abort", cancel, { once: true });
+          let said = "";
+          const calls: { toolCallId: string; toolName: string; input: string; providerMetadata?: unknown }[] = [];
+          try {
+            if (abortSignal.aborted) { await reader.cancel(); abortSignal.throwIfAborted(); }
+            while (true) {
+              const next = await reader.read();
+              abortSignal.throwIfAborted();
+              if (next.done) break;
+              const part = next.value;
+              if (part.type === "error" || (!tools.length && part.type.startsWith("tool-"))) throw Error("PROVIDER_TEXT_ONLY_REQUIRED");
+              if (part.type === "tool-call") calls.push(part);
+              if (part.type === "finish") {
+                const u = part.usage as unknown as { inputTokens?: unknown; outputTokens?: unknown };
+                inputTokens = add(inputTokens, count(u?.inputTokens)); outputTokens = add(outputTokens, count(u?.outputTokens));
+                // Reported while the answer is still being delivered, so observers see it in time.
+                if (!calls.length && !usageReported) {
+                  usageReported = true;
+                  try { onUsage?.({ provider: configured.provider, model: configured.model, inputTokens, outputTokens }); } catch { /* telemetry cannot change the answer */ }
+                }
+              }
+              if (part.type === "text-delta" && part.delta) {
+                // What was said before using a tool stays as its own paragraph.
+                const delta = !said && spoke ? `\n\n${part.delta}` : part.delta;
+                said += part.delta; spoke = true;
+                yield { type: EventType.TEXT_MESSAGE_CHUNK, messageId, role: "assistant", delta };
+              }
             }
-            if (part.type === "text-delta") yield { type: EventType.TEXT_MESSAGE_CHUNK, messageId, role: "assistant", delta: part.delta };
+          } finally { abortSignal.removeEventListener("abort", cancel); await reader.cancel().catch(() => {}); reader.releaseLock(); }
+          if (!calls.length) return;
+          if (step >= MAX_STEPS) throw Error("TOOL_STEPS_EXHAUSTED");
+          const parse = (input: string): unknown => { try { return input.trim() ? JSON.parse(input) : {}; } catch { return undefined; } };
+          conversation.push({ role: "assistant", content: [
+            ...(said ? [{ type: "text" as const, text: said }] : []),
+            ...calls.map((call) => ({ type: "tool-call" as const, toolCallId: call.toolCallId, toolName: call.toolName, input: parse(call.input) ?? {},
+              ...(call.providerMetadata ? { providerOptions: call.providerMetadata as never } : {}) })),
+          ] });
+          // One after another: a later call can depend on the branch or file an earlier one creates.
+          for (const call of calls) {
+            abortSignal.throwIfAborted();
+            const tool = tools.find((candidate) => candidate.name === call.toolName), args = parse(call.input);
+            const value = !tool ? { error: "Esa herramienta no existe." } : args === undefined ? { error: "Los datos llegaron incompletos. No se ha hecho nada." } : await tool.execute(args);
+            conversation.push({ role: "tool", content: [{ type: "tool-result", toolCallId: call.toolCallId, toolName: call.toolName,
+              output: { type: "text", value: JSON.stringify(value) } }] });
           }
-        } finally { abortSignal.removeEventListener("abort", cancel); await reader.cancel().catch(() => {}); reader.releaseLock(); }
+        }
       } catch { throw Error(abortSignal.aborted ? "INFERENCE_CANCELLED" : "PROVIDER_ERROR"); }
     } });
     return new Promise((resolve, reject) => {

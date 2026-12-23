@@ -48,6 +48,8 @@ import { logContext } from "./log.ts";
 import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
+import { GitHubService } from "./github.ts";
+import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { WorkspaceService } from "./workspace.ts";
 import { UserService } from "./users.ts";
 import { authRoutes } from "./auth-routes.ts";
@@ -121,6 +123,8 @@ export async function createApp(
     childCapabilityPorts?: import("./capability-installations.ts").ChildCapabilityPorts;
     professionalProjectionSource?: import("./engine/capabilities/professional-projection.ts").ProfessionalProjectionSource;
     // Trusted in-process provider injection for deterministic integration tests.
+    /** Transporte de Composio para pruebas. */
+    composioFetch?: typeof fetch;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -176,6 +180,8 @@ export async function createApp(
         Boolean(await tenantService.findMembership(actorId, tenantId)),
     }),
     users = new UserService(db),
+    github = new GitHubService(tdb, config.composioApiKey
+      ? new ComposioClient({ apiKey: config.composioApiKey, ...(options.composioFetch ? { fetch: options.composioFetch } : {}) }) : undefined),
     // APP_RAG_TENANT_EMBEDDINGS_V1 - pasa tenantService + resolver para embeddings por tenant.
     rag = new RagService(tdb, tenantService, new EnvTenantConfigResolver()),
     workspace = new WorkspaceService(tdb, config, files, google, rag);
@@ -1002,6 +1008,8 @@ export async function createApp(
     }, input);
     agent.cognitionV2 = cognitionV2;
   }
+  agent.github = github;
+  if (cognitionV2) cognitionV2.chatTools = (scope, owner, signal) => github.toolset(scope, owner, signal);
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
   // runtime para la capacidad gobernada code_run. Apagado salvo CODE_RUN_ENABLED=1.
   if (process.env.CODE_RUN_ENABLED === "1" && process.env.CODE_BRIDGE_TOKEN) {
@@ -1676,6 +1684,19 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
       sample: config.mode === "sample",
       configured: config.mode === "sample" ? true : google.configured(),
     });
+  });
+  // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
+  app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
+  app.post("/api/github/connect", async (c) => {
+    // Vuelve a la misma pantalla desde la que se pidio, solo si es un origen propio.
+    const origin = c.req.header("origin");
+    const home = origin && (origin === new URL(config.publicUrl).origin || config.allowedOrigins.includes(origin)) ? origin : config.publicUrl;
+    const tenantId = currentTenantScope()?.tenantId ?? (await tenantService.tenantIdFor(c.get("owner")));
+    return c.json(await github.connect(tenantId, c.get("owner"), new URL("/", home).href));
+  });
+  app.post("/api/github/disconnect", async (c) => {
+    await github.disconnect(c.get("owner"));
+    return c.json({ ok: true });
   });
   app.post("/api/browsers", async (c) => {
     const body = z.object({ url: z.url().max(4096) }).parse(await c.req.json());

@@ -183,6 +183,8 @@ export class AgentService {
   // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
   // solo si CODE_RUN_ENABLED=1. Sin el, code_run se rechaza antes de despachar.
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
+  /** GITHUB_CHAT_V1 - herramientas de GitHub de quien habla, si conecto su cuenta. */
+  github?: Pick<import("../github.ts").GitHubService, "toolset">;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se

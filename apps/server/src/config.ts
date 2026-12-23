@@ -76,6 +76,8 @@ export interface Config {
   // Todos opcionales: sin credencial el adaptador responde 503 honesto y nunca
   // simula un envio. Los valores llegan por Doppler, no por .env.
   resendApiKey?: string;
+  /** Cuentas externas conectadas a traves de Composio. */
+  composioApiKey?: string;
   emailFrom?: string;
   vapiApiKey?: string;
   vapiAssistantId?: string;
@@ -208,6 +210,7 @@ export function readConfig(): Config {
     whatsappBaseUrl: process.env.WHATSAPP_BASE_URL, // ej: http://evolution:8080
     whatsappInstance: process.env.WHATSAPP_INSTANCE, // nombre de la instancia Evolution
     resendApiKey: process.env.RESEND_API_KEY?.trim() || undefined,
+    composioApiKey: process.env.COMPOSIO_API_KEY?.trim() || undefined,
     emailFrom: process.env.EMAIL_FROM?.trim() || undefined,
     vapiApiKey: process.env.VAPI_API_KEY?.trim() || undefined,
     vapiAssistantId: process.env.VAPI_ASSISTANT_ID?.trim() || undefined,
