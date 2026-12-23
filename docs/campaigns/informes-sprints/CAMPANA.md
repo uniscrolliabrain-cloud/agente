@@ -79,11 +79,18 @@ Aceptado cuando dos pasadas a la vez crean una sola tarea y al reiniciar contin�
 
 ### N3 · El recuerdo
 
-Registro `professional-memories`, ámbito `actor` en `tenant-records.ts`: `id`, `person`, `origin` (`sprint`), `day`, `at`, `title`, `summary`, `proposals`, `missing`, `artifactId`, `taskId`, `reviewed`.
+Registro `professional-memories`, ámbito `actor` en `tenant-records.ts`: `id`, `person`, `origin` (`sprint` o `vivido`), `day`, `at`, `title`, `summary`, `proposals`, `missing`, `artifactId`, `taskId`, `reviewed`.
 
 Lo escribe el paso `guardar`, nunca el agente. `origin` deja sitio para que otra fuente, como el mundo de WSpain, escriba recuerdos por el mismo camino; no construir eso ahora.
 
-Aceptado cuando repetir el paso no duplica el recuerdo y un sprint fallido no deja ninguno.
+**Dos formas de tener un recuerdo.** Los agentes existen para el fundador: sin él no viven nada.
+
+- `sprint`: lo hizo el runtime. El informe queda guardado y el agente no lo tiene en la cabeza; lo busca cuando el fundador le pregunta y lo cuenta como algo preparado.
+- `vivido`: el sprint se hizo en el chat con el fundador delante. El agente lo vivió y lo recuerda con lo que se dijo y se decidió. Al cerrarlo, el fundador lo confirma con una tarjeta como la de `sprint-proposals.ts`; el agente no puede declararlo por su cuenta. Si el fundador lo empieza antes de la hora, el runtime no lo repite; si el runtime ya lo hizo, se parte de su informe.
+
+**La memoria de cada uno.** Los informes completos forman la RAG del profesional, separados por día y sprint. Reutilizar la RAG con ámbito profesional que ya existe (`cognition/v2/rag.ts`, `professional-rag-scope.ts`, `professional-rag-bindings.ts`), no crear otra. Fijarse en que hoy fija versiones publicadas: comprobar cómo admitir informes diarios sin publicar a la persona cada vez. No indexarlos en la RAG común de la empresa, que leen todos. LAIA lee los resúmenes de todos.
+
+Aceptado cuando repetir el paso no duplica el recuerdo, un sprint fallido no deja ninguno, Pedro no encuentra el informe de Marcos y un sprint vivido no lo vuelve a hacer el runtime.
 
 ### N4 · Que el agente lo cuente si le preguntan
 
