@@ -10,7 +10,8 @@ export interface GitHubStatus {
 }
 
 export const githubStatus = () => apiFetch<GitHubStatus>("/api/github/status");
-export const connectGitHub = () => apiFetch<{ url: string }>("/api/github/connect", { method: "POST" });
+/** `url` nulo: la cuenta ya estaba autorizada en Composio y queda conectada. */
+export const connectGitHub = () => apiFetch<{ url: string | null }>("/api/github/connect", { method: "POST" });
 export async function disconnectGitHub(): Promise<void> {
   await apiFetch("/api/github/disconnect", { method: "POST" });
 }

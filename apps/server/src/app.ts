@@ -51,6 +51,7 @@ import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
+import { ComposioPersonalClient, isPersonalKey } from "../../../packages/integrations/src/composio-personal.ts";
 import { WorkspaceService } from "./workspace.ts";
 import { UserService } from "./users.ts";
 import { authRoutes } from "./auth-routes.ts";
@@ -182,7 +183,12 @@ export async function createApp(
     }),
     users = new UserService(db),
     github = new GitHubService(tdb, config.composioApiKey
-      ? new ComposioClient({ apiKey: config.composioApiKey, ...(options.composioFetch ? { fetch: options.composioFetch } : {}) }) : undefined),
+      ? new (isPersonalKey(config.composioApiKey) ? ComposioPersonalClient : ComposioClient)({ apiKey: config.composioApiKey, ...(options.composioFetch ? { fetch: options.composioFetch } : {}) }) : undefined,
+      // La clave personal es de quien instalo la aplicacion.
+      async (owner) => {
+        const mine = (config.personalSession?.email ?? process.env.ADMIN_EMAIL)?.trim().toLowerCase();
+        return Boolean(mine) && (await users.getById(owner))?.email.toLowerCase() === mine;
+      }),
     // APP_RAG_TENANT_EMBEDDINGS_V1 - pasa tenantService + resolver para embeddings por tenant.
     rag = new RagService(tdb, tenantService, new EnvTenantConfigResolver()),
     workspace = new WorkspaceService(tdb, config, files, google, rag);
