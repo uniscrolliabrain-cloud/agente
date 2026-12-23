@@ -2,6 +2,7 @@
 import { createStore } from "./db.ts";
 import { readConfig } from "./config.ts";
 import { createApp } from "./app.ts";
+import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-composition.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { startProcessTelemetry } from "./engine/observability/lifecycle.ts";
 import { runCognitionWorkers } from "./engine/cognition/v2/workers.ts";
@@ -15,6 +16,7 @@ process.on("SIGINT", stop);
 const telemetry = startProcessTelemetry("cognition-worker");
 try {
   const { agent } = await createApp(db, config, {
+    jevEgressPolicies: jevPoliciesFromEnvironment(),
     capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
   });
   if (!agent.cognitionV2) throw Error("COGNITION_V2_TENANTS is required");

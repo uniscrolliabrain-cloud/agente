@@ -13,9 +13,9 @@ import { record } from "./fixtures/cognition-v2/record.ts";
 import type { SlowInput } from "../apps/server/src/engine/cognition/v2/slow.ts";
 
 test("createApp mounts supplied JEV tenant policy into the existing Slow pipeline", async () => {
-  const saved = { tenants: process.env.COGNITION_V2_TENANTS, key: process.env.JEV_OPENROUTER_API_KEY };
+  const saved = { tenants: process.env.COGNITION_V2_TENANTS, key: process.env.JEV_API_KEY };
   process.env.COGNITION_V2_TENANTS = "A";
-  process.env.JEV_OPENROUTER_API_KEY = "synthetic-jev-key";
+  process.env.JEV_API_KEY = "sk-or-synthetic-jev-key";
   const db = await createStore(),
     dataDir = await mkdtemp(join(tmpdir(), "jev-app-"));
   let server: Awaited<ReturnType<typeof createApp>> | undefined,
@@ -41,7 +41,7 @@ test("createApp mounts supplied JEV tenant policy into the existing Slow pipelin
       jevTransport: async (url, options) => {
         calls++;
         assert.equal(String(url), "https://openrouter.ai/api/alpha/decisions");
-        assert.equal(new Headers(options?.headers).get("authorization"), "Bearer synthetic-jev-key");
+        assert.equal(new Headers(options?.headers).get("authorization"), "Bearer sk-or-synthetic-jev-key");
         const request = JSON.parse(String(options?.body));
         assert.match(JSON.stringify(request), /MINIMIZED SYNTHETIC CANDIDATE/);
         assert.doesNotMatch(JSON.stringify(request), /PRIVATE JOURNAL FIXTURE|Possible risk/);
@@ -149,7 +149,7 @@ test("createApp mounts supplied JEV tenant policy into the existing Slow pipelin
     await rm(dataDir, { recursive: true, force: true });
     for (const [name, value] of [
       ["COGNITION_V2_TENANTS", saved.tenants],
-      ["JEV_OPENROUTER_API_KEY", saved.key],
+      ["JEV_API_KEY", saved.key],
     ]) {
       if (value === undefined) delete process.env[name!];
       else process.env[name!] = value;

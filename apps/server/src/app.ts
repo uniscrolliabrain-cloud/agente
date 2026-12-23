@@ -696,6 +696,9 @@ export async function createApp(
   {
     const { whatsappWebhookRoutes } = await import("./whatsapp-routes.ts");
     app.route("/api/whatsapp", whatsappWebhookRoutes(agent));
+    // BILLING_WEBHOOK_MOUNT_V1 - igual que Meta: Stripe firma, no inicia sesion.
+    const { billingWebhookRoutes } = await import("./billing-routes.ts");
+    app.route("/api/billing", billingWebhookRoutes(db));
   }
   // Dependency checks are separate from process liveness.
   const deepHealth = async (c: Context) => {

@@ -3,6 +3,7 @@
 // EVENTBUS_STARTUP_V1
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
+import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-composition.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
@@ -24,6 +25,7 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
 }
 // createApp loads explicitly installed tenant personas into the registry it actually uses.
 const { app, agent, bus } = await createApp(db, config, {
+  jevEgressPolicies: jevPoliciesFromEnvironment(),
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
 // One process lifecycle sink; createApp may be instantiated repeatedly by tests.

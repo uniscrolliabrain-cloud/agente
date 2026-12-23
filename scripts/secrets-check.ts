@@ -53,7 +53,7 @@ const SECRETS: Secret[] = [
   { name: "OPENAI_API_KEY", need: "optional", group: "llm", note: "proveedor principal si MODEL empieza por openai/" },
   { name: "GEMINI_API_KEY", need: "optional", group: "llm", note: "proveedor google/" },
   { name: "OPENROUTER_API_KEY", need: "optional", group: "jev", note: "cuenta nueva de JEV Decisions, nunca alias de Slow" },
-  { name: "JEV_OPENROUTER_API_KEY", need: "optional", group: "jev", note: "override dedicado para JEV" },
+  { name: "JEV_API_KEY", need: "optional", group: "jev", note: "clave de JEV en OpenRouter" },
   { name: "JEV_MODEL", need: "optional", group: "jev", note: "default typesafe/jev-1.14; versiones explicitas 1.14 o 1.13" },
   { name: "OPEN_ROUTER_API_KEY", need: "optional", group: "kernel", note: "cuenta antigua para DeepSeek Slow" },
   { name: "MUSE_API_KEY", need: "optional", group: "kernel", note: "Meta directo; default muse-spark-1.3-contributor en api.meta.ai" },
@@ -260,7 +260,7 @@ if (includes("kernel")) {
 if (includes("jev")) {
   const model = present("JEV_MODEL");
   if (model && !["typesafe/jev-1.14", "typesafe/jev-1.13"].includes(model)) coherence.push("JEV_MODEL_INVALID");
-  if (model && !present("JEV_OPENROUTER_API_KEY") && !present("OPENROUTER_API_KEY")) coherence.push("JEV_OPENROUTER_UNCONFIGURED");
+  if (model && !present("JEV_API_KEY") && !present("JEV_OPENROUTER_API_KEY") && !present("OPENROUTER_API_KEY")) coherence.push("JEV_OPENROUTER_UNCONFIGURED");
 }
 if (includes("observability") && Boolean(present("GRAFANA_URL")) !== Boolean(present("GRAFANA_SERVICE_ACCOUNT_TOKEN"))) coherence.push("GRAFANA_API_PROFILE_INCOMPLETE");
 if (includes("core") && present("TOKEN_ENCRYPTION_KEY")) {

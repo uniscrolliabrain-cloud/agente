@@ -48,13 +48,24 @@ export class DurableJevEgressGate implements JevEgressGate {
       if (ref.tenantId !== this.tenant || !["card", "memory", "event"].includes(ref.kind)) throw Error("JEV_EGRESS_DENIED");
       // Journal evidence needs the exact completed Fast receipt in addition to
       // the normal source and revocation checks.
-      if (ref.kind === "event" && scope.origin?.inputEventId !== ref.id) throw Error("JEV_EGRESS_DENIED");
-      if (!await this.context.resolveInferenceEvidence(scope.identity, ref, ref.kind === "event" ? scope.origin : undefined)) throw Error("JEV_EGRESS_DENIED");
+      // An earlier turn of the same conversation is checked against its own receipt.
+      if (ref.kind === "event" && !scope.origin) throw Error("JEV_EGRESS_DENIED");
+      const receipt = ref.kind !== "event" ? undefined : ref.id === scope.origin!.inputEventId ? scope.origin : await this.earlierTurn(scope, ref.id);
+      if (ref.kind === "event" && !receipt) throw Error("JEV_EGRESS_DENIED");
+      if (!await this.context.resolveInferenceEvidence(scope.identity, ref, receipt)) throw Error("JEV_EGRESS_DENIED");
     }
     const decision = decisionSchema.parse(await abortable(this.policy.authorize(scope, target, signal), signal));
     signal.throwIfAborted();
     if (Date.parse(decision.expiresAt) <= this.clock()) throw Error("JEV_EGRESS_DENIED");
     return decision;
+  }
+  private async earlierTurn(scope: SemanticEvaluationContext, eventId: string) {
+    const [row] = await this.db.rawQuery<{ run_id: string | null }>(
+      `SELECT event->'payload'->>'runId' AS run_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2
+        AND event->>'type'='cognition.v2.turn.admitted' AND event->>'actorId'=$3 AND event->'payload'->>'threadId'=$4
+        AND sequence<(SELECT sequence FROM cognition_v2_events WHERE tenant=$1 AND event_id=$5)`,
+      [this.tenant, eventId, scope.identity.actorId, scope.origin!.threadId, scope.origin!.inputEventId]);
+    return row?.run_id ? { threadId: scope.origin!.threadId, runId: row.run_id } : undefined;
   }
   async prepare(body: string, scope: SemanticEvaluationContext, signal: AbortSignal, target: Target): Promise<JevEgressGrant | null> {
     if (Buffer.byteLength(body, "utf8") > 32000) throw Error("JEV_INPUT_TOO_LARGE");
