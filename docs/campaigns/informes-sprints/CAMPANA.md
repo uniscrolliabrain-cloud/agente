@@ -68,7 +68,7 @@ Aceptado cuando: el gratis falla o da JSON inválido → responde DeepSeek; fall
 
 ### N2 · Que ocurra a su hora
 
-- En el mantenimiento que ya evalúa los disparadores (`evaluateSopTriggers`, `service.ts`), mirar qué sprints tocan: es su jornada (`storyDayOn`), ya pasó su hora y no tienen tarea. Crear la tarea con `createTask` y una clave de idempotencia por empresa, sprint y revisión del plan. Así dos workers o un reinicio no lo repiten.
+- En el mantenimiento que ya evalúa los disparadores (`evaluateSopTriggers`, `service.ts`), mirar qué sprints tocan: es su jornada (`storyDayOn`), ya pasó su hora y no tienen tarea. Leer el sprint del plan en el momento de ejecutarlo: el fundador puede haberlo cambiado desde el chat (`sprint-proposals.ts`, rama `claude/guardar-sprints`), y los quitados ya no están. Crear la tarea con `createTask` y una clave de idempotencia por empresa, sprint y fecha. Así dos workers o un reinicio no lo repiten.
 - Ejecutar primero los que otros necesitan cuando coinciden en hora.
 - Usar el mismo reloj que la agenda. Comprobar la zona horaria del proceso: debe coincidir con la del fundador (Canarias).
 - Solo la jornada de hoy. Lo de días pasados no se recupera en bloque.
@@ -111,4 +111,4 @@ Lo hace quien lleva el servidor, cuando el fundador lo diga: cargar el plan, `SP
 
 ## Fuera de esta campaña
 
-Efectos externos, cambiar el plan desde el chat, Lucas, WSpain, Agntia Code (`workspaces/code-v1`) y las 784 fichas de sprint, que no se tocan.
+Efectos externos, cambiar el plan desde el chat (ya existe en `claude/guardar-sprints`), Lucas, WSpain, Agntia Code (`workspaces/code-v1`) y las 784 fichas de sprint, que no se tocan.
