@@ -52,7 +52,7 @@ export async function currentCards(db: ViewDb, scope: ViewScope, now = new Date(
   for (const t of tasks.filter((x) => x.status === "succeeded" && x.updatedAt >= since).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3)) {
     const people = named(t.assignedTo), ended = new Date(t.updatedAt);
     out.push(card({ kind: "terminado", people, lead: "Trabajo terminado", title: t.title,
-      detail: `${people[0] ? `${NAMES[people[0]]} · ` : ""}${today(ended) === day ? "hoy" : "ayer"} a las ${clock(ended)}`, source: { kind: "tasks", id: t.id }, view: "trabajos", filters: { estado: "terminados", ultimos_dias: 2 } }));
+      detail: capital(`${people[0] ? `${NAMES[people[0]]} · ` : ""}${today(ended) === day ? "hoy" : "ayer"} a las ${clock(ended)}`), source: { kind: "tasks", id: t.id }, view: "trabajos", filters: { estado: "terminados", ultimos_dias: 2 } }));
   }
   // Lo siguiente de cada uno. La agenda manda sobre las horas del plan.
   const pending = (i: PlannedItem, on: string) => occursOn(i, on) && !i.done.includes(on) && (on > day || i.time > at);

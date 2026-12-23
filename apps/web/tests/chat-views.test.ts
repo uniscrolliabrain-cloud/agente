@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { glance, viewsAfter } from "../src/product/composition/chat-views-model.ts";
+import { glance, pickWaiting, viewsAfter } from "../src/product/composition/chat-views-model.ts";
 import { ago, cellText } from "../src/templates/format.ts";
 
 const now = new Date(2026, 11, 25, 10);
@@ -45,4 +45,14 @@ test("las plantillas no enseñan estados, orígenes ni prioridades internas", as
   assert.equal(inbox, "|Uno|Dos|Urgente|");
   const board = text(await html("../src/templates/board/BoardTemplate.tsx", { kind: "board", title: "Trabajos", columns: [{ id: "c", label: "En marcha", status: "running" }], cards: [1, 2, 3].map((n) => ({ id: `${n}`, columnId: "c", title: `T${n}` })) }, { bare: true, limit: 2 }));
   assert.equal(board, "|En marcha|3|T1|T2|y 1 más|");
+});
+
+test("en la espera sale la que trata de lo que se habla, y nunca la misma dos veces", () => {
+  const card = (id: string, people: string[], title: string) => ({ id, version: "1", people, lead: "Lo siguiente", title, detail: "" });
+  const cards = [card("a", ["pedro"], "Informe de reservas"), card("b", ["marcos"], "Recuperar empresas"), card("c", ["ana"], "Escribir la propuesta")];
+  const pick = (seen = {}, person = "laia", question = "hola") => pickWaiting(cards, seen, person, question)?.id;
+  assert.equal(pick(), "a"); assert.equal(pick({}, "marcos"), "b");
+  assert.equal(pick({}, "marcos", "¿Cómo va la PROPUÉSTA?"), "c");
+  assert.equal(pick({ a: "1" }), "b"); assert.equal(pick({ a: "0" }), "a", "si ha cambiado, vuelve a valer");
+  assert.equal(pick({ a: "1", b: "1", c: "1" }), undefined);
 });

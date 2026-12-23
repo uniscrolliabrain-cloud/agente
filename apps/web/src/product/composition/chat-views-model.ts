@@ -18,3 +18,15 @@ export function glance(spec: ViewEnvelope["spec"]): { limit: number; total: numb
   if (spec.kind === "detail") return { limit: 6, total: spec.properties.length, more: spec.relations.length > 0 || spec.properties.some((p) => p.value === null) || spec.properties.length > 6 };
   return { limit: 50, total: 0, more: false };
 }
+
+export interface Waiting { id: string; version: string; people: readonly string[]; lead: string; title: string; detail: string }
+const words = (text: string) => new Set(text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []);
+/** La que trata de lo que se habla con este profesional; si no, la primera del orden recibido. Nunca una ya vista igual. */
+export function pickWaiting<W extends Waiting>(cards: readonly W[], seen: Readonly<Record<string, string>>, person: string, question: string): W | null {
+  const asked = words(question);
+  const score = (c: W) => (c.people.includes(person) ? 2 : 0) + ([...words(`${c.lead} ${c.title} ${c.detail}`)].some((x) => asked.has(x)) ? 3 : 0);
+  return cards.filter((c) => seen[c.id] !== c.version).reduce<{ card: W; points: number } | null>((best, card) => {
+    const points = score(card);
+    return !best || points > best.points ? { card, points } : best;
+  }, null)?.card ?? null;
+}

@@ -1,6 +1,7 @@
 // VISTAS_CHAT_V4 - lo que se prepara para la espera sale de los registros, se justifica y lo ordena Slow sin escribirlo.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
+import { Hono } from "hono";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -10,6 +11,7 @@ import { AGENDA_KIND } from "../apps/server/src/engine/agents/personas/professio
 import { SPRINTS_KIND } from "../apps/server/src/engine/agents/personas/professional-sprints.ts";
 import { agendaIdOf } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
 import { WAITING_KIND, currentCards, openWaiting, prepareWaitingCards, stillTrue, waitingCards, waitingOrder } from "../apps/server/src/engine/views/waiting-cards.ts";
+import { chatViewsRoutes } from "../apps/server/src/routes/chat-views.ts";
 import { currentTenantScope, runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 
 const now = new Date("2026-12-25T08:30:00"), ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -111,4 +113,23 @@ test("el orden viaja en el trabajo que Slow ya hacía y no toca su nota", { time
   queue.waiting = { offer: async () => { throw Error("sin lista"); }, choose: async () => { throw Error("no se guarda"); } };
   assert.equal((await run("dos")).state, "completed", "si falla, la nota sigue adelante");
   assert.equal(calls, 2);
+});
+
+test("viaja al abrir la conversación, sin datos de más, y se comprueba con una lectura", { timeout: 60000 }, async (t) => {
+  const { db, within } = await company(t);
+  await prepareWaitingCards(db, ana);
+  const as = (who: typeof ana, may = members) => new Hono().use("*", async (c, next) => { c.set("owner" as never, who.owner as never); c.set("ctx" as never, { tenantId: who.tenantId } as never); await next(); }).route("/", chatViewsRoutes(db, may) as never);
+  const get = async (path: string, who = ana, may = members) => { const r = await as(who, may).request(path); return { status: r.status, body: r.ok ? await r.json() as Record<string, any> : {}, cache: r.headers.get("cache-control") }; };
+  const opened = await get("/?conversacion=c1"), [first] = opened.body.waiting;
+  assert.deepEqual([opened.body.views, Object.keys(first).sort(), opened.cache], [[], ["detail", "id", "lead", "people", "title", "version"], "no-store"]);
+  assert.deepEqual((await get("/?conversacion=c1", luis)).body.waiting, []);
+  assert.deepEqual((await get("/?conversacion=c1", ana, async () => false)).body.waiting, []);
+  const path = `/espera/${first.id}`;
+  assert.deepEqual((await get(`${path}?version=${first.version}`)).body, { vigente: true });
+  assert.equal((await get(`${path}/vista?version=${first.version}`)).body.view.envelope.spec.kind, "board");
+  for (const [p, who, may] of [[`${path}?version=otra`, ana, members], [path, ana, members], [`${path}?version=${first.version}`, luis, members], [`${path}?version=${first.version}`, ana, async () => false]] as const)
+    assert.deepEqual((await get(p, who, may)).body, { vigente: false });
+  await within(() => db.remove("ana", "tasks", "t1"));
+  assert.deepEqual((await get(`${path}?version=${first.version}`)).body, { vigente: false });
+  assert.equal((await get(`${path}/vista?version=${first.version}`)).status >= 400, true);
 });

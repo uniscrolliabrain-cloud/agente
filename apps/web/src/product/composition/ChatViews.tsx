@@ -2,19 +2,19 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { readChatViews, type ChatView } from "../../api/chat-views";
+import { readChatViews, type ChatView, type WaitingItem } from "../../api/chat-views";
+import { ChatCard, useTurnEnd } from "../../workspaces/agenda-v1/ChatCard";
 import { Face } from "../../workspaces/agenda-v1/Task";
-import { personOf } from "../../workspaces/agenda-v1/model";
+import { PEOPLE, personOf, professionalOf } from "../../workspaces/agenda-v1/model";
 import { useSheet } from "../../workspaces/agenda-v1/useSheet";
 import { ServedView } from "./ServedView";
 import { glance, viewsAfter } from "./chat-views-model";
-import "../../workspaces/agenda-v1/agenda.css";
 import "../../templates/templates.css";
 
 const noteOf = (v: ChatView) => ("note" in v.envelope.spec && v.envelope.spec.note) || "";
 const at = (v: ChatView) => new Date(v.envelope.generatedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
-function ViewSheet({ view, onClose }: { view: ChatView; onClose: () => void }) {
+export function ViewSheet({ view, onClose }: { view: ChatView; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null), person = personOf(view.person), { spec } = view.envelope;
   useSheet(panel, onClose);
   return createPortal(
@@ -31,13 +31,12 @@ export function ViewCard({ view, enter }: { view: ChatView; enter?: boolean }) {
   const [open, setOpen] = useState(false);
   const person = personOf(view.person), { spec } = view.envelope, { limit, total, more } = glance(spec);
   return (
-    <section className="ag-card vw-card" data-enter={enter || undefined} aria-label={`${spec.title}, lo enseña ${person.name}`}>
-      <header><Face person={person} size={40} /><div><h3>{spec.title}</h3><p>{noteOf(view) || `Lo enseña ${person.name}`}</p></div></header>
+    <ChatCard className="vw-card" enter={enter} person={person} title={spec.title} note={noteOf(view) || `Lo enseña ${person.name}`} label={`${spec.title}, lo enseña ${person.name}`}>
       {view.empty ? <p>{view.empty}</p> : <ServedView view={view.envelope} bare limit={limit} />}
       {!view.empty && <footer><p className="vw-more">Datos de las {at(view)}</p>
         {more && <button type="button" className="ag-soft" onClick={() => setOpen(true)}>{total > limit && spec.kind !== "detail" ? `Ver todo (${total})` : "Ver en grande"}</button>}</footer>}
       {open && <ViewSheet view={view} onClose={() => setOpen(false)} />}
-    </section>
+    </ChatCard>
   );
 }
 
@@ -48,26 +47,28 @@ function Settled({ now, children }: { now: boolean; children: ReactNode }) {
   return shown ? children : null;
 }
 
+const NONE: WaitingItem[] = [];
+/** Con quién se habla, dicho como en la agenda. */
+export const talkingTo = (personaId: string | undefined, name: string | null | undefined): string =>
+  (personaId && professionalOf(personaId)?.id) || PEOPLE.find((p) => p.name.toLowerCase() === name?.toLowerCase())?.id || "laia";
 /** Se lee al abrir la conversación y cada vez que el profesional termina de hablar. */
 export function useChatViews(threadId: string | null, streaming: boolean, messages: readonly { id: string; role: string }[]) {
-  const [shown, setShown] = useState<{ thread: string; list: ChatView[] } | null>(null);
+  const [shown, setShown] = useState<{ thread: string; list: ChatView[]; waiting: WaitingItem[] } | null>(null);
   const opening = useRef(new Set<string>()), first = useRef<string | null>(null);
-  useEffect(() => {
-    if (streaming || !threadId) return;
-    const controller = new AbortController();
+  useTurnEnd(streaming, useCallback((signal: AbortSignal) => {
+    if (!threadId) return;
     // Sin respuesta no se estorba a la conversación: se conserva lo que había.
-    void readChatViews(threadId, controller.signal).then(({ views }) => {
-      if (controller.signal.aborted) return;
+    void readChatViews(threadId, signal).then(({ views, waiting = [] }) => {
+      if (signal.aborted) return;
       if (first.current !== threadId) { first.current = threadId; opening.current = new Set(views.map((v) => v.id)); }
-      setShown({ thread: threadId, list: views });
+      setShown({ thread: threadId, list: views, waiting });
     }, () => undefined);
-    return () => controller.abort();
-  }, [threadId, streaming]);
+  }, [threadId]));
   const list = shown?.thread === threadId ? shown.list : null;
   const after = useCallback((index: number, settled: boolean): ReactNode => {
     if (!list?.length || !settled) return null;
     return viewsAfter(list, messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
   }, [list, messages]);
   /** Cuántas había al abrir: la conversación se coloca al final una vez, con ellas ya puestas. */
-  return { after, ready: list !== null };
+  return { after, ready: list !== null, waiting: shown?.thread === threadId ? shown.waiting : NONE };
 }

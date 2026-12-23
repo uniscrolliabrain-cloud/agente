@@ -1,4 +1,4 @@
-import { useChatViews } from "../product/composition/ChatViews";
+import { talkingTo, useChatViews } from "../product/composition/ChatViews";
 import { SprintProposals } from "../workspaces/agenda-v1/SprintProposals";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
@@ -195,6 +195,7 @@ export default function SidebarChat({
             afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
             afterMessage={(index, settled) => <>{views.after(index, settled)}{hasLocalEntries && threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
             dressed={views.ready}
+            meanwhile={{ cards: views.waiting, person: talkingTo(undefined, chat.interlocutor?.name) }}
             beforeMessages={threadNotes.filter(({ after }) => after === 0 || after > chat.messages.length).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}
           />
         )}
