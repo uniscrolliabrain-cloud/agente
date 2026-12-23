@@ -73,7 +73,7 @@ Aceptado cuando: el gratis falla o da JSON inválido → responde DeepSeek; fall
 - Usar el mismo reloj que la agenda. Comprobar la zona horaria del proceso: debe coincidir con la del fundador (Canarias).
 - Solo la jornada de hoy. Lo de días pasados no se recupera en bloque.
 - Respetar los permisos de `createTask` (`canRequestGovernedSop`) y sus límites de tareas; no saltárselos. La tarea la pide el propietario al activar el interruptor, no el profesional.
-- Comando manual `pnpm sprints:hacer --sprint MARCOS-01-1 --email <propietario> [--confirmo]`. Sin `--confirmo` enseña los pasos y el prompt, y no llama a ningún modelo.
+- Comando manual `pnpm sprints:hacer --sprint M-01-1 --email <propietario> [--confirmo]`. Sin `--confirmo` enseña los pasos y el prompt, y no llama a ningún modelo.
 
 Aceptado cuando dos pasadas a la vez crean una sola tarea y al reiniciar continúa por el paso que faltaba.
 

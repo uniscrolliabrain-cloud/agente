@@ -59,6 +59,7 @@ import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
+import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
@@ -1026,8 +1027,8 @@ export async function createApp(
     agent.cognitionV2 = cognitionV2;
   }
   agent.github = github;
-  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal)])).filter((set) => set !== null);
+  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId) => {
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del

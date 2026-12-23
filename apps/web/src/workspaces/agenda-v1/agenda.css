@@ -1,9 +1,9 @@
 /* AGENDA_V1 - usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena. */
 .ag-root { min-height: 100%; padding: 28px clamp(16px, 3vw, 40px) 120px; background: var(--cv3-wash); color: var(--cv3-ink); font-family: var(--font); }
 .ag-root :is(h1, h2, p), .ag-sheet :is(h2, p) { margin: 0; }
-.ag-root button, .ag-sheet button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
-.ag-root button:disabled, .ag-sheet button:disabled { cursor: default; opacity: .5; }
-:is(.ag-root, .ag-sheet) :is(button, input, select):focus-visible { outline: 2px solid var(--cv3-accent); outline-offset: 2px; }
+.ag-root button, .ag-sheet button, .ag-card button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.ag-root button:disabled, .ag-sheet button:disabled, .ag-card button:disabled { cursor: default; opacity: .5; }
+:is(.ag-root, .ag-sheet, .ag-card) :is(button, input, select):focus-visible { outline: 2px solid var(--cv3-accent); outline-offset: 2px; }
 .ag-root h2 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
 
 .ag-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -13,8 +13,8 @@
 .ag-week { display: flex; align-items: center; border-radius: 999px; background: var(--cv3-fill); }
 .ag-week button { height: 44px; min-width: 44px; display: grid; place-items: center; border-radius: 999px; }
 .ag-root .ag-today { padding: 0 6px; font-size: 14px; font-weight: 600; }
-:is(.ag-root, .ag-sheet) .ag-main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--cv3-grad); color: #fff; font-size: 15px; font-weight: 700; box-shadow: var(--cv3-glow); }
-:is(.ag-root, .ag-sheet) .ag-soft { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--cv3-fill); font-size: 14px; font-weight: 600; }
+:is(.ag-root, .ag-sheet, .ag-card) .ag-main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--cv3-grad); color: #fff; font-size: 15px; font-weight: 700; box-shadow: var(--cv3-glow); }
+:is(.ag-root, .ag-sheet, .ag-card) .ag-soft { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--cv3-fill); font-size: 14px; font-weight: 600; }
 
 .ag-face { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--tone, var(--cv3-accent)) 20%, var(--cv3-card)); color: color-mix(in srgb, var(--tone, var(--cv3-accent)) 62%, var(--cv3-ink)); font-weight: 700; }
 .ag-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -167,3 +167,21 @@
 .ag-file li { display: grid; gap: 3px; }
 .ag-file li strong { font-size: 15px; font-weight: 650; }
 .ag-file li span { color: var(--cv3-muted); font-size: 14px; line-height: 1.45; }
+
+/* SPRINTS_PROPUESTOS_V1 - tarjeta dentro de la conversación, con las piezas de la agenda. */
+.ag-cards { display: grid; gap: 14px; margin: 14px 0 8px; }
+.ag-card { display: grid; gap: 14px; max-width: 560px; padding: 18px; border-radius: 22px; background: var(--cv3-fill); color: var(--cv3-ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+.ag-card :is(h3, p, ul) { margin: 0; padding: 0; }
+.ag-card header { display: flex; align-items: center; gap: 12px; }
+.ag-card h3 { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.ag-card header p, .ag-change p { color: var(--cv3-muted); font-size: 13px; overflow-wrap: anywhere; }
+.ag-card ul { display: grid; gap: 16px; list-style: none; }
+.ag-change { display: grid; gap: 6px; }
+.ag-change .ag-task-open { padding-right: 14px !important; }
+.ag-change-kind { font-size: 12px; font-weight: 700; color: var(--cv3-accent); }
+.ag-change[data-kind="Se quita"] .ag-change-kind { color: var(--cv3-muted); }
+.ag-change[data-kind="Se quita"] .ag-task strong { text-decoration: line-through; text-decoration-thickness: 1px; opacity: .6; }
+.ag-change p b { font-weight: 600; color: var(--cv3-ink); }
+.ag-card .ag-change-note { color: var(--cv3-ink); font-size: 13px; font-weight: 600; }
+.ag-card footer { display: flex; flex-wrap: wrap; gap: 10px; }
+.ag-card .ag-main { min-height: 44px; }

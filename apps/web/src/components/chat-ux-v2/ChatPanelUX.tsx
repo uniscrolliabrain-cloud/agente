@@ -15,6 +15,7 @@ import ChatErrorNotice from "../ChatErrorNotice";
 import ChatComposerUX from "./ChatComposerUX";
 import ChatOptions from "./ChatOptions";
 import MessageListUX from "./MessageListUX";
+import { SprintProposals } from "../../workspaces/agenda-v1/SprintProposals";
 import CodeWorkDock from "../code-work/CodeWorkDock";
 import { useCodeWork } from "../code-work/useCodeWork";
 import { InterlocutorLine, type ChatInterlocutor } from "../../transversal/InterlocutorLine";
@@ -112,6 +113,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           streamBuf={chat.streamBuf}
           tools={chat.tools}
           seeded={seeded}
+          afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
         />
       )}
 

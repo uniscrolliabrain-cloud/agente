@@ -6,7 +6,6 @@
 // Sin --confirmo solo comprueba y enseña lo que haría. Repetirlo no duplica: respeta lo que ya hayas
 // movido, editado o marcado, y no vuelve a crear lo que sigue en la agenda.
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import type { AgendaItem } from "../apps/server/src/agenda-routes.ts";
@@ -15,6 +14,7 @@ import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import { AGENDA_KIND, type Professional as Everyone } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { isDay } from "../apps/server/src/engine/agents/personas/professional-days.ts";
+import { agendaIdOf, editedPlans, sprintDate } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -36,11 +36,8 @@ export function leerSprints(person: Professional, day: number, text: string): Sp
 }
 
 /** Siempre el mismo identificador para el mismo sprint. */
-export function sprintId(tenantId: string, ref: string): string {
-  const h = createHash("sha256").update(`agenda-sprint-v1:${tenantId}:${ref}`).digest("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
-const dateOf = (start: string, day: number) => new Date(Date.parse(`${start}T12:00:00Z`) + (day - 1) * 86_400_000).toISOString().slice(0, 10);
+export const sprintId = agendaIdOf;
+const dateOf = sprintDate;
 
 export async function cargarSprints(db: Store, input: { tenantId: string; email: string; start: string; sprints: Sprint[] }): Promise<{ created: number; moved: number; kept: number }> {
   if (!isDay(input.start)) throw new Error("El día 1 tiene que ser una fecha con formato 2026-12-25");
@@ -52,9 +49,12 @@ export async function cargarSprints(db: Store, input: { tenantId: string; email:
     const existing = new Map((await tx.list<AgendaItem>(user.id, AGENDA_KIND, { limit: 2000 })).map((i) => [i.id, i]));
     const ids = input.sprints.map((s) => sprintId(input.tenantId, s.ref));
     if (existing.size + ids.filter((id) => !existing.has(id)).length > 2000) throw new Error("No caben en la agenda: hay demasiadas tareas guardadas");
+    // Un plan cambiado desde el chat manda: no se devuelve a la agenda lo que se quitó ni se mueve lo guardado.
+    const edited = await editedPlans(tx, user.id);
     const out = { created: 0, moved: 0, kept: 0 };
     for (const [n, s] of input.sprints.entries()) {
       const id = ids[n]!, date = dateOf(input.start, s.day), prior = existing.get(id);
+      if (edited.has(s.person)) { out.kept++; continue; }
       if (!prior) {
         await tx.put(user.id, AGENDA_KIND, { id, person: s.person, title: s.title, date, time: s.time, minutes: s.minutes, category: "Sprint", priority: "media", repeat: "no", done: [], version: 1, createdAt: now, updatedAt: now } satisfies AgendaItem);
         out.created++;

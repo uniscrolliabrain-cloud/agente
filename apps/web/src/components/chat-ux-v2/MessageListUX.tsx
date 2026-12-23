@@ -28,11 +28,13 @@ interface Props {
   scroller?: RefObject<HTMLDivElement | null>;
   beforeMessages?: ReactNode;
   afterMessage?: (index: number) => ReactNode;
+  /** Lo que acompaña al final de la conversación: tarjetas para decidir. */
+  afterMessages?: ReactNode;
 }
 
 const MAX_RENDERED_MESSAGES = 50;
 
-export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, scroller, beforeMessages, afterMessage }: Props) {
+export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, scroller, beforeMessages, afterMessage, afterMessages }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const ref = scroller ?? own;
   const pinned = useRef(true);
@@ -184,6 +186,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
           <ThinkingSpiral />
         </div>
       )}
+      {afterMessages}
       {away && (following || messages.length > 1) && (
         <div className="cux-to-end"><button type="button" onClick={toEnd} aria-label="Ir al final"><ArrowDown size={18} aria-hidden="true" /></button></div>
       )}
