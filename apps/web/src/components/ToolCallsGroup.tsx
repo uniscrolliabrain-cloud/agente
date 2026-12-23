@@ -1,5 +1,6 @@
 // B2_TOOLCALLSGROUP_V1 - tool calls agrupadas en un details.
 import { useNow, fmtDur } from "../hooks/useNow";
+import { toolName } from "../lib/tool-names";
 import type { ToolCall } from "../lib/toolsReducer";
 
 interface Props {
@@ -26,10 +27,11 @@ export default function ToolCallsGroup({ tools }: Props) {
       <ul>
         {tools.map((t) => (
           <li key={t.id} data-status={t.status}>
-            {t.name}
+            {toolName(t.name)}
             <span>
               {t.status === "running"
                 ? "…"
+                : t.status === "error" ? "No se pudo"
                 : fmtDur(((t.endedAt ?? now) - t.startedAt) / 1000)}
             </span>
           </li>

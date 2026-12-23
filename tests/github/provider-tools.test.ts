@@ -63,3 +63,33 @@ test("si el modelo cae después de actuar, el de reserva no repite el turno", as
   assert.equal(seen.length, 1);
   assert.equal(reserve.bodies.length, 0);
 });
+
+test("la pantalla sabe qué se usa y si falló, sin ver los datos", async (t) => {
+  const { profile } = await model(t, [call('{"rama":"privada"}', "Voy."), say("No pude.")]);
+  const events: any[] = [], { tools } = setup();
+  await new CopilotInferenceProvider().stream(input, "p", "fast", new AbortController().signal, (e) => events.push(e), undefined, [profile as never],
+    [{ ...tools[0]!, execute: async () => ({ error: "detalle interno" }) }]);
+  assert.deepEqual(events.map((e) => e.type), ["TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END", "TOOL_CALL_START", "TOOL_CALL_END", "TOOL_CALL_RESULT",
+    "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END"]);
+  assert.equal(events[5].content, '{"ok":false}');
+  assert.notEqual(events[0].messageId, events[6].messageId);
+  assert.doesNotMatch(JSON.stringify(events), /privada|detalle interno/);
+});
+
+test("un modelo que no admite herramientas contesta sin ellas y lo sabe", async (t) => {
+  const bodies: any[] = [];
+  const server = createServer(async (req, res) => {
+    let raw = ""; for await (const part of req) raw += part;
+    const body = JSON.parse(raw); bodies.push(body);
+    if (body.tools) { res.writeHead(404, { "content-type": "application/json" }).end('{"error":{"message":"no tool use"}}'); return; }
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 1, model: "m", choices: [{ index: 0, finish_reason: "stop", delta: { role: "assistant", content: "Hola." } }] })}\n\ndata: [DONE]\n\n`);
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  t.after(() => server.close());
+  const profile = { provider: "openai", model: "m", apiKey: "k", baseUrl: `http://127.0.0.1:${(server.address() as any).port}/v1` };
+  const { seen, tools } = setup();
+  assert.equal(await new CopilotInferenceProvider().stream(input, "p", "fast", new AbortController().signal, () => {}, undefined, [profile as never], tools), "Hola.");
+  assert.deepEqual(seen, []);
+  assert.match(JSON.stringify(bodies.at(-1).messages[0]), /no puedes consultar/);
+});

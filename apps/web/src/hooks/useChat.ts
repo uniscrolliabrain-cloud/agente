@@ -9,7 +9,7 @@ import { initialInterlocutorState, reduce as reduceInterlocutor } from "../trans
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { requestOf, type AskedTurn } from "../lib/asked-turn";
-import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
+import { toolFailed, toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 
 // AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
@@ -266,6 +266,11 @@ export function useChat(
                 at,
               });
               setTools([...localTools]);
+            } else if (event.type === "TOOL_CALL_RESULT") {
+              if (toolFailed(event.content)) {
+                localTools = toolsReducer(localTools, { type: "TOOL_CALL_END", id: String(event.toolCallId ?? ""), at, error: true });
+                setTools([...localTools]);
+              }
             } else if (event.type === "RUN_ERROR") {
               runErrorMessage = String(event.message ?? "Error del modelo");
             }

@@ -4,7 +4,7 @@ import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
 import type { SlowInferenceInput, SlowProvider } from "./slow.ts";
 import { renderCognitiveSkillPrompt } from "./prompts.ts";
-import { PublicTextStream } from "./public-text-event.ts";
+import { PublicTextStream, TOOL_FAILED, TOOL_OK } from "./public-text-event.ts";
 import { z } from "zod";
 import type { ChatTool } from "../../chat-tool.ts";
 import { emptyOntologyProposal } from "../chromatic/card-ontology.ts";
@@ -17,6 +17,7 @@ export interface StreamingProvider {
 }
 /** Model calls allowed in one turn with tools; the last one must answer in words. */
 const MAX_STEPS = 12;
+const NO_TOOLS = "\nAhora mismo no puedes consultar ni usar ninguna herramienta. Si la respuesta depende de ello, dilo y no inventes el dato.\n";
 export class CopilotInferenceProvider implements StreamingProvider, SlowProvider {
   async stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
     onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools: readonly ChatTool[] = []): Promise<string> {
@@ -30,7 +31,11 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
           // Once a tool has run, another model must not start the turn again and repeat its effects.
           tools.map((tool) => ({ ...tool, execute: (args) => { delivered = true; return tool.execute(args); } })));
       } catch (error) {
-        if (delivered || signal.aborted || index + 1 >= candidates.length) throw error;
+        if (delivered || signal.aborted) throw error;
+        if (index + 1 < candidates.length) continue;
+        if (!tools.length) throw error;
+        // Not every model takes tools. Nothing has run or been said yet: better words without readings than silence.
+        return await this.streamWith(candidates[0]!, input, prompt + NO_TOOLS, profile, signal, onEvent, onUsage);
       }
     }
   }
@@ -41,7 +46,7 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
     // Classic mode injects AG-UI state tools even with tools:[]. The supported
     // custom factory keeps the same lifecycle; without tools it makes one text-only call.
     const agent = new BuiltInAgent({ type: "custom", factory: async function* ({ input: runInput, abortSignal }) {
-      const messageId = crypto.randomUUID();
+      let messageId = crypto.randomUUID();
       const messages = runInput.messages.flatMap(message =>
         (message.role === "user" || message.role === "assistant") && typeof message.content === "string"
           ? [{ role: message.role, content: [{ type: "text" as const, text: message.content }] }] : []);
@@ -107,11 +112,19 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
           // One after another: a later call can depend on the branch or file an earlier one creates.
           for (const call of calls) {
             abortSignal.throwIfAborted();
+            // The model names its calls; the screen gets an id of ours, so a strange one cannot break the turn.
+            const shown = crypto.randomUUID();
             const tool = tools.find((candidate) => candidate.name === call.toolName), args = parse(call.input);
+            if (tool) yield { type: EventType.TOOL_CALL_START, toolCallId: shown, toolCallName: tool.name };
             const value = !tool ? { error: "Esa herramienta no existe." } : args === undefined ? { error: "Los datos llegaron incompletos. No se ha hecho nada." } : await tool.execute(args);
             conversation.push({ role: "tool", content: [{ type: "tool-result", toolCallId: call.toolCallId, toolName: call.toolName,
               output: { type: "text", value: JSON.stringify(value) } }] });
+            if (tool) {
+              yield { type: EventType.TOOL_CALL_END, toolCallId: shown };
+              yield { type: EventType.TOOL_CALL_RESULT, messageId: crypto.randomUUID(), toolCallId: shown, content: value && typeof value === "object" && "error" in value ? TOOL_FAILED : TOOL_OK };
+            }
           }
+          messageId = crypto.randomUUID();
         }
       } catch { throw Error(abortSignal.aborted ? "INFERENCE_CANCELLED" : "PROVIDER_ERROR"); }
     } });

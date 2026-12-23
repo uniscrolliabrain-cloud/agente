@@ -32,3 +32,12 @@ export function toolsReducer(state: ToolCall[], action: ToolsAction): ToolCall[]
       return state;
   }
 }
+
+/** El resultado de una consulta dice si falló: `ok: false` o un aviso de error. */
+export function toolFailed(content: unknown): boolean {
+  if (typeof content !== "string") return false;
+  try {
+    const value: unknown = JSON.parse(content);
+    return typeof value === "object" && value !== null && ((value as { ok?: unknown }).ok === false || typeof (value as { error?: unknown }).error === "string");
+  } catch { return false; }
+}

@@ -471,12 +471,12 @@
 }
 
 /* Herramientas: el componente real no tenía estilos propios en index.css. */
-.chat-ux-v2 .steps {
+:is(.chat-ux-v2, .minimal-side-chat) .steps {
   margin: 0 0 6px;
   font-size: 12.5px;
   color: var(--cux-muted);
 }
-.chat-ux-v2 .steps summary {
+:is(.chat-ux-v2, .minimal-side-chat) .steps summary {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -491,33 +491,33 @@
     background 140ms,
     border-color 140ms;
 }
-.chat-ux-v2 .steps summary::-webkit-details-marker {
+:is(.chat-ux-v2, .minimal-side-chat) .steps summary::-webkit-details-marker {
   display: none;
 }
-.chat-ux-v2 .steps summary:hover {
+:is(.chat-ux-v2, .minimal-side-chat) .steps summary:hover {
   background: #fff;
   border-color: var(--cux-line-strong);
 }
-.chat-ux-v2 .steps ul {
+:is(.chat-ux-v2, .minimal-side-chat) .steps ul {
   list-style: none;
   margin: 8px 0 0;
   padding: 0 0 0 4px;
 }
-.chat-ux-v2 .steps li {
+:is(.chat-ux-v2, .minimal-side-chat) .steps li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   padding: 4px 0;
-  font-size: 12.5px;
-  color: #4b4943;
+  font-size: 13px;
+  color: inherit;
 }
-.chat-ux-v2 .steps li span {
+:is(.chat-ux-v2, .minimal-side-chat) .steps li span {
   color: var(--cux-muted);
   font-variant-numeric: tabular-nums;
 }
-.chat-ux-v2 .steps li[data-status="error"] {
-  color: #a63b3b;
+:is(.chat-ux-v2, .minimal-side-chat) .steps li[data-status="error"] {
+  color: var(--v2-text-2, inherit);
 }
 
 .cux-stream-row {
@@ -527,6 +527,8 @@
   margin-top: 4px;
   animation: cux-msg-in 420ms var(--cux-ease) both;
 }
+.cux-stream-row:has(> .steps) { flex-wrap: wrap; }
+.cux-stream-row > .steps { flex: 1 1 80%; }
 .cux-stream-row .thinking-status {
   padding: 2px 0;
   color: var(--cux-muted);

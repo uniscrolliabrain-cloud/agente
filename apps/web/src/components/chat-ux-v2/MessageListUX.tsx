@@ -9,6 +9,7 @@ import { Fragment, type ReactNode, type RefObject, useCallback, useEffect, useLa
 import { CHAT_FLOW } from "../../chat-flow/config";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ThinkingSpiral } from "../../components/chat/ThinkingSpiral";
+import ToolCallsGroup from "../../components/ToolCallsGroup";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatMessage } from "../../types/api";
 import MessageBubbleUX from "./MessageBubbleUX";
@@ -65,7 +66,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     const key = liveKeys.current.get(message.id);
     return key ? { key, message, live: "closing" } : { key: message.id, message };
   });
-  if (writing && turn.current.writing) rows.push({ key: `live-${turn.current.n}`, message: { id: "live", role: "assistant", content: streamBuf } as ChatMessage, live: "writing" });
+  if (writing && turn.current.writing) rows.push({ key: `live-${turn.current.n}`, message: { id: "live", role: "assistant", content: streamBuf, ...(tools.length ? { tools } : {}) } as ChatMessage, live: "writing" });
   // Una respuesta queda atrás cuando la persona ya ha enviado otro mensaje.
   const lastAsked = rows.map((row) => row.message.role).lastIndexOf("user");
   useLayoutEffect(() => {
@@ -179,6 +180,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
           <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
             IA
           </div>
+          {tools.length > 0 && <ToolCallsGroup tools={tools} />}
           <ThinkingSpiral />
         </div>
       )}

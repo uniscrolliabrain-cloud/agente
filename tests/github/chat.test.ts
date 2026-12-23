@@ -49,8 +49,9 @@ test("un profesional y LAIA usan el GitHub de quien habla; otra empresa no lo ve
     },
     app: { composioFetch, cognitionProvider: {
       async stream(_input, prompt, _lane, _signal, emit, _usage, _models, tools) {
-        used = tools?.length ? await tools.find((x) => x.name === "github_repos")!.execute({}) : null;
-        assert.equal(prompt.includes("GitHub está conectado (cuenta cuenta)"), Boolean(tools?.length));
+        const repos = tools?.find((x) => x.name === "github_repos");
+        used = repos ? await repos.execute({}) : null;
+        assert.equal(prompt.includes("GitHub está conectado (cuenta cuenta)"), Boolean(repos));
         const messageId = randomUUID();
         emit({ type: EventType.TEXT_MESSAGE_START, messageId, role: "assistant" } as never);
         emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: "ok" } as never);
