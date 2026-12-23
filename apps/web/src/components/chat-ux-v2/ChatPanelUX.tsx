@@ -15,6 +15,7 @@ import ChatErrorNotice from "../ChatErrorNotice";
 import ChatComposerUX from "./ChatComposerUX";
 import ChatOptions from "./ChatOptions";
 import MessageListUX from "./MessageListUX";
+import { useChatViews } from "../../product/composition/ChatViews";
 import { SprintProposals } from "../../workspaces/agenda-v1/SprintProposals";
 import CodeWorkDock from "../code-work/CodeWorkDock";
 import { useCodeWork } from "../code-work/useCodeWork";
@@ -63,6 +64,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
   useEffect(() => { const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, []);
   // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
   const codeWork = useCodeWork();
+  const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
   const phase = isEmpty ? "home" : "conv";
   const reduced = useReducedMotion();
@@ -113,6 +115,8 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           streamBuf={chat.streamBuf}
           tools={chat.tools}
           seeded={seeded}
+          afterMessage={views.after}
+          dressed={views.ready}
           afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
         />
       )}

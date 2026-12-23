@@ -1,0 +1,73 @@
+// VISTAS_CHAT_V1 - lo que enseña un profesional, dentro de la conversación y en grande.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import { readChatViews, type ChatView } from "../../api/chat-views";
+import { Face } from "../../workspaces/agenda-v1/Task";
+import { personOf } from "../../workspaces/agenda-v1/model";
+import { useSheet } from "../../workspaces/agenda-v1/useSheet";
+import { ServedView } from "./ServedView";
+import { glance, viewsAfter } from "./chat-views-model";
+import "../../workspaces/agenda-v1/agenda.css";
+import "../../templates/templates.css";
+
+const noteOf = (v: ChatView) => ("note" in v.envelope.spec && v.envelope.spec.note) || "";
+const at = (v: ChatView) => new Date(v.envelope.generatedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+function ViewSheet({ view, onClose }: { view: ChatView; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null), person = personOf(view.person), { spec } = view.envelope;
+  useSheet(panel, onClose);
+  return createPortal(
+    <div className="ag-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={panel} className="ag-sheet ag-file vw-sheet" data-kind={spec.kind} role="dialog" aria-modal="true" aria-labelledby="vw-sheet-title" tabIndex={-1}>
+        <header><div className="ag-file-who"><Face person={person} size={56} /><div><h2 id="vw-sheet-title">{spec.title}</h2><p>{[noteOf(view), `Datos de las ${at(view)}`].filter(Boolean).join(" · ")}</p></div></div>
+          <button type="button" className="ag-x" aria-label="Cerrar" onClick={onClose}><X size={19} /></button></header>
+        <ServedView view={view.envelope} bare />
+      </div>
+    </div>, document.body);
+}
+
+export function ViewCard({ view, enter }: { view: ChatView; enter?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const person = personOf(view.person), { spec } = view.envelope, { limit, total, more } = glance(spec);
+  return (
+    <section className="ag-card vw-card" data-enter={enter || undefined} aria-label={`${spec.title}, lo enseña ${person.name}`}>
+      <header><Face person={person} size={40} /><div><h3>{spec.title}</h3><p>{noteOf(view) || `Lo enseña ${person.name}`}</p></div></header>
+      {view.empty ? <p>{view.empty}</p> : <ServedView view={view.envelope} bare limit={limit} />}
+      {!view.empty && <footer><p className="vw-more">Datos de las {at(view)}</p>
+        {more && <button type="button" className="ag-soft" onClick={() => setOpen(true)}>{total > limit && spec.kind !== "detail" ? `Ver todo (${total})` : "Ver en grande"}</button>}</footer>}
+      {open && <ViewSheet view={view} onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
+/** Espera a que la respuesta quede quieta: la tarjeta aparece debajo y no mueve lo que se lee. */
+function Settled({ now, children }: { now: boolean; children: ReactNode }) {
+  const [shown, setShown] = useState(now);
+  useEffect(() => { if (shown) return; const id = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(id); }, [shown]);
+  return shown ? children : null;
+}
+
+/** Se lee al abrir la conversación y cada vez que el profesional termina de hablar. */
+export function useChatViews(threadId: string | null, streaming: boolean, messages: readonly { id: string; role: string }[]) {
+  const [shown, setShown] = useState<{ thread: string; list: ChatView[] } | null>(null);
+  const opening = useRef(new Set<string>()), first = useRef<string | null>(null);
+  useEffect(() => {
+    if (streaming || !threadId) return;
+    const controller = new AbortController();
+    // Sin respuesta no se estorba a la conversación: se conserva lo que había.
+    void readChatViews(threadId, controller.signal).then(({ views }) => {
+      if (controller.signal.aborted) return;
+      if (first.current !== threadId) { first.current = threadId; opening.current = new Set(views.map((v) => v.id)); }
+      setShown({ thread: threadId, list: views });
+    }, () => undefined);
+    return () => controller.abort();
+  }, [threadId, streaming]);
+  const list = shown?.thread === threadId ? shown.list : null;
+  const after = useCallback((index: number, settled: boolean): ReactNode => {
+    if (!list?.length || !settled) return null;
+    return viewsAfter(list, messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
+  }, [list, messages]);
+  /** Cuántas había al abrir: la conversación se coloca al final una vez, con ellas ya puestas. */
+  return { after, ready: list !== null };
+}
