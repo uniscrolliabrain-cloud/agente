@@ -73,6 +73,8 @@ export class BrowserService {
       if (this.queues.get(id) === next) this.queues.delete(id);
     }
   }
+  /** Hay navegador al que pedirle paginas. */
+  get configured(): boolean { return Boolean(this.config.workerUrl && this.config.workerToken); }
   private async request(path: string, body?: unknown, signal?: AbortSignal) {
     signal?.throwIfAborted();
     if (!this.config.workerUrl || !this.config.workerToken)

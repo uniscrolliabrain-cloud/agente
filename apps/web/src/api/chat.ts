@@ -39,20 +39,25 @@ export async function streamChat(
   const frozenInput = input.navigationContext ? { ...input, navigationContext: snapshotChatNavigation(input.navigationContext) } : input;
   const { session, isCurrent, assertCurrent } = captureSession();
   const sessionAbort = new AbortController();
-  const responseDeadline = AbortSignal.timeout(45_000);
+  // Consultar o cambiar algo lleva varios pasos: se corta por silencio, no por duración.
+  const silence = new AbortController();
+  let clock: ReturnType<typeof setTimeout> | undefined;
+  const heard = () => { clearTimeout(clock); clock = setTimeout(() => silence.abort(new DOMException("Sin respuesta", "TimeoutError")), 45_000); };
+  heard();
   const unsubscribe = subscribeToSessionChanges(() => {
     if (!isCurrent()) sessionAbort.abort();
   });
   try {
-    await streamForSession(frozenInput, onEvent, AbortSignal.any([signal, sessionAbort.signal, responseDeadline]), session, assertCurrent);
+    await streamForSession(frozenInput, (event) => { heard(); onEvent(event); }, AbortSignal.any([signal, sessionAbort.signal, silence.signal]), session, assertCurrent);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
-    if (responseDeadline.aborted && !signal.aborted && !sessionAbort.signal.aborted
+    if (silence.signal.aborted && !signal.aborted && !sessionAbort.signal.aborted
       && (error instanceof DOMException) && (error.name === "TimeoutError" || error.name === "AbortError")) {
       throw new Error("El chat tardó demasiado en responder. Comprueba el hilo antes de reintentar.");
     }
     throw error;
   } finally {
+    clearTimeout(clock);
     unsubscribe();
   }
 }

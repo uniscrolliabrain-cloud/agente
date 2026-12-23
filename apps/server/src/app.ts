@@ -49,6 +49,7 @@ import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
+import { professionalReadings } from "./engine/reading-tools.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { WorkspaceService } from "./workspace.ts";
 import { UserService } from "./users.ts";
@@ -1009,7 +1010,10 @@ export async function createApp(
     agent.cognitionV2 = cognitionV2;
   }
   agent.github = github;
-  if (cognitionV2) cognitionV2.chatTools = (scope, owner, signal) => github.toolset(scope, owner, signal);
+  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId) => {
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal)])).filter((set) => set !== null);
+    return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
+  };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
   // runtime para la capacidad gobernada code_run. Apagado salvo CODE_RUN_ENABLED=1.
   if (process.env.CODE_RUN_ENABLED === "1" && process.env.CODE_BRIDGE_TOKEN) {

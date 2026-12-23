@@ -14,6 +14,23 @@ export function publicTextEvent(event: BaseEvent): BaseEvent | null {
   return { type: EventType.TEXT_MESSAGE_CONTENT, messageId: event.messageId, delta: event.delta };
 }
 
+const toolId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_.:-]{1,200}$/.test(value);
+/** That a tool is being used, and whether it worked. What was asked and what it answered never cross. */
+export function publicToolEvent(event: BaseEvent): BaseEvent | null {
+  if (event.type !== EventType.TOOL_CALL_START && event.type !== EventType.TOOL_CALL_END && event.type !== EventType.TOOL_CALL_RESULT) return null;
+  const { toolCallId, toolCallName, messageId, content } = event as BaseEvent & Record<string, unknown>;
+  if (!toolId(toolCallId)) throw Error("INVALID_PUBLIC_TOOL_EVENT");
+  if (event.type === EventType.TOOL_CALL_END) return { type: event.type, toolCallId } as BaseEvent;
+  if (event.type === EventType.TOOL_CALL_START) {
+    if (!toolId(toolCallName)) throw Error("INVALID_PUBLIC_TOOL_EVENT");
+    return { type: event.type, toolCallId, toolCallName } as BaseEvent;
+  }
+  if (!toolId(messageId) || (content !== TOOL_OK && content !== TOOL_FAILED)) throw Error("INVALID_PUBLIC_TOOL_EVENT");
+  return { type: event.type, messageId, toolCallId, role: "tool", content } as BaseEvent;
+}
+export const TOOL_OK = '{"ok":true}', TOOL_FAILED = '{"ok":false}';
+export const publicProviderEvent = (event: BaseEvent): BaseEvent | null => publicTextEvent(event) ?? publicToolEvent(event);
+
 /** Expand AG-UI compact text chunks while rebuilding the same public contract. */
 export class PublicTextStream {
   private chunkId?: string;
@@ -32,6 +49,9 @@ export class PublicTextStream {
       if (content) out.push(content);
       return out;
     }
+    const tool = publicToolEvent(event);
+    // The words said before using a tool are their own message.
+    if (tool) return [...this.finish(), tool];
     const safe = publicTextEvent(event);
     if (!safe) return [];
     if (safe.type === EventType.TEXT_MESSAGE_START) return [...this.finish(), safe];
