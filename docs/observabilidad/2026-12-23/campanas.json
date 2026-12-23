@@ -1,0 +1,1312 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-23T10:34:53.611Z",
+  "since": "2026-12-22T10:34:51.530Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "campaign/task-planner-20261222",
+      "label": "#178",
+      "filesChanged": 154
+    },
+    {
+      "ref": "feature/captura-conocimiento",
+      "label": "#177",
+      "filesChanged": 19
+    },
+    {
+      "ref": "campaign/consolidacion-agntia-mt03",
+      "label": "#176",
+      "filesChanged": 75
+    },
+    {
+      "ref": "infra/welabs-local-portal",
+      "label": "#174",
+      "filesChanged": 1
+    },
+    {
+      "ref": "infra/welabs-sync-trigger",
+      "label": "#173",
+      "filesChanged": 1
+    },
+    {
+      "ref": "cierre/04-contexto-chat",
+      "label": "#166",
+      "filesChanged": 1
+    },
+    {
+      "ref": "cierre/03-ana-carla",
+      "label": "#165",
+      "filesChanged": 1
+    },
+    {
+      "ref": "closure/agntia-code-repositories-v2",
+      "label": "#160",
+      "filesChanged": 16
+    },
+    {
+      "ref": "campaign/agntia-ops",
+      "label": "#159",
+      "filesChanged": 18
+    },
+    {
+      "ref": "closure/agntia-code-repositories",
+      "label": "#158",
+      "filesChanged": 16
+    },
+    {
+      "ref": "tools/llm-router",
+      "label": "#152",
+      "filesChanged": 5
+    },
+    {
+      "ref": "ux-first/agntia-code",
+      "label": "#147",
+      "filesChanged": 24
+    },
+    {
+      "ref": "campaign/rescate/core12",
+      "label": "#146",
+      "filesChanged": 215
+    },
+    {
+      "ref": "campaign/rescate/direccion-sistemica",
+      "label": "#144",
+      "filesChanged": 129
+    },
+    {
+      "ref": "recovery/agntia-code-governed",
+      "label": "#141",
+      "filesChanged": 15
+    },
+    {
+      "ref": "campaign/circuito-completo/base",
+      "label": "#140",
+      "filesChanged": 34
+    }
+  ],
+  "collisions": [
+    {
+      "file": "apps/server/src/app.ts",
+      "by": [
+        "#177",
+        "#176",
+        "#159",
+        "#146",
+        "#144",
+        "#140"
+      ]
+    },
+    {
+      "file": "apps/web/src/App.tsx",
+      "by": [
+        "#159",
+        "#147",
+        "#146",
+        "#144",
+        "#141",
+        "#140"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/code-campaign-store.ts",
+      "by": [
+        "#160",
+        "#158",
+        "#147",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/routes.ts",
+      "by": [
+        "#160",
+        "#158",
+        "#147",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/ui-lab/scripts/qa-canonical-web.mjs",
+      "by": [
+        "#160",
+        "#158",
+        "#147",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/web/src/config/visual-composition.tsx",
+      "by": [
+        "#147",
+        "#146",
+        "#144",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/code-v1/components/GovernedCampaigns.tsx",
+      "by": [
+        "#160",
+        "#158",
+        "#147",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/runtime.ts",
+      "by": [
+        "#146",
+        "#144",
+        "#140"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/code-repository-inventory.ts",
+      "by": [
+        "#160",
+        "#158",
+        "#147"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/code-repository-revision.ts",
+      "by": [
+        "#160",
+        "#158",
+        "#147"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "by": [
+        "#177",
+        "#146",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/team-v1/RealTeam.tsx",
+      "by": [
+        "#146",
+        "#144",
+        "#140"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/team-v1/TeamWorkspace.tsx",
+      "by": [
+        "#146",
+        "#144",
+        "#140"
+      ]
+    },
+    {
+      "file": "apps/server/src/chat-sop-catalog-routes.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/code/bridge.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/server/src/code/checkout-evidence.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/server/src/company-routes.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/authority/inspection.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/business/notebook-definition.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/context.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/longitudinal/confirmed-method.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/longitudinal/method-store.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/longitudinal/notebook-method-key.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/longitudinal/notebook-method-source.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/professional-prompt.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/prompts.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/rag.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/turn-ports.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/conversation.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/code-checkout-identity.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/code-github-inventory.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/code-run.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/server/src/portfolio-routes.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/api/chat-navigation.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/api/chat.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/api/company-notebook.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ChatNavigationAnchor.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ChatPanel.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/components/SettingsMenu.tsx",
+      "by": [
+        "#174",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/web/src/components/SidebarChat.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/hooks/useChat.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/hooks/useThreads.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/cartera-v1/ManualProjectWork.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/cartera-v1/PortfolioWorkspace.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/code-v1/CodeApp.tsx",
+      "by": [
+        "#147",
+        "#141"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/code-v1/components/CanonicalCodeChat.tsx",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/code-v1/components/GovernedRepositories.tsx",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/company-exercises.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/company-notebook.css",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/CompanyNotebook.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/DefinitionReviewPanel.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/MethodConfirmationPanel.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/notebook-draft.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/company-v2/OperationInspector.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/documents-explorer/LiveDocumentsExplorer.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/knowledge-v1/navigation-reference.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/knowledge-v1/navigation-reference.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/knowledge-v1/RealKnowledge.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "apps/web/tests/chat-thread-recovery-playwright.mjs",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "packages/domain/src/company-exercises.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "scripts/audits/tenant-default.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/code-campaign-store.test.ts",
+      "by": [
+        "#147",
+        "#141"
+      ]
+    },
+    {
+      "file": "tests/code-checkout-identity.test.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "tests/code-github-inventory.test.ts",
+      "by": [
+        "#160",
+        "#158"
+      ]
+    },
+    {
+      "file": "tests/contratos/chat-navigation-snapshot.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/contratos/notebook-definition-preview.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/contratos/portfolio-manual-results.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/contratos/transversal-prompt.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/core-02/records-rls.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/direccion-sistemica-acceptance.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/direccion-sistemica-ag11-isolation.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/direccion-sistemica-inspection.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    },
+    {
+      "file": "tests/direccion-sistemica-recorrido.test.ts",
+      "by": [
+        "#146",
+        "#144"
+      ]
+    }
+  ],
+  "mainDrift": [
+    {
+      "label": "#177",
+      "ref": "feature/captura-conocimiento",
+      "behind": 24,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/engine/service.ts"
+      ]
+    },
+    {
+      "label": "#176",
+      "ref": "campaign/consolidacion-agntia-mt03",
+      "behind": 106,
+      "files": [
+        "apps/server/src/app.ts"
+      ]
+    },
+    {
+      "label": "#174",
+      "ref": "infra/welabs-local-portal",
+      "behind": 265,
+      "files": [
+        "apps/web/src/components/SettingsMenu.tsx"
+      ]
+    },
+    {
+      "label": "#160",
+      "ref": "closure/agntia-code-repositories-v2",
+      "behind": 436,
+      "files": [
+        "apps/server/src/code/bridge.ts",
+        "apps/server/src/engine/execution/code-run.ts",
+        "apps/server/src/engine/routes.ts"
+      ]
+    },
+    {
+      "label": "#159",
+      "ref": "campaign/agntia-ops",
+      "behind": 469,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/code/tool-gateway.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/hooks/useAuth.ts"
+      ]
+    },
+    {
+      "label": "#158",
+      "ref": "closure/agntia-code-repositories",
+      "behind": 536,
+      "files": [
+        "apps/server/src/code/bridge.ts",
+        "apps/server/src/engine/execution/code-run.ts",
+        "apps/server/src/engine/routes.ts",
+        "apps/ui-lab/scripts/qa-canonical-web.mjs",
+        "apps/web/src/workspaces/code-v1/components/CanonicalCodeChat.tsx"
+      ]
+    },
+    {
+      "label": "#147",
+      "ref": "ux-first/agntia-code",
+      "behind": 845,
+      "files": [
+        "apps/server/src/engine/code-campaign-store.ts",
+        "apps/server/src/engine/routes.ts",
+        "apps/ui-lab/scripts/qa-canonical-web.mjs",
+        "apps/web/src/App.tsx",
+        "apps/web/src/config/visual-composition.tsx",
+        "apps/web/src/workspaces/code-v1/CodeApp.tsx",
+        "apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx",
+        "apps/web/src/workspaces/code-v1/components/GovernedCampaigns.tsx",
+        "apps/web/src/workspaces/code-v1/hooks/useCodePreview.ts",
+        "tests/code-campaign-store.test.ts"
+      ]
+    },
+    {
+      "label": "#146",
+      "ref": "campaign/rescate/core12",
+      "behind": 670,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/code/cli.ts",
+        "apps/server/src/code/native-session.ts",
+        "apps/server/src/company-routes.ts",
+        "apps/server/src/engine/cognition/v2/context.ts",
+        "apps/server/src/engine/cognition/v2/professional-prompt.ts",
+        "apps/server/src/engine/cognition/v2/prompts.ts",
+        "apps/server/src/engine/cognition/v2/rag.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/cognition/v2/slow-observation.ts",
+        "apps/server/src/engine/cognition/v2/slow.ts",
+        "apps/server/src/engine/cognition/v2/storage.ts",
+        "apps/server/src/engine/cognition/v2/workers.ts",
+        "apps/server/src/engine/conversation.ts",
+        "apps/server/src/engine/execution/tool-executors.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/api/chat-navigation.ts",
+        "apps/web/src/api/chat.ts",
+        "apps/web/src/api/company-notebook.ts",
+        "apps/web/src/components/ChatPanel.tsx",
+        "apps/web/src/components/SidebarChat.tsx",
+        "apps/web/src/config/visual-composition.tsx",
+        "apps/web/src/hooks/useChat.ts",
+        "apps/web/src/hooks/useThreads.ts",
+        "apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx",
+        "apps/web/src/workspaces/cartera-v1/PortfolioWorkspace.tsx",
+        "apps/web/src/workspaces/company-v2/CompanyNotebook.tsx",
+        "apps/web/src/workspaces/company-v2/company-exercises.ts",
+        "apps/web/src/workspaces/company-v2/company-notebook.css",
+        "apps/web/src/workspaces/documents-explorer/LiveDocumentsExplorer.tsx",
+        "apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.tsx",
+        "apps/web/src/workspaces/knowledge-v1/RealKnowledge.tsx",
+        "apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx",
+        "apps/web/src/workspaces/team-v1/TeamWorkspace.tsx",
+        "packages/domain/src/company-exercises.ts",
+        "tests/contratos/chat-navigation-snapshot.test.ts",
+        "tests/contratos/transversal-prompt.test.ts"
+      ]
+    },
+    {
+      "label": "#144",
+      "ref": "campaign/rescate/direccion-sistemica",
+      "behind": 670,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/company-routes.ts",
+        "apps/server/src/engine/cognition/v2/context.ts",
+        "apps/server/src/engine/cognition/v2/professional-prompt.ts",
+        "apps/server/src/engine/cognition/v2/prompts.ts",
+        "apps/server/src/engine/cognition/v2/rag.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/conversation.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/api/chat-navigation.ts",
+        "apps/web/src/api/chat.ts",
+        "apps/web/src/api/company-notebook.ts",
+        "apps/web/src/components/ChatPanel.tsx",
+        "apps/web/src/components/SidebarChat.tsx",
+        "apps/web/src/config/visual-composition.tsx",
+        "apps/web/src/hooks/useChat.ts",
+        "apps/web/src/hooks/useThreads.ts",
+        "apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx",
+        "apps/web/src/workspaces/cartera-v1/PortfolioWorkspace.tsx",
+        "apps/web/src/workspaces/company-v2/CompanyNotebook.tsx",
+        "apps/web/src/workspaces/company-v2/company-exercises.ts",
+        "apps/web/src/workspaces/company-v2/company-notebook.css",
+        "apps/web/src/workspaces/documents-explorer/LiveDocumentsExplorer.tsx",
+        "apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.tsx",
+        "apps/web/src/workspaces/knowledge-v1/RealKnowledge.tsx",
+        "apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx",
+        "apps/web/src/workspaces/team-v1/TeamWorkspace.tsx",
+        "packages/domain/src/company-exercises.ts",
+        "tests/contratos/chat-navigation-snapshot.test.ts",
+        "tests/contratos/transversal-prompt.test.ts"
+      ]
+    },
+    {
+      "label": "#141",
+      "ref": "recovery/agntia-code-governed",
+      "behind": 845,
+      "files": [
+        "apps/server/src/engine/code-campaign-store.ts",
+        "apps/server/src/engine/routes.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/ui-lab/scripts/qa-canonical-web.mjs",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/SettingsMenu.tsx",
+        "apps/web/src/components/code-work/useCodeWork.ts",
+        "apps/web/src/config/visual-composition.tsx",
+        "apps/web/src/workspaces/code-v1/CodeApp.tsx",
+        "apps/web/src/workspaces/code-v1/components/GovernedCampaigns.tsx",
+        "tests/code-campaign-store.test.ts"
+      ]
+    },
+    {
+      "label": "#140",
+      "ref": "campaign/circuito-completo/base",
+      "behind": 845,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/workspaces/team-v1/TeamWorkspace.tsx",
+        "package.json"
+      ]
+    }
+  ],
+  "stale": [
+    {
+      "number": 136,
+      "head": "campaign/comunicacion-transversal/ag06",
+      "updatedAt": "2026-12-16T02:27:49Z",
+      "title": "AG06 — Runtime y SOP: checkpoints, resultados y reconciliación"
+    },
+    {
+      "number": 135,
+      "head": "campaign/comunicacion-transversal/ag04",
+      "updatedAt": "2026-12-16T02:23:38Z",
+      "title": "AG04 MT01 — recuperar patrimonio JEV CORE12"
+    },
+    {
+      "number": 134,
+      "head": "campaign/comunicacion-transversal/ag05",
+      "updatedAt": "2026-12-16T02:30:45Z",
+      "title": "AG05 R3 — revalidación de autoridad antes de liberar tareas"
+    },
+    {
+      "number": 133,
+      "head": "campaign/comunicacion-transversal/ag08",
+      "updatedAt": "2026-12-16T02:33:33Z",
+      "title": "AG08 R3 MT01 — atomic thread persistence CAS"
+    },
+    {
+      "number": 132,
+      "head": "campaign/comunicacion-transversal/ag12",
+      "updatedAt": "2026-12-16T02:16:11Z",
+      "title": "R3 AG12 MT01 — prueba de composición real C14/C05"
+    },
+    {
+      "number": 131,
+      "head": "campaign/comunicacion-transversal/ag02",
+      "updatedAt": "2026-12-16T02:19:54Z",
+      "title": "R3 AG02 MT01 — Preserve provider observation and exact Fast envelope"
+    },
+    {
+      "number": 130,
+      "head": "campaign/comunicacion-transversal/ag11",
+      "updatedAt": "2026-12-16T02:21:33Z",
+      "title": "AG11 R3 — C05 installation evidence to professional projection regression"
+    },
+    {
+      "number": 129,
+      "head": "campaign/comunicacion-transversal/ag09",
+      "updatedAt": "2026-12-16T02:31:41Z",
+      "title": "AG09 R3 — MT01–MT06 incrementos de chat operativo"
+    },
+    {
+      "number": 128,
+      "head": "campaign/comunicacion-transversal/ag03",
+      "updatedAt": "2026-12-16T02:28:34Z",
+      "title": "R3 AG03 MT01: five memory sources through Fast (C03)"
+    },
+    {
+      "number": 127,
+      "head": "campaign/comunicacion-transversal/ag01",
+      "updatedAt": "2026-12-16T02:07:03Z",
+      "title": "AG01 R3 MT01–05 — identity and publication integrity, compatible selection port"
+    },
+    {
+      "number": 126,
+      "head": "campaign/comunicacion-transversal/ag10",
+      "updatedAt": "2026-12-16T02:19:11Z",
+      "title": "R3 AG10 MT01: exact authorized workspace entity resolution"
+    },
+    {
+      "number": 125,
+      "head": "campaign/comunicacion-transversal/ag07",
+      "updatedAt": "2026-12-16T02:32:48Z",
+      "title": "R3 AG07 MT01 — recuperar ACK durable del EventBus"
+    },
+    {
+      "number": 115,
+      "head": "feat/avatar-engine-install",
+      "updatedAt": "2026-12-15T13:26:24Z",
+      "title": "Avatar Engine: native C8 installation and Avatar Studio demo"
+    },
+    {
+      "number": 113,
+      "head": "campaign/dogfooding-01/ag12",
+      "updatedAt": "2026-12-15T13:30:02Z",
+      "title": "DOGFOODING-01 · AG12 — recepción de código"
+    },
+    {
+      "number": 110,
+      "head": "campaign/direccion-sistemica-entrega",
+      "updatedAt": "2026-12-14T16:33:05Z",
+      "title": "Convergencia Dirección Sistémica — candidato de certificación"
+    },
+    {
+      "number": 99,
+      "head": "campaign/core12-ag03-autoridad-efectos",
+      "updatedAt": "2026-12-14T11:47:45Z",
+      "title": "CORE12 R2 · AG03 autoridad, aprobación y efecto"
+    },
+    {
+      "number": 98,
+      "head": "campaign/core12-ag05-rls-cognition",
+      "updatedAt": "2026-12-14T11:46:42Z",
+      "title": "CORE12 AG05 R2 — RLS, identidad y aislamiento cognitivo"
+    },
+    {
+      "number": 97,
+      "head": "campaign/core12-ag08-pattern-publication",
+      "updatedAt": "2026-12-14T11:45:38Z",
+      "title": "CORE12 R2 AG08 — Pattern Factory lifecycle and scoped persistence"
+    },
+    {
+      "number": 96,
+      "head": "campaign/core12-ag07-sop-procedure",
+      "updatedAt": "2026-12-14T11:44:46Z",
+      "title": "CORE12 R2 · AG07 — SOP y Procedure V2"
+    },
+    {
+      "number": 95,
+      "head": "campaign/core12-ag02-c8-verticales",
+      "updatedAt": "2026-12-14T11:42:51Z",
+      "title": "CORE12 AG02 R2 — entrega C8 diez verticales (parcial, sin certificar)"
+    },
+    {
+      "number": 94,
+      "head": "campaign/core12-ag11-superficies",
+      "updatedAt": "2026-12-14T11:41:34Z",
+      "title": "CORE12 AG11 — superficies y consumidores R2"
+    },
+    {
+      "number": 93,
+      "head": "campaign/core12-ag10-arqueologia-p03",
+      "updatedAt": "2026-12-14T11:40:49Z",
+      "title": "CORE12 AG10 — recuperación selectiva P03 Computer y Code"
+    },
+    {
+      "number": 92,
+      "head": "campaign/core12-ag09-empresa-c9",
+      "updatedAt": "2026-12-14T11:38:45Z",
+      "title": "CORE12 AG09 · C9 publicación, normalización y catálogo (R2)"
+    },
+    {
+      "number": 91,
+      "head": "campaign/core12-ag12-certificacion-e2e",
+      "updatedAt": "2026-12-14T11:37:32Z",
+      "title": "CORE12 R2 AG12 — reception tooling and final handoff"
+    },
+    {
+      "number": 90,
+      "head": "campaign/core12-ag04-bus-resultados",
+      "updatedAt": "2026-12-14T11:36:36Z",
+      "title": "CORE12 R2 AG04 — durable task outcome publication and recovery"
+    },
+    {
+      "number": 89,
+      "head": "campaign/core12-ag06-laia-jev",
+      "updatedAt": "2026-12-14T11:35:37Z",
+      "title": "CORE12 AG06 — LAIA Fast–Slow–JEV, MT02/03"
+    },
+    {
+      "number": 88,
+      "head": "campaign/core12-ag01-c8-registro",
+      "updatedAt": "2026-12-14T11:34:43Z",
+      "title": "CORE12 R2 · AG01 — Registro común C8"
+    },
+    {
+      "number": 85,
+      "head": "fix/mi-empresa-ux-detalles",
+      "updatedAt": "2026-12-14T02:42:48Z",
+      "title": "Mi Empresa: ajustes UX sobre componentes existentes"
+    },
+    {
+      "number": 83,
+      "head": "campaign/install-ag10-ventas-main",
+      "updatedAt": "2026-12-13T17:17:36Z",
+      "title": "AG10: instalación efectiva de Ventas en montaje C8 común"
+    },
+    {
+      "number": 82,
+      "head": "campaign/install-ag2-iamotion-integrate",
+      "updatedAt": "2026-12-13T17:13:45Z",
+      "title": "Install IAMotion phase 1 through common capability bootstrap"
+    },
+    {
+      "number": 77,
+      "head": "campaign/install-ag4-clientes",
+      "updatedAt": "2026-12-13T13:44:16Z",
+      "title": "AG4 Clientes: integración de capacidades (montaje pendiente)"
+    },
+    {
+      "number": 76,
+      "head": "campaign/install-ag9-redes",
+      "updatedAt": "2026-12-13T17:15:25Z",
+      "title": "AG9: instalación efectiva de agntia-redes y circuito gobernado"
+    },
+    {
+      "number": 74,
+      "head": "campaign/install-ag3-webstudio",
+      "updatedAt": "2026-12-13T17:15:37Z",
+      "title": "AG3 WebStudio: effective C8 installation and governed HTML audit"
+    },
+    {
+      "number": 73,
+      "head": "campaign/install-ag1-ciberseguridad",
+      "updatedAt": "2026-12-13T16:10:51Z",
+      "title": "AG1: integrate verified cybersecurity capability installation"
+    },
+    {
+      "number": 71,
+      "head": "plano/p03-ag4-canales-code",
+      "updatedAt": "2026-12-12T22:08:15Z",
+      "title": "Convergencia P03 · AG4"
+    },
+    {
+      "number": 70,
+      "head": "plano/p03-ag3-empresa",
+      "updatedAt": "2026-12-12T22:08:08Z",
+      "title": "Convergencia P03 · AG3"
+    },
+    {
+      "number": 68,
+      "head": "plano/p03-ag1-kernel-runtime",
+      "updatedAt": "2026-12-12T22:08:00Z",
+      "title": "Convergencia P03 · AG1"
+    },
+    {
+      "number": 63,
+      "head": "plano/b01-core03-recovery-scope",
+      "updatedAt": "2026-12-10T18:37:21Z",
+      "title": "B01 MT11 · CORE03 R16: recuperar en la empresa física"
+    },
+    {
+      "number": 62,
+      "head": "plano/b01-core02-rls",
+      "updatedAt": "2026-12-10T18:20:11Z",
+      "title": "B01 MT10 · CORE02: caracterización RLS real con PostgreSQL 17"
+    },
+    {
+      "number": 56,
+      "head": "plano/a20-bugs-rapidos",
+      "updatedAt": "2026-12-10T15:35:12Z",
+      "title": "A20 · Títulos de aprobación, reingesta RAG y diagnóstico de objetivos"
+    },
+    {
+      "number": 53,
+      "head": "plano/a01-mt05-sops-reales",
+      "updatedAt": "2026-12-10T15:33:07Z",
+      "title": "A01 MT05 · Un SOP real por empresa y denegación de reacción"
+    },
+    {
+      "number": 47,
+      "head": "fix/ci-code-run-split",
+      "updatedAt": "2026-12-08T17:55:43Z",
+      "title": "fix(ci): dividir el test de code-run bajo el tope de 30 s por fichero"
+    },
+    {
+      "number": 34,
+      "head": "Trans03",
+      "updatedAt": "2026-11-26T17:52:27Z",
+      "title": "Trans03 · T01 / B1 · Contratos y ownership de integraciones"
+    },
+    {
+      "number": 32,
+      "head": "Trans01",
+      "updatedAt": "2026-11-26T17:52:22Z",
+      "title": "Trans01 T01 · contratos, wiring y evidencia para B1"
+    },
+    {
+      "number": 28,
+      "head": "feat/continuacion-c05-voz-cognition-v2",
+      "updatedAt": "2026-11-23T19:28:49Z",
+      "title": "Integración controlada C05/C06: voz, cognition V2 y observador duradero"
+    },
+    {
+      "number": 24,
+      "head": "feat/agntia-demo-ui-lab-preview",
+      "updatedAt": "2026-11-23T13:52:34Z",
+      "title": "WIP: AgntiaPro synthetic scenario preview in UI Lab"
+    },
+    {
+      "number": 23,
+      "head": "feat/ui-lab-knowledge-notion-v1",
+      "updatedAt": "2026-11-22T18:31:45Z",
+      "title": "feat(ui-lab): compact Notion-like knowledge workspace prototype"
+    },
+    {
+      "number": 20,
+      "head": "release/public-site-legal-20261121",
+      "updatedAt": "2026-11-21T21:14:43Z",
+      "title": "Release: public landing + approved legal pages + Vercel-only manual deploy"
+    },
+    {
+      "number": 19,
+      "head": "campaign/c04-conversacion-universal",
+      "updatedAt": "2026-11-21T20:17:14Z",
+      "title": "C04: conservar los turnos concurrentes del chat"
+    }
+  ],
+  "agents": [
+    {
+      "agent": "core12 · AG01",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG02",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03",
+        "MT04"
+      ]
+    },
+    {
+      "agent": "core12 · AG03",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG04",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG05",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG06",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG07",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG08",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG09",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG10",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG11",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG12",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    }
+  ],
+  "convergences": [
+    {
+      "campaign": "core12",
+      "file": "CONV01",
+      "ref": "campaign/rescate/core12",
+      "pending": [
+        "apps/server/src/app.ts",
+        "apps/server/src/capability-installations.ts",
+        "apps/server/src/engine/cognition/v2/context.ts",
+        "apps/server/src/engine/cognition/v2/workers.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/server/src/engine/authority/operations.ts",
+        "apps/server/src/engine/sop-executor.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/cognition/v2/storage.ts"
+      ]
+    }
+  ],
+  "docs": {
+    "areas": {
+      "agentes": 31,
+      "campaign": 2,
+      "campaigns": 1,
+      "cierre": 3,
+      "convergencia_repos_hijos": 6,
+      "dogfooding-01": 11,
+      "informe diario": 4,
+      "integration": 1,
+      "legacy": 4071,
+      "manual": 18,
+      "observabilidad": 2,
+      "operaciones": 341,
+      "resources": 61,
+      "ux-audit": 51,
+      "ux-estilo": 38
+    },
+    "activity": {
+      "(estructura antigua)": {
+        "added": 2,
+        "modified": 0,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "operaciones": {
+        "added": 0,
+        "modified": 2,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "manual": {
+        "added": 0,
+        "modified": 6,
+        "deleted": 0,
+        "renamed": 0
+      }
+    },
+    "catalogs": []
+  }
+}

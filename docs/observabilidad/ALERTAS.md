@@ -1,13 +1,12 @@
-# Alertas del observatorio · 2026-12-22
+# Alertas del observatorio · 2026-12-23
 
-- **biopsia** · BIO-20: pierde 1 fichero(s) de test que lo importaban
-- **biopsia** · BIO-28: pierde 1 fichero(s) de test que lo importaban
-- **dependencias** · 3 críticas y 27 altas
-- **configuración** · variable nueva sin documentar: AGNTIA_BUSCADOR_DIR
-- **configuración** · variable nueva sin documentar: AGNTIA_MEDIA_MAX_MB
-- **configuración** · variable nueva sin documentar: AGNTIA_TERMUX_REFRESH
-- **configuración** · variable nueva sin documentar: PREFIX
-- **api** · 5 endpoint(s) nuevos, 0 retirados
+- **biopsia** · BIO-06: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-20: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28 Superficies, workspaces y aplicaciones: 2 fichero(s) nuevo(s) sin importadores
+- **biopsia** · BIO-28: 1 catch vacío(s) nuevo(s)
+- **arquitectura** · 2 ciclo(s) de imports nuevo(s)
+- **dependencias** · 3 críticas y 28 altas
+- **api** · 10 endpoint(s) nuevos, 0 retirados
 - **campañas** · 76 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
