@@ -11,13 +11,17 @@ import FormTemplate from "../templates/form/FormTemplate";
 interface Props {
   spec: unknown;
   onAction?: (itemId: string, actionId: string) => void;
+  /** Sin título: lo pone quien la contiene. */
+  bare?: boolean;
+  /** Solo las primeras de cada lista. */
+  limit?: number;
 }
 
 function assertNever(x: never): never {
   throw new Error(`kind sin renderer: ${JSON.stringify(x)}`);
 }
 
-export default function ViewRenderer({ spec: raw, onAction }: Props) {
+export default function ViewRenderer({ spec: raw, onAction, bare, limit }: Props) {
   const spec = parseRuntimeViewSpec(raw);
   if (!spec) {
     return (
@@ -26,23 +30,23 @@ export default function ViewRenderer({ spec: raw, onAction }: Props) {
       </div>
     );
   }
-  return <Render spec={spec} onAction={onAction} />;
+  return <Render spec={spec} onAction={onAction} bare={bare} limit={limit} />;
 }
 
-function Render({ spec, onAction }: { spec: RuntimeViewSpec; onAction?: (id: string, a: string) => void }) {
+function Render({ spec, onAction, ...view }: Omit<Props, "spec"> & { spec: RuntimeViewSpec }) {
   switch (spec.kind) {
     case "dashboard":
-      return <DashboardTemplate spec={spec} />;
+      return <DashboardTemplate spec={spec} {...view} />;
     case "queue":
-      return <QueueTemplate spec={spec} onAction={onAction} />;
+      return <QueueTemplate spec={spec} {...view} onAction={onAction} />;
     case "inbox":
-      return <InboxTemplate spec={spec} onAction={onAction} />;
+      return <InboxTemplate spec={spec} {...view} onAction={onAction} />;
     case "board":
-      return <BoardTemplate spec={spec} />;
+      return <BoardTemplate spec={spec} {...view} />;
     case "table":
-      return <TableTemplate spec={spec} />;
+      return <TableTemplate spec={spec} {...view} />;
     case "detail":
-      return <DetailTemplate spec={spec} />;
+      return <DetailTemplate spec={spec} {...view} />;
     case "form":
       return <FormTemplate spec={spec} />;
     default:

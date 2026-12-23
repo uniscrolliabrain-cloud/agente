@@ -8,9 +8,11 @@ import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Business, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
+import { SPRINTS_KIND } from "../../agents/personas/professional-sprints.ts";
 import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
 import type { Project } from "../../../../../../packages/domain/src/agent.ts";
+import { prepareWaitingCards } from "../../views/waiting-cards.ts";
 import { LeadsService } from "../../leads.ts";
 import type { RagService } from "../../rag.ts";
 import { preparedRagSourceVersion } from "./rag.ts";
@@ -21,13 +23,16 @@ const PROGRESS_KIND = "prepared-knowledge";
 const BATCH = 10;
 const PROJECT_STATE: Record<string, string> = { active: "en marcha", paused: "en pausa", completed: "terminado" };
 const IDLE_MS = 5_000;
-const WORK_KINDS = [STORY_KIND, DAYS_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
+/** La hora también cambia lo que toca: se vuelve a mirar cada cuarto de hora aunque no cambie nada. */
+const WAITING_MS = 15 * 60_000;
+const WORK_KINDS = [STORY_KIND, DAYS_KIND, SPRINTS_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
 interface Progress { id: string; version: string; policyRevision: string; next: number | null }
 
 export class KnowledgePreparation {
   private readonly restUntil = new Map<string, number>();
   /** Only avoids repeated reads; the durable progress lives in the store. */
   private readonly settled = new Map<string, string>();
+  private readonly waiting = new Map<string, string>();
   constructor(private readonly runtime: CognitionV2Runtime, private readonly records: Store | TenantScopedStore, private readonly registry: Pick<PersonaRegistry, "get">,
     private readonly rag: Pick<RagService, "sources" | "source">, private readonly files?: { indexPending(owner: string, tenantId: string): Promise<boolean> },
     private readonly clock = () => Date.now()) {}
@@ -65,6 +70,10 @@ export class KnowledgePreparation {
     try { identity = await this.runtime.identity(tenantId, actorId, actorId, "chat"); }
     catch (error) { if (error instanceof Error && error.message === "DENIED") return false; throw error; }
     await this.dossiers(tenantId, actorId);
+    // Es un adorno de la espera: si falla no detiene la preparación.
+    await this.waitingCards(tenantId, actorId).catch((error: unknown) => backgroundFailure("waiting cards", error));
+    // USER_PRESENCE_V1 - las fichas son solo calculo; indexar documentos usa un modelo.
+    if (this.runtime.userPresence && !(await this.runtime.userPresence.active(tenantId))) return false;
     const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, await this.stamp(actorId, ["files", "rag-sources"])]);
     const before = await state();
     if (this.settled.get(key) === before) return false;
@@ -109,6 +118,15 @@ export class KnowledgePreparation {
     const leads = this.records instanceof TenantScopedStore ? await new LeadsService(this.records).list(tenantId) : [];
     return { projectCount: projects.length, projects: projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20).map((p) => ({ nombre: p.name.slice(0, 80), estado: PROJECT_STATE[p.status] ?? p.status })),
       leadCount: leads.length, leads: leads.slice(0, 5).map((l) => ({ nombre: l.name.slice(0, 80), zona: l.address.slice(0, 80) })) };
+  }
+
+  /** VISTAS_CHAT_V4 - lo que se podrá enseñar mientras alguien piensa. Solo código. */
+  private async waitingCards(tenantId: string, owner: string): Promise<void> {
+    const now = this.clock(), key = digest([tenantId, owner]);
+    const mark = digest([Math.floor(now / WAITING_MS), await this.stamp(owner, [AGENDA_KIND, SPRINTS_KIND, "tasks"]), await this.leadStamp(tenantId)]);
+    if (this.waiting.get(key) === mark) return;
+    await prepareWaitingCards(this.records, { tenantId, owner }, new Date(now));
+    this.waiting.set(key, mark);
   }
 
   private async dossiers(tenantId: string, owner: string): Promise<void> {

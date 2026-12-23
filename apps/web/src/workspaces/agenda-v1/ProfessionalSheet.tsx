@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { STORY_MAX, readProfessional, saveStory, validateStory, type ProfessionalFile, type WorkState } from "../../api/professionals";
 import { useAppBridge } from "../../lib/app-bridge";
 import type { Person } from "./model";
-import { Face } from "./AgendaWorkspace";
+import { Face } from "./Task";
 import { useSheet } from "./useSheet";
 
 const STATE: Record<WorkState, string> = { success: "Terminado", working: "En curso", failed: "No salió", queued: "En espera", scheduled: "Programado", other: "Pendiente" };

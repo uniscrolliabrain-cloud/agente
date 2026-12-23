@@ -14,6 +14,13 @@ import type { ChatAttachment, ChatMessage } from "../types/api";
 
 // AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
 // y ejecucion esta vinculado el hilo que esta mirando.
+/** CALLS_V1 - lo que se va diciendo y quién lo dice, en orden, para poder escucharlo. */
+export type SpokenEvent =
+  | { type: "start" | "speaker"; key: string }
+  | { type: "text"; delta: string }
+  | { type: "end"; ok: boolean };
+const speakerKey = (ref: InterlocutorRef): string | null => ref.kind === "persona" ? ref.personaId : ref.kind === "home" ? "home" : null;
+
 interface ThreadAutomation {
   automationId: string;
   personaId: string;
@@ -73,6 +80,12 @@ export function useChat(
   const interlocutor = useInterlocutor(threadId ?? "", line?.current ?? { kind: "home" }, line?.revision ?? 0, revision);
   const onInterlocutorEvent = interlocutor.onAgUiEvent;
   const speaker = useRef<string | null>(null);
+  const call = useRef<((event: SpokenEvent) => void) | null>(null);
+  /** Durante una llamada, las respuestas se piden habladas y se entregan según llegan. */
+  const listen = useCallback((listener: (event: SpokenEvent) => void) => {
+    call.current = listener;
+    return () => { if (call.current === listener) call.current = null; };
+  }, []);
 
   useEffect(() => {
     setLine(null);
@@ -179,6 +192,7 @@ export function useChat(
       let author = speaker.current ?? line?.display?.displayName;
       let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
       let interrupted = true;
+      call.current?.({ type: "start", key: (line ? speakerKey(interlocutor.current) : personaId) ?? "home" });
       const selection = line ? chosen ?? choice : null;
       let localTools: ToolCall[] = [];
       let runErrorMessage: string | null = null;
@@ -215,6 +229,7 @@ export function useChat(
             threadId,
             runId,
             ...(roleId ? { roleId } : {}),
+            ...(call.current ? { call: true } : {}),
             ...(line ? (selection ? { interlocutorChoice: selection } : {}) : personaId ? { personaId } : {}),
             ...(workspaceReference ? { workspaceReference } : {}),
             ...(turnNavigation ? { navigationContext: turnNavigation } : {}),
@@ -237,6 +252,8 @@ export function useChat(
                     (shown.phase === "connected" || shown.phase === "returned")) {
                   author = shown.display?.displayName;
                   speaker.current = author ?? null;
+                  const key = speakerKey(next.current);
+                  if (key) call.current?.({ type: "speaker", key });
                 }
                 attribution = next;
               }
@@ -247,6 +264,7 @@ export function useChat(
               typeof event.delta === "string"
             ) {
               assistantText += event.delta;
+              call.current?.({ type: "text", delta: event.delta });
               pushText(assistantText);
             } else if (event.type === "RUN_STARTED") {
               localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
@@ -300,6 +318,7 @@ export function useChat(
           ...(line && author ? { author } : {}),
         };
         interrupted = false;
+        call.current?.({ type: "end", ok: true });
         setChoice(null);
         const finalHistory = [...history, finalAssistant];
         setMessages(finalHistory);
@@ -331,6 +350,7 @@ export function useChat(
       } finally {
         if (flushHandle !== null) clearTimeout(flushHandle);
         flushHandle = null;
+        if (interrupted) call.current?.({ type: "end", ok: false });
         if (isCurrentRun()) {
           setStreaming(false);
           setSaving(false);
@@ -439,6 +459,7 @@ export function useChat(
     cancel,
     ...(historyBlocked && !streaming ? { reopen } : {}),
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
+    listen,
     threadId,
     roleId: loadedRevision.current === revision ? roleId : undefined,
     setRoleId,

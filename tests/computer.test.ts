@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, before, test } from "node:test";
-import { ComputerService, type DockerResult } from "../apps/server/src/computer.ts";
+import { ComputerService, computerLimits, type DockerResult } from "../apps/server/src/computer.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { config, fixture, ok, sandbox } from "./helpers/computer.ts";
 
@@ -121,6 +121,15 @@ test("attaching an existing container fails closed on unsafe isolation or owner 
   }
 });
 
+test("the pip settings of the shipped image are accepted only with their exact values", async () => {
+  const image = ["PIP_NO_INDEX=1", "PIP_FIND_LINKS=/opt/wheels", "PIP_DISABLE_PIP_VERSION_CHECK=1", "PIP_NO_CACHE_DIR=1"];
+  const accepted = sandbox(true);
+  accepted.Config.Env.push(...image);
+  assert.equal((await new ComputerService(db, config, fixture({ inspect: accepted }).runner).snapshot("owner")).status, "running");
+  const changed = sandbox(true);
+  changed.Config.Env.push("PIP_FIND_LINKS=/workspace");
+  await assert.rejects(new ComputerService(db, config, fixture({ inspect: changed }).runner).execute("owner", { command: "pwd" }), /isolation/);
+});
 test("paths cannot escape the workspace and file contents travel on stdin", async () => {
   const f = fixture({ command: async () => ok(JSON.stringify({ path: "/workspace/note.txt" })) });
   const service = new ComputerService(db, config, f.runner);
@@ -303,3 +312,47 @@ test("an expired lease from a dead executor recovers as interrupted without repl
   assert.equal((await service.start("owner")).status, "running");
 });
 
+const bigger = {
+  ...config,
+  computerSize: { memoryMb: 3072, cpus: 3, pids: 512 },
+  toolTimeouts: { ...config.toolTimeouts!, computerCommandMs: 120000 },
+};
+
+test("a configured size creates a bigger computer and gives commands more time", async () => {
+  const f = fixture({ missing: true, owner: "size-create" });
+  // The fake engine has no container after create, so start stops at the final inspection.
+  await new ComputerService(db, bigger, f.runner).start("size-create").catch(() => undefined);
+  const create = f.calls.find((c) => c.args[0] === "container" && c.args[1] === "create");
+  assert.ok(create);
+  const value = (flag: string) => create.args[create.args.indexOf(flag) + 1];
+  assert.deepEqual(
+    [value("--memory"), value("--memory-swap"), value("--cpus"), value("--pids-limit"), value("--network")],
+    ["3072m", "3072m", "3", "512", "none"],
+  );
+  const run = fixture({ owner: "size-run" });
+  await new ComputerService(db, bigger, run.runner).execute("size-run", { command: "true" });
+  const exec = run.calls.find((c) => c.args[0] === "exec");
+  assert.ok(exec);
+  assert.ok(exec.args.includes("120s"));
+  assert.equal(exec.timeoutMs, 125000);
+});
+
+test("an existing computer is resized in place, once", async () => {
+  const grow = fixture({ owner: "size-grow" });
+  await new ComputerService(db, bigger, grow.runner).start("size-grow");
+  const update = grow.calls.find((c) => c.args[1] === "update");
+  assert.ok(update?.args.includes("3072m"));
+  assert.ok(!grow.calls.some((c) => c.args.includes("rm") || c.args[1] === "create"));
+  const same = fixture({ owner: "size-same" });
+  await new ComputerService(db, { ...config, computerSize: undefined }, same.runner).start("size-same");
+  assert.ok(!same.calls.some((c) => c.args[1] === "update"));
+});
+
+test("an impossible size or a command longer than its lease is refused", () => {
+  assert.throws(() => computerLimits({ ...config, computerSize: { memoryMb: 64000 } }), /COMPUTER_MEMORY_MB/);
+  assert.throws(() => computerLimits({ ...config, computerSize: { cpus: Number("x") } }), /COMPUTER_CPUS/);
+  assert.throws(
+    () => computerLimits({ ...config, toolTimeouts: { ...config.toolTimeouts!, computerCommandMs: 600000 } }),
+    /COMPUTER_COMMAND_MS/,
+  );
+});

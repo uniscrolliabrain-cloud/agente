@@ -133,12 +133,16 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     assert.equal((await app.request("/api/files", { method: "POST", headers: { Authorization: me.Authorization, "X-Tenant-Id": TENANT }, body: form })).status, 201);
     for (const [method, path, body] of [["PUT", "historia", { version: 0, text: "Relato turquesa de Ana." }], ["POST", "historia/validar", { version: 1 }]] as const)
       assert.equal((await app.request(`/api/profesionales/ana-publicista/${path}`, { method, headers: me, body: JSON.stringify(body) })).status, 200);
+    for (const [method, path, body] of [["PUT", "historia", { version: 0, text: "Relato violeta de Laia." }], ["POST", "historia/validar", { version: 1 }]] as const)
+      assert.equal((await app.request(`/api/profesionales/laia/${path}`, { method, headers: me, body: JSON.stringify(body) })).status, 200);
     const ready = async () => (await db.rawQuery("SELECT 1 FROM cognition_v2_objects WHERE tenant=$1 AND id LIKE 'rag:%' AND data->>'title'='plantilla.txt'", [TENANT])).length > 0 &&
-      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='ana-publicista' AND data->>'story' LIKE '%turquesa%'")).length > 0;
+      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='ana-publicista' AND data->>'story' LIKE '%turquesa%'")).length > 0 &&
+      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='laia' AND data->>'story' LIKE '%violeta%'")).length > 0;
     for (let i = 0; i < 80 && !await ready(); i++) await new Promise(r => setTimeout(r, 250));
     assert.ok(await ready(), "el worker lo deja preparado sin que nadie pregunte");
     const r = await say(hilo, "Dile a Ana que prepare una propuesta con esto. Que sea breve.");
     assert.match(r.prompt!, /145 euros/, "LAIA también ve el documento preparado");
+    assert.match(r.prompt!, /Relato violeta de Laia/, "y su propia ficha, que el SDK no debe descartar");
     speaking(r.prompt, "Laia"); assert.match(r.prompt!, /Encargo registrado para Ana: «prepare una propuesta con esto\. Que sea breve\.»/); assert.doesNotMatch(r.prompt!, /BORRADOR-DE-ANA/);
     let inbox: { deliveries: { deliveryId: string; summary: string; sourceName: string; effectState: string }[] } = { deliveries: [] };
     for (let i = 0; i < 120 && !inbox.deliveries.length; i++) { await new Promise(r => setTimeout(r, 250)); inbox = await (await app.request("/api/transversal/inbox", { headers: me })).json() as typeof inbox; }
@@ -165,6 +169,14 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
       "watch_page", "remember_fact", "prepare_whatsapp", "list_pending_approvals", "recent_events", "system_health", "who_is_doing_what", "explain_previous_day", "create_briefing"]) assert.ok(tools.includes(name), name);
     assert.match(r.prompt!, /Eres Laia, la asistente personal/); speaking(r.prompt, "Laia");
     assert.match(bodies.at(-1)!, /\[Respondió Marcos, no tú\] Hola, soy Marcos/, "LAIA no se atribuye lo que dijo Marcos");
+    // VISTAS_CHAT_V1 - LAIA enseña datos reales y solo los ve quien preguntó.
+    const day = new Date(), dia = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    assert.equal((await app.request("/api/agenda", { method: "POST", headers: me, body: JSON.stringify({ id: randomUUID(), person: "marcos", title: "Llamar a Rizos", date: dia, time: "09:00", minutes: 30, category: "", priority: "media", repeat: "no" }) })).status, 201);
+    toolCall = { name: "show_view", arguments: { vista: "agenda", filtros: { profesional: "marcos" } } };
+    await say(hilo, "Enséñame la agenda de Marcos");
+    const shown = async (headers: Record<string, string>) => (await (await app.request(`/api/chat-views?conversacion=${hilo}`, { headers })).json() as { views?: { person: string; messageId: string; envelope: { spec: { items?: { title: string }[] } } }[] }).views ?? [];
+    const [view] = await shown(me); assert.equal(view?.person, "laia"); assert.ok(view.messageId); assert.equal(view.envelope.spec.items?.[0]?.title, "Llamar a Rizos");
+    assert.deepEqual([await shown(her), await shown(foreign)], [[], []]);
     const next = await say(hilo, "¿Qué guardaste?", { roleId: "rol-inexistente" }); assert.equal(next.events.at(-1)?.type, "RUN_FINISHED");
     const largo = await say(hilo, "Resume esto: " + "dato ".repeat(5000)); assert.equal(largo.reply, "Objetivo guardado.");
   });

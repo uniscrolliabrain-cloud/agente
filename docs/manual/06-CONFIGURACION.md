@@ -19,6 +19,8 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | JEV_TENANTS / JEV_CALLS_PER_DAY | Empresas, separadas por comas, cuyas notas de Slow clasifica JEV, y su tope diario (500). Usa `JEV_API_KEY` (cuenta de OpenRouter); si falta, los nombres anteriores `JEV_OPENROUTER_API_KEY` y `OPENROUTER_API_KEY`. Sin clave o sin empresa clasifican las reglas locales. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings; por defecto `gemini-embedding-001` a 768 dimensiones. `text-embedding-004`, retirado por Google, se sustituye solo. |
 | COMPUTER_ENABLED / BROWSER_WORKER_URL | Servicios auxiliares |
+| COMPUTER_MEMORY_MB / COMPUTER_CPUS / COMPUTER_PIDS | Tamaño del Computer: 512 MB, 1 núcleo y 128 procesos por defecto; máximos 8192, 8 y 2048. Al arrancarlo, uno existente se ajusta sin perder `/workspace` |
+| COMPUTER_COMMAND_MS | Tiempo máximo de cada comando del Computer, hasta 150000 |
 
 No asumir que una variable declarada habilita un recorrido certificado. Los flags cognitivos y permisos de tenant se administran explícitamente. Los pins de paquetes se fijan en configuración de confianza, no en peticiones de usuario.
 
@@ -27,6 +29,8 @@ No asumir que una variable declarada habilita un recorrido certificado. Los flag
 [readConfig](../../apps/server/src/config.ts) selecciona sample por defecto; el backend por defecto es sample en ese modo y model en live. Rechaza el backend sample en live, valida el puerto y mantiene autorización y clasificación de campos habilitadas en live. DATA_DIR tiene por defecto .agente; DATABASE_URL y BUSINESS_DATABASE_URL son conexiones distintas. AUTH_PROVIDER tiene por defecto session.
 
 TASK_WORKER_ENABLED está habilitado salvo valor false; COMPUTER_ENABLED requiere true. BROWSER_WORKER_URL identifica el servicio de navegador, no el worker de tareas. Las credenciales y modelos Fast y Slow se resuelven mediante [llm-config.ts](../../apps/server/src/llm-config.ts); consultar las reglas de fallback antes de cambiar proveedor. Una clave presente no equivale a autorización de uso de la empresa.
+
+AGENT_PAUSE_AFTER_MINUTES para el trabajo de fondo que usa modelos cuando nadie de la empresa ha pedido nada en esos minutos: tareas, Slow, recados entre agentes e indexado de documentos. Cuenta escribir en el chat o mandar, contestar o aprobar algo; abrir la app o leer, no. Una tarea en marcha se corta antes de su siguiente paso y vuelve a la cola sin gastar intentos; una nota de Slow ya empezada termina. Todo sigue solo al volver la persona. Vacía, no se para nunca. Vive en [user-presence.ts](../../apps/server/src/engine/user-presence.ts).
 
 ## Modelo de cada agente
 

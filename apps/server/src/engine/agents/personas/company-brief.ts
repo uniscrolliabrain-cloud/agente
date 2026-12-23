@@ -23,6 +23,7 @@ export const FOCUS: Record<Professional, readonly string[]> = {
   pedro: ["procesos-06", "recursos-06", "procesos-08", "recursos-01"],
   antonio: ["recursos-03", "objetivos-02", "resultados-04", "recursos-08"],
   juan: ["recursos-07", "procesos-07", "relaciones-03", "relaciones-08"],
+  lucas: ["identidad-07", "procesos-06", "recursos-06", "resultados-03"],
 };
 const CORE = ["identidad-01", "identidad-02"];
 

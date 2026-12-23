@@ -1,0 +1,213 @@
+// CALLS_V1 - llamada y videollamada con los profesionales.
+//
+// Lo que se dice entra en la conversación de siempre: el mismo hilo, el mismo cerebro de cada
+// profesional y los mismos cambios de persona («pásame con Marcos»). Aquí solo se oye y se ve.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
+import { callsStatus, hear, openFaceToken, speech, type CallAgent, type CallsStatus } from "../api/calls";
+import type { SpokenEvent } from "../hooks/useChat";
+import type { CallMode } from "../lib/call";
+import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
+import { CallVoice, isNod } from "../lib/call-voice";
+import "./live-call.css";
+
+export interface CallChat {
+  threadId: string | null;
+  streaming: boolean;
+  sendDisabled?: boolean;
+  personaId?: string;
+  error: string | null;
+  reopen?: () => void;
+  send: (text: string) => boolean | void;
+  listen: (listener: (event: SpokenEvent) => void) => () => void;
+}
+const SILENCE_MS = 180_000, LONGEST_MS = 30 * 60_000;
+const VIDEO_ID = "live-call-face";
+export const agentFor = (agents: CallAgent[], key: string): CallAgent | undefined =>
+  agents.find((agent) => agent.key === key) ?? (key === "home" ? agents.find((agent) => /^laia$/i.test(agent.name.trim())) : undefined);
+
+export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat: CallChat; onClose: () => void }) {
+  const [phase, setPhase] = useState<"opening" | "live" | "failed">("opening");
+  const [status, setStatus] = useState<CallsStatus | null>(null);
+  const [speaker, setSpeaker] = useState<{ key: string; face: "none" | "opening" | "ready" }>({ key: chat.personaId ?? "home", face: "none" });
+  const [talking, setTalking] = useState(false);
+  const [hearing, setHearing] = useState<"no" | "listening" | "writing">("no");
+  const [caption, setCaption] = useState("");
+  const [problem, setProblem] = useState("");
+  const [muted, setMuted] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [waiting, setWaiting] = useState("");
+  const latest = useRef(chat);
+  latest.current = chat;
+  const close = useRef(onClose);
+  close.current = onClose;
+  const mic = useRef<Microphone | null>(null);
+  const active = useRef(Date.now());
+  const room = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const own = useRef<HTMLVideoElement>(null);
+  const thread = useRef(chat.threadId);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let voice: CallVoice | undefined, context: AudioContext | undefined, unlisten: (() => void) | undefined, opened: Microphone | undefined;
+    let ignoring = false, turn = 0, over = false;
+    const gone = () => abort.signal.aborted;
+    void (async () => {
+      try {
+        const now = await callsStatus();
+        if (gone()) return;
+        setStatus(now);
+        if (!now.voice) throw new Error("Falta la llave de ElevenLabs en el servidor.");
+        if (mode === "video" && !now.video) setProblem("Falta la llave de Anam: seguimos solo con la voz.");
+        const faces = mode === "video" && now.video;
+        const name = (key: string) => agentFor(now.agents, key)?.name ?? "Este profesional";
+        const rate = 24000 as const;
+        // El altavoz va al ritmo de la voz: convertir cada trozo por separado mete chasquidos.
+        try { context = new AudioContext({ sampleRate: rate }); } catch { context = new AudioContext(); }
+        void context.resume();
+        const calls = new CallVoice({
+          speech: (key, text, signal) => speech(key, text, rate, signal),
+          sound: loudspeaker(context, rate),
+          ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
+            if (!agentFor(now.agents, key)?.face) throw new Error(`${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
+            const [{ openFace }, token] = await Promise.all([import("../lib/call-face"), openFaceToken(key, signal)]);
+            return openFace(token, video.current!, signal, () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); });
+          } } : {}),
+          onSpeaker: (key, face) => { setSpeaker({ key, face }); setProblem(""); },
+          onTalking: (now) => { active.current = Date.now(); setTalking(now); },
+          onCaption: setCaption,
+          onProblem: setProblem,
+        });
+        voice = calls;
+        unlisten = latest.current.listen((event) => {
+          if (event.type === "start") { ignoring = false; calls.speaker(event.key); }
+          else if (event.type === "speaker") calls.speaker(event.key);
+          else if (ignoring) return;
+          else if (event.type === "text") calls.text(event.delta);
+          else calls.flush();
+        });
+        calls.speaker(latest.current.personaId ?? "home");
+        opened = await openMic({
+          talking: () => calls.talking,
+          onStart: () => {
+            active.current = Date.now();
+            setHearing("listening");
+            // Puede ser un golpe, un ruido o su propia voz: baja el volumen y solo calla si de verdad le hablan.
+            over = calls.talking;
+            if (over) calls.hush(true);
+          },
+          onDrop: () => { setHearing("no"); calls.hush(false); },
+          onLevel: (level) => room.current?.style.setProperty("--mic", String(Math.min(1, level * 9))),
+          onSaid: (audio) => {
+            const mine = ++turn, during = over;
+            setHearing("writing");
+            void hear(audio, abort.signal).then((text) => {
+              if (gone()) return;
+              if (!/[\p{L}\p{N}]/u.test(text) || (during && (isNod(text) || calls.isEcho(text)))) { if (mine === turn) calls.hush(false); return; }
+              active.current = Date.now();
+              // Deja que termine de escribir: la conversación queda entera.
+              if (calls.talking || latest.current.streaming) { ignoring = latest.current.streaming; calls.interrupt(); }
+              setProblem(""); setWaiting((before) => before ? `${before} ${text}` : text);
+            }).catch((error: unknown) => { if (!gone()) calls.hush(false); if (!gone()) setProblem(error instanceof Error ? error.message : "No se te ha oído bien."); })
+              .finally(() => { if (!gone() && mine === turn) setHearing((state) => state === "writing" ? "no" : state); });
+          },
+        });
+        if (gone()) { opened.close(); return; }
+        mic.current = opened;
+        setPhase("live");
+      } catch (error) {
+        if (gone()) return;
+        voice?.close();
+        setPhase("failed");
+        const denied = error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "NotFoundError");
+        setProblem(denied ? "Necesito permiso para usar el micrófono." : error instanceof Error ? error.message : "No se pudo abrir la llamada.");
+      }
+    })();
+    return () => { abort.abort(); unlisten?.(); voice?.close(); opened?.close(); mic.current = null; void context?.close().catch(() => {}); };
+  }, [mode]);
+
+  // Lo dicho sale en cuanto la conversación puede recibirlo.
+  useEffect(() => {
+    if (!waiting || chat.streaming || chat.sendDisabled) return;
+    if (chat.send(waiting) !== false) { setCaption(""); setWaiting(""); }
+  }, [waiting, chat.streaming, chat.sendDisabled, chat.send]);
+  useEffect(() => {
+    if (!chat.error || phase !== "live") return;
+    setProblem("No ha podido contestar. Dímelo otra vez.");
+    chat.reopen?.();
+  }, [chat.error, phase]);
+  // La llamada es de una conversación: si se abre otra, se cuelga.
+  useEffect(() => { if (chat.threadId !== thread.current) close.current(); }, [chat.threadId]);
+  useEffect(() => {
+    if (phase !== "live") return;
+    const start = Date.now();
+    active.current = start;
+    const clock = window.setInterval(() => {
+      setSeconds(Math.floor((Date.now() - start) / 1000));
+      if (Date.now() - active.current > SILENCE_MS || Date.now() - start > LONGEST_MS) close.current();
+    }, 1000);
+    let lock: { release(): Promise<void> } | undefined, done = false;
+    void navigator.wakeLock?.request("screen").then((held) => { if (done) void held.release(); else lock = held; }).catch(() => {});
+    return () => { done = true; window.clearInterval(clock); void lock?.release().catch(() => {}); };
+  }, [phase]);
+  useEffect(() => {
+    if (!camera) return;
+    let stream: MediaStream | undefined, off = false;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then((result) => {
+      if (off) { result.getTracks().forEach((track) => track.stop()); return; }
+      stream = result;
+      if (own.current) own.current.srcObject = result;
+    }).catch(() => { if (!off) { setCamera(false); setProblem("No se pudo abrir la cámara."); } });
+    return () => { off = true; stream?.getTracks().forEach((track) => track.stop()); };
+  }, [camera]);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    room.current?.focus({ preventScroll: true });
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") close.current(); };
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); before?.focus?.({ preventScroll: true }); };
+  }, []);
+
+  const who = useMemo(() => status ? agentFor(status.agents, speaker.key) : undefined, [status, speaker.key]);
+  const name = who?.name ?? "LAIA";
+  const picture = who?.portrait ?? null;
+  const state = phase === "failed" ? "" : phase === "opening" ? "Llamando…"
+    : speaker.face === "opening" ? `${name} se está conectando…`
+    : hearing === "listening" ? "Te escucho" : hearing === "writing" || waiting || (chat.streaming && !talking) ? "Un momento…"
+    : talking ? "" : muted ? "Tienes el micrófono apagado" : "Te escucho";
+  const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+  return (
+    <div ref={room} className="live-call" role="dialog" aria-modal="true" aria-label={mode === "video" ? "Videollamada" : "Llamada"} tabIndex={-1}
+      data-face={speaker.face === "ready" || undefined} data-talking={talking || undefined} data-hearing={hearing === "listening" || undefined}>
+      {/* La cara y su sonido llegan por aquí. */}
+      <video ref={video} id={VIDEO_ID} className="live-call-face" autoPlay playsInline aria-hidden="true" />
+      <header>
+        <h2 key={speaker.key}>{name}</h2>
+        <p>{who?.role}{phase === "live" && <span> · {time}</span>}</p>
+      </header>
+      <div className="live-call-stage">
+        {speaker.face !== "ready" && (
+          <div className="live-call-portrait" key={speaker.key}>
+            {picture ? <img src={picture} alt="" /> : <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+          </div>
+        )}
+        {camera && <video ref={own} className="live-call-own" autoPlay playsInline muted aria-label="Tu cámara. Solo la ves tú." />}
+      </div>
+      <div className="live-call-words">
+        {caption && <p className="live-call-caption">{caption}</p>}
+        <p role="status">{state}</p>
+        {problem && <p className="live-call-problem" role="alert">{problem}</p>}
+      </div>
+      <footer>
+        <button type="button" disabled={phase !== "live"} aria-pressed={muted} aria-label={muted ? "Encender el micrófono" : "Apagar el micrófono"}
+          onClick={() => { mic.current?.mute(!muted); setMuted(!muted); }}>{muted ? <MicOff size={24} aria-hidden="true" /> : <Mic size={24} aria-hidden="true" />}</button>
+        <button type="button" className="live-call-end" aria-label="Colgar" onClick={onClose}><PhoneOff size={26} aria-hidden="true" /></button>
+        {mode === "video" && <button type="button" disabled={phase !== "live"} aria-pressed={camera} aria-label={camera ? "Apagar tu cámara" : "Encender tu cámara. Solo la ves tú"}
+          onClick={() => setCamera(!camera)}>{camera ? <Camera size={24} aria-hidden="true" /> : <CameraOff size={24} aria-hidden="true" />}</button>}
+      </footer>
+    </div>
+  );
+}

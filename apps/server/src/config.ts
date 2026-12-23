@@ -68,6 +68,7 @@ export interface Config {
   recordHistoryEnabled: boolean;
   computerEnabled?: boolean;
   computerImage?: string;
+  computerSize?: { memoryMb?: number; cpus?: number; pids?: number };
   computerDeploymentId?: string;
   whatsappApiKey?: string;
   whatsappBaseUrl?: string;
@@ -78,6 +79,11 @@ export interface Config {
   resendApiKey?: string;
   /** Cuentas externas conectadas a traves de Composio. */
   composioApiKey?: string;
+  elevenLabsApiKey?: string;
+  /** Voz y cara de LAIA mientras no se elijan otras en Ajustes. */
+  elevenLabsVoiceId?: string;
+  anamApiKey?: string;
+  anamAvatarId?: string;
   emailFrom?: string;
   vapiApiKey?: string;
   vapiAssistantId?: string;
@@ -206,11 +212,20 @@ export function readConfig(): Config {
     computerEnabled: process.env.COMPUTER_ENABLED === "true",
     computerImage: process.env.COMPUTER_IMAGE ?? "agente-computer:local",
     computerDeploymentId: process.env.COMPUTER_DEPLOYMENT_ID,
+    computerSize: {
+      memoryMb: process.env.COMPUTER_MEMORY_MB ? Number(process.env.COMPUTER_MEMORY_MB) : undefined,
+      cpus: process.env.COMPUTER_CPUS ? Number(process.env.COMPUTER_CPUS) : undefined,
+      pids: process.env.COMPUTER_PIDS ? Number(process.env.COMPUTER_PIDS) : undefined,
+    },
     whatsappApiKey: process.env.WHATSAPP_API_KEY, // o EVOLUTION_API_KEY
     whatsappBaseUrl: process.env.WHATSAPP_BASE_URL, // ej: http://evolution:8080
     whatsappInstance: process.env.WHATSAPP_INSTANCE, // nombre de la instancia Evolution
     resendApiKey: process.env.RESEND_API_KEY?.trim() || undefined,
     composioApiKey: process.env.COMPOSIO_API_KEY?.trim() || undefined,
+    elevenLabsApiKey: process.env.ELEVENLABS_API_KEY?.trim() || undefined,
+    anamApiKey: process.env.ANAM_API_KEY?.trim() || undefined,
+    elevenLabsVoiceId: process.env.ELEVENLABS_VOICE_ID?.trim() || undefined,
+    anamAvatarId: process.env.ANAM_AVATAR_ID?.trim() || process.env.ANAM_AVATAR_ID_2?.trim() || undefined,
     emailFrom: process.env.EMAIL_FROM?.trim() || undefined,
     vapiApiKey: process.env.VAPI_API_KEY?.trim() || undefined,
     vapiAssistantId: process.env.VAPI_ASSISTANT_ID?.trim() || undefined,

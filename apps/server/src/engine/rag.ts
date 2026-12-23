@@ -264,7 +264,7 @@ export class RagService {
    *
    *   CREATE EXTENSION IF NOT EXISTS vector;
    *   CREATE INDEX rag_chunks_embedding_ivf ON records
-   *     USING ivfflat ((data->'embedding')::vector) WITH (lists = 100);
+   *     USING ivfflat ((data->>'embedding')::vector) WITH (lists = 100);
    *   ANALYZE records;
    *
    * Sin ese indice la consulta sigue siendo correcta (el planner cae a seq-scan) y sin la
@@ -283,7 +283,7 @@ export class RagService {
     const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
     try {
       const rows = await this.db.select<{ data: RagChunk; distance: number }>(
-        `SELECT data, (data->'embedding')::vector <=> $2::vector AS distance
+        `SELECT data, (data->>'embedding')::vector <=> $2::vector AS distance
            FROM records c
           WHERE c.owner = $1
             AND c.kind = 'rag-chunks'
@@ -300,7 +300,7 @@ export class RagService {
               AND (c.data->>'chunkIndex')::integer BETWEEN 0 AND (s.data->>'chunks')::integer-1)
               OR (c.data->>'sourceId' NOT LIKE 'drive:%' AND NOT EXISTS
                 (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources' AND s.id=c.data->>'sourceId')))
-          ORDER BY (data->'embedding')::vector <=> $2::vector
+          ORDER BY (data->>'embedding')::vector <=> $2::vector
           LIMIT $3`,
         [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null], // FIX_12_11_VECTOR_DIM_V1
       );

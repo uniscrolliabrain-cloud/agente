@@ -50,6 +50,9 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { callsRoutes } from "./calls.ts";
+import { UserPresence, asksForWork } from "./engine/user-presence.ts";
+import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { ComposioPersonalClient, isPersonalKey } from "../../../packages/integrations/src/composio-personal.ts";
 import { WorkspaceService } from "./workspace.ts";
@@ -59,6 +62,10 @@ import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
+import { chatViewsRoutes } from "./routes/chat-views.ts";
+import { viewToolset, type AuthorizeRead } from "./engine/views/chat-views.ts";
+import { waitingOrder } from "./engine/views/waiting-cards.ts";
+import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
@@ -111,7 +118,14 @@ import { TenantService } from "./engine/tenant.ts";
   }
   // KERNEL_STORE_TURN_PERSISTENT_TOGGLE_V1
 // Fixed private Fly address of the Computer bridge, not a user-selected upstream.
-const CODE_BRIDGE_BASE = "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789";
+const CODE_BRIDGE_FLY = "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789";
+/** CODE_BRIDGE_URL solo la fija el operador y solo admite este mismo servidor (127.0.0.1). */
+export function codeBridgeBase(value = process.env.CODE_BRIDGE_URL): string {
+  const url = value?.trim();
+  if (!url) return CODE_BRIDGE_FLY;
+  if (!/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(url)) throw Error("CODE_BRIDGE_URL_INVALID");
+  return url;
+}
 
 export async function createApp(
   db: Store,
@@ -127,6 +141,7 @@ export async function createApp(
     // Trusted in-process provider injection for deterministic integration tests.
     /** Transporte de Composio para pruebas. */
     composioFetch?: typeof fetch;
+    callsFetch?: typeof fetch;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -969,13 +984,24 @@ export async function createApp(
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  // USER_PRESENCE_V1 - quien pide trabajo despierta el de fondo de su empresa.
+  const userPresence = new UserPresence(db);
+  agent.userPresence = userPresence;
+  app.use("/api/*", async (c, next) => {
+    const ctx = c.get("ctx");
+    if (ctx && ctx.actor.kind === "human" && asksForWork(c.req.method, c.req.path))
+      await userPresence.mark(ctx.tenantId).catch((error: unknown) => backgroundFailure("user presence", error));
+    await next();
+  });
   let observerStatus: { mode: "semantic" | "metadata"; capacity: number; dailyLimit: number } | undefined;
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
+    cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
     cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
+    cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
     const transversal = new Set([...transversalTenants(process.env)].filter(tenant => cognitionV2.tenants.has(tenant)));
@@ -1019,15 +1045,19 @@ export async function createApp(
     agent.cognitionV2 = cognitionV2;
   }
   agent.github = github;
-  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal)])).filter((set) => set !== null);
+  // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
+  const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
+  agent.authorizeViews = readViews;
+  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId),
+      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
   // runtime para la capacidad gobernada code_run. Apagado salvo CODE_RUN_ENABLED=1.
   if (process.env.CODE_RUN_ENABLED === "1" && process.env.CODE_BRIDGE_TOKEN) {
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
-    agent.codeBridge = new HttpCodeBridge(CODE_BRIDGE_BASE, process.env.CODE_BRIDGE_TOKEN);
+    agent.codeBridge = new HttpCodeBridge(codeBridgeBase(), process.env.CODE_BRIDGE_TOKEN);
   }
   // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
   // canonical owner check, including the live registry and membership.
@@ -1071,7 +1101,7 @@ export async function createApp(
     if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
     const token = process.env.CODE_BRIDGE_TOKEN;
     // Fixed private Fly address, not a user-selected upstream.
-    const base = CODE_BRIDGE_BASE;
+    const base = codeBridgeBase();
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
@@ -1223,6 +1253,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
+  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {
@@ -1698,6 +1729,13 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
       configured: config.mode === "sample" ? true : google.configured(),
     });
   });
+  // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
+  app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
+    ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
+    ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
+    ...(config.elevenLabsVoiceId ? { elevenLabsVoiceId: config.elevenLabsVoiceId } : {}),
+    ...(config.anamAvatarId ? { anamAvatarId: config.anamAvatarId } : {}),
+    ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
   app.post("/api/github/connect", async (c) => {

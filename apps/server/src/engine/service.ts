@@ -185,6 +185,8 @@ export class AgentService {
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   /** GITHUB_CHAT_V1 - herramientas de GitHub de quien habla, si conecto su cuenta. */
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
+  /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
+  authorizeViews?: import("./views/chat-views.ts").AuthorizeRead;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se
@@ -212,6 +214,8 @@ export class AgentService {
   readonly cards?: CognitionCardStore;
   // ENGINE_TENANT_V1 - punto unico de resolucion de tenant.
   readonly tenantService?: TenantService;
+  /** USER_PRESENCE_V1 - la pone la composicion; sin ella el trabajo de fondo no espera a nadie. */
+  userPresence?: import("./user-presence.ts").UserPresence;
   // GUARDRAILS_V1 - limites duros por tenant.
   readonly guardrails: GuardrailService;
   // SERVICE_METRICS_WIRE_V1 - metricas por tenant.
@@ -405,8 +409,9 @@ export class AgentService {
       // WORKER_TENANT_SUSPENSION_V1 - kill switch antes de reclamar.
       ...(this.tenantService
         ? {
+            // USER_PRESENCE_V1 - sin nadie delante la tarea espera en cola, como con una empresa suspendida.
             tenantActive: async (tenantId: string) =>
-              !(await this.tenantService!.tenantState(tenantId)).suspended,
+              !(await this.tenantService!.tenantState(tenantId)).suspended && (await this.userPresence?.active(tenantId) ?? true),
           }
         : {}),
       // WORKER_ASSIGNEE_ACTIVE_V1 - el agente asignado se revalida en cada
@@ -675,6 +680,7 @@ export class AgentService {
           missingOwners.set(JSON.stringify([row.tenantId, row.owner]), row);
       }
       for (const row of missingOwners.values()) {
+        if (row.tenantId && this.userPresence && !(await this.userPresence.active(row.tenantId))) continue;
         await this.inMaintenanceRow(row, () => this.memory.retryMissingEmbeddings(row.owner))
           .catch(error => backgroundFailure("retry embeddings", error));
       }

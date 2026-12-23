@@ -1,3 +1,5 @@
+import { talkingTo, useChatViews } from "../product/composition/ChatViews";
+import { SprintProposals } from "../workspaces/agenda-v1/SprintProposals";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // SIDEBAR_CHAT_V1 - el chat del agente dentro de la columna izquierda, como el
@@ -59,6 +61,7 @@ export default function SidebarChat({
   const [selectedCall, setCall] = useState<{ thread: string | null; mode: MobileCallMode; report?: MobileCallReport } | null>(null);
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
   const [reports, setReports] = useState<{ thread: string | null; report: MobileCallReport }[]>([]);
+  const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
   const mounted = useRef(false);
   const urls = useRef<string[]>([]);
   const callTrigger = useRef<HTMLElement | null>(null);
@@ -189,7 +192,10 @@ export default function SidebarChat({
             streaming={chat.streaming}
             streamBuf={chat.streamBuf}
             tools={chat.tools}
-            afterMessage={hasLocalEntries ? (index) => threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />) : undefined}
+            afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
+            afterMessage={(index, settled) => <>{views.after(index, settled)}{hasLocalEntries && threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
+            dressed={views.ready}
+            meanwhile={{ cards: views.waiting, person: talkingTo(undefined, chat.interlocutor?.name) }}
             beforeMessages={threadNotes.filter(({ after }) => after === 0 || after > chat.messages.length).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}
           />
         )}

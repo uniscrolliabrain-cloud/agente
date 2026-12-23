@@ -1,23 +1,15 @@
 // D3_DASHBOARD_V2 - template dashboard real.
 import type { RuntimeViewSpec } from "@agente/domain/views"; // FIX_02_D
+import { cellText } from "../format";
+import { Empty, Frame, type TemplateProps } from "../Frame";
 
-interface Props {
-  spec: Extract<RuntimeViewSpec, { kind: "dashboard" }>;
-}
-
-export default function DashboardTemplate({ spec }: Props) {
+export default function DashboardTemplate({ spec, bare }: TemplateProps<Extract<RuntimeViewSpec, { kind: "dashboard" }>>) {
   return (
-    <section className="tpl tpl--dashboard">
-      <h3 className="tpl__title">{spec.title}</h3>
-      <div className="tpl-dashboard__kpis">
-        {spec.kpis.map((k, i) => (
-          <div className="tpl-kpi" key={`${k.label}-${i}`}>
-            <small className="tpl-kpi__label">{k.label}</small>
-            <div className="tpl-kpi__value">{k.value}</div>
-            {k.delta && <span className="tpl-kpi__delta">{k.delta}</span>}
-          </div>
-        ))}
-      </div>
-    </section>
+    <Frame spec={spec} bare={bare}>
+      {spec.kpis.length === 0 ? <Empty>No hay cifras para mostrar.</Empty> : (
+        <ul className="vw-figures">{spec.kpis.map((k, i) => (
+          <li className="vw-item" key={`${k.label}-${i}`}><b>{cellText(k.value, "number")}</b><strong>{k.label}</strong>{k.delta && <span>{k.delta}</span>}</li>))}</ul>
+      )}
+    </Frame>
   );
 }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Instala lo último de la rama produccion
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Copia fija, fuera de las versiones: una versión nueva no cambia a quien la instala.
+ExecStart=/usr/local/bin/agntia-publicar
+TimeoutStartSec=30min

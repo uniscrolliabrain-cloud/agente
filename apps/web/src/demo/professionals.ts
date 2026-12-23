@@ -10,6 +10,7 @@ const storyOf = (id: string): Story => stories.get(id) ?? { id, draft: id === "l
 export function demoProfessional(method: string, path: string, body: Record<string, unknown>): unknown {
   if (path === "/api/profesionales") return { day: "2027-01-05", team: PEOPLE.map(({ id: person }, i) => ({ person, talk: person, procedures: [], planned: i % 3 + 1, done: i % 2,
     next: { time: "10:00", title: "Revisar lo pendiente" }, journey: { start: "2027-01-04", day: 2, of: 3, title: ["Poner en marcha lo que ya está claro", "Abrir conversaciones que valgan la pena", "Contar lo que hacemos mejor"][i % 3]! } })) } satisfies TeamToday;
+  if (path.startsWith("/api/profesionales/propuestas")) return { proposals: [] };
   const [, , , id = "", , action] = path.split("/");
   const story = storyOf(id), now = new Date().toISOString();
   if (method === "GET") return {

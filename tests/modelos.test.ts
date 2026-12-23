@@ -152,3 +152,9 @@ test("V2 provider answers with the agent's model and moves to the reserve only w
     /PROVIDER_ERROR/,
   );
 });
+
+test("Lucas usa el contributor aunque el carril Fast declare otro modelo", () => {
+  const env = { FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "autor/otro", FAST_LLM_API_KEY: "clave-sintetica" } as NodeJS.ProcessEnv;
+  assert.deepEqual(modelosDeAgente("agntia", "agntia-lucas", env)?.map((p) => p.model), [MUSE, "meta/muse-ember-1.1"]);
+  assert.deepEqual(modelosDeAgente("agntia", "agntia-marcos", env)?.map((p) => p.model), ["autor/otro"]);
+});

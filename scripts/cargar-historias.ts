@@ -13,12 +13,14 @@ import { pathToFileURL } from "node:url";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
-import type { Professional } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
+import type { Professional as Everyone } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { DAYS_KIND, isDay, parseStoryDay, type StoryDay, type StoryDays } from "../apps/server/src/engine/agents/personas/professional-days.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { UserService } from "../apps/server/src/users.ts";
 
+/** Lucas trabaja sus objetivos con el fundador: no tiene plan de 14 días que cargar. */
+type Professional = Exclude<Everyone, "lucas">;
 export const FOLDERS: Record<Professional, string> = { laia: "01-LAIA", marcos: "02-MARCOS", pedro: "03-PEDRO", "ana-publicista": "04-ANA", carla: "05-CARLA", antonio: "06-ANTONIO", juan: "07-JUAN" };
 
 /** Todo o nada: falta una jornada o un profesional y no se carga ninguna. */
