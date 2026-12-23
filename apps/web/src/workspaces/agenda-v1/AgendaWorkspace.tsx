@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, MessageCircle, Plus, Repeat } from "lucide-react";
 import InkTitle from "../../components/InkTitle";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { refreshTeam } from "../../hooks/useTalkTo";
 import { getSessionRevision, subscribeToSessionChanges } from "../../api/client";
 import { createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId } from "../../api/agenda";
 import { withSceneTransition } from "../../design-system/motion-director";
@@ -69,17 +71,22 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { const t = setInterval(() => setToday(keyOf(new Date())), 60_000); return () => clearInterval(t); }, []);
+  const edits = useRef(0);
   const load = useCallback(async (signal?: AbortSignal) => {
+    const before = edits.current;
     try {
       const next = await readAgenda(monday, addDays(monday, 6), signal);
-      if (alive.current && !signal?.aborted) { setData(next); setFailed(""); }
+      // Una lectura empezada antes de guardar un cambio ya no vale.
+      if (alive.current && !signal?.aborted && before === edits.current) { setData(next); setFailed(""); }
     } catch (e) { if (alive.current && !signal?.aborted) setFailed(messageOf(e)); }
   }, [monday]);
   useEffect(() => { const c = new AbortController(); void load(c.signal); return () => c.abort(); }, [load]);
 
+  useLiveRefresh(() => { if (data && !busy && !sheet) return load(); });
+
   /** Cambio de pestaña, persona o día: la parte de abajo se va y llega en cascada. */
   const change = (apply: () => void) => withSceneTransition(() => flushSync(apply), body.current);
-  const put = (item: AgendaItem) => setData((d) => d && { ...d, items: [...d.items.filter((i) => i.id !== item.id), item] });
+  const put = (item: AgendaItem) => { edits.current++; void refreshTeam(); setData((d) => d && { ...d, items: [...d.items.filter((i) => i.id !== item.id), item] }); };
 
   const all = useMemo(() => (data ? entriesFor(data.items, data.routines, days, null) : []), [data, days]);
   const shown = person ? all.filter((e) => e.person === person) : all;

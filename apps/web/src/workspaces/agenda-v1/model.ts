@@ -12,6 +12,9 @@ export const PEOPLE: readonly Person[] = [
   { id: "juan", name: "Juan", area: "Gestoría", photo: "juan", tone: "#c4764c" },
 ];
 export const personOf = (id: PersonId): Person => PEOPLE.find((p) => p.id === id) ?? PEOPLE[0]!;
+/** El mismo profesional tiene identidad publicada («agntia-marcos») y nombre de trabajo («marcos»). */
+export const professionalOf = (identity: string): Person | undefined =>
+  PEOPLE.find((p) => identity === p.id || identity === (p.id === "juan" ? "agntia-juan-gestoria" : `agntia-${p.id}`));
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

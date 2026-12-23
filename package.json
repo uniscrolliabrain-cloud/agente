@@ -34,6 +34,7 @@
     "test:computer": "tsx --test apps/computer/smoke.test.ts",
     "provision-client": "tsx scripts/provision-client.ts",
     "historias:cargar": "tsx scripts/cargar-historias.ts",
+    "sprints:cargar": "tsx scripts/cargar-sprints.ts",
     "provision:slice": "tsx scripts/provision-vertical-slice.ts",
     "pmv:agentes": "tsx scripts/pmv-agentes.ts",
     "bootstrap:agency": "tsx scripts/bootstrap-agency.ts",

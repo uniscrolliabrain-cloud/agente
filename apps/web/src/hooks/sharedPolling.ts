@@ -5,7 +5,7 @@ import { startVisiblePolling } from "./visiblePolling";
 type State<T> = { data: T; error: string | null };
 
 /** A single source per resource. Session changes clear the previous tenant synchronously. */
-export function createSharedPolling<T>(initial: T, load: (signal: AbortSignal) => Promise<T>, errorMessage: string) {
+export function createSharedPolling<T>(initial: T, load: (signal: AbortSignal) => Promise<T>, errorMessage: string, interval?: number) {
   const empty: State<T> = { data: initial, error: null };
   let current = empty;
   let signature: string | undefined;
@@ -36,7 +36,7 @@ export function createSharedPolling<T>(initial: T, load: (signal: AbortSignal) =
         }
         throw error;
       }
-    });
+    }, interval);
   };
 
   const subscribe = (listener: () => void) => {

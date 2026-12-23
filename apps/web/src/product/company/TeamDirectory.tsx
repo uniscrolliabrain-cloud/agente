@@ -4,6 +4,8 @@ import {getCompanyOverview} from "../../api/company";
 import {captureSession,apiFetch} from "../../api/client";
 import {peopleFromCompany,readIdentities,searchDirectory,type DirectoryEntry,type Identity} from "./directory";
 import {initialsOf} from "../../components/team/data";
+import {professionalOf,type Person} from "../../workspaces/agenda-v1/model";
+import {ProfessionalSheet} from "../../workspaces/agenda-v1/ProfessionalSheet";
 import {refKey} from "../base/contracts";
 
 export function TeamDirectory(){
@@ -13,6 +15,7 @@ export function TeamDirectory(){
  const [query,setQuery]=useState("");
  const [selected,setSelected]=useState<string|null>(null);
  const [refresh,setRefresh]=useState(0);
+ const [sheet,setSheet]=useState<Person|null>(null);
  const [loading,setLoading]=useState(true);
  useEffect(()=>{
   const ctl=new AbortController(),tenant=session.session?.tenantId;
@@ -37,7 +40,8 @@ export function TeamDirectory(){
  {loading?<p className="tev-section" role="status">Consultando equipo…</p>:<>
  <section className="tev-section" aria-label="Personas"><h2>Personas</h2>{people===null?<p role="alert">No se pudo consultar la lista de personas.</p>:<><p className="tev-count">{plural(visible.length,"persona","personas")}</p><div className="tev-grid">{visible.map(p=>{const key=refKey(p.ref);return <button key={key} className="tev-card" aria-pressed={selected===key} onClick={()=>setSelected(selected===key?null:key)}>{portrait(p.name,"human")}<div className="tev-card-body"><small>Persona</small><h2>{p.name}</h2><p>{p.description}</p><footer><span>{p.enabled?"Cuenta activa":"Cuenta inactiva"}</span></footer></div></button>;})}</div></>}</section>
  {detail&&<section className="tev-section" aria-label="Ficha de persona"><h2>{detail.name}</h2><p>{detail.description} · {detail.enabled?"Cuenta activa":"Cuenta inactiva"}. No indica si está conectada ahora.</p><button onClick={()=>setSelected(null)}>Cerrar ficha</button></section>}
- <section className="tev-section" aria-label="Profesionales digitales"><h2>Profesionales digitales</h2>{identities===null?<p role="alert">No se pudieron consultar los profesionales digitales.</p>:personas.length?<><p className="tev-count">{plural(personas.length,"profesional","profesionales")}</p><div className="tev-grid">{personas.map(i=><article key={i.id} className="tev-card">{portrait(i.name,"ai")}<div className="tev-card-body"><small>Profesional digital</small><h2>{i.name}</h2><p>{i.role}</p></div></article>)}</div></>:<p>{query.trim()?"Ninguno coincide con la búsqueda.":"Tu empresa todavía no tiene profesionales digitales publicados."}</p>}</section>
+ <section className="tev-section" aria-label="Profesionales digitales"><h2>Profesionales digitales</h2>{identities===null?<p role="alert">No se pudieron consultar los profesionales digitales.</p>:personas.length?<><p className="tev-count">{plural(personas.length,"profesional","profesionales")}</p><div className="tev-grid">{personas.map(i=>{const person=professionalOf(i.id),body=<>{portrait(i.name,"ai")}<div className="tev-card-body"><small>Profesional digital</small><h2>{i.name}</h2><p>{i.role}</p></div></>;return person?<button key={i.id} className="tev-card" onClick={()=>setSheet(person)}>{body}</button>:<article key={i.id} className="tev-card">{body}</article>;})}</div></>:<p>{query.trim()?"Ninguno coincide con la búsqueda.":"Tu empresa todavía no tiene profesionales digitales publicados."}</p>}</section>
  </>}
+ {sheet&&<ProfessionalSheet person={sheet} onClose={()=>setSheet(null)}/>}
  </main>;
 }

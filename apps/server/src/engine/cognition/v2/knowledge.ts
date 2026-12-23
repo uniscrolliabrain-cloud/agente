@@ -6,10 +6,12 @@ import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
-import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Dossier } from "../../agents/personas/professional-brief.ts";
+import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Business, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
 import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
+import type { Project } from "../../../../../../packages/domain/src/agent.ts";
+import { LeadsService } from "../../leads.ts";
 import type { RagService } from "../../rag.ts";
 import { preparedRagSourceVersion } from "./rag.ts";
 import type { CognitionV2Runtime } from "./runtime.ts";
@@ -17,8 +19,9 @@ import { digest } from "./storage.ts";
 
 const PROGRESS_KIND = "prepared-knowledge";
 const BATCH = 10;
+const PROJECT_STATE: Record<string, string> = { active: "en marcha", paused: "en pausa", completed: "terminado" };
 const IDLE_MS = 5_000;
-const WORK_KINDS = [STORY_KIND, DAYS_KIND, AGENDA_KIND, "sops", "tasks"];
+const WORK_KINDS = [STORY_KIND, DAYS_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
 interface Progress { id: string; version: string; policyRevision: string; next: number | null }
 
 export class KnowledgePreparation {
@@ -98,13 +101,24 @@ export class KnowledgePreparation {
     return this.runtime.db.rawQuery("SELECT kind,count(*)::int AS n,max(updated_at)::text AS at FROM records WHERE owner=$1 AND kind=ANY($2::text[]) GROUP BY kind ORDER BY kind", [key, kinds]);
   }
 
+  private leadStamp(tenantId: string): Promise<unknown> {
+    return this.runtime.db.rawQuery("SELECT count(*)::int AS n,max(updated_at)::text AS at FROM records WHERE kind='leads' AND starts_with(owner,$1)", [`${tenantId}:`]);
+  }
+  private async business(tenantId: string, owner: string): Promise<Business> {
+    const projects = (await this.records.list<Project>(owner, "projects", { limit: 200 })).filter((p) => p.status !== "archived");
+    const leads = this.records instanceof TenantScopedStore ? await new LeadsService(this.records).list(tenantId) : [];
+    return { projectCount: projects.length, projects: projects.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20).map((p) => ({ nombre: p.name.slice(0, 80), estado: PROJECT_STATE[p.status] ?? p.status })),
+      leadCount: leads.length, leads: leads.slice(0, 5).map((l) => ({ nombre: l.name.slice(0, 80), zona: l.address.slice(0, 80) })) };
+  }
+
   private async dossiers(tenantId: string, owner: string): Promise<void> {
     const now = new Date(this.clock());
-    const signature = digest([today(now), await this.stamp(owner, WORK_KINDS),
+    const signature = digest([today(now), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
       PROFESSIONALS.map((p) => identitiesOf(p).map((id) => this.registry.get(tenantId, id)?.activation?.sopIds ?? null))]);
     const last = await this.records.get<Dossier>(owner, DOSSIER_KIND, PROFESSIONALS.at(-1)!);
     if (last?.signature === signature) return;
+    const business = await this.business(tenantId, owner);
     for (const person of PROFESSIONALS)
-      await this.records.put(owner, DOSSIER_KIND, await buildDossier(this.records, this.registry, { tenantId, owner }, person, signature, now));
+      await this.records.put(owner, DOSSIER_KIND, await buildDossier(this.records, this.registry, { tenantId, owner }, person, signature, now, business));
   }
 }

@@ -12,6 +12,7 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
+import { AppBridgeContext, leaveDraft } from "./lib/app-bridge";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
@@ -157,6 +158,8 @@ export default function App() {
     if (target === viewNow.current) return;
     withSceneTransition(() => flushSync(() => setViewNow(target)));
   }, []);
+  const [tasksRevision, setTasksRevision] = useState(0);
+  const [target, setTarget] = useState<{ view: AppView; id: string } | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -326,6 +329,7 @@ export default function App() {
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
+    setTarget(null);
     setView(target);
     // SPLIT_PANE_SAME_VIEW_V1 - seleccionar la vista que ya ocupa el dividido
     // cierra el dividido en lugar de montar la misma superficie dos veces.
@@ -496,8 +500,21 @@ export default function App() {
     />
   ) : undefined;
 
+  const bridge = {
+    openTask: (id: string) => setOpenTaskId(id),
+    talk: (personaId: string | null, draft = "") => {
+      if (personaId && !demoSession) chat.setPersonaId(personaId);
+      leaveDraft(draft); setCompanyOpen(false); setView("chat");
+    },
+    openCompany: () => setCompanyOpen(true),
+    go: (next: AppView, id?: string) => { selectView(next); if (id) setTarget({ view: next, id }); },
+    target,
+    tasksRevision,
+  };
+  const taskChanged = () => { setTasksRevision((n) => n + 1); return tasks.refresh(); };
+
   return (
-    <>
+    <AppBridgeContext.Provider value={bridge}>
       <AppShell
         sidebar={sidebar}
         panel={panel}
@@ -640,7 +657,7 @@ export default function App() {
         <TaskDetailModal
           taskId={openTaskId}
           onClose={() => setOpenTaskId(null)}
-          onChanged={tasks.refresh}
+          onChanged={taskChanged}
         />
       )}
 
@@ -648,7 +665,7 @@ export default function App() {
         <ApprovalModal
           taskId={reviewTaskId}
           onClose={() => setReviewTaskId(null)}
-          onChanged={tasks.refresh}
+          onChanged={taskChanged}
         />
       )}
 
@@ -671,6 +688,6 @@ export default function App() {
       {observabilityOpen && (auth.personal || demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
-    </>
+    </AppBridgeContext.Provider>
   );
 }

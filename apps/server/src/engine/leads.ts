@@ -280,7 +280,7 @@ export function looksLikeOptOut(text: string): boolean {
 export class LeadsService {
   constructor(
     private readonly db: TenantScopedStore,
-    private readonly maps: GoogleMapsClient,
+    private readonly maps?: GoogleMapsClient,
   ) {}
 
   /**
@@ -292,6 +292,7 @@ export class LeadsService {
     tenantId: string,
     input: PlaceSearchInput,
   ): Promise<{ found: number; candidates: LeadCandidate[]; accepted: number }> {
+    if (!this.maps) throw new Error("LEADS_SEARCH_NOT_CONFIGURED");
     const found = await this.maps.searchLeads(input);
     const fichas = await this.list(tenantId);
     const byPlaceId = new Map(fichas.map((ficha) => [ficha.placeId, ficha]));

@@ -14,6 +14,7 @@ import AgentCreateModal from "../../components/AgentCreateModal";
 import { BrandMark } from "../../components/BrandMark";
 import { AddMemberModal } from "../../components/command-center/AddMemberModal";
 import TeamToday from "../../components/command-center/TeamToday";
+import CompanyChanges from "../../components/command-center/CompanyChanges";
 import GovernedReviewInbox from "../../components/command-center/GovernedReviewInbox";
 import SampleDashboardLegacy from "../../components/command-center/SampleDashboardLegacy";
 import {
@@ -312,6 +313,7 @@ export function CommandCenterSpatial({
                   <EditorialRunning tasks={running} whoFor={whoFor} onOpenTask={onOpenTask} />
                 )}
                 {all && <EditorialFeed tasks={feed} whoFor={whoFor} onOpenTask={onOpenTask} />}
+                {all && <CompanyChanges />}
                 {(filter === "agentes" || (all && done.length > 0)) && (
                   <EditorialDone tasks={done} whoFor={whoFor} onOpenTask={onOpenTask} />
                 )}
