@@ -13,13 +13,13 @@ Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni a
 Objetivo: Slow y el worker dejan el contexto preparado; Fast lee y habla. En este orden, de uno en uno y cada cual con su prueba.
 
 1. [ ] **Medir primero.** De 20 a 30 preguntas reales con la respuesta que debería salir y de dónde. Se pasan antes y después de cada cambio: respuesta correcta, fuente correcta, tiempo y coste. Incluir algo antiguo tras cambiar de tema, una corrección que sustituye a una decisión y algo que no se sabe.
-2. [ ] **Búsqueda por significado.** Sin `EMBEDDINGS_LLM_API_KEY` se busca solo por palabras y nadie se entera. Poner la clave y avisar en la app cuando falte. Probar `pgvector` contra un Postgres real.
-3. [ ] **Elegir mejor lo que entra.** `contextScorer` (`cognition/v2/context.ts`) cuenta trozos de palabra; pasar a palabras completas y tener en cuenta `confidence` y las contradicciones.
-4. [ ] **Tamaño del contexto.** Se cuenta en bytes. Es un límite prudente, no un error, pero deja fuera contexto que cabría. Ajustarlo al modelo.
-5. [ ] **Enseñar de dónde sale.** El recibo de fuentes ya se guarda; falta mostrarlo en el chat, plegado.
+2. [ ] **Búsqueda por significado.** Sin `EMBEDDINGS_LLM_API_KEY` se busca solo por palabras y nadie se entera. Poner la clave y avisar en la app cuando falte. Probar `pgvector` contra un Postgres real y reindexar al cambiar de modelo. *Hecho cuando* se sabe en cinco segundos si se busca por palabras y por qué. (069, A122, A142–A148)
+3. [ ] **Elegir mejor lo que entra.** `contextScorer` (`cognition/v2/context.ts`) cuenta trozos de palabra; pasar a palabras completas y tener en cuenta `confidence` y las contradicciones, con peso pequeño. (034, 036, A071–A075, A246)
+4. [ ] **Tamaño del contexto.** Se cuenta en bytes. Es un límite prudente, no un error, pero deja fuera contexto que cabría. Ajustarlo al modelo y dejar ver cuándo se ha recortado. (039, 040, A077, A084)
+5. [ ] **Enseñar de dónde sale.** El recibo de fuentes ya se guarda; falta mostrarlo en el chat, plegado. *Hecho cuando* una respuesta basada en un documento enseña cuál, y si no hay fuente no se da por verificada. (005, A041, A107, A114, A181, A185)
 6. [ ] **Un solo camino.** Hoy conviven dos: el chat clásico (`conversation.ts`) y `cognition/v2`, que ya atiende a los profesionales. Destino propuesto: V2. Primero hacer el mapa de una pregunta en cada uno y pasar lo que solo tenga el clásico; después retirarlo.
-7. [ ] **Documentos propios de cada profesional.** Las piezas existen sin conectar: `knowledgeRefs` vacíos, `readProfessionalRagBindings` sin asignar en `app.ts`, `ingestReviewedProfessionalDocument` sin orden de consola y `revokeSuperseded` sin cubrir `professional_scope`. Hacerlo cuando haya documentos que meter: lo que cada uno hace en sus sprints ya le llega por su ficha.
-8. [ ] **Correcciones que se quedan.** Que una corrección en el chat sustituya a lo anterior y no vuelva a salir lo viejo.
+7. [ ] **Documentos propios de cada profesional.** Las piezas existen sin conectar: `knowledgeRefs` vacíos, `readProfessionalRagBindings` sin asignar en `app.ts`, `ingestReviewedProfessionalDocument` sin orden de consola y `revokeSuperseded` sin cubrir `professional_scope`. Hacerlo cuando haya documentos que meter: lo que cada uno hace en sus sprints ya le llega por su ficha. *Hecho cuando* se mete un documento revisado, sale en una búsqueda, su profesional responde con él y otro sin acceso no lo inventa. (061, 068, 070, 071, A113, A250–A261, E018–E029)
+8. [ ] **Correcciones que se quedan.** Que una corrección en el chat sustituya a lo anterior y no vuelva a salir lo viejo; tampoco un documento sustituido o retirado, aunque se retire a mitad de una respuesta. (038, 073, A086–A090, A260)
 
 Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`cognition/v2/workers.ts`). Falta una prueba del ciclo completo.
 
@@ -39,6 +39,16 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 ## 5. Aparcado: no conectar hasta que la medición lo pida
 
 `GlobalAttentionWorkspace` como director, grafo de varias capas y saltos, atención cromática y periférica, consolidación entre memorias y metacognición como bucle. Se conservan: que hoy no se usen no significa que no sirvan.
+
+## Cómo se cierra cada punto
+
+1. Comprobar en el código de ese día quién lo produce y quién lo usa.
+2. Escribir la prueba de «hecho» y verla fallar.
+3. El cambio más pequeño que la haga pasar; si cambia cómo se comporta la app, con interruptor.
+4. Pruebas del punto y tipos; apuntar el resultado tal cual.
+5. Tacharlo aquí con su SHA. El léxico de `campaign/maduracion-25` no se edita.
+
+Los códigos entre paréntesis son entradas de ese léxico: mecanismos que en su mayoría ya existen y a los que les falta quien los use o una prueba.
 
 ## De dónde sale
 
