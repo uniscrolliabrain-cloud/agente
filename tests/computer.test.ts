@@ -121,6 +121,15 @@ test("attaching an existing container fails closed on unsafe isolation or owner 
   }
 });
 
+test("the pip settings of the shipped image are accepted only with their exact values", async () => {
+  const image = ["PIP_NO_INDEX=1", "PIP_FIND_LINKS=/opt/wheels", "PIP_DISABLE_PIP_VERSION_CHECK=1", "PIP_NO_CACHE_DIR=1"];
+  const accepted = sandbox(true);
+  accepted.Config.Env.push(...image);
+  assert.equal((await new ComputerService(db, config, fixture({ inspect: accepted }).runner).snapshot("owner")).status, "running");
+  const changed = sandbox(true);
+  changed.Config.Env.push("PIP_FIND_LINKS=/workspace");
+  await assert.rejects(new ComputerService(db, config, fixture({ inspect: changed }).runner).execute("owner", { command: "pwd" }), /isolation/);
+});
 test("paths cannot escape the workspace and file contents travel on stdin", async () => {
   const f = fixture({ command: async () => ok(JSON.stringify({ path: "/workspace/note.txt" })) });
   const service = new ComputerService(db, config, f.runner);

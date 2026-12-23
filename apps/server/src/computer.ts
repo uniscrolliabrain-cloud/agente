@@ -177,6 +177,13 @@ export function workspacePath(path: string): string {
     throw new AppError("Choose an absolute path inside /workspace", 422);
   return normalized;
 }
+// Valores exactos que fija apps/computer/Dockerfile (pip sin red). Otro valor se rechaza.
+const imageEnvironment: ReadonlySet<string> = new Set([
+  "PIP_NO_INDEX=1",
+  "PIP_FIND_LINKS=/opt/wheels",
+  "PIP_DISABLE_PIP_VERSION_CHECK=1",
+  "PIP_NO_CACHE_DIR=1",
+]);
 const inspectionSchema = z.object({
   Id: z.string(),
   Name: z.string(),
@@ -325,6 +332,7 @@ export class ComputerService {
       c.Config.WorkingDir === "/workspace" &&
       Object.entries(identity.labels).every(([key, value]) => c.Config.Labels?.[key] === value) &&
       c.Config.Env.every((value) =>
+        imageEnvironment.has(value) ||
         ["PATH", "HOME", "LANG", "NODE_VERSION", "YARN_VERSION"].includes(value.split("=")[0]),
       ) &&
       JSON.stringify(c.Config.Entrypoint) === '["/usr/bin/sleep"]' &&
