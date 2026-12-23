@@ -1,7 +1,9 @@
 // DEMO_CHATS_V1 - conversaciones de ejemplo para probar el joystick de LAIA.
 // Se crean con la sesión del usuario y la API normal de hilos (sin acceso
 // directo a la base). Abrir la app con ?chats-demo=1 las crea una vez;
+// Solo se crean en la demostración: una empresa real no recibe conversaciones inventadas.
 // ?chats-demo=borrar elimina solo las que se crearon así (ids guardados aquí).
+import { ApiError, isSyntheticWorkspace } from "../api/client";
 import { createThread, deleteThread, saveThreadMessages } from "../api/threads";
 import type { ChatMessage } from "../types/api";
 
@@ -35,10 +37,14 @@ export async function runDemoChatsFromUrl(): Promise<boolean> {
   window.history.replaceState(null, "", url.toString());
   const saved: string[] = JSON.parse(localStorage.getItem(KEY) || "[]");
   if (action === "borrar") {
-    for (const id of saved) await deleteThread(id).catch(() => undefined);
-    localStorage.removeItem(KEY);
-    return saved.length > 0;
+    const left: string[] = [];
+    for (const id of saved) await deleteThread(id).catch((e: unknown) => { if (!(e instanceof ApiError && e.status === 404)) left.push(id); });
+    // Las que no se pudieron borrar siguen apuntadas para repetirlo.
+    if (left.length) localStorage.setItem(KEY, JSON.stringify(left));
+    else localStorage.removeItem(KEY);
+    return saved.length > left.length;
   }
+  if (!isSyntheticWorkspace()) return false;
   if (saved.length > 0) return false; // ya creados: no se duplican
   const ids: string[] = [];
   for (const [i, [title, question, answer]] of CHATS.entries()) {

@@ -8,6 +8,7 @@ import { parseInterlocutorEvent } from "../transversal/custom-event";
 import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
+import { requestOf, type AskedTurn } from "../lib/asked-turn";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 
@@ -41,8 +42,12 @@ export function useChat(
   const [responseRevisions, setResponseRevisions] = useState<ResponseRevisionSeries[]>([]);
   const [revisionsReady, setRevisionsReady] = useState(false);
   const editFlight = useRef<object | null>(null);
+  /** Se está guardando una edición: el envío espera a que termine. */
+  const [editing, setEditing] = useState(false);
   const editScope = useRef<object | null>(null);
   const [historyBlocked, setHistoryBlocked] = useState(false);
+  /** Volver a abrir la misma conversación: se lee otra vez lo que consta guardado. */
+  const [reopened, setReopened] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   /** La respuesta ya está completa y solo falta el recibo de guardado: no hay nada que detener. */
@@ -76,6 +81,7 @@ export function useChat(
     const scope = {};
     editScope.current = scope;
     editFlight.current = null;
+    setEditing(false);
     setResponseRevisions([]);
     setRevisionsReady(false);
     loadedRevision.current = null;
@@ -128,28 +134,28 @@ export function useChat(
       abortRef.current = null;
       previousRun?.abort();
     };
-  }, [enabled, threadId, revision]);
+  }, [enabled, threadId, revision, reopened]);
 
   const [roleId, setRoleId] = useState<string | undefined>(undefined);
   // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
   // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
-  const send = useCallback(
-    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage) => {
-      if (loadedRevision.current !== getSessionRevision()) return;
+  // Lo que de verdad se pidió en el último envío: el texto visible puede ser solo el nombre elegido.
+  const asked = useRef<AskedTurn | null>(null);
+  const runTurn = useCallback(
+    async (threadId: string, expectedUpdatedAt: string, text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage, shownAs?: string) => {
       const session = captureSession();
-      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return;
-      const expectedUpdatedAt = threadVersion.current;
       const turnNavigation = navigationContext ? snapshotChatNavigation(navigationContext) : undefined;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
         id: uid(),
         role: "user",
-        content: trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`,
+        content: shownAs ?? (trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`),
         timestamp: now(),
-        attachment,
+        ...(shownAs ? {} : { attachment }),
       };
+      asked.current = { id: userMsg.id, text: trimmed, attachment, chosen, shownAs };
       // Reintentar sustituye la petición sin respuesta; no la duplica.
       const history = [...(again ? messages.filter((m) => m !== again) : messages), userMsg];
       if (again) setPartials((old) => old.filter((p) => p.after !== again.id));
@@ -203,7 +209,7 @@ export function useChat(
       };
 
       try {
-        if (trimmed && !again) onUserIntent?.(trimmed, userMsg.id, threadId);
+        if (trimmed && !again && !shownAs) onUserIntent?.(trimmed, userMsg.id, threadId);
         await streamChat(
           {
             threadId,
@@ -333,18 +339,31 @@ export function useChat(
         }
       }
     },
-    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
+    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
   );
 
-  // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.
+  // CHAT_SEND_RECEIPT_V1 - dice al momento si el mensaje se admite: sin un sí, el cajón conserva el texto.
+  const send = useCallback((text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage, shownAs?: string): boolean => {
+    if (loadedRevision.current !== getSessionRevision()) return false;
+    if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return false;
+    void runTurn(threadId, threadVersion.current, text, attachment, chosen, again, shownAs);
+    return true;
+  }, [runTurn, streaming, historyBlocked, threadId, loadedThreadId]);
+
+  // Botón de «¿a quién te refieres?»: continúa la petición pendiente, con su archivo, hacia la
+  // persona elegida. En el hilo se lee la respuesta («Marcos»), no la petición repetida.
   const clarify = useCallback((candidate: InterlocutorCandidate) => {
     const last = messages.filter((m) => m.role === "user").at(-1);
-    if (last) void send(last.content, undefined, candidate.ref);
+    if (!last) return;
+    const request = requestOf(last, asked.current);
+    send(request.text, request.attachment, candidate.ref, undefined, candidate.display.displayName);
   }, [messages, send]);
 
   const retry = useCallback(() => {
     const last = messages.at(-1);
-    if (last?.role === "user") void send(last.attachment && last.content === `Adjunto: ${last.attachment.name}` ? "" : last.content, last.attachment, undefined, last);
+    if (last?.role !== "user") return;
+    const request = requestOf(last, asked.current);
+    send(request.text, request.attachment, request.chosen, last, request.shownAs);
   }, [messages, send]);
   const shown = useMemo(() => partials.length === 0 ? messages
     : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);
@@ -363,6 +382,7 @@ export function useChat(
     const revisionId = crypto.randomUUID();
     const flight = {};
     editFlight.current = flight;
+    setEditing(true);
     try {
       const result = await commitResponseRevision(threadId, { ...edit, revisionId });
       if (!session.isCurrent() || editScope.current !== scope) throw new Error("La conversación cambió");
@@ -387,9 +407,11 @@ export function useChat(
       }
       throw err;
     } finally {
-      if (editFlight.current === flight) editFlight.current = null;
+      if (editFlight.current === flight) { editFlight.current = null; setEditing(false); }
     }
   }, [enabled, threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
+
+  const reopen = useCallback(() => setReopened((n) => n + 1), []);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
@@ -398,7 +420,9 @@ export function useChat(
   return {
     messages: loadedRevision.current === revision && loadedThreadId === threadId ? shown : [],
     streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming && !saving,
-    sendDisabled: !enabled || saving || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    sendDisabled: !enabled || saving || editing || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    /** El historial no se pudo guardar: esperar no lo arregla, hay que volver a abrir la conversación. */
+    historyBlocked: loadedRevision.current === revision && loadedThreadId === threadId && historyBlocked,
     streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
     tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
@@ -408,6 +432,7 @@ export function useChat(
     editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
     cancel,
+    ...(historyBlocked && !streaming ? { reopen } : {}),
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
     threadId,
     roleId: loadedRevision.current === revision ? roleId : undefined,

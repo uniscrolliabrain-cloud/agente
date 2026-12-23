@@ -52,7 +52,12 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     liveKeys.current.set(last.id, `live-${turn.current.n}`);
     turn.current.writing = false;
   } else if (!streaming) turn.current.writing = false;
-  const following = streaming || Boolean(last && liveKeys.current.has(last.id));
+  // La pantalla acompaña mientras se escribe y hasta quedarse quieta; después no trabaja.
+  const written = useRef<string | null>(null);
+  const [resting, setResting] = useState<string | null>(null);
+  const settled = useCallback((id: string) => { written.current = id; }, []);
+  const closing = !streaming && last && liveKeys.current.has(last.id) ? last.id : null;
+  const following = streaming || (closing !== null && resting !== closing);
   const [limit, setLimit] = useState(MAX_RENDERED_MESSAGES);
   const restore = useRef<{height:number;top:number}|null>(null);
   const visibleMessages = messages.slice(-limit);
@@ -106,12 +111,16 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
           at = Math.min(end, at + speed * dt);
         }
         if (Math.abs(el.scrollTop - at) > 0.2) el.scrollTop = at;
-      } else speed = 0;
+        if (closing !== null && written.current === closing && end - el.scrollTop < 1) { setResting(closing); return; }
+      } else {
+        speed = 0;
+        if (closing !== null && written.current === closing && !pinned.current) { setResting(closing); return; }
+      }
       raf = requestAnimationFrame(roll);
     };
     raf = requestAnimationFrame(roll);
     return () => cancelAnimationFrame(raf);
-  }, [following, reduced, ref]);
+  }, [following, closing, reduced, ref]);
   const seenTop = useRef(0);
   useEffect(() => {
     const el = ref.current;
@@ -160,7 +169,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
       {rows.map(({ key, message: m, live }, index) => (
         <Fragment key={key}>
-          <MessageBubbleUX message={m} live={live} resumed={resumed.current > 0 && key === `live-${resumed.current}`} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={m.partial ? undefined : onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+          <MessageBubbleUX message={m} live={live} resumed={resumed.current > 0 && key === `live-${resumed.current}`} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={m.partial ? undefined : onEdit} onQuickAction={onQuickAction} onSettled={settled} enter={!initialIds.current.has(m.id)} />
           {afterMessage?.(messages.length - visibleMessages.length + index)}
         </Fragment>
       ))}

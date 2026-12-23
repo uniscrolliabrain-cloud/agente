@@ -338,7 +338,8 @@ export default function App() {
     setMobileNav(false);
     if (target.kind === "thread") {
       threads.select(target.id);
-      setSplit("chat");
+      // Con el chat ya en pantalla, la conversación se abre ahí: el mismo hilo no va dos veces.
+      if (view !== "chat") setSplit("chat");
       return;
     }
     const next = canonicalView(target.id);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { responseDrafts } from "../../shared/drafts/response-drafts";
 import { formatResponseRange, type ResponseFormat } from "./response-format";
 import { Pencil, Bold, Italic, Heading2, List, Quote, Code } from "lucide-react";
 
@@ -18,8 +19,10 @@ interface Props {
 
 /** Never claims persistence: the caller must resolve only after a verified commit. */
 export default function InlineResponseEditor({ messageId, content, render, onCommit, disabled }: Props) {
-  const [base, setBase] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  // RESPONSE_DRAFT_KEPT_V1 - cambiar de conversación o de pantalla no tira la edición a medias.
+  const [kept] = useState(() => responseDrafts.get(messageId));
+  const [base, setBase] = useState<string | null>(kept?.base ?? null);
+  const [draft, setDraft] = useState(kept?.text ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [selection, setSelection] = useState<{start:number;end:number} | null>(null);
@@ -31,9 +34,19 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   const conflict = editing && base !== content;
   const latest = useRef({ onCommit, disabled, content });
   latest.current = { onCommit, disabled, content };
+  const quiet = useRef(Boolean(kept));
   useEffect(() => {
-    if (editing) input.current?.focus();
+    // Al recuperar una edición no se abre el teclado sin que nadie lo pida.
+    if (editing && !quiet.current) input.current?.focus();
+    quiet.current = false;
   }, [editing]);
+  useEffect(() => {
+    responseDrafts.set(messageId, base !== null && draft !== base ? { base, text: draft } : undefined);
+  }, [messageId, base, draft]);
+  // Se guardó mientras se miraba otra conversación: ya no hay nada pendiente.
+  useEffect(() => {
+    if (conflict && !saving && draft === content) setBase(content);
+  }, [conflict, saving, draft, content]);
   useEffect(() => {
     const node = input.current;
     if (node) {

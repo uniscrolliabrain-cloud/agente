@@ -9,6 +9,8 @@ import type { ConversationalIntent, InterlocutorCandidate, InterlocutorPresentat
 const same = (a: InterlocutorRef, b: InterlocutorRef) => digest(a) === digest(b);
 const clip = (text: string, max: number) => { const p = Array.from(text); return p.length <= max ? text : p.slice(0, max - 1).join("") + "…"; };
 const BRIDGE_BYTES = 9000;
+/** Los mismos topes que los contratos de encargo y de mensaje; aquí se explican antes de llegar a ellos. */
+const ERRAND_CHARS = 2000, HUMAN_MESSAGE_CHARS = 4000;
 const ERRAND_STATE: Record<string, string> = {
   proposed: "registrado, aún sin empezar", pending_approval: "pendiente de aprobación", accepted: "aceptado, en cola",
   running: "en curso", completed: "terminado", failed: "fallido", cancelled: "cancelado", denied: "denegado",
@@ -98,9 +100,14 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       };
       const toHuman = async (target: InterlocutorCandidate, body: string) => {
         if (target.ref.kind !== "human") throw Error("TARGET_NOT_AUTHORIZED");
+        if (body.length > HUMAN_MESSAGE_CHARS) {
+          fact(`No se ha enviado ningún mensaje a ${target.display.displayName}: supera ${HUMAN_MESSAGE_CHARS} caracteres. Pídele a la persona que lo acorte.`);
+          return;
+        }
         const proposal = propose(target.ref, "human_request", "human");
         const decision = await ports.authority.decide(identity, proposal);
         check();
+        if (decision.proposalId !== proposal.proposalId) throw Error("POLICY_DENIED");
         const availability = decision.status === "allowed" ? await ports.humans.availability(identity, target.ref.actorId) : null;
         check();
         if (!availability?.acceptsMessages || availability.actorId !== target.ref.actorId) {
@@ -113,8 +120,8 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         fact(`Mensaje enviado a ${target.display.displayName}, una persona real del equipo: «${clip(body, 600)}». Queda guardado y lo verá en sus avisos${availability.state === "online" ? "" : " cuando entre"}; todavía no lo ha leído ni ha contestado. Sigues tú en la conversación.`);
       };
       const toErrand = async (target: InterlocutorCandidate, instruction: string | undefined) => {
-        if (!instruction?.trim()) {
-          fact(`No se ha registrado ningún encargo para ${target.display.displayName}: falta el contenido o supera 2000 caracteres. Pídele a la persona que lo concrete.`);
+        if (!instruction?.trim() || instruction.trim().length > ERRAND_CHARS) {
+          fact(`No se ha registrado ningún encargo para ${target.display.displayName}: falta el contenido o supera ${ERRAND_CHARS} caracteres. Pídele a la persona que lo concrete.`);
           return;
         }
         errand = await ports.errands.propose(identity, { threadId: turn.threadId, originRunId: turn.runId, from: current, assignee: target.ref, instruction: instruction.trim(), bridge: null });

@@ -368,3 +368,20 @@ test("AG12 Fast consumes prior scoped business receipts, never client-supplied o
     assert.deepEqual(failedOrigins, []);
   } finally { await f.db.close(); }
 });
+
+test("DEEP-006: una conversación larga sigue aceptando mensajes; solo se mide el turno actual", async () => {
+  const f = await fixture();
+  try {
+    const long = input("long");
+    const last = long.messages[0]!;
+    // 120 mensajes y más de 24 KB que el servidor descarta: su historial es el del diario.
+    long.messages = [...Array.from({ length: 120 }, (_, i) => ({ id: "old-" + i, role: i % 2 ? "assistant" as const : "user" as const, content: "x".repeat(400) })), last];
+    assert.equal((await f.chat("alice", long)).at(-1)?.type, EventType.RUN_FINISHED);
+    assert.deepEqual(f.observed()?.messages.map((m) => m.id), [last.id]);
+    const events = await f.chat("alice", input("huge", "thread-2", "x".repeat(24_001)));
+    assert.equal(events.at(-1)?.type, EventType.RUN_ERROR);
+    assert.equal(f.calls(), 1);
+  } finally {
+    await f.db.close();
+  }
+});

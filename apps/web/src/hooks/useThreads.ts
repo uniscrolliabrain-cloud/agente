@@ -135,12 +135,15 @@ export function useThreads(enabled: boolean) {
   );
 
   const rename = useCallback(async (id: string, title: string) => {
+    const session = captureSession();
     try {
       const updated = await apiRenameThread(id, title);
+      if (!session.isCurrent()) return null;
       setThreads((current) => current.map((t) => (t.id === id ? updated : t)));
       setError(null);
       return updated;
     } catch (err) {
+      if (!session.isCurrent()) return null;
       setError(err instanceof Error ? err.message : "Error renombrando");
       return null;
     }
@@ -156,12 +159,15 @@ export function useThreads(enabled: boolean) {
         assignedKind: "human" | "agent" | null;
       }>,
     ) => {
+      const session = captureSession();
       try {
         const updated = await apiUpdateThread(id, changes);
+        if (!session.isCurrent()) return null;
         setThreads((current) => current.map((t) => (t.id === id ? { ...t, ...updated } : t)));
         setError(null);
         return updated;
       } catch (err) {
+        if (!session.isCurrent()) return null;
         setError(err instanceof Error ? err.message : "Error actualizando la conversación");
         return null;
       }
@@ -171,8 +177,10 @@ export function useThreads(enabled: boolean) {
 
   const remove = useCallback(
     async (id: string) => {
+      const session = captureSession();
       try {
         await apiDeleteThread(id);
+        if (!session.isCurrent()) return;
         created.current = created.current.filter((thread) => thread.id !== id);
         setThreads((current) => {
           const next = current.filter((t) => t.id !== id);
@@ -183,6 +191,7 @@ export function useThreads(enabled: boolean) {
         });
         setError(null);
       } catch (err) {
+        if (!session.isCurrent()) return;
         setError(err instanceof Error ? err.message : "Error borrando");
       }
     },
