@@ -40,6 +40,8 @@ El recibo conserva el ID de Resend con estado `accepted`. El webhook `POST /api/
 
 `COMPOSIO_API_KEY` activa la conexión. Cada persona conecta su cuenta en Ajustes > GitHub. El [servicio](../../apps/server/src/github.ts) guarda en su empresa solo la referencia de la cuenta; Composio custodia el token y recibe un identificador opaco de la persona. El [cliente](../../packages/integrations/src/composio.ts) usa el reenvío directo a la API de GitHub y no importa el catálogo de Composio.
 
+La clave decide la puerta. Una clave de proyecto usa la API de Composio y cada persona autoriza su cuenta. Una clave personal (`ck_`), la de Claude Code o Codex, usa el [cliente personal](../../packages/integrations/src/composio-personal.ts) y la cuenta que su dueño ya tenga conectada; solo puede usarla la cuenta de `AGNTIA_PERSONAL_EMAIL` o, si no hay perfil personal, la de `ADMIN_EMAIL`. Desconectar en la app no retira esa cuenta de Composio.
+
 LAIA y los demás profesionales reciben la misma lista de herramientas: ver repositorios, leer, buscar, ver ramas e historial, crear ramas, guardar archivos y abrir pull requests. Es una decisión del responsable: se ejecutan en la conversación, sin revisión previa en la app, y por eso el servidor no ofrece borrar, fusionar ni escribir en la rama principal. Solo las recibe quien conectó la cuenta y desconectar corta el acceso de inmediato. Si el resultado de una escritura es incierto, no se repite: se lee antes.
 
 ## Consultas en el chat
