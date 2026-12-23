@@ -12,7 +12,7 @@ Preparación: nueve macroturnos (MT01 auditoría, MT02–09 expediente técnico 
 ## Lectura obligatoria
 - [AGENTS.md raíz](../../../AGENTS.md), [README](../../../README.md), [Arquitectura](../../manual/03-ARQUITECTURA.md), [Kernel](../../manual/07-KERNEL.md), [Runtime](../../manual/08-RUNTIME.md), [Cognición](../../manual/09-COGNICION.md), [Empresa](../../manual/10-EMPRESA.md), [Capacidades](../../manual/11-CAPACIDADES.md), [API](../../manual/13-API.md).
 - [Decisiones y patrimonio de convergencia](https://github.com/uniscrolliabrain-cloud/agente/tree/c5cb0e5b0662ebc193602074a44074907d3dd0eb/docs/campaigns/agntia-convergencia-operativa); leer manifiesto, decisiones empresariales, storytelling, disciplina, recuperación SOP, repos hijos y orquestación temporal. Consultar CONTRATOS.md del profesional y DIA-nn fuente.
-- [Storytelling empresa](https://github.com/uniscrolliabrain-cloud/agntiapro-tenant/tree/fc55e715d0f11f070132b95a6c4eba41114456f4/OPERACION-14-DIAS), [dirección general](https://github.com/uniscrolliabrain-cloud/agntiapro-tenant/tree/fc55e715d0f11f070132b95a6c4eba41114456f4/OPERACION-14-DIAS/00-DIRECCION-GENERAL), y los originales profesionales enlazados en CENSO-784.
+- [Storytelling empresa y profesionales](../../agentes/operacion-14-dias/README.md) (copia íntegra de `agntiapro-tenant@fc55e715d0f11f070132b95a6c4eba41114456f4` en este repo, para lectura de los agentes) y [dirección general](../../agentes/operacion-14-dias/00-DIRECCION-GENERAL/README.md); originales enlazados en CENSO-784.
 - [Reglas](AGENTS.md), [reparto](REPARTO.md), [anatomía](ANATOMIA-SPRINT.md), [prompt](PROMPT.md), [seguimiento](SEGUIMIENTO.md), [arranque](ARRANQUE.md).
 
 ## Principios
