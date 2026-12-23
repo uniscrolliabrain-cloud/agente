@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { decideSprintProposal, readSprintProposals, type PlannedSprint, type SprintDecision, type SprintProposal } from "../../api/sprint-proposals";
 import type { PersonId } from "../../api/agenda";
 import { addDays, label, personOf, span, type Entry } from "./model";
-import { Face, Task } from "./Task";
+import { ChatCard, useTurnEnd } from "./ChatCard";
+import { Task } from "./Task";
 import "./agenda.css";
 
 const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se ha podido completar. Inténtalo otra vez.");
@@ -49,11 +50,8 @@ function Card({ proposal, onDecide }: { proposal: SprintProposal; onDecide: (dec
     try { await onDecide(decision); } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   };
   return (
-    <section className="ag-card" aria-label={`Cambios que propone ${person.name}`}>
-      <header><Face person={person} size={40} /><div>
-        <h3>{saved ? "Guardado en tu agenda" : `${person.name} propone`}</h3>
-        <p>{days.length === 1 ? `Día ${days[0]}, ${label(addDays(proposal.start, days[0]! - 1), { weekday: "long", day: "numeric", month: "long" })}` : `Días ${days.join(", ")}`}</p>
-      </div></header>
+    <ChatCard person={person} label={`Cambios que propone ${person.name}`} title={saved ? "Guardado en tu agenda" : `${person.name} propone`}
+      note={days.length === 1 ? `Día ${days[0]}, ${label(addDays(proposal.start, days[0]! - 1), { weekday: "long", day: "numeric", month: "long" })}` : `Días ${days.join(", ")}`}>
       {proposal.reason && !saved && <p>{proposal.reason}</p>}
       <ul>{proposal.changes.map((c) => <Change key={(c.after ?? c.before)!.id} person={proposal.person} start={proposal.start} change={c} />)}</ul>
       {!saved && proposal.warnings.map((w) => <p key={w} className="ag-change-note">{w}</p>)}
@@ -62,7 +60,7 @@ function Card({ proposal, onDecide }: { proposal: SprintProposal; onDecide: (dec
         ? <button type="button" className="ag-soft" disabled={busy} onClick={() => void decide("deshacer")}>Deshacer</button>
         : <><button type="button" className="ag-main" disabled={busy} onClick={() => void decide("guardar")}>Guardar</button>
           <button type="button" className="ag-soft" disabled={busy} onClick={() => void decide("descartar")}>No cambiar</button></>}</footer>
-    </section>
+    </ChatCard>
   );
 }
 
@@ -76,12 +74,7 @@ export function SprintProposals({ threadId, streaming }: { threadId: string | nu
     const list = await readSprintProposals(threadId, signal).then((r) => r.proposals, () => null);
     if (list && !signal?.aborted) setShown({ thread: threadId, list });
   }, [threadId]);
-  useEffect(() => {
-    if (streaming) return;
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load, streaming]);
+  useTurnEnd(streaming, load);
   const list = shown?.thread === threadId ? shown.list : [];
   const pending = list.filter((p) => p.status === "pending").map((p) => p.id).join();
   useEffect(() => {
