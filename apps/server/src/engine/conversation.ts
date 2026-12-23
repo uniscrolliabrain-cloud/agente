@@ -35,6 +35,7 @@ import { readingTools } from "./reading-tools.ts";
 import { AutomationThreads } from "./automation-thread.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
 import { renderDossier } from "./agents/personas/professional-brief.ts";
+import { viewToolset } from "./views/chat-views.ts";
 import { sprintToolset } from "./agents/personas/sprint-proposals.ts";
 import { lastHumanText } from "./agents/personas/professional-days.ts";
 import { modelosDeAgente } from "../modelos.ts";
@@ -1029,7 +1030,14 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           ? await sprintToolset(this.service.db, { tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal,
               (input.state as { personaId?: string } | undefined)?.personaId)
           : null;
-        const chatTools = [...tools, ...[...(github?.tools ?? []), ...(sprints?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        // VISTAS_CHAT_V1 - enseñar datos reales dentro de la conversación.
+        const authorizeViews = this.service.authorizeViews;
+        const speaking = (input.state as { personaId?: string } | undefined)?.personaId;
+        const views = toolTenant && authorizeViews && latest?.id
+          ? await viewToolset(this.service.db, { tenantId: toolTenant, owner: this.owner }, authorizeViews,
+              { threadId: input.threadId, messageId: latest.id, ...(speaking ? { personaId: speaking } : {}) }, browserAbort.signal)
+          : null;
+        const chatTools = [...tools, ...[...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         run = runWithModelFallback(
           chatModelChain,
@@ -1046,7 +1054,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
               tools: chatTools,
-              prompt: finalPromptWithCognition + (github?.instructions ?? "") + (sprints?.instructions ?? ""),
+              prompt: finalPromptWithCognition + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (views?.instructions ?? ""),
             });
           },
           { ...input, tools: input.tools.filter((t) => t.name === "open_workspace") },

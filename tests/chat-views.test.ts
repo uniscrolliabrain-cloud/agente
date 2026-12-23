@@ -8,6 +8,7 @@ import { createStore } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import { AGENDA_KIND } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { availableViews, parseFilters, readView } from "../apps/server/src/engine/views/catalog.ts";
+import { CHAT_VIEWS_KIND, viewToolset, viewsOf } from "../apps/server/src/engine/views/chat-views.ts";
 import { currentTenantScope, runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 
 const now = new Date("2026-12-25T10:00:00");
@@ -74,4 +75,38 @@ test("otra persona u otra empresa no obtiene nada y un filtro inventado se recha
   assert.throws(() => parseFilters("constructor", {}), /no existe/);
   assert.deepEqual(parseFilters("agenda", { profesional: "marcos", dia: null, dias: undefined }).filters, { profesional: "marcos" });
   assert.equal((await read("agenda", { profesional: "marcos", dia: "2026-12-24" })).empty, "No hay nada previsto para Marcos el jueves, 24 de diciembre. Lo siguiente es hoy.");
+});
+
+test("enseñar guarda la petición, no los datos: al reabrir salen los de ahora", { timeout: 60000 }, async (t) => {
+  const { db, within } = await company(t);
+  const signal = new AbortController().signal, turn = { threadId: "t1", messageId: "m1", personaId: "agntia-marcos" };
+  const tools = async (more = {}, who = ana, allow = members) => (await viewToolset(db, who, allow, { ...turn, ...more }, signal))!;
+  const show = async (args: unknown, more = {}, who = ana, allow = members) => (await tools(more, who, allow)).tools[0]!.execute(args) as Promise<Record<string, unknown>>;
+  const seen = (threadId = "t1", who = ana, allow = members) => within(() => viewsOf(db, who, allow, threadId), who);
+
+  assert.doesNotMatch((await tools()).tools[0]!.description, /clientes:/, "no ofrece lo que no tiene datos");
+  assert.equal((await show({ vista: "trabajos", filtros: { estado: "en_marcha" } })).mostrada, true);
+  const said = await show({ vista: "agenda", filtros: { profesional: "marcos", dia: "2026-12-25" } });
+  assert.equal(said.mostrada, true);
+  assert.match(JSON.stringify(said.resumen), /2 citas previstas.*Elegir zonas/);
+  assert.equal((await seen()).length, 1, "una por respuesta: vale la última");
+  const [saved] = await within(() => db.list<Record<string, unknown>>("ana", CHAT_VIEWS_KIND));
+  assert.deepEqual([saved!.view, saved!.filters, saved!.messageId], ["agenda", { profesional: "marcos", dia: "2026-12-25" }, "m1"]);
+  assert.doesNotMatch(JSON.stringify(saved), /Elegir zonas/, "no se guardan los datos");
+
+  await within(async () => { const i = (await db.get<Record<string, unknown> & { id: string }>("ana", AGENDA_KIND, "2"))!; await db.put("ana", AGENDA_KIND, { ...i, title: "Zonas nuevas" }); });
+  const [served] = await seen();
+  assert.equal(served!.envelope.spec.kind === "queue" && served!.envelope.spec.items[0]!.title, "Zonas nuevas");
+  assert.deepEqual([await seen("t2"), await seen("t1", luis), await seen("t1", ajena), await seen("t1", ana, async () => false)], [[], [], [], []]);
+
+  await within(async () => { await db.put("ana", CHAT_VIEWS_KIND, { ...saved!, id: "rota", view: "ya-no-existe" } as never); for (const id of ["1", "2"]) await db.remove("ana", AGENDA_KIND, id); });
+  const after = await seen();
+  assert.equal(after.length, 1, "una vista que ya no existe no rompe el chat");
+  assert.match(after[0]!.empty!, /nada previsto/);
+
+  for (const args of [{ vista: "facturas" }, { vista: "agenda", filtros: { columnas: ["x"] } }, { vista: "agenda", datos: [1] }, {}]) assert.ok((await show(args, { messageId: "m2" })).error);
+  assert.deepEqual(await show({ vista: "agenda", filtros: { dia: "2020-01-01", profesional: "juan" } }, { messageId: "m2" }), { mostrada: false, di: "No hay nada previsto para Juan el miércoles, 1 de enero." });
+  assert.match(String((await show({ vista: "agenda" }, { messageId: "m2" }, ana, async () => false)).error), /No tienes acceso/);
+  assert.equal((await seen()).length, 1, "lo que falla o no tiene datos no deja tarjeta");
+  assert.equal(await viewToolset(db, ana, members, { ...turn, personaId: "ajena" }, signal), null);
 });
