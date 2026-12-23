@@ -171,6 +171,7 @@
 /* SPRINTS_PROPUESTOS_V1 - tarjeta dentro de la conversación, con las piezas de la agenda. */
 .ag-cards { display: grid; gap: 14px; margin: 14px 0 8px; }
 .ag-card { display: grid; gap: 14px; max-width: 560px; padding: 18px; border-radius: 22px; background: var(--cv3-fill); color: var(--cv3-ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+.ag-card { scroll-margin: 16px 0; }
 .ag-card :is(h3, p, ul) { margin: 0; padding: 0; }
 .ag-card header { display: flex; align-items: center; gap: 12px; }
 .ag-card h3 { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
