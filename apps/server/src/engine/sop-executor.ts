@@ -1142,11 +1142,16 @@ export class SOPExecutor {
     ctx: TaskContext,
     results: Record<string, unknown>,
   ): Promise<unknown> {
-    const params = deepInterpolate(step.params, task, results) as Record<string, unknown>;
-    const rawId = params.capabilityId;
+    const rawParams = step.params && typeof step.params === "object" ? (step.params as Record<string, unknown>) : {};
+    const rawId = rawParams.capabilityId;
     if (typeof rawId !== "string" || !rawId.trim())
       throw new AppError("SOP_INVALID_PARAM: capability.capabilityId", 422);
     const capabilityId = rawId.trim();
+    // SOP_CAPABILITY_FIXED_ID_V1 - la capacidad la elige la receta, no los
+    // datos de entrada: un capabilityId con {{...}} se rechaza antes de despachar.
+    if (capabilityId.includes("{{") || capabilityId.includes("}}"))
+      throw new AppError("SOP_INVALID_PARAM: capability.capabilityId debe ser un texto fijo de la receta, sin {{...}}", 422);
+    const params = deepInterpolate(step.params, task, results) as Record<string, unknown>;
     if (!this.capabilityRunner)
       throw new RuntimeStepFailure(`CAPABILITY_RUNNER_REQUIRED: el paso necesita el ejecutor de capacidades y no está montado (${capabilityId})`, "retry_safe");
     const roleId = typeof task.state.roleId === "string" ? task.state.roleId : undefined;
@@ -1176,35 +1181,45 @@ export class SOPExecutor {
     const pureRead = validated.requiresApproval !== true && validated.sideEffects.every((effect) => effect.kind === "read");
     const runnerStep = { id: step.id, title: step.title, capabilityId, dependsOn: [], status: "pending" as const, inputs: input };
     const expectedContractDigest = canonicalDigest(validated);
+    let dispatched = false;
+    let beforeDispatchCalls = 0;
+    const beforeDispatch = async () => {
+      await (pureRead ? ctx.guard() : (ctx.guardEffect ? ctx.guardEffect() : ctx.guard()));
+      beforeDispatchCalls += 1;
+      // Con efecto, el runner llama antes de reservar el despacho y otra vez
+      // justo antes de ejecutar: la segunda llamada marca el despacho. En una
+      // lectura pura la unica llamada previa a ejecutar es la primera.
+      if (pureRead || beforeDispatchCalls >= 2) dispatched = true;
+    };
     try {
       if (pureRead) {
         const read = await this.capabilityRunner.readWithResult(runCtx, runnerStep, {
           expectedContractDigest,
           signal: ctx.signal,
-          beforeDispatch: async () => {
-            await ctx.guard();
-          },
+          beforeDispatch,
         });
         return { capabilityId, value: read.value };
       }
       const receipt = await this.capabilityRunner.runWithResult(runCtx, runnerStep, {
         expectedContractDigest,
         signal: ctx.signal,
-        beforeDispatch: async () => {
-          await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
-        },
+        beforeDispatch,
       });
       return { capabilityId, value: receipt.value, claimId: receipt.claimId };
     } catch (error) {
       if (error instanceof LostLeaseError || ctx.signal.aborted) throw error;
       const message = error instanceof Error ? error.message : "CAPABILITY_FAILED";
-      // Una lectura pura no tiene efecto que reconciliar: se puede reintentar o
-      // saltar. En una capacidad con efecto solo una denegación comprobada antes
-      // de despachar es `retry_safe`; el resto conserva `reconcile`.
-      if (pureRead) throw new RuntimeStepFailure(message, "retry_safe");
-      if (/^(requires approval\b|approval\b|approval has no bound|authz denied|GOVERNED_|TENANT_CAPABILITY_(?:CHANGED|REVISION_CHANGED)\b|CAPABILITY_(?:NOT_INSTALLED|ROLE_REQUIRED|RUNNER_REQUIRED|ID_MISMATCH|CHANGED|BUNDLE_DUPLICATE|RESULT_BINDING_CHANGED|RESULT_REQUIRES_CLAIM|READ_HAS_EFFECTS)\b|PACKAGE_(?:INPUT_REQUIRED|CAPABILITY_MISMATCH|EFFECT_CLAIM_REQUIRED)\b|No executor for capability\b)/.test(message))
-        throw new RuntimeStepFailure(message, "retry_safe");
-      throw error;
+      // SOP_CAPABILITY_NO_TEXT_CLASSIFY_V1 - no se decide si es seguro
+      // reintentar por el texto del error. Si ya se llego a llamar a la
+      // capacidad, el resultado es incierto y se conserva `reconcile` siempre.
+      if (dispatched) throw new RuntimeStepFailure(message, "reconcile", { cause: error });
+      if (error instanceof RuntimeStepFailure) throw error;
+      // Solo una declaracion positiva del runner de que no hubo despacho
+      // permite `retry_safe` en un paso opcional.
+      const outcome = error && typeof error === "object" ? (error as { outcome?: unknown }).outcome : undefined;
+      if (outcome === "rejected_before_dispatch" || outcome === "failed_without_effect")
+        throw new RuntimeStepFailure(message, "retry_safe", { cause: error });
+      throw new RuntimeStepFailure(message, "reconcile", { cause: error });
     }
   }
 

@@ -8,7 +8,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runCalculate } from "../../apps/server/src/engine/execution/sop-calculate.ts";
 import { SOPExecutor } from "../../apps/server/src/engine/sop-executor.ts";
-import { RuntimeStepFailure } from "../../apps/server/src/engine/execution/outcome.ts";
+import { RuntimeStepFailure, confirmed } from "../../apps/server/src/engine/execution/outcome.ts";
+import { CapabilityRunner } from "../../apps/server/src/engine/execution/capability-runner.ts";
+import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
+import { createStore } from "../../apps/server/src/db.ts";
+import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
 import { sopSchema } from "../../packages/domain/src/sop.ts";
 import { modelFixture } from "../helpers/model.ts";
 import { arrancar } from "./harness.ts";
@@ -181,9 +185,21 @@ test("capability: una lectura pura va por readWithResult; un efecto o una aproba
   assert.equal(effect.reads.length, 0);
 });
 
-test("capability: denegada o con aprobación requerida es retry_safe; incierta conserva reconcile; un reclamo posterior no se salta", async () => {
+test("capability: no se decide por el texto; solo una declaración positiva permite retry_safe", async () => {
+  // El mismo texto de denegación no basta: sin declaración positiva queda reconcile.
+  for (const message of ["authz denied: cap.demo", "requires approval: cap.demo", "CAPABILITY_LO_QUE_SEA"]) {
+    const unsafe = capabilityExecutor({ contract: effectContract, runner: { runWithResult: async () => { throw Error(message); } } });
+    await assert.rejects(
+      unsafe.call("o", step, task, ctx, {}),
+      (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "reconcile" && error.message === message,
+    );
+  }
+  // El runner declara el rechazo previo al despacho con `outcome`.
   for (const message of ["authz denied: cap.demo", "requires approval: cap.demo"]) {
-    const denied = capabilityExecutor({ contract: effectContract, runner: { runWithResult: async () => { throw Error(message); } } });
+    const denied = capabilityExecutor({
+      contract: effectContract,
+      runner: { runWithResult: async () => { throw Object.assign(Error(message), { outcome: "rejected_before_dispatch" }); } },
+    });
     await assert.rejects(
       denied.call("o", step, task, ctx, {}),
       (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "retry_safe" && error.message === message,
@@ -205,6 +221,96 @@ test("capability: denegada o con aprobación requerida es retry_safe; incierta c
   const ok = capabilityExecutor({ contract: effectContract, runner: { runWithResult: async () => ({ value: { ok: true }, claimId: "claim-1" }) } });
   assert.deepEqual(await ok.call("o", step, task, ctx, {}), { capabilityId: "cap.demo", value: { ok: true }, claimId: "claim-1" });
   assert.ok(ok.calls[0]!.options.expectedContractDigest);
+});
+
+test("capability: capabilityId con {{...}} se rechaza antes de despachar", async () => {
+  const executor = capabilityExecutor({ contract, runner: { readWithResult: async () => ({ value: {}, contractDigest: "d" }) } });
+  const templateStep = { ...step, params: { capabilityId: "{{input.cap}}", input: {} } };
+  await assert.rejects(executor.call("o", templateStep, task, ctx, {}), /texto fijo de la receta/);
+  assert.equal(executor.reads.length, 0);
+  assert.equal(executor.calls.length, 0);
+});
+
+type SopCall = (owner: string, step: unknown, task: unknown, ctx: unknown, results: Record<string, unknown>) => Promise<unknown>;
+function realCapabilityExecutor(runner: CapabilityRunner, contracts: Record<string, unknown>) {
+  const service = { capabilities: { get: async (id: string) => contracts[id] } };
+  const executor = new SOPExecutor(service as never, undefined, undefined, undefined, "legacy", runner);
+  const call = (
+    executor as unknown as { runCapabilityStep: SopCall }
+  ).runCapabilityStep.bind(executor) as SopCall;
+  const stepFor = (capabilityId: string) => ({ id: "cap", title: "Capacidad", tool: "capability", params: { capabilityId, input: {} }, required: true, prompt: "" });
+  const taskFor = (id: string, tenantId: string) => ({ id, tenantId, input: {}, state: { roleId: "role-1" }, prompt: "p", assignedBy: "owner-1" });
+  const realCtx = { signal: new AbortController().signal, checkpoint: async () => {}, guard: async () => {}, guardEffect: async () => {} };
+  return { call, stepFor, taskFor, realCtx };
+}
+
+const realContracts = {
+  "cap.read": capabilityContractSchema.parse({ id: "cap.read", name: "Leer", kind: "tool", sideEffects: [{ kind: "read", target: "fixtures", reversible: true }], idempotency: "idempotent", requiresApproval: false }),
+  "cap.calc": capabilityContractSchema.parse({ id: "cap.calc", name: "Calcular", kind: "tool", sideEffects: [], idempotency: "idempotent", requiresApproval: false }),
+  "cap.effect": capabilityContractSchema.parse({ id: "cap.effect", name: "Escribir", kind: "tool", sideEffects: [{ kind: "write", target: "fixtures", reversible: true }], idempotency: "at-most-once", requiresApproval: false }),
+  "cap.approve": capabilityContractSchema.parse({ id: "cap.approve", name: "Aprobar", kind: "tool", sideEffects: [{ kind: "read", target: "fixtures", reversible: true }], idempotency: "idempotent", requiresApproval: true }),
+};
+
+async function realRunner(t: { after: (fn: () => Promise<void> | void) => void }, execute: (id: string) => Promise<unknown>) {
+  const db = await createStore();
+  t.after(() => db.close());
+  const registry = new CapabilityRegistry();
+  for (const contract of Object.values(realContracts)) registry.register(contract);
+  const calls: Record<string, number> = {};
+  const executors = new Map(Object.keys(realContracts).map((id) => [id, {
+    run: async () => { calls[id] = (calls[id] ?? 0) + 1; return execute(id); },
+  }]));
+  const pdp = { canExecuteTool: async () => ({ allowed: true }), canExecuteAction: async () => ({ allowed: true }) };
+  const runner = new CapabilityRunner(registry, executors as never, pdp, async () => ({ id: "role-1", name: "Rol", active: true }) as never, db, "governed_v2");
+  return { db, runner, calls };
+}
+
+test("capability con CapabilityRunner real: lectura y cálculo sin efectos por readWithResult; efecto y aprobación por runWithResult", async (t) => {
+  const { db, runner, calls } = await realRunner(t, async (id) => confirmed(id === "cap.effect" ? { saved: true } : { ok: id }));
+  const { call, stepFor, taskFor, realCtx } = realCapabilityExecutor(runner, realContracts);
+  const tenant = "ten-real-cap";
+
+  // Lectura pura: sin claim ni recibo de efecto.
+  assert.deepEqual(await call("owner-1", stepFor("cap.read"), taskFor("t-read", tenant), realCtx, {}), { capabilityId: "cap.read", value: { ok: "cap.read" } });
+  // Cálculo sin efectos: también es lectura pura para el runner.
+  assert.deepEqual(await call("owner-1", stepFor("cap.calc"), taskFor("t-calc", tenant), realCtx, {}), { capabilityId: "cap.calc", value: { ok: "cap.calc" } });
+  assert.deepEqual(calls, { "cap.read": 1, "cap.calc": 1 });
+  assert.equal((await db.list(tenant, "idempotency-claims")).length, 0);
+
+  // Efecto: claim durable y recibo.
+  const effect = await call("owner-1", stepFor("cap.effect"), taskFor("t-effect", tenant), realCtx, {}) as { capabilityId: string; value: unknown; claimId?: string };
+  assert.equal(effect.capabilityId, "cap.effect");
+  assert.deepEqual(effect.value, { saved: true });
+  assert.ok(effect.claimId);
+  const claims = await db.list<{ status: string; capabilityId: string }>(tenant, "idempotency-claims");
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0]!.capabilityId, "cap.effect");
+  assert.equal(claims[0]!.status, "done");
+
+  // Con aprobación obligatoria: sin aprobación vinculada no se llama al adaptador.
+  const dispatched = Object.values(calls as Record<string, number>).reduce((a, b) => a + b, 0);
+  await assert.rejects(
+    call("owner-1", stepFor("cap.approve"), taskFor("t-approve", tenant), realCtx, {}),
+    (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "retry_safe" && /requires approval: cap\.approve/.test(error.message),
+  );
+  assert.equal(Object.values(calls as Record<string, number>).reduce((a, b) => a + b, 0), dispatched);
+  assert.equal((await db.list(tenant, "idempotency-claims")).length, 1);
+});
+
+test("capability con CapabilityRunner real: un adaptador que hace el efecto y falla con CAPABILITY_ conserva reconcile y no se repite", async (t) => {
+  const { db, runner, calls } = await realRunner(t, async () => { throw Error("CAPABILITY_FALLO_DESPUES_DEL_EFECTO"); });
+  const { call, stepFor, taskFor, realCtx } = realCapabilityExecutor(runner, realContracts);
+  const tenant = "ten-real-boom";
+  const invoke = () => call("owner-1", stepFor("cap.effect"), taskFor("t-boom", tenant), realCtx, {});
+  await assert.rejects(invoke(), (error: unknown) =>
+    error instanceof RuntimeStepFailure && error.disposition === "reconcile" && /^CAPABILITY_FALLO_DESPUES_DEL_EFECTO/.test(error.message));
+  assert.equal(calls["cap.effect"], 1);
+  // El segundo intento no vuelve a llamar al adaptador y sigue en reconcile (no se salta).
+  await assert.rejects(invoke(), (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "reconcile");
+  assert.equal(calls["cap.effect"], 1);
+  const claims = await db.list<{ status: string }>(tenant, "idempotency-claims");
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0]!.status, "outcome_unknown");
 });
 
 test("ejecución real: sin la capacidad hija la receta sigue; sin dato obligatorio falla con FALTA_DATO", async (t) => {

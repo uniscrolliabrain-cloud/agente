@@ -5,10 +5,9 @@ import type { SOP } from "../../../packages/domain/src/sop.ts";
 const draft = receta({
   id: "resumen-negocio",
   name: "Resumen del negocio",
-  para: "Dejar cada viernes una foto con datos de leads, clientes y facturación, y una sola acción recomendada para la semana que viene.",
-  cuando: "Semanalmente, o a mano cuando el fundador quiera saber cómo va la empresa. Antes conviene haber pasado el pipeline y la conciliación.",
+  para: "Dejar una foto con datos de leads, clientes y facturación, y una sola acción recomendada para la semana que viene.",
+  cuando: "A mano o desde un sprint, cuando el fundador quiera saber cómo va la empresa. Antes conviene haber pasado el pipeline y la conciliación.",
   category: "Operaciones",
-  trigger: { type: "cron", value: "weekly:fri:18:00" },
   assignedTo: "laia",
   recibeDe: ["conciliacion-mensual", "revisar-pipeline"],
   alimentaA: ["briefing-del-dia", "cierre-semanal"],

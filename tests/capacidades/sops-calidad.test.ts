@@ -13,6 +13,15 @@ test("N3: las 12 recetas históricas cumplen la estructura de receta buena", () 
   for (const sop of agencySops) comprobarEstructura(sop, ids, false);
 });
 
+test("triggers: las cuatro recetas con horario quedan sin disparo automático (manual o sprint)", () => {
+  for (const id of ["follow-up-3-dias", "recordar-pago-vencido", "conciliacion-mensual", "resumen-negocio"]) {
+    const sop = agencySops.find((s) => s.id === id);
+    assert.ok(sop, `${id} debe existir`);
+    assert.equal(sop.trigger.type, "api", `${id} no debe llevar cron`);
+    assert.equal(sop.trigger.value, "", `${id} no debe tener horario`);
+  }
+});
+
 test("N3: la conciliación suma con calculate, no con el modelo", () => {
   const sop = agencySops.find((s) => s.id === "conciliacion-mensual");
   assert.ok(sop);

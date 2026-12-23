@@ -5,10 +5,9 @@ import type { SOP } from "../../../packages/domain/src/sop.ts";
 const followUp = receta({
   id: "follow-up-3-dias",
   name: "Follow-up de oportunidades paradas",
-  para: "Lista cada mañana las oportunidades en diagnóstico o propuesta que llevan días sin respuesta y deja un borrador de recordatorio por cada una para el fundador.",
-  cuando: "Cada mañana antes de empezar a vender. Necesita los leads en el registro de la empresa con su estado y su fecha de último contacto.",
+  para: "Lista las oportunidades en diagnóstico o propuesta que llevan días sin respuesta y deja un borrador de recordatorio por cada una para el fundador.",
+  cuando: "A mano o desde un sprint, antes de empezar a vender. Necesita los leads en el registro de la empresa con su estado y su fecha de último contacto.",
   category: "Ventas",
-  trigger: { type: "cron", value: "daily:09:00" },
   assignedTo: "marcos",
   recibeDe: ["primer-contacto", "preparar-propuesta-piloto"],
   alimentaA: ["revisar-pipeline"],
