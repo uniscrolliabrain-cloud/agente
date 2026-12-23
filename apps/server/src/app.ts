@@ -51,6 +51,8 @@ import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { callsRoutes } from "./calls.ts";
+import { UserPresence, asksForWork } from "./engine/user-presence.ts";
+import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { ComposioPersonalClient, isPersonalKey } from "../../../packages/integrations/src/composio-personal.ts";
 import { WorkspaceService } from "./workspace.ts";
@@ -979,10 +981,20 @@ export async function createApp(
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  // USER_PRESENCE_V1 - quien pide trabajo despierta el de fondo de su empresa.
+  const userPresence = new UserPresence(db);
+  agent.userPresence = userPresence;
+  app.use("/api/*", async (c, next) => {
+    const ctx = c.get("ctx");
+    if (ctx && ctx.actor.kind === "human" && asksForWork(c.req.method, c.req.path))
+      await userPresence.mark(ctx.tenantId).catch((error: unknown) => backgroundFailure("user presence", error));
+    await next();
+  });
   let observerStatus: { mode: "semantic" | "metadata"; capacity: number; dailyLimit: number } | undefined;
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
+    cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
     cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);

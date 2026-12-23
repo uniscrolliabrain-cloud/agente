@@ -66,6 +66,8 @@ export class KnowledgePreparation {
     try { identity = await this.runtime.identity(tenantId, actorId, actorId, "chat"); }
     catch (error) { if (error instanceof Error && error.message === "DENIED") return false; throw error; }
     await this.dossiers(tenantId, actorId);
+    // USER_PRESENCE_V1 - las fichas son solo calculo; indexar documentos usa un modelo.
+    if (this.runtime.userPresence && !(await this.runtime.userPresence.active(tenantId))) return false;
     const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, await this.stamp(actorId, ["files", "rag-sources"])]);
     const before = await state();
     if (this.settled.get(key) === before) return false;

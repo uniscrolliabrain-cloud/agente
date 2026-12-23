@@ -30,6 +30,8 @@ No asumir que una variable declarada habilita un recorrido certificado. Los flag
 
 TASK_WORKER_ENABLED está habilitado salvo valor false; COMPUTER_ENABLED requiere true. BROWSER_WORKER_URL identifica el servicio de navegador, no el worker de tareas. Las credenciales y modelos Fast y Slow se resuelven mediante [llm-config.ts](../../apps/server/src/llm-config.ts); consultar las reglas de fallback antes de cambiar proveedor. Una clave presente no equivale a autorización de uso de la empresa.
 
+AGENT_PAUSE_AFTER_MINUTES para el trabajo de fondo que usa modelos cuando nadie de la empresa ha pedido nada en esos minutos: tareas, Slow, recados entre agentes e indexado de documentos. Cuenta escribir en el chat o mandar, contestar o aprobar algo; abrir la app o leer, no. Una tarea en marcha se corta antes de su siguiente paso y vuelve a la cola sin gastar intentos; una nota de Slow ya empezada termina. Todo sigue solo al volver la persona. Vacía, no se para nunca. Vive en [user-presence.ts](../../apps/server/src/engine/user-presence.ts).
+
 ## Modelo de cada agente
 
 El modelo con el que conversa cada agente se decide en un único sitio: la tabla `MODELOS` de [modelos.ts](../../apps/server/src/modelos.ts). Todos los modelos son ids de OpenRouter. `porDefecto` vale para cualquier agente sin línea propia; `agentes` asigna un modelo por id de persona en todas las empresas (`principal` es el chat sin persona, LAIA); `empresas` lo hace para una empresa concreta y prevalece sobre `agentes`. Cada línea admite hasta cuatro reservas, que solo se usan si el modelo anterior falla antes de escribir nada. Detrás de la tabla, el chat conserva su cadena habitual (Fast y `MODEL`).

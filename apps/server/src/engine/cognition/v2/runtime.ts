@@ -73,6 +73,8 @@ export class CognitionV2Runtime {
    * Absence deliberately leaves the representation endpoint fail-closed. */
   representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
   preparedRag?: PreparedRagContext;
+  /** USER_PRESENCE_V1 - la pone la composicion; sin ella el trabajo de fondo no espera a nadie. */
+  userPresence?: import("../../user-presence.ts").UserPresence;
   /** Trusted composition only: reviewed, owner-authorized durable bindings. */
   readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
