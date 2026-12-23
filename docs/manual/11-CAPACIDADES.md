@@ -58,7 +58,7 @@ Algunas recetas de empresa pueden mejorar su resultado con capacidades de los re
 | `clientes.case.read`, `clientes.case.open` | agntia-clientes | `open` sí | identificador de caso |
 | `security.assets.read`, `security.findings.read`, `security.jobs.read` | agntia-ciberseguridad | Sí | referencia de petición autorizada |
 
-Hoy ninguna capacidad hija está instalada por defecto: `CAPABILITY_PACKAGE_PINS` está vacío y no se pasan los puertos de host que algunas exigen. Sin la capacidad, el paso opcional se salta con constancia y la receta sigue con su paso de modelo. Una capacidad que exige aprobación se deniega antes de despachar si el paso no lleva `approvalId` vinculado. Las utilidades de `vm-skill-package.ts` no tienen instalador.
+Solo Webstudio (inspección pura) viene fijado en `.env.example`: `CAPABILITY_PACKAGE_PINS` con `@agntia/webstudio-capabilities` 0.3.0 de `vendor/` (genera el vínculo con `pnpm webstudio:pin`). Las demás capacidades hijas no están instaladas por defecto y algunas exigen puertos de host. Sin la capacidad, el paso opcional se salta con constancia y la receta sigue con su paso de modelo. Una capacidad que exige aprobación y se usa desde una receta (`capability`): la tarea queda en `waiting_approval`, la propuesta sale en las aprobaciones existentes (`actions`) y, al aprobarla, la tarea continúa por ese mismo paso una vez; el `CapabilityRunner` vuelve a comprobar el vínculo completo antes de despachar. Las utilidades de `vm-skill-package.ts` no tienen instalador.
 
 ## Bitácora de investigación documental
 

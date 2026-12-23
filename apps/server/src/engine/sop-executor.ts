@@ -439,6 +439,10 @@ export class SOPExecutor {
         approvalResult !== undefined &&
         pendingApprovalId === step.id &&
         (step.tool === "prepare_email" || step.tool === "prepare_event");
+      const consumingCapabilityApproval =
+        step.tool === "capability" &&
+        pendingApprovalId === step.id &&
+        typeof task.state.approvalId === "string";
 
       // Keep policy and revision denials outside optional-step error handling.
       if(strict)await assertCurrent(step);
@@ -547,8 +551,8 @@ export class SOPExecutor {
               ...task.state,
               sopStepIndex: index + 1,
               sopResults: results,
-              ...(consumingApproval
-                ? { approvalResult: undefined, pendingApprovalStepId: undefined }
+              ...(consumingApproval || consumingCapabilityApproval
+                ? { approvalResult: undefined, pendingApprovalStepId: undefined, approvalId: undefined }
                 : {}),
             },
           });
@@ -591,8 +595,8 @@ export class SOPExecutor {
             ...(outcome.status === "waiting_approval"
               ? { pendingApprovalStepId: (outcome as any).stepId }
               : {}),
-            ...(consumingApproval
-              ? { approvalResult: undefined, pendingApprovalStepId: undefined }
+            ...(consumingApproval || consumingCapabilityApproval
+              ? { approvalResult: undefined, pendingApprovalStepId: undefined, approvalId: undefined }
               : {}),
           },
         });
@@ -647,8 +651,8 @@ export class SOPExecutor {
           sopStepIndex: index + 1,
           sopResults: results,
           ...(consumedAnswer ? { answer: undefined, pendingInputStepId: undefined } : {}),
-          ...(consumingApproval
-            ? { approvalResult: undefined, pendingApprovalStepId: undefined }
+          ...(consumingApproval || consumingCapabilityApproval
+            ? { approvalResult: undefined, pendingApprovalStepId: undefined, approvalId: undefined }
             : {}),
         },
       });
@@ -1165,6 +1169,32 @@ export class SOPExecutor {
       rawInput && typeof rawInput === "object" && !Array.isArray(rawInput)
         ? (rawInput as Record<string, unknown>)
         : {};
+    const validated = capabilityContractSchema.parse(contract);
+    // SOP_CAPABILITY_APPROVAL_V1 - si la capacidad exige aprobación y la tarea
+    // no trae una aprobada para ESTE paso, se prepara la propuesta en la
+    // colección de aprobaciones existente y la tarea queda esperando. Al
+    // aprobarla, la tarea vuelve a este mismo paso con `state.approvalId`.
+    const approvalRequired = validated.requiresApproval === true;
+    const approvalId =
+      approvalRequired && task.state.pendingApprovalStepId === step.id && typeof task.state.approvalId === "string"
+        ? task.state.approvalId
+        : undefined;
+    if (approvalRequired && !approvalId) {
+      const prepareCapability = (this.service as unknown as {
+        prepareCapability?: (
+          owner: string,
+          task: AgentTask,
+          capabilityId: string,
+          step: { id: string; title: string },
+          input: Record<string, unknown>,
+          ctx: TaskContext,
+        ) => Promise<{ id: string }>;
+      }).prepareCapability;
+      if (typeof prepareCapability === "function") {
+        const proposal = await prepareCapability.call(this.service, owner, task, capabilityId, step, input, ctx);
+        return { status: "waiting_approval", actionId: proposal.id, stepId: step.id };
+      }
+    }
     const runCtx = {
       tenantId: task.tenantId,
       owner,
@@ -1173,13 +1203,20 @@ export class SOPExecutor {
       role: "agent" as const,
       requestId: task.requestId ?? task.id,
       taskId: task.id,
+      ...(approvalId ? { approvalId } : {}),
     };
-    const validated = capabilityContractSchema.parse(contract);
     // SOP_CAPABILITY_STEP_V1 - una lectura pura (sin efectos declarados y sin
     // aprobación) va por `readWithResult`: no tiene claim ni recibo de efecto.
     // Una capacidad con efecto o con aprobación sigue por `runWithResult`.
     const pureRead = validated.requiresApproval !== true && validated.sideEffects.every((effect) => effect.kind === "read");
-    const runnerStep = { id: step.id, title: step.title, capabilityId, dependsOn: [], status: "pending" as const, inputs: input };
+    const runnerStep = {
+      id: step.id,
+      title: step.title,
+      capabilityId,
+      dependsOn: [],
+      status: "pending" as const,
+      inputs: approvalId ? { kind: "capability", data: input } : input,
+    };
     const expectedContractDigest = canonicalDigest(validated);
     let dispatched = false;
     let beforeDispatchCalls = 0;
@@ -1205,6 +1242,16 @@ export class SOPExecutor {
         signal: ctx.signal,
         beforeDispatch,
       });
+      if (approvalId && this.service.db) {
+        const action = await this.service.db.get<{ status?: string; hash?: string }>(owner, "actions", approvalId);
+        if (action?.status === "executing" && action.hash) {
+          await this.service.db.compareAndSwap(owner, "actions", approvalId, { status: "executing", hash: action.hash }, {
+            status: "succeeded",
+            result: `Capacidad ${capabilityId} ejecutada con aprobación`,
+            updatedAt: new Date().toISOString(),
+          }).catch(() => null);
+        }
+      }
       return { capabilityId, value: receipt.value, claimId: receipt.claimId };
     } catch (error) {
       if (error instanceof LostLeaseError || ctx.signal.aborted) throw error;
@@ -1447,7 +1494,7 @@ export function assertSopResumeBinding(state:Record<string,unknown>,stepId:strin
   const input=state.pendingInputStepId, approval=state.pendingApprovalStepId;
   // CODE_RUN_DECIDE_V1 - code_await tambien espera a un humano (aprobaciones del coder).
   if ((input!==undefined && (input!==stepId || (tool!=="ask_user"&&tool!=="code_await"))) ||
-      (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event"].includes(tool))) ||
+      (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event","capability"].includes(tool))) ||
       (input!==undefined && approval!==undefined) ||
       (state.answer!==undefined && input===undefined) ||
       (state.approvalResult!==undefined && approval===undefined))

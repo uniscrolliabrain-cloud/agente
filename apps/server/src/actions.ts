@@ -544,12 +544,15 @@ export class ActionService {
       }
       throw new AppError("This review expired. Create a fresh proposal.", 409);
     }
-    if (decision === "approve" && proposal.provider !== "resend" && !(await this.options.connected(owner)))
+    // Aprobación de una capacidad de receta: no tiene proveedor externo
+    // (Google/Resend); la autoridad de la capacidad la revalida el runner.
+    const capabilityApproval = (proposal as { approvalKind?: unknown }).approvalKind === "capability";
+    if (decision === "approve" && !capabilityApproval && proposal.provider !== "resend" && !(await this.options.connected(owner)))
       throw new AppError("Google is disconnected. Reconnect before approving this action.", 409);
-    if (decision === "approve") await this.assertConnectionCurrent(owner, proposal);
+    if (decision === "approve" && !capabilityApproval) await this.assertConnectionCurrent(owner, proposal);
     // POLICY_GATE_V1 Ã¢â‚¬â€ si la accion esta vinculada a una tarea con rol activo,
     // consultamos PolicyEngine antes de aprobar. Deny es siempre libre.
-    if (decision === "approve" && this.policy && proposal.taskId) {
+    if (decision === "approve" && !capabilityApproval && this.policy && proposal.taskId) {
       const task = await this.db.get<{ state?: { roleId?: string } }>(owner, "tasks", proposal.taskId);
       const roleId = typeof task?.state?.roleId === "string" ? task.state.roleId : undefined;
       if (roleId) {
@@ -560,7 +563,7 @@ export class ActionService {
         }
       }
     }
-    if (decision === "approve") {
+    if (decision === "approve" && !capabilityApproval) {
       try {
         await this.assertFollowUpSendable(owner, proposal);
       } catch (error) {
@@ -580,7 +583,9 @@ export class ActionService {
       tenantId: approvalTenant,
       owner,
       ...(proposal.taskId ? { taskId: proposal.taskId } : {}),
-      capabilityId: `action:${proposal.kind}`,
+      capabilityId: capabilityApproval
+        ? (proposal.capabilityId ?? `capability:${proposal.kind}`)
+        : `action:${proposal.kind}`,
       reason: proposal.title.slice(0, 2000),
       risk: "medium",
       status: approvalStatus,
@@ -662,6 +667,14 @@ export class ActionService {
       actionId: claimed.id,
       title: claimed.title.slice(0, 300),
     });
+    // La capacidad no se despacha aquí: queda aprobada (`executing`) y la
+    // tarea continúa por el mismo paso; el runner comprueba el vínculo.
+    if (capabilityApproval) {
+      if (this.options.deferred) await this.bus?.emit(owner, "action.approved", { kind: "action", id: claimed.id }, {
+        actionId: claimed.id, title: claimed.title.slice(0, 300),
+      });
+      return claimed;
+    }
     // ACTIONS_DEFERRED_WIRE_V1 Ã¢â‚¬â€ si hay deferred, aprobar no ejecuta ya.
     // Se programa para dentro de `windowMs` y el usuario puede deshacer.
     // Ver: docs/audits/06-aprobaciones-acciones/miniaudit.md.

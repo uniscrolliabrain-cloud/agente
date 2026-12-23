@@ -283,7 +283,7 @@ export class TaskWorker {
           // tarea; sin el scope de la fila esta lectura resolvia la membership primaria.
           const action = actionId
             ? await this.inRowTenant(record, () =>
-                this.db.get<{ status: string; expiresAt?: string }>(record.owner, "actions", actionId),
+                this.db.get<{ status: string; expiresAt?: string; approvalKind?: string }>(record.owner, "actions", actionId),
               )
             : null;
           if (
@@ -300,7 +300,13 @@ export class TaskWorker {
                 { status: "expired" },
               ),
             );
-          else if (action && ["awaiting_review", "executing"].includes(action.status)) continue;
+          else if (
+            action &&
+            ["awaiting_review", "executing"].includes(action.status) &&
+            // Una aprobación de capacidad ya aprobada deja seguir la tarea por
+            // su mismo paso; las acciones de proveedor sí esperan su despacho.
+            !(action.status === "executing" && action.approvalKind === "capability")
+          ) continue;
         }
         // WORKER_OWNER_QUOTA_V1
         const ownerCount = perOwnerCount.get(record.owner) ?? 0;
