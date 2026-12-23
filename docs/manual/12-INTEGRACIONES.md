@@ -48,6 +48,16 @@ LAIA y los profesionales comparten las mismas [lecturas](../../apps/server/src/e
 
 Al navegador llega qué se está consultando y si falló, nunca los argumentos ni el resultado. Si el modelo de un agente no admite herramientas, contesta sin ellas y se le indica que no puede consultar.
 
+## Llamadas con voz y cara
+
+`ELEVENLABS_API_KEY` activa la voz y `ANAM_API_KEY` la cara. En Ajustes > Voces y caras cada persona elige la voz y la cara de cada profesional; la elección se guarda en su empresa (`callFaces`). Las teclas de teléfono y cámara del chat abren la [llamada](../../apps/web/src/components/LiveCall.tsx).
+
+El cerebro es el chat de siempre: lo dicho se transcribe con ElevenLabs y entra en el mismo hilo, y la conversación transversal decide quién contesta. El turno lleva `state.call`, que solo pide respuestas habladas. El [motor de voz](../../apps/web/src/lib/call-voice.ts) lee por frases en una única cola: un cambio de persona espera a que termine la anterior y cambia a la vez voz y cara. Anam recibe la voz ya hecha, sin micrófono ni modelo propios.
+
+El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve audio, texto o un pase temporal de Anam. Sin voz elegida se avisa y se lee el texto; nunca se usa la de otro. Sin cara, o si se corta, sigue la voz. El audio de la persona se envía a ElevenLabs para transcribirlo y no se guarda en la aplicación. La llamada se cuelga tras tres minutos en silencio o treinta en total.
+
+Es independiente de las sesiones duraderas de `engine/voice-v2`, que siguen sin conectarse a ninguna ruta, y de las llamadas telefónicas de Vapi.
+
 ## Comprobaciones
 
 Antes de declarar un recorrido operativo, comprobar cuenta y tenant, scopes, errores de autenticación, revocación, timeout, límites, resultado y recuperación. Utilizar fixtures para regresiones repetibles y una cuenta de prueba autorizada para validar el contrato externo.

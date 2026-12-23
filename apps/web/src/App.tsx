@@ -47,6 +47,7 @@ import AppShell from "./components/AppShell";
 import ContextualPanel from "./components/ContextualPanel";
 // SIDEBAR_CHAT_V1 - chat acoplado y ajustes con cierre de sesion.
 import SidebarChat from "./components/SidebarChat";
+import { endCall, useCall } from "./lib/call";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
 import MobileNav from "./components/MobileNav";
@@ -55,6 +56,7 @@ import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
+const LiveCall = lazy(() => import("./components/LiveCall"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
 const LiveOperationsStudio = lazy(() => import("./workspaces/business-command-studio/LiveOperationsStudio"));
 
@@ -241,6 +243,7 @@ export default function App() {
     [resolveView],
   );
 
+  const call = useCall();
   const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
 
   // Entering an existing chat closes the alternate presentation rather than
@@ -627,6 +630,8 @@ export default function App() {
       {import.meta.env.DEV && new URLSearchParams(location.search).get("sheetDebug") === "1" && (
         <MobileSheetDiagnostics />
       )}
+
+      {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={endCall} /></Suspense>}
 
       <SettingsMenu
         open={settingsOpen}

@@ -1,0 +1,79 @@
+// CALLS_V1 - recorrido por HTTP: elegir voz y cara, hablar, escuchar y abrir la cara. Proveedores simulados.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { EventType } from "@ag-ui/core";
+import { arrancar, EMPRESAS } from "../capacidades/harness.ts";
+import { publicar } from "../../scripts/pmv-agentes.ts";
+
+test("cada profesional llama con su voz y su cara, y las llaves no salen", { timeout: 120000 }, async (t) => {
+  const env: Record<string, string> = {
+    COGNITION_V2_PERSONA_TENANTS: Object.values(EMPRESAS).join(","), COGNITION_V2_TENANTS: "", CAPABILITY_RUNNER_PROFILE: "governed_v2",
+    TENANT_CAPABILITY_BUNDLES: "legacy", VIVA_DOMAIN_PUBLICATION_REQUIRED: "false", MULTI_TENANT_SHARED: "false", TASK_WORKER_ENABLED: "false",
+    OBSERVER_LLM_ENABLED: "false", COPILOTKIT_TELEMETRY_DISABLED: "true", FAST_LLM_PROVIDER: "openai", FAST_LLM_MODEL: "m", FAST_LLM_API_KEY: "k",
+  };
+  const old = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  const calls: { url: string; init: RequestInit }[] = [];
+  let down = 0, prompt = "";
+  const callsFetch = (async (input: string, init: RequestInit) => {
+    calls.push({ url: input, init });
+    if (down) return new Response("secreto del proveedor", { status: down });
+    if (input.endsWith("/v1/voices")) return Response.json({ voices: [{ voice_id: "v1", name: "Voz uno", preview_url: "https://x.test/a.mp3" }] });
+    if (input.includes("/v1/avatars")) return Response.json({ data: [{ id: "c1", displayName: "Leo", variantName: "oficina", imageUrl: "https://x.test/a.png" }], meta: { lastPage: 1 } });
+    if (input.includes("/text-to-speech/")) return new Response(new Uint8Array([1, 0, 2, 0]));
+    if (input.endsWith("/speech-to-text")) return Response.json({ text: " Pásame con Marcos. " });
+    return Response.json({ sessionToken: "pase" });
+  }) as unknown as typeof fetch;
+  const h = await arrancar({
+    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam" } as never,
+    preparar: async (db, email) => { await publicar(EMPRESAS.a, email, db, "agntia-iadev"); await publicar(EMPRESAS.b, email, db, "agntia-sevende"); },
+    app: { callsFetch, cognitionProvider: { async stream(_i: unknown, text: string, _l: unknown, _s: unknown, emit: (e: never) => void) {
+      prompt = text; const messageId = randomUUID();
+      for (const e of [{ type: EventType.TEXT_MESSAGE_START, role: "assistant" }, { type: EventType.TEXT_MESSAGE_CONTENT, delta: "ok" }, { type: EventType.TEXT_MESSAGE_END }]) emit({ ...e, messageId } as never);
+      return "ok";
+    } } as never },
+  });
+  t.after(async () => { await h.cerrar(); for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  const antonia = "agntia-iadev-antonia";
+  const ask = (empresa: "a" | "b", path: string, method = "GET", body?: unknown) => h.pedir(empresa, path, { method, headers: { "X-Tenant-Id": EMPRESAS[empresa] }, ...(body === undefined ? {} : { body }) } as never);
+
+  const before = await (await ask("a", "/api/calls")).json() as any;
+  assert.deepEqual([before.voice, before.video], [true, true]);
+  assert.equal(before.agents.filter((a: any) => /laia/i.test(a.name)).length, 1);
+  assert.ok(before.agents.some((a: any) => a.key === antonia && a.voice === null));
+  const none = await ask("a", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 24000 });
+  assert.equal(none.status, 409);
+  assert.match(((await none.json()) as any).error, /todavía no tiene voz/);
+  assert.equal(calls.length, 0, "sin voz elegida no se usa la de nadie");
+
+  const options = await (await ask("a", "/api/calls/options")).json() as any;
+  assert.deepEqual([options.voices.items[0].id, options.faces.items[0].name], ["v1", "Leo · oficina"]);
+  assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "v1", name: "Voz uno" } })).status, 200);
+  const both = await (await ask("a", `/api/calls/agents/${antonia}`, "PUT", { face: { id: "c1", name: "Leo" } })).json() as any;
+  assert.deepEqual([both.voice.id, both.face.id], ["v1", "c1"], "elegir la cara conserva la voz");
+  assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "../../x", name: "x" } })).status, 422);
+
+  const said = await ask("a", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 16000 });
+  assert.deepEqual([...new Uint8Array(await said.arrayBuffer())], [1, 0, 2, 0]);
+  assert.match(calls.at(-1)!.url, /text-to-speech\/v1\/stream\?output_format=pcm_16000$/);
+  const face = await (await ask("a", "/api/calls/face", "POST", { agent: antonia })).json();
+  assert.deepEqual(face, { token: "pase" });
+  assert.deepEqual(JSON.parse(String(calls.at(-1)!.init.body)), { personaConfig: { avatarId: "c1", enableAudioPassthrough: true } });
+  assert.doesNotMatch(JSON.stringify([before, options, both, face]), /llave-/);
+
+  assert.equal((await ask("b", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 16000 })).status, 404, "otra empresa no usa a mis profesionales");
+  down = 401;
+  const bad = await (await ask("a", "/api/calls/face", "POST", { agent: antonia })).json() as any;
+  assert.match(bad.error, /no acepta la llave/); assert.doesNotMatch(bad.error, /secreto/);
+  down = 0;
+
+  const talk = async (call: boolean) => {
+    const r = await h.pedir("a", "/api/copilotkit/run", { method: "POST", headers: { Accept: "text/event-stream", "X-Tenant-Id": EMPRESAS.a },
+      body: { threadId: randomUUID(), runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: "Hola" }], tools: [], context: [], state: { personaId: antonia, ...(call ? { call: true } : {}) } } });
+    assert.doesNotMatch(await r.text(), /RUN_ERROR/);
+    return prompt.includes("Esto es una llamada");
+  };
+  assert.equal(await talk(true), true);
+  assert.equal(await talk(false), false, "en el chat escrito nada cambia");
+});

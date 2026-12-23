@@ -50,6 +50,7 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { callsRoutes } from "./calls.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { WorkspaceService } from "./workspace.ts";
 import { UserService } from "./users.ts";
@@ -126,6 +127,7 @@ export async function createApp(
     // Trusted in-process provider injection for deterministic integration tests.
     /** Transporte de Composio para pruebas. */
     composioFetch?: typeof fetch;
+    callsFetch?: typeof fetch;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -1689,6 +1691,11 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
       configured: config.mode === "sample" ? true : google.configured(),
     });
   });
+  // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
+  app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
+    ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
+    ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
+    ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
   app.post("/api/github/connect", async (c) => {

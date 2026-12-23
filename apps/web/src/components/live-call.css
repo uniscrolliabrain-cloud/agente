@@ -1,0 +1,36 @@
+/* CALLS_V1 - la llamada ocupa la pantalla; cambia de persona con un fundido. */
+.live-call {
+  --lc-bg: linear-gradient(180deg, #f8f4fd, #efe7fa); --lc-ink: #28112e; --lc-soft: #655a70; --lc-key: #fff; --lc-ring: #7a52c9;
+  position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column; align-items: center; overflow: hidden; outline: none;
+  padding: calc(28px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom)); background: var(--lc-bg); color: var(--lc-ink); text-align: center;
+  animation: lc-in 320ms ease;
+}
+html[data-theme="dark"] .live-call { --lc-bg: linear-gradient(180deg, #1c1922, #121114); --lc-ink: #f4f4f5; --lc-soft: #b9b2c3; --lc-key: #2b2832; --lc-ring: #a88be0; }
+.live-call > :not(.live-call-face) { position: relative; z-index: 1; }
+.live-call-face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity 520ms ease; }
+.live-call[data-face] { --lc-ink: #fff; --lc-soft: rgba(255, 255, 255, .84); --lc-key: rgba(30, 24, 38, .62); background: #17131c; }
+.live-call[data-face] .live-call-face { opacity: 1; }
+.live-call[data-face]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 12, 26, .58), transparent 24%, transparent 52%, rgba(20, 12, 26, .82)); }
+.live-call h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.035em; animation: lc-in 420ms ease; }
+.live-call header p { margin: 4px 0 0; font-size: 16px; color: var(--lc-soft); font-variant-numeric: tabular-nums; }
+.live-call-stage { flex: 1; display: grid; place-items: center; width: 100%; min-height: 0; }
+.live-call-portrait {
+  width: min(52vw, 32vh, 230px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--lc-key); color: var(--lc-ring); font-size: 76px; font-weight: 650;
+  box-shadow: 0 0 0 calc(5px + var(--mic, 0) * 20px) color-mix(in srgb, var(--lc-ring) 16%, transparent), 0 24px 60px -26px rgba(58, 30, 84, .5);
+  transition: box-shadow 140ms ease-out; animation: lc-in 520ms ease;
+}
+.live-call[data-talking] .live-call-portrait { box-shadow: 0 0 0 8px color-mix(in srgb, var(--lc-ring) 38%, transparent), 0 24px 60px -26px rgba(58, 30, 84, .5); }
+.live-call-portrait img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.live-call-own { position: absolute; right: 0; bottom: 8px; width: 96px; height: 132px; border-radius: 14px; object-fit: cover; transform: scaleX(-1); box-shadow: 0 10px 28px -12px rgba(0, 0, 0, .5); }
+.live-call-words { width: min(100%, 560px); min-height: 118px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; margin-bottom: 26px; }
+.live-call-words p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--lc-soft); text-wrap: pretty; }
+.live-call-words .live-call-caption { font-size: 19px; font-weight: 550; color: var(--lc-ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.live-call-words .live-call-problem { align-self: center; padding: 9px 16px; border-radius: 14px; background: var(--lc-key); color: var(--lc-ink); }
+.live-call footer { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.live-call footer button { width: 62px; height: 62px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--lc-key); color: var(--lc-ink); cursor: pointer; box-shadow: 0 10px 26px -16px rgba(58, 30, 84, .6); }
+.live-call footer button:disabled { opacity: .45; cursor: default; }
+.live-call footer button:focus-visible { outline: 3px solid var(--lc-ring); outline-offset: 3px; }
+.live-call footer .live-call-end { width: 72px; height: 72px; background: #c8322b; color: #fff; }
+@keyframes lc-in { from { opacity: 0; } }
+@media (max-height: 520px) { .live-call { padding-block: 12px; } .live-call-words { min-height: 60px; margin-bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .live-call, .live-call * { animation: none !important; transition: none !important; } }
