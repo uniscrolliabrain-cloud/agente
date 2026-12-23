@@ -65,3 +65,14 @@ Un paso de modelo redacta, clasifica y propone: no calcula, no autoriza y no afi
 El catálogo de la empresa `agntia` vive en `clientes/agntia/sops/<area>.ts` (captar, vender, legal, entregar, dinero y dirigir) y se reexporta desde `clientes/agntia/sops.ts`; las recetas se asignan a profesionales en `team.json` y `personas/*/actor/professional.json`. La carga en una empresa existente (`scripts/seed-sops-agency.ts --ensayo`) solo crea las recetas que faltan y no pisa las editadas en el panel.
 
 Véase [Kernel](07-KERNEL.md), [Capacidades](11-CAPACIDADES.md) y [Operaciones](14-OPERACIONES.md).
+
+## Sprints en el runtime
+
+Un sprint del plan guardado (`professional-sprints`) es una tarea durable `kind: "sop"` con el procedimiento nativo `hacer-sprint`: `reunir` (determinista), `preparar` (modelo), `comprobar` (determinista), `revisar` (modelo, opcional) y `guardar` (determinista). El runtime hace el trabajo y escribe el informe y el recuerdo (`professional-memories`); el profesional no se despierta ni avisa: lo cuenta en primera persona cuando el fundador le pregunta.
+
+- **A su hora.** `evaluateSprints` corre en el mantenimiento que ya evalúa los disparadores. Mira los planes guardados, la jornada de hoy (`storyDayOn`), la hora local del proceso (debe ser Canarias, como la agenda) y `SPRINTS_RUNTIME` (vacío no hace nada; `marcos` activa a uno; `todos` a los siete). Crea la tarea con clave `sprint:<empresa>:<sprint>:<fecha>`, marca `state.sprint` y pide el trabajo como propietario. Primero encola los sprints de los que dependen otros. Lo de días pasados no se recupera.
+- **Modelos.** `preparar` y `revisar` usan `SPRINT_MODELOS` en `modelos.ts` con la clave OpenRouter de los carriles: primero `z-ai/glm-5.3:free` con 45 s, luego `deepseek/deepseek-v4.1-flash-1214`. Si el gratis falla o su JSON no válida entra DeepSeek; si el gratis agota su tope diario, las llamadas siguientes van directas a DeepSeek. Si fallan los dos, la tarea falla y no se guarda nada. Si `revisar` falla, queda lo preparado marcado como sin revisar.
+- **Informe y recuerdo.** Esquema estricto con topes (`resumen` ≤ 400, hallazgos, entregables, propuestas, falta) y `comprobar`/`guardar` rechazan afirmaciones de acciones externas: lo que requiera actuar fuera sale como propuesta. Guardar es idempotente por profesional, sprint y día; un sprint fallido no deja recuerdo.
+- **Manual.** `pnpm sprints:hacer --sprint M-01-1 --email <propietario>` enseña pasos y prompt sin llamar a ningún modelo; con `--confirmo` crea la tarea.
+
+Véase [Cognición](09-COGNICION.md) para la ficha y los recuerdos.

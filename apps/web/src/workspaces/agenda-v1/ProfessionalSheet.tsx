@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { STORY_MAX, readProfessional, saveStory, validateStory, type ProfessionalFile, type WorkState } from "../../api/professionals";
+import { STORY_MAX, readProfessional, readReport, saveStory, validateStory, type ProfessionalFile, type ReportFull, type ReportSummary, type WorkState } from "../../api/professionals";
 import { useAppBridge } from "../../lib/app-bridge";
 import type { Person } from "./model";
 import { Face } from "./Task";
@@ -21,6 +21,8 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [openReport, setOpenReport] = useState<string | null>(null);
+  const [fullReports, setFullReports] = useState<Record<string, ReportFull | "loading" | "error">>({});
   const panel = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const story = file?.story;
@@ -42,6 +44,18 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
     try { const next = await action(file); setFile({ ...file, story: next }); setText(next.draft); setEditing(false); }
     catch (e) { setError(messageOf(e)); }
     finally { setBusy(false); }
+  }
+  async function toggleReport(report: ReportSummary) {
+    if (openReport === report.id) { setOpenReport(null); return; }
+    setOpenReport(report.id);
+    if (fullReports[report.id]) return;
+    setFullReports((prev) => ({ ...prev, [report.id]: "loading" }));
+    try {
+      const full = await readReport(person.id, report.id);
+      setFullReports((prev) => ({ ...prev, [report.id]: full }));
+    } catch {
+      setFullReports((prev) => ({ ...prev, [report.id]: "error" }));
+    }
   }
   const pending = story && story.draft !== story.validated;
   const status = !story || (!story.draft && !story.validated) ? "Sin escribir" : pending ? (story.validated ? "Cambios sin validar" : "Borrador") : "Validada";
@@ -78,6 +92,28 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
             <div className="ag-file-title"><h3>Lo que quiere conseguir</h3><span>{journeyLabel(file.journey)}</span></div>
             <div className="ag-journey">{file.journey.days.map((d) => <details key={d.day} open={d.day === file.journey!.day}>
               <summary><b>{d.day}</b><span>{d.title}</span></summary><p>{d.text}</p></details>)}</div>
+          </section>}
+          {file.reports && <section>
+            <div className="ag-file-title"><h3>Informes</h3><span>{file.reports.today ? "Hoy" : new Date(`${file.reports.day}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span></div>
+            {file.reports.items.length === 0 ? <p className="ag-wait">Aún no hay informes de sprints.</p> : <ul>{file.reports.items.map((r) => {
+              const full = fullReports[r.id];
+              return <li key={r.id}>
+                <strong>{r.title}</strong>
+                <span>{r.summary}</span>
+                {r.proposals.length > 0 && <div><small>Para decidir</small><ul>{r.proposals.map((p, i) => <li key={i}>{p}</li>)}</ul></div>}
+                {r.missing.length > 0 && <div><small>Falta</small><ul>{r.missing.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
+                <button type="button" className="ag-soft" aria-expanded={openReport === r.id} onClick={() => void toggleReport(r)}>{openReport === r.id ? "Cerrar informe" : "Ver informe completo"}</button>
+                {openReport === r.id && <div className="ag-report-full">
+                  {full === "loading" ? <p className="ag-wait">Abriendo el informe…</p> : full === "error" ? <p className="ag-notice">No se ha podido abrir el informe.</p> : full && <>
+                    <p>{full.summary}</p>
+                    {full.hallazgos.length > 0 && <><small>Hallazgos</small><ul>{full.hallazgos.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
+                    {full.entregables.map((e, i) => <div key={i}><small>{e.nombre}</small><p>{e.contenido}</p></div>)}
+                    {full.proposals.length > 0 && <><small>Para decidir</small><ul>{full.proposals.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
+                    {full.missing.length > 0 && <><small>Falta</small><ul>{full.missing.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
+                  </>}
+                </div>}
+              </li>;
+            })}</ul>}
           </section>}
           {file.company && <section><h3>Qué sabe de tu empresa</h3>
             {file.company.length ? <ul>{file.company.map((k) => <li key={k.id}><strong>{k.title}</strong><span>{k.known || "Aún no se lo has contado."}</span></li>)}</ul>

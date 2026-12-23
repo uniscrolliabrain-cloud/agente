@@ -60,6 +60,7 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   "professional-dossiers": "actor",
   "professional-days": "actor",
   "professional-sprints": "actor",
+  "professional-memories": "actor",
   "sprint-proposals": "actor",
   "chat-views": "actor",
   "waiting-cards": "actor",

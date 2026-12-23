@@ -54,6 +54,9 @@ export type ModelosConfig = z.infer<typeof modelosSchema>;
 /** Clave reservada para el chat sin persona. */
 export const PRINCIPAL = "principal";
 
+/** Modelos de los sprints (preparar y revisar): primero el gratis con 45 s, luego DeepSeek. */
+export const SPRINT_MODELOS = ["z-ai/glm-5.3:free", "deepseek/deepseek-v4.1-flash-1214"] as const;
+
 /** OpenRouter key of the lanes. JEV's account and other providers' keys are never borrowed. */
 export function openRouterLaneKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
   for (const lane of ["fast", "slow"] as const) {

@@ -11,6 +11,7 @@ import { companyExercise } from "../../../packages/domain/src/company-exercises.
 import { FOCUS, type CompanyBrief } from "./engine/agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { decideSprints, proposalsOf } from "./engine/agents/personas/sprint-proposals.ts";
+import { MEMORIES_KIND, type SprintMemory } from "./engine/agents/personas/professional-memories.ts";
 import { AppError } from "./errors.ts";
 
 const save = z.strictObject({ version: z.number().int().min(0), text: z.string().max(STORY_MAX, `La historia admite hasta ${STORY_MAX} caracteres`) });
@@ -68,8 +69,12 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
     const person = personOf(c.req.param("person")), owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId;
     if (!tenantId) throw new AppError("Entra en tu empresa para ver la ficha", 403);
     const day = today(new Date());
-    const [story, chapters, procedures, work, company, agenda] = await Promise.all([
-      db.get<ProfessionalStory>(owner, STORY_KIND, person), db.get<StoryDays>(owner, DAYS_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10), companyOf({ tenantId, owner }), db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 })]);
+    const [story, chapters, procedures, work, company, agenda, memories] = await Promise.all([
+      db.get<ProfessionalStory>(owner, STORY_KIND, person), db.get<StoryDays>(owner, DAYS_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10), companyOf({ tenantId, owner }), db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 }), db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 }).catch(() => [] as SprintMemory[])]);
+    const mine = memories.filter((m) => m && m.person === person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
+    const todayMemories = mine.filter((m) => m.day === day);
+    const reportDay = todayMemories.length ? day : mine[0]?.day ?? day;
+    const reportItems = todayMemories.length ? todayMemories : mine.filter((m) => m.day === reportDay);
     return c.json({ person, role: (registry.get(tenantId, governedId(person)) ?? registry.get(tenantId, person))?.persona.role ?? null,
       talk: talkIdOf(registry, tenantId, person, owner),
       story: story ?? empty(person),
@@ -77,7 +82,19 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
       journey: chapters ? { start: chapters.start, day: storyDayOn(chapters.start, today(new Date())), days: chapters.days } : null,
       company: company ? FOCUS[person].map((id) => ({ id, title: companyExercise(id)?.title ?? id, known: (company.pages.find((p) => p.id === id)?.answers ?? []).map((a) => a.a).join(" ").slice(0, 280) })) : null,
       procedures: procedures.map((s) => ({ id: s.id, name: s.name, description: s.description, active: s.active })),
+      reports: { day: reportDay, today: reportDay === day, items: reportItems.map((m) => ({ id: m.id, day: m.day, title: m.title, summary: m.summary, proposals: m.proposals ?? [], missing: m.missing ?? [], reviewed: m.reviewed !== false })) },
       work: work.map((a) => ({ id: a.taskId ?? a.at, title: a.subject, state: a.kind, at: a.at })) });
+  });
+
+  // SPRINT_INFORMES_V1 - el texto completo de un informe se carga solo al abrirlo.
+  app.get("/:person/informes/:id", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const person = personOf(c.req.param("person")), owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId;
+    if (!tenantId) throw new AppError("Entra en tu empresa para ver el informe", 403);
+    const memory = await db.get<SprintMemory>(owner, MEMORIES_KIND, c.req.param("id"));
+    if (!memory || memory.person !== person) throw new AppError("No encuentro ese informe", 404);
+    return c.json({ id: memory.id, day: memory.day, title: memory.title, summary: memory.summary, reviewed: memory.reviewed !== false,
+      hallazgos: memory.hallazgos ?? [], entregables: memory.entregables ?? [], proposals: memory.proposals ?? [], missing: memory.missing ?? [], origin: memory.origin });
   });
 
   app.put("/:person/historia", async (c) => {
