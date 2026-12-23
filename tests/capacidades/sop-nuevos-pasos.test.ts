@@ -96,35 +96,44 @@ test("calculate: moneda distinta, importe no entero, moneda ausente y cero falla
 });
 
 type RunnerCall = { ctx: unknown; step: unknown; options: { expectedContractDigest?: string } };
-function capabilityExecutor(options: {
-  contract?: unknown;
-  runner?: { runWithResult: (ctx: unknown, step: unknown, opts: RunnerCall["options"]) => Promise<unknown> } | null;
-}) {
+type FakeRunner = {
+  runWithResult: (ctx: unknown, step: unknown, opts: RunnerCall["options"]) => Promise<unknown>;
+  readWithResult: (ctx: unknown, step: unknown, opts: RunnerCall["options"]) => Promise<unknown>;
+};
+function capabilityExecutor(options: { contract?: unknown; runner?: Partial<FakeRunner> | null }) {
   const calls: RunnerCall[] = [];
+  const reads: RunnerCall[] = [];
   const service = {
     capabilities: { get: async (id: string) => (id === "cap.demo" ? options.contract : undefined) },
   };
-  const runner = options.runner
-    ? {
-        runWithResult: async (ctx: unknown, step: unknown, opts: RunnerCall["options"]) => {
-          calls.push({ ctx, step, options: opts });
-          return options.runner!.runWithResult(ctx, step, opts);
-        },
-      }
-    : null;
+  const runner = options.runner === null ? null : {
+    runWithResult: async (ctx: unknown, step: unknown, opts: RunnerCall["options"]) => {
+      calls.push({ ctx, step, options: opts });
+      if (!options.runner?.runWithResult) throw Error("runWithResult no debe llamarse");
+      return options.runner.runWithResult(ctx, step, opts);
+    },
+    readWithResult: async (ctx: unknown, step: unknown, opts: RunnerCall["options"]) => {
+      reads.push({ ctx, step, options: opts });
+      if (!options.runner?.readWithResult) throw Error("readWithResult no debe llamarse");
+      return options.runner.readWithResult(ctx, step, opts);
+    },
+  };
   const executor = new SOPExecutor(service as never, undefined, undefined, undefined, "legacy", (runner ?? undefined) as never);
   const call = (
     executor as unknown as {
       runCapabilityStep: (owner: string, step: unknown, task: unknown, ctx: unknown, results: Record<string, unknown>) => Promise<unknown>;
     }
   ).runCapabilityStep.bind(executor);
-  return { call, calls };
+  return { call, calls, reads };
 }
 
 const contract = {
   id: "cap.demo", version: "1.0.0", name: "cap.demo", kind: "tool", inputs: {}, outputs: {},
   preconditions: [], sideEffects: [], permissions: [], risk: "low", cost: {}, idempotency: "idempotent",
   retryable: false, compensatable: false, requiresApproval: false, tags: [],
+};
+const effectContract = {
+  ...contract, sideEffects: [{ kind: "write", target: "fixtures", reversible: true }], idempotency: "at-most-once",
 };
 const step = { id: "cap", title: "Capacidad", tool: "capability", params: { capabilityId: "cap.demo", input: { a: 1 } }, required: true, prompt: "" };
 const task = { id: "t1", tenantId: "ten-1", input: {}, state: { roleId: "role-1" }, prompt: "p", assignedBy: "owner-1" } as never;
@@ -137,6 +146,7 @@ test("capability: capacidad ausente, sin rol o runner ausente se rechazan antes 
     (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "retry_safe" && /CAPABILITY_NOT_INSTALLED/.test(error.message),
   );
   assert.equal(missing.calls.length, 0);
+  assert.equal(missing.reads.length, 0);
 
   const noRole = capabilityExecutor({ contract, runner: { runWithResult: async () => { throw Error("no debe llamarse"); } } });
   await assert.rejects(
@@ -150,24 +160,49 @@ test("capability: capacidad ausente, sin rol o runner ausente se rechazan antes 
   );
 });
 
-test("capability: denegada o con aprobación requerida es retry_safe; incierta conserva reconcile; éxito devuelve recibo", async () => {
+test("capability: una lectura pura va por readWithResult; un efecto o una aprobación, por runWithResult", async () => {
+  const read = capabilityExecutor({ contract, runner: { readWithResult: async () => ({ value: { hallazgos: 1 }, contractDigest: "d" }) } });
+  assert.deepEqual(await read.call("o", step, task, ctx, {}), { capabilityId: "cap.demo", value: { hallazgos: 1 } });
+  assert.equal(read.reads.length, 1);
+  assert.equal(read.calls.length, 0);
+  assert.ok(read.reads[0]!.options.expectedContractDigest);
+
+  const approved = capabilityExecutor({
+    contract: { ...contract, requiresApproval: true },
+    runner: { runWithResult: async () => ({ value: { ok: true }, claimId: "claim-1" }) },
+  });
+  assert.deepEqual(await approved.call("o", step, task, ctx, {}), { capabilityId: "cap.demo", value: { ok: true }, claimId: "claim-1" });
+  assert.equal(approved.calls.length, 1);
+  assert.equal(approved.reads.length, 0);
+
+  const effect = capabilityExecutor({ contract: effectContract, runner: { runWithResult: async () => ({ value: { ok: true }, claimId: "claim-2" }) } });
+  assert.deepEqual(await effect.call("o", step, task, ctx, {}), { capabilityId: "cap.demo", value: { ok: true }, claimId: "claim-2" });
+  assert.equal(effect.calls.length, 1);
+  assert.equal(effect.reads.length, 0);
+});
+
+test("capability: denegada o con aprobación requerida es retry_safe; incierta conserva reconcile; un reclamo posterior no se salta", async () => {
   for (const message of ["authz denied: cap.demo", "requires approval: cap.demo"]) {
-    const denied = capabilityExecutor({ contract, runner: { runWithResult: async () => { throw Error(message); } } });
+    const denied = capabilityExecutor({ contract: effectContract, runner: { runWithResult: async () => { throw Error(message); } } });
     await assert.rejects(
       denied.call("o", step, task, ctx, {}),
       (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "retry_safe" && error.message === message,
     );
     assert.equal(denied.calls.length, 1);
   }
-  const uncertain = capabilityExecutor({
-    contract,
-    runner: { runWithResult: async () => { throw new RuntimeStepFailure("OUTCOME_UNKNOWN", "reconcile"); } },
-  });
-  await assert.rejects(
-    uncertain.call("o", step, task, ctx, {}),
-    (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "reconcile",
-  );
-  const ok = capabilityExecutor({ contract, runner: { runWithResult: async () => ({ value: { ok: true }, claimId: "claim-1" }) } });
+  // Un fallo posterior al despacho conserva reconcile aunque el mensaje empiece por CAPABILITY_.
+  for (const message of ["OUTCOME_UNKNOWN", "CAPABILITY_RESULT_RECONCILE"]) {
+    const uncertain = capabilityExecutor({
+      contract: effectContract,
+      runner: { runWithResult: async () => { throw new RuntimeStepFailure(message, "reconcile"); } },
+    });
+    await assert.rejects(
+      uncertain.call("o", step, task, ctx, {}),
+      (error: unknown) => error instanceof RuntimeStepFailure && error.disposition === "reconcile" && error.message === message,
+    );
+    assert.equal(uncertain.calls.length, 1);
+  }
+  const ok = capabilityExecutor({ contract: effectContract, runner: { runWithResult: async () => ({ value: { ok: true }, claimId: "claim-1" }) } });
   assert.deepEqual(await ok.call("o", step, task, ctx, {}), { capabilityId: "cap.demo", value: { ok: true }, claimId: "claim-1" });
   assert.ok(ok.calls[0]!.options.expectedContractDigest);
 });

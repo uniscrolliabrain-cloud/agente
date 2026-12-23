@@ -76,7 +76,7 @@ export class SOPExecutor {
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
     private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
-    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult">,
+    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult"|"readWithResult">,
   ) {}
 
   /**
@@ -1169,23 +1169,40 @@ export class SOPExecutor {
       requestId: task.requestId ?? task.id,
       taskId: task.id,
     };
+    const validated = capabilityContractSchema.parse(contract);
+    // SOP_CAPABILITY_STEP_V1 - una lectura pura (sin efectos declarados y sin
+    // aprobación) va por `readWithResult`: no tiene claim ni recibo de efecto.
+    // Una capacidad con efecto o con aprobación sigue por `runWithResult`.
+    const pureRead = validated.requiresApproval !== true && validated.sideEffects.every((effect) => effect.kind === "read");
+    const runnerStep = { id: step.id, title: step.title, capabilityId, dependsOn: [], status: "pending" as const, inputs: input };
+    const expectedContractDigest = canonicalDigest(validated);
     try {
-      const receipt = await this.capabilityRunner.runWithResult(
-        runCtx,
-        { id: step.id, title: step.title, capabilityId, dependsOn: [], status: "pending", inputs: input },
-        {
-          expectedContractDigest: canonicalDigest(capabilityContractSchema.parse(contract)),
+      if (pureRead) {
+        const read = await this.capabilityRunner.readWithResult(runCtx, runnerStep, {
+          expectedContractDigest,
           signal: ctx.signal,
           beforeDispatch: async () => {
-            await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+            await ctx.guard();
           },
+        });
+        return { capabilityId, value: read.value };
+      }
+      const receipt = await this.capabilityRunner.runWithResult(runCtx, runnerStep, {
+        expectedContractDigest,
+        signal: ctx.signal,
+        beforeDispatch: async () => {
+          await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
         },
-      );
+      });
       return { capabilityId, value: receipt.value, claimId: receipt.claimId };
     } catch (error) {
+      if (error instanceof LostLeaseError || ctx.signal.aborted) throw error;
       const message = error instanceof Error ? error.message : "CAPABILITY_FAILED";
-      // Solo una denegación o falta de datos anterior al despacho se puede saltar.
-      if (/^(requires approval\b|approval\b|approval has no bound|authz denied|GOVERNED_|CAPABILITY_|TENANT_CAPABILITY_|No executor for capability\b)/.test(message))
+      // Una lectura pura no tiene efecto que reconciliar: se puede reintentar o
+      // saltar. En una capacidad con efecto solo una denegación comprobada antes
+      // de despachar es `retry_safe`; el resto conserva `reconcile`.
+      if (pureRead) throw new RuntimeStepFailure(message, "retry_safe");
+      if (/^(requires approval\b|approval\b|approval has no bound|authz denied|GOVERNED_|TENANT_CAPABILITY_(?:CHANGED|REVISION_CHANGED)\b|CAPABILITY_(?:NOT_INSTALLED|ROLE_REQUIRED|RUNNER_REQUIRED|ID_MISMATCH|CHANGED|BUNDLE_DUPLICATE|RESULT_BINDING_CHANGED|RESULT_REQUIRES_CLAIM|READ_HAS_EFFECTS)\b|PACKAGE_(?:INPUT_REQUIRED|CAPABILITY_MISMATCH|EFFECT_CLAIM_REQUIRED)\b|No executor for capability\b)/.test(message))
         throw new RuntimeStepFailure(message, "retry_safe");
       throw error;
     }
