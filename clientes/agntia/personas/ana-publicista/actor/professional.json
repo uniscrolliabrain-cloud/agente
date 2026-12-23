@@ -16,6 +16,15 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "estudiar-competencia",
+    "definir-publico",
+    "disenar-oferta",
+    "preparar-campana",
+    "escribir-anuncios",
+    "preparar-landing",
+    "leer-resultados-campana",
+    "caso-de-exito"
+  ],
   "skillRefs": []
 }
