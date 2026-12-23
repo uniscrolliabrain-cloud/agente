@@ -19,9 +19,9 @@ test("calculate: suma en céntimos con moneda y datos vacíos", () => {
     { id: "f2", amount: 2500, currency: "EUR" },
   ];
   const total = runCalculate({ op: "sum", rows: JSON.stringify({ rows }), field: "amount", money: true });
-  assert.deepEqual(total, { op: "sum", count: 2, total: 3500, currency: "EUR", unit: "cents" });
+  assert.deepEqual(total, { op: "sum", count: 2, missing: 0, complete: true, total: 3500, currency: "EUR", unit: "cents" });
   const empty = runCalculate({ op: "sum", rows: "[]", field: "amount", money: true, currency: "EUR" });
-  assert.deepEqual(empty, { op: "sum", count: 0, total: 0, currency: "EUR", unit: "cents" });
+  assert.deepEqual(empty, { op: "sum", count: 0, missing: 0, complete: true, total: 0, currency: "EUR", unit: "cents" });
   assert.deepEqual(runCalculate({ op: "count", rows: [] }), { op: "count", count: 0 });
 });
 
@@ -44,12 +44,22 @@ test("calculate: count, subtract, percent, group, sort y aggregate sin modelo", 
       { key: "cobrada", count: 1, total: 3000 },
       { key: "pendiente", count: 2, total: 2000 },
     ],
+    missing: 0, complete: true,
   });
   const sorted = runCalculate({ op: "sort", rows, by: "amount", direction: "desc", limit: 2 });
   assert.deepEqual((sorted.rows as Array<{ amount: number }>).map((row) => row.amount), [3000, 1200]);
   assert.deepEqual(runCalculate({ op: "aggregate", rows, field: "amount", money: true, currency: "EUR" }), {
-    op: "aggregate", count: 3, total: 5000, min: 800, max: 3000, average: 1667, currency: "EUR", unit: "cents",
+    op: "aggregate", count: 3, missing: 0, complete: true, total: 5000, min: 800, max: 3000, average: 1667, currency: "EUR", unit: "cents",
   });
+  // Un importe ausente no se convierte en cero: se cuenta y complete queda en false.
+  assert.deepEqual(
+    runCalculate({ op: "sum", rows: [{ id: "f1" }, { id: "f2" }], field: "amount", money: true }),
+    { op: "sum", count: 0, missing: 2, complete: false, total: 0 },
+  );
+  assert.deepEqual(
+    runCalculate({ op: "sum", rows: [{ amount: 1000, currency: "EUR" }, { id: "f2" }], field: "amount", money: true }),
+    { op: "sum", count: 1, missing: 1, complete: false, total: 1000, currency: "EUR", unit: "cents" },
+  );
 });
 
 test("calculate: moneda distinta, importe no entero, moneda ausente y cero fallan en claro", () => {

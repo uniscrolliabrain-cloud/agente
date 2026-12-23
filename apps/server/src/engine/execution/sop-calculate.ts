@@ -85,26 +85,34 @@ function ensureSameCurrency(money: boolean, currencies: Array<string | undefined
 }
 
 function moneyFields(money: boolean, currency: string | undefined) {
-  return money ? { currency, unit: "cents" as const } : {};
+  return money && currency ? { currency, unit: "cents" as const } : {};
 }
 
+function isAbsent(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+}
+
+// Un importe ausente no se convierte en 0 en silencio: se cuenta en `missing`
+// y `complete` queda en false. La moneda es obligatoria en cuanto hay importes.
 function valuesWithCurrency(params: Record<string, unknown>, rows: Row[], field: string, money: boolean) {
   const declared = typeof params.currency === "string" ? params.currency.trim().toUpperCase() : "";
-  const values = rows.map((row, index) => numeric(fieldOf(row, field, index), field, index, money));
-  const rowCurrencies = rows.map((row, index) => {
-    const own = typeof row.currency === "string" ? (row.currency as string).trim().toUpperCase() : "";
-    return own || declared || undefined;
-  });
-  if (money) {
-    if (rows.length === 0) {
-      const currency = declared;
-      if (!currency) invalid("indica la moneda en currency para calcular un importe sin filas", "CALCULATE_CURRENCY_REQUIRED");
-      return { values, currency };
+  const values: number[] = [];
+  const rowCurrencies: Array<string | undefined> = [];
+  let missing = 0;
+  rows.forEach((row, index) => {
+    const value = fieldOf(row, field, index);
+    if (isAbsent(value)) {
+      missing += 1;
+      return;
     }
-    const currency = ensureSameCurrency(true, rowCurrencies);
-    return { values, currency };
-  }
-  return { values, currency: undefined };
+    values.push(numeric(value, field, index, money));
+    const own = typeof row.currency === "string" ? (row.currency as string).trim().toUpperCase() : "";
+    rowCurrencies.push(own || declared || undefined);
+  });
+  if (!money) return { values, currency: undefined, missing };
+  if (values.length === 0) return { values, currency: declared || undefined, missing };
+  const currency = ensureSameCurrency(true, rowCurrencies);
+  return { values, currency, missing };
 }
 
 function compareValues(a: unknown, b: unknown, field: string, index: number): number {
@@ -135,20 +143,24 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
     case "sum": {
       if (!field) invalid("sum necesita field");
       const rows = rowsOf(params.rows);
-      const { values, currency } = valuesWithCurrency(params, rows, field, money);
+      const { values, currency, missing } = valuesWithCurrency(params, rows, field, money);
       const total = values.reduce((acc, value) => acc + value, 0);
-      return { op: "sum", count: values.length, total, ...moneyFields(money, currency) };
+      return { op: "sum", count: values.length, missing, complete: missing === 0, total, ...moneyFields(money, currency) };
     }
     case "aggregate": {
       if (!field) invalid("aggregate necesita field");
       const rows = rowsOf(params.rows);
-      const { values, currency } = valuesWithCurrency(params, rows, field, money);
-      if (values.length === 0) return { op: "aggregate", count: 0, ...moneyFields(money, currency) };
+      const { values, currency, missing } = valuesWithCurrency(params, rows, field, money);
+      if (values.length === 0)
+        return { op: "aggregate", count: 0, missing, complete: missing === 0, ...moneyFields(money, currency) };
       const total = values.reduce((acc, value) => acc + value, 0);
       const min = Math.min(...values);
       const max = Math.max(...values);
       const average = money ? Math.round(total / values.length) : Math.round((total / values.length) * 100) / 100;
-      return { op: "aggregate", count: values.length, total, min, max, average, ...moneyFields(money, currency) };
+      return {
+        op: "aggregate", count: values.length, missing, complete: missing === 0, total, min, max, average,
+        ...moneyFields(money, currency),
+      };
     }
     case "subtract": {
       const left = numberParam(params.left, "left", money);
@@ -184,26 +196,30 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
       const rows = rowsOf(params.rows);
       const declared = typeof params.currency === "string" ? params.currency.trim().toUpperCase() : "";
       const buckets = new Map<string, { key: string; count: number; total: number; currencies: Array<string | undefined> }>();
+      let missing = 0;
       rows.forEach((row, index) => {
         const rawKey = fieldOf(row, by, index);
         const key = rawKey === undefined || rawKey === null ? "" : String(rawKey);
         const bucket = buckets.get(key) ?? { key, count: 0, total: 0, currencies: [] };
         bucket.count += 1;
         if (aggregate === "sum") {
-          const value = numeric(fieldOf(row, field, index), field, index, money);
-          bucket.total += value;
-          const own = typeof row.currency === "string" ? (row.currency as string).trim().toUpperCase() : "";
-          bucket.currencies.push(own || declared || undefined);
+          const rawValue = fieldOf(row, field, index);
+          if (isAbsent(rawValue)) missing += 1;
+          else {
+            bucket.total += numeric(rawValue, field, index, money);
+            const own = typeof row.currency === "string" ? (row.currency as string).trim().toUpperCase() : "";
+            bucket.currencies.push(own || declared || undefined);
+          }
         }
         buckets.set(key, bucket);
       });
       let currency: string | undefined;
       if (money) {
         if (aggregate === "sum") {
-          currency = ensureSameCurrency(true, rows.flatMap((row) => {
-            const own = typeof row.currency === "string" ? (row.currency as string).trim().toUpperCase() : "";
-            return [own || declared || undefined];
-          }));
+          const currencies = [...buckets.values()].flatMap((bucket) => bucket.currencies).filter((value): value is string => Boolean(value));
+          currency = currencies.length ? ensureSameCurrency(true, currencies) : declared || undefined;
+          if (currencies.length === 0 && buckets.size > 0 && rows.some((row, index) => !isAbsent(fieldOf(row, field, index))))
+            invalid("indica la moneda en currency (por ejemplo EUR) o en el campo currency de cada fila", "CALCULATE_CURRENCY_REQUIRED");
         } else {
           currency = declared || undefined;
         }
@@ -224,6 +240,7 @@ export function runCalculate(raw: unknown): Record<string, unknown> {
         by,
         aggregate,
         groups,
+        ...(aggregate === "sum" ? { missing, complete: missing === 0 } : {}),
         ...(money && aggregate === "sum" ? { ...moneyFields(true, currency) } : {}),
       };
     }
