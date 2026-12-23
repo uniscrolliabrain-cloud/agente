@@ -12,10 +12,15 @@
   "domainRefs": [],
   "capabilityRefs": [],
   "sopRefs": [
-    "resumen-negocio",
     "revisar-pipeline",
-    "follow-up-3-dias",
-    "agendar-discovery-call"
+    "agendar-discovery-call",
+    "briefing-del-dia",
+    "preparar-decision",
+    "aprender-de-un-proyecto",
+    "salud-cliente",
+    "cierre-semanal",
+    "resumen-negocio",
+    "hacer-sprint"
   ],
   "skillRefs": []
 }

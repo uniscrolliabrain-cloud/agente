@@ -7,6 +7,7 @@ import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { activityForPersona, type AgentActivityEntry } from "./activity.ts";
 import { DAYS_KIND, renderStoryDays, type StoryDay, type StoryDays } from "./professional-days.ts";
 import { SPRINTS_KIND, renderSprints, type Sprint, type SprintPlan } from "./professional-sprints.ts";
+import { MEMORIES_KIND, renderMemories, type SprintMemory } from "./professional-memories.ts";
 import { renderCompanyBrief, type CompanyBrief } from "./company-brief.ts";
 import type { PersonaRegistry } from "./registry.ts";
 
@@ -65,6 +66,10 @@ export interface Dossier {
   start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
   /** SPRINTS_EN_GRAFO_V1 - ausente mientras nadie los cargue. */
   plan?: { start: string; sprints: Sprint[] };
+  /** RECUERDOS_PROFESIONALES_V1 - lo que el runtime hizo en sus sprints. */
+  memories?: SprintMemory[];
+  /** LAIA recuerda además los resúmenes del equipo. */
+  teamMemories?: SprintMemory[];
   /** CARTERA_VIVA_V1 - proyectos y oportunidades registrados. */
   business?: Business;
   /** Mi Empresa: se añade al leer, nunca se guarda en la ficha de una persona. */
@@ -89,6 +94,9 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
   const story = await db.get<ProfessionalStory>(owner, STORY_KIND, person);
   const chapters = await db.get<StoryDays>(owner, DAYS_KIND, person);
   const plan = await db.get<SprintPlan>(owner, SPRINTS_KIND, person);
+  const allMemories = await db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 }).catch(() => [] as SprintMemory[]);
+  const personMemories = allMemories.filter((m) => m && m.person === person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
+  const teamMemories = person === "laia" ? allMemories.filter((m) => m && m.person !== person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at)) : undefined;
   const mates = chapters ? (await db.list<StoryDays>(owner, DAYS_KIND)).filter((m) => m.id !== person && m.start === chapters.start) : [];
   return { id: person, signature, day, preparedAt: now.toISOString(), story: story?.validated ?? "",
     agenda: (await db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 }))
@@ -98,6 +106,8 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
     work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })),
     ...(business ? { business } : {}),
     ...(plan ? { plan: { start: plan.start, sprints: plan.sprints } } : {}),
+    ...(personMemories.length ? { memories: personMemories } : {}),
+    ...(teamMemories?.length ? { teamMemories: teamMemories.slice(0, 200) } : {}),
     ...(chapters ? { start: chapters.start, days: chapters.days,
       team: mates.map((m) => ({ nombre: NAMES[m.id as Professional] ?? m.id, dias: Array.from({ length: chapters.days.length }, (_, i) => m.days.find((d) => d.day === i + 1)?.title ?? "") })) } : {}) };
 }
@@ -112,13 +122,20 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
   // Una agenda de otro día no es la de hoy: se calla antes que confundir.
   const agenda = d.day === today(now) ? d.agenda : [];
   if (agenda.length || d.procedures.length || d.work.length) {
-    const text = (data: unknown) => "\nTu trabajo, según los registros de la empresa. La agenda es lo previsto, no lo realizado. Los procedimientos son tuyos, pero no se ponen en marcha desde esta conversación. " +
-      "Solo ha ocurrido lo que figure en trabajos, con su estado. " + JSON.stringify(data) + "\n";
+    const text = (data: unknown) => "\nTu trabajo, según los registros de la empresa. La agenda es lo previsto, no lo realizado. Los procedimientos son tuyos y no se ponen en marcha desde esta conversación. " +
+      "Lo que hiciste en tus sprints está en tus recuerdos: cuéntalo en primera persona, como tuyo. Solo ha ocurrido lo que figure en trabajos, con su estado. " + JSON.stringify(data) + "\n";
     out.push([...(ABOUT_WORK.test(question) ? [text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work })] : []),
       text({ hoy: d.day, agenda: agenda.slice(0, 5).map((a) => `${a.hora} ${a.tarea.slice(0, 80)}`), procedimientos: d.procedures.map((p) => p.nombre), trabajos: d.work.slice(0, 3) })]);
   }
   const sprints = renderSprints(d.plan, today(now), question);
   if (sprints.length) out.push(sprints);
+  const memories = renderMemories(d.memories ?? [], today(now), question);
+  if (memories.length) out.push(memories);
+  if (d.teamMemories?.length) {
+    // LAIA recuerda los resúmenes de todo el equipo para dar un informe general.
+    const team = renderMemories(d.teamMemories.slice(0, 40), today(now), question, { team: true, summariesOnly: true });
+    if (team.length) out.push(team);
+  }
   if (d.business) { const business = renderBusiness(d.business, question); if (business.length) out.push(business); }
   if (d.company) { const company = renderCompanyBrief(d.company, d.id, question); if (company.length) out.push(company); }
   if (d.story) {

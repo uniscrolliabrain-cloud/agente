@@ -29,6 +29,9 @@ import { hasExplicitUncertainty, runtimeFailureDisposition, RuntimeStepFailure }
 import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
+import { runCalculate } from "./execution/sop-calculate.ts";
+import { checkSprintStep, readSprintContext, runSprintModelStep, saveSprintResult } from "./agents/personas/sprint-runtime.ts";
+import { capabilityContractSchema } from "../../../../packages/domain/src/capability.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -74,7 +77,7 @@ export class SOPExecutor {
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
     private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
-    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult">,
+    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult"|"readWithResult">,
   ) {}
 
   /**
@@ -201,6 +204,28 @@ export class SOPExecutor {
     }
     if (!sop.active) throw new AppError(`SOP is inactive: ${sop.name}`, 409);
 
+    // SOP_INPUTS_V1 - un dato de entrada obligatorio que falta hace fallar la
+    // tarea con un mensaje claro antes de gastar pasos o llamadas al modelo.
+    const missingInputs = sop.inputs
+      .filter((input) => input.required !== false)
+      .map((input) => input.name)
+      .filter((name) => {
+        const value = task.input[name];
+        return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+      });
+    if (missingInputs.length > 0) {
+      const detail = missingInputs
+        .map((name) => {
+          const declared = sop.inputs.find((input) => input.name === name);
+          return declared?.description ? `${name} (${declared.description})` : name;
+        })
+        .join(", ");
+      throw new AppError(
+        `FALTA_DATO: a la receta «${sop.id}» le falta ${detail}. Pídelo al fundador una vez y vuelve a ejecutar con input.${missingInputs[0]}.`,
+        422,
+      );
+    }
+
     // SOP version pinning: once a task starts against a version, later resumes must match it.
     const storedVersion = task.state.sopVersion;
     if (storedVersion !== undefined && storedVersion !== sop.updatedAt)
@@ -307,7 +332,7 @@ export class SOPExecutor {
       const latest=await readPublications();
       if(latest.length!==publications.length|| (latest.length?canonicalDigest(latest[0]!.data):null)!==publicationDigest)
         throw new AppError("SOP_PATTERN_PUBLICATION_CHANGED",409);
-      if(step){
+      if(step && step.tool!=="capability"){
         const entry=live.entries.find(c=>c.capabilityId===step.tool);
         if(!entry)throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
         if(isGovernedSopAdapter(entry)){
@@ -415,6 +440,10 @@ export class SOPExecutor {
         approvalResult !== undefined &&
         pendingApprovalId === step.id &&
         (step.tool === "prepare_email" || step.tool === "prepare_event");
+      const consumingCapabilityApproval =
+        step.tool === "capability" &&
+        pendingApprovalId === step.id &&
+        typeof task.state.approvalId === "string";
 
       // Keep policy and revision denials outside optional-step error handling.
       if(strict)await assertCurrent(step);
@@ -478,6 +507,10 @@ export class SOPExecutor {
               signal:ctx.signal, beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
           // No fabricated success; retain a link to the durable claim.
           outcome={...z.object({id:z.string().min(1)}).parse(receipt.value),claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
+        }else if(step.tool==="capability"){
+          // SOP_CAPABILITY_STEP_V1 - una capacidad registrada se ejecuta por el
+          // CapabilityRunner existente: permisos, aprobación y recibo son suyos.
+          outcome = await this.runCapabilityStep(owner, step, task, ctx, results);
         }else outcome = consumingApproval
           ? approvalResult
           : await this.runStep(owner, sop, step, task, ctx, results);
@@ -494,7 +527,7 @@ export class SOPExecutor {
         // (outcome_unknown) no se convierte en "skipped"; la tarea falla y queda
         // para conciliacion en vez de declararse completada.
         const uncertain = hasExplicitUncertainty(error);
-        if (!uncertain && step.required === false && (runtimeFailureDisposition(error) === "retry_safe" || ["read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
+        if (!uncertain && step.required === false && (runtimeFailureDisposition(error) === "retry_safe" || ["read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business","calculate"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };
@@ -519,8 +552,8 @@ export class SOPExecutor {
               ...task.state,
               sopStepIndex: index + 1,
               sopResults: results,
-              ...(consumingApproval
-                ? { approvalResult: undefined, pendingApprovalStepId: undefined }
+              ...(consumingApproval || consumingCapabilityApproval
+                ? { approvalResult: undefined, pendingApprovalStepId: undefined, approvalId: undefined }
                 : {}),
             },
           });
@@ -563,8 +596,8 @@ export class SOPExecutor {
             ...(outcome.status === "waiting_approval"
               ? { pendingApprovalStepId: (outcome as any).stepId }
               : {}),
-            ...(consumingApproval
-              ? { approvalResult: undefined, pendingApprovalStepId: undefined }
+            ...(consumingApproval || consumingCapabilityApproval
+              ? { approvalResult: undefined, pendingApprovalStepId: undefined, approvalId: undefined }
               : {}),
           },
         });
@@ -581,6 +614,7 @@ export class SOPExecutor {
         "inspect_pdf",
         "recall_memory",
         "query_business",
+        "calculate",
       ]);
       const thoughtRole: "observation" | "action" = readOnlyTools.has(step.tool)
         ? "observation"
@@ -618,8 +652,8 @@ export class SOPExecutor {
           sopStepIndex: index + 1,
           sopResults: results,
           ...(consumedAnswer ? { answer: undefined, pendingInputStepId: undefined } : {}),
-          ...(consumingApproval
-            ? { approvalResult: undefined, pendingApprovalStepId: undefined }
+          ...(consumingApproval || consumingCapabilityApproval
+            ? { approvalResult: undefined, pendingApprovalStepId: undefined, approvalId: undefined }
             : {}),
         },
       });
@@ -1078,6 +1112,33 @@ export class SOPExecutor {
         });
         return { from: result.from, to: result.to, action: result.action };
       }
+      case "calculate": {
+        // SOP_CALCULATE_V1 - aritmética determinista declarada en JSON. No usa
+        // modelo ni toca efectos; un dato mal formado falla con mensaje claro.
+        return runCalculate(params);
+      }
+      case "sprint_context": {
+        // SPRINT_RUNTIME_V1 - reúne plan, oficio, dependencias y datos sin modelo.
+        return readSprintContext(this.service.db as never, owner, task);
+      }
+      case "sprint_model": {
+        const mode = params.mode === "revisar" ? "revisar" : "preparar";
+        try {
+          return await runSprintModelStep(mode, results);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "SPRINT_MODEL_FAILED";
+          // Revisar es opcional: si falla queda lo preparado marcado como sin revisar.
+          if (mode === "revisar") throw new RuntimeStepFailure(message, "retry_safe", { cause: error });
+          throw error;
+        }
+      }
+      case "sprint_check": {
+        const source = params.source === "revisar" ? "revisar" : "preparar";
+        return checkSprintStep(results, source);
+      }
+      case "sprint_save": {
+        return saveSprintResult(this.service, this.service.db as never, owner, task, results);
+      }
       case "llm_generate": {
         // Step params may override the interpolated prompt, but only with a real string.
         const override = typeof params.instruction === "string" ? params.instruction : undefined;
@@ -1089,6 +1150,146 @@ export class SOPExecutor {
           results,
         });
       }
+    }
+  }
+
+  /**
+   * SOP_CAPABILITY_STEP_V1 - ejecuta una capacidad registrada por el
+   * CapabilityRunner existente sobre el contexto de la tarea. El paso solo
+   * declara `capabilityId` e `input`; no concede autoridad ni salta permisos.
+   * Las denegaciones probadas antes de despachar (capacidad ausente, sin rol,
+   * sin aprobación vinculada, PDP) se devuelven como `retry_safe` para que un
+   * paso `required: false` pueda saltarse y la receta siga sin la mejora.
+   * Cualquier fallo posterior al despacho conserva `reconcile`.
+   */
+  private async runCapabilityStep(
+    owner: string,
+    step: SOPStep,
+    task: AgentTask,
+    ctx: TaskContext,
+    results: Record<string, unknown>,
+  ): Promise<unknown> {
+    const rawParams = step.params && typeof step.params === "object" ? (step.params as Record<string, unknown>) : {};
+    const rawId = rawParams.capabilityId;
+    if (typeof rawId !== "string" || !rawId.trim())
+      throw new AppError("SOP_INVALID_PARAM: capability.capabilityId", 422);
+    const capabilityId = rawId.trim();
+    // SOP_CAPABILITY_FIXED_ID_V1 - la capacidad la elige la receta, no los
+    // datos de entrada: un capabilityId con {{...}} se rechaza antes de despachar.
+    if (capabilityId.includes("{{") || capabilityId.includes("}}"))
+      throw new AppError("SOP_INVALID_PARAM: capability.capabilityId debe ser un texto fijo de la receta, sin {{...}}", 422);
+    const params = deepInterpolate(step.params, task, results) as Record<string, unknown>;
+    if (!this.capabilityRunner)
+      throw new RuntimeStepFailure(`CAPABILITY_RUNNER_REQUIRED: el paso necesita el ejecutor de capacidades y no está montado (${capabilityId})`, "retry_safe");
+    const roleId = typeof task.state.roleId === "string" ? task.state.roleId : undefined;
+    if (!roleId)
+      throw new RuntimeStepFailure(`CAPABILITY_ROLE_REQUIRED: la capacidad ${capabilityId} necesita un rol activo en la tarea`, "retry_safe");
+    const contract = await this.service.capabilities.get(capabilityId).catch(() => undefined);
+    if (!contract)
+      throw new RuntimeStepFailure(`CAPABILITY_NOT_INSTALLED: la capacidad ${capabilityId} no está instalada o publicada`, "retry_safe");
+    const rawInput = params.input;
+    const input =
+      rawInput && typeof rawInput === "object" && !Array.isArray(rawInput)
+        ? (rawInput as Record<string, unknown>)
+        : {};
+    const validated = capabilityContractSchema.parse(contract);
+    // SOP_CAPABILITY_APPROVAL_V1 - si la capacidad exige aprobación y la tarea
+    // no trae una aprobada para ESTE paso, se prepara la propuesta en la
+    // colección de aprobaciones existente y la tarea queda esperando. Al
+    // aprobarla, la tarea vuelve a este mismo paso con `state.approvalId`.
+    const approvalRequired = validated.requiresApproval === true;
+    const approvalId =
+      approvalRequired && task.state.pendingApprovalStepId === step.id && typeof task.state.approvalId === "string"
+        ? task.state.approvalId
+        : undefined;
+    if (approvalRequired && !approvalId) {
+      const prepareCapability = (this.service as unknown as {
+        prepareCapability?: (
+          owner: string,
+          task: AgentTask,
+          capabilityId: string,
+          step: { id: string; title: string },
+          input: Record<string, unknown>,
+          ctx: TaskContext,
+        ) => Promise<{ id: string }>;
+      }).prepareCapability;
+      if (typeof prepareCapability === "function") {
+        const proposal = await prepareCapability.call(this.service, owner, task, capabilityId, step, input, ctx);
+        return { status: "waiting_approval", actionId: proposal.id, stepId: step.id };
+      }
+    }
+    const runCtx = {
+      tenantId: task.tenantId,
+      owner,
+      actorId: task.assignedBy ?? owner,
+      roleId,
+      role: "agent" as const,
+      requestId: task.requestId ?? task.id,
+      taskId: task.id,
+      ...(approvalId ? { approvalId } : {}),
+    };
+    // SOP_CAPABILITY_STEP_V1 - una lectura pura (sin efectos declarados y sin
+    // aprobación) va por `readWithResult`: no tiene claim ni recibo de efecto.
+    // Una capacidad con efecto o con aprobación sigue por `runWithResult`.
+    const pureRead = validated.requiresApproval !== true && validated.sideEffects.every((effect) => effect.kind === "read");
+    const runnerStep = {
+      id: step.id,
+      title: step.title,
+      capabilityId,
+      dependsOn: [],
+      status: "pending" as const,
+      inputs: approvalId ? { kind: "capability", data: input } : input,
+    };
+    const expectedContractDigest = canonicalDigest(validated);
+    let dispatched = false;
+    let beforeDispatchCalls = 0;
+    const beforeDispatch = async () => {
+      await (pureRead ? ctx.guard() : (ctx.guardEffect ? ctx.guardEffect() : ctx.guard()));
+      beforeDispatchCalls += 1;
+      // Con efecto, el runner llama antes de reservar el despacho y otra vez
+      // justo antes de ejecutar: la segunda llamada marca el despacho. En una
+      // lectura pura la unica llamada previa a ejecutar es la primera.
+      if (pureRead || beforeDispatchCalls >= 2) dispatched = true;
+    };
+    try {
+      if (pureRead) {
+        const read = await this.capabilityRunner.readWithResult(runCtx, runnerStep, {
+          expectedContractDigest,
+          signal: ctx.signal,
+          beforeDispatch,
+        });
+        return { capabilityId, value: read.value };
+      }
+      const receipt = await this.capabilityRunner.runWithResult(runCtx, runnerStep, {
+        expectedContractDigest,
+        signal: ctx.signal,
+        beforeDispatch,
+      });
+      if (approvalId && this.service.db) {
+        const action = await this.service.db.get<{ status?: string; hash?: string }>(owner, "actions", approvalId);
+        if (action?.status === "executing" && action.hash) {
+          await this.service.db.compareAndSwap(owner, "actions", approvalId, { status: "executing", hash: action.hash }, {
+            status: "succeeded",
+            result: `Capacidad ${capabilityId} ejecutada con aprobación`,
+            updatedAt: new Date().toISOString(),
+          }).catch(() => null);
+        }
+      }
+      return { capabilityId, value: receipt.value, claimId: receipt.claimId };
+    } catch (error) {
+      if (error instanceof LostLeaseError || ctx.signal.aborted) throw error;
+      const message = error instanceof Error ? error.message : "CAPABILITY_FAILED";
+      // SOP_CAPABILITY_NO_TEXT_CLASSIFY_V1 - no se decide si es seguro
+      // reintentar por el texto del error. Si ya se llego a llamar a la
+      // capacidad, el resultado es incierto y se conserva `reconcile` siempre.
+      if (dispatched) throw new RuntimeStepFailure(message, "reconcile", { cause: error });
+      if (error instanceof RuntimeStepFailure) throw error;
+      // Solo una declaracion positiva del runner de que no hubo despacho
+      // permite `retry_safe` en un paso opcional.
+      const outcome = error && typeof error === "object" ? (error as { outcome?: unknown }).outcome : undefined;
+      if (outcome === "rejected_before_dispatch" || outcome === "failed_without_effect")
+        throw new RuntimeStepFailure(message, "retry_safe", { cause: error });
+      throw new RuntimeStepFailure(message, "reconcile", { cause: error });
     }
   }
 
@@ -1316,7 +1517,7 @@ export function assertSopResumeBinding(state:Record<string,unknown>,stepId:strin
   const input=state.pendingInputStepId, approval=state.pendingApprovalStepId;
   // CODE_RUN_DECIDE_V1 - code_await tambien espera a un humano (aprobaciones del coder).
   if ((input!==undefined && (input!==stepId || (tool!=="ask_user"&&tool!=="code_await"))) ||
-      (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event"].includes(tool))) ||
+      (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event","capability"].includes(tool))) ||
       (input!==undefined && approval!==undefined) ||
       (state.answer!==undefined && input===undefined) ||
       (state.approvalResult!==undefined && approval===undefined))

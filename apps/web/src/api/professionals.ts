@@ -15,11 +15,18 @@ export interface ProfessionalFile {
   company?: { id: string; title: string; known: string }[] | null;
   procedures: { id: string; name: string; description: string; active: boolean }[];
   work: { id: string; title: string; state: WorkState; at: string }[];
+  /** Informes de sus sprints: hoy arriba o, si hoy aún no hay, la última jornada. */
+  reports?: { day: string; today: boolean; items: ReportSummary[] };
+}
+export interface ReportSummary { id: string; day: string; title: string; summary: string; proposals: string[]; missing: string[]; reviewed: boolean }
+export interface ReportFull extends ReportSummary {
+  hallazgos: string[]; entregables: { nombre: string; contenido: string }[]; origin: "sprint" | "vivido";
 }
 export interface TeamToday { day: string; team: { person: PersonId; talk: string | null; procedures: string[]; planned: number; done: number; next: { time: string; title: string } | null;
   journey: { start: string; day: number; of: number; title: string | null } | null }[] }
 export const readTeamToday = (signal?: AbortSignal) => apiFetch<TeamToday>("/api/profesionales", { signal });
 const path = (person: PersonId) => `/api/profesionales/${person}`;
 export const readProfessional = (person: PersonId, signal?: AbortSignal) => apiFetch<ProfessionalFile>(path(person), { signal });
+export const readReport = (person: PersonId, id: string, signal?: AbortSignal) => apiFetch<ReportFull>(`${path(person)}/informes/${encodeURIComponent(id)}`, { signal });
 export const saveStory = (person: PersonId, version: number, text: string) => apiFetch<Story>(`${path(person)}/historia`, { method: "PUT", body: { version, text } });
 export const validateStory = (person: PersonId, version: number) => apiFetch<Story>(`${path(person)}/historia/validar`, { method: "POST", body: { version } });

@@ -10,7 +10,14 @@
   "domainRefs": [],
   "capabilityRefs": [],
   "sopRefs": [
-    "verificar-base-contacto"
+    "preparar-contrato",
+    "revisar-contrato",
+    "revisar-datos-personales",
+    "revisar-publicidad",
+    "atender-reclamacion",
+    "ordenar-expediente",
+    "verificar-base-contacto",
+    "hacer-sprint"
   ],
   "skillRefs": []
 }

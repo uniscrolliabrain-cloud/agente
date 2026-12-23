@@ -69,6 +69,9 @@ import { executeModelTask } from "./model.ts";
 import { BusinessDataService } from "./business.ts";
 import { LearningService } from "./learning.ts";
 import { SOPExecutor } from "./sop-executor.ts";
+import { SPRINTS_KIND, type SprintPlan } from "./agents/personas/professional-sprints.ts";
+import { SPRINT_SOP_ID, ensureSprintSop, isSprintTask } from "./agents/personas/sprint-sop.ts";
+import { dueSprints } from "./agents/personas/sprint-schedule.ts";
 import type { BusinessGraph } from "./business/graph.ts";
 import type { BusinessTruth } from "./business/truth.ts";
 import type { PolicyEngine } from "./policy/engine.ts";
@@ -410,8 +413,9 @@ export class AgentService {
       ...(this.tenantService
         ? {
             // USER_PRESENCE_V1 - sin nadie delante la tarea espera en cola, como con una empresa suspendida.
-            tenantActive: async (tenantId: string) =>
-              !(await this.tenantService!.tenantState(tenantId)).suspended && (await this.userPresence?.active(tenantId) ?? true),
+            // Los sprints son la excepción: se hacen a su hora aunque no haya nadie.
+            tenantActive: async (tenantId: string, task: AgentTask) =>
+              !(await this.tenantService!.tenantState(tenantId)).suspended && (isSprintTask(task) || (await this.userPresence?.active(tenantId) ?? true)),
           }
         : {}),
       // WORKER_ASSIGNEE_ACTIVE_V1 - el agente asignado se revalida en cada
@@ -719,6 +723,8 @@ export class AgentService {
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
       // are driven by their callers and never scanned here.
       await this.evaluateSopTriggers();
+      // SPRINT_HORA_V1 - a su hora, un sprint del plan se convierte en tarea durable.
+      await this.evaluateSprints().catch((error) => backgroundFailure("sprint schedule", error));
       // EVENTBUS_DEDUPE_MAINTENANCE_V1 - system.maintenance se emite cada
       // minuto. Deduplicamos con key explicita para no escribir 1440 eventos
       // por dia por owner. Es la unica emision con dedupe en maintain().
@@ -1494,6 +1500,8 @@ export class AgentService {
           ? { threadId: input.input.threadId.trim() }
           : {}),
         ...(input.kind === "sop" ? { sopId: input.input.sopId, sopStepIndex: 0, sopResults: {}, sopStack: [input.input.sopId] } : {}),
+        // SPRINT_MARCA_V1 - las tareas de sprint se distinguen de las demás.
+        ...(input.kind === "sop" && input.input.sprint ? { sprint: input.input.sprint } : {}),
         ...(typedLeadWork && leadWork
           ? {
               work: { id: LEAD_INVESTIGATION_SOP, version: LEAD_INVESTIGATION_VERSION },
@@ -2241,6 +2249,55 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     );
     return proposal;
   }
+  /**
+   * Aprobación de una capacidad que la receta declara con `requiresApproval`.
+   * Reutiliza la colección `actions` y la pantalla de propuestas existente:
+   * espera revisión, se aprueba o deniega por la ruta de siempre y no despacha
+   * ningún proveedor. El `CapabilityRunner` vuelve a comprobar este vínculo
+   * (capacidad, tarea, tenant, principal, revisión y datos) antes del efecto.
+   */
+  async prepareCapability(
+    owner: string,
+    task: AgentTask,
+    capabilityId: string,
+    step: { id: string; title: string },
+    input: Record<string, unknown>,
+    context: TaskContext,
+  ) {
+    await context.guard();
+    const id = createHash("sha256")
+      .update(`${task.id}:capability:${step.id}:${capabilityId}`)
+      .digest("hex");
+    const existing = await this.db.get<ActionProposal>(owner, "actions", id);
+    if (existing) return existing;
+    const revision = createHash("sha256")
+      .update(JSON.stringify({ capabilityId, taskId: task.id, stepId: step.id, input }))
+      .digest("hex");
+    const proposal = {
+      id,
+      taskId: task.id,
+      title: `Permitir ${capabilityId}: ${step.title}`.slice(0, 200),
+      kind: "capability" as ActionProposal["kind"],
+      capabilityId,
+      approvalKind: "capability" as const,
+      data: input,
+      status: "awaiting_review",
+      hash: revision,
+      revision,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(
+        Date.now() + (Number(process.env.ACTION_EXPIRES_MS ?? "1800000") || 1800000),
+      ).toISOString(),
+      principal: task.assignedBy ?? owner,
+      ...(task.tenantId ? { tenantId: task.tenantId } : {}),
+    } as unknown as ActionProposal;
+    const saved = await this.db.insertIfAbsent(owner, "actions", proposal);
+    const result = saved ?? (await this.db.get<ActionProposal>(owner, "actions", id));
+    if (!result) throw new AppError("Prepared capability approval could not be loaded", 409);
+    await context.checkpoint({ actionId: result.id });
+    await context.event("approval", result.title, `Permiso para ${capabilityId}`);
+    return result;
+  }
   private async execute(
     owner: string,
     task: AgentTask,
@@ -2252,9 +2309,24 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       task.prompt,
     );
     if (task.actionId) {
-      const action = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
+      const action = (await this.db.get<ActionProposal>(owner, "actions", task.actionId)) as
+        | (ActionProposal & { approvalKind?: unknown })
+        | null;
       if (!action) throw new Error("The linked review could not be found");
-      if (action.status === "succeeded") {
+      if (action.approvalKind === "capability") {
+        // Aprobación de una capacidad de receta: al aprobar no hay proveedor
+        // externo que despachar; el permiso pasa al paso y el runner lo exige.
+        if (action.status === "executing" || action.status === "succeeded") {
+          task = await context.checkpoint({
+            state: { ...task.state, approvalId: action.id },
+            actionId: null,
+          });
+        } else if (action.status !== "awaiting_review") {
+          throw new Error(
+            `Reviewed action ${action.status}: ${action.error ?? "No further action was taken"}`,
+          );
+        } else return { status: "waiting_approval" };
+      } else if (action.status === "succeeded") {
         await context.event("result", "Approved action completed", action.result);
         if (task.kind === "document")
           return this.finish(owner, task, context, action.result ?? "Reply completed");
@@ -2736,6 +2808,47 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
    * evaluacion corre en ese scope. Si se alcanza el tope, el cursor persiste y
    * la pasada siguiente continua; si no, se reinicia.
    */
+  /**
+   * SPRINT_HORA_V1 - mira los planes guardados y crea la tarea del sprint que
+   * ya pasó su hora en la jornada de hoy. La clave de idempotencia es por
+   * empresa, sprint y fecha: dos workers o un reinicio no lo repiten. La tarea
+   * la pide el propietario (el dueño del plan), no el profesional.
+   */
+  async evaluateSprints(now = new Date()): Promise<number> {
+    const rows = await this.maintenanceRows<SprintPlan>(SPRINTS_KIND, 5000);
+    const plans = rows
+      .filter((row) => row.tenantId && row.owner && row.value && typeof row.value.id === "string" && Array.isArray(row.value.sprints))
+      .map((row) => ({ tenantId: row.tenantId!, owner: row.owner, plan: row.value }));
+    const due = dueSprints(plans, now, process.env);
+    let created = 0;
+    for (const item of due) {
+      try {
+        await runInTenantScope({ tenantId: item.tenantId, actorId: item.owner }, async () => {
+          await ensureSprintSop(this.db as TenantScopedStore, item.owner);
+          const key = `sprint:${item.tenantId}:${item.sprint.id}:${item.day}`;
+          const existing = await this.db.get<AgentTask>(item.owner, "tasks", hash(`task:${key}`));
+          await this.createTask(item.owner, {
+            kind: "sop",
+            title: `Sprint ${item.sprint.id}: ${item.sprint.title}`.slice(0, 160),
+            prompt: `Sprint ${item.sprint.id} (${item.plan.id}): ${item.sprint.title}. ${item.sprint.objective}`.slice(0, 2000),
+            input: {
+              sopId: SPRINT_SOP_ID,
+              person: item.plan.id,
+              sprintId: item.sprint.id,
+              day: item.day,
+              sprint: { person: item.plan.id, sprintId: item.sprint.id, day: item.day },
+            },
+            roleId: item.plan.id,
+          }, key);
+          if (!existing) created += 1;
+        });
+      } catch (error) {
+        backgroundFailure(`sprint ${item.sprint.id}`, error);
+      }
+    }
+    return created;
+  }
+
   private async evaluateSopTriggers(): Promise<void> {
     const sopEvaluator = new SOPTriggerEvaluator(this);
     const pageSize = 200;

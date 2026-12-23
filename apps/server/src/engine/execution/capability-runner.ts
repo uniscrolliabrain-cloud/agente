@@ -123,7 +123,9 @@ export class CapabilityRunner implements StepRunner {
       // A receipt caller may have optional steps. Only a fenced, positively
       // proven no-effect failure may be treated as skippable/retryable.
       if (error instanceof RuntimeStepFailure) throw error;
-      throw new RuntimeStepFailure(error instanceof Error ? error.message : "CAPABILITY_RESULT_RECONCILE", "reconcile", { cause: error });
+      const message = error instanceof Error ? error.message : "CAPABILITY_RESULT_RECONCILE";
+      const failure = classifyAdapterFailure(error);
+      throw new RuntimeStepFailure(message, failure.retrySafe ? "retry_safe" : "reconcile", { cause: error });
     }
   }
   /** READ_RESULT_V1 - lectura pura (sin efectos ni aprobacion): mismo principal,
@@ -139,6 +141,14 @@ export class CapabilityRunner implements StepRunner {
     ctx = { ...ctx };
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
+    // CAPABILITY_PRE_DISPATCH_MARK_V1 - un rechazo anterior a ejecutar el
+    // adaptador se declara con la misma evidencia positiva que usa el runner
+    // (`rejected_before_dispatch`), nunca por el texto del mensaje.
+    const rejectedBeforeDispatch = (error: unknown): never => {
+      if (error instanceof RuntimeStepFailure) throw error;
+      if (error && typeof error === "object" && "outcome" in error) throw error;
+      throw Object.assign(error instanceof Error ? error : new Error(String(error)), { outcome: "rejected_before_dispatch" as const });
+    };
     if (!step.capabilityId) throw new Error(`Step ${step.id} has no capabilityId`);
     const snapshot = this.tenantRegistry?.resolveBundle ? await this.tenantRegistry.resolveBundle(ctx.tenantId,true) : undefined;
     if (snapshot && new Set(snapshot.capabilities.map(c=>c.id)).size !== snapshot.capabilities.length)
@@ -147,12 +157,12 @@ export class CapabilityRunner implements StepRunner {
       await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
     const validated = capabilityContractSchema.parse(capability);
-    if (validated.id !== step.capabilityId) throw Error("CAPABILITY_ID_MISMATCH");
+    if (validated.id !== step.capabilityId) return rejectedBeforeDispatch(Error("CAPABILITY_ID_MISMATCH"));
     const contractDigest=options||read?digest(validated):undefined;
     if(read&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==read.expectedContractDigest))
-      throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
+      return rejectedBeforeDispatch(Error("CAPABILITY_RESULT_BINDING_CHANGED"));
     if(options&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==options.expectedContractDigest))
-      throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
+      return rejectedBeforeDispatch(Error("CAPABILITY_RESULT_BINDING_CHANGED"));
     const assertCapabilityCurrent = async () => {
       if (!this.tenantRegistry) {
         const current=await this.registry.get(capability.id);
@@ -186,8 +196,8 @@ export class CapabilityRunner implements StepRunner {
     // efectos declarados) puede ejecutarse sin claim.
     const producesEffect = capability.sideEffects.some((s) => s.kind !== "read");
     const needsClaim = producesEffect || privileged;
-    if(options&&!needsClaim)throw Error("CAPABILITY_RESULT_REQUIRES_CLAIM");
-    if(read&&needsClaim)throw Error("CAPABILITY_READ_HAS_EFFECTS");
+    if(options&&!needsClaim)return rejectedBeforeDispatch(Error("CAPABILITY_RESULT_REQUIRES_CLAIM"));
+    if(read&&needsClaim)return rejectedBeforeDispatch(Error("CAPABILITY_READ_HAS_EFFECTS"));
     const governed = this.profile === "governed_v2" || Boolean(options);
     // La autoridad sigue al efecto, no al perfil: un efecto en `legacy_v1`
     // tambien exige principal, rol vigente y PDP.
@@ -201,16 +211,16 @@ export class CapabilityRunner implements StepRunner {
           capabilityId: capability.id,
           errorClass: "principal_missing",
         });
-        throw new Error("GOVERNED_PRINCIPAL_REQUIRED");
+        return rejectedBeforeDispatch(new Error("GOVERNED_PRINCIPAL_REQUIRED"));
       }
     }
-    if (needsClaim && !this.db) throw new Error("GOVERNED_CLAIM_STORE_REQUIRED");
+    if (needsClaim && !this.db) return rejectedBeforeDispatch(new Error("GOVERNED_CLAIM_STORE_REQUIRED"));
     // KERNEL_CAS_REQUIRED_V1 - el claim solo protege si su transicion es CAS.
     // Un store sin `compareAndSwap` no puede dar exclusion concurrente, asi que
     // la ruta gobernada deniega en vez de escribir a ciegas.
     if (needsClaim && typeof this.db?.compareAndSwap !== "function")
-      throw new Error("GOVERNED_CAS_REQUIRED");
-    if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
+      return rejectedBeforeDispatch(new Error("GOVERNED_CAS_REQUIRED"));
+    if (requiresAuthority) await this.authorize(ctx, capability, startedAt).catch(rejectedBeforeDispatch);
 
     // CAPABILITY_RUNNER_IDEMPOTENCY_V1 - si el contrato no es idempotente,
     // generar key y pasarla. KERNEL_APPROVAL_CONSUMPTION_V1 - una capability
@@ -255,11 +265,11 @@ export class CapabilityRunner implements StepRunner {
     // CAPABILITY_RUNNER_APPROVAL_REAL_V1 - la aprobacion autoriza un contenido,
     // una tarea, un tenant, un principal y una conexion concretos.
     if (capability.requiresApproval) {
-      await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, idempotencyKey?.key);
+      await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, idempotencyKey?.key).catch(rejectedBeforeDispatch);
     }
 
     const exec = this.executors.get(capability.id);
-    if (!exec) throw new Error(`No executor for capability ${capability.id}`);
+    if (!exec) return rejectedBeforeDispatch(new Error(`No executor for capability ${capability.id}`));
 
     // CAPABILITY_RUNNER_B10_V1 - claim con status + recuperacion de resultado.
     if (idempotencyKey && needsClaim && this.db) {
@@ -393,12 +403,12 @@ export class CapabilityRunner implements StepRunner {
       // limite del efecto: una revocacion entre el claim y el despacho no
       // ejecuta. No promete atomicidad con el proveedor remoto.
       try {
-        if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
+        if (requiresAuthority) await this.authorize(ctx, capability, startedAt).catch(rejectedBeforeDispatch);
         if (capability.requiresApproval) {
-          await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
+          await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId).catch(rejectedBeforeDispatch);
         }
-        if(options)await options.beforeDispatch();
-        await assertCapabilityCurrent();
+        if(options)await Promise.resolve(options.beforeDispatch()).catch(rejectedBeforeDispatch);
+        await assertCapabilityCurrent().catch(rejectedBeforeDispatch);
       } catch (error) {
         // No adapter invocation has occurred. Only the current fenced attempt
         // may record this fact; retry still traverses every authorization gate.
@@ -420,10 +430,10 @@ export class CapabilityRunner implements StepRunner {
       // Revalidate after acquiring the durable dispatch marker. A crash here
       // remains uncertain; only this live attempt can attest no adapter call.
       try {
-        if(requiresAuthority)await this.authorize(ctx,capability,startedAt);
-        if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
-        if(options)await options.beforeDispatch();
-        await assertCapabilityCurrent();
+        if(requiresAuthority)await this.authorize(ctx,capability,startedAt).catch(rejectedBeforeDispatch);
+        if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId).catch(rejectedBeforeDispatch);
+        if(options)await Promise.resolve(options.beforeDispatch()).catch(rejectedBeforeDispatch);
+        await assertCapabilityCurrent().catch(rejectedBeforeDispatch);
         const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId) as ClaimRecord|null;
         if(!current||current.id!==claimId||current.status!=="claimed"||current.dispatchPhase!=="dispatching"||
           current.fence!==activeFence||current.attemptId!==attemptId||current.bindingDigest!==operationBindingDigest||
@@ -571,9 +581,9 @@ export class CapabilityRunner implements StepRunner {
     }
 
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
-    if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
-    await assertCapabilityCurrent();
-    await read?.beforeDispatch?.();
+    if (requiresAuthority) await this.authorize(ctx, capability, startedAt).catch(rejectedBeforeDispatch);
+    await assertCapabilityCurrent().catch(rejectedBeforeDispatch);
+    await Promise.resolve(read?.beforeDispatch?.()).catch(rejectedBeforeDispatch);
     read?.signal?.throwIfAborted();
     const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey, read?.signal);
     read?.signal?.throwIfAborted();
