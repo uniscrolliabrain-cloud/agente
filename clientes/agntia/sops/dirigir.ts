@@ -12,7 +12,7 @@ const draft = receta({
   assignedTo: "laia",
   recibeDe: ["conciliacion-mensual", "revisar-pipeline"],
   alimentaA: ["briefing-del-dia", "cierre-semanal"],
-  inputs: [{ name: "moneda", description: "moneda ISO 4217 para sumar importes si las facturas no traen el campo currency", required: false }],
+  inputs: [{ name: "moneda", description: "moneda ISO 4217 para sumar importes si las facturas no traen el campo currency", required: false }, { name: "email", description: "correo del fundador para el resumen semanal, si quiere propuesta de envío", required: false }],
   steps: [
     { id: "leads", title: "Leer leads", tool: "query_business", params: { source: "csv", query: "SELECT * FROM records WHERE type = 'lead'" } },
     { id: "clientes", title: "Leer clientes", tool: "query_business", params: { source: "csv", query: "SELECT * FROM records WHERE type = 'client'" } },
@@ -37,7 +37,7 @@ const draft = receta({
       falta: "lo que indique la línea FALTA_DATO del informe",
       decision: "lo que indique la línea DECISIÓN DEL FUNDADOR del informe",
     }),
-    { id: "enviar", title: "Preparar el email del informe", tool: "prepare_email", required: false, params: { to: ["{{input.email}}"], subject: "Resumen de la semana", body: "{{revisar}}" } },
+    { id: "enviar", title: "Preparar el email del informe", tool: "prepare_email", required: false, when: "{{input.email}}", params: { to: ["{{input.email}}"], subject: "Resumen de la semana", body: "{{revisar}}" } },
   ],
 });
 
@@ -173,7 +173,7 @@ const briefingDelDia = receta({
       title: "Redactar",
       tool: "llm_generate",
       params: {
-        instruction: "Papel: Eres LAIA, analista de operaciones.\nTarea: Prepara el briefing del día {{input.fecha}} para el fundador.\nCriterios de calidad: Lo importante va primero: facturas vencidas o pendientes, leads esperando respuesta, citas de hoy si aparecen en las notas y plazos comprometidos. Usa los conteos y grupos calculados sin contar tú. Separa HECHOS de RECOMENDACIONES y no repitas lo que no ha cambiado. Cada punto dice por qué importa hoy.\nFormato de salida: Tres puntos como máximo en «Lo importante de hoy» y una lista corta de «Decisiones del fundador» con tiempo estimado. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes citas, importes ni urgencias. No digas que algo está cobrado sin dato.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Fecha: {{input.fecha}}. Prioridades: {{input.prioridades}}. Leads: {{n_leads}}; por estado: {{leads_por_estado}}. Facturas: {{n_facturas}}; por estado: {{facturas_por_estado}}. Notas: {{notas}}. Contexto: {{contexto}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
+        instruction: "Papel: Eres LAIA, analista de operaciones.\nTarea: Prepara el briefing del día {{input.fecha}} para el fundador.\nCriterios de calidad: Lo importante va primero: facturas vencidas o pendientes, leads esperando respuesta, citas de hoy si aparecen en las notas y plazos comprometidos. Usa los conteos y grupos calculados sin contar tú. Separa HECHOS de RECOMENDACIONES y no repitas lo que no ha cambiado. Cada punto dice por qué importa hoy.\nFormato de salida: Tres puntos como máximo en «Lo importante de hoy» y una lista corta de «Decisiones del fundador» con tiempo estimado. Termina con DECISIÓN DEL FUNDADOR.\nLo que no puedes hacer: No inventes citas, importes ni urgencias. No digas que algo está cobrado sin dato.\nSi no hay datos suficientes: no rellenes huecos; escribe FALTA_DATO: con el dato exacto y la pregunta para el fundador.\nDatos de los pasos anteriores: Fecha: {{input.fecha}}. Prioridades: {{input.prioridades}}. Leads: {{n_leads}}; por estado: {{leads_por_estado}}. Facturas: {{n_facturas}}; por estado: {{facturas_por_estado}}. Notas: {{notas}}\nReglas: escribe en castellano sencillo y con tildes. No inventes precios, plazos, nombres, cifras ni datos que no estén en los pasos anteriores; si falta un dato, escribe una línea que empiece por FALTA_DATO: con el dato que falta y a quién hay que preguntar. No afirmes que se envió, publicó o cobró nada. No uses jerga técnica sin explicarla.",
       },
     },
     {

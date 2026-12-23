@@ -42,6 +42,24 @@ Véase [Instalación](05-INSTALACION.md), [Runtime](08-RUNTIME.md) e [Integracio
 
 API, worker de tareas y worker cognitivo resuelven `CAPABILITY_PACKAGE_PINS` con los mismos instaladores registrados. Cada vínculo fija nombre, versión, origen y digest de manifiesto. Un paquete externo también exige digest del artefacto. El arranque rechaza instaladores desconocidos y exige un perfil con ámbito por empresa.
 
+## Capacidades hijas desde recetas v1
+
+Algunas recetas de empresa pueden mejorar su resultado con capacidades de los repositorios hijos usando un paso `capability` opcional (`required: false` y `when` sobre una referencia que aporta el fundador). El inventario de contratos, puertos y aprobaciones está en `docs/campaigns/sops-empresa/INVENTARIO.md`. Resumen operativo:
+
+| Capacidad | Hijo | ¿Aprobación? | Entrada que usa la receta |
+|---|---|---|---|
+| `sales.quote.calculate` | agntia-ventas | Sí | `requestRef`, `revision`, `snapshotDigest` |
+| `webstudio.audit.html`, `webstudio.artifact.inspect` | agntia-webstudio | No | HTML guardado y autorizado |
+| `marketing_segment_audience` | agntia-marketing | Sí | `snapshotRef`, `criteriaRef`, `revision` |
+| `social.account.health` | agntia-redes | No | ninguna (lee cuentas locales autorizadas) |
+| `social.publication.prepare` | agntia-redes | No | `contentRef`, `companyRevision`, `accountBindingId`; `published: false` |
+| `branding.compile-design-tokens` | agntia-branding | No | `snapshotRef` de marca aprobado |
+| `video_preview` | agntia-video | Sí | vista previa de clip |
+| `clientes.case.read`, `clientes.case.open` | agntia-clientes | `open` sí | identificador de caso |
+| `security.assets.read`, `security.findings.read`, `security.jobs.read` | agntia-ciberseguridad | Sí | referencia de petición autorizada |
+
+Hoy ninguna capacidad hija está instalada por defecto: `CAPABILITY_PACKAGE_PINS` está vacío y no se pasan los puertos de host que algunas exigen. Sin la capacidad, el paso opcional se salta con constancia y la receta sigue con su paso de modelo. Una capacidad que exige aprobación se deniega antes de despachar si el paso no lleva `approvalId` vinculado. Las utilidades de `vm-skill-package.ts` no tienen instalador.
+
 ## Bitácora de investigación documental
 
 ### MT01 · 13 de diciembre de 2026 — Patrimonio de Pattern Factory

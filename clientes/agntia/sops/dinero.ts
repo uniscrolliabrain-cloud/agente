@@ -30,7 +30,7 @@ const paymentReminder = receta({
     }) } },
     revision("revisar", "Revisar el aviso de cobro", "mensaje", "La cifra y el mes deben coincidir con las facturas; el tono no puede amenazar.", "pendientes={{pendientes}} total_pendiente={{total_pendiente}}"),
     guardar("guardar", "Aviso de pago pendiente", "Aviso con la cifra exacta calculada, pendiente de aprobar", { aviso: "{{revisar}}", total_pendiente: "{{total_pendiente}}", n_pendientes: "{{n_pendientes}}", falta: "lo que indique la línea FALTA_DATO del aviso", decision: "aprobar el envío del aviso o corregir destinatario e importe" }),
-    { id: "enviar", title: "Preparar el email de cobro", tool: "prepare_email", params: { to: ["{{input.email}}"], subject: "Factura pendiente", body: "{{revisar}}" } },
+    { id: "enviar", title: "Preparar el email de cobro", tool: "prepare_email", required: false, when: "{{input.email}}", params: { to: ["{{input.email}}"], subject: "Factura pendiente", body: "{{revisar}}" } },
   ],
 });
 

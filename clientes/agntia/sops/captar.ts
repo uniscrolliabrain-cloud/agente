@@ -55,7 +55,7 @@ const investigateLeads = receta({
       criterios: "No inventes contacto ni datos ausentes: declara lo que falta. Separa lo observado de lo supuesto. Una ficha sin fuente o sin persona de contacto no se marca como lista para llamar.",
       formato: "Por ficha: negocio, puntuación de encaje con motivo, campos con fuente, FALTA_DATO y siguiente paso.",
       limites: "No inventes datos. No envíes nada ni llames a nadie.",
-      datos: "Fichas: {{leadRefs}}. Contexto de la empresa: {{contexto}}. Criterios: {{input.criteria}}",
+      datos: "Fichas: {{contexto}}. Contexto de la empresa: {{contexto}}. Criterios: {{input.criteria}}",
     }) } },
     revision("revisar", "Revisar la ficha cualificada", "ficha", "Cada campo debe tener fuente o declararse ausente; la puntuación debe explicarse con datos observados.", "contexto={{contexto}} criterios={{input.criteria}}"),
     guardar("guardar", "Ficha comercial cualificada", "Encaje y verificacion por campo", { ficha: "{{revisar}}", falta: "lo que indique la línea FALTA_DATO de la ficha", decision: "elegir qué fichas pasan a auditoría o a contacto" }),
