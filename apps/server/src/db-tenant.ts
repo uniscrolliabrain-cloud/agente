@@ -20,6 +20,12 @@ function isSystemMaintenanceRecord(owner: string, kind: string, id: string): boo
     || (kind === "worker-status" && id === "tasks"));
 }
 
+/** WORKER_HEARTBEAT_SHARED_V1 - el latido del worker es de la instalacion, no de una empresa. Sin RLS se guardaba con
+ * el prefijo del worker y cada empresa lo buscaba con el suyo: la app decia que el worker estaba parado. */
+function isGlobalSystemRecord(store: Store, owner: string, kind: string, id: string): boolean {
+  return isSystemMaintenanceRecord(owner, kind, id) && (Boolean(store.recordsRls) || kind === "worker-status");
+}
+
 export class TenantScopedStore {
   usesTransactionStore(store: Store): boolean { return this.store === store; }
   constructor(
@@ -68,7 +74,7 @@ export class TenantScopedStore {
   }
 
   async get<T = Record<string, unknown>>(owner: string, kind: string, id: string): Promise<T | null> {
-    if (this.store.recordsRls && isSystemMaintenanceRecord(owner, kind, id)) {
+    if (isGlobalSystemRecord(this.store, owner, kind, id)) {
       const tenantId = kind === "worker-status" ? currentTenantScope()?.tenantId ?? "system" : "system";
       return this.withTenant(tenantId, () => this.store.get<T>(owner, kind, id));
     }
@@ -92,7 +98,7 @@ export class TenantScopedStore {
   }
 
   async put<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T> {
-    if (this.store.recordsRls && isSystemMaintenanceRecord(owner, kind, value.id)) {
+    if (isGlobalSystemRecord(this.store, owner, kind, value.id)) {
       return this.withTenant("system", () => this.store.put(owner, kind, value));
     }
     return this.forOwner(owner, key => this.store.put(key, kind, value));

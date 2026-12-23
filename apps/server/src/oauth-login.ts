@@ -128,6 +128,22 @@ function allowedEmails(): Set<string> | null {
   );
 }
 
+/** OAUTH_ACCOUNT_ALIASES_V1 - otro correo de la misma persona abre su cuenta de siempre en vez de crear una vacia.
+ * Lo decide el operador ("otro@x.com=principal@x.com", separados por coma); solo se aplica a correos verificados por
+ * el proveedor. Una entrada mal escrita detiene el arranque: nunca se adivina a que cuenta entra alguien. */
+export function accountAliases(raw = process.env.OAUTH_ACCOUNT_ALIASES): ReadonlyMap<string, string> {
+  const email = /^[^\s@=,]+@[^\s@=,]+\.[^\s@=,]+$/;
+  const aliases = new Map<string, string>();
+  for (const entry of (raw ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)) {
+    const [from, to, ...rest] = entry.split("=").map((e) => e.trim());
+    if (!from || !to || rest.length || !email.test(from) || !email.test(to) || from === to || aliases.has(from))
+      throw new Error("OAUTH_ACCOUNT_ALIASES_INVALID");
+    aliases.set(from, to);
+  }
+  if ([...aliases.values()].some((to) => aliases.has(to))) throw new Error("OAUTH_ACCOUNT_ALIASES_INVALID");
+  return aliases;
+}
+
 /** Escapa texto para incrustarlo dentro del HTML de la pagina de retorno. */
 function htmlEscape(value: string): string {
   return value
@@ -199,6 +215,7 @@ export function oauthLoginRoutes(
   const app = new Hono();
   const tenants = sharedTenants ?? new TenantService(db, config);
   const scopeMode=capabilityScopeMode();
+  const aliases = accountAliases();
 
   const redirectUri = (provider: ProviderId) =>
     `${config.publicUrl.replace(/\/$/, "")}/api/auth/oauth/${provider}/callback`;
@@ -339,11 +356,14 @@ export function oauthLoginRoutes(
     // antes de activar la lista, que es justo lo que la lista debia impedir.
     // El acceso con contrasena de ADMIN_EMAIL sigue como break-glass.
     const allow = allowedEmails();
-    const existing = await users.getByEmail(email);
-    if (allow && !allow.has(email)) {
+    const accountEmail = aliases.get(email) ?? email;
+    const existing = await users.getByEmail(accountEmail);
+    if (allow && !(allow.has(email) && allow.has(accountEmail))) {
       return c.html(page("Cuenta no autorizada", `El email ${htmlEscape(email)} no esta en la lista de acceso.`), 403);
     }
 
+    // Un alias solo lleva a una cuenta que ya existe; nunca crea ninguna.
+    if (!existing && accountEmail !== email) return c.html(page("Cuenta no aprovisionada", "Contacta con el administrador."), 403);
     let user = existing;
     if (!user && scopeMode!=="legacy")return c.html(page("Cuenta no aprovisionada","Contacta con el administrador."),403);
     if (!user) {

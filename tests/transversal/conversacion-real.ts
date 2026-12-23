@@ -133,12 +133,16 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     assert.equal((await app.request("/api/files", { method: "POST", headers: { Authorization: me.Authorization, "X-Tenant-Id": TENANT }, body: form })).status, 201);
     for (const [method, path, body] of [["PUT", "historia", { version: 0, text: "Relato turquesa de Ana." }], ["POST", "historia/validar", { version: 1 }]] as const)
       assert.equal((await app.request(`/api/profesionales/ana-publicista/${path}`, { method, headers: me, body: JSON.stringify(body) })).status, 200);
+    for (const [method, path, body] of [["PUT", "historia", { version: 0, text: "Relato violeta de Laia." }], ["POST", "historia/validar", { version: 1 }]] as const)
+      assert.equal((await app.request(`/api/profesionales/laia/${path}`, { method, headers: me, body: JSON.stringify(body) })).status, 200);
     const ready = async () => (await db.rawQuery("SELECT 1 FROM cognition_v2_objects WHERE tenant=$1 AND id LIKE 'rag:%' AND data->>'title'='plantilla.txt'", [TENANT])).length > 0 &&
-      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='ana-publicista' AND data->>'story' LIKE '%turquesa%'")).length > 0;
+      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='ana-publicista' AND data->>'story' LIKE '%turquesa%'")).length > 0 &&
+      (await db.rawQuery("SELECT 1 FROM records WHERE kind='professional-dossiers' AND id='laia' AND data->>'story' LIKE '%violeta%'")).length > 0;
     for (let i = 0; i < 80 && !await ready(); i++) await new Promise(r => setTimeout(r, 250));
     assert.ok(await ready(), "el worker lo deja preparado sin que nadie pregunte");
     const r = await say(hilo, "Dile a Ana que prepare una propuesta con esto. Que sea breve.");
     assert.match(r.prompt!, /145 euros/, "LAIA también ve el documento preparado");
+    assert.match(r.prompt!, /Relato violeta de Laia/, "y su propia ficha, que el SDK no debe descartar");
     speaking(r.prompt, "Laia"); assert.match(r.prompt!, /Encargo registrado para Ana: «prepare una propuesta con esto\. Que sea breve\.»/); assert.doesNotMatch(r.prompt!, /BORRADOR-DE-ANA/);
     let inbox: { deliveries: { deliveryId: string; summary: string; sourceName: string; effectState: string }[] } = { deliveries: [] };
     for (let i = 0; i < 120 && !inbox.deliveries.length; i++) { await new Promise(r => setTimeout(r, 250)); inbox = await (await app.request("/api/transversal/inbox", { headers: me })).json() as typeof inbox; }
