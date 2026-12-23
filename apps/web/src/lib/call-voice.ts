@@ -11,6 +11,8 @@ export interface Speaker {
   end(): void;
   stop(): void;
   close(): void;
+  /** Volumen, de 0 a 1. */
+  level(value: number): void;
   /** Milisegundos de sonido que quedan por oírse. */
   remaining(): number;
 }
@@ -57,7 +59,28 @@ export function phrases(): { add(delta: string): string[]; rest(): string[] } {
   };
 }
 
+const plain = (text: string) => speakable(text).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Lo oído mientras hablaba el profesional es su propia voz colada por el micrófono. */
+export function isEcho(heard: string, said: string): boolean {
+  const words = plain(heard), spoken = ` ${plain(said).join(" ")} `;
+  if (!words.length) return true;
+  if (words.length < 3) return spoken.includes(` ${words.join(" ")} `);
+  const pairs = words.slice(1).map((word, i) => ` ${words[i]} ${word} `);
+  return pairs.filter((pair) => spoken.includes(pair)).length / pairs.length >= 0.7;
+}
+/** «Vale», «sí», «ajá»: acompaña al que habla, no le quita la palabra. */
+export const isNod = (heard: string): boolean => {
+  const words = plain(heard);
+  return words.length > 0 && words.length <= 3 && words.every((word) => /^(si|vale|ok|okey|okay|aja|claro|ya|mm+|m+hm+|eh|ah|bien|perfecto|genial|entiendo)$/.test(word));
+};
+
+/** Trozos de al menos una décima: los de la red llegan de 30 ms y sonarían entrecortados. */
+const PIECE = 4800;
+
 export class CallVoice {
+  private low = false;
+  /** Lo último dicho, para reconocer el eco. */
+  private said = "";
   private queue: Item[] = [];
   private epoch = 0;
   private abort = new AbortController();
@@ -106,10 +129,18 @@ export class CallVoice {
     this.queue = [];
     this.split = phrases();
     this.out.stop();
+    this.hush(false);
     this.ports.onTalking(false);
     if (this.target && this.target !== this.current) this.queue.push({ kind: "switch", key: this.target });
     void this.run();
   }
+  /** Parece que la persona habla: baja la voz sin perder el hilo hasta saber si es verdad. */
+  hush(low: boolean): void {
+    if (this.closed || this.low === low) return;
+    this.low = low;
+    this.out.level(low ? 0.25 : 1);
+  }
+  isEcho(heard: string): boolean { return isEcho(heard, this.said); }
   close(): void {
     if (this.closed) return;
     this.closed = true;
@@ -124,15 +155,30 @@ export class CallVoice {
   /** La cara se ha caído: sigue la misma persona, solo con su voz. */
   faceLost(): void {
     if (this.closed || this.out === this.ports.sound) return;
-    this.out = this.ports.sound;
+    this.use(this.ports.sound);
     if (this.current) this.ports.onSpeaker(this.current, "none");
   }
   /** Está hablando o a punto de hacerlo. */
   get talking(): boolean { return this.out.remaining() > 0 || this.queue.some((item) => item.kind === "phrase"); }
 
+  private use(out: Speaker): void { this.out = out; out.level(this.low ? 0.25 : 1); }
   private prepare(item: Item | undefined): void {
     if (item?.kind !== "phrase" || item.audio || this.mute.has(item.key)) return;
-    item.audio = this.ports.speech(item.key, item.text, this.abort.signal).catch((error: unknown) => {
+    // Las frases que ya esperan se piden juntas: menos pausas y mejor entonación.
+    for (let at = this.queue.indexOf(item) + 1; ;) {
+      const next = this.queue[at];
+      if (next?.kind !== "phrase" || next.key !== item.key || next.audio || item.text.length + next.text.length > 220) break;
+      item.text += ` ${next.text}`;
+      this.queue.splice(at, 1);
+    }
+    const { key, text } = item, signal = this.abort.signal;
+    item.audio = this.ports.speech(key, text, signal).catch(async (error: unknown) => {
+      // Un tropiezo de la red no deja la frase sin decir.
+      if (signal.aborted || (error as { status?: number }).status === 409) throw error;
+      await this.wait(300);
+      signal.throwIfAborted();
+      return this.ports.speech(key, text, signal);
+    }).catch((error: unknown) => {
       if (error instanceof Error && error.name === "AbortError") return null;
       // Sin su voz no habla con la de otro: se lee.
       if ((error as { status?: number }).status === 409) this.mute.add(item.key);
@@ -173,23 +219,31 @@ export class CallVoice {
     const ahead = this.out.remaining();
     if (!audio) { if (await this.drained(epoch)) this.ports.onCaption(item.text); return; }
     void this.wait(ahead).then(() => { if (epoch === this.epoch) { this.ports.onCaption(item.text); this.ports.onTalking(true); } });
+    this.said = `${this.said} ${item.text}`.slice(-900);
     const reader = audio.getReader();
-    let odd: number | null = null;
+    let held: Uint8Array[] = [], size = 0;
+    const give = (all: boolean) => {
+      // Cada muestra son dos bytes y un trozo de la red puede partirla.
+      const whole = size - (size % 2);
+      if (!whole || (!all && size < PIECE)) return;
+      const joined = new Uint8Array(size);
+      let at = 0;
+      for (const part of held) { joined.set(part, at); at += part.length; }
+      held = size > whole ? [joined.slice(whole)] : []; size -= whole;
+      this.out.push(joined.slice(0, whole));
+    };
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (epoch !== this.epoch) { void reader.cancel().catch(() => {}); return; }
-        if (done) return;
-        // Cada muestra son dos bytes y un trozo puede partirla.
-        const joined: Uint8Array = odd === null ? value : new Uint8Array([odd, ...value]);
-        const whole = joined.length - (joined.length % 2);
-        odd = whole < joined.length ? joined[whole]! : null;
-        if (whole) this.out.push(joined.slice(0, whole));
+        if (done) { give(true); return; }
+        held.push(value); size += value.length;
+        give(false);
       }
-    } catch { if (epoch === this.epoch) this.ports.onProblem("Se cortó la voz."); }
+    } catch { if (epoch === this.epoch) { give(true); this.ports.onProblem("Se cortó la voz."); } }
   }
   private async change(key: string): Promise<void> {
-    if (this.out !== this.ports.sound) { this.out.close(); this.out = this.ports.sound; }
+    if (this.out !== this.ports.sound) { this.out.close(); this.use(this.ports.sound); }
     this.current = key;
     this.ports.onCaption("");
     if (!this.ports.openFace) { this.ports.onSpeaker(key, "none"); return; }
@@ -198,7 +252,7 @@ export class CallVoice {
     try {
       const face = await this.ports.openFace(key, this.life.signal);
       if (this.closed) { face.close(); return; }
-      this.out = face;
+      this.use(face);
       this.ports.onSpeaker(key, "ready");
     } catch (error) {
       if (this.closed) return;

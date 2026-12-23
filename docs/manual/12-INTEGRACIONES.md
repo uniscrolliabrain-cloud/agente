@@ -56,7 +56,7 @@ Al navegador llega qué se está consultando y si falló, nunca los argumentos n
 
 El cerebro es el chat de siempre: lo dicho se transcribe con ElevenLabs y entra en el mismo hilo, y la conversación transversal decide quién contesta. El turno lleva `state.call`, que solo pide respuestas habladas. El [motor de voz](../../apps/web/src/lib/call-voice.ts) lee por frases en una única cola: un cambio de persona espera a que termine la anterior y cambia a la vez voz y cara. Anam recibe la voz ya hecha, sin micrófono ni modelo propios.
 
-El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve audio, texto o un pase temporal de Anam. Sin voz elegida se avisa y se lee el texto; nunca se usa la de otro. Sin cara, o si se corta, sigue la voz. El audio de la persona se envía a ElevenLabs para transcribirlo y no se guarda en la aplicación. La llamada se cuelga tras tres minutos en silencio o treinta en total.
+El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve audio, texto o un pase temporal de Anam. Sin voz elegida se avisa y se lee el texto; nunca se usa la de otro. Sin cara, o si se corta, sigue la voz. El audio de la persona se envía a ElevenLabs para transcribirlo y no se guarda en la aplicación. Un sonido mientras habla el profesional solo le baja el volumen: se calla cuando lo transcrito son palabras que no son su propio eco ni un «vale». La cara se pide en vertical (`cara-4`, 768×1152) y se muestra entera. La llamada se cuelga tras tres minutos en silencio o treinta en total.
 
 Es independiente de las sesiones duraderas de `engine/voice-v2`, que siguen sin conectarse a ninguna ruta, y de las llamadas telefónicas de Vapi.
 

@@ -7,7 +7,8 @@
 }
 html[data-theme="dark"] .live-call { --lc-bg: linear-gradient(180deg, #1c1922, #121114); --lc-ink: #f4f4f5; --lc-soft: #b9b2c3; --lc-key: #2b2832; --lc-ring: #a88be0; }
 .live-call > :not(.live-call-face) { position: relative; z-index: 1; }
-.live-call-face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity 520ms ease; }
+/* La cara llega en vertical (2:3) y se ve entera: sin recortar ni ampliar. */
+.live-call-face { position: absolute; top: 0; left: 50%; height: min(100%, 150vw); aspect-ratio: 2 / 3; transform: translateX(-50%); object-fit: contain; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); opacity: 0; pointer-events: none; transition: opacity 520ms ease; }
 .live-call[data-face] { --lc-ink: #fff; --lc-soft: rgba(255, 255, 255, .84); --lc-key: rgba(30, 24, 38, .62); background: #17131c; }
 .live-call[data-face] .live-call-face { opacity: 1; }
 .live-call[data-face]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 12, 26, .58), transparent 24%, transparent 52%, rgba(20, 12, 26, .82)); }

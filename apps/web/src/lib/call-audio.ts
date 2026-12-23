@@ -3,6 +3,8 @@ import type { Speaker } from "./call-voice.ts";
 
 export function loudspeaker(context: AudioContext, rate: number): Speaker {
   let next = 0;
+  const volume = context.createGain();
+  volume.connect(context.destination);
   const playing = new Set<AudioBufferSourceNode>();
   return {
     push(pcm) {
@@ -11,9 +13,9 @@ export function loudspeaker(context: AudioContext, rate: number): Speaker {
       for (let i = 0; i < samples; i += 1) data[i] = view.getInt16(i * 2, true) / 32768;
       const source = context.createBufferSource();
       source.buffer = buffer;
-      source.connect(context.destination);
-      // Un pequeño margen al empezar evita cortes si el siguiente trozo tarda.
-      if (next < context.currentTime) next = context.currentTime + 0.08;
+      source.connect(volume);
+      // Un margen al empezar evita cortes si el siguiente trozo tarda.
+      if (next < context.currentTime) next = context.currentTime + 0.2;
       source.start(next);
       next += buffer.duration;
       playing.add(source);
@@ -22,6 +24,7 @@ export function loudspeaker(context: AudioContext, rate: number): Speaker {
     end() {},
     stop() { for (const source of playing) { source.onended = null; source.stop(); } playing.clear(); next = 0; },
     close() { this.stop(); },
+    level(value) { volume.gain.setTargetAtTime(value, context.currentTime, 0.05); },
     remaining: () => Math.max(0, (next - context.currentTime) * 1000),
   };
 }
@@ -33,6 +36,7 @@ export class SpeechGate {
   private quiet = 0;
   private voiced = 0;
   private open = false;
+  private recent: number[] = [];
   /** `talking`: el profesional está hablando, y su propia voz puede colarse por el micrófono. */
   feed(level: number, ms: number, talking: boolean): "start" | "end" | "drop" | null {
     const threshold = Math.max(0.014, this.floor * 3) * (talking && !this.open ? 2.4 : 1);
@@ -40,14 +44,21 @@ export class SpeechGate {
     if (!voice && !this.open) this.floor = this.floor * 0.97 + Math.min(level, 0.03) * 0.03;
     if (!this.open) {
       this.loud = voice ? this.loud + ms : Math.max(0, this.loud - ms);
-      if (this.loud < (talking ? 260 : 120)) return null;
+      if (this.loud < (talking ? 320 : 120)) return null;
       this.open = true; this.voiced = this.loud; this.quiet = 0; this.loud = 0;
       return "start";
     }
     if (voice) { this.voiced += ms; this.quiet = 0; } else this.quiet += ms;
-    if (this.quiet < 850 && this.voiced + this.quiet < 60_000) return null;
+    // Al hablar siempre hay bajones; un sonido parejo es ruido de fondo y no puede dejar la frase abierta.
+    this.recent.push(level);
+    if (this.recent.length * ms > 1500) this.recent.shift();
+    if (this.recent.length * ms > 1400) {
+      const low = Math.min(...this.recent);
+      if (low > this.floor && low > Math.max(...this.recent) * 0.4) this.floor = low;
+    }
+    if (this.quiet < 700 && this.voiced + this.quiet < 40_000) return null;
     const real = this.voiced >= 240;
-    this.open = false; this.voiced = 0; this.quiet = 0;
+    this.open = false; this.voiced = 0; this.quiet = 0; this.recent = [];
     return real ? "end" : "drop";
   }
 }

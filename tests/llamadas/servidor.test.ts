@@ -65,7 +65,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.match(calls.at(-1)!.url, /text-to-speech\/v1\/stream\?output_format=pcm_16000$/);
   const face = await (await ask("a", "/api/calls/face", "POST", { agent: antonia })).json();
   assert.deepEqual(face, { token: "pase" });
-  assert.deepEqual(JSON.parse(String(calls.at(-1)!.init.body)), { personaConfig: { avatarId: "c1", enableAudioPassthrough: true } });
+  assert.deepEqual(JSON.parse(String(calls.at(-1)!.init.body)), { personaConfig: { avatarId: "c1", avatarModel: "cara-4", enableAudioPassthrough: true }, sessionOptions: { videoWidth: 768, videoHeight: 1152 } });
   assert.doesNotMatch(JSON.stringify([before, options, both, face]), /llave-/);
 
   assert.equal((await ask("b", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 16000 })).status, 404, "otra empresa no usa a mis profesionales");

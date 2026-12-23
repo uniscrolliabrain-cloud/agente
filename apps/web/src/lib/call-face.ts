@@ -3,7 +3,7 @@
 import { AnamEvent, createClient } from "@anam-ai/js-sdk";
 import type { Speaker } from "./call-voice";
 
-export const FACE_RATE = 16000;
+export const FACE_RATE = 24000;
 /** Lo que tarda en verse y oírse el sonido enviado. */
 const DELAY_MS = 500;
 
@@ -42,6 +42,7 @@ export async function openFace(token: string, video: HTMLVideoElement, signal: A
       input = client.createAgentAudioInputStream({ encoding: "pcm_s16le", sampleRate: FACE_RATE, channels: 1 });
     },
     close,
+    level(value) { video.volume = value; },
     remaining: () => Math.max(0, until - performance.now()),
   };
 }

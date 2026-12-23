@@ -8,7 +8,7 @@ import { callsStatus, hear, openFaceToken, speech, type CallAgent, type CallsSta
 import type { SpokenEvent } from "../hooks/useChat";
 import type { CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
-import { CallVoice } from "../lib/call-voice";
+import { CallVoice, isNod } from "../lib/call-voice";
 import "./live-call.css";
 
 export interface CallChat {
@@ -52,7 +52,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
   useEffect(() => {
     const abort = new AbortController();
     let voice: CallVoice | undefined, context: AudioContext | undefined, unlisten: (() => void) | undefined, opened: Microphone | undefined;
-    let ignoring = false, turn = 0;
+    let ignoring = false, turn = 0, over = false;
     const gone = () => abort.signal.aborted;
     void (async () => {
       try {
@@ -63,8 +63,9 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         if (mode === "video" && !now.video) setProblem("Falta la llave de Anam: seguimos solo con la voz.");
         const faces = mode === "video" && now.video;
         const name = (key: string) => agentFor(now.agents, key)?.name ?? "Este profesional";
-        const rate = faces ? 16000 as const : 24000 as const;
-        context = new AudioContext();
+        const rate = 24000 as const;
+        // El altavoz va al ritmo de la voz: convertir cada trozo por separado mete chasquidos.
+        try { context = new AudioContext({ sampleRate: rate }); } catch { context = new AudioContext(); }
         void context.resume();
         const calls = new CallVoice({
           speech: (key, text, signal) => speech(key, text, rate, signal),
@@ -93,19 +94,23 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           onStart: () => {
             active.current = Date.now();
             setHearing("listening");
-            // Se calla, pero deja que termine de escribir: la conversación queda entera.
-            if (calls.talking || latest.current.streaming) { ignoring = latest.current.streaming; calls.interrupt(); }
+            // Puede ser un golpe, un ruido o su propia voz: baja el volumen y solo calla si de verdad le hablan.
+            over = calls.talking;
+            if (over) calls.hush(true);
           },
-          onDrop: () => setHearing("no"),
+          onDrop: () => { setHearing("no"); calls.hush(false); },
           onLevel: (level) => room.current?.style.setProperty("--mic", String(Math.min(1, level * 9))),
           onSaid: (audio) => {
-            const mine = ++turn;
+            const mine = ++turn, during = over;
             setHearing("writing");
             void hear(audio, abort.signal).then((text) => {
               if (gone()) return;
+              if (!/[\p{L}\p{N}]/u.test(text) || (during && (isNod(text) || calls.isEcho(text)))) { if (mine === turn) calls.hush(false); return; }
               active.current = Date.now();
-              if (/[\p{L}\p{N}]/u.test(text)) { setProblem(""); setWaiting((before) => before ? `${before} ${text}` : text); }
-            }).catch((error: unknown) => { if (!gone()) setProblem(error instanceof Error ? error.message : "No se te ha oído bien."); })
+              // Deja que termine de escribir: la conversación queda entera.
+              if (calls.talking || latest.current.streaming) { ignoring = latest.current.streaming; calls.interrupt(); }
+              setProblem(""); setWaiting((before) => before ? `${before} ${text}` : text);
+            }).catch((error: unknown) => { if (!gone()) calls.hush(false); if (!gone()) setProblem(error instanceof Error ? error.message : "No se te ha oído bien."); })
               .finally(() => { if (!gone() && mine === turn) setHearing((state) => state === "writing" ? "no" : state); });
           },
         });
