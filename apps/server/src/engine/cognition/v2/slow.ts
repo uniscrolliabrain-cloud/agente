@@ -25,7 +25,7 @@ const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.s
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
 const deliberationOutputSchema = slowOutputSchema.extend({ proposals: z.array(operationDraftSchema).max(3).optional() });
 export type SlowInput = z.infer<typeof jobInput>;
-export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string };
+export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[] };
 export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal, onUsage?: import("./provider.ts").UsageObserver): Promise<unknown> }
 export interface SemanticEvaluationContext {
   identity: CognitiveIdentity; evidence: SlowInput["evidence"]; contextDigest: string; operationId?: string;
@@ -53,6 +53,8 @@ export class SlowCognitionQueue {
   operationCatalog?: (identity: CognitiveIdentity) => Promise<NonNullable<SlowInferenceInput["capabilities"]>>;
   capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string; correlationId?: string }) => Promise<{ id: string }>;
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
+  /** VISTAS_CHAT_V4 - dentro de este mismo trabajo, Slow puede ordenar lo ya preparado para la espera. */
+  waiting?: import("../../views/waiting-cards.ts").WaitingOrder;
   readonly lane: InferenceLane;
   readonly ontology: CardOntologyService;
   constructor(readonly db: Store, readonly sink: DurableEventSink, readonly context: ContextServingFacade,
@@ -272,6 +274,7 @@ export class SlowCognitionQueue {
         })
         .catch(() => cancellation.abort()).finally(() => { checking = false; });
     }, 100);
+    let waitingOrder: unknown;
     try {
       await this.context.assertAuthorized(job.data.identity);
       if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
@@ -293,9 +296,15 @@ export class SlowCognitionQueue {
         signal.throwIfAborted();
         const catalog = await this.operationCatalog?.(job.data.identity);
         const capabilities = catalog?.filter(c => c.id !== "response_edit" || Boolean(this.verifyResponseEditDraft));
+        const { tenantId, actorId } = job.data.identity;
+        const waiting = await this.waiting?.offer({ tenantId, owner: actorId }).catch(() => []);
         signal.throwIfAborted();
-        return this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
-          ...(capabilities?.length ? { capabilities } : {}) }, signal);
+        const answer = await this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
+          ...(capabilities?.length ? { capabilities } : {}), ...(waiting && waiting.length > 1 ? { waiting } : {}) }, signal);
+        // The order is a hint outside the note: it is taken apart before the note is validated and saved.
+        if (typeof answer !== "object" || answer === null || !("waiting" in answer)) return answer;
+        const { waiting: order, ...note } = answer; waitingOrder = order;
+        return note;
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = deliberationOutputSchema.parse(raw);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
@@ -386,6 +395,7 @@ export class SlowCognitionQueue {
         await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state='completed',output=$3::jsonb,classification=$4::jsonb WHERE tenant=$1 AND id=$2`, [tenant, job.id, JSON.stringify(output), JSON.stringify(classification)]);
         await this.emit(job.data, job.id, "completed", "completed");
       });
+      if (waitingOrder !== undefined) await this.waiting?.choose({ tenantId: job.data.identity.tenantId, owner: job.data.identity.actorId }, waitingOrder).catch(() => {});
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       const terminal = error instanceof z.ZodError || error instanceof SyntaxError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);

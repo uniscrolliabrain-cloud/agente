@@ -61,6 +61,7 @@ import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
 import { chatViewsRoutes } from "./routes/chat-views.ts";
 import { viewToolset, type AuthorizeRead } from "./engine/views/chat-views.ts";
+import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes } from "./agenda-routes.ts";
@@ -986,6 +987,7 @@ export async function createApp(
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
     cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
+    cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
     const transversal = new Set([...transversalTenants(process.env)].filter(tenant => cognitionV2.tenants.has(tenant)));
