@@ -26,7 +26,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
     return Response.json({ sessionToken: "pase" });
   }) as unknown as typeof fetch;
   const h = await arrancar({
-    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam" } as never,
+    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam", elevenLabsVoiceId: "voz-laia", anamAvatarId: "cara-laia" } as never,
     preparar: async (db, email) => { await publicar(EMPRESAS.a, email, db, "agntia-iadev"); await publicar(EMPRESAS.b, email, db, "agntia-sevende"); },
     app: { callsFetch, cognitionProvider: { async stream(_i: unknown, text: string, _l: unknown, _s: unknown, emit: (e: never) => void) {
       prompt = text; const messageId = randomUUID();
@@ -42,6 +42,12 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.deepEqual([before.voice, before.video], [true, true]);
   assert.equal(before.agents.filter((a: any) => /laia/i.test(a.name)).length, 1);
   assert.ok(before.agents.some((a: any) => a.key === antonia && a.voice === null));
+  const laia = before.agents.find((a: any) => /laia/i.test(a.name));
+  assert.deepEqual([laia.voice.id, laia.face.id], ["voz-laia", "cara-laia"], "LAIA parte de lo configurado");
+  assert.equal(before.agents.filter((a: any) => a.voice).length, 1, "a los demás no se les presta");
+  const off = await (await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { voice: null })).json() as any;
+  const after = (await (await ask("a", "/api/calls")).json() as any).agents.find((a: any) => a.key === laia.key);
+  assert.deepEqual([off.voice, after.voice, after.face.id], [null, null, "cara-laia"], "quitar la voz se respeta y no toca la cara");
   const none = await ask("a", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 24000 });
   assert.equal(none.status, 409);
   assert.match(((await none.json()) as any).error, /todavía no tiene voz/);

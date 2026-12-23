@@ -79,7 +79,10 @@ export interface Config {
   /** Cuentas externas conectadas a traves de Composio. */
   composioApiKey?: string;
   elevenLabsApiKey?: string;
+  /** Voz y cara de LAIA mientras no se elijan otras en Ajustes. */
+  elevenLabsVoiceId?: string;
   anamApiKey?: string;
+  anamAvatarId?: string;
   emailFrom?: string;
   vapiApiKey?: string;
   vapiAssistantId?: string;
@@ -215,6 +218,8 @@ export function readConfig(): Config {
     composioApiKey: process.env.COMPOSIO_API_KEY?.trim() || undefined,
     elevenLabsApiKey: process.env.ELEVENLABS_API_KEY?.trim() || undefined,
     anamApiKey: process.env.ANAM_API_KEY?.trim() || undefined,
+    elevenLabsVoiceId: process.env.ELEVENLABS_VOICE_ID?.trim() || undefined,
+    anamAvatarId: process.env.ANAM_AVATAR_ID?.trim() || process.env.ANAM_AVATAR_ID_2?.trim() || undefined,
     emailFrom: process.env.EMAIL_FROM?.trim() || undefined,
     vapiApiKey: process.env.VAPI_API_KEY?.trim() || undefined,
     vapiAssistantId: process.env.VAPI_ASSISTANT_ID?.trim() || undefined,

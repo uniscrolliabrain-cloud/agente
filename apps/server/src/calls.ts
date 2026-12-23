@@ -17,7 +17,7 @@ const MAX_AUDIO = 6 * 1024 * 1024;
 
 const pick = z.strictObject({ id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), name: z.string().trim().min(1).max(120), image: z.url().max(1000).startsWith("https://").optional() });
 type Pick_ = z.infer<typeof pick>;
-interface Look { id: string; voice?: Pick_; face?: Pick_ }
+interface Look { id: string; voice?: Pick_ | null; face?: Pick_ | null }
 const lookInput = z.strictObject({ voice: pick.nullable().optional(), face: pick.nullable().optional() });
 const speechInput = z.strictObject({ agent: z.string().min(1).max(200), text: z.string().trim().min(1).max(1500), rate: z.union([z.literal(16000), z.literal(24000)]) });
 
@@ -27,6 +27,9 @@ export interface CallsDeps {
   registry: PersonaRegistry;
   elevenLabsApiKey?: string;
   anamApiKey?: string;
+  /** Voz y cara de LAIA que ya vienen en la configuracion. */
+  elevenLabsVoiceId?: string;
+  anamAvatarId?: string;
   fetch?: typeof fetch;
 }
 
@@ -66,7 +69,10 @@ export function callsRoutes(deps: CallsDeps) {
     if (!people.some((a) => a.name.trim().toLowerCase() === "laia")) people.unshift({ key: HOME, name: "LAIA", role: "Asistente", portrait: null });
     return Promise.all(people.map(async (a) => {
       const look = await deps.db.get<Look>(owner, KIND, a.key);
-      return { ...a, voice: look?.voice ?? null, face: look?.face ?? null };
+      // Solo para LAIA: a los demas no se les presta. Lo elegido en Ajustes manda, tambien «sin elegir».
+      const laia = a.key === HOME || a.name.trim().toLowerCase() === "laia";
+      const usual = (id: string | undefined, name: string): Pick_ | null => laia && id && pick.shape.id.safeParse(id).success ? { id, name } : null;
+      return { ...a, voice: look?.voice === undefined ? usual(deps.elevenLabsVoiceId, "Voz de LAIA") : look.voice, face: look?.face === undefined ? usual(deps.anamAvatarId, "Cara de LAIA") : look.face };
     }));
   };
   const agent = async (owner: string, tenantId: string, key: string): Promise<CallAgent> => {
@@ -108,7 +114,7 @@ export function callsRoutes(deps: CallsDeps) {
     const input = lookInput.parse(await c.req.json());
     const owner = c.get("owner"), current = await agent(owner, c.get("ctx")!.tenantId, c.req.param("key"));
     const voice = input.voice === undefined ? current.voice : input.voice, face = input.face === undefined ? current.face : input.face;
-    await deps.db.put<Look>(owner, KIND, { id: current.key, ...(voice ? { voice } : {}), ...(face ? { face } : {}) });
+    await deps.db.put<Look>(owner, KIND, { ...(await deps.db.get<Look>(owner, KIND, current.key)), id: current.key, ...(input.voice === undefined ? {} : { voice }), ...(input.face === undefined ? {} : { face }) });
     return c.json({ ...current, voice, face });
   });
 

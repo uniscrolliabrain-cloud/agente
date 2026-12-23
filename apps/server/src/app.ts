@@ -1695,6 +1695,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
     ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
+    ...(config.elevenLabsVoiceId ? { elevenLabsVoiceId: config.elevenLabsVoiceId } : {}),
+    ...(config.anamAvatarId ? { anamAvatarId: config.anamAvatarId } : {}),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
