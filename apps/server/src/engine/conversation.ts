@@ -1158,6 +1158,12 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             }
           }
         }
+        // GITHUB_CHAT_V1 - las mismas herramientas que tienen los demas profesionales.
+        const toolTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
+        const github = toolTenant
+          ? await this.service.github?.toolset({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal)
+          : null;
+        const chatTools = [...tools, ...(github?.tools ?? []).map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         run = runWithModelFallback(
           chatModelChain,
@@ -1169,11 +1175,12 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
               ...(apiKey ? { apiKey } : {}),
               // CONV_MAX_STEPS_TENANT_V1 - maxSteps por tenant (fallback env).
               maxSteps:
-                tenantConfig?.maxSteps ??
-                (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6),
+                // Leer, cambiar y comprobar un archivo son varios pasos.
+                Math.max(github ? 12 : 1, tenantConfig?.maxSteps ??
+                (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
-              tools,
-              prompt: finalPromptWithCognition,
+              tools: chatTools,
+              prompt: finalPromptWithCognition + (github?.instructions ?? ""),
             });
           },
           { ...enrichedInput, tools: input.tools.filter((t) => t.name === "open_workspace") },
@@ -1182,7 +1189,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             // proveedores reales; ahora 8s de primer byte y 45s totales,
             // ambos configurables.
             firstByteMs: Number(process.env.CHAT_FIRST_BYTE_MS ?? "8000") || 8000,
-            totalMs: Number(process.env.CHAT_TOTAL_MS ?? "45000") || 45000,
+            totalMs: Number(process.env.CHAT_TOTAL_MS) || (github ? 180000 : 45000),
           },
         );
         // RECORD_USAGE_CHAT_V1 - contamos caracteres de entrada y salida del stream.

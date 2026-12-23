@@ -1,6 +1,8 @@
 import InkTitle from "../../components/InkTitle";
-import {useEffect,useState,useSyncExternalStore} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {Search,LayoutGrid,List,Home,Clock3,X} from "lucide-react";
+import {useAppBridge} from "../../lib/app-bridge";
+import {useLiveRefresh} from "../../hooks/useLiveRefresh";
 import {apiFetch,captureSession,ApiError,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {validateDocumentPage,type DocumentRow,type DocumentCursor} from "./live-document-model";
 import type {Read} from "../../product/base/contracts";
@@ -14,19 +16,21 @@ export default function LiveDocumentsExplorer(){
  return <ScopedDocuments key={revision}/>;
 }
 function ScopedDocuments(){
+ const bridge=useAppBridge();
  const [session]=useState(captureSession),[rows,setRows]=useState<DocumentRow[]>([]),[cursor,setCursor]=useState<DocumentCursor|null>(null);
- const [request,setRequest]=useState<{cursor:DocumentCursor|null;revision:number}>({cursor:null,revision:0});
+ const [request,setRequest]=useState<{cursor:DocumentCursor|null;revision:number;quiet?:boolean}>({cursor:null,revision:0}),paged=useRef(false);
  const [state,setState]=useState<"loading"|"ready"|"error">("loading"),[error,setError]=useState("");
- const [scope,setScope]=useState("Inicio"),[query,setQuery]=useState(""),[format,setFormat]=useState(""),[sort,setSort]=useState<"recent"|"name"|"size">("recent"),[grid,setGrid]=useState(false),[selected,setSelected]=useState<string|null>(null);
+ const [scope,setScope]=useState("Inicio"),[query,setQuery]=useState(""),[format,setFormat]=useState(""),[sort,setSort]=useState<"recent"|"name"|"size">("recent"),[grid,setGrid]=useState(false),[selected,setSelected]=useState<string|null>(bridge?.target?.view==="documents"?bridge.target.id:null);
  useEffect(()=>{
-  const controller=new AbortController();setState("loading");
+  const controller=new AbortController();if(!request.quiet)setState("loading");
   if(!session.session?.tenantId||!session.isCurrent()){setState("error");setError("Empresa no resuelta");return;}
   const tenant=session.session.tenantId;
   const suffix=request.cursor?"?"+new URLSearchParams(request.cursor).toString():"";
   void apiFetch<unknown>("/api/documents"+suffix,{signal:controller.signal}).then(raw=>{
    const page=validateDocumentPage(raw,tenant);if(controller.signal.aborted||!session.isCurrent())return;
-   setRows(old=>request.cursor?[...new Map([...old,...page.items].map(x=>[x.id,x])).values()]:page.items);setCursor(page.nextCursor);setState("ready");
-  }).catch(e=>{if(controller.signal.aborted||!session.isCurrent())return;setRows([]);setSelected(null);setCursor(null);setState("error");setError(e instanceof ApiError&&e.status===403?"Acceso denegado":"No se pudieron verificar los documentos");});
+   const more=paged.current=Boolean(request.cursor)||(paged.current&&Boolean(request.quiet));
+   setRows(old=>more?[...new Map([...old,...page.items].map(x=>[x.id,x])).values()]:page.items);if(!request.quiet||!more)setCursor(page.nextCursor);setState("ready");
+  }).catch(e=>{if(controller.signal.aborted||!session.isCurrent())return;if(request.quiet&&!(e instanceof ApiError&&e.status===403))return;setRows([]);setSelected(null);setCursor(null);setState("error");setError(e instanceof ApiError&&e.status===403?"Acceso denegado":"No se pudieron verificar los documentos");});
   return()=>controller.abort();
  },[request,session]);
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setSelected(null)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[]);
@@ -49,6 +53,7 @@ function ScopedDocuments(){
   }).catch(e=>{if(active())setLoaded({key:contentKey,content:{state:e instanceof ApiError&&e.status===403?"forbidden":"failed"}});});
   return ()=>controller.abort();
  },[contentKey,session]); // key includes the full revision and presentation metadata
+ useLiveRefresh(()=>{if(state==="ready")setRequest(old=>({cursor:null,revision:old.revision+1,quiet:true}));});
  if(!session.isCurrent())return null;
  const refresh=()=>{setRows([]);setSelected(null);setCursor(null);setState("loading");setRequest(old=>({cursor:null,revision:old.revision+1}));};
  const visible=filterDocuments(rows.map(projectDocument),{query,format,sort:scope==="Recientes"?"recent":sort});

@@ -36,6 +36,12 @@ La conexión, la disponibilidad del contrato y la autorización del actor son co
 
 El recibo conserva el ID de Resend con estado `accepted`. El webhook `POST /api/resend/webhook` verifica la firma Svix con `RESEND_WEBHOOK_SECRET` y registra entregas y rebotes contra el recibo original del tenant. Para responder a hilos de Gmail se mantiene la conexión original. Cloudflare Email Routing y el buzón de destino gestionan el correo entrante.
 
+## GitHub en el chat mediante Composio
+
+`COMPOSIO_API_KEY` activa la conexión. Cada persona conecta su cuenta en Ajustes > GitHub. El [servicio](../../apps/server/src/github.ts) guarda en su empresa solo la referencia de la cuenta; Composio custodia el token y recibe un identificador opaco de la persona. El [cliente](../../packages/integrations/src/composio.ts) usa el reenvío directo a la API de GitHub y no importa el catálogo de Composio.
+
+LAIA y los demás profesionales reciben la misma lista de herramientas: ver repositorios, leer, buscar, ver ramas e historial, crear ramas, guardar archivos y abrir pull requests. Es una decisión del responsable: se ejecutan en la conversación, sin revisión previa en la app, y por eso el servidor no ofrece borrar, fusionar ni escribir en la rama principal. Solo las recibe quien conectó la cuenta y desconectar corta el acceso de inmediato. Si el resultado de una escritura es incierto, no se repite: se lee antes.
+
 ## Comprobaciones
 
 Antes de declarar un recorrido operativo, comprobar cuenta y tenant, scopes, errores de autenticación, revocación, timeout, límites, resultado y recuperación. Utilizar fixtures para regresiones repetibles y una cuenta de prueba autorizada para validar el contrato externo.

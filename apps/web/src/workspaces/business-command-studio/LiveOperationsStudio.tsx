@@ -25,6 +25,5 @@ function ScopedStudio(){
   <section className="bcs-panel" aria-label={tab==="work"?"Trabajo y agenda":"Proyectos"}>
    {tab==="work"?<LiveTaskBoard/>:<LivePortfolio/>}
   </section>
-  <p>La edición de planificación y las relaciones del grafo todavía no están disponibles en esta vista.</p>
  </div>;
 }

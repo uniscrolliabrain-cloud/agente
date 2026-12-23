@@ -3,9 +3,10 @@
 // y mismos contratos, con una portada corta y una página por tarea.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { GitBranch, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
 import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
 import "./SettingsMenu.css";
@@ -30,8 +31,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", welabs: "WeLabs" };
+type Page = "home" | "account" | "google" | "github" | "welabs";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", welabs: "WeLabs" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -78,6 +79,8 @@ function SettingsDialog({
   const [accent, setAccent] = useState<AccentId>(readAccent);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   const [googleFailed, setGoogleFailed] = useState(false);
+  const [github, setGithub] = useState<GitHubStatus | null>(null);
+  const [githubFailed, setGithubFailed] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
 
   const refreshGoogle = async () => {
@@ -86,8 +89,16 @@ function SettingsDialog({
     setGoogleFailed(false);
   };
 
+  const refreshGithub = async () => {
+    setGithub(await githubStatus());
+    setGithubFailed(false);
+  };
+
   useEffect(() => {
     let cancelled = false;
+    void githubStatus()
+      .then((status) => { if (!cancelled) setGithub(status); })
+      .catch(() => { if (!cancelled) setGithubFailed(true); });
     void googleStatus()
       .then((status) => { if (!cancelled) setGoogle(status); })
       .catch(() => { if (!cancelled) setGoogleFailed(true); });
@@ -122,6 +133,8 @@ function SettingsDialog({
   const leave = (action: () => void) => () => { onClose(); action(); };
   const googleHint = googleFailed ? "No se pudo comprobar" : !google ? "Comprobando…" : google.connected ? google.account ?? "Conectado" : "Sin conectar";
 
+  const githubHint = githubFailed ? "No se pudo comprobar" : !github ? "Comprobando…" : github.connected ? github.account ?? "Conectado" : github.pending ? "Sin terminar" : "Sin conectar";
+
   const row = (icon: ReactNode, label: string, action: () => void, hint?: string) => (
     <button type="button" className="aj-row" onClick={action}>
       {icon}
@@ -154,6 +167,7 @@ function SettingsDialog({
             <div className="aj-group">
               {row(<UserRound size={20} aria-hidden="true" />, "Mi cuenta", () => setPage("account"), user.name)}
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
+              {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
               <div className="aj-row aj-row--static">
                 <span className="aj-swatch" aria-hidden="true" />
                 <span>Color</span>
@@ -211,6 +225,7 @@ function SettingsDialog({
           </div>
         )}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
+        {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
         {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
       </div>
@@ -293,6 +308,55 @@ function AccountPage({ user, readOnly, onSaved }: { user: AuthUser; readOnly: bo
       {message && <p className="aj-message" data-ok={message.ok} role="status">{message.text}</p>}
       {!readOnly && <button type="submit" className="aj-primary" disabled={!dirty || busy}>{busy ? "Guardando…" : "Guardar"}</button>}
     </form>
+  );
+}
+
+function GitHubPage({ status, failed, onRefresh }: { status: GitHubStatus | null; failed: boolean; onRefresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState<"connect" | "check" | "disconnect" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = (kind: NonNullable<typeof busy>, work: () => Promise<void>) => async () => {
+    setBusy(kind);
+    setError(null);
+    try {
+      await work();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo completar.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const connect = run("connect", async () => { window.location.assign((await connectGitHub()).url); });
+  const check = run("check", onRefresh);
+  const disconnect = run("disconnect", async () => { await disconnectGitHub(); await onRefresh(); });
+
+  return (
+    <div className="aj-body">
+      <p className="aj-text">
+        {status?.connected
+          ? `Conectado como ${status.account ?? "cuenta desconocida"}. Todo tu equipo puede leer tus repositorios, crear ramas, guardar cambios en ellas y proponerte que los aceptes.`
+          : status?.pending
+            ? "Falta terminar la autorización en GitHub."
+            : "Conecta GitHub para que tu equipo pueda leer tus repositorios y trabajar en ramas desde el chat."}
+      </p>
+      {status && !status.configured && <p className="aj-message" data-ok="false" role="status">Falta la llave de Composio en el servidor.</p>}
+      {failed && !status && <p className="aj-message" data-ok="false" role="status">No se pudo comprobar la conexión. <button type="button" className="aj-link" disabled={busy !== null} onClick={() => void check()}>Reintentar</button></p>}
+      {error && <p className="aj-message" data-ok="false" role="alert">{error}</p>}
+      {status?.configured && !status.connected && (
+        <button type="button" className="aj-primary" disabled={busy !== null} onClick={() => void connect()}>
+          {busy === "connect" ? "Abriendo GitHub…" : "Conectar GitHub"}
+        </button>
+      )}
+      {status?.pending && (
+        <button type="button" className="aj-secondary" disabled={busy !== null} onClick={() => void check()}>
+          {busy === "check" ? "Comprobando…" : "Ya lo he autorizado"}
+        </button>
+      )}
+      {status?.configured && (status.connected || status.pending) && (
+        <button type="button" className="aj-link aj-link--out" disabled={busy !== null} onClick={() => void disconnect()}>
+          {busy === "disconnect" ? "Desconectando…" : status.connected ? "Desconectar GitHub" : "Cancelar"}
+        </button>
+      )}
+    </div>
   );
 }
 
