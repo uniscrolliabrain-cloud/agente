@@ -160,6 +160,12 @@
 .ag-journey summary:focus-visible { outline: 2px solid var(--cv3-accent); border-radius: 16px; }
 .ag-journey summary b { min-width: 20px; color: var(--cv3-accent); font-weight: 700; }
 .ag-journey details p { padding: 0 16px 16px 48px; white-space: pre-line; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.ag-known details p { padding: 0 16px 16px; color: var(--cv3-muted); }
+.ag-known summary { justify-content: space-between; }
+.ag-known summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 4px; border: solid var(--cv3-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 180ms; }
+.ag-known details[open] summary::after { transform: rotate(-135deg); }
+.ag-known summary small { margin-left: auto; }
+.ag-known > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; font-size: 15px; }
 .ag-file textarea { width: 100%; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--cv3-fill); color: var(--cv3-ink); font: 500 16px/1.55 var(--font); resize: vertical; }
 .ag-file textarea:focus-visible { outline: 2px solid var(--cv3-accent); }
 .ag-file small { color: var(--cv3-muted); font-size: 13px; }

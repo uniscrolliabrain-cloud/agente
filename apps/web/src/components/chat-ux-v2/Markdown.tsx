@@ -38,7 +38,7 @@ type Block =
   | { kind: "p"; lines: string[] }
   | { kind: "h"; level: number; text: string }
   | { kind: "ul"; items: string[] }
-  | { kind: "ol"; items: string[] }
+  | { kind: "ol"; items: string[]; start: number }
   | { kind: "quote"; lines: string[] }
   | { kind: "code"; lang: string; code: string }
   | { kind: "table"; head: string[]; rows: string[][] }
@@ -51,6 +51,26 @@ function splitRow(line: string): string[] {
     .replace(/\|$/, "")
     .split("|")
     .map((cell) => cell.trim());
+}
+
+/** Una lista sigue siendo la misma aunque el modelo deje líneas en blanco o parta un punto en dos líneas. */
+function listAt(lines: string[], from: number, mark: RegExp): { items: string[]; next: number } {
+  const items: string[] = [];
+  let index = from;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (mark.test(line)) items.push(line.replace(mark, ""));
+    else if (!line.trim()) {
+      let ahead = index;
+      while (ahead < lines.length && !lines[ahead].trim()) ahead += 1;
+      if (ahead >= lines.length || !mark.test(lines[ahead])) break;
+      index = ahead;
+      continue;
+    } else if (/^\s{2,}\S/.test(line) && !/^\s*([-*•]\s|\d+[.)]\s|>|```|\|)/.test(line)) items[items.length - 1] += ` ${line.trim()}`;
+    else break;
+    index += 1;
+  }
+  return { items, next: index };
 }
 
 function parse(source: string): Block[] {
@@ -95,22 +115,17 @@ function parse(source: string): Block[] {
       blocks.push({ kind: "quote", lines: quote });
       continue;
     }
-    if (/^\s*[-*]\s+/.test(line)) {
-      const items: string[] = [];
-      while (index < lines.length && /^\s*[-*]\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^\s*[-*]\s+/, ""));
-        index += 1;
-      }
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const { items, next } = listAt(lines, index, /^\s*[-*•]\s+/);
       blocks.push({ kind: "ul", items });
+      index = next;
       continue;
     }
     if (/^\s*\d+[.)]\s+/.test(line)) {
-      const items: string[] = [];
-      while (index < lines.length && /^\s*\d+[.)]\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^\s*\d+[.)]\s+/, ""));
-        index += 1;
-      }
-      blocks.push({ kind: "ol", items });
+      const { items, next } = listAt(lines, index, /^\s*\d+[.)]\s+/);
+      // El número es el que se escribió: tras un párrafo o una sublista no vuelve a empezar en 1.
+      blocks.push({ kind: "ol", items, start: Number.parseInt(line.trim(), 10) || 1 });
+      index = next;
       continue;
     }
     if (line.includes("|") && index + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[index + 1])) {
@@ -128,7 +143,7 @@ function parse(source: string): Block[] {
     while (
       index < lines.length &&
       lines[index].trim() &&
-      !/^\s*(#{1,4}\s|[-*]\s|\d+[.)]\s|>|```)/.test(lines[index]) &&
+      !/^\s*(#{1,4}\s|[-*•]\s|\d+[.)]\s|>|```)/.test(lines[index]) &&
       !(lines[index].includes("|") && index + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[index + 1]))
     ) {
       paragraph.push(lines[index]);
@@ -157,7 +172,7 @@ function renderBlock(block: Block, key: string): ReactNode {
       );
     case "ol":
       return (
-        <ol key={key}>
+        <ol key={key} start={block.start}>
           {block.items.map((item, i) => (
             <li key={`${key}-${i}`}>{inline(item, `${key}-${i}`)}</li>
           ))}
@@ -218,7 +233,7 @@ type Piece = { text: string; mark?: "strong" | "em" | "code" | "a"; href?: strin
 type Word = Piece[];
 type InkShape =
   | { kind: "p" | "h3" | "h4"; words: Word[] }
-  | { kind: "ul" | "ol" | "quote"; items: Word[][] }
+  | { kind: "ul" | "ol" | "quote"; items: Word[][]; start?: number }
   | { kind: "table"; head: Word[][]; rows: Word[][][] }
   | { kind: "code"; lines: string[] }
   | { kind: "hr" };
@@ -301,7 +316,7 @@ function shape(b: Block): InkShape {
   switch (b.kind) {
     case "p": return { kind: "p", words: wordsOf(b.lines.join(" ")) };
     case "h": return { kind: b.level <= 2 ? "h3" : "h4", words: wordsOf(b.text) };
-    case "ul": case "ol": return { kind: b.kind, items: b.items.map(wordsOf) };
+    case "ul": case "ol": return { kind: b.kind, items: b.items.map(wordsOf), ...(b.kind === "ol" ? { start: b.start } : {}) };
     case "quote": return { kind: "quote", items: b.lines.map(wordsOf) };
     case "table": return { kind: "table", head: b.head.map(wordsOf), rows: b.rows.map((row) => row.map(wordsOf)) };
     case "code": return { kind: "code", lines: b.code.split("\n") };
@@ -388,7 +403,7 @@ const InkBlockView = memo(function InkBlockView({ block: b, shown, instant }: In
     if (at >= shown) return null;
     return b.kind === "quote" ? <p key={`${n}`}>{run(words, at)}</p> : <li key={`${n}`}>{run(words, at)}</li>;
   });
-  return b.kind === "ul" ? <ul>{lines}</ul> : b.kind === "ol" ? <ol>{lines}</ol> : <blockquote>{lines}</blockquote>;
+  return b.kind === "ul" ? <ul>{lines}</ul> : b.kind === "ol" ? <ol start={b.start}>{lines}</ol> : <blockquote>{lines}</blockquote>;
 }, (a, b) => a.block === b.block && a.shown === b.shown);
 function InkRow({ row, fade, cell }: { row: Word[][]; fade: boolean; cell: (words: Word[]) => ReactNode }) {
   const [enter] = useState(fade);
