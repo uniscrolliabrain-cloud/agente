@@ -177,4 +177,15 @@ Ventana D13 (caja y cartera futura): 56 sprints + 8 perspectivas, misma notació
 - AG07 LAIA: [COMPOSICION D13](agentes/AG07-LAIA/DIA-13/COMPOSICION.md) — `L-13-1…8`.
 - AG08 Alfonso: [COMPOSICION D13](agentes/AG08-ALFONSO/DIA-13/COMPOSICION.md) — `D13-V01…V08`.
 
-Estado: D01–D13 completos en diseño técnico (728 sprints + 104 perspectivas). D14 pendiente, una ventana por ronda; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
+## Descomposición técnica granular D14
+Ventana D14 (una empresa en marcha): 56 sprints + 8 perspectivas, misma notación y estados.
+- AG01 Marcos: [COMPOSICION D14](agentes/AG01-MARCOS/DIA-14/COMPOSICION.md) — `M-14-1…8`.
+- AG02 Pedro: [COMPOSICION D14](agentes/AG02-PEDRO/DIA-14/COMPOSICION.md) — `P-14-1…8`.
+- AG03 Ana: [COMPOSICION D14](agentes/AG03-ANA/DIA-14/COMPOSICION.md) — `A-14-1…8`.
+- AG04 Carla: [COMPOSICION D14](agentes/AG04-CARLA/DIA-14/COMPOSICION.md) — `C-14-1…8`.
+- AG05 Antonio: [COMPOSICION D14](agentes/AG05-ANTONIO/DIA-14/COMPOSICION.md) — `ANT-14-1…8`.
+- AG06 Juan: [COMPOSICION D14](agentes/AG06-JUAN/DIA-14/COMPOSICION.md) — `J-14-1…8`.
+- AG07 LAIA: [COMPOSICION D14](agentes/AG07-LAIA/DIA-14/COMPOSICION.md) — `L-14-1…8`.
+- AG08 Alfonso: [COMPOSICION D14](agentes/AG08-ALFONSO/DIA-14/COMPOSICION.md) — `D14-V01…V08`.
+
+Estado: D01–D14 completos en diseño técnico (784 sprints + 112 perspectivas). Serie cerrada; no se ha programado, instalado, autorizado ni ejecutado nada. `NOT_RUN`: runtime, proveedores, tests y operaciones reales.
