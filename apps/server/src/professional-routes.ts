@@ -10,6 +10,7 @@ import { DAYS_KIND, storyDayOn, type StoryDays } from "./engine/agents/personas/
 import { companyExercise } from "../../../packages/domain/src/company-exercises.ts";
 import { FOCUS, type CompanyBrief } from "./engine/agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
+import { decideSprints, proposalsOf } from "./engine/agents/personas/sprint-proposals.ts";
 import { AppError } from "./errors.ts";
 
 const save = z.strictObject({ version: z.number().int().min(0), text: z.string().max(STORY_MAX, `La historia admite hasta ${STORY_MAX} caracteres`) });
@@ -46,6 +47,20 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
       return { person, talk: talkIdOf(registry, tenantId, person, owner), procedures: [...new Set(identitiesOf(person).flatMap((id) => registry.get(tenantId, id)?.activation?.sopIds ?? []))], planned: plan.length, done: plan.filter((i) => i.done.includes(day)).length, next: next ? { time: next.time, title: next.title } : null,
         journey: own ? { start: own.start, day: n, of: own.days.length, title: own.days.find((d) => d.day === Math.max(1, n))?.title ?? null } : null };
     }) });
+  });
+
+  // SPRINTS_PROPUESTOS_V1 - lo que un profesional ha propuesto cambiar en su plan. Decide la persona.
+  app.get("/propuestas", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const thread = c.req.query("conversacion");
+    if (!thread) throw new AppError("Falta la conversación", 422);
+    return c.json({ proposals: (await proposalsOf(db, c.get("owner"), thread)).map(({ removed: _, ...p }) => p) });
+  });
+  app.post("/propuestas/:id/:decision{guardar|descartar|deshacer}", async (c) => {
+    const tenantId = c.get("ctx")?.tenantId;
+    if (!tenantId) throw new AppError("Entra en tu empresa para decidir", 403);
+    const { removed: _, ...saved } = await decideSprints(db, { tenantId, owner: c.get("owner") }, c.req.param("id"), c.req.param("decision") as "guardar" | "descartar" | "deshacer");
+    return c.json(saved);
   });
 
   app.get("/:person", async (c) => {

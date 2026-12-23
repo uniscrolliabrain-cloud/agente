@@ -81,7 +81,7 @@ function renderBusiness(b: Business, question: string): string[] {
   if (ABOUT_BUSINESS.test(question)) return [rich(b.projects.slice(0, 8), b.leads.slice(0, 5)), base + "\n"];
   return named.length ? [rich(named.slice(0, 3), []), base + "\n"] : [base + "\n"];
 }
-const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan", lucas: "Lucas" };
+export const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan", lucas: "Lucas" };
 export const DOSSIER_KIND = "professional-dossiers";
 
 export async function buildDossier(db: Db, registry: Registry, scope: { tenantId: string; owner: string }, person: Professional, signature: string, now: Date, business?: Business): Promise<Dossier> {

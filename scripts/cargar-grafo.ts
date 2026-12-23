@@ -15,6 +15,7 @@ import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import type { Professional as Everyone } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { isDay } from "../apps/server/src/engine/agents/personas/professional-days.ts";
+import { editedPlans } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
 import { SPRINTS_KIND, type Sprint, type SprintPlan } from "../apps/server/src/engine/agents/personas/professional-sprints.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
@@ -102,8 +103,10 @@ export async function cargarGrafo(db: Store, input: { tenantId: string; email: s
   if (!user?.active || (await new TenantService(db, {} as Config).findMembership(user.id, input.tenantId))?.role !== "owner") throw new Error("Esa cuenta no es propietaria de la empresa");
   const records = new TenantScopedStore(db, async () => input.tenantId), importedAt = new Date().toISOString();
   await runInTenantScope({ tenantId: input.tenantId, actorId: user.id }, () => records.transaction(async (tx) => {
+    const edited = await editedPlans(tx, user.id);
     for (const [person, sprints] of input.plans)
-      await tx.put(user.id, SPRINTS_KIND, { id: person, start: input.start, revision: input.revision, importedAt, sprints } satisfies SprintPlan);
+      // Lo que la persona guardó desde el chat manda sobre las fichas.
+      if (!edited.has(person)) await tx.put(user.id, SPRINTS_KIND, { id: person, start: input.start, revision: input.revision, importedAt, sprints } satisfies SprintPlan);
   }));
 }
 

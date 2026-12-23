@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { TeamToday as Today } from "../../api/professionals";
 import { useTeamToday } from "../../hooks/useTalkTo";
-import { Face } from "../../workspaces/agenda-v1/AgendaWorkspace";
+import { Face } from "../../workspaces/agenda-v1/Task";
 import { ProfessionalSheet } from "../../workspaces/agenda-v1/ProfessionalSheet";
 import { label, personOf, type Person } from "../../workspaces/agenda-v1/model";
 import "./team-today.css";

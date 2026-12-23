@@ -1,16 +1,17 @@
 // AGENDA_V1 - la semana de los siete profesionales: equipo, uno a uno y pendientes.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { Check, ChevronLeft, ChevronRight, MessageCircle, Plus, Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
 import InkTitle from "../../components/InkTitle";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { refreshTeam } from "../../hooks/useTalkTo";
 import { getSessionRevision, subscribeToSessionChanges } from "../../api/client";
 import { createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId } from "../../api/agenda";
 import { withSceneTransition } from "../../design-system/motion-director";
-import { PEOPLE, addDays, entriesFor, keyOf, label, mondayOf, personOf, progress, rotaFor, span, weekFrom, weekLabel, type Entry, type Person } from "./model";
+import { PEOPLE, addDays, entriesFor, keyOf, label, mondayOf, personOf, progress, rotaFor, span, weekFrom, weekLabel, type Entry } from "./model";
 import { ProfessionalSheet } from "./ProfessionalSheet";
 import { AgendaSheet } from "./AgendaSheet";
+import { Face, Task } from "./Task";
 import "./agenda.css";
 
 type Tab = "semana" | "pendientes";
@@ -21,31 +22,6 @@ export function newId(): string {
   b[6] = (b[6]! & 15) | 64; b[8] = (b[8]! & 63) | 128;
   const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
-export function Face({ person, size = 40 }: { person: Person; size?: number }) {
-  return (
-    <span className="ag-face" style={{ width: size, height: size, ["--tone" as string]: person.tone, fontSize: size * 0.4 }}>
-      {person.photo ? <img src={`${import.meta.env.BASE_URL}equipo/${person.photo}.webp`} alt="" width={size} height={size} draggable={false} /> : person.name[0]}
-    </span>
-  );
-}
-
-function Task({ entry, showFace, busy, onOpen, onToggle, showDay }: { entry: Entry; showFace: boolean; busy: boolean; onOpen: () => void; onToggle: () => void; showDay?: boolean }) {
-  const p = personOf(entry.person);
-  const meta = [showDay ? label(entry.date, { weekday: "short", day: "numeric" }) : "", entry.time, entry.minutes ? span(entry.minutes) : "", entry.category].filter(Boolean).join(" · ");
-  const body = <>
-    {showFace && <Face person={p} size={34} />}
-    <span className="ag-task-text"><strong>{entry.title}</strong><span>{meta}{entry.item && entry.item.repeat !== "no" && <Repeat size={11} aria-label="Se repite" />}</span></span>
-  </>;
-  return (
-    <article className="ag-task" data-done={entry.done || undefined} data-priority={entry.priority} style={{ ["--tone" as string]: p.tone }}>
-      {entry.item
-        ? <button type="button" className="ag-task-open" onClick={onOpen} aria-label={`${entry.title}, ${p.name}, ${meta}${entry.priority === "alta" ? ", prioridad alta" : ""}`}>{body}</button>
-        : <div className="ag-task-open">{body}</div>}
-      {entry.item && <button type="button" className="ag-check" aria-pressed={entry.done} aria-label={`${entry.done ? "Volver a dejar pendiente" : "Marcar hecha"}: ${entry.title}`} disabled={busy} onClick={onToggle}><Check size={15} strokeWidth={3} /></button>}
-    </article>
-  );
 }
 
 export default function AgendaWorkspace(props: { onTalk: (person: string) => void }) {

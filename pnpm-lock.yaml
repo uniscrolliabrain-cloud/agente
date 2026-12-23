@@ -185,6 +185,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@anam-ai/js-sdk':
+        specifier: 4.31.0
+        version: 4.31.0
       lucide-react:
         specifier: ^0.460.0
         version: 0.460.0(react@18.3.1)
@@ -431,6 +434,9 @@ packages:
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
+
+  '@anam-ai/js-sdk@4.31.0':
+    resolution: {integrity: sha512-NKJHKDGsgd3vbyCG5do35LRMrfaZPRKGtC2K/8TH0yCI67z2Ize/F42kaTCwpbNwQseK/YqiNNqTHmCIqpSORQ==}
 
   '@azure/abort-controller@2.2.0':
     resolution: {integrity: sha512-fNAjWnA/nZ2jz31kxR/AqRaUT8ewHBw/WuBIosK0moMy1C9e5ValbDfFdIxJzVOOYaYkV/b2F1S4H/aHiqfVQg==}
@@ -3560,6 +3566,10 @@ snapshots:
       json-schema: 0.4.0
 
   '@alloc/quick-lru@5.3.0': {}
+
+  '@anam-ai/js-sdk@4.31.0':
+    dependencies:
+      buffer: 6.0.3
 
   '@azure/abort-controller@2.2.0':
     dependencies:

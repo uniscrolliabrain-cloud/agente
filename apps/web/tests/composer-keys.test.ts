@@ -14,8 +14,8 @@ test("enviar funciona al primer toque: ningún botón del cajón roba el foco ni
   assert.match(read("MobileNav.tsx"), /back = window\.setTimeout\(\(\) => document\.documentElement\.removeAttribute\("data-keyboard"\)/);
 });
 
-test("las llamadas aún no conectadas se anuncian, no se simulan", () => {
+test("teléfono y cámara abren la llamada de verdad; la demo no la simula", () => {
   const keys = read("ComposerKeys.tsx");
   assert.match(keys, /MODES = \["voice", "phone", "video"\]/);
-  assert.doesNotMatch(keys, /onCall|getUserMedia|elevenlabs|anam/i);
+  assert.match(keys, /if \(isSyntheticWorkspace\(\)\) setSoon\(SOON\[mode\]\);\s+else startCall\(mode === "video" \? "video" : "voice"\)/);
 });

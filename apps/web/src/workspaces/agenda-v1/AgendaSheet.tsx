@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { AgendaDraft, Priority, Repeat } from "../../api/agenda";
 import { PEOPLE, span } from "./model";
-import { Face } from "./AgendaWorkspace";
+import { Face } from "./Task";
 import { useSheet } from "./useSheet";
 
 const PRIORITIES: [Priority, string][] = [["baja", "Baja"], ["media", "Media"], ["alta", "Alta"]];

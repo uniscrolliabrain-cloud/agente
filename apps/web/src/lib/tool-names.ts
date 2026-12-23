@@ -3,6 +3,8 @@ const NAMES: Record<string, string> = {
   read_work: "Mirar los trabajos y proyectos",
   agent_status: "Mirar los trabajos y proyectos",
   who_is_doing_what: "Mirar quién hace qué",
+  read_sprints: "Mirar su plan",
+  propose_sprint_changes: "Preparar los cambios del plan",
   search_company: "Buscar en los documentos de la empresa",
   search_mail: "Buscar en el correo",
   read_mail_thread: "Leer un correo",

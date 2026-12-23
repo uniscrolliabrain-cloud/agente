@@ -1,3 +1,4 @@
+import { SprintProposals } from "../workspaces/agenda-v1/SprintProposals";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // SIDEBAR_CHAT_V1 - el chat del agente dentro de la columna izquierda, como el
@@ -189,6 +190,7 @@ export default function SidebarChat({
             streaming={chat.streaming}
             streamBuf={chat.streamBuf}
             tools={chat.tools}
+            afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
             afterMessage={hasLocalEntries ? (index) => threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />) : undefined}
             beforeMessages={threadNotes.filter(({ after }) => after === 0 || after > chat.messages.length).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}
           />
