@@ -6,6 +6,7 @@ import type { Store } from "../../../db.ts";
 import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { activityForPersona, type AgentActivityEntry } from "./activity.ts";
 import { DAYS_KIND, renderStoryDays, type StoryDay, type StoryDays } from "./professional-days.ts";
+import { SPRINTS_KIND, renderSprints, type Sprint, type SprintPlan } from "./professional-sprints.ts";
 import { renderCompanyBrief, type CompanyBrief } from "./company-brief.ts";
 import type { PersonaRegistry } from "./registry.ts";
 
@@ -62,6 +63,8 @@ export interface Dossier {
   work: { trabajo: string; estado: string; cuando: string }[];
   /** HISTORIA_POR_DIAS_V1 - ausentes en fichas anteriores y mientras nadie las cargue. */
   start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
+  /** SPRINTS_EN_GRAFO_V1 - ausente mientras nadie los cargue. */
+  plan?: { start: string; sprints: Sprint[] };
   /** CARTERA_VIVA_V1 - proyectos y oportunidades registrados. */
   business?: Business;
   /** Mi Empresa: se añade al leer, nunca se guarda en la ficha de una persona. */
@@ -85,6 +88,7 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
   const { tenantId, owner } = scope, day = today(now);
   const story = await db.get<ProfessionalStory>(owner, STORY_KIND, person);
   const chapters = await db.get<StoryDays>(owner, DAYS_KIND, person);
+  const plan = await db.get<SprintPlan>(owner, SPRINTS_KIND, person);
   const mates = chapters ? (await db.list<StoryDays>(owner, DAYS_KIND)).filter((m) => m.id !== person && m.start === chapters.start) : [];
   return { id: person, signature, day, preparedAt: now.toISOString(), story: story?.validated ?? "",
     agenda: (await db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 }))
@@ -93,6 +97,7 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
     procedures: (await proceduresOf(db, registry, tenantId, owner, person)).slice(0, 12).map((s) => ({ nombre: s.name, para: s.description.slice(0, 200), activo: s.active })),
     work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })),
     ...(business ? { business } : {}),
+    ...(plan ? { plan: { start: plan.start, sprints: plan.sprints } } : {}),
     ...(chapters ? { start: chapters.start, days: chapters.days,
       team: mates.map((m) => ({ nombre: NAMES[m.id as Professional] ?? m.id, dias: Array.from({ length: chapters.days.length }, (_, i) => m.days.find((d) => d.day === i + 1)?.title ?? "") })) } : {}) };
 }
@@ -112,6 +117,8 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
     out.push([...(ABOUT_WORK.test(question) ? [text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work })] : []),
       text({ hoy: d.day, agenda: agenda.slice(0, 5).map((a) => `${a.hora} ${a.tarea.slice(0, 80)}`), procedimientos: d.procedures.map((p) => p.nombre), trabajos: d.work.slice(0, 3) })]);
   }
+  const sprints = renderSprints(d.plan, today(now), question);
+  if (sprints.length) out.push(sprints);
   if (d.business) { const business = renderBusiness(d.business, question); if (business.length) out.push(business); }
   if (d.company) { const company = renderCompanyBrief(d.company, d.id, question); if (company.length) out.push(company); }
   if (d.story) {
