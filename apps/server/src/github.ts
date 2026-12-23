@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { ComposioClient } from "../../../packages/integrations/src/composio.ts";
+import type { ComposioPersonalClient } from "../../../packages/integrations/src/composio-personal.ts";
 import { OutcomeUnknownError } from "../../../packages/domain/src/errors.ts";
 import type { Store } from "./db.ts";
 import type { ChatTool, ChatToolset } from "./engine/chat-tool.ts";
@@ -25,6 +26,8 @@ interface GitHubConnection {
   account?: string;
   /** Autorizacion abierta que la persona todavia no ha terminado. */
   pendingId?: string;
+  /** Conectada con la clave personal de Composio: su cuenta no es de la app. */
+  personal?: boolean;
 }
 export interface GitHubStatus {
   configured: boolean;
@@ -40,11 +43,27 @@ const path = z.string().max(1000).refine((v) => !v.split("/").some((part) => par
 const encodePath = (value: string) => value.split("/").filter(Boolean).map(encodeURIComponent).join("/");
 
 export class GitHubService {
-  constructor(private readonly db: GitHubStore, private readonly composio?: ComposioClient) {}
+  /** `mayUsePersonal`: una clave personal abre el GitHub de su duena, y solo ella puede usarlo. */
+  constructor(private readonly db: GitHubStore, private readonly composio?: ComposioClient | ComposioPersonalClient,
+    private readonly mayUsePersonal: (owner: string) => Promise<boolean> = async () => false) {}
 
-  private client(): ComposioClient {
+  private client(): ComposioClient | ComposioPersonalClient {
     if (!this.composio) throw new AppError("Falta la llave de Composio en el servidor.", 503);
     return this.composio;
+  }
+
+  /** Lo guardado con otro tipo de clave no sirve con esta. */
+  private async saved(owner: string): Promise<GitHubConnection | null> {
+    const row = await this.db.get<GitHubConnection>(owner, KIND, "github");
+    if (!row || !this.composio || Boolean(row.personal) !== "personal" in this.composio) return null;
+    return "personal" in this.composio && !(await this.mayUsePersonal(owner)) ? null : row;
+  }
+
+  private async login(accountId: string, userId: string): Promise<string> {
+    const me = await this.client().proxy({ accountId, userId, method: "GET", endpoint: `${API}/user` });
+    const login = (me.data as { login?: unknown } | null)?.login;
+    if (me.status !== 200 || typeof login !== "string") throw new AppError("GitHub no confirmó la cuenta.", 502);
+    return login;
   }
 
   /** Composio recibe un identificador opaco, nunca el nombre ni el correo. */
@@ -52,28 +71,36 @@ export class GitHubService {
     return "agntia-" + createHash("sha256").update(JSON.stringify([tenantId, owner])).digest("hex").slice(0, 32);
   }
 
-  async connect(tenantId: string, owner: string, returnTo: string): Promise<{ url: string }> {
+  async connect(tenantId: string, owner: string, returnTo: string): Promise<{ url: string | null }> {
     const composio = this.client();
     const userId = this.userId(tenantId, owner);
+    if ("personal" in composio) {
+      if (!(await this.mayUsePersonal(owner))) throw new AppError("La llave de Composio es personal y solo la puede usar su dueño.", 403);
+      const account = await composio.active("github");
+      // Si ya tiene GitHub conectado en Composio no hay nada que autorizar.
+      const row: GitHubConnection = account
+        ? { id: "github", provider: "composio", personal: true, userId, accountId: account.id, account: await this.login(account.id, userId) }
+        : { id: "github", provider: "composio", personal: true, userId, pendingId: "github" };
+      const url = account ? null : await composio.authorize("github");
+      await this.db.put(owner, KIND, row);
+      return { url };
+    }
     const authConfig = await composio.authConfig("github", "agntia-github", ["repo", "read:user"]);
     const link = await composio.link(authConfig, userId, returnTo);
-    const previous = await this.db.get<GitHubConnection>(owner, KIND, "github");
+    const previous = await this.saved(owner);
     await this.db.put<GitHubConnection>(owner, KIND, { ...previous, id: "github", provider: "composio", userId, pendingId: link.accountId });
     return { url: link.url };
   }
 
   /** Termina una autorizacion pendiente cuando Composio confirma que la cuenta esta activa. */
   private async settle(owner: string): Promise<GitHubConnection | null> {
-    const saved = await this.db.get<GitHubConnection>(owner, KIND, "github");
+    const saved = await this.saved(owner);
     if (!saved?.pendingId || !this.composio) return saved;
-    const account = await this.composio.account(saved.pendingId);
-    if (account.status !== "ACTIVE" || account.toolkit.toLowerCase() !== "github") return saved;
-    const me = await this.composio.proxy({ accountId: account.id, userId: saved.userId, method: "GET", endpoint: `${API}/user` });
-    const login = (me.data as { login?: unknown } | null)?.login;
-    if (me.status !== 200 || typeof login !== "string") throw new AppError("GitHub no confirmó la cuenta.", 502);
-    const next: GitHubConnection = { id: "github", provider: "composio", userId: saved.userId, accountId: account.id, account: login };
+    const account = "personal" in this.composio ? await this.composio.active("github") : await this.composio.account(saved.pendingId);
+    if (account?.status !== "ACTIVE" || account.toolkit.toLowerCase() !== "github") return saved;
+    const next: GitHubConnection = { id: "github", provider: "composio", ...(saved.personal ? { personal: true } : {}), userId: saved.userId, accountId: account.id, account: await this.login(account.id, saved.userId) };
     await this.db.put(owner, KIND, next);
-    if (saved.accountId && saved.accountId !== account.id) await this.composio.remove(saved.accountId).catch(() => {});
+    if (!("personal" in this.composio) && saved.accountId && saved.accountId !== account.id) await this.composio.remove(saved.accountId).catch(() => {});
     return next;
   }
 
@@ -87,7 +114,8 @@ export class GitHubService {
     const saved = await this.db.get<GitHubConnection>(owner, KIND, "github");
     if (!saved) return;
     const composio = this.client();
-    for (const id of [saved.pendingId, saved.accountId]) if (id) await composio.remove(id);
+    // La cuenta personal la usan tambien otras aplicaciones: aqui solo se deja de usar.
+    if (!saved.personal && !("personal" in composio)) for (const id of [saved.pendingId, saved.accountId]) if (id) await composio.remove(id);
     await this.db.remove(owner, KIND, "github");
   }
 
@@ -96,7 +124,7 @@ export class GitHubService {
     if (!this.composio || scope.actorId !== owner) return null;
     const within = <T>(work: () => Promise<T>) => runInTenantScope(scope, work);
     const connected = await within(async () => {
-      const saved = await this.db.get<GitHubConnection>(owner, KIND, "github");
+      const saved = await this.saved(owner);
       return saved?.accountId || !saved?.pendingId ? saved : this.settle(owner);
     }).catch(() => null);
     if (!connected?.accountId) return null;
@@ -104,7 +132,7 @@ export class GitHubService {
     const request = async (method: "GET" | "POST" | "PUT", route: string, options: { query?: Record<string, string>; body?: unknown } = {}) => {
       signal?.throwIfAborted();
       // Se relee en cada llamada: desconectar corta el acceso en mitad de un turno.
-      const live = await within(() => this.db.get<GitHubConnection>(owner, KIND, "github"));
+      const live = await within(() => this.saved(owner));
       if (live?.accountId !== connected.accountId) throw new AppError("GitHub ya no está conectado.", 409);
       const result = await this.client().proxy({ accountId: live!.accountId!, userId: live!.userId, method, endpoint: API + route,
         headers: { Accept: "application/vnd.github+json" }, ...options, ...(signal ? { signal } : {}) });

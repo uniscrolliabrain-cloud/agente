@@ -328,7 +328,10 @@ function GitHubPage({ status, failed, onRefresh }: { status: GitHubStatus | null
       setBusy(null);
     }
   };
-  const connect = run("connect", async () => { window.location.assign((await connectGitHub()).url); });
+  const connect = run("connect", async () => {
+    const { url } = await connectGitHub();
+    if (url) window.location.assign(url); else await onRefresh();
+  });
   const check = run("check", onRefresh);
   const disconnect = run("disconnect", async () => { await disconnectGitHub(); await onRefresh(); });
 
