@@ -9,6 +9,13 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "plan-contenido-semanal",
+    "adaptar-contenido",
+    "guion-video-corto",
+    "responder-comunidad",
+    "revisar-perfiles",
+    "pedir-testimonio"
+  ],
   "skillRefs": []
 }

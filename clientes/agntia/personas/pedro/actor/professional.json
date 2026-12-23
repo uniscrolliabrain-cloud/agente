@@ -10,6 +10,17 @@
   "domainRefs": [],
   "capabilityRefs": [],
   "sopRefs": [
+    "diagnosticar-problema",
+    "preparar-encargo-codigo",
+    "revisar-seguridad-entrega",
+    "formar-cliente",
+    "cambio-de-alcance",
+    "informe-de-avance",
+    "empezar-cliente",
+    "pedir-accesos",
+    "revisar-calidad",
+    "entregar-proyecto",
+    "resolver-incidencia",
     "plan-implementacion-piloto"
   ],
   "skillRefs": []

@@ -2241,6 +2241,55 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     );
     return proposal;
   }
+  /**
+   * Aprobación de una capacidad que la receta declara con `requiresApproval`.
+   * Reutiliza la colección `actions` y la pantalla de propuestas existente:
+   * espera revisión, se aprueba o deniega por la ruta de siempre y no despacha
+   * ningún proveedor. El `CapabilityRunner` vuelve a comprobar este vínculo
+   * (capacidad, tarea, tenant, principal, revisión y datos) antes del efecto.
+   */
+  async prepareCapability(
+    owner: string,
+    task: AgentTask,
+    capabilityId: string,
+    step: { id: string; title: string },
+    input: Record<string, unknown>,
+    context: TaskContext,
+  ) {
+    await context.guard();
+    const id = createHash("sha256")
+      .update(`${task.id}:capability:${step.id}:${capabilityId}`)
+      .digest("hex");
+    const existing = await this.db.get<ActionProposal>(owner, "actions", id);
+    if (existing) return existing;
+    const revision = createHash("sha256")
+      .update(JSON.stringify({ capabilityId, taskId: task.id, stepId: step.id, input }))
+      .digest("hex");
+    const proposal = {
+      id,
+      taskId: task.id,
+      title: `Permitir ${capabilityId}: ${step.title}`.slice(0, 200),
+      kind: "capability" as ActionProposal["kind"],
+      capabilityId,
+      approvalKind: "capability" as const,
+      data: input,
+      status: "awaiting_review",
+      hash: revision,
+      revision,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(
+        Date.now() + (Number(process.env.ACTION_EXPIRES_MS ?? "1800000") || 1800000),
+      ).toISOString(),
+      principal: task.assignedBy ?? owner,
+      ...(task.tenantId ? { tenantId: task.tenantId } : {}),
+    } as unknown as ActionProposal;
+    const saved = await this.db.insertIfAbsent(owner, "actions", proposal);
+    const result = saved ?? (await this.db.get<ActionProposal>(owner, "actions", id));
+    if (!result) throw new AppError("Prepared capability approval could not be loaded", 409);
+    await context.checkpoint({ actionId: result.id });
+    await context.event("approval", result.title, `Permiso para ${capabilityId}`);
+    return result;
+  }
   private async execute(
     owner: string,
     task: AgentTask,
@@ -2252,9 +2301,24 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       task.prompt,
     );
     if (task.actionId) {
-      const action = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
+      const action = (await this.db.get<ActionProposal>(owner, "actions", task.actionId)) as
+        | (ActionProposal & { approvalKind?: unknown })
+        | null;
       if (!action) throw new Error("The linked review could not be found");
-      if (action.status === "succeeded") {
+      if (action.approvalKind === "capability") {
+        // Aprobación de una capacidad de receta: al aprobar no hay proveedor
+        // externo que despachar; el permiso pasa al paso y el runner lo exige.
+        if (action.status === "executing" || action.status === "succeeded") {
+          task = await context.checkpoint({
+            state: { ...task.state, approvalId: action.id },
+            actionId: null,
+          });
+        } else if (action.status !== "awaiting_review") {
+          throw new Error(
+            `Reviewed action ${action.status}: ${action.error ?? "No further action was taken"}`,
+          );
+        } else return { status: "waiting_approval" };
+      } else if (action.status === "succeeded") {
         await context.event("result", "Approved action completed", action.result);
         if (task.kind === "document")
           return this.finish(owner, task, context, action.result ?? "Reply completed");

@@ -35,7 +35,9 @@ export function assertPatternProcedure(publication:unknown,scope:{tenantId:strin
  * interaction tools may run on this governed path. */
 const directReadOnly=new Set(["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business",
   // CODE_RUN_GOVERNED_V1 - lectura del estado durable de un run ya lanzado.
-  "code_await"]);
+  "code_await",
+  // SOP_CALCULATE_V1 - cálculo puro sobre resultados de pasos anteriores.
+  "calculate"]);
 // Structural on purpose: the catalog computes the path from contracts, so this
 // type cannot depend on the catalog snapshot type (cycle).
 type PathEntry={capabilityId:string;requiresApproval:boolean;idempotency:string;sideEffects:readonly {kind:string;target?:string}[]};

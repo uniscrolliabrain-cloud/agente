@@ -3,31 +3,60 @@
     {
       "id": "laia",
       "sopIds": [
-        "resumen-negocio",
         "revisar-pipeline",
-        "follow-up-3-dias",
-        "agendar-discovery-call"
+        "agendar-discovery-call",
+        "briefing-del-dia",
+        "preparar-decision",
+        "aprender-de-un-proyecto",
+        "salud-cliente",
+        "cierre-semanal",
+        "resumen-negocio"
       ]
     },
     {
       "id": "marcos",
       "sopIds": [
-        "investigar-leads",
+        "elegir-sector",
         "auditar-web-lead",
+        "investigar-leads",
+        "preparar-reunion",
+        "resumir-reunion",
+        "responder-objeciones",
+        "negociar-condiciones",
+        "recuperar-oportunidad",
+        "follow-up-3-dias",
         "primer-contacto",
         "preparar-propuesta-piloto",
-        "follow-up-3-dias"
+        "proponer-renovacion"
       ]
     },
     {
       "id": "pedro",
       "sopIds": [
+        "diagnosticar-problema",
+        "preparar-encargo-codigo",
+        "revisar-seguridad-entrega",
+        "formar-cliente",
+        "cambio-de-alcance",
+        "informe-de-avance",
+        "empezar-cliente",
+        "pedir-accesos",
+        "revisar-calidad",
+        "entregar-proyecto",
+        "resolver-incidencia",
         "plan-implementacion-piloto"
       ]
     },
     {
       "id": "antonio",
       "sopIds": [
+        "prevision-caja",
+        "revisar-gastos",
+        "rentabilidad-cliente",
+        "revisar-precios",
+        "coste-herramientas",
+        "calcular-presupuesto",
+        "preparar-factura",
         "recordar-pago-vencido",
         "conciliacion-mensual"
       ]
@@ -35,12 +64,38 @@
     {
       "id": "juan",
       "sopIds": [
+        "preparar-contrato",
+        "revisar-contrato",
+        "revisar-datos-personales",
+        "revisar-publicidad",
+        "atender-reclamacion",
+        "ordenar-expediente",
         "verificar-base-contacto"
       ]
     },
     {
       "id": "ana-publicista",
-      "sopIds": []
+      "sopIds": [
+        "estudiar-competencia",
+        "definir-publico",
+        "disenar-oferta",
+        "preparar-campana",
+        "escribir-anuncios",
+        "preparar-landing",
+        "leer-resultados-campana",
+        "caso-de-exito"
+      ]
+    },
+    {
+      "id": "carla",
+      "sopIds": [
+        "plan-contenido-semanal",
+        "adaptar-contenido",
+        "guion-video-corto",
+        "responder-comunidad",
+        "revisar-perfiles",
+        "pedir-testimonio"
+      ]
     }
   ]
 }

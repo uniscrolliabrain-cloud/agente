@@ -10,6 +10,13 @@
   "domainRefs": [],
   "capabilityRefs": [],
   "sopRefs": [
+    "prevision-caja",
+    "revisar-gastos",
+    "rentabilidad-cliente",
+    "revisar-precios",
+    "coste-herramientas",
+    "calcular-presupuesto",
+    "preparar-factura",
     "recordar-pago-vencido",
     "conciliacion-mensual"
   ],

@@ -51,4 +51,17 @@ Esta tabla es conceptual; los enumerados y transiciones concretas se consultan e
 
 Ejemplo: si una petición de escritura se interrumpe después de despacharse, conservar la identidad de operación, investigar su resultado y evitar un nuevo envío automático hasta resolver la incertidumbre.
 
+## Procedimientos v1: pasos `calculate` y `capability`
+
+Al conjunto cerrado de herramientas de los procedimientos v1 se añaden dos pasos, registrados como herramientas y sujetos a la misma allowlist (`allowedTools`), al mismo fence y a las mismas vistas:
+
+- `calculate`: aritmética determinista declarada en JSON, nunca código. Operaciones: `sum`, `count`, `subtract`, `percent` (`{part,total}` o `{of,rate}`), `group`, `sort` y `aggregate`, con filtro opcional `where` y filas en `rows` o `values`. El dinero va en céntimos enteros con moneda explícita (`money: true` y `currency` o campo `currency` de la fila); una moneda ausente o mezclada, un importe no entero o un total cero fallan en claro. Los importes ausentes no se convierten en cero: se cuentan en `missing` y `complete` queda en `false`. `apps/server/src/engine/execution/sop-calculate.ts`.
+- `capability`: invoca una capacidad registrada por el `CapabilityRunner` existente (`capabilityId` e `input`). El runner pone permisos, aprobación y recibo. El ejecutor comprueba antes de despachar que exista runner, rol y capacidad instalada, y marca esos rechazos como `retry_safe`; una capacidad que exige aprobación y se usa desde una receta deja la tarea en `waiting_approval` con una propuesta en `actions`, y al aprobarla la tarea continúa por ese mismo paso una vez con el vínculo completo revalidado por el runner; sin propuesta disponible se deniega antes de despachar. Los pasos `required: false` con `when` permiten que la receta siga funcionando cuando la capacidad hija no está instalada.
+
+La definición de un SOP puede declarar `inputs` (nombre, descripción y si es obligatorio). Si falta uno obligatorio, el ejecutor falla antes del primer paso con `FALTA_DATO` y no gasta pasos de modelo. Las referencias `{{input.x}}`, `{{paso.campo}}` y `{{state.x}}` se interpolan en parámetros y condiciones; en `when`, un resultado vacío se considera falso.
+
+Un paso de modelo redacta, clasifica y propone: no calcula, no autoriza y no afirma que algo se envió, publicó o cobró. Todo lo que sale fuera queda como propuesta (`prepare_email`, `prepare_event` o una capacidad con aprobación).
+
+El catálogo de la empresa `agntia` vive en `clientes/agntia/sops/<area>.ts` (captar, vender, legal, entregar, dinero y dirigir) y se reexporta desde `clientes/agntia/sops.ts`; las recetas se asignan a profesionales en `team.json` y `personas/*/actor/professional.json`. La carga en una empresa existente (`scripts/seed-sops-agency.ts --ensayo`) solo crea las recetas que faltan y no pisa las editadas en el panel.
+
 Véase [Kernel](07-KERNEL.md), [Capacidades](11-CAPACIDADES.md) y [Operaciones](14-OPERACIONES.md).

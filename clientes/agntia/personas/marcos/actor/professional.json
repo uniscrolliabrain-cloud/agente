@@ -12,11 +12,18 @@
   "domainRefs": [],
   "capabilityRefs": [],
   "sopRefs": [
-    "investigar-leads",
+    "elegir-sector",
     "auditar-web-lead",
+    "investigar-leads",
+    "preparar-reunion",
+    "resumir-reunion",
+    "responder-objeciones",
+    "negociar-condiciones",
+    "recuperar-oportunidad",
+    "follow-up-3-dias",
     "primer-contacto",
     "preparar-propuesta-piloto",
-    "follow-up-3-dias"
+    "proponer-renovacion"
   ],
   "skillRefs": []
 }
