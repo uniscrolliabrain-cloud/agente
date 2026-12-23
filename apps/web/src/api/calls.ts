@@ -1,7 +1,7 @@
 // CALLS_V1 - llamadas con los profesionales. Las llaves viven en el servidor.
 import { apiFetch, ApiError, captureSession, handleUnauthorized } from "./client";
 
-export interface CallPick { id: string; name: string; image?: string }
+export interface CallPick { id: string; name: string }
 export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: CallPick | null; face: CallPick | null }
 export interface CallsStatus { voice: boolean; video: boolean; agents: CallAgent[] }
 export interface CallOptions {

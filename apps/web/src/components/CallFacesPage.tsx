@@ -52,7 +52,7 @@ export default function CallFacesPage() {
       {!status && !error && <p className="aj-text">Cargando…</p>}
       {status?.agents.map((agent) => {
         const preview = options?.voices.items.find((voice) => voice.id === agent.voice?.id)?.preview;
-        const picture = options?.faces.items.find((face) => face.id === agent.face?.id)?.image ?? agent.face?.image ?? agent.portrait;
+        const picture = options?.faces.items.find((face) => face.id === agent.face?.id)?.image ?? agent.portrait;
         return (
           <section className="aj-group aj-face" key={agent.key} aria-label={agent.name} aria-busy={saving === agent.key}>
             <header>
@@ -72,7 +72,7 @@ export default function CallFacesPage() {
             <label><span>Cara</span>
               <select value={agent.face?.id ?? ""} disabled={saving !== null || !options?.faces.items.length} onChange={(event) => {
                 const face = options?.faces.items.find((item) => item.id === event.target.value);
-                void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120), ...(face.image ? { image: face.image } : {}) } : null });
+                void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120) } : null });
               }}>
                 <option value="">Sin elegir</option>
                 {choices(options?.faces.items, agent.face).map((face) => <option key={face.id} value={face.id}>{face.name}</option>)}

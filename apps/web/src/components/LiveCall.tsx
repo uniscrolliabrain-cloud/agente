@@ -167,7 +167,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
 
   const who = useMemo(() => status ? agentFor(status.agents, speaker.key) : undefined, [status, speaker.key]);
   const name = who?.name ?? "LAIA";
-  const picture = who?.portrait ?? who?.face?.image ?? null;
+  const picture = who?.portrait ?? null;
   const state = phase === "failed" ? "" : phase === "opening" ? "Llamando…"
     : speaker.face === "opening" ? `${name} se está conectando…`
     : hearing === "listening" ? "Te escucho" : hearing === "writing" || waiting || (chat.streaming && !talking) ? "Un momento…"

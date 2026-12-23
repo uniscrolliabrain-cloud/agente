@@ -15,7 +15,7 @@ const KIND = "callFaces";
 const HOME = "home";
 const MAX_AUDIO = 6 * 1024 * 1024;
 
-const pick = z.strictObject({ id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), name: z.string().trim().min(1).max(120), image: z.url().max(1000).startsWith("https://").optional() });
+const pick = z.strictObject({ id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), name: z.string().trim().min(1).max(120) });
 type Pick_ = z.infer<typeof pick>;
 interface Look { id: string; voice?: Pick_ | null; face?: Pick_ | null }
 const lookInput = z.strictObject({ voice: pick.nullable().optional(), face: pick.nullable().optional() });
