@@ -11,9 +11,9 @@ El agente **elige qué enseñar**. El servidor **trae los datos**. La app **lo p
 
 ## El listón de diseño
 
-Al fundador le convencen **el chat y el centro de control**. El resto de pantallas está por debajo: no tomarlas de modelo. Los efectos actuales funcionan perfectamente: **se usan tal cual, no se cambian**.
+Al fundador le convencen **el chat, el centro de control y los popups** (las hojas que se abren encima, como `AgendaSheet.tsx` y `ProfessionalSheet.tsx`, y su forma de entrar y salir). El resto de pantallas está por debajo: no tomarlas de modelo. Los efectos actuales funcionan perfectamente: **se usan tal cual, no se cambian**.
 
-- Antes de pintar nada, abrir chat y centro de control en claro y oscuro, móvil y ordenador, y hacerles capturas. Son la referencia de tipografía, aire, color, radios y sombras.
+- Antes de pintar nada, abrir chat, centro de control y popups en claro y oscuro, móvil y ordenador, y hacerles capturas. Son la referencia de tipografía, aire, color, radios y sombras.
 - Localizar en el código qué componentes dibujan hoy el centro de control que ve el fundador. Hay varias versiones con nombre parecido (`command-center-editorial`, `command-center-spatial`, `components/command-center-editorial-legacy`): comprobar la que se monta de verdad.
 - Reutilizar sus piezas. Si una está encerrada en su pantalla, sacarla a un archivo común y usarla en los dos sitios, como `agenda-v1/Task.tsx`. No hacer copias parecidas.
 - Las siete plantillas (`apps/web/src/templates`) son correctas en datos, pero sencillas en aspecto. Se suben al nivel de la referencia; no se crean otras.
@@ -65,7 +65,7 @@ Aceptado cuando reabrir la conversación enseña los datos actuales y un registr
 
 Tabla, Kanban y ficha primero; después cola y resumen. En el móvil: la tabla se lee sin desplazar la página de lado, el Kanban se recorre por columnas. Entran con los efectos que ya existen, después del texto de la respuesta, sin saltos ni mover lo que se está leyendo. Al actualizarse conservan la superficie y cambia el contenido. Respetar `prefers-reduced-motion`.
 
-La vista grande se abre desde la tarjeta con la transición actual. La edición de formularios queda fuera.
+La vista grande se abre desde la tarjeta como popup, con el mismo componente y los mismos efectos que los actuales. La edición de formularios queda fuera.
 
 Aceptado con capturas junto a las de la referencia: 390 y 1440 px, claro y oscuro.
 
