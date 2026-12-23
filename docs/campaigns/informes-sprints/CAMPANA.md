@@ -1,6 +1,6 @@
 # Campaña: el runtime hace los sprints y los agentes lo recuerdan
 
-Encargo del fundador, 23 de diciembre de 2026. Rama de partida: `claude/computer-grande` (incluye los arreglos del servidor). Rama de trabajo: `campaign/informes-sprints`. Documento de trabajo, no canónico.
+Encargo del fundador, 23 de diciembre de 2026. Va **después** de `docs/campaigns/sops-empresa/CAMPANA.md`. Rama de partida: `campaign/sops-empresa` terminada. Rama de trabajo: `campaign/informes-sprints`. Documento de trabajo, no canónico.
 
 ## Resultado que se busca
 
@@ -58,6 +58,7 @@ Un procedimiento nativo `hacer-sprint` que sirve para cualquier sprint; lo parti
 | `revisar` | modelo | Compara el resultado con el objetivo del sprint y corrige lo flojo, sin añadir hechos |
 | `guardar` | determinista | Valida otra vez y guarda el informe y el recuerdo |
 
+- El plan de cada sprint cita procedimientos (`sops`). Si uno existe en el catálogo, sus criterios e instrucciones entran como guía en `preparar`. Usar `calculate` para las cuentas.
 - Reutilizar `llm_generate` y `save_artifact`. Para los pasos nuevos, ampliar los pasos del ejecutor (`packages/domain/src/sop.ts`, `sop-executor.ts` y el registro de capacidades) con lo mínimo. Ojo: `generateWithModel` recorta el contexto a 20.000 caracteres y no sabe de piel ni de modelos propios.
 - Los sprints de los que depende salen de `needs`; comprobar el formato real de `from` en `scripts/cargar-grafo.ts`. Si falta alguno, se trabaja sin él y se dice en `falta[]`. Nunca se inventa lo que debía traer.
 - Todo el contexto va marcado como datos, no como instrucciones.
