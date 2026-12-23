@@ -26,6 +26,8 @@ const TOOL: Record<SOP["steps"][number]["tool"], { kind: StepKind; does: string 
   transition_entity: { kind: "efecto", does: "cambia el estado de una entidad de negocio" },
   code_run: { kind: "efecto", does: "lanza un trabajo de código gobernado" },
   code_await: { kind: "lectura", does: "espera el resultado de un trabajo de código" },
+  calculate: { kind: "lectura", does: "calcula con una declaración JSON (suma, cuenta, resta, porcentaje, agrupa u ordena)" },
+  capability: { kind: "efecto", does: "llama a una capacidad registrada a través del ejecutor gobernado" },
 };
 const TRIGGER: Record<string, string> = {
   manual: "a mano", api: "por API", cron: "por calendario", email_subject: "por asunto de correo", email_body_match: "por contenido de correo",
