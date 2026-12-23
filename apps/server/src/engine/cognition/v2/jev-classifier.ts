@@ -122,9 +122,13 @@ export class OpenRouterJevClassifier extends TypesafeJevClassifier {
  }
 }
 /** Explicit composition only; the legacy underscored key belongs to Slow. */
-export function openRouterJevFromEnvironment(egress:JevEgressGate,allowedTenants:ReadonlySet<string>,env:NodeJS.ProcessEnv=process.env,transport:typeof fetch=fetch) {
- const apiKey=env.JEV_OPENROUTER_API_KEY?.trim();
- if(!apiKey)throw Error('JEV_OPENROUTER_UNCONFIGURED');
+export function jevFromEnvironment(egress:JevEgressGate,allowedTenants:ReadonlySet<string>,env:NodeJS.ProcessEnv=process.env,transport:typeof fetch=fetch) {
+ // JEV_API_KEY is the name in use; JEV_OPENROUTER_API_KEY is the previous one.
+ const apiKey=env.JEV_API_KEY?.trim()||env.JEV_OPENROUTER_API_KEY?.trim();
+ if(!apiKey)throw Error('JEV_UNCONFIGURED');
  const model=z.enum(['typesafe/jev-1.14','typesafe/jev-1.13']).parse(env.JEV_MODEL?.trim()||'typesafe/jev-1.14');
+ // OpenRouter keys start with sk-or-; any other JEV_API_KEY belongs to TypeSafe itself.
+ if(env.JEV_API_KEY?.trim()&&!apiKey.startsWith('sk-or-'))
+  return new TypesafeJevClassifier({apiKey,model:model==='typesafe/jev-1.14'?'jev-1.14.0':'jev-1.13.0',allowedTenants},egress,transport);
  return new OpenRouterJevClassifier({apiKey,model,allowedTenants},egress,transport);
 }

@@ -112,6 +112,6 @@ test("ranking keeps accented words whole and drops filler", () => {
 test("JEV needs the company named by the operator and a key", () => {
   assert.equal(jevPoliciesFromEnvironment({ OPENROUTER_API_KEY: "k" }), undefined);
   assert.equal(jevPoliciesFromEnvironment({ JEV_TENANTS: "agntia" }), undefined);
-  assert.deepEqual([...jevPoliciesFromEnvironment({ JEV_TENANTS: "agntia", JEV_OPENROUTER_API_KEY: "k" })!.keys()], ["agntia"]);
+  assert.deepEqual([...jevPoliciesFromEnvironment({ JEV_TENANTS: "agntia", JEV_API_KEY: "k" })!.keys()], ["agntia"]);
   assert.throws(() => jevPoliciesFromEnvironment({ JEV_TENANTS: "a:b", OPENROUTER_API_KEY: "k" }), /JEV_TENANTS_INVALID/);
 });
