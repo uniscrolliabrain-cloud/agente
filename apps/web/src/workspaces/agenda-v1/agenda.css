@@ -167,6 +167,11 @@
 .ag-file li { display: grid; gap: 3px; }
 .ag-file li strong { font-size: 15px; font-weight: 650; }
 .ag-file li span { color: var(--cv3-muted); font-size: 14px; line-height: 1.45; }
+.ag-report-full { display: grid; gap: 10px; margin-top: 8px; padding: 14px 16px; border-radius: 16px; background: var(--cv3-fill); }
+.ag-report-full small { display: block; margin-top: 4px; font-weight: 650; color: var(--cv3-ink); }
+.ag-report-full p { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.ag-report-full ul { gap: 6px; }
+.ag-report-full li { color: var(--cv3-muted); font-size: 14px; line-height: 1.45; }
 
 /* SPRINTS_PROPUESTOS_V1 - tarjeta dentro de la conversación, con las piezas de la agenda. */
 .ag-cards { display: grid; gap: 14px; margin: 14px 0 8px; }
