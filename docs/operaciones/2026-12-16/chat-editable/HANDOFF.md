@@ -8,7 +8,7 @@ Rama exclusiva: chat-editable. No merge ni deploy autorizado en esta campaña.
 - ResponseHistory: historial y restauración mediante nueva revisión.
 - useChat / threads API / threads-routes: revisiones de presentación separadas del transcript; CAS, idempotencia, límites y ámbito de empresa.
 - Integración de superficies ChatPanel, SidebarChat (incluye móvil) y Chat UX V2. No declarar Code, Mi Empresa y Observabilidad certificados.
-- Cognition V2: evento CUSTOM response_receipt_v1 después de commit; frontend conserva referencia y texto exacto. Referencia de cliente no es autoridad.
+- Cognition V2: el evento CUSTOM response_receipt_v1 se retiró en b8810f409 y hoy no se emite; ningún consumidor debe esperarlo. El recibo del turno sigue en el diario del servidor. Reintroducirlo es parte de la edición agéntica pendiente.
 - response-edit-patch, response-edit-draft, response-edit-source, response-edit-reader, response-edit-admission: piezas candidatas de edición agéntica.
 - response_edit: capacidad global con aprobación obligatoria; ejecutor deliberadamente NO registrado (acb66e6e); Slow deniega propuestas sin verificador instalado.
 
@@ -16,9 +16,9 @@ Rama exclusiva: chat-editable. No merge ni deploy autorizado en esta campaña.
 1. No hay recorrido agéntico completo: admission devuelve awaiting_evidence_binding, no encola. Falta proveedor de contexto de revisiones, montaje del verificador, entrada humana autenticada, publicación tenant, revisión y refresco UI. No simular ni habilitar permisos generales.
 2. Voz contextual bidireccional no implementada; solo lectura. No apertura automática de micrófono.
 3. No se ha ejecutado typecheck, test ni browser E2E; último push consultado no tenía workflows. No afirmar certificación.
-4. Borrador se conserva durante bloqueos temporales del hook, pero puede perderse al navegar/cambiar hilo. Falta guardia de navegación o almacenamiento efímero aislado por sesión e hilo; no guardar texto privado en localStorage sin decisión explícita.
+4. El borrador se conserva en memoria, aislado por sesión y respuesta, al navegar o cambiar de hilo (`apps/web/src/shared/drafts`). Recargar la página lo pierde: no guardar texto privado en localStorage sin decisión explícita.
 5. Revisar disponibilidad del editor: callback permanece montado y rechaza escrituras inseguras; falta prop disabled separada y coherente en todas las superficies.
-6. Verificar el contrato CUSTOM AG-UI y retorno de transaction del journal; validar identidad y digest en servidor antes de usar recibo.
+6. Si se reintroduce el evento de recibo: verificar el contrato CUSTOM AG-UI y retorno de transaction del journal; validar identidad y digest en servidor antes de usar recibo.
 7. Auditar permisos de revisiones manuales, política de propietario, límites, atomicidad, CAS de borrado y revalidación de autorización antes del efecto.
 8. Revisar procedencia del actor y clasificación de errores del ejecutor; no ampliar PDP ni fence SOP para hacerlo pasar.
 9. Confirmar que todas las rutas de persistencia conservan la referencia y que las superficies alternativas no duplican IDs ni descartan metadatos.
