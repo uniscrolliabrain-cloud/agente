@@ -105,7 +105,7 @@ export class EnvTenantConfigResolver implements TenantConfigResolver {
       },
       embeddings: {
         provider: providerEnv("EMBEDDINGS_LLM_PROVIDER", "google"),
-        model: process.env.EMBEDDINGS_LLM_MODEL?.trim() ?? "text-embedding-004",
+        model: process.env.EMBEDDINGS_LLM_MODEL?.trim() ?? "gemini-embedding-001",
         apiKey: embeddingsKey,
         ...(process.env.EMBEDDINGS_LLM_BASE_URL?.trim() ? { baseUrl: process.env.EMBEDDINGS_LLM_BASE_URL.trim() } : {}), // FIX_7_BASEURL_TENANT_V1
       },

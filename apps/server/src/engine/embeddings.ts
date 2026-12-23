@@ -1,7 +1,12 @@
 // Cliente de embeddings. Usa la API de Google (Gemini).
 // Devuelve null si no hay API key o si falla la llamada.
 
-const DEFAULT_MODEL = "text-embedding-004";
+const DEFAULT_MODEL = "gemini-embedding-001";
+// EMBEDDINGS_RETIRED_MODEL_V1 - Google apago estos modelos: pedirlos devuelve 404 y la
+// busqueda se quedaba solo con palabras, sin avisar. Un .env antiguo usa el sustituto.
+const RETIRED = new Set(["text-embedding-004", "embedding-001"]);
+// La misma dimension que espera pgvector (ver VECTOR_DIMENSIONS en rag.ts).
+const DIMENSIONS = Number(process.env.RAG_VECTOR_DIMENSIONS ?? "768") || 768;
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 // EMBEDDINGS_ENV_WIRE_V1 - .env.example documenta EMBEDDINGS_LLM_API_KEY,
@@ -17,7 +22,8 @@ function apiKey(): string | undefined {
 }
 
 function modelName(): string {
-  return (process.env.EMBEDDINGS_LLM_MODEL?.trim() || DEFAULT_MODEL).replace(/^models\//, "");
+  const name = (process.env.EMBEDDINGS_LLM_MODEL?.trim() || DEFAULT_MODEL).replace(/^models\//, "");
+  return RETIRED.has(name) ? DEFAULT_MODEL : name;
 }
 
 function baseUrl(): string {
@@ -44,6 +50,7 @@ export async function embed(text: string, apiKeyOverride?: string): Promise<numb
         body: JSON.stringify({
           model: `models/${model}`,
           content: { parts: [{ text: trimmed }] },
+          ...(model.startsWith("gemini-embedding") ? { outputDimensionality: DIMENSIONS } : {}),
         }),
         signal: AbortSignal.timeout(15000),
       },

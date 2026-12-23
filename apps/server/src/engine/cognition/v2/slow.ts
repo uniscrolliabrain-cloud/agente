@@ -35,6 +35,8 @@ export interface SemanticEvaluationContext {
 export interface SemanticClassifier {
   classify(body: string, signal: AbortSignal, context?: SemanticEvaluationContext): Promise<unknown>;
   reconcileEgress?(tenant: string): Promise<number>;
+  /** Bounded wait for a remote classifier. Slow is off the chat path; the default stays 500 ms. */
+  readonly timeoutMs?: number;
 }
 export class RulesClassifier implements SemanticClassifier {
   async classify(body: string) {
@@ -314,13 +316,14 @@ export class SlowCognitionQueue {
         [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
       if (!saved.length) throw Error("STALE_SLOW_FENCE");
       // Classification is optional and bounded; it never promotes factuality.
+      const classifierMs = Math.min(Math.max(this.classifier.timeoutMs ?? 500, 100), 8000);
       let classification = await new RulesClassifier().classify(output.body);
       try {
         classification = classificationV2Schema.parse(await Promise.race([
-          this.classifier.classify(output.body, AbortSignal.any([cancellation.signal, AbortSignal.timeout(500)]),
+          this.classifier.classify(output.body, AbortSignal.any([cancellation.signal, AbortSignal.timeout(classifierMs)]),
             { identity: job.data.identity, evidence: output.evidence, contextDigest, operationId: job.id,
               ...(job.data.origin && output.evidence.some(ref => ref.kind === "event") ? { origin: job.data.origin } : {}), ontologyId: "agntiapro.cards", ontologyVersion: "1.0.0" }),
-          new Promise((_, reject) => { const t = setTimeout(() => reject(Error("CLASSIFIER_TIMEOUT")), 500); t.unref(); }),
+          new Promise((_, reject) => { const t = setTimeout(() => reject(Error("CLASSIFIER_TIMEOUT")), classifierMs); t.unref(); }),
         ]));
         if (classification.ontology) {
           const proposal = classification.ontology;
@@ -349,7 +352,8 @@ export class SlowCognitionQueue {
           inferenceDependencies: job.data.evidence,
           sourceEventId: job.id, sourceRevision: 1, visibility: { tenantId: tenant, ownerActorId: job.data.identity.actorId,
             scope: "private", allowedActorIds: [], policyRevision: job.data.identity.policyRevision },
-          signals: { relevance: .5, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 }, classification, ontology, lifecycle: "active", createdAt: new Date(this.clock()).toISOString() });
+          // Its own estimate only orders the notes offered to Fast; it is not confidence nor authority.
+          signals: { relevance: ontology.dimensions.relevance ?? .5, confidence: 0, novelty: ontology.dimensions.novelty ?? .5, urgency: 0, contradiction: 0 }, classification, ontology, lifecycle: "active", createdAt: new Date(this.clock()).toISOString() });
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         const event: SystemEvent = { id: digest([job.id, "record"]), tenantId: tenant, owner: job.data.identity.actorId,
           type: "cognition.v2.record.proposed", schemaVersion: "1.0", emittedAt: record.createdAt,

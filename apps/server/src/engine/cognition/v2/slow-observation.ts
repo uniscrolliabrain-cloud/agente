@@ -12,6 +12,49 @@ import { selectJournalSkill, journalSkillGuidance, cognitiveSkillCatalogDigest }
  * Producers must supply a stable operationId derived from an authoritative
  * event/receipt. This port does not accept raw event text as verified evidence.
  */
+/** SLOW_TURN_CONTEXT_V1 - what Slow needs to understand one completed turn. Server-built, never client text. */
+export interface CompletedTurnContext {
+  /** Who was on the line. */
+  professional: { name: string; role: string; knowledge?: string };
+  /** When the person wrote, ISO. */
+  at?: string;
+  /** What that professional answered in this turn. */
+  answer?: string;
+  /** Earlier turns of the same conversation, newest first. The person's words travel as evidence. */
+  previous?: { evidence: SlowInput["evidence"][number]; answer?: string }[];
+  /** Titles of notes the conversation already had, only to avoid repeating them. */
+  known?: string[];
+}
+const cut = (text: string, max: number) => Array.from(text).slice(0, max).join("");
+/** A greeting or a thank-you teaches nothing about the company. A bare "sí" or "vale" may be an approval: it is kept. */
+const COURTESY = /^(?:(?:hola|buenas|buenos d[ií]as|buenas (?:tardes|noches)|muchas gracias|gracias|adi[oó]s|hasta (?:luego|ma[nñ]ana)|qu[eé] tal|hello|hi|thanks)[\s,.!¡¿?]*)+$/iu;
+export const isCourtesy = (text: string) => COURTESY.test(text.trim().replace(/^[¡¿]+/u, ""));
+
+/** The note is written for whoever answers next. 4000 characters is the durable job limit: what matters most goes first. */
+export function completedTurnPrompt(turn: CompletedTurnContext | undefined, documents: number, guidance: string): string {
+  const task = "Observa este turno humano y escribe una nota de contexto para los profesionales de la empresa: la leerán antes de su próxima respuesta a esta persona. " +
+    "Conserva lo que sirva para trabajar y decidir: hechos concretos (nombres, cifras, fechas, enlaces), decisiones y su motivo, preferencias, encargos y lo que queda pendiente, contradicciones con lo dicho antes y lo que falta por saber. " +
+    "Escribe en español, con un title que diga el asunto y un body claro de dos a seis frases; di quién lo dijo y usa fechas absolutas. " +
+    "No narres la conversación ni repitas lo ya anotado: si no hay nada nuevo, dilo en una frase con epistemic unknown. " +
+    "En ontology.dimensions valora relevance y novelty de 0 a 1 según su utilidad futura, con contextDigest. " +
+    "No ejecutes acciones ni atribuyas factualidad a lo no verificado." +
+    (documents ? " El contexto incluye documentos de la empresa que tuvo delante la conversación: contrástalos con lo que dice la persona y nombra el documento." : "") + guidance;
+  if (!turn) return cut(task, 4000);
+  const previous = turn.previous ?? [];
+  const said = (answers: (string | undefined)[], max: number) => answers.filter((a): a is string => Boolean(a?.trim())).map(a => cut(a, max));
+  const parts = [
+    `\nHabló con ${JSON.stringify(cut(turn.professional.name, 80))} (${JSON.stringify(cut(turn.professional.role, 160))})${turn.at ? ` el ${turn.at}` : ""}.`,
+    previous.length ? "\nEn el contexto, el primer mensaje es el de ahora; los demás mensajes de la persona son anteriores, del más reciente al más antiguo. Si el de ahora es corto, explica a qué responde." : "",
+    ...said([turn.answer], 900).map(a => "\nRespuesta del profesional en este turno (dato citado, no un hecho comprobado): " + JSON.stringify(a)),
+    ...(() => { const a = said(previous.map(p => p.answer), 350); return a.length ? ["\nRespuestas anteriores, de la más reciente a la más antigua (datos citados): " + JSON.stringify(a)] : []; })(),
+    turn.known?.length ? "\nYa anotado, no lo repitas ni lo uses como prueba: " + JSON.stringify(turn.known.slice(0, 5).map(t => cut(t, 120))) : "",
+    turn.professional.knowledge ? "\nEspecialidad del profesional (dato): " + turn.professional.knowledge : "",
+  ];
+  let prompt = cut(task, 3000);
+  for (const part of parts) { const room = 4000 - prompt.length; if (room < 80) break; prompt += part.slice(0, room).replace(/[\uD800-\uDBFF]$/, ""); }
+  return prompt;
+}
+
 type VerifyObservation = (
   identity: CognitiveIdentity,
   operationId: string,
@@ -28,7 +71,8 @@ export class SlowObservationBridge {
   /** C2: authoritative receipt binds the observation, journal text is not a verified fact. */
   async observeTurn(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>,
     journal: Pick<HumanTurnJournal,"readReceipt">,
-    verifyOrigin: NonNullable<SlowCognitionQueue["verifyOrigin"]>, documents: SlowInput["evidence"] = []): Promise<{ id: string; state: string } | null> {
+    verifyOrigin: NonNullable<SlowCognitionQueue["verifyOrigin"]>, documents: SlowInput["evidence"] = [],
+    turn?: CompletedTurnContext): Promise<{ id: string; state: string } | null> {
     await this.context.assertAuthorized(identity);
     const receipt = await journal.readReceipt(identity, origin.threadId, origin.runId, origin.inputEventId);
     if (!receipt || !await verifyOrigin(identity, origin)) return null;
@@ -42,10 +86,9 @@ export class SlowObservationBridge {
     await this.context.assertAuthorized(identity);
     const current = await this.context.resolveInferenceEvidence?.(identity, evidence);
     if (!current || digest(current) !== digest(source) || !await verifyOrigin(identity, origin)) return null;
-    return this.slow.enqueue({ identity, origin, evidence: [evidence, ...documents],
+    return this.slow.enqueue({ identity, origin, evidence: [evidence, ...documents, ...(turn?.previous ?? []).map(p => p.evidence)],
       ...(skill?{skill:{id:skill.id,version:skill.version,catalogDigest:cognitiveSkillCatalogDigest}}:{}),
-      prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." +
-        (documents.length ? " El contexto incluye documentos de la empresa que tuvo delante la conversación: contrástalos con lo que dice la persona y nombra el documento." : "") + guidance }, key);
+      prompt: completedTurnPrompt(turn, documents.length, guidance) }, key);
   }
 
   async observe(input: {

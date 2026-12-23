@@ -289,6 +289,14 @@ export class DurableProjector {
     return count;
   }
 }
+const EMPTY_WORDS = new Set(("a al ante con cual como cuando de del donde el ella ellos en es esa ese eso esta este esto estoy fue ha hay he la las le les lo los me mi mis muy más " +
+  "no nos o para pero por porque que qué quien se ser si sí sin sobre son su sus te tu tus un una uno y ya yo the and of to in is it for on").split(" "));
+/** SPANISH_RANKING_WORDS_V1 - accents belong to the word, and "de" or "que" say nothing about the subject. */
+export function rankingWords(query: string): string[] {
+  const words = [...new Set(query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
+  const useful = words.filter(word => !EMPTY_WORDS.has(word));
+  return useful.length ? useful : words;
+}
 export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
   async apply(raw: unknown, sequence: string, projectionEventId?:string): Promise<void> {
@@ -406,7 +414,7 @@ export class CognitiveProjectionStore {
   }
   async latest(tenant: string, limit = 500, actor?: string,
     options: { query?: string; memoryKind?: CognitiveRecord["memoryKind"]; policyRevision?: string; now?: string; publicOnly?: boolean; excludeDocuments?: boolean } = {}): Promise<CognitiveRecord[]> {
-    const words = (options.query ?? "").toLocaleLowerCase().split(/\W+/u).filter(Boolean);
+    const words = rankingWords(options.query ?? "");
     const rows = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT latest.data FROM (
       SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 AND (NOT $10::boolean OR id NOT LIKE 'rag:%') ORDER BY id,revision DESC
     ) latest WHERE NOT EXISTS (SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=$1
@@ -420,7 +428,7 @@ export class CognitiveProjectionStore {
     ORDER BY CASE WHEN $9::boolean THEN ((SELECT count(*) FROM unnest($8::text[]) AS word WHERE strpos(lower((latest.data->>'title') || ' ' || (latest.data->>'body')),word)>0)
       + (latest.data->'signals'->>'relevance')::double precision * 0.5
       + (latest.data->'signals'->>'urgency')::double precision * 0.3
-      + (latest.data->'signals'->>'novelty')::double precision * 0.2) ELSE 0 END DESC, latest.id
+      + (latest.data->'signals'->>'novelty')::double precision * 0.2) ELSE 0 END DESC, CASE WHEN $9::boolean THEN latest.data->>'createdAt' END DESC NULLS LAST, latest.id
     LIMIT $2`, [tenant, Math.min(limit, 2000), actor ?? null, options.memoryKind ?? null,
       options.policyRevision ?? null, options.now ?? null, options.publicOnly ?? false, words, options.query !== undefined, options.excludeDocuments ?? false]);
     return rows.map((r) => cognitiveRecordSchema.parse(r.data));

@@ -55,7 +55,8 @@ La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, e
 - **Cartera.** La ficha lleva cuántos proyectos y oportunidades hay registrados; los nombres solo entran si se pregunta por ellos. Una oportunidad guardada no es un cliente ni una conversación.
 - **Contexto justo.** Por defecto la ficha lleva lo mínimo: una frase de la empresa, la jornada de hoy resumida y los nombres de los procedimientos. El detalle (hasta dos temas de Mi Empresa, el capítulo entero, el recorrido, los compañeros) solo entra si la pregunta lo toca.
 - **Historia por jornadas.** El fundador puede cargar con `pnpm historias:cargar` lo que cada profesional quiere conseguir cada día. La ficha trae la jornada que toca (días seguidos desde la fecha elegida, fines de semana incluidos) y, si se pregunta, el recorrido, lo que buscan hoy sus compañeros u otra jornada. Es deseo, no recuerdo: no entra en memoria ni en el grafo, no prueba hechos y no concede permisos. Los textos viven en la base de datos, nunca en este repositorio.
-- **Slow.** Recibe como evidencia hasta tres de los fragmentos que tuvo delante la conversación. En un encargo recibe además la ficha del profesional.
+- **Slow.** En cada turno terminado recibe el mensaje de la persona y hasta cuatro anteriores de la misma conversación (evidencia, cada uno con su recibo), hasta tres fragmentos de documentos que tuvo delante la conversación y, como dato citado, quién contestó, qué contestó y los títulos de lo ya anotado. Lo que dijo el profesional nunca es evidencia. Los turnos se observan en el orden en que ocurrieron; un saludo o un «gracias» no gasta una llamada. Si se revoca uno de los mensajes, la nota derivada deja de servirse. En un encargo recibe además la ficha del profesional.
+- **Orden de las notas.** Fast recibe primero las que hablan de lo preguntado, sin contar palabras vacías; Slow puede estimar relevancia y novedad, que solo ordenan. A igualdad, la más reciente.
 
 ## Conocimiento y aprendizaje
 
@@ -65,7 +66,7 @@ La evolución prevista contempla patrones cognitivos componibles y evaluables, e
 
 Slow recibe un catálogo filtrado por Kernel cuando existe un vínculo explícito entre empresa, actor y rol ejecutor. Un humano puede remitir a revisión los borradores de un trabajo completado cuyo recibo y evidencia siguen vigentes. La misma puerta valida la revisión y el runtime vuelve a comprobarla antes del efecto.
 
-JEV necesita política explícita por empresa. Al evaluar evidencia del journal exige el recibo del turno exacto. El worker reconcilia las reservas expiradas como inciertas sin repetir la llamada al proveedor.
+JEV necesita política explícita por empresa. La da el operador con `JEV_TENANTS`; una clave sola no lo enciende. Al evaluar evidencia del journal exige el recibo exacto de cada turno, que debe ser el de origen o uno anterior de la misma conversación. Solo sale la nota escrita por Slow, sin correos ni teléfonos. Si falla o tarda más de seis segundos, clasifican las reglas locales. El worker reconcilia las reservas expiradas como inciertas sin repetir la llamada al proveedor.
 
 ## Organización del conocimiento
 
