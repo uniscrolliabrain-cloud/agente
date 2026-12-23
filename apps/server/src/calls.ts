@@ -138,8 +138,9 @@ export function callsRoutes(deps: CallsDeps) {
     if (!who.face) throw new AppError(`${who.name} todavía no tiene cara. Elígesela en Ajustes.`, 409);
     const response = await ask("Anam", "https://api.anam.ai/v1/auth/session-token", {
       method: "POST", headers: { "Content-Type": "application/json" },
+      // En vertical, como un teléfono; ese formato es del modelo cara-4.
       // La voz llega de ElevenLabs y las respuestas del chat: Anam solo pone la cara.
-      body: JSON.stringify({ personaConfig: { avatarId: who.face.id, enableAudioPassthrough: true } }),
+      body: JSON.stringify({ personaConfig: { avatarId: who.face.id, avatarModel: "cara-4", enableAudioPassthrough: true }, sessionOptions: { videoWidth: 768, videoHeight: 1152 } }),
     }, c.req.raw.signal);
     const { sessionToken } = await response.json() as { sessionToken?: unknown };
     if (typeof sessionToken !== "string" || !sessionToken) throw new AppError("Anam no abrió la cara.", 502);
