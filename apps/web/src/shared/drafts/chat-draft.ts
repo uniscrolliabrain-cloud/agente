@@ -5,6 +5,9 @@ import type { DraftShelf } from "./draft-shelf";
 export interface ChatDraft { text: string; attach: AttachState | null }
 export const EMPTY_DRAFT: ChatDraft = { text: "", attach: null };
 
+export const addSuggestion = (written: string, suggestion: string) =>
+  written.trim() && !written.includes(suggestion) ? `${written.trimEnd()}\n${suggestion}` : written.trim() ? written : suggestion;
+
 export const threadKey = (threadId: string | null) => threadId ?? "";
 
 export function setDraftText(shelf: DraftShelf<ChatDraft>, key: string, next: string | ((previous: string) => string)): void {

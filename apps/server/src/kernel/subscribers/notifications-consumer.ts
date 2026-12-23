@@ -5,24 +5,21 @@ import type { SystemEvent } from "../../engine/events/types.ts";
 import { globalSubscribers } from "../../engine/events/subscriber.ts";
 
 const NOTIFY: Record<string, (e: SystemEvent) => { title: string; body: string } | null> = {
-  "kernel.thought.critic": (e) => {
-    const p = e.payload as Record<string, unknown>;
-    const role = typeof p.role === "string" ? p.role : "critic";
+  "kernel.thought.critic": () => {
     return {
-      title: "Critica del kernel",
-      body: `Rol ${role} emitio una critica en el turno ${String(p.turnId ?? "")}`,
+      title: "Una respuesta necesita revisión",
+      body: "La comprobación interna ha puesto reparos a una respuesta.",
     };
   },
-  "verification.disagreement": (e) => {
-    const p = e.payload as Record<string, unknown>;
+  "verification.disagreement": () => {
     return {
-      title: "Verificacion con desacuerdo",
-      body: `Deterministico y LLM no coinciden para ${String(p.taskId ?? p.goalId ?? "objetivo")}`,
+      title: "Un resultado no está claro",
+      body: "Las comprobaciones no coinciden. Revísalo antes de darlo por bueno.",
     };
   },
   "policy.denied": (e) => {
     const p = e.payload as Record<string, unknown>;
-    return { title: "Politica denegada", body: String(p.reason ?? "Una accion fue denegada por politica") };
+    return { title: "Acción no permitida", body: String(p.reason ?? "Las normas de tu empresa no permiten esa acción.") };
   },
 };
 

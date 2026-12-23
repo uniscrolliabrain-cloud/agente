@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adoptDraft, attachFile, type ChatDraft, setDraftText } from "../src/shared/drafts/chat-draft.ts";
+import { addSuggestion, adoptDraft, attachFile, type ChatDraft, setDraftText } from "../src/shared/drafts/chat-draft.ts";
 import { DraftShelf } from "../src/shared/drafts/draft-shelf.ts";
 
 const file = { name: "a.txt" } as File;
@@ -46,4 +46,10 @@ test("lo escrito antes de tener conversación pasa a la primera, sin pisar su bo
   setDraftText(shelf, "", "suelto");
   adoptDraft(shelf, "A");
   assert.equal(shelf.get("A")?.text, "hola");
+});
+
+test("una sugerencia se añade a lo escrito y no lo borra", () => {
+  assert.equal(addSuggestion("", "Idea"), "Idea");
+  assert.equal(addSuggestion("Hola ", "Idea"), "Hola\nIdea");
+  assert.equal(addSuggestion("Hola\nIdea", "Idea"), "Hola\nIdea");
 });

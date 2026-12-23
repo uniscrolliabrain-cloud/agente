@@ -15,6 +15,11 @@ const TYPE_ICON: Record<string, string> = {
   info: "i",
 };
 
+/** Nunca se enseña el nombre interno: lo desconocido es un aviso. */
+const TYPE_LABEL: Record<string, string> = {
+  "task-done": "Terminados", review: "Por revisar", input: "Te preguntan", escalate: "Urgentes", "watch-error": "Problemas",
+};
+
 export default function NotificationsDropdown() {
   const { items, unread, markRead, markAllRead } = useNotifications(true);
   const [open, setOpen] = useState(false);
@@ -89,7 +94,7 @@ export default function NotificationsDropdown() {
               <button className={`v2-pill ${filter === null ? "active" : ""}`} onClick={() => setFilter(null)}>Todas</button>
               {types.map((t) => (
                 <button key={t} className={`v2-pill ${filter === t ? "active" : ""}`} onClick={() => setFilter(t)}>
-                  {t}
+                  {TYPE_LABEL[t] ?? "Avisos"}
                 </button>
               ))}
             </div>
@@ -98,10 +103,11 @@ export default function NotificationsDropdown() {
           {visible.length === 0 && <div className="v3-cc-empty" style={{ fontSize: 11 }}>Sin notificaciones.</div>}
 
           {visible.slice(0, 20).map((n) => (
-            <div
+            <button
+              type="button"
               key={n.id}
               className="v3-task-row"
-              style={{ cursor: "pointer", opacity: n.read ? 0.6 : 1, padding: "6px 0" }}
+              style={{ cursor: "pointer", opacity: n.read ? 0.6 : 1, padding: "6px 0", width: "100%", font: "inherit", color: "inherit", textAlign: "left" }}
               onClick={() => void markRead(n.id)}
             >
               <span
@@ -118,7 +124,7 @@ export default function NotificationsDropdown() {
                 </div>
               </div>
               {!n.read && <Check size={12} style={{ color: "var(--v2-purple)" }} />}
-            </div>
+            </button>
           ))}
         </section>
       )}

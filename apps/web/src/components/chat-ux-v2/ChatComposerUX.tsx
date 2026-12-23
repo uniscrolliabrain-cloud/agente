@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "../ComposerKeys";
 import { useChatDraft } from "../../shared/drafts/useChatDraft";
+import { addSuggestion } from "../../shared/drafts/chat-draft";
 
 interface Props {
   seed?: string;
@@ -66,7 +67,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
 
   useEffect(() => {
     if (seed) {
-      setValue(seed);
+      // Una sugerencia se añade a lo ya escrito; nunca lo borra.
+      setValue((written) => addSuggestion(written, seed));
       onSeedConsumed?.();
     }
   }, [seed, onSeedConsumed, setValue]);

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Plus, Square, Video, X } from "lucide-react";
 import { uploadFile } from "../api/files";
 import { useChatDraft } from "../shared/drafts/useChatDraft";
+import { addSuggestion } from "../shared/drafts/chat-draft";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
 import ComposerKeys, { foldKeyboard, keepFocus, useQueuedSend } from "./ComposerKeys";
@@ -71,7 +72,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
 
   useEffect(() => {
     if (seed) {
-      setValue(seed);
+      // Una sugerencia se añade a lo ya escrito; nunca lo borra.
+      setValue((written) => addSuggestion(written, seed));
       onSeedConsumed?.();
     }
   }, [seed, onSeedConsumed, setValue]);
