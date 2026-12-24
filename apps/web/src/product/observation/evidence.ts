@@ -1,4 +1,4 @@
-import type {TurnTrace,ObservationAlert,ReportRunMeta,ReportRun} from "../../api/observation";
+import type {TurnTrace,ObservationAlert,ReportRunMeta,ReportRun,ObservationOverview} from "../../api/observation";
 const validDate=(v:unknown):v is string=>typeof v==="string"&&Number.isFinite(Date.parse(v));
 export function inspectTrace(raw:TurnTrace,tenant:string,inputEventId:string){
  if(raw?.kind!=="turn-trace"||raw.tenantId!==tenant||raw.inputEventId!==inputEventId||!Array.isArray(raw.timeline)||!Array.isArray(raw.slow)||!Array.isArray(raw.knowledge)||!Array.isArray(raw.edges)||!Number.isFinite(raw.durationMs)||raw.durationMs<0)throw Error("Invalid trace");
@@ -26,6 +26,26 @@ export function inspectAlerts(raw:{alerts:ObservationAlert[];evaluatedAt:string}
 export function inspectReportMeta(row:ReportRunMeta,tenant:string){
  if(!row||row.tenantId!==tenant||typeof row.id!=="string"||!row.id||typeof row.reportId!=="string"||typeof row.title!=="string"||!validDate(row.generatedAt)||!validDate(row.period?.from)||!validDate(row.period?.until)||Date.parse(row.period.from)>=Date.parse(row.period.until))throw Error("Invalid report");
  return row;
+}
+const validHttps=(v:unknown)=>typeof v==="string"&&(()=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password}catch{return false}})();
+export function inspectOverview(raw:ObservationOverview,tenant:string):ObservationOverview{
+  if(!raw||raw.kind!=="observation-overview"||raw.schemaVersion!==1||raw.authority!=="none"||raw.tenantId!==tenant||!validDate(raw.generatedAt)||!validDate(raw.period?.from)||!validDate(raw.period?.until)||Date.parse(raw.period.from)>=Date.parse(raw.period.until)||!["ok","attention","degraded","no-data"].includes(raw.state)||typeof raw.headline!=="string"||!raw.headline||raw.headline.length>300)throw Error("Overview no verificable");
+  if(!Array.isArray(raw.sources)||raw.sources.length>20||!raw.sources.every(s=>s&&typeof s.id==="string"&&["ok","no-data","unavailable","forbidden"].includes(s.state)&&(s.observedAt===null||validDate(s.observedAt))&&typeof s.ref==="string"))throw Error("Fuentes no verificables");
+  if(!Array.isArray(raw.findings)||raw.findings.length>100)throw Error("Hallazgos no verificables");
+  const ids=new Set<string>();
+  for(const f of raw.findings){
+    if(!f||typeof f.id!=="string"||!f.id||ids.has(f.id)||![ "info","warning","critical"].includes(f.severity)||typeof f.title!=="string"||typeof f.summary!=="string"||!f.evidence||typeof f.evidence.ref!=="string"||typeof f.evidence.metric!=="string"||(f.evidence.value!==null&&!Number.isFinite(f.evidence.value))||(f.evidence.threshold!==null&&!Number.isFinite(f.evidence.threshold))||(f.since!==null&&!validDate(f.since))||!f.next||typeof f.next.workspace!=="string"||typeof f.next.label!=="string")throw Error("Hallazgo no verificable");
+    ids.add(f.id);
+  }
+  if(!Array.isArray(raw.connections)||raw.connections.length>20||!raw.connections.every(c=>c&&typeof c.id==="string"&&typeof c.label==="string"&&["configured","disabled","invalid","degraded","unknown"].includes(c.state)&&(c.url===null||validHttps(c.url))&&typeof c.detail==="string"))throw Error("Conexiones no verificables");
+  if(!Array.isArray(raw.workspaces)||raw.workspaces.length!==30)throw Error("Espacios no verificables");
+  const wsIds=new Set<string>();
+  for(const w of raw.workspaces){
+    if(!w||typeof w.id!=="string"||wsIds.has(w.id)||typeof w.label!=="string"||!["ready","partial","no-source","error"].includes(w.state)||(w.source!==null&&typeof w.source!=="string"))throw Error("Espacio no verificable");
+    wsIds.add(w.id);
+  }
+  const rank=(f:ObservationOverview["findings"][number])=>f.severity==="critical"?0:f.severity==="warning"?1:2;
+  return {...raw,findings:[...raw.findings].sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id))};
 }
 export function inspectReport(row:ReportRun,tenant:string,expected:{id?:string;reportId?:string}){
  inspectReportMeta(row,tenant);

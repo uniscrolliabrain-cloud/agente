@@ -43,4 +43,4 @@ Antes de activar publicación de datos de producción, comprobar que el reposito
 4. Aplicar refresco de métricas y catálogo de informes al rol correcto, comprobar recepción efectiva de métricas y exportadores. Verificar el scheduler sobre el proceso activo antes de escalar un worker adicional.
 5. Ejecutar preflight de configuración, sonda en tenant de pruebas y observatorio diario, con SHA/run/resultado. Revisar la entrega privada antes de habilitar avisos automáticos.
 
-Estado: **bloqueado para datos reales, cambios de seguridad preparados; no certificado**.
+Estado (2026-12-15, MT14): bloqueado para datos reales. La decisión del fundador del 2026-12-16 permite publicar informes en el repositorio público solo con `AGNTIA_OBS_PUBLIC_OK=1`; los pendientes anteriores siguen abiertos hasta comprobarlos en GitHub y en el despliegue. No certificado.
