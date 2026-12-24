@@ -26,6 +26,9 @@ export const userSchema = z.object({
   role: userRoleSchema.default("user"),
   setup: userSetupSchema.default(() => ({ sopIds: [], allowedTools: [], greeting: "" })),
   active: z.boolean().default(true),
+  // FAMILIA_V1 - cuenta de un hijo del fundador: "solo" usa nada más que su espacio (/api/familia);
+  // "completo" entra además en la empresa como miembro. Lo decide el fundador. Ver family.ts.
+  family: z.enum(["solo", "completo"]).optional(),
   // USER_AUTH_PROVIDER_ID_V1 - vinculo entre el sub del JWT y el User.id interno.
   // Unico por indice atomico (B2). Backfill controlado (no por email).
   // Sin JIT: sub sin User con authProviderId devuelve 401.
@@ -115,6 +118,7 @@ export class UserService {
     role?: "admin" | "user";
     setup?: Partial<z.infer<typeof userSetupSchema>>;
     authProviderId?: string;
+    family?: "solo" | "completo";
   }): Promise<User> {
     const email = input.email.toLowerCase().trim();
     if (await this.getByEmail(email))
@@ -143,6 +147,7 @@ export class UserService {
       role: input.role ?? "user",
       setup: input.setup ?? {},
       active: true,
+      ...(input.family ? { family: input.family } : {}),
       ...(input.authProviderId ? { authProviderId: input.authProviderId } : {}),
       createdAt: now,
       updatedAt: now,

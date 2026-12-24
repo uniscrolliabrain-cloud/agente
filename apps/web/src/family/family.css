@@ -1,0 +1,147 @@
+/* FAMILIA_V1 - todo cuelga de .fam: no toca ni hereda la aplicación de la empresa. */
+.fam-over { position: fixed; inset: 0; z-index: 10000; }
+.fam { --ink: #24152f; --soft: #6f6379; --paper: #fdfbff; --card: #fff; --line: #ebe3f3; position: relative; width: 100%; height: 100dvh; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--font, system-ui, sans-serif); font-size: 17px; line-height: 1.45; }
+html[data-theme="dark"] .fam { --ink: #f5f0fa; --soft: #b3a9bf; --paper: #131016; --card: #1f1b24; --line: rgba(255,255,255,.09); }
+.fam *, .fam *::before { box-sizing: border-box; }
+.fam :where(main, header, section, footer, nav, form, h1, h2, p) { display: block; margin: 0; padding: 0; border: 0; max-width: none; background: none; letter-spacing: normal; }
+.fam button { border: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fam button:focus-visible, .fam input:focus-visible, .fam textarea:focus-visible { outline: 3px solid var(--fam, #7c3aed); outline-offset: 2px; }
+.fam button:disabled { opacity: .45; cursor: default; }
+.fam small { font-size: 15px; letter-spacing: 0; }
+.fam-rehearsal { position: absolute; z-index: 9; right: 12px; bottom: 10px; display: flex; gap: 6px; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 18px; background: #ffd66b; color: #2a1c00 !important; font-size: 14px !important; font-weight: 700 !important; }
+.fam .fam-cta { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 56px; padding: 0 30px; border-radius: 28px; background: var(--fam, #7c3aed); color: #fff; font-weight: 700; font-size: 18px; }
+.fam .fam-link { min-height: 48px; padding: 0 18px; background: none; text-decoration: underline; text-underline-offset: 4px; }
+.fam-wait { height: 100%; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 30px !important; }
+.fam-error { padding: 12px 16px !important; border-radius: 16px; background: #fde4e1 !important; color: #8d1d12; font-size: 16px; }
+
+/* Escena */
+.fam-stage { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; padding: max(14px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom)) !important; color: #fff; background: #170d22 !important; overflow: hidden; isolation: isolate; }
+.fam-back { max-width: none; position: absolute; z-index: -2; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(38px) saturate(1.25) brightness(.5); animation: fam-drift 24s ease-in-out infinite alternate; }
+.fam-stage[data-who="gonzo"] .fam-back { filter: blur(5px) saturate(1.1) brightness(.5); }
+.fam-stage::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(18,9,28,.25), rgba(18,9,28,.72)); }
+.fam-snow { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fam-stage h1 { font-size: clamp(27px, 7.6vw, 38px); line-height: 1.12; font-weight: 750; text-align: center; text-wrap: balance; color: #fff; }
+.fam-gift { justify-content: center; gap: 16px; }
+.fam-gift > p { font-size: 18px; color: rgba(255,255,255,.86); margin-bottom: 14px; }
+.fam .fam-box { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin-bottom: 16px; border-radius: 50%; background: rgba(255,255,255,.13); color: #ffe2a3; animation: fam-float 3.4s ease-in-out infinite; }
+.fam-box i, .fam-face i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,226,163,.55); animation: fam-ring 2.8s ease-out infinite; }
+.fam-box i + i, .fam-face i + i { animation-delay: 1.4s; }
+.fam-progress { display: flex; gap: 5px; width: 100%; max-width: 620px; }
+.fam-progress i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.28); overflow: hidden; }
+.fam-progress b { display: block; height: 100%; border-radius: 2px; background: #fff; }
+.fam-tools { display: flex; align-items: center; gap: 6px; width: 100%; max-width: 640px; padding-top: 6px !important; }
+.fam-tools span { flex: 1; font-weight: 700; }
+.fam-tools button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: none; color: #fff; }
+.fam-face { position: relative; flex: 0 1 auto; width: min(54vw, 34vh, 270px); aspect-ratio: 1; margin: auto 0 0; animation: fam-in .8s cubic-bezier(.16,1,.3,1) both; }
+.fam-face img { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 5px rgba(255,255,255,.9), 0 26px 60px -20px rgba(0,0,0,.8); }
+.fam-stage:not([data-talking="true"]) .fam-face i { animation: none; opacity: 0; }
+.fam-stage[data-talking="true"] .fam-face img { animation: fam-breathe 2.6s ease-in-out infinite; }
+.fam-say { width: 100%; max-width: 600px; margin: 26px 0 auto !important; animation: fam-in .6s .08s cubic-bezier(.16,1,.3,1) both; }
+.fam-say p { margin-top: 12px; font-size: clamp(18px, 4.9vw, 22px); line-height: 1.42; text-align: center; text-wrap: pretty; color: #fff; }
+.fam-say p span span { opacity: .62; transition: opacity .25s; }
+.fam-say p span [data-said="true"] { opacity: 1; }
+.fam-acts { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 520px; padding-top: 16px !important; }
+.fam-acts .fam-link { color: #fff; }
+.fam-picks { display: flex; gap: 10px; width: 100%; }
+.fam-picks button { flex: 1; min-height: 58px; padding: 6px 8px; border-radius: 20px; background: #fff; color: #24152f; font-weight: 700; }
+.fam-picks button[aria-pressed="true"] { background: var(--fam); color: #fff; }
+.fam-colors { display: flex; gap: 14px; justify-content: center; }
+.fam-colors button { flex: none; min-width: 0; min-height: 0; padding: 0; width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 2px transparent; transition: transform .2s; }
+.fam-colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px currentColor; transform: scale(1.1); }
+.fam-join { justify-content: center; gap: 12px; text-align: center; overflow-y: auto; }
+.fam-join form { width: 100%; max-width: 400px; display: grid; gap: 14px; }
+.fam-join form > p:not(.fam-error) { color: rgba(255,255,255,.86); margin-bottom: 4px; }
+.fam-join label { position: relative; display: block; text-align: left; }
+.fam-join label span { display: block; margin: 0 6px 6px; font-weight: 650; font-size: 15px; }
+.fam-join input { width: 100%; height: 54px; padding: 0 54px 0 18px; border: 0; border-radius: 18px; background: #fff; color: #24152f; font: 500 17px/1 var(--font, system-ui); }
+.fam-join label button { position: absolute; right: 4px; bottom: 3px; display: grid; place-items: center; width: 48px; height: 48px; background: none; color: #5e5168; }
+
+.fam-box img { width: 104px; height: 104px; }
+
+/* Navidad */
+.fam-xmas { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.fam-xmas img { display: block; max-width: none; }
+.fam-sleigh { --s: clamp(70px, 21vmin, 128px); position: absolute; top: 9%; left: 0; display: flex; align-items: flex-end; transform: translateX(110vw); animation: fam-fly 5.6s .1s cubic-bezier(.35,.05,.6,.95) both; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
+.fam-sleigh > img { width: var(--s); height: var(--s); margin-right: calc(var(--s) * -.18); animation: fam-gallop .62s ease-in-out infinite alternate; }
+.fam-sleigh > img + img { animation-delay: -.31s; }
+.fam-sleigh span { position: relative; width: calc(var(--s) * 1.35); height: calc(var(--s) * 1.35); margin-left: calc(var(--s) * .1); animation: fam-gallop .9s ease-in-out infinite alternate; }
+.fam-sleigh span img { position: absolute; }
+.fam-sleigh span img:nth-child(1) { z-index: 2; inset: 0; width: 100%; height: 100%; }
+.fam-sleigh span img:nth-child(2) { left: 14%; top: -7%; width: 56%; }
+.fam-sleigh span img:nth-child(3) { right: 6%; top: 12%; width: 40%; transform: rotate(10deg); }
+.fam-sleigh i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #ffe49a; box-shadow: 0 0 12px 3px rgba(255,214,107,.8); animation: fam-spark .8s ease-out infinite; }
+.fam-tree { position: absolute; left: max(-6px, calc(50% - 330px)); bottom: max(8px, env(safe-area-inset-bottom)); width: clamp(104px, 29vmin, 190px); transform-origin: 50% 100%; animation: fam-grow 1s 1s cubic-bezier(.3,1.5,.5,1) both; filter: drop-shadow(0 0 26px rgba(255,214,107,.42)); }
+.fam-noel { position: absolute; right: max(2px, calc(50% - 320px)); bottom: max(12px, env(safe-area-inset-bottom)); width: clamp(84px, 23vmin, 150px); animation: fam-peek .9s 3.6s cubic-bezier(.3,1.4,.5,1) both; }
+.fam-over .fam-noel { bottom: 58px; }
+
+/* Su casa */
+.fam-home { height: 100%; overflow-y: auto; max-width: 620px !important; margin: 0 auto !important; display: flex; flex-direction: column; gap: 14px; padding: max(28px, env(safe-area-inset-top)) 18px 70px !important; }
+.fam-home header { margin-bottom: 8px; }
+.fam-home h1 { font-size: 34px; line-height: 1.1; font-weight: 780; }
+.fam-home header p { color: var(--soft); font-size: 18px; margin-top: 5px; }
+.fam .fam-card { flex: none; display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px; border-radius: 26px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
+.fam-card img { width: 78px; height: 78px; border-radius: 22px; object-fit: cover; }
+.fam-card span { flex: 1; min-width: 0; }
+.fam :is(.fam-card, .fam-worldcard) strong { display: block; font-size: 21px; font-weight: 750; }
+.fam-card small { color: var(--soft); font-size: 16px; }
+.fam-card svg { flex: none; color: var(--fam); }
+.fam-card > svg:first-child { margin: 8px 10px 8px 12px; }
+.fam .fam-worldcard { position: relative; flex: none; height: 188px; padding: 0; border-radius: 26px; overflow: hidden; color: #fff; text-align: left; }
+.fam-worldcard img { width: 100%; height: 100%; object-fit: cover; }
+.fam-worldcard small { color: rgba(255,255,255,.88); }
+.fam-worldcard span { position: absolute; inset: auto 0 0; padding: 56px 18px 15px; background: linear-gradient(transparent, rgba(12,6,20,.84)); }
+.fam-home section { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px !important; }
+.fam-home h2 { font-size: 17px; font-weight: 700; }
+.fam-home .fam-colors { gap: 5px; }
+.fam-home .fam-colors button { width: 36px; height: 36px; color: var(--ink); border-color: var(--paper); box-shadow: none; }
+.fam-home .fam-colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); transform: none; }
+.fam-home footer { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.fam-home footer button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; background: none; color: var(--soft); font-size: 16px; }
+
+/* Conversación */
+.fam-chat { height: 100%; display: flex; flex-direction: column; max-width: 760px !important; margin: 0 auto !important; }
+.fam-chat > header { display: flex; align-items: center; gap: 11px; padding: max(8px, env(safe-area-inset-top)) 14px 8px 6px !important; }
+.fam-chat > header button { display: grid; place-items: center; width: 48px; height: 48px; background: none; }
+.fam-chat > header img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+.fam-chat > header strong, .fam-chat > header small { display: block; line-height: 1.25; }
+.fam-chat > header small { color: var(--soft); }
+.fam-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 10px; }
+.fam-msg { max-width: 94%; overflow-wrap: anywhere; }
+.fam-msg[data-mine="true"] { align-self: flex-end; max-width: 84%; padding: 11px 17px; border-radius: 22px 22px 6px 22px; background: var(--fam); color: #fff; white-space: pre-wrap; }
+.fam-msg > button { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; background: none; color: var(--soft); }
+.fam-dots { display: flex; gap: 6px; padding: 12px 2px; }
+.fam-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--fam); animation: fam-dot 1.1s infinite; }
+.fam-dots i:nth-child(2) { animation-delay: .16s; } .fam-dots i:nth-child(3) { animation-delay: .32s; }
+.fam-empty { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 11px; text-align: center; }
+.fam-empty img { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; }
+.fam-empty h1 { font-size: 25px; line-height: 1.2; font-weight: 750; margin: 6px 0 10px; }
+.fam-empty button { width: 100%; max-width: 360px; min-height: 54px; padding: 8px 18px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+.fam-chat form { display: flex; align-items: flex-end; gap: 8px; margin: 0 12px max(12px, env(safe-area-inset-bottom)); padding: 6px !important; border-radius: 28px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 14px 34px -24px rgba(40,18,66,.5); }
+.fam-chat textarea { flex: 1; min-width: 0; min-height: 44px; padding: 10px 6px 10px 14px; border: 0; outline: 0 !important; resize: none; background: none; color: inherit; font: inherit; line-height: 24px; }
+.fam-chat form button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--fam); color: #fff; }
+.fam-over .fam-chat form { margin-bottom: 56px; } .fam-over .fam-stage { padding-bottom: 60px !important; }
+
+.fam-world { height: 100%; display: flex; flex-direction: column; }
+.fam-world > :first-child { flex: 1; min-height: 0; }
+.fam-world > nav { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 6px 14px max(6px, env(safe-area-inset-bottom)) !important; }
+.fam-world > nav button { white-space: nowrap; display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 16px; border-radius: 23px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; }
+.fam-world > nav button:last-child { background: var(--fam); color: #fff; }
+.fam-world > nav span { white-space: nowrap; color: var(--soft); font-size: 14px; }
+.fam-over .fam-world > nav { padding-bottom: 52px !important; }
+
+@media (max-width: 420px) { .fam-world > nav { justify-content: space-between; } .fam-world > nav button { padding: 0 13px; } .fam-world > nav span { font-size: 13px; } }
+@media (max-height: 520px) { .fam-stage:not(.fam-gift, .fam-join) { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 26px; align-items: center; }
+  .fam-progress, .fam-tools { grid-column: 1 / -1; max-width: none; } .fam-face { grid-row: 3 / 5; width: 42vh; margin: 0; } .fam-say { margin: 0 !important; } .fam-say p, .fam-stage .fam-say h1 { text-align: left; } .fam-stage .fam-say h1 { font-size: 23px; } .fam-say p { font-size: 17px; margin-top: 5px; } .fam-acts { flex-direction: row; padding-top: 6px !important; } .fam .fam-box { width: 78px; height: 78px; margin: 0; } .fam-box img { width: 52px; height: 52px; } .fam-gift { gap: 8px; } .fam-gift > p { margin: 0; } .fam-join { justify-content: flex-start; } }
+@media (max-height: 700px) and (min-height: 521px) { .fam-face { width: min(42vw, 23vh); } .fam-say { margin-top: 18px !important; } .fam-say p { font-size: 18px; } }
+@keyframes fam-drift { from { transform: scale(1); } to { transform: scale(1.1) translate(2%, -2%); } }
+@keyframes fam-float { 50% { transform: translateY(-9px); } }
+@keyframes fam-ring { from { transform: scale(.94); opacity: .9; } to { transform: scale(1.42); opacity: 0; } }
+@keyframes fam-breathe { 50% { transform: scale(1.018); } }
+@keyframes fam-in { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+@keyframes fam-fly { 0% { transform: translate(110vw, 60px) rotate(5deg); } 45% { transform: translate(28vw, -6px) rotate(0deg); } 100% { transform: translate(-130%, -90px) rotate(8deg); } }
+@keyframes fam-gallop { from { translate: 0 5px; } to { translate: 0 -6px; } }
+@keyframes fam-spark { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .2; translate: 26px 14px; } }
+@keyframes fam-grow { from { transform: scale(0); } }
+@keyframes fam-peek { from { transform: translateY(280%) rotate(14deg); } }
+@keyframes fam-dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .fam *, .fam *::before { animation: none !important; transition: none !important; } .fam-sleigh { display: none; } }

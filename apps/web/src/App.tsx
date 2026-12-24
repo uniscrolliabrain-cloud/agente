@@ -51,6 +51,7 @@ import ContextualPanel from "./components/ContextualPanel";
 import SidebarChat from "./components/SidebarChat";
 import { endCall, useCall } from "./lib/call";
 import SettingsMenu from "./components/SettingsMenu";
+import { giftToken } from "./api/family";
 import { MessageSquare, X } from "lucide-react";
 import MobileNav from "./components/MobileNav";
 import { runDemoChatsFromUrl } from "./demo/demoChats";
@@ -59,6 +60,8 @@ import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
 const LiveCall = lazy(() => import("./components/LiveCall"));
+const FamilyApp = lazy(() => import("./family/FamilyApp"));
+const JoinGift = lazy(() => import("./family/JoinGift"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
 const LiveOperationsStudio = lazy(() => import("./workspaces/business-command-studio/LiveOperationsStudio"));
 
@@ -126,7 +129,12 @@ function canonicalView(view: string): AppView {
 }
 
 export default function App() {
-  const auth = useAuth();
+  const account = useAuth();
+  // FAMILIA_V1 - mientras está en su espacio, para la aplicación de la empresa no ha entrado: no se pide ni se pinta nada.
+  const [ownSpace, setOwnSpace] = useState(true);
+  const family = account.isAuthenticated && account.user?.family !== undefined && (ownSpace || account.user.family === "solo");
+  const auth = family ? { ...account, isAuthenticated: false, user: null } : account;
+  const [gift, setGift] = useState(giftToken);
   const visualEnabled = auth.isAuthenticated;
   useEffect(() => {
     if (!visualEnabled) return;
@@ -279,7 +287,10 @@ export default function App() {
     if (!auth.booting) dismissBoot({ immediate: !auth.isAuthenticated });
   }, [auth.booting, auth.isAuthenticated]);
 
+  if (gift) return <Suspense fallback={null}><JoinGift token={gift} onDone={() => { window.history.replaceState(null, "", window.location.pathname); setGift(null); }} /></Suspense>;
   if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
+
+  if (family) return <Suspense fallback={null}><FamilyApp onLeave={() => void account.logout()} {...(account.user?.family === "completo" ? { onCompany: () => setOwnSpace(false) } : {})} /></Suspense>;
 
   if (!auth.isAuthenticated) {
     if (auth.personal) return (
@@ -666,6 +677,7 @@ export default function App() {
         }}
         tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
         demo={demoSession}
+        {...(account.user?.family ? { onOwnSpace: () => setOwnSpace(true) } : {})}
         onOpenCompany={() => setCompanyOpen(true)}
         onOpenCode={() => {setMobileChat(false);setChatDock(false);setSettingsOpen(false);setCodeOpen(true);}}
         onOpenObservability={() => setObservabilityOpen(true)}
