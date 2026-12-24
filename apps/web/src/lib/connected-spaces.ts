@@ -45,7 +45,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   chat: "Chat",
   tasks: "Tareas",
   agenda: "Agenda",
-  whatsapp: "WhatsApp",
+  whatsapp: "Comunicación",
   documents: "Documentos",
   memory: "Conocimiento",
   projects: "Cartera",

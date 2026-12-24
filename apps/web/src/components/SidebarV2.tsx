@@ -24,6 +24,7 @@ import {
   Settings,
   UserCog,
   Users,
+  MessageCircle,
 } from "lucide-react";
 import { useOrderedList } from "../ux/useOrderedList";
 import { OrderGhost } from "../ux/OrderGhost";
@@ -32,7 +33,6 @@ import type { Thread } from "../api/threads";
 // SIDEBAR_THREADS_V2 - filas compactas con menu por conversacion.
 import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "./SidebarListPanel";
 import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
-import { WhatsAppIcon } from "./WhatsAppIcon";
 import {QuickAccess} from "../product/navigation/QuickAccess";
 import type {PreferenceOwner} from "../product/navigation/preferences";
 
@@ -136,7 +136,7 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   // WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Lucas.
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
   { id: "tasks", label: "Tareas", icon: LayoutDashboard },
-  { id: "whatsapp", label: "WhatsApp", icon: WhatsAppIcon },
+  { id: "whatsapp", label: "Comunicación", icon: MessageCircle },
   { id: "documents", label: "Documentos", icon: Files },
   { id: "memory", label: "Conocimiento", icon: Brain },
   { id: "projects", label: "Proyectos", icon: FolderKanban },

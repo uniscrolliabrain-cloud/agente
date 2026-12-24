@@ -8,7 +8,8 @@ import type { AppView } from "../components/SidebarV2";
 const CommandCenterV5 = lazy(() => import("../workspaces/command-center-spatial/CommandCenterSpatial"));
 const KnowledgeWorkspace = lazy(() => import("../workspaces/knowledge-v1/KnowledgeWorkspace"));
 const DocumentsExplorer = lazy(() => import("../workspaces/documents-explorer/DocumentsExplorer"));
-const ComunicacionesWorkspace = lazy(() => import("../workspaces/comunicaciones/ComunicacionesWorkspace"));
+// COMUNICACION_V1 - correo, WhatsApp y teléfono en un solo sitio.
+const Comunicacion = lazy(() => import("../workspaces/comunicacion-v1/Comunicacion"));
 const AppsLauncher = lazy(() => import("../workspaces/apps-launcher/AppsLauncher"));
 const FormationV4 = lazy(() => import("../workspaces/formation-v4/FormationV4Workspace"));
 // TU_EMPRESA_V1 - meta-app del clon: se abre desde Ajustes y tapa el shell.
@@ -83,7 +84,7 @@ const demoViews = {
 export const visualComposition = {
   demoViews,
   agendaArea: (props: { onTalk: (person: string) => void }) => <View><AgendaWorkspace {...props} /></View>,
-  communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
+  communicationsArea: ({ real }: { real: boolean }) => <View><Comunicacion key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,
   codeArea: ({ onClose, live = false, recoveryScope, canonical }: { onClose: () => void; live?: boolean; canonical?:CanonicalCodeChatProps; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} canonical={canonical} /></View>,
