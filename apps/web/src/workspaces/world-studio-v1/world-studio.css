@@ -1,6 +1,6 @@
 /* WORLD_STUDIO_V1 - usa los tokens CLARO_V3/OSCURO_V3 de la app. El mundo conserva sus colores en los dos temas. */
 .ws-root { --ws-gold: linear-gradient(180deg, #f0cd6c, #cf9f35); --ws-lucas: #5f9e3f; --ws-glass: color-mix(in srgb, var(--cv3-card) 90%, transparent); --ws-lift: 0 1px 2px rgba(20, 8, 32, .16), 0 8px 20px -8px rgba(20, 8, 32, .4);
-  container: ws / size; position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; background: var(--cv3-bg); color: var(--cv3-ink); font-family: var(--font, Manrope, system-ui, sans-serif); }
+  container: ws / size; position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; min-height: 0; padding-bottom: var(--ws-covered, 0px); overflow: hidden; background: var(--cv3-bg); color: var(--cv3-ink); font-family: var(--font, Manrope, system-ui, sans-serif); }
 [data-theme="dark"] .ws-root { --ws-lucas: #86c866; --ws-lift: 0 0 0 1px rgba(255, 255, 255, .07), 0 10px 24px -10px rgba(0, 0, 0, .75); }
 .ws-root *, .ws-root *::before, .ws-root *::after { box-sizing: border-box; }
 .ws-root :is(h2, h3, p, ul) { margin: 0; padding: 0; list-style: none; }
@@ -173,7 +173,7 @@
 .ws-root .ws-notice { position: absolute; z-index: 9; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 140px); padding: 11px 17px; border-radius: 17px; background: #1e1329; color: #fff; font-size: 14.5px; font-weight: 650; line-height: 1.35; text-align: center; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .7); animation: ws-drop .3s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
 
 /* Hojas */
-.ws-scrim { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(18, 8, 30, .34); animation: ws-fade .22s ease; }
+.ws-scrim { position: absolute; inset: 0 0 var(--ws-covered, 0px); z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(18, 8, 30, .34); animation: ws-fade .22s ease; }
 .ws-sheet { --bleed: 20px; --ws-sheet: var(--cv3-card); width: min(100%, 520px); max-height: 82%; display: flex; flex-direction: column; border-radius: 30px 30px 0 0; background: var(--cv3-card); outline: 0; animation: ws-up .38s cubic-bezier(.22, 1, .36, 1); transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
 .ws-sheet-head { flex: none; position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 24px 12px 12px 20px; touch-action: none; } .ws-sheet-head::before { content: ""; position: absolute; top: 9px; left: 50%; translate: -50% 0; width: 38px; height: 5px; border-radius: 5px; background: var(--cv3-line-strong); }
 .ws-root .ws-sheet h2 { font-size: 22px; font-weight: 800; letter-spacing: -.03em; } .ws-sheet-head p { margin-top: 3px; font-size: 14px; color: var(--cv3-muted); }
@@ -215,6 +215,11 @@
 @container ws (max-height: 440px) {
   .ws-carousel { left: 72px; right: 76px; padding-top: 10px; } .ws-asset > span:last-child { display: none; } .ws-rail { bottom: 10px; } .ws-card { display: none; } .ws-root .ws-side-btn { bottom: 12px; }
 }
+/* Con el chat abierto o el móvil tumbado: primero el mundo, y solo los mandos que caben. */
+@container ws (max-height: 440px) {
+  .ws-character { flex-direction: row; } .ws-stage-doll { flex: 0 0 40%; min-height: 0; border-radius: 0 0 26px 0; } .ws-custom { flex: 1; padding: 12px 14px 10px; min-width: 0; } .ws-character { --bleed: 14px; } .ws-options { margin-inline: -14px; padding-inline: 14px; } .ws-root .ws-main-btn { min-height: 46px; }
+}
+@container ws (max-height: 290px) { .ws-cam > :not(.ws-go) { display: none; } .ws-carousel { display: none; } .ws-root .ws-coach { display: none; } }
 @container ws (min-width: 760px) {
   .ws-mouse { display: grid !important; }
   .ws-character { flex-direction: row; } .ws-stage-doll { flex: 1 1 56%; border-radius: 0; } .ws-custom { flex: 1 1 44%; max-width: 480px; padding: 22px 24px; }

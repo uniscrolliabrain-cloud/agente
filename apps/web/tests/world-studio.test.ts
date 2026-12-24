@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMorphGesture, HOLD_MS, settlePage, STEP_PX, wrap } from "../src/workspaces/world-studio-v1/gestures";
+import { coveredBy } from "../src/workspaces/world-studio-v1/useCovered";
 import { ALL_FAMILIES, FAMILIES, familiesFor, findTool } from "../src/workspaces/world-studio-v1/tools";
 
 function rig() {
@@ -42,4 +43,8 @@ test("cada herramienta tiene identidad propia y las familias son cortas", () => 
 test("lo seleccionado decide qué familias van primero", () => {
   assert.equal(familiesFor(null)[0]?.id, "construir"); assert.equal(familiesFor("edificio")[0]?.id, "transformar");
   assert.equal(familiesFor("personaje")[0]?.id, "persona"); assert.equal(familiesFor("terreno")[0]?.id, "suelo"); assert.ok(familiesFor("vehiculo").some((f) => f.id === "vehiculo"));
+});
+test("el estudio cede al chat solo lo que la hoja tapa", () => {
+  assert.equal(coveredBy(604, 604, null), 0); assert.equal(coveredBy(604, 604, 400), 204);
+  assert.equal(coveredBy(604, 604, 640), 0); assert.equal(coveredBy(604, 604, 0), 604); assert.equal(coveredBy(604, 604, -20), 604);
 });

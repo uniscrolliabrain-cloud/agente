@@ -19,6 +19,8 @@ Sin conectar nada, funciona la interfaz y cada acción dice «falta conectar el 
 ## Distribución
 El mundo ocupa todo el espacio y los mandos flotan encima. En el móvil se oculta la barra superior de la app; quedan la barra inferior y el menú lateral deslizando desde la izquierda. No hay barra de Lucas: se habla con él desde el botón de IA de la app. Nombre del mundo, guardar y compartir están en el menú derecho, en Juego. Al jugar, ocupa la pantalla entera.
 
+Con la hoja del chat abierta en el móvil, el estudio se queda con el hueco libre (`useCovered.ts` mide `.mobile-chat-sheet` y no la modifica). En ordenador el chat va al lado y el estudio se estrecha. Según el alto que quede, se ocultan primero la ficha y los nombres, y después el carrusel y la cámara.
+
 Probar siempre también con la versión compilada: la demo junta todos los estilos del laboratorio en uno y puede cambiar márgenes.
 
 ## Archivos
