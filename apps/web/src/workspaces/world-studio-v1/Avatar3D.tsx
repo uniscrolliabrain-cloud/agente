@@ -1,7 +1,8 @@
 // WORLD_STUDIO_V1 - muñeco de bloques hecho solo con CSS: enseña al momento los colores y la ropa elegidos.
 // Es una vista previa ligera; el modelo de verdad lo pondrá el renderer.
-import { memo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CharacterDraft } from "./contracts";
+import { hop } from "./motion";
 
 function Block({ w, h, d, x = 0, y = 0, z = 0, c, className = "", front, children }: { w: number; h: number; d: number; x?: number; y?: number; z?: number; c: string; className?: string; front?: ReactNode; children?: ReactNode }) {
   return (
@@ -35,6 +36,14 @@ function Hair({ kind, c }: { kind: string; c: string }) {
 export const Avatar3D = memo(function Avatar3D({ who }: { who: CharacterDraft }) {
   const [spin, setSpin] = useState(-24);
   const drag = useRef<{ id: number; x: number; from: number } | null>(null);
+  // La parte que cambias da un salto: se ve enseguida qué has tocado.
+  const body = useRef<HTMLDivElement>(null), before = useRef(who);
+  useEffect(() => {
+    const old = before.current; before.current = who;
+    const moved = (keys: (keyof CharacterDraft)[]) => keys.some((k) => old[k] !== who[k]);
+    if (moved(["top", "topColor", "bottomColor", "shoeColor", "skin", "animation"])) hop(body.current, 15);
+    else if (moved(["hair", "hairColor", "face", "accessory"])) hop(body.current?.querySelector(".ws-head"), 13);
+  }, [who]);
   const sleeve = who.top === "Camiseta" ? who.skin : who.topColor;
   const arm = (side: -1 | 1) => (
     <div className={`ws-limb ws-arm ${side < 0 ? "ws-l" : "ws-r"}`} style={{ "--px": `${side * 39}px`, "--py": "-26px" } as CSSProperties}>
@@ -52,7 +61,7 @@ export const Avatar3D = memo(function Avatar3D({ who }: { who: CharacterDraft })
       onPointerMove={(ev) => { if (drag.current?.id === ev.pointerId) setSpin(drag.current.from + (ev.clientX - drag.current.x) * 0.7); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
       <div className="ws-floor" />
-      <div className="ws-doll" style={{ "--spin": `${spin}deg` } as CSSProperties}><div className="ws-body">
+      <div className="ws-doll" style={{ "--spin": `${spin}deg` } as CSSProperties}><div className="ws-body" ref={body}>
         <div className="ws-limb ws-head" style={{ "--px": "0px", "--py": "-54px" } as CSSProperties}>
           <Block w={48} h={46} d={46} c={who.skin} front={<Face kind={who.face} glasses={who.accessory === "Gafas"} />} />
           {who.accessory === "Gorra" ? <><Block w={53} h={17} d={51} y={-22} c={who.topColor} /><Block w={48} h={5} d={24} y={-15} z={33} c={who.topColor} /><Block w={52} h={18} d={12} y={-6} z={-20} c={who.hairColor} /></> : <Hair kind={who.hair} c={who.hairColor} />}

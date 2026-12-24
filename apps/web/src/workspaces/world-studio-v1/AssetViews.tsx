@@ -4,6 +4,7 @@ import { ArrowRight, Package, Search } from "lucide-react";
 import type { AssetCategory, WorldAsset } from "./contracts";
 import { CATEGORIES } from "./fixtures";
 import { HOLD_MS, SLOP_PX } from "./gestures";
+import { nudge, useCascade } from "./motion";
 import { Chips, Sheet } from "./parts";
 
 const STATUS: Record<WorldAsset["status"], string> = { disponible: "Disponible", catalogado: "En catálogo, sin importar", ejemplo: "Ejemplo de diseño" };
@@ -18,7 +19,7 @@ function AssetCard({ asset, on, onPick, onOpen }: { asset: WorldAsset; on: boole
       onPointerDown={(ev) => { used.current = false; stop(); hold.current = { x: ev.clientX, y: ev.clientY, t: setTimeout(() => { used.current = true; hold.current = null; navigator.vibrate?.(10); onOpen(); }, HOLD_MS) }; }}
       onPointerMove={(ev) => { if (hold.current && Math.hypot(ev.clientX - hold.current.x, ev.clientY - hold.current.y) > SLOP_PX) stop(); }}
       onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onContextMenu={(ev) => ev.preventDefault()}
-      onClick={() => { if (used.current) { used.current = false; return; } if (on) onOpen(); else onPick(); }}>
+      onClick={(ev) => { if (used.current) { used.current = false; return; } if (on) { onOpen(); return; } nudge(ev.currentTarget, "x"); onPick(); }}>
       <Thumb asset={asset} /><span>{asset.name}</span>
     </button>
   );
@@ -34,8 +35,10 @@ export function AssetCarousel({ assets, picked, onPick, onOpen, onAll }: { asset
 export function AssetLibrary({ assets, category, onCategory, picked, onOpen }: { assets: WorldAsset[]; category: AssetCategory | null; onCategory: (c: AssetCategory | null) => void; picked: string | null; onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
   const found = useMemo(() => { const n = q.trim().toLocaleLowerCase("es"); return assets.filter((a) => (!category || a.category === category) && (!n || `${a.name} ${a.variants.join(" ")}`.toLocaleLowerCase("es").includes(n))); }, [assets, category, q]);
+  const root = useRef<HTMLDivElement>(null);
+  useCascade(root, ".ws-piece, .ws-none > *", category);
   return (
-    <div className="ws-library">
+    <div ref={root} className="ws-library">
       <label className="ws-search"><Search size={19} aria-hidden="true" /><span className="ws-sr">Buscar piezas</span><input type="search" value={q} placeholder="Busca una casa, un coche…" onChange={(ev) => setQ(ev.target.value)} /></label>
       <Chips label="Categoría" options={["Todo", ...CATEGORIES] as const} value={category ?? "Todo"} onChange={(c) => onCategory(c === "Todo" ? null : c)} />
       {found.length ? <div className="ws-grid">{found.map((a) => <button key={a.id} type="button" className="ws-piece" aria-pressed={a.id === picked} onClick={() => onOpen(a.id)}><Thumb asset={a} /><b>{a.name}</b><small>{a.variants.length} variantes</small></button>)}</div>

@@ -2,6 +2,7 @@
 // Tocar: usa la que se ve. Mantener: pasa a la siguiente. Deslizar: las recorre. Flechas: igual con teclado.
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
+import { nudge } from "./motion";
 import { createMorphGesture, HOLD_MS, wrap } from "./gestures";
 
 export const LABEL_MS = 1500;
@@ -16,8 +17,9 @@ export function MorphingToolButton({ name, items, index, active = false, side = 
   const at = wrap(index, items.length), item = items[at]!;
   const [label, setLabel] = useState<{ text: string; n: number } | null>(null);
   const [turn, setTurn] = useState<{ n: number; dir: 1 | -1 }>({ n: 0, dir: 1 });
+  const [used, setUsed] = useState(0);
   const [holding, setHolding] = useState(false);
-  const hide = useRef<ReturnType<typeof setTimeout>>(), pointer = useRef(false), id = useId();
+  const hide = useRef<ReturnType<typeof setTimeout>>(), pointer = useRef(false), id = useId(), box = useRef<HTMLDivElement>(null);
   useEffect(() => () => clearTimeout(hide.current), []);
 
   const say = (text: string) => {
@@ -33,9 +35,10 @@ export function MorphingToolButton({ name, items, index, active = false, side = 
     setTurn((v) => ({ n: v.n + 1, dir }));
     say(items[next]!.label);
     navigator.vibrate?.(10);
+    nudge(box.current);
     onIndex(next);
   };
-  const latest = useRef({ step, use: () => {}, onGesture }); latest.current = { step, use: () => { say(item.label); onUse(item); }, onGesture };
+  const latest = useRef({ step, use: () => {}, onGesture }); latest.current = { step, use: () => { say(item.label); setUsed((n) => n + 1); onUse(item); }, onGesture };
   const gesture = useMemo(() => createMorphGesture(() => ({
     onTap: () => latest.current.use(),
     onHold: () => { latest.current.step(1); latest.current.onGesture?.(); },
@@ -47,7 +50,7 @@ export function MorphingToolButton({ name, items, index, active = false, side = 
 
   const Icon = item.icon;
   return (
-    <div className="ws-morph" data-side={side}>
+    <div ref={box} className="ws-morph" data-side={side}>
       <button
         type="button" className="ws-tool" aria-pressed={active} data-holding={holding || undefined}
         aria-label={`${item.label}. ${name}, ${at + 1} de ${items.length}`} aria-describedby={id} aria-keyshortcuts="ArrowLeft ArrowRight"
@@ -73,6 +76,7 @@ export function MorphingToolButton({ name, items, index, active = false, side = 
         }}
       >
         <span className="ws-tool-icon" key={turn.n} data-dir={turn.n ? turn.dir : undefined}><Icon size={23} strokeWidth={1.9} aria-hidden="true" /></span>
+        {used > 0 && <span className="ws-pulse" key={`u${used}`} aria-hidden="true" />}
         <span className="ws-dots" aria-hidden="true">{items.map((x, i) => <i key={x.id} data-on={i === at || undefined} />)}</span>
       </button>
       <span id={id} hidden>Mantén pulsado o desliza para cambiar de herramienta.</span>

@@ -1,11 +1,11 @@
 # Agntia World Studio (Lucas) · guía de conexión
 
-Interfaz del estudio de mundos. Es una pieza suelta: **no toca el chat, `App.tsx`, el menú ni el servidor**.
+Interfaz del estudio de mundos. Se abre desde **Gaming** en el menú lateral. No toca el chat ni el servidor.
 Sin conectar nada, funciona la interfaz y cada acción dice «falta conectar el motor». Nunca da por hecho algo que no ha pasado.
 
 ## Verla
 - Laboratorio: `pnpm --filter @agente/ui-lab dev` y abrir `/?embed=1&view=lucas-world-studio&tema=oscuro` (o `claro`).
-- En la app: montar `WorldStudioWorkspace` en un contenedor con altura definida. Usa los tokens `claro-v3.css`, que la app ya carga.
+- En la app: menú lateral, **Gaming** (vista `gaming`). Se monta sin propiedades en `apps/web/src/config/visual-composition.tsx`: ahí se conectan las de abajo.
 
 ```tsx
 <WorldStudioWorkspace
@@ -46,6 +46,13 @@ Reutilizado de la app: tokens `cv3`, foco y Escape de `agenda-v1/useSheet`, icon
 | Mantener una pieza del carrusel | Abre sus variantes |
 
 El nombre de la herramienta dura 1,5 s. Los gestos de los botones no llegan al menú lateral de la app ni a la cámara.
+
+## Movimiento
+Usa el reloj del director de escena (`design-system/motion-director.ts`): mismo paso, curva y desenfoque. El director lleva la entrada y la salida de la pantalla; `data-mo-own` le dice que el interior lo mueve `motion.ts`:
+- `cascade` / `useCascade`: piezas en dominó al abrir el menú, cambiar de pantalla, sección, categoría, selección u hoja.
+- `trail`: inercia al pasar de pantalla con el dedo. `nudge`: empuje a las piezas vecinas. `hop`: salto de lo que cambia.
+
+Nada queda en bucle salvo las animaciones del personaje que se elijan. Con «reducir movimiento» todo aparece quieto.
 
 ## Acciones que emite (`WorldAction`)
 `entity.select`, `entity.transform`, `entity.duplicate`, `entity.delete`, `entity.look`, `asset.place`, `asset.import`, `terrain.edit`, `character.save`, `scene.settings`, `camera.set`, `world.open`, `world.create`, `world.save`, `world.share`, `mode.set`, `player.move`, `player.interact`, `player.say`.

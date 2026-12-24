@@ -25,12 +25,17 @@ export function PhotoRenderer({ world, scene, camera, selectedId, mode, settings
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [cam, setCam] = useState(camera);
   const [dragging, setDragging] = useState(false);
+  const [wave, setWave] = useState<{ x: number; y: number; n: number } | null>(null);
   const now = useRef(cam); now.current = cam;
   useEffect(() => { setCam(camera); }, [camera]);
   useLayoutEffect(() => {
     const el = root.current!; const read = () => setSize({ w: el.clientWidth, h: el.clientHeight });
     read(); const ro = new ResizeObserver(read); ro.observe(el); return () => ro.disconnect();
   }, []);
+
+  // La primera medida coloca la foto sin animarla.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => { if (!size.w || settled) return; const t = setTimeout(() => setSettled(true), 60); return () => clearTimeout(t); }, [size.w, settled]);
 
   const pts = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef<{ x: number; y: number; cam: CameraState; moved: boolean; spare: number; gap: number; pinched: boolean } | null>(null);
@@ -70,6 +75,7 @@ export function PhotoRenderer({ world, scene, camera, selectedId, mode, settings
     if (s.moved) { onCamera(now.current); return; }
     if (cancelled) return;
     const r = root.current!.getBoundingClientRect(), lim = limits(now.current, size.w, size.h);
+    if (mode === "editor") setWave((v) => ({ x: ev.clientX - r.left, y: ev.clientY - r.top, n: (v?.n ?? 0) + 1 }));
     onSelect(entityAt(scene.entities, lim.x + (ev.clientX - r.left - size.w / 2) / lim.iw, lim.y + (ev.clientY - r.top - size.h / 2) / lim.ih)?.id ?? null);
   };
 
@@ -82,7 +88,7 @@ export function PhotoRenderer({ world, scene, camera, selectedId, mode, settings
   const night = nightOf(settings.hour);
 
   return (
-    <div ref={root} className="ws-photo" data-dragging={dragging || undefined} role="application" aria-label={`Vista previa de ${world.name}`} tabIndex={0}
+    <div ref={root} className="ws-photo" data-dragging={dragging || !settled || undefined} role="application" aria-label={`Vista previa de ${world.name}`} tabIndex={0}
       onPointerDown={down} onPointerMove={move} onPointerUp={(ev) => end(ev)} onPointerCancel={(ev) => end(ev, true)}
       onWheel={(ev) => onCamera({ ...now.current, zoom: clamp(now.current.zoom * (ev.deltaY < 0 ? 1.1 : 0.9), MIN_ZOOM, MAX_ZOOM) })}
       onKeyDown={(ev) => {
@@ -93,6 +99,7 @@ export function PhotoRenderer({ world, scene, camera, selectedId, mode, settings
       <img src={photo} alt="" draggable={false} style={{ width: lim.iw, height: lim.ih, transform: `translate3d(${left}px,${top}px,0)`, filter: settings.light === 70 ? undefined : `brightness(${0.65 + settings.light / 200})` }} />
       {night > 0 && <span className="ws-night" style={{ opacity: night }} />}
       {settings.weather !== "Sol" && <span className="ws-weather" data-kind={settings.weather} />}
+      {wave && <span className="ws-wave" key={wave.n} style={{ left: wave.x, top: wave.y }} />}
       {picked && picked.id !== DRAWN_IN_PHOTO && (() => { const b = place(picked); const w = Math.max(44, b.w * 1.12); return <span className="ws-ring" key={picked.id} style={{ width: w, height: w * 0.42, left: b.x + b.w / 2 - w / 2, top: b.y + b.h - w * 0.3 }} />; })()}
       {size.w > 0 && tags.map((en) => { const b = place(en); return (
         <span key={en.id} className="ws-tag" data-on={en === picked || undefined} style={{ left: clamp(b.x + b.w / 2, 60, Math.max(60, size.w - 60)), top: Math.max(62, b.y - 8) }}>{en.name}</span>); })}

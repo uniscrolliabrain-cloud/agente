@@ -1,5 +1,6 @@
 // WORLD_STUDIO_V1 - mandos del modo jugador: joystick, hablar, usar y volver a construir.
 import { useRef, useState } from "react";
+import { useCascade } from "./motion";
 import { Hand, Hammer, MessageCircle, Mic, SendHorizontal } from "lucide-react";
 
 const R = 38;
@@ -19,8 +20,10 @@ export function GameJoystick({ onMove }: { onMove: (x: number, y: number) => voi
 }
 export function PlayControls({ onMove, onExit, onUse, onSay, onVoice }: { onMove: (x: number, y: number) => void; onExit: () => void; onUse: () => void; onSay: (t: string) => void; onVoice: () => void }) {
   const [writing, setWriting] = useState(false), [text, setText] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  useCascade(root, ".ws-exit, .ws-joy, .ws-pads > *", "open", { first: true, from: "bottom", base: 260 });
   return (
-    <div className="ws-play">
+    <div ref={root} className="ws-play">
       <button type="button" className="ws-exit" onClick={onExit}><Hammer size={18} />Construir</button>
       <GameJoystick onMove={onMove} />
       <div className="ws-pads">

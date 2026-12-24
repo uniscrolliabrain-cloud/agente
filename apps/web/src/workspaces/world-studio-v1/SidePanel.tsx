@@ -1,7 +1,8 @@
 // WORLD_STUDIO_V1 - menú lateral derecho para construir. Se abre y se cierra con el botón de abajo a la derecha.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { SceneSettings, ToolId, WorldEntity, WorldScene } from "./contracts";
 import { ALL_FAMILIES, type Tool } from "./tools";
+import { cascade } from "./motion";
 import { Chips, Segments, Slider, Toggle } from "./parts";
 
 const TABS = ["Construir", "Escena", "Juego"] as const;
@@ -14,6 +15,11 @@ export function SidePanel({ open, tab, onTab, onClose, scene, selectedId, onFocu
 }) {
   const el = useRef<HTMLElement>(null), from = useRef<{ id: number; x: number; y: number; go: boolean } | null>(null);
   const [q, setQ] = useState("");
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (open) cascade(el.current, (wasOpen.current ? "" : ".ws-seg button, ") + ".ws-side-body :is(h3, .ws-toolgrid > *, .ws-search, .ws-tree > li, .ws-slider, .ws-field, .ws-toggle)", { from: "right", base: wasOpen.current ? 0 : 90 });
+    wasOpen.current = open;
+  }, [open, tab]);
   const set = <K extends keyof SceneSettings>(k: K) => (v: SceneSettings[K]) => onSettings({ ...settings, [k]: v });
   const end = (dx: number) => { from.current = null; if (el.current) { el.current.style.transition = ""; el.current.style.transform = ""; } if (dx > 70) onClose(); };
   const list = scene.entities.filter((x) => x.name.toLocaleLowerCase("es").includes(q.trim().toLocaleLowerCase("es")));

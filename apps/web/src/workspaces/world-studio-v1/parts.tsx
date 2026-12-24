@@ -1,11 +1,14 @@
 // WORLD_STUDIO_V1 - piezas pequeñas que comparten los paneles del estudio.
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useCascade } from "./motion";
 import { useSheet } from "../agenda-v1/useSheet";
 
-export function Sheet({ title, note, onClose, children }: { title: string; note?: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, note, step, onClose, children }: { title: string; note?: string; /** Al cambiar, el contenido vuelve a entrar en cascada. */ step?: string; onClose: () => void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null), from = useRef<{ id: number; y: number } | null>(null);
   useSheet(panel, onClose);
+  useCascade(panel, "header h2, header p, .ws-seg, .ws-asset-hero, .ws-field > span, .ws-chips > *, .ws-swatches > *, .ws-list > li, .ws-actions > *, .ws-soft-btn, .ws-main-btn, .ws-tiles > *", "open", { first: true, base: 110 });
+  useCascade(panel, ".ws-tiles > *, .ws-swatches > *", step);
   return (
     <div className="ws-scrim" onPointerDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
       <div ref={panel} className="ws-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>

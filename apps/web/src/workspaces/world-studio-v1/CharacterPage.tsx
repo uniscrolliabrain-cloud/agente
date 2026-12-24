@@ -4,6 +4,7 @@ import { Bot, Gamepad2, ScrollText } from "lucide-react";
 import type { BrainKind, CharacterBrain, CharacterDraft } from "./contracts";
 import { Avatar3D } from "./Avatar3D";
 import { COLORS, HAIR_COLORS, SKINS } from "./fixtures";
+import { useCascade } from "./motion";
 import { Chips, Swatches, Toggle } from "./parts";
 
 export const SECTIONS = ["Cuerpo", "Cara", "Pelo", "Ropa", "Extras", "Gestos", "Cerebro"] as const;
@@ -22,6 +23,8 @@ export function CharacterPage({ who, section, onSection, onChange, onSave }: { w
     const row = tabs.current, on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (row && on) row.scrollTo({ left: on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2, behavior: "smooth" });
   }, [section]);
+  const options = useRef<HTMLDivElement>(null);
+  useCascade(options, ".ws-field > span, .ws-chips > *, .ws-swatches > *, .ws-field > :is(input, textarea), .ws-brains > *, .ws-more > summary", `${section}/${who.brain.kind}`, { from: "right" });
   const b = who.brain;
   const area = (k: "personality" | "story" | "goals" | "prompt" | "knowledge", label: string, placeholder: string) => (
     <label className="ws-field"><span>{label}</span><textarea rows={2} value={b[k]} placeholder={placeholder} onChange={(ev) => brain(k, ev.target.value)} /></label>
@@ -33,7 +36,7 @@ export function CharacterPage({ who, section, onSection, onChange, onSave }: { w
       </div>
       <div className="ws-custom">
         <div ref={tabs} className="ws-chips ws-sections" data-noswipe role="group" aria-label="Qué cambiar">{SECTIONS.map((s) => <button key={s} type="button" aria-pressed={s === section} onClick={() => onSection(s)}>{s}</button>)}</div>
-        <div className="ws-options" key={section}>
+        <div ref={options} className="ws-options" key={section}>
           {section === "Cuerpo" && <><Swatches label="Tono de piel" colors={SKINS} value={who.skin} onChange={set("skin")} />
             <label className="ws-field"><span>Papel en el juego</span><input value={who.role} maxLength={40} placeholder="Camarero, vecina, guardián…" onChange={(ev) => set("role")(ev.target.value)} /></label></>}
           {section === "Cara" && <div className="ws-field"><span>Expresión</span><Chips label="Expresión" options={["Alegre", "Tranquilo", "Sorpresa", "Travieso", "Serio"]} value={who.face} onChange={set("face")} /></div>}
