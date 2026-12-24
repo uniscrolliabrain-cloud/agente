@@ -10,6 +10,11 @@ Tres capas que se complementan:
 
 ## Informes
 
+- `GET /api/observation/overview?window=24h|7d|30d`: informe de entrada para la UX. Compone censo, alertas
+  (`evaluateAlerts`) y salud de exportadores; devuelve estado, hallazgos con evidencia, fuentes, conexiones
+  y el catálogo de los 30 espacios. Solo administradores de la empresa de la sesión. `format=md` para agentes.
+  La salud de exportadores respeta la misma frontera de operador que `/api/cognition-v2/telemetry-health`;
+  nunca devuelve tokens ni DSN.
 - `GET /api/observation/census?from&until&format=json|md`: censo cognitivo de la empresa de la sesión
   (solo administradores).
 - `GET /api/observation/reports`: catálogo (`engine/observation/catalog.ts`). Un informe es una pregunta
@@ -30,7 +35,7 @@ Tres capas que se complementan:
   pendientes de cada `convergence/CONV*.md`, PR fuera de la convergencia en curso y actividad de la
   documentación (manual, operaciones, recursos, legacy y el catálogo del escribano cuando exista).
   En local: `npx tsx scripts/observe/campaign-report.ts --days 2`.
-- **Observatorio diario** (`.github/workflows/observatorio.yml`, 04:41 UTC): ejecuta gates y auditorías,
+- **Observatorio diario** (`.github/workflows/observatorio.yml`, 03:17 UTC): ejecuta gates y auditorías,
   la suite completa, dependencias y 14 informes (`scripts/observe/*.ts`) y los publica en la rama
   `observatorio`, carpeta `informes/AAAA-MM-DD/`, con un README de señales de desvío frente al día
   anterior: biopsia diaria de los 30 dominios de la Biopsia-30 (criterios B01–B20 medibles), arquitectura
@@ -44,7 +49,7 @@ Tres capas que se complementan:
 - **Runtime desplegado en el observatorio**: con los secretos `AGNTIA_API_URL`, `AGNTIA_OBS_EMAIL` y
   `AGNTIA_OBS_PASSWORD` (un usuario de observación administrador de las empresas de dogfooding), el informe
   diario trae para cada empresa el taller, el censo, los SOPs y las alertas a `informes/<día>/runtime/<empresa>/`.
-- **Sonda de chat** (`.github/workflows/sonda-chat.yml`, solo a mano): manda un mensaje a un agente del
+- **Sonda de chat** (`.github/workflows/sonda-chat.yml`, cada hora en el minuto 23 si existe `AGNTIA_PROBE_ENABLED=1`, y a mano siempre): manda un mensaje a un agente del
   runtime desplegado y deja en `sondas/` de la rama observatorio la respuesta o el error, los eventos del
   stream y la traza del turno. Sirve para saber exactamente por qué un chat no responde.
 - **Profundidad por turno**: el replay muestra lo que vio el modelo (sobres de prompt Fast/Slow con bytes,
@@ -112,8 +117,7 @@ espacio *Métricas y SLO*.
 
 | Pieza | Qué falta |
 | --- | --- |
-| Tokens y coste en euros | Registrar el uso que devuelve el proveedor en Cognition V2; hoy solo hay llamadas por carril. |
 | Informe de código dentro de la app | Token de GitHub de solo lectura en el servidor; hoy enlaza a GitHub Actions. |
-| Lanzar auditorías o biopsias desde la app | `workflow_dispatch` con token; botón en construcción. |
-| Contexto, entregas, JEV, RAG, RLS, egress, auditoría | Espacios reservados en la mega-app, marcados «en construcción». |
+| Lanzar auditorías o biopsias desde la app | `workflow_dispatch` con token; botón en construcción. Diseño en [2026-12-24-diseno-botones-auditoria.md](../../docs/observabilidad/2026-12-24-diseno-botones-auditoria.md). |
+| Contexto, entregas, RAG, RLS, egress, auditoría | Espacios reservados en la mega-app, marcados «en construcción». |
 | Despliegue | Prometheus, Grafana, colector OTLP y `SENTRY_DSN` en producción. |

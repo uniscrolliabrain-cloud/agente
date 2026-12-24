@@ -6,7 +6,7 @@ export interface CodeSession {id:string;title:string;updatedAt:string;engine:Cod
 export interface CodeTurn {attachments?:CodeHistoryAttachment[];id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"openrouter";model:string}
 export interface CodeAttachmentRef {id:string}
 export interface CodeHistoryAttachment extends CodeAttachmentRef {metadata?:{name:string;mimeType:string;size:number}}
-export interface CodeRun {attachments?:CodeAttachmentRef[];requestId?:string;sessionId:string;checkout:string;engine:CodeEngine;provider:"openrouter";model:string;prompt:string;loop:boolean;terminalId?:string}
+export interface CodeRun {attachments?:CodeAttachmentRef[];requestId?:string;sessionId:string;checkout:string;engine:CodeEngine;provider:"openrouter";model:string;prompt:string;loop:boolean;terminalId?:string;videoId?:string}
 export interface CodeWatch {sessionId:string;terminalId:string;name:string;since:string}
 export interface CodeHealth {ok:boolean;watches?:CodeWatch[];runReceipts?:boolean;attachmentsEnabled?:boolean;multipleAttachmentsEnabled?:boolean;activeSession:string|null;activeRunId?:string|null;lease?:{present:boolean;alive:boolean};lastExit:{sessionId:string;runId?:string;code:number|null;signal:string|null}|null}
 export interface CodeEvent {eventId:string;kind:string}

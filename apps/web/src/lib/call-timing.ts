@@ -126,8 +126,8 @@ export const keepTimes = (text: string): void => store((storage) => storage.setI
 export function serverTimes(header: string | null): ServerTimes {
   const out: ServerTimes = {};
   for (const part of (header ?? "").split(",")) {
-    const found = /^\s*([a-z]+);dur=(\d+(?:\.\d+)?)\s*$/.exec(part);
-    if (found) out[found[1]!] = Number(found[2]);
+    const found = /^\s*([a-z][a-z0-9_-]*);dur=(\d+(?:\.\d+)?)\s*$/i.exec(part);
+    if (found) out[found[1]!.toLowerCase()] = Number(found[2]);
   }
   return out;
 }
