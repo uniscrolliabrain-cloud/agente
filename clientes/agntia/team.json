@@ -10,7 +10,8 @@
         "aprender-de-un-proyecto",
         "salud-cliente",
         "cierre-semanal",
-        "resumen-negocio"
+        "resumen-negocio",
+        "hacer-sprint"
       ]
     },
     {
@@ -27,7 +28,8 @@
         "follow-up-3-dias",
         "primer-contacto",
         "preparar-propuesta-piloto",
-        "proponer-renovacion"
+        "proponer-renovacion",
+        "hacer-sprint"
       ]
     },
     {
@@ -44,7 +46,8 @@
         "revisar-calidad",
         "entregar-proyecto",
         "resolver-incidencia",
-        "plan-implementacion-piloto"
+        "plan-implementacion-piloto",
+        "hacer-sprint"
       ]
     },
     {
@@ -58,7 +61,8 @@
         "calcular-presupuesto",
         "preparar-factura",
         "recordar-pago-vencido",
-        "conciliacion-mensual"
+        "conciliacion-mensual",
+        "hacer-sprint"
       ]
     },
     {
@@ -70,7 +74,8 @@
         "revisar-publicidad",
         "atender-reclamacion",
         "ordenar-expediente",
-        "verificar-base-contacto"
+        "verificar-base-contacto",
+        "hacer-sprint"
       ]
     },
     {
@@ -83,7 +88,8 @@
         "escribir-anuncios",
         "preparar-landing",
         "leer-resultados-campana",
-        "caso-de-exito"
+        "caso-de-exito",
+        "hacer-sprint"
       ]
     },
     {
@@ -94,7 +100,8 @@
         "guion-video-corto",
         "responder-comunidad",
         "revisar-perfiles",
-        "pedir-testimonio"
+        "pedir-testimonio",
+        "hacer-sprint"
       ]
     }
   ]

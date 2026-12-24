@@ -69,6 +69,9 @@ import { executeModelTask } from "./model.ts";
 import { BusinessDataService } from "./business.ts";
 import { LearningService } from "./learning.ts";
 import { SOPExecutor } from "./sop-executor.ts";
+import { SPRINTS_KIND, type SprintPlan } from "./agents/personas/professional-sprints.ts";
+import { SPRINT_SOP_ID, ensureSprintSop } from "./agents/personas/sprint-sop.ts";
+import { dueSprints } from "./agents/personas/sprint-schedule.ts";
 import type { BusinessGraph } from "./business/graph.ts";
 import type { BusinessTruth } from "./business/truth.ts";
 import type { PolicyEngine } from "./policy/engine.ts";
@@ -713,6 +716,8 @@ export class AgentService {
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
       // are driven by their callers and never scanned here.
       await this.evaluateSopTriggers();
+      // SPRINT_HORA_V1 - a su hora, un sprint del plan se convierte en tarea durable.
+      await this.evaluateSprints().catch((error) => backgroundFailure("sprint schedule", error));
       // EVENTBUS_DEDUPE_MAINTENANCE_V1 - system.maintenance se emite cada
       // minuto. Deduplicamos con key explicita para no escribir 1440 eventos
       // por dia por owner. Es la unica emision con dedupe en maintain().
@@ -1488,6 +1493,8 @@ export class AgentService {
           ? { threadId: input.input.threadId.trim() }
           : {}),
         ...(input.kind === "sop" ? { sopId: input.input.sopId, sopStepIndex: 0, sopResults: {}, sopStack: [input.input.sopId] } : {}),
+        // SPRINT_MARCA_V1 - las tareas de sprint se distinguen de las demás.
+        ...(input.kind === "sop" && input.input.sprint ? { sprint: input.input.sprint } : {}),
         ...(typedLeadWork && leadWork
           ? {
               work: { id: LEAD_INVESTIGATION_SOP, version: LEAD_INVESTIGATION_VERSION },
@@ -2794,6 +2801,47 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
    * evaluacion corre en ese scope. Si se alcanza el tope, el cursor persiste y
    * la pasada siguiente continua; si no, se reinicia.
    */
+  /**
+   * SPRINT_HORA_V1 - mira los planes guardados y crea la tarea del sprint que
+   * ya pasó su hora en la jornada de hoy. La clave de idempotencia es por
+   * empresa, sprint y fecha: dos workers o un reinicio no lo repiten. La tarea
+   * la pide el propietario (el dueño del plan), no el profesional.
+   */
+  async evaluateSprints(now = new Date()): Promise<number> {
+    const rows = await this.maintenanceRows<SprintPlan>(SPRINTS_KIND, 5000);
+    const plans = rows
+      .filter((row) => row.tenantId && row.owner && row.value && typeof row.value.id === "string" && Array.isArray(row.value.sprints))
+      .map((row) => ({ tenantId: row.tenantId!, owner: row.owner, plan: row.value }));
+    const due = dueSprints(plans, now, process.env);
+    let created = 0;
+    for (const item of due) {
+      try {
+        await runInTenantScope({ tenantId: item.tenantId, actorId: item.owner }, async () => {
+          await ensureSprintSop(this.db as TenantScopedStore, item.owner);
+          const key = `sprint:${item.tenantId}:${item.sprint.id}:${item.day}`;
+          const existing = await this.db.get<AgentTask>(item.owner, "tasks", hash(`task:${key}`));
+          await this.createTask(item.owner, {
+            kind: "sop",
+            title: `Sprint ${item.sprint.id}: ${item.sprint.title}`.slice(0, 160),
+            prompt: `Sprint ${item.sprint.id} (${item.plan.id}): ${item.sprint.title}. ${item.sprint.objective}`.slice(0, 2000),
+            input: {
+              sopId: SPRINT_SOP_ID,
+              person: item.plan.id,
+              sprintId: item.sprint.id,
+              day: item.day,
+              sprint: { person: item.plan.id, sprintId: item.sprint.id, day: item.day },
+            },
+            roleId: item.plan.id,
+          }, key);
+          if (!existing) created += 1;
+        });
+      } catch (error) {
+        backgroundFailure(`sprint ${item.sprint.id}`, error);
+      }
+    }
+    return created;
+  }
+
   private async evaluateSopTriggers(): Promise<void> {
     const sopEvaluator = new SOPTriggerEvaluator(this);
     const pageSize = 200;

@@ -7,7 +7,9 @@ export const sopStepSchema = z.object({
     // SOP_CALCULATE_V1 - aritmética determinista declarada en JSON, sin código.
     "calculate",
     // SOP_CAPABILITY_STEP_V1 - llama a una capacidad registrada por el CapabilityRunner.
-    "capability"]).default("ask_user"),
+    "capability",
+    // SPRINT_RUNTIME_V1 - pasos nativos del procedimiento hacer-sprint.
+    "sprint_context","sprint_model","sprint_check","sprint_save"]).default("ask_user"),
   prompt: z.string().max(5000).default(""),
   params: z.record(z.string(), z.unknown()).default(() => ({ type: "manual" as const, value: "" })),
   when: z.string().max(500).optional(),
@@ -72,6 +74,8 @@ export const sopSchema = z.object({
         "calculate",
         // SOP_CAPABILITY_STEP_V1
         "capability",
+        // SPRINT_RUNTIME_V1
+        "sprint_context", "sprint_model", "sprint_check", "sprint_save",
       ]),
     )
     .min(1),

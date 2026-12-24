@@ -28,6 +28,10 @@ const TOOL: Record<SOP["steps"][number]["tool"], { kind: StepKind; does: string 
   code_await: { kind: "lectura", does: "espera el resultado de un trabajo de código" },
   calculate: { kind: "lectura", does: "calcula con una declaración JSON (suma, cuenta, resta, porcentaje, agrupa u ordena)" },
   capability: { kind: "efecto", does: "llama a una capacidad registrada a través del ejecutor gobernado" },
+  sprint_context: { kind: "lectura", does: "reúne el plan del sprint, el oficio y los datos" },
+  sprint_model: { kind: "cognitivo", does: "prepara o revisa el informe del sprint con un modelo" },
+  sprint_check: { kind: "lectura", does: "comprueba el informe del sprint con código" },
+  sprint_save: { kind: "efecto", does: "guarda el informe y el recuerdo del sprint" },
 };
 const TRIGGER: Record<string, string> = {
   manual: "a mano", api: "por API", cron: "por calendario", email_subject: "por asunto de correo", email_body_match: "por contenido de correo",
