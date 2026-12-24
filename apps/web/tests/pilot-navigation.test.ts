@@ -6,7 +6,7 @@ import {DEMO_TOKEN} from "../src/demo/tenant.ts";
 // CONNECTED_SPACES_V2: lecturas certificadas pasan al registro; lo que depende
 // de cognicion V2 por empresa sigue siendo piloto opt-in y solo en sesion real.
 test("certified read spaces are connected; knowledge stays a live-only pilot",()=>{
- for(const view of ["today","chat","whatsapp","formation","tasks","projects","documents","apps","centro-mando","team"] as const)assert.equal(isSpaceConnected(view),true,view);
+ for(const view of ["today","chat","whatsapp","formation","tasks","projects","documents","apps","centro-mando","team","gaming"] as const)assert.equal(isSpaceConnected(view),true,view);
  for(const view of ["memory","command-studio","users","operations","workspace","control-center"] as const)assert.equal(isSpaceConnected(view),false,view);
  assert.equal(isPilotSpace("memory",true,true),true);
  assert.equal(isPilotSpace("memory",true,false,true),true);
