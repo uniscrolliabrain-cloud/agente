@@ -16,7 +16,7 @@ import { publicar } from "../scripts/pmv-agentes.ts";
 import { testConfig } from "./helpers/config.ts";
 import { modelFixture } from "./helpers/model.ts";
 
-const KID = "hijo@example.test", PASS = "una-clave-larga", BOSS_PASS = "clave-del-fundador";
+const KID = "hijo.de.prueba@gmail.com", PASS = "una-clave-larga", BOSS_PASS = "clave-del-fundador";
 
 test("el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo de verdad", { timeout: 240_000 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "regalo-")), old = { ...process.env };
@@ -83,9 +83,17 @@ test("el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo
     assert.equal((await call("POST", "/api/auth/regalo/abrir", {}, { token: "A".repeat(43) })).status, 410);
     assert.equal((await call("POST", "/api/auth/regalo/abrir", {}, { token })).status, 200);
     assert.equal((await call("POST", "/api/auth/regalo/crear", {}, { token: "A".repeat(43), email: KID, password: PASS })).status, 410);
-    assert.equal((await call("POST", "/api/auth/regalo/crear", {}, { token, email: KID, password: PASS })).status, 200);
-    assert.equal((await call("POST", "/api/auth/regalo/crear", {}, { token, email: KID, password: "otra-distinta" })).status, 200);
-    assert.equal(await login(KID, "otra-distinta"), 401, "con el enlace ya usado no se cambia la contraseña");
+    const choose = (email: string, password: string) => call("POST", "/api/auth/regalo/crear", {}, { token, email, password });
+    assert.equal((await choose("otro@example.test", PASS)).status, 422, "un correo mal escrito se dice, no se calla");
+    assert.equal((await choose("Hijodeprueba@gmail.com", "primera-contra")).data.email, KID, "Gmail no distingue los puntos");
+    assert.equal((await choose(KID.toUpperCase(), "primera-contra")).data.email, KID);
+    assert.equal(typeof await login(KID, "primera-contra"), "object");
+    assert.equal((await choose(KID, PASS)).status, 200, "los primeros días puede volver a elegirla");
+    assert.equal(await login(KID, "primera-contra"), 401);
+    const saved = (await db.rawQuery<{ data: { link: { expiresAt: number } } }>("SELECT data FROM records WHERE kind='gift-guests'"))[0]!.data;
+    await db.rawQuery("UPDATE records SET data=$1::jsonb WHERE kind='gift-guests'", [JSON.stringify({ ...saved, link: { ...saved.link, expiresAt: saved.link.expiresAt - 3 * 86_400_000 } })]);
+    assert.equal((await choose(KID, "otra-distinta")).status, 200);
+    assert.equal(await login(KID, "otra-distinta"), 401, "pasados unos días, el enlace ya no cambia la contraseña");
     assert.equal((await call("POST", "/api/auth/regalo/crear", {}, { token, email: CANONICAL_OWNER_EMAIL, password: "me-cuelo-aqui" })).status, 200);
     assert.equal(await login(CANONICAL_OWNER_EMAIL, "me-cuelo-aqui"), 401, "el enlace no toca otras cuentas");
     assert.equal(typeof await login(CANONICAL_OWNER_EMAIL, BOSS_PASS), "object");

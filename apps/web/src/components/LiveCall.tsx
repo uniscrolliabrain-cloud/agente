@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
 import { callsStatus, hear, openEar, openFaceToken, speech, tellHearing, type CallAgent, type CallsStatus } from "../api/calls";
 import type { SpokenEvent } from "../hooks/useChat";
-import { takeOpening, type CallMode } from "../lib/call";
+import { openedAlone, takeOpening, type CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
 import { ahead, LiveEar, patience } from "../lib/call-listen";
 import { CallVoice, isNod, type Speaker } from "../lib/call-voice";
@@ -45,6 +45,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
   const [waiting, setWaiting] = useState("");
   const [timed] = useState(showTimes);
   const [, repaint] = useState(0);
+  const [alone] = useState(openedAlone);
   const clock = useRef<CallClock | null>(null);
   const latest = useRef(chat);
   latest.current = chat;
@@ -77,7 +78,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         if (gone()) return;
         setStatus(now);
         if (!now.voice) throw new Error("Falta la llave de ElevenLabs en el servidor.");
-        if (mode === "video" && !now.video) setProblem("Falta la llave de Anam o Simli: seguimos solo con la voz.");
+        if (mode === "video" && !now.video && !alone) setProblem("Falta la llave de Anam o Simli: seguimos solo con la voz.");
         const faces = mode === "video" && now.video;
         const name = (key: string) => agentFor(now.agents, key)?.name ?? "Este profesional";
         const rate = 24000 as const;
@@ -91,7 +92,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           },
           sound: heardBy(loudspeaker(context, rate), rate),
           ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
-            if (!agentFor(now.agents, key)?.face) throw new Error(`${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
+            if (!agentFor(now.agents, key)?.face) throw new Error(alone ? "" : `${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
             const from = performance.now();
             const lost = () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); };
             const simli = agentFor(now.agents, key)?.face?.provider === "simli";
@@ -105,7 +106,8 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           onSpeaker: (key, face) => { setSpeaker({ key, face }); setProblem(""); },
           onTalking: (now) => { active.current = Date.now(); setTalking(now); },
           onCaption: (text) => { setMine(""); setCaption(text); },
-          onProblem: setProblem,
+          // En el regalo no se enseñan fallos técnicos de la cara: sigue con la voz.
+          onProblem: (text) => { if (!alone || /^No se te|micr[oó]fono/i.test(text)) setProblem(text); },
         });
         voice = calls;
         unlisten = latest.current.listen((event) => {
