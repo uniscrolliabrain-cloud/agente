@@ -2,6 +2,7 @@
 FROM node:22.22.0-bookworm-slim
 ARG PNPM_VERSION=11.19.0
 ARG CODEX_VERSION=0.179.0
+ARG CLAUDE_CODE_VERSION=2.1.352
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates curl git gh openssh-client python3 python3-pip python3-venv \
     build-essential ripgrep procps tini util-linux tmux bubblewrap \
@@ -9,6 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate \
     && npm install -g @openai/codex@${CODEX_VERSION} \
     && node --version && pnpm --version && codex --version
+# The founder's terminals run as a separate user that cannot read the bridge's files.
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} && claude --version \
+    && useradd --uid 1001 --no-create-home --home-dir /workspace/terminal --shell /bin/bash terminal
 WORKDIR /opt/agntia-code
 # Only the source trees needed by the CODE bridge and its existing V1 imports.
 COPY apps/server/src/code/ apps/server/src/code/
@@ -21,7 +25,11 @@ RUN npm install --prefix /opt/agntia-code --ignore-scripts --no-audit --no-fund 
 COPY apps/computer/coder-entrypoint.sh /usr/local/bin/coder-entrypoint
 COPY apps/computer/coder-service.sh /usr/local/bin/coder-service
 COPY apps/computer/code-sandbox.sh /usr/local/bin/code-sandbox
-RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox \
+COPY apps/computer/coder-terminals.sh /usr/local/bin/coder-terminals
+COPY apps/computer/code-terminal-hook.sh /usr/local/bin/code-terminal-hook
+COPY apps/computer/claude-managed-settings.json /etc/claude-code/managed-settings.json
+RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/coder-terminals /usr/local/bin/code-terminal-hook \
+    && chmod 0444 /etc/claude-code/managed-settings.json \
     && mkdir -p /workspace && chown node:node /workspace
 ENV LANG=C.UTF-8 TERM=xterm-256color
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/coder-entrypoint"]

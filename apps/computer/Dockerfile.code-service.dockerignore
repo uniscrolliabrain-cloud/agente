@@ -17,6 +17,9 @@
 !apps/computer/coder-entrypoint.sh
 !apps/computer/coder-service.sh
 !apps/computer/code-sandbox.sh
+!apps/computer/coder-terminals.sh
+!apps/computer/code-terminal-hook.sh
+!apps/computer/claude-managed-settings.json
 **/.env*
 **/*.pem
 **/*.key
