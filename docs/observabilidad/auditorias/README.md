@@ -9,6 +9,11 @@ Informes de solo lectura para contrastar entre auditorías. No se escriben aquí
 - [2026-12-24 · Multitenant por instalación](2026-12-24-multitenant-por-instalacion.md) — qué código del multitenant compartido puede salir y qué modelo más ligero encaja con un cliente por instalación.
 - [2026-12-24 · Anexo técnico multitenant](2026-12-24-multitenant-anexo-tecnico.md) — coste por petición, dependencia de la membership en 25 ficheros, tablas a migrar y riesgos de backup.
 
+## Entrega y preparación para auditar
+
+- [Paquete de entrega 2026-12-24](../entregas/2026-12-24/README.md) — relación de todo el trabajo de ayer y hoy, inventario de archivos, catálogo consolidado de descubrimientos, preparación y prompt para Claude CLI, verificación y [`hallazgos.json`](../entregas/2026-12-24/hallazgos.json).
+- Rama de entrega: `informe/auditoria-observabilidad-2026-12-24` (estos informes se redactaron sobre `abc91a3c4` y se entregan con los commits `f89320f41`, `91a282e75` y el merge `abeb92554`).
+
 ## Base de la auditoría
 
 - Fecha: 2026-12-24.
