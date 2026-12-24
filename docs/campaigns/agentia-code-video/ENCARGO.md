@@ -1,6 +1,7 @@
 # Encargo: ver a Agentia Code editar el vídeo
 
-Instrucción temporal para Claude Code. No es manual canónico.
+Instrucción temporal. No es manual canónico.
+Para ejecutarlo entero y sin paradas, seguir [CAMPANA-FREEBUFF.md](CAMPANA-FREEBUFF.md), que manda si hay diferencias.
 Preparado el 2026-12-25 leyendo `agente` en `33bf31375` y `agntia-video` en `37d740e`. Lo marcado **[comprobar]** no se ha verificado.
 
 ## 1. Qué quiere el fundador
