@@ -73,7 +73,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
 
   // ESCUCHA_EN_VIVO_V1 - el navegador recibe un pase, no la llave.
   assert.deepEqual(await (await ask("a", "/api/calls/ear", "POST")).json(), { token: "pase-oido" });
-  assert.equal((await ask("a", "/api/calls/hearing", "POST", { threadId: "t", text: "" })).status, 422);
+  assert.equal((await ask("a", "/api/calls/hearing", "POST", { threadId: "", text: "Hola" })).status, 422);
   // SIMLI_V1 - elegir su cara cambia quién la pone, no la voz; y se vuelve a Anam igual de fácil.
   const { id, name, provider } = options.faces.items[0];
   const ruby = await (await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { face: { id, name, provider } })).json() as any;

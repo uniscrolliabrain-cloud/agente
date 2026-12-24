@@ -37,10 +37,12 @@ export class SpeechGate {
   private voiced = 0;
   private open = false;
   private recent: number[] = [];
+  /** Vuelve a hablar tras una pausa dentro de la misma frase. */
+  resumed = false;
   /** Silencio esperado antes de dar por terminado lo último dicho. */
   waited = 0;
   /** `talking`: el profesional está hablando, y su propia voz puede colarse por el micrófono. */
-  feed(level: number, ms: number, talking: boolean): "start" | "end" | "drop" | null {
+  feed(level: number, ms: number, talking: boolean, patience = 700): "start" | "end" | "drop" | null {
     const threshold = Math.max(0.014, this.floor * 3) * (talking && !this.open ? 2.4 : 1);
     const voice = level > threshold;
     if (!voice && !this.open) this.floor = this.floor * 0.97 + Math.min(level, 0.03) * 0.03;
@@ -50,6 +52,7 @@ export class SpeechGate {
       this.open = true; this.voiced = this.loud; this.quiet = 0; this.loud = 0;
       return "start";
     }
+    this.resumed = voice && this.quiet >= 200;
     if (voice) { this.voiced += ms; this.quiet = 0; } else this.quiet += ms;
     // Al hablar siempre hay bajones; un sonido parejo es ruido de fondo y no puede dejar la frase abierta.
     this.recent.push(level);
@@ -58,7 +61,7 @@ export class SpeechGate {
       const low = Math.min(...this.recent);
       if (low > this.floor && low > Math.max(...this.recent) * 0.4) this.floor = low;
     }
-    if (this.quiet < 700 && this.voiced + this.quiet < 40_000) return null;
+    if (this.quiet < patience && this.voiced + this.quiet < 40_000) return null;
     const real = this.voiced >= 240;
     this.waited = this.quiet;
     this.open = false; this.voiced = 0; this.quiet = 0; this.recent = [];
@@ -79,7 +82,7 @@ export function wav(chunks: Float32Array[], rate: number): Blob {
 const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
 export interface Mic { mute(muted: boolean): void; close(): void }
 
-export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
+export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   let context: AudioContext, source: MediaStreamAudioSourceNode;
   // A 16 kHz pesa la tercera parte; si el navegador no lo admite, se usa el suyo.
@@ -105,7 +108,8 @@ export async function openMic(events: { talking(): boolean; onStart(before: Floa
       chunks.push(data);
       // Se guarda un poco de antes para no comerse la primera sílaba.
       if (!recording) while (chunks.length * ms > 600) chunks.shift();
-      const change = gate.feed(level, ms, events.talking());
+      const change = gate.feed(level, ms, events.talking(), events.patience());
+      if (gate.resumed) events.onResume();
       if (change === "start") { recording = true; events.onStart(chunks, context.sampleRate); }
       else if (recording) events.onAudio(data);
       if (change && change !== "start") {

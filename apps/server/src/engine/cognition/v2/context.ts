@@ -4,7 +4,7 @@ import { professionalRagScopeSchema, professionalRagScopeDigest, type Profession
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { CognitiveProjectionStore, digest, canonicalJson, rankingWords } from "./storage.ts";
+import { CognitiveProjectionStore, digest, canonicalJson, rankingWords, together } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
@@ -443,12 +443,13 @@ export class ContextServingFacade {
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
     if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
     const generation = await this.sourceGeneration(identity.tenantId);
-    const feedbackWeights=await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
-    const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
+    const [feedbackWeights, candidates, [cursor]] = await together(this.projections.db,
+      () => new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId),
+      () => this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
       AND (data->>'professionalScopeDigest') IS NOT DISTINCT FROM $6::text
-      ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query), this.scopeDigest(identity) ?? null]);
-    const [cursor] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
+      ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query), this.scopeDigest(identity) ?? null]),
+      () => this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]));
     for (const candidate of candidates) {
       const snapshot = await this.readSnapshot(identity, candidate.id);
       if (snapshot && digest(snapshot.feedbackWeights??{})===digest(feedbackWeights) && snapshot.maxTokens === maxTokens && snapshot.maxRefs === maxRefs && snapshot.sourceGeneration === generation && snapshot.watermark === String(cursor?.sequence ?? "0") && generation === await this.sourceGeneration(identity.tenantId)) return snapshot;
