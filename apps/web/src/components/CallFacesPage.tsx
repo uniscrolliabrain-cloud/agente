@@ -1,6 +1,8 @@
 // CALLS_V1 - Ajustes > Voces y caras: con qué voz y con qué cara llama cada profesional.
 import { useEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
+import { CopyTimes } from "./CallTimes";
+import { lastTimes, setShowTimes, showTimes } from "../lib/call-timing";
 import { callOptions, callsStatus, saveCallAgent, type CallAgent, type CallOptions, type CallsStatus } from "../api/calls";
 
 export default function CallFacesPage() {
@@ -8,6 +10,8 @@ export default function CallFacesPage() {
   const [options, setOptions] = useState<CallOptions | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [times, setTimes] = useState(showTimes);
+  const last = lastTimes();
   const [attempt, setAttempt] = useState(0);
   const sample = useRef<HTMLAudioElement | null>(null);
 
@@ -81,6 +85,11 @@ export default function CallFacesPage() {
           </section>
         );
       })}
+      <section className="aj-group aj-face" aria-label="Tiempos de las llamadas">
+        <label className="aj-times"><input type="checkbox" role="switch" checked={times} onChange={(event) => { setShowTimes(event.target.checked); setTimes(event.target.checked); }} />
+          <b>Ver cuánto tarda cada respuesta<small>Sale en la llamada. No guarda lo que dices.</small></b></label>
+        {last && <CopyTimes className="aj-times-copy" text={last} />}
+      </section>
     </div>
   );
 }

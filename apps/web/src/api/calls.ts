@@ -1,4 +1,5 @@
 // CALLS_V1 - llamadas con los profesionales. Las llaves viven en el servidor.
+import { serverTimes, type ServerTimes } from "../lib/call-timing";
 import { apiFetch, ApiError, captureSession, handleUnauthorized } from "./client";
 
 export interface CallPick { id: string; name: string }
@@ -30,11 +31,14 @@ async function send(path: string, body: BodyInit, type: string, signal: AbortSig
   if (!response.ok) throw new ApiError(response.status, ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "No se pudo completar.");
   return response;
 }
-export async function speech(agent: string, text: string, rate: 16000 | 24000, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
-  const { body } = await send("/api/calls/speech", JSON.stringify({ agent, text, rate }), "application/json", signal);
+export async function speech(agent: string, text: string, rate: 16000 | 24000, signal: AbortSignal, onTimes?: (times: ServerTimes) => void): Promise<ReadableStream<Uint8Array>> {
+  const { body, headers } = await send("/api/calls/speech", JSON.stringify({ agent, text, rate }), "application/json", signal);
   if (!body) throw new Error("La voz llegó vacía.");
+  onTimes?.(serverTimes(headers.get("Server-Timing")));
   return body;
 }
-export async function hear(audio: Blob, signal: AbortSignal): Promise<string> {
-  return ((await (await send("/api/calls/hear", audio, "audio/wav", signal)).json()) as { text: string }).text;
+export async function hear(audio: Blob, signal: AbortSignal, onTimes?: (times: ServerTimes) => void): Promise<string> {
+  const response = await send("/api/calls/hear", audio, "audio/wav", signal);
+  onTimes?.(serverTimes(response.headers.get("Server-Timing")));
+  return (await response.json() as { text: string }).text;
 }
