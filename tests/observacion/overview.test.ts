@@ -123,4 +123,3 @@ test("overview: sin salud de exportadores el estado de Sentry queda desconocido;
   const badLink = buildObservationOverview({ ...base, links: readToolLinks({ SENTRY_ORG: "../acme" }), exporters: { state: "ok", health } });
   assert.equal(badLink.connections.find((c) => c.id === "sentry")?.state, "invalid");
 });
-
