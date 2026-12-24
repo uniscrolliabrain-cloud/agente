@@ -1,5 +1,5 @@
 // HOJAS_V1 - celdas, números en español y fórmulas. Sin efectos.
-import type { Cell, Tab } from "../../api/hojas";
+import type { Cell, Tab } from "../api/hojas";
 
 export type Cells = Tab["cells"];
 export const MAX_ROWS = 500, MAX_COLS = 26;

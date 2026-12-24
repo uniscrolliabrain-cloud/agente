@@ -5,7 +5,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { createSheet, listSheets, readSheet, removeSheet, saveSheet, type Sheet, type SheetInfo, type Tab } from "../../api/hojas";
 import { Cabecera, Hoja, Pantalla, type Saving } from "../piel-v1/Piel";
-import { at, calculate, colName, MAX_COLS, MAX_ROWS, nameOf, put, range, series, shift, show, size, toCsv, type Cells } from "./model";
+import { at, calculate, colName, MAX_COLS, MAX_ROWS, nameOf, put, range, series, shift, show, size, toCsv, type Cells } from "../../lib/hoja-calculo";
 import "./hojas.css";
 
 const said = (e: unknown) => e instanceof Error ? e.message : "No se pudo completar.";

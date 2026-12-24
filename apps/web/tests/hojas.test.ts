@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculate, put, readNumber, series, shift, show, size, toCsv, type Cells } from "../src/workspaces/hojas-v1/model";
+import { calculate, put, readNumber, series, shift, show, size, toCsv, type Cells } from "../src/lib/hoja-calculo";
 
 const sheet = (rows: Record<string, string>): Cells => Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, { v }]));
 const calc = (formula: string, rows: Record<string, string> = {}) => show(calculate(sheet({ ...rows, Z9: formula }))("Z9"));
