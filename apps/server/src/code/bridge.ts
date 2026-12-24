@@ -13,7 +13,9 @@ import { CodeJournal } from "./cognition/journal.ts";
 import { sessionWorktree } from "./worktree.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { replayCodeOutput } from "./output.ts";
-import { terminalExists, openTerminal, terminalSnapshot, terminalInput, closeTerminal } from "./terminal.ts";
+import { NOTICE_PREFIX, TerminalControl, type TerminalRun } from "./terminal-control.ts";
+import { socketTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
+import { TERMINAL_ID } from "./terminals.ts";
 import { codeBridgeHost, codeBridgePort, codeReposRoot, codeStateRoot } from "./state.ts";
 import { checkoutLeasePath, inspectLease } from "./lease.ts";
 import { readSessionNative } from "./native-session.ts";
@@ -35,10 +37,12 @@ const request = z.strictObject({
   sprint: sprintSchema.optional(),
   loop: z.boolean().optional(),
   provider:z.literal("openrouter").optional(),
+  // El terminal que el fundador tenia delante al enviar.
+  terminalId: z.string().regex(TERMINAL_ID).optional(),
 });
-const AUTO_LOOP_MAX_TURNS = 12;
-const AUTO_LOOP_MAX_MS = 60 * 60_000;
-const AUTO_LOOP_TURN_MAX_MS = 30 * 60_000;
+type RunRequest = z.infer<typeof request>;
+// Avisos seguidos que pueden abrir turno sin que el fundador escriba nada entre medias.
+const MAX_AUTO_TURNS = 6;
 // CODE_RUN_WATCHDOG_V1 - un mensaje normal ya no puede ocupar el Computer para
 // siempre. Tope total y tope sin salida (el engine no escribe nada), con
 // limites acotados. Una aprobacion pendiente no cuenta como silencio: es el
@@ -49,7 +53,8 @@ function boundedMs(value: string | undefined, fallback: number, min: number, max
 }
 type RunTiming = { acceptedAt: string; spawnMs: number; firstOutputMs: number | null; totalMs: number | null; stoppedBy: "max_duration" | "idle" | null };
 const digest = (s: string) => createHash("sha256").update(s).digest();
-export function createCodeBridge(token: string, models: { codex: string }, allowedModels: string[] = []) {
+export function createCodeBridge(token: string, models: { codex: string }, allowedModels: string[] = [],
+  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]> } = {}) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
   const defaults = { codex: normalize(models.codex) };
   const allowed = [...new Set([defaults.codex, ...allowedModels.map(normalize)])];
@@ -58,7 +63,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string };
+  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun };
   let active: ActiveRun | undefined;
   const activeCodex = new Map<string, ActiveRun & { checkout: string }>();
   const hasActiveWork = () => Boolean(active) || activeCodex.size > 0;
@@ -80,12 +85,29 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const cancelSprint=()=>{
     if(sprint?.status==="running") {sprint.cancelled=true;active?.child.kill("SIGTERM");}
   };
-  let terminalBusy = false;
   let policyBusy = false;
   let lastExit: { sessionId: string; runId: string; code: number | null; signal: string | null; timing?: RunTiming } | undefined;
   const runMaxMs = boundedMs(process.env.CODE_RUN_MAX_MS, 30 * 60_000, 60_000, 4 * 3600_000);
   const runIdleMs = boundedMs(process.env.CODE_RUN_IDLE_MS, 5 * 60_000, 1_000, 3600_000);
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
+  // La ejecucion se resuelve por su token: cada Codex solo puede actuar como el mismo.
+  const engineRun=(auth:string)=>[...(active?[active]:[]),...activeCodex.values()].find(run=>timingSafeEqual(digest(auth),digest("Bearer "+run.toolToken)));
+  // Permiso aparte del sandbox de Codex, apagado por defecto.
+  const terminalRequest=options.terminalRequest??(process.env.CODE_TERMINAL_ENABLED==="1"&&process.env.CODE_TERMINAL_SOCKET?socketTerminalRequest(process.env.CODE_TERMINAL_SOCKET):undefined);
+  const terminalsEnabled=async()=>process.env.CODE_TERMINAL_ENABLED==="1"&&Boolean(terminalRequest)&&(await readControls(state)).terminal;
+  const autoTurns=new Map<string,number>();
+  const terminalControl=terminalRequest?new TerminalControl({...options.terminalTimings,request:terminalRequest,state,wake:async(watch,notice)=>{
+    if(launching||policyBusy||activeCodex.has(watch.sessionId))return "busy";
+    const turns=autoTurns.get(watch.sessionId)??0,previous=(await chatTurns(state,watch.sessionId)).at(-1);
+    if(turns>=MAX_AUTO_TURNS||!previous||previous.engine!=="codex"||!process.env.AGNTIA_CODE||!(await readControls(state)).engineRuns||!await terminalsEnabled())return "refused";
+    launching=true;
+    try{
+      const started=await startTurn({sessionId:watch.sessionId,checkout:previous.checkout,engine:"codex",prompt:notice,model:previous.model,terminalId:watch.terminalId},{origin:"watch",acceptedAt:Date.now()});
+      if("error" in started){console.warn(JSON.stringify({event:"code_watch_turn_refused",reason:started.error}));return "refused";}
+      autoTurns.set(watch.sessionId,turns+1);
+      return "started";
+    }finally{launching=false;}
+  }}):undefined;
   // Static shell contains no credentials or private data; all API calls require auth.
   app.get("/", async c => {
     c.header("Cache-Control", "no-store");
@@ -95,7 +117,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   app.use("*", async (c, next) => {
     const auth = c.req.header("authorization") ?? "";
     if(c.req.path.startsWith("/engine-tools/")){
-      if(!active||!timingSafeEqual(digest(auth),digest("Bearer "+active.toolToken)))return c.json({error:"unauthorized"},401);
+      if(!engineRun(auth))return c.json({error:"unauthorized"},401);
       c.header("Cache-Control","no-store");await next();return;
     }
     if (!timingSafeEqual(digest(auth), digest("Bearer " + token))) return c.json({ error: "unauthorized" }, 401);
@@ -124,18 +146,25 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   app.get("/health", async c => {
     const firstCodex = activeCodex.values().next().value as (ActiveRun & { checkout: string }) | undefined;
     const current = active ?? firstCodex;
-    return c.json({ ok: true, runReceipts: true, multipleAttachmentsEnabled: process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1", attachmentsEnabled: process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1" && process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1" && process.env.CODE_SANDBOX_REQUIRED==="1" && !!process.env.CODE_SANDBOX_LAUNCHER, activeSession: current?.sessionId ?? null, activeRunId: current?.runId ?? null, activeSessions: [...(active?[{sessionId:active.sessionId,runId:active.runId,checkout:active.checkout??null}]:[]),...Array.from(activeCodex.values()).map(run=>({sessionId:run.sessionId,runId:run.runId,checkout:run.checkout}))], lastExit: lastExit ?? null, lease: await inspectLease(state) });
+    return c.json({ ok: true, runReceipts: true, multipleAttachmentsEnabled: process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1", attachmentsEnabled: process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1" && process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1" && process.env.CODE_SANDBOX_REQUIRED==="1" && !!process.env.CODE_SANDBOX_LAUNCHER, activeSession: current?.sessionId ?? null, activeRunId: current?.runId ?? null, watches: terminalControl?.watching() ?? [], activeSessions: [...(active?[{sessionId:active.sessionId,runId:active.runId,checkout:active.checkout??null}]:[]),...Array.from(activeCodex.values()).map(run=>({sessionId:run.sessionId,runId:run.runId,checkout:run.checkout}))], lastExit: lastExit ?? null, lease: await inspectLease(state) });
   });
   app.post("/engine-tools/request",async c=>{
-    const run=active;
-    if(!run)return c.json({error:"not_active"},409);
     const body=z.strictObject({operation:z.string()}).parse(await c.req.json());
-    if(active!==run)return c.json({error:"not_active"},409);
+    const run=engineRun(c.req.header("authorization")??"");
+    if(!run)return c.json({error:"not_active"},409);
     try{return c.json(await tools.request(body.operation,run.sessionId));}
     catch(e){if(e instanceof Error&&e.message==="TOOL_DENIED")return c.json({error:"tool_denied"},403);throw e;}
   });
+  // CODE_TERMINALS_V1 - servidor MCP "terminal" de Codex, con el token de su propia ejecucion.
+  app.post("/engine-tools/mcp",async c=>{
+    const run=engineRun(c.req.header("authorization")??"");
+    if(!run?.terminal||!terminalControl)return c.json({error:"not_active"},409);
+    const reply=await terminalControl.mcp(run.terminal,await c.req.json());
+    return reply===undefined?c.body(null,202):c.json(reply as object);
+  });
+  app.get("/engine-tools/mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/receipt/:id",async c=>{
-    const run=active;
+    const run=engineRun(c.req.header("authorization")??"");
     if(!run)return c.json({error:"not_active"},409);
     const result=await tools.receipt(z.string().uuid().parse(c.req.param("id")),run.sessionId);
     return result?c.json(result):c.json({error:"not_found"},404);
@@ -151,10 +180,9 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   app.get("/controls", async c=>c.json(await readControls(state)));
   app.post("/controls",async c=>{
     const value=controlsSchema.parse(await c.req.json());
-    if(hasActiveWork()||launching||terminalBusy||policyBusy||sprint?.status==="running") return c.json({error:"stop_active_work_first"},409);
+    if(hasActiveWork()||launching||policyBusy||sprint?.status==="running") return c.json({error:"stop_active_work_first"},409);
     policyBusy=true;
     try {
-      if(await terminalExists())return c.json({error:"stop_active_work_first"},409);
       const lease=await inspectLease(state);
       if(lease.present)return c.json({error:"writer_lease_held"},409);
       return c.json(await writeControls(state,value));
@@ -182,78 +210,47 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.AGNTIA_CODE), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
-  app.post("/runs", async c => {
-    const requestAcceptedAt = Date.now();
-    const input = request.safeParse(await c.req.json().catch(() => null));
-    if (!input.success) return c.json({ error: "invalid_request" }, 400);
-    const x = input.data;
-    if((x.attachments?.length??0)>1 && process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
-    if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
-    // Sin auto-reanudación: Codex no admite bucles ni sprints.
-    if (x.loop || x.sprint) return c.json({ error: "codex_loop_unavailable" }, 400);
-    const requestId = x.requestId?.toLowerCase();
-    const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
-    const previousReceipt=async()=>{
-      if(!requestId)return undefined;
-      const recorded=await findChatReceipt(state,x.sessionId,requestId);
-      if(!recorded)return undefined;
-      if(recorded.digest!==requestDigest)return c.json({error:"code_request_conflict"},409);
-      c.header("X-Code-Run-Id",recorded.turn.id);
-      return c.json({accepted:true,sessionId:x.sessionId,runId:recorded.turn.id,replayed:true},202);
-    };
-    const previous=await previousReceipt();
-    if(previous)return previous;
-    if (active || launching || terminalBusy || policyBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
-    launching = true;
-    try {
-      // The first lookup can overlap an earlier request that completes before the lease is reserved.
-      const recorded=await previousReceipt();
-      if(recorded)return recorded;
-      if(process.env.CODE_ALLOWED_CHECKOUT && x.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
-      const policy=await readControls(state);
-      if(!policy.engineRuns)return c.json({error:"operation_disabled"},403);
-      if (await terminalExists()) return c.json({ error: "terminal_open" }, 409);
-      const provider="openrouter" as const;
-      if(!process.env.AGNTIA_CODE)return c.json({error:"provider_key_missing"},503);
-      const model=x.model??defaults.codex;
-      if(!allowed.includes(model))return c.json({error:"model_not_allowed"},400);
-      try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held", lease: await inspectLease(state) }, 409); }
-      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+  // Un turno de Codex: lo abre un mensaje del fundador o un aviso que el mismo pidio.
+  const startTurn=async(x:RunRequest&{model:string},turn:{origin:"founder"|"watch";acceptedAt:number;requestId?:string;requestDigest?:string})=>{
+      const {requestId,requestDigest,acceptedAt:requestAcceptedAt}=turn,provider="openrouter" as const,model=x.model;
       const root = await realpath(codeReposRoot());
       const history=await chatTurns(state,x.sessionId);
-      if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return c.json({error:"chat_binding_mismatch"},409);
+      if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return {error:"chat_binding_mismatch",status:409 as const};
       const useWorktree=process.env.CODE_SESSION_WORKTREES==="1";
       let cwd: string;
       if(useWorktree){
         const base=process.env.CODE_ALLOWED_CHECKOUT;
-        if(!base)return c.json({error:"code_worktree_base_missing"},503);
+        if(!base)return {error:"code_worktree_base_missing",status:503 as const};
         try {cwd=await sessionWorktree(root,base,x.sessionId,history.length===0);}
-        catch {return c.json({error:"code_worktree_unavailable"},409);}
+        catch {return {error:"code_worktree_unavailable",status:409 as const};}
       }else{
         cwd=await realpath(resolve(root,x.checkout));
-        if(process.env.CODE_ALLOWED_CHECKOUT&&cwd!==resolve(root,x.checkout))return c.json({error:"checkout_symlink_not_allowed"},403);
+        if(process.env.CODE_ALLOWED_CHECKOUT&&cwd!==resolve(root,x.checkout))return {error:"checkout_symlink_not_allowed",status:403 as const};
       }
       const rel = relative(root, cwd);
       if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
-        return c.json({ error: "invalid_checkout" }, 400);
+        return {error: "invalid_checkout",status:400 as const};
       }
-      if ([...activeCodex.values()].some(run => run.checkout === cwd)) return c.json({ error: "checkout_busy" }, 409);
-      try { await access(checkoutLeasePath(state, cwd)); return c.json({ error: "checkout_lease_held" }, 409); }
+      if ([...activeCodex.values()].some(run => run.checkout === cwd)) return {error: "checkout_busy",status:409 as const};
+      try { await access(checkoutLeasePath(state, cwd)); return {error: "checkout_lease_held",status:409 as const}; }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       const args=codexArguments(model);
       if (history.length > 0) {
         const native = await readSessionNative(state, x.sessionId);
         if (!native || native.engine !== x.engine || native.checkout !== cwd) {
-          return c.json({ error: "native_session_unavailable" }, 409);
+          return {error: "native_session_unavailable",status:409 as const};
         }
       }
       const attachments=x.attachments;
       if(attachments){
         try {
           const staged=await inspectCodeAttachments(state,x.sessionId,requestId!,attachments);
-          if(staged.some((file,i)=>attachments[i]?.metadata&&attachments[i]!.metadata!.size!==file.size))return c.json({error:"code_attachment_size_mismatch"},422);
-        } catch {return c.json({error:"code_attachment_invalid"},409);}
+          if(staged.some((file,i)=>attachments[i]?.metadata&&attachments[i]!.metadata!.size!==file.size))return {error:"code_attachment_size_mismatch",status:422 as const};
+        } catch {return {error:"code_attachment_invalid",status:409 as const};}
       }
+      const withTerminals=await terminalsEnabled();
+      // Informacion para este turno; en el historial queda solo lo que escribio el fundador.
+      const context=withTerminals?await terminalControl!.context(x.terminalId).catch(()=>"[Terminales] Ahora mismo no se pueden leer."):"";
       lastExit = undefined;
       const launch=(prompt:string,runId:string)=>{
         const acceptedAt=runId===requestId?requestAcceptedAt:Date.now();
@@ -262,9 +259,10 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
-        const activeRun: ActiveRun = { sessionId: x.sessionId, runId, child, toolToken, checkout: cwd };
+        const activeRun: ActiveRun = { sessionId: x.sessionId, runId, child, toolToken, checkout: cwd,
+          ...(withTerminals?{terminal:{sessionId:x.sessionId,runId,startedAt:requestAcceptedAt,origin:turn.origin,revoked:false,sentSeq:new Map()}}:{}) };
         activeCodex.set(x.sessionId, activeRun as ActiveRun & { checkout: string });
         // CODE_RUN_WATCHDOG_V1 + CODE_RUN_TIMING_V1 - el bridge observa el log de
         // salida del runner (crece con cada evento del engine) para medir el
@@ -311,46 +309,81 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       try{
         const initial=x.prompt;
         firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
-        launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){throw e;}
-      c.header("X-Code-Run-Id",firstTurn.id);
-      return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
-    } finally { launching = false; }
-  });
-  app.get("/terminal", async c => c.json(await terminalSnapshot()));
-  app.post("/terminal/open", async c => {
-    if(process.env.CODE_SANDBOX_REQUIRED==="1")return c.json({error:"unisolated_terminal_disabled"},403);
-    const body = z.strictObject({ checkout: id }).parse(await c.req.json());
-    if(process.env.CODE_ALLOWED_CHECKOUT && body.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
-    if (hasActiveWork() || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
-    terminalBusy = true;
+        launch(initial+(context?"\n\n"+context:"")+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){throw e;}
+      return {runId:firstTurn.id};
+  };
+  app.post("/runs", async c => {
+    const requestAcceptedAt = Date.now();
+    const input = request.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "invalid_request" }, 400);
+    const x = input.data;
+    if((x.attachments?.length??0)>1 && process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
+    if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
+    // Sin auto-reanudación: Codex no admite bucles ni sprints.
+    if (x.loop || x.sprint) return c.json({ error: "codex_loop_unavailable" }, 400);
+    const requestId = x.requestId?.toLowerCase();
+    const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
+    const previousReceipt=async()=>{
+      if(!requestId)return undefined;
+      const recorded=await findChatReceipt(state,x.sessionId,requestId);
+      if(!recorded)return undefined;
+      if(recorded.digest!==requestDigest)return c.json({error:"code_request_conflict"},409);
+      c.header("X-Code-Run-Id",recorded.turn.id);
+      return c.json({accepted:true,sessionId:x.sessionId,runId:recorded.turn.id,replayed:true},202);
+    };
+    const previous=await previousReceipt();
+    if(previous)return previous;
+    if (active || launching || policyBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
+    launching = true;
     try {
-      if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
+      // The first lookup can overlap an earlier request that completes before the lease is reserved.
+      const recorded=await previousReceipt();
+      if(recorded)return recorded;
+      if(process.env.CODE_ALLOWED_CHECKOUT && x.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
+      const policy=await readControls(state);
+      if(!policy.engineRuns)return c.json({error:"operation_disabled"},403);
+      const provider="openrouter" as const;
+      if(!process.env.AGNTIA_CODE)return c.json({error:"provider_key_missing"},503);
+      const model=x.model??defaults.codex;
+      if(!allowed.includes(model))return c.json({error:"model_not_allowed"},400);
       try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held", lease: await inspectLease(state) }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-      await openTerminal(body.checkout);
-      return c.json(await terminalSnapshot());
-    } finally { terminalBusy = false; }
+      autoTurns.delete(x.sessionId);
+      const started=await startTurn({...x,model},{origin:"founder",acceptedAt:requestAcceptedAt,...(requestId&&requestDigest?{requestId,requestDigest}:{})});
+      if("error" in started){const {status,...body}=started;return c.json(body,status);}
+      c.header("X-Code-Run-Id",started.runId);
+      return c.json({ accepted: true, sessionId: x.sessionId, runId: started.runId }, 202);
+    } finally { launching = false; }
   });
-  app.post("/terminal/input", async c => {
-    const body = z.strictObject({ text: z.string().max(4096), key: z.enum(["Enter", "C-c", "Tab", "Up", "Down", "Escape", "BSpace"]) }).parse(await c.req.json());
-    if (hasActiveWork() || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
-    terminalBusy = true;
-    try { if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403); await terminalInput(body.text, body.key); return c.json({ accepted: true }); }
-    finally { terminalBusy = false; }
+  // CODE_TERMINALS_V1 - terminales del fundador. Conviven con Codex: cada uno trabaja en su copia.
+  const terminalPath=/^\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close|stream)$/;
+  app.get("/terminals",async c=>{
+    if(!await terminalsEnabled())return c.json({enabled:false,server:false,max:0,terminals:[]});
+    const response=await terminalRequest!("/terminals",{signal:AbortSignal.timeout(10_000)});
+    const value=await response.json() as object;
+    return c.json(response.ok?{enabled:true,...value}:value,response.ok?200:503);
   });
-  app.post("/terminal/close", async c => {
-    if (hasActiveWork() || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
-    terminalBusy = true;
-    try { await closeTerminal(); return c.json({ closed: true }); }
-    finally { terminalBusy = false; }
+  app.on(["GET","POST"],["/terminals","/terminals/:id/:action"],async c=>{
+    const path=c.req.path,get=c.req.method==="GET";
+    if(path!=="/terminals"&&(!terminalPath.test(path)||get!==path.endsWith("/stream")))return c.json({error:"not_found"},404);
+    if(!await terminalsEnabled())return c.json({error:"terminal_disabled"},403);
+    const body=get?undefined:await c.req.json().catch(()=>({})) as {data?:unknown;text?:unknown};
+    const terminalId=c.req.param("id");
+    if(terminalId&&typeof body?.data==="string")terminalControl!.founderTyped(terminalId,body.data);
+    else if(terminalId&&typeof body?.text==="string")terminalControl!.founderTyped(terminalId,body.text);
+    const response=await terminalRequest!(path,{method:get?"GET":"POST",...(get?{signal:c.req.raw.signal}:{body,signal:AbortSignal.timeout(10_000)})});
+    return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/json","cache-control":"no-store, no-transform"}});
   });
   app.post("/sessions/:id/cancel", async c => {
     const raw=await c.req.text();
     const body=z.strictObject({runId:z.string().uuid().optional()}).parse(raw?JSON.parse(raw):{});
     const sessionId=c.req.param("id");
     const run=active?.sessionId===sessionId?active:activeCodex.get(sessionId);
-    if (!run) return c.json({ error: "not_active" }, 404);
-    if(body.runId && run.runId!==body.runId)return c.json({error:"code_run_changed"},409);
+    if(run && body.runId && run.runId!==body.runId)return c.json({error:"code_run_changed"},409);
+    // Parar tambien olvida los avisos pendientes y quita el terminal al instante.
+    const watched=terminalControl?.stop(sessionId)??false;
+    if (!run) return watched?c.json({requested:true}):c.json({ error: "not_active" }, 404);
+    if(run.terminal)run.terminal.revoked=true;
     const child=run.child;
     if(run===active&&loop?.status==="running"&&loop.sessionId===run.sessionId){loop.stop=true;await saveLoop();}
     if(run===active&&sprint?.status==="running"&&sprint.sessionId===run.sessionId){cancelSprint();return c.json({requested:true});}

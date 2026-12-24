@@ -36,9 +36,11 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   const server = await createApp(db, config);
   app = server;
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
-    assert.equal(url, "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789/health");
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer bridge-test-token");
     assert.equal(init?.redirect, "error");
+    if (url.endsWith("/terminals/t-00000001/stream")) return new Response("data: {\"t\":\"init\"}\n\n", { headers: { "content-type": "text/event-stream" } });
+    if (url.endsWith("/stream")) return Response.json({ error: "terminal_closed" }, { status: 404 });
+    assert.equal(url, "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789/health");
     return Response.json({ ok: true });
   });
   const previous = {
@@ -67,6 +69,13 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   assert.equal((await request(path + "?tenantId=other", ownerSession.token)).status, 403);
   assert.equal((await request(path, ownerSession.token, { headers: { origin: "https://other.example" } })).status, 403);
   assert.equal((await request("/api/code/terminal/open", ownerSession.token, { method: "POST" })).status, 404);
+  // Terminales: solo el fundador, y solo estas rutas.
+  assert.equal((await request("/api/code/terminals", outsiderSession.token)).status, 403);
+  assert.equal((await request("/api/code/terminals/t-00000000/stream", outsiderSession.token)).status, 403);
+  assert.equal((await request("/api/code/terminals/t-00000000/input", outsiderSession.token, { method: "POST", body: "{}" })).status, 403);
+  assert.equal((await request("/api/code/terminals/t-00000000/read", ownerSession.token)).status, 404);
+  assert.equal((await request("/api/code/terminals/founder/input", ownerSession.token, { method: "POST", body: "{}" })).status, 404);
+  assert.equal((await request("/api/code/engine-tools/mcp", ownerSession.token, { method: "POST", body: "{}" })).status, 404);
   assert.equal((await request("/api/code/runs", ownerSession.token, { method: "POST", body: "{}" })).status, 503);
   assert.equal((await request("/api/code/controls", ownerSession.token, { method: "POST", body: "x".repeat(160001) })).status, 413);
 
@@ -74,6 +83,10 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   assert.equal(response.status, 200);
   response.headers.forEach((value) => assert.ok(!value.includes("bridge-test-token")));
   assert.deepEqual(await response.json(), { ok: true, attachmentsEnabled: false, multipleAttachmentsEnabled: false });
+  const live = await request("/api/code/terminals/t-00000001/stream", ownerSession.token);
+  assert.equal(live.headers.get("content-type"), "text/event-stream");
+  assert.match(await live.text(), /"init"/);
+  assert.equal((await request("/api/code/terminals/t-00000002/stream", ownerSession.token)).status, 404);
   await tenants.removeMembership(owner.id, CANONICAL_TENANT_ID);
   assert.equal((await request(path, ownerSession.token)).status, 403);
 });

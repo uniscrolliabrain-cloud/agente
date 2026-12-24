@@ -30,6 +30,8 @@ jobs:
           npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund zod@4.1.13 tsx@4.20.6 hono@4.11.4 @hono/node-server@1.19.0
           test ! -e node_modules
           ln -s "$scratch/node_modules" node_modules
+      - name: Install tmux for the terminal tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux
       - name: Run CODE tests
         run: node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts
 
@@ -47,7 +49,7 @@ jobs:
         run: |
           docker run --rm --network none --entrypoint /usr/bin/bwrap code-computer:validation --version
           docker run --rm --network none --entrypoint /bin/bash code-computer:validation -ec '
-            for script in coder-entrypoint coder-service code-sandbox; do
+            for script in coder-entrypoint coder-service code-sandbox coder-terminals code-terminal-hook; do
               bash -n "/usr/local/bin/$script"
             done
           '
