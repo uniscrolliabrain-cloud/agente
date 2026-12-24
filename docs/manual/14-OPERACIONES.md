@@ -39,7 +39,7 @@ Al llegar un cambio a `main`, la [CI](../../.github/workflows/ci.yml) pasa las p
 
 El PR `antesala` → `main` lleva un [informe](../../scripts/antesala/informe.mjs) con lo que entra y las zonas delicadas. El [control](../../.github/workflows/antesala.yml) falla si el PR viene de otra rama o si `main` quedaría distinto de lo auditado; en ese caso se lleva `main` a `antesala` y se prueba otra vez. Se une con merge commit: con squash las dos ramas se separan. Pasa todo o nada: lo que no guste se revierte antes en `antesala`.
 
-El control solo bloquea si `main` está protegida en GitHub exigiendo PR y los checks `solo desde antesala` y `antesala/probada`, sin excepciones para administradores. Quien use la cuenta del responsable puede aprobar como él. Mientras no exista la rama `antesala`, el control no actúa.
+El control solo bloquea si `main` está protegida en GitHub exigiendo PR y los checks `solo desde antesala` y `antesala/probada`, sin excepciones para administradores. Quien use la cuenta del responsable puede aprobar como él. Mientras no exista la rama `antesala`, el control no actúa. Crear la rama con commits que ya estaban en GitHub no lanza la CI; empieza con el primer commit nuevo.
 
 La antesala puede usar las claves reales, pero trabaja sobre una copia de la base, nunca sobre la misma: dos versiones compartirían cola de tareas y esquema, y volver atrás no deshace datos. Sus tareas de fondo quedan [apagadas](../../infra/servidor/antesala/app.env.example), porque la copia trae pendientes que se ejecutarían dos veces. Con claves reales, un envío hecho a mano desde la antesala llega a su destinatario. Los webhooks externos siguen llegando a producción.
 
