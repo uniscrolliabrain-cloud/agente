@@ -21,6 +21,10 @@ import { hashPassword, UserService, type User } from "./users.ts";
 
 const COMPANY = `${TENANT}:${TENANT}`, KIND = "gift-guests", SLOT = "guest", ARRIVALS = "gift-arrivals", LOCK = "gift-guest-v1";
 const VALID_MS = 30 * 24 * 60 * 60 * 1000;
+/** Mientras el enlace es reciente puede volver a elegir contraseña: un despiste el primer día no le deja fuera. */
+const RETRY_MS = 48 * 60 * 60 * 1000;
+/** Gmail entrega igual con puntos, sin ellos y con «+algo»: escribirlo de otra forma no es otro correo. */
+const sameInbox = (email: string) => { const [user = "", host = ""] = email.trim().toLowerCase().split("@"); return /^(gmail|googlemail)\.com$/.test(host) ? `${user.split("+")[0]!.replaceAll(".", "")}@gmail.com` : `${user}@${host}`; };
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 export interface Guest { id: string; name: string; email: string; userId: string; founderId: string; link: { digest: string; expiresAt: number }; /** Ya eligió su contraseña con este enlace. */ claimed: boolean }
 
@@ -139,7 +143,7 @@ export function giftRoutes({ db, records, tenants, isFounder, activation, reconc
       link: { digest: digest(token), expiresAt: Date.now() + VALID_MS } };
     const missing = await introduce(founderId, user.id);
     // Oye a cada uno con la misma voz y la misma cara que eligió su padre.
-    for (const look of await records.list<{ id: string }>(founderId, "callFaces")) await records.insertIfAbsent(user.id, "callFaces", look);
+    for (const look of await records.list<{ id: string }>(founderId, "callFaces")) await records.put(user.id, "callFaces", look);
     const agenda = await records.list<AgendaItem>(founderId, AGENDA_KIND, { limit: 2000 }), now = new Date().toISOString();
     for (const mission of missionsFor(input.name)) {
       if (agenda.some((i) => i.person === mission.person && plain(i.category) === plain(input.name))) continue;
@@ -174,19 +178,24 @@ export function giftEntryRoutes({ db }: { db: Store }) {
     open(await load(db), z.strictObject({ token: tokenInput }).parse(await c.req.json()).token);
     return c.json({ ok: true });
   });
-  // Cualquier otro correo, o el suyo cuando ya eligió contraseña, no cambia nada: lo decide el acceso normal.
+  // El correo de otra cuenta no cambia nada: esa entra con su contraseña de siempre. Devuelve con qué correo entrar.
   app.post("/crear", async (c) => {
     const input = createInput.parse(await c.req.json()), passwordHash = await hashPassword(input.password);
-    await withTenantRls(db, TENANT, () => db.transaction(async (tx) => {
+    const email = await withTenantRls(db, TENANT, () => db.transaction(async (tx) => {
       await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [LOCK]);
       const guest = open(await tx.get<Guest>(COMPANY, KIND, SLOT), input.token);
-      if (guest.claimed || input.email !== guest.email) return;
+      if (sameInbox(input.email) !== sameInbox(guest.email)) {
+        if (await new UserService(tx).getByEmail(input.email)) return input.email;
+        throw new AppError("Ese no es el correo de tu regalo. Míralo letra a letra.", 422);
+      }
+      if (guest.claimed && Date.now() > guest.link.expiresAt - VALID_MS + RETRY_MS) return guest.email;
       const record = await tx.get<{ id: string; data: User; passwordHash: string }>("system", "users", guest.userId);
       if (!record?.data.active) throw new AppError("Tu cuenta no está activa. Habla con papá.", 403);
       await tx.put("system", "users", { ...record, passwordHash });
       await tx.put(COMPANY, KIND, { ...guest, claimed: true });
+      return guest.email;
     }));
-    return c.json({ ok: true });
+    return c.json({ email });
   });
   return app;
 }
