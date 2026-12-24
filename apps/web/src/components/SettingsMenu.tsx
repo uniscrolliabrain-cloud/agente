@@ -1,9 +1,9 @@
 // AJUSTES_V2 - un solo sitio para cuenta, color, conexiones y cierre de sesión.
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import CallFacesPage from "./CallFacesPage";
@@ -11,6 +11,8 @@ import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
 import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
 import "./SettingsMenu.css";
+
+const FamilySettings = lazy(() => import("../family/FamilySettings"));
 
 interface Props {
   open: boolean;
@@ -24,6 +26,8 @@ interface Props {
   /** Abre Mi Empresa en la sesión activa. Demo solo identifica sesiones demo. */
   onOpenCompany?: () => void;
   onOpenCode?: () => void;
+  /** FAMILIA_V1 - vuelve al espacio personal de la cuenta. */
+  onOwnSpace?: () => void;
   onOpenObservability?: () => void;
   onExitDemo: () => void;
   onLogout: () => void;
@@ -32,8 +36,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "calls" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", calls: "Voces y caras", welabs: "WeLabs" };
+type Page = "home" | "account" | "google" | "github" | "calls" | "family" | "welabs";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", calls: "Voces y caras", family: "Espacio de mi hijo", welabs: "WeLabs" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -41,9 +45,11 @@ export default function SettingsMenu({ open, ...props }: Props) {
 
 function SettingsDialog({
   onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved, dark = false, onToggleTheme,
-  onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
+  onOwnSpace, onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
+  // Solo decide si se enseña la fila: quien autoriza es el servidor.
+  const founder = demo || (user.tenantId === "agntia" && user.companies?.some((c) => c.tenantId === "agntia" && c.role === "owner") === true);
   const localWeLabs = import.meta.env.DEV === true && window.location.origin === "http://127.0.0.1:5173";
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
@@ -170,6 +176,7 @@ function SettingsDialog({
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
               {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
               {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
+              {founder && row(<Gift size={20} aria-hidden="true" />, "Espacio de mi hijo", () => setPage("family"))}
               <div className="aj-row aj-row--static">
                 <span className="aj-swatch" aria-hidden="true" />
                 <span>Color</span>
@@ -192,6 +199,7 @@ function SettingsDialog({
             </div>
             <div className="aj-group">
               {(localWeLabs || labBuild) && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
+              {onOwnSpace && row(<Gift size={20} aria-hidden="true" />, "Mi espacio", leave(onOwnSpace))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
               {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
@@ -229,6 +237,7 @@ function SettingsDialog({
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
         {page === "calls" && <CallFacesPage />}
+        {page === "family" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><FamilySettings demo={demo} /></Suspense>}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
         {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
       </div>
