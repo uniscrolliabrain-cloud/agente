@@ -42,6 +42,9 @@ export const agendaOf = (db: ViewDb, owner: string) => db.list<PlannedItem>(owne
 export const leadsOf = async (db: ViewDb, tenantId: string): Promise<LeadFicha[]> => (db instanceof TenantScopedStore ? new LeadsService(db).list(tenantId) : []);
 const nameOf = (personaId?: string) => { const p = personaId ? professionalOf(personaId) : undefined; return p ? NAMES[p] : ""; };
 
+/** Quien dirige la empresa también tiene agenda, y no es un profesional. */
+const whoIs = (person: string) => person === "yo" ? "Tú" : NAMES[person as keyof typeof NAMES] ?? person;
+
 const text = z.string().trim().min(1).max(120);
 const filters = {
   clientes: z.strictObject({ texto: text.optional(), sin_movimiento_dias: z.number().int().min(1).max(365).optional() }),
@@ -132,11 +135,11 @@ const catalog: { [K in ViewId]: Definition<K> } = {
       const next = found.length ? undefined : all.map((i) => i.date).filter((d) => d > start).sort()[0];
       return {
         source: AGENDA_KIND, label: "Agenda del equipo", summary: [plural(found.length, "cita prevista", "citas previstas"), `${found.filter(({ item, day }) => item.done.includes(day)).length} marcadas como hechas`,
-          ...shown.slice(0, 8).map(({ item, day }) => `${count > 1 ? `${day} ` : ""}${item.time} ${item.title}${f.profesional ? "" : ` (${NAMES[item.person as keyof typeof NAMES] ?? item.person})`}`)],
+          ...shown.slice(0, 8).map(({ item, day }) => `${count > 1 ? `${day} ` : ""}${item.time} ${item.title}${f.profesional ? "" : ` (${whoIs(item.person)})`}`)],
         empty: found.length ? null : `No hay nada previsto para ${who} ${count === 1 ? (/^(hoy|mañana)$/.test(when) ? when : `el ${when}`) : `en ${when}`}.${next ? ` Lo siguiente es ${/^(hoy|mañana)$/.test(dayLabel(next, c.now)) ? "" : "el "}${dayLabel(next, c.now)}.` : ""}`,
         spec: { kind: "queue", title: cut(`Agenda de ${f.profesional ? NAMES[f.profesional] : "todo el equipo"}`, 200), note: `${when[0]!.toUpperCase()}${when.slice(1)}${found.length > shown.length ? ` · se ven ${shown.length} de ${found.length}` : ""}`,
           items: shown.map(({ item, day }) => ({ id: `${item.id}:${day}`, title: cut(item.title, 200), status: item.done.includes(day) ? "done" as const : "pending" as const, actions: [],
-            subtitle: [count > 1 ? dayLabel(day, c.now) : "", item.time, f.profesional ? "" : NAMES[item.person as keyof typeof NAMES] ?? item.person].filter(Boolean).join(" · ") })) },
+            subtitle: [count > 1 ? dayLabel(day, c.now) : "", item.time, f.profesional ? "" : whoIs(item.person)].filter(Boolean).join(" · ") })) },
       };
     },
   },

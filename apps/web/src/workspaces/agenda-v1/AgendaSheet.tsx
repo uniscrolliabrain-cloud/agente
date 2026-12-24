@@ -3,11 +3,12 @@ import { useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { AgendaDraft, Priority, Repeat } from "../../api/agenda";
-import { PEOPLE, span } from "./model";
+import { ME, PEOPLE, span } from "./model";
 import { Face } from "./Task";
 import { useSheet } from "./useSheet";
 
 const PRIORITIES: [Priority, string][] = [["baja", "Baja"], ["media", "Media"], ["alta", "Alta"]];
+const LISTS: [Priority, string][] = [["alta", "Lo primero"], ["media", "Después"], ["baja", "Más adelante"]];
 const REPEATS: [Repeat, string][] = [["no", "Una vez"], ["semanal", "Cada semana"], ["laborables", "De lunes a viernes"]];
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 
@@ -23,6 +24,8 @@ export function AgendaSheet({ draft, editing, done, onClose, onSave, onToggle, o
   const panel = useRef<HTMLFormElement>(null);
   const set = (patch: Partial<AgendaDraft>) => setForm((f) => ({ ...f, ...patch }));
 
+  const idea = form.person === "yo" && !form.date;
+
   useSheet(panel, onClose);
 
   async function run(action: () => Promise<void>) {
@@ -34,8 +37,8 @@ export function AgendaSheet({ draft, editing, done, onClose, onSave, onToggle, o
     e.preventDefault();
     const title = form.title.trim();
     if (!title) { setError("Escribe qué hay que hacer."); return; }
-    if (!form.date || !form.time) { setError("Elige el día y la hora."); return; }
-    void run(() => onSave({ ...form, title, category: form.category.trim() }));
+    if ((!form.date && !idea) || !form.time) { setError("Elige el día y la hora."); return; }
+    void run(() => onSave({ ...form, title, notes: (form.notes ?? "").trim(), repeat: form.date ? form.repeat : "no", category: form.category.trim() }));
   };
   const durations = DURATIONS.includes(form.minutes) ? DURATIONS : [...DURATIONS, form.minutes].sort((a, b) => a - b);
 
@@ -44,19 +47,20 @@ export function AgendaSheet({ draft, editing, done, onClose, onSave, onToggle, o
       <form ref={panel} className="ag-sheet" role="dialog" aria-modal="true" aria-labelledby="ag-sheet-title" tabIndex={-1} onSubmit={submit} noValidate>
         <header><h2 id="ag-sheet-title">{editing ? "Tarea" : "Nueva tarea"}</h2><button type="button" className="ag-x" aria-label="Cerrar" onClick={onClose}><X size={19} /></button></header>
         <label className="ag-field"><span>Qué hay que hacer</span><input value={form.title} maxLength={160} onChange={(e) => set({ title: e.target.value })} placeholder="Preparar la propuesta" /></label>
-        <div className="ag-field"><span id="ag-who">Profesional</span>
-          <div className="ag-who" role="group" aria-labelledby="ag-who">{PEOPLE.map((p) => <button key={p.id} type="button" aria-pressed={form.person === p.id} onClick={() => set({ person: p.id })}><Face person={p} size={46} /><span>{p.name}</span></button>)}</div>
+        <label className="ag-field"><span>Descripción</span><textarea value={form.notes ?? ""} maxLength={2000} rows={4} onChange={(e) => set({ notes: e.target.value })} placeholder="Para qué es y qué tiene que quedar hecho" /></label>
+        <div className="ag-field"><span id="ag-who">Quién</span>
+          <div className="ag-who" role="group" aria-labelledby="ag-who">{[ME, ...PEOPLE].map((p) => <button key={p.id} type="button" aria-pressed={form.person === p.id} onClick={() => set({ person: p.id })}><Face person={p} size={46} /><span>{p.name}</span></button>)}</div>
         </div>
         <div className="ag-pair">
-          <label className="ag-field"><span>Día</span><input type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} /></label>
-          <label className="ag-field"><span>Hora</span><input type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} /></label>
+          <label className="ag-field"><span>{form.person === "yo" ? "Día, si lo tiene" : "Día"}</span><input type="date" value={form.date} onChange={(e) => set({ date: e.target.value })} /></label>
+          {!idea && <label className="ag-field"><span>Hora</span><input type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} /></label>}
         </div>
         <div className="ag-pair">
-          <label className="ag-field"><span>Duración</span><select value={form.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })}>{durations.map((m) => <option key={m} value={m}>{span(m)}</option>)}</select></label>
+          {!idea && <label className="ag-field"><span>Duración</span><select value={form.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })}>{durations.map((m) => <option key={m} value={m}>{span(m)}</option>)}</select></label>}
           <label className="ag-field"><span>Categoría</span><input value={form.category} maxLength={60} onChange={(e) => set({ category: e.target.value })} placeholder="Opcional" /></label>
         </div>
-        <div className="ag-field"><span id="ag-pri">Prioridad</span><div className="ag-seg" role="group" aria-labelledby="ag-pri">{PRIORITIES.map(([id, text]) => <button key={id} type="button" aria-pressed={form.priority === id} onClick={() => set({ priority: id })}>{text}</button>)}</div></div>
-        <div className="ag-field"><span id="ag-rep">Se repite</span><div className="ag-seg" role="group" aria-labelledby="ag-rep">{REPEATS.map(([id, text]) => <button key={id} type="button" aria-pressed={form.repeat === id} onClick={() => set({ repeat: id })}>{text}</button>)}</div></div>
+        <div className="ag-field"><span id="ag-pri">{form.person === "yo" ? "Columna" : "Prioridad"}</span><div className="ag-seg" role="group" aria-labelledby="ag-pri">{(form.person === "yo" ? LISTS : PRIORITIES).map(([id, text]) => <button key={id} type="button" aria-pressed={form.priority === id} onClick={() => set({ priority: id })}>{text}</button>)}</div></div>
+        {!idea && <div className="ag-field"><span id="ag-rep">Se repite</span><div className="ag-seg" role="group" aria-labelledby="ag-rep">{REPEATS.map(([id, text]) => <button key={id} type="button" aria-pressed={form.repeat === id} onClick={() => set({ repeat: id })}>{text}</button>)}</div></div>}
         {error && <p className="ag-notice" role="alert">{error}</p>}
         <footer>
           <button type="submit" className="ag-main" disabled={busy}>{editing ? "Guardar cambios" : "Añadir a la agenda"}</button>

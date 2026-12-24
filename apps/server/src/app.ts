@@ -67,7 +67,7 @@ import { viewToolset, type AuthorizeRead } from "./engine/views/chat-views.ts";
 import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
-import { agendaRoutes } from "./agenda-routes.ts";
+import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -1250,7 +1250,9 @@ app.post("/api/billing/customer", async (c) => {
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
-  app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
+  app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
+    (await tenantService.findMembership(owner, tenantId))?.role === "owner"
+      ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
   app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));

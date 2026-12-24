@@ -30,7 +30,7 @@ const sop = (id: string, active: boolean) => {
 };
 const sopIdsOf = (tasks: AgentTask[]) => tasks.filter((t) => t.kind === "sop").map((t) => String(t.input.sopId)).sort();
 
-test("S28/S29: SOPs past the first 200 fire, each under its own tenant and owner", async () => {
+test("S28/S29: SOPs past the first 200 fire, each under its own tenant and owner", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "agente-sop-sched-"));
   const db = await createStore({ dataDir: join(directory, "db") });
   const server = await createApp(db, testConfig({ dataDir: directory }));
@@ -49,6 +49,8 @@ test("S28/S29: SOPs past the first 200 fire, each under its own tenant and owner
     await runInTenantScope({ tenantId: "empresa-b", actorId: "o-b" }, () =>
       agent.db.put("o-b", "sops", sop("cierre", true)));
 
+    // Reloj quieto: las dos pasadas son del mismo minuto aunque el de verdad cambie entre medias.
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
     await agent.evaluateSopTriggers();
 
     const tasksA = await runInTenantScope({ tenantId: "empresa-a", actorId: "o-a" }, () => agent.db.list<AgentTask>("o-a", "tasks"));
@@ -57,8 +59,8 @@ test("S28/S29: SOPs past the first 200 fire, each under its own tenant and owner
     assert.deepEqual(sopIdsOf(tasksA), ["cierre", "solo-a"], "A's SOPs beyond the first page must fire under A");
     assert.deepEqual(sopIdsOf(tasksB), ["cierre"], "B's SOP fires under B");
     assert.deepEqual(sopIdsOf(tasksX), [], "no SOP is evaluated under a heuristic owner");
-    for (const t of tasksA) assert.equal(t.tenantId, "empresa-a");
-    for (const t of tasksB) assert.equal(t.tenantId, "empresa-b");
+    for (const task of tasksA) assert.equal(task.tenantId, "empresa-a");
+    for (const task of tasksB) assert.equal(task.tenantId, "empresa-b");
 
     // Segunda pasada en el mismo minuto: dedupe por bucket, sin duplicados.
     await agent.evaluateSopTriggers();

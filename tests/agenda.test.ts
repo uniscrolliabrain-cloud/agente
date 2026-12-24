@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { agendaRoutes, routinesBetween, type AgendaItem } from "../apps/server/src/agenda-routes.ts";
+import { agendaRoutes, founderBoard, routinesBetween, type AgendaItem } from "../apps/server/src/agenda-routes.ts";
 import { createStore } from "../apps/server/src/db.ts";
+import { agendaIdOf } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
+import { readView } from "../apps/server/src/engine/views/catalog.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
 
 const sop = (id: string, value: string, active = true) => ({ id, name: id, active, trigger: { type: "cron", value } }) as unknown as SOP;
@@ -58,4 +60,44 @@ test("agenda: crear, repetir envío, versión, hecha, pendientes de antes, aisla
   assert.equal((await call("juan", "PATCH", `/${ID}`, { version: 3, title: "No" })).status, 404);
   assert.equal((await call("ana", "DELETE", `/${ID}`)).status, 200);
   assert.equal((await week("ana")).items.length, 0);
+});
+
+test("agenda propia: ideas preparadas, sin día, descripción del sprint y nada para los demás", async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "agenda-yo-"));
+  const db = await createStore({ dataDir });
+  t.after(async () => { await db.close(); await rm(dataDir, { recursive: true, force: true }); });
+  const registry = { get: () => undefined, canStartWork: () => ({ allowed: false }) } as unknown as Parameters<typeof agendaRoutes>[1];
+  const call = (owner: string, method: string, path: string, body?: unknown) => {
+    const a = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>();
+    a.use("*", (c, next) => { c.set("owner", owner); c.set("ctx", { tenantId: "agntia" }); return next(); });
+    a.onError((e, c) => c.json({ error: e.message }, ((e as { status?: number }).status ?? 500) as 422));
+    a.route("/a", agendaRoutes(db, registry, async (s) => (s.owner === "ana" ? founderBoard(s.tenantId, ["no-existe", "clientes"]) : null)));
+    return a.request(`/a${path}`, { method, ...(body ? { body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}) });
+  };
+  const week = async (owner: string) => (await (await call(owner, "GET", "?desde=2026-12-21&hasta=2026-12-27")).json()) as { items: (AgendaItem & { about?: string })[]; me?: { photo?: string; ideas: number } };
+  const total = founderBoard("agntia", ["clientes"])!.ideas.length;
+  assert.equal(founderBoard("../agntia", ["clientes"]), null);
+  assert.equal(founderBoard("otra", ["clientes"]), null);
+  assert.deepEqual((await week("ana")).me, { photo: "fundador", ideas: total });
+  assert.equal((await week("juan")).me, undefined);
+  assert.equal((await call("juan", "POST", "/ideas")).status, 404);
+  assert.deepEqual(await (await call("ana", "POST", "/ideas")).json(), { created: total });
+  assert.deepEqual(await (await call("ana", "POST", "/ideas")).json(), { created: 0 }, "repetir no duplica");
+  const mine = await week("ana"), idea = mine.items[0]!;
+  assert.equal(mine.me!.ideas, 0);
+  assert.equal(mine.items.length, total);
+  assert.ok(mine.items.every((i) => i.person === "yo" && i.date === "" && i.notes));
+  assert.equal((await call("ana", "PUT", `/${idea.id}/hecha`, { version: 1, date: "", done: true })).status, 200);
+  assert.equal((await week("ana")).items.length, total, "lo hecho sigue en el tablero");
+  assert.equal((await call("ana", "PATCH", `/${idea.id}`, { version: 2, person: "marcos" })).status, 422, "un profesional necesita día");
+  assert.equal((await call("ana", "PATCH", `/${idea.id}`, { version: 2, date: "2027-02-01", notes: "Con día" })).status, 200);
+  assert.equal((await call("ana", "POST", "", { ...draft, date: "" })).status, 422);
+
+  await db.put("ana", "professional-sprints", { id: "marcos", start: "2026-12-22", revision: "r", importedAt: "", sprints: [
+    { id: "MAR-01-1", day: 1, time: "09:00", minutes: 60, title: "Buscar", objective: "Tres negocios elegidos.", sops: [], needs: [{ what: "La oferta", from: "Laia" }], produces: ["Lista corta"], handoffs: [], missing: "" }] } as unknown as { id: string });
+  const id = agendaIdOf("agntia", "MAR-01-1");
+  assert.equal((await call("ana", "POST", "", { ...draft, id, title: "Buscar" })).status, 201);
+  assert.equal((await week("ana")).items.find((i) => i.id === id)!.about, "Tres negocios elegidos.\nNecesita: La oferta, de Laia.\nEntrega: Lista corta.");
+  const view = await readView(db, { tenantId: "agntia", owner: "ana" }, async () => true, "agenda", { dia: "2026-12-22" }, { now: new Date("2026-12-22T08:00:00") });
+  assert.doesNotMatch(JSON.stringify(view), /Chat maestro/, "una idea sin día no es una cita");
 });
