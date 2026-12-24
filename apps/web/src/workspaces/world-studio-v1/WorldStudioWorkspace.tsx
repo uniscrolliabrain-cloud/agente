@@ -65,7 +65,8 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
     try {
       const result = onAction ? await onAction(action) : { status: "sin-conectar" as const, message: undefined };
       if (result?.select !== undefined) patch({ selected: result.select, ...(result.select ? { tool: "mover" } : {}) });
-      if (title || (live && result?.message)) say(result ? (result.message ?? `${title}: ${OUTCOME[result.status]}`) : title);
+      if (title) say(result ? (result.message ?? `${title}: ${OUTCOME[result.status]}`) : title);
+      else if (live && result?.message) say(result.message);
     } catch (e) { say(`${title ?? "Acción"}: ${e instanceof Error && e.message ? e.message : "no ha salido"}`); }
   }, [onAction, say, live, patch]);
 

@@ -60,7 +60,7 @@ export function applyLook(device: pc.GraphicsDevice, entity: pc.Entity, look: Ma
   for (const render of entity.findComponents("render") as pc.RenderComponent[]) for (const instance of render.meshInstances) {
     const before = instance.material as pc.StandardMaterial, m = before.clone() as pc.StandardMaterial;
     if (draw) {
-      const mesh = wrap(device, instance.mesh, instance.node.getWorldTransform().getScale().x);
+      const mesh = instance.mesh && wrap(device, instance.mesh, instance.node.getWorldTransform().getScale().x);
       if (mesh) instance.mesh = mesh;
       let t = drawn.get(draw); if (!t) { t = canvasTexture(device, pattern(draw), true); drawn.set(draw, t); }
       m.diffuseMap = t; m.diffuse.set(1, 1, 1);
