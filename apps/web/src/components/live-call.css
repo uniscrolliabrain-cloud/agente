@@ -12,7 +12,7 @@ html[data-theme="dark"] .live-call { --lc-bg: linear-gradient(180deg, #1c1922, #
 .live-call[data-face] { --lc-ink: #fff; --lc-soft: rgba(255, 255, 255, .84); --lc-key: rgba(30, 24, 38, .62); background: #17131c; }
 .live-call[data-face] .live-call-face { opacity: 1; }
 .live-call[data-face]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 12, 26, .58), transparent 24%, transparent 52%, rgba(20, 12, 26, .82)); }
-.live-call h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.035em; animation: lc-in 420ms ease; }
+html .live-call h2 { margin: 0; color: var(--lc-ink); font-size: 30px; font-weight: 700; letter-spacing: -.035em; animation: lc-in 420ms ease; }
 .live-call header p { margin: 4px 0 0; font-size: 16px; color: var(--lc-soft); font-variant-numeric: tabular-nums; }
 .live-call-times { width: min(100%, 420px); margin: 12px 0 0; font-size: 14px; color: var(--lc-soft); }
 details.live-call-times { padding: 0 14px; border-radius: 16px; background: var(--lc-key); color: var(--lc-ink); font-variant-numeric: tabular-nums; }
