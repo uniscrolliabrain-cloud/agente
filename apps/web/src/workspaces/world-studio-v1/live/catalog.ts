@@ -6,10 +6,10 @@ import { PERSON } from "./doc";
 import { fromServer, type Part, type PieceKind, type RemotePiece } from "./names";
 import personThumb from "../assets/personaje.webp";
 
-const FILES = import.meta.glob<string>("../starter/*.glb", { eager: true, query: "?url", import: "default" });
-const THUMBS = import.meta.glob<string>("../starter/mini/*.webp", { eager: true, query: "?url", import: "default" });
-const own: Part[] = starter.map((x) => ({ id: x.id, name: x.name, variant: x.variant, category: x.category as AssetCategory, kind: x.kind as PieceKind, url: FILES[`../starter/${x.file}.glb`] ?? "", private: false,
-  ...(THUMBS[`../starter/mini/${x.file}.webp`] ? { thumb: THUMBS[`../starter/mini/${x.file}.webp`]! } : {}) }));
+const FILES = import.meta.glob<{ default: string }>("../starter/*.glb", { eager: true, query: "?url" });
+const THUMBS = import.meta.glob<{ default: string }>("../starter/mini/*.webp", { eager: true, query: "?url" });
+const own: Part[] = starter.map((x) => ({ id: x.id, name: x.name, variant: x.variant, category: x.category as AssetCategory, kind: x.kind as PieceKind, url: FILES[`../starter/${x.file}.glb`]?.default ?? "", private: false,
+  ...(THUMBS[`../starter/mini/${x.file}.webp`] ? { thumb: THUMBS[`../starter/mini/${x.file}.webp`]!.default } : {}) }));
 const people: Part = { id: PERSON, name: "Vecino", variant: "A tu gusto", category: "Personajes", kind: "personaje", url: "", thumb: personThumb, private: false };
 const parts = new Map<string, Part>([people, ...own].map((x) => [x.id, x]));
 export const partOf = (id: string): Part | undefined => parts.get(id);
