@@ -59,6 +59,17 @@ function runError(error:unknown){
  }
  return "No se pudo confirmar el envío. El resultado del turno es desconocido.";
 }
+/** Cada fallo con su causa: «no se pudo conectar» a secas no dice que arreglar. */
+export function connectionProblem(status:number|undefined,code:string){
+ if(status===401)return "Tu sesión ha caducado. Vuelve a iniciar sesión.";
+ if(code==="code_route_denied")return "La app pide algo que el servidor aún no permite. Falta publicar la última versión.";
+ if(status===403)return "Tu sesión no tiene acceso a Agntia Code en esta empresa.";
+ if(code==="code_upstream_auth_failed")return "Agntia Code y su Computer tienen claves distintas. Hay que igualarlas en el servidor.";
+ if(code==="code_unavailable")return "El Computer está apagado o no responde.";
+ if(status===404)return "La API de producción no tiene disponible la ruta de Agntia Code.";
+ if(status!==undefined&&status>=500)return "El Computer respondió con un error ("+status+").";
+ return "Sin conexión con el servidor. Revisa internet.";
+}
 function isDefiniteRejection(error:unknown){
  return error instanceof ApiError && (
   ([400,401,403,413].includes(error.status)) ||
@@ -160,13 +171,15 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   function updateIfChanged<T>(setter:(update:(previous:T)=>T)=>void,next:T){
    setter(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
   }
+  // Permisos y continuacion son accesorios: si fallan, el chat sigue conectado con lo ultimo que se supo.
+  const optional=(error:unknown)=>{if(error instanceof ApiError&&(error.status===401||error.status===403))throw error;return undefined;};
   async function poll(){
    if(disposed||polling)return;polling=true;
    try{
-    const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop(),transport.chats(),transport.tools(),transport.controls(),transport.catalog()]);
+    const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop().catch(optional),transport.chats(),transport.tools().catch(optional),transport.controls(),transport.catalog()]);
     if(disposed)return;
     activePoll=!!h.activeSession;
-    updateIfChanged(setHealth,h);updateIfChanged(setLoop,l);updateIfChanged(setRows,rs);updateIfChanged(setTools,t);updateIfChanged(setControls,c);updateIfChanged(setModels,cat.models);setCheckout(cat.checkout);
+    updateIfChanged(setHealth,h);if(l!==undefined)updateIfChanged(setLoop,l);updateIfChanged(setRows,rs);if(t!==undefined)updateIfChanged(setTools,t);updateIfChanged(setControls,c);updateIfChanged(setModels,cat.models);setCheckout(cat.checkout);
     if(!initialized.current){
      initialized.current=true;
      storageKey.current=recoveryScope ? "agntia-code.recovery.v2:"+JSON.stringify([recoveryScope.tenantId,recoveryScope.actorId]) : null;
@@ -222,15 +235,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    } catch (e) {
     if (!disposed) {
      setConnected(false);
-     if (e instanceof ApiError && e.status === 401) {
-      setConnectionError("Tu sesión ha caducado. Vuelve a iniciar sesión.");
-     } else if (e instanceof ApiError && e.status === 403) {
-      setConnectionError("Tu sesión no tiene acceso a Agntia Code en esta empresa.");
-     } else if (e instanceof ApiError && e.status === 404 && e.message !== "code_route_denied") {
-      setConnectionError("La API de producción no tiene disponible la ruta de Agntia Code.");
-     } else {
-      setConnectionError("No se pudo conectar con Computer.");
-     }
+     setConnectionError(e instanceof ApiError ? connectionProblem(e.status, e.message) : connectionProblem(undefined, ""));
     }
    } finally {
     polling=false;
@@ -261,7 +266,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const thread=visible&&!messages.some(message=>message.id===visible.input.requestId)
   ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt,...(visible.input.attachments?{attachments:visible.input.attachments}:{})}]
   : messages;
- async function submit(auto:boolean,attachment?:{id:string}|readonly {id:string}[]){
+ async function submit(auto:boolean,attachment?:{id:string}|readonly {id:string}[],terminalId?:string){
   const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
   if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError("La selección múltiple aún no está habilitada.");return false;}
   if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
@@ -281,7 +286,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
+   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...(terminalId?{terminalId}:{}),...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
   };
   const attempt=pending??{input,from:active};
   if(input.requestId){
@@ -324,6 +329,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  }
  async function stop(){
   if(!active||busy.current||!connected||stopping)return;busy.current=true;
+  setHealth(h=>h?{...h,watches:h.watches?.filter(watch=>watch.sessionId!==active)}:h);
   try{if(continuing){await transport.stopLoop(active);setLoop(l=>l?{...l,stop:true}:l);}else await transport.cancel(active,health?.activeRunId??undefined);}
   catch(e){setError(e instanceof Error?e.message:"No se pudo detener");}finally{busy.current=false;}
  }
@@ -332,5 +338,6 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
- return {recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
+ const watching=active?health?.watches?.find(watch=>watch.sessionId===active):undefined;
+ return {watching,recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
 }
