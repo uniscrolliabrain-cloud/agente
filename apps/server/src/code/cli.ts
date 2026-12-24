@@ -13,8 +13,9 @@ import { bindCodeSession } from "./continuity.ts";
 import { codeReposRoot, codeStateRoot } from "./state.ts";
 import { readNativeBinding, writeNativeBinding, type NativeIdentity } from "./native-session.ts";
 import { CodexAppServerProtocol } from "./codex-app-server.ts";
-import { codexAppServerArguments, codexTerminalArguments } from "./providers.ts";
+import { codexAppServerArguments, codexFounderArguments } from "./providers.ts";
 import { TERMINAL_INSTRUCTIONS } from "./terminal-control.ts";
+import { VIDEO_INSTRUCTIONS } from "./video-control.ts";
 import { checkoutLeasePath } from "./lease.ts";
 
 async function main() {
@@ -105,7 +106,7 @@ async function main() {
       if(engineArgs.length!==3||engineArgs[0]!=="--model"||!engineArgs[1]||!engineArgs[2])throw Error("CODE_CODEX_ARGUMENTS_INVALID");
       const model=engineArgs[1]!;
       const prompt=engineArgs[2]!;
-      engineArgs=[...codexAppServerArguments(model),...codexTerminalArguments(process.env,TERMINAL_INSTRUCTIONS)];
+      engineArgs=[...codexAppServerArguments(model),...codexFounderArguments(process.env,{terminal:TERMINAL_INSTRUCTIONS,video:VIDEO_INSTRUCTIONS})];
       const maxInputTokens=Number(process.env.CODE_RUN_MAX_INPUT_TOKENS??"500000");
       if(!Number.isSafeInteger(maxInputTokens)||maxInputTokens<=0)throw Error("CODE_INPUT_TOKEN_BUDGET_INVALID");
       codex=new CodexAppServerProtocol({model,prompt,cwd:cwd,resumeThreadId:resumedId,onThreadId:recordNative,maxInputTokens});

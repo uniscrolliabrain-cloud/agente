@@ -40,6 +40,11 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
     assert.equal(init?.redirect, "error");
     if (url.endsWith("/terminals/t-00000001/stream")) return new Response("data: {\"t\":\"init\"}\n\n", { headers: { "content-type": "text/event-stream" } });
     if (url.endsWith("/stream")) return Response.json({ error: "terminal_closed" }, { status: 404 });
+    if (init?.method === "PUT") return Response.json({ received: (init.body as ArrayBuffer).byteLength });
+    if (url.endsWith("/podcast.mp4")) {
+      assert.equal(new Headers(init?.headers).get("range"), "bytes=0-3");
+      return new Response("clip", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-3/9", "x-private": "no" } });
+    }
     assert.equal(url, "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789/health");
     return Response.json({ ok: true });
   });
@@ -87,6 +92,20 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   assert.equal(live.headers.get("content-type"), "text/event-stream");
   assert.match(await live.text(), /"init"/);
   assert.equal((await request("/api/code/terminals/t-00000002/stream", ownerSession.token)).status, 404);
+  // Video: solo el fundador, solo estas rutas, y los trozos grandes por su propia puerta.
+  const video = "/api/code/video/projects/" + "a".repeat(32), upload = `${video}/uploads/${"b".repeat(32)}/0`;
+  for (const [url, method] of [["/api/code/video", "GET"], [video, "GET"], [upload, "PUT"], [video + "/render", "POST"]] as const) {
+    assert.equal((await request(url, outsiderSession.token, { method, ...(method === "GET" ? {} : { body: "{}" }) })).status, 403, url);
+  }
+  assert.equal((await server.app.request(upload, { method: "PUT", body: "x" })).status, 401);
+  assert.equal((await request(video + "/chat", ownerSession.token, { method: "POST", body: "{}" })).status, 404);
+  assert.equal((await request(`${video}/assets/${"b".repeat(32)}/media`, ownerSession.token)).status, 404);
+  assert.equal((await request("/api/code/engine-tools/video-mcp", ownerSession.token, { method: "POST", body: "{}" })).status, 404);
+  assert.equal((await request(upload.slice(0, -1) + "x", ownerSession.token, { method: "PUT", body: "x" })).status, 404);
+  assert.deepEqual(await (await request(upload, ownerSession.token, { method: "PUT", body: new Uint8Array(300_000) })).json(), { received: 300_000 });
+  assert.equal((await request(upload, ownerSession.token, { method: "PUT", body: new Uint8Array(8 * 1024 * 1024 + 1) })).status, 413);
+  const clip = await request(`${video}/renders/${"c".repeat(32)}/podcast.mp4`, ownerSession.token, { headers: { range: "bytes=0-3" } });
+  assert.deepEqual([clip.status, clip.headers.get("content-range"), clip.headers.get("x-private"), await clip.text()], [206, "bytes 0-3/9", null, "clip"]);
   await tenants.removeMembership(owner.id, CANONICAL_TENANT_ID);
   assert.equal((await request(path, ownerSession.token)).status, 403);
 });

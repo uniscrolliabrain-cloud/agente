@@ -18,6 +18,7 @@ import { sopInventory, sopsMarkdown } from "./sops.ts";
 import { diffSnapshots, listSnapshots, takeCompanySnapshot } from "./snapshots.ts";
 import { capabilityCensus } from "./capabilities.ts";
 import { busCensus, eventChain, graphNode, jevCensus, slowJob, thoughts } from "./circuit.ts";
+import { buildObservationOverview, overviewMarkdown, readToolLinks } from "./overview.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: { id: string; kind: string } } } };
 const DAY = 86_400_000;
@@ -37,6 +38,33 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
     if (!membership || !isTenantRole(membership.role) || !can(membership.role, "tenant.admin"))
       return c.json({ error: "OBSERVATION_ADMIN_REQUIRED" }, 403);
     await next();
+  });
+  // Informe de entrada: compone censo, alertas y salud de exportadores sin crear reglas nuevas.
+  app.get("/overview", async (c) => {
+    const parsed = z.object({ window: z.enum(["24h", "7d", "30d"]).default("7d"), format: z.enum(["json", "md"]).default("json") }).safeParse(c.req.query());
+    if (!parsed.success) return c.json({ error: "INVALID_QUERY" }, 400);
+    const q = parsed.data;
+    const ctx = c.get("ctx")!;
+    const now = new Date();
+    const hours = q.window === "24h" ? 24 : q.window === "7d" ? 7 * 24 : 30 * 24;
+    const period = { from: new Date(now.getTime() - hours * 3_600_000).toISOString(), until: now.toISOString() };
+    let census = null;
+    try { census = await cognitiveCensus(deps.db, ctx.tenantId, period); } catch { census = null; }
+    const alerts = census ? evaluateAlerts(census) : [];
+    if (census) { publishCensusMetrics(census); publishAlertMetrics(ctx.tenantId, alerts); }
+    // La salud de exportadores es global del proceso: misma frontera de operador que /telemetry-health.
+    const operator = Boolean(process.env.AGENTE_TELEMETRY_OPERATOR_TENANT && process.env.AGENTE_TELEMETRY_OPERATOR_ACTOR &&
+      ctx.tenantId === process.env.AGENTE_TELEMETRY_OPERATOR_TENANT && ctx.actor.id === process.env.AGENTE_TELEMETRY_OPERATOR_ACTOR);
+    let health = null;
+    let exportersState: "ok" | "forbidden" | "unavailable" = operator ? "unavailable" : "forbidden";
+    if (operator) {
+      const { readProcessTelemetryHealth } = await import("../observability/lifecycle.ts");
+      health = readProcessTelemetryHealth();
+      exportersState = health ? "ok" : "unavailable";
+    }
+    const overview = buildObservationOverview({ tenantId: ctx.tenantId, period, census, alerts,
+      exporters: { state: exportersState, health }, links: readToolLinks(process.env), generatedAt: period.until });
+    return q.format === "md" ? c.text(overviewMarkdown(overview)) : c.json(overview);
   });
   app.get("/census", async (c) => {
     const q = query.parse(c.req.query());

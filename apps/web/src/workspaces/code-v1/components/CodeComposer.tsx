@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check, Plus, Mic, Server, SquareTerminal } from "lucide-react";
+import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check, Plus, Mic, Server, SquareTerminal, Clapperboard } from "lucide-react";
 import { useAttachments, type AttachmentItem } from "../../../shared/attachments/useAttachments";
 import type { ChatAttachment } from "../../../types/api";
 const unavailableUpload = async (_file: File): Promise<ChatAttachment> => { throw new Error("Adjuntos no habilitados"); };
@@ -37,9 +37,9 @@ function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;
   <button type="button" className="agcode-icon" disabled={busy} onClick={remove} aria-label={"Quitar "+item.file.name}><X size={16}/></button>
  </div>;
 }
-export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true,onTerminal,onServer,voice}:{
+export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true,onTerminal,onServer,onVideo,voice}:{
  draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;attachmentsExecutable?:boolean;
- onTerminal?:()=>void;onServer?:()=>void;voice?:{on:boolean;toggle:()=>void};
+ onTerminal?:()=>void;onServer?:()=>void;onVideo?:()=>void;voice?:{on:boolean;toggle:()=>void};
 }){
  const [menu,setMenu]=useState(false);
  const plus=useRef<HTMLDivElement>(null);
@@ -86,6 +86,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
     <button type="button" role="menuitem" disabled={!upload||busy||items.length>=limit} onClick={()=>{setMenu(false);fileRef.current?.click();}}><Paperclip size={19}/> Archivos</button>
     <button type="button" role="menuitem" disabled={!onTerminal} onClick={()=>{setMenu(false);onTerminal?.();}}><SquareTerminal size={19}/><span>Terminal{!onTerminal&&<small>Aún sin activar</small>}</span></button>
     {onServer&&<button type="button" role="menuitem" onClick={()=>{setMenu(false);onServer();}}><Server size={19}/> Servidor</button>}
+    {onVideo&&<button type="button" role="menuitem" onClick={()=>{setMenu(false);onVideo();}}><Clapperboard size={19}/> Vídeo</button>}
    </div>}
   </div>
   <textarea ref={field} rows={1} maxLength={32000} aria-label="Instrucción" placeholder="Escribe un mensaje…"
