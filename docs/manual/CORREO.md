@@ -88,6 +88,8 @@ Si alguien cambió el borrador en otro sitio, la respuesta es `409`: vuelve a le
 - `prepareReply(buzon, hilo, { instrucciones: "Dile que el jueves" })` → `{ borrador }` en «Por aprobar».
 - `prepareNew(buzon, "Propón una reunión", { para: ["clara@cliente.com"] })`.
 
+- `improveText(buzon, texto, "Hazlo más corto")` → `{ texto }`. No guarda ni envía.
+
 En el chat, cada agente puede buscar, leer y preparar correos de su buzón y de los de quien lo tenga elegido.
 
 ## Enseñar un correo sin riesgos

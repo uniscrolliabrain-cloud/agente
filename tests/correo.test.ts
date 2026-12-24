@@ -159,3 +159,12 @@ test("fallos del proveedor: sin duplicados, y permisos comprobados al salir", as
   assert.equal((await draft(boss, mio, { to: ["a@b.example\r\nBcc: z@z.example"], subject: "s", text: "t" })).status, 422);
   void eva;
 });
+
+test("las hojas, dentro de la app: privadas hasta compartirlas con la empresa", async (t) => {
+  const { boss, eva, call } = await setup(t), id = randomUUID(), sheet = (user: { id: string } | null, method: string, path = "", body?: unknown) => call(user, method, `/../hojas${path}`, body);
+  assert.equal((await sheet(null, "GET")).status, 401);
+  assert.equal((await sheet(boss, "POST", "", { id, title: "Presupuesto", tabs: [{ id: randomUUID(), name: "Enero", cells: { A1: { v: "Total" } } }] })).status, 201);
+  assert.equal((await sheet(eva, "GET", `/${id}`)).status, 404);
+  assert.equal((await sheet(boss, "PATCH", `/${id}`, { version: 1, shared: true })).status, 200);
+  const seen = await sheet(eva, "GET", `/${id}`); assert.deepEqual([seen.status, seen.json.mine, seen.headers.get("x-tenant-id")], [200, false, CANONICAL_TENANT_ID]);
+});
