@@ -1,0 +1,243 @@
+{
+ "photo": "fundador",
+ "ideas": [
+  {
+   "id": "borrar-inventado",
+   "title": "Borrar todo lo inventado",
+   "priority": "alta",
+   "category": "Empresa",
+   "notes": "Clientes, oportunidades, informes, recuerdos, buscador y eventos de Calendar de la empresa simulada. Antes se enseña una lista corta: esto se va, esto se queda. Las historias de los agentes, las ofertas y los procesos se quedan."
+  },
+  {
+   "id": "aprobaciones-movil",
+   "title": "Que las aprobaciones se lean bien en el móvil",
+   "priority": "alta",
+   "category": "App",
+   "notes": "El mensaje entero, a quién va y de dónde sale cada dato. Hoy algunas enseñan código. Hace falta para revisar rápido cuando haya clientes."
+  },
+  {
+   "id": "primer-servicio",
+   "title": "Elegir el servicio para empezar",
+   "priority": "alta",
+   "category": "Ventas",
+   "notes": "Uno solo, con su precio y lo que incluye. Se vende el resultado, no cómo se hace."
+  },
+  {
+   "id": "contactos",
+   "title": "Los contactos que ya tengo",
+   "priority": "alta",
+   "category": "Ventas",
+   "notes": "Santa Cruz: 1.085 fichas y unas 590 con correo o teléfono; la oportunidad que pone cada una es una suposición de la IA. La Laguna y Tenerife Sur: personas, asociaciones y eventos. Red.es: 84 nombres; falta conseguir la lista de los 11.000."
+  },
+  {
+   "id": "saldo-google",
+   "title": "Gastar los 280 € de Google",
+   "priority": "alta",
+   "category": "Ventas",
+   "notes": "Para mirar negocios en Google Maps y otros servicios. Comprobar si el saldo caduca."
+  },
+  {
+   "id": "sprints-marcos",
+   "title": "Encender los sprints de Marcos",
+   "priority": "alta",
+   "category": "Agentes",
+   "notes": "Pegar el mensaje al Claude del servidor. Leer sus informes unos días y luego decidir si se encienden los demás."
+  },
+  {
+   "id": "sprints-borrador",
+   "title": "Repasar los sprints y hacerlos míos",
+   "priority": "alta",
+   "category": "Agentes",
+   "notes": "La IA los dejó en borrador. Recorrerlos uno a uno y darles el punto de vista humano. Guardar la versión de la IA y la mía: la diferencia es lo que se aprende."
+  },
+  {
+   "id": "probar-app",
+   "title": "Probar la app a fondo",
+   "priority": "alta",
+   "category": "App",
+   "notes": "Formato de las respuestas, tarjetas en el chat, que la hora sea la buena y cuánto tarda en contestar en llamada."
+  },
+  {
+   "id": "conectar-cuentas",
+   "title": "Conectar Google y GitHub y mirar el saldo de OpenRouter",
+   "priority": "alta",
+   "category": "Conexiones",
+   "notes": "Sin esto los agentes no ven correo, calendario ni archivos. Se hace desde Ajustes."
+  },
+  {
+   "id": "chat-maestro",
+   "title": "Chat maestro",
+   "priority": "media",
+   "category": "App",
+   "notes": "Un chat desde el que manejo los demás: abrirlos, escribirles, traer su respuesta y saltar a leerla. También repetir «siguiente» ocho veces, esperando cada respuesta y parando si algo falla."
+  },
+  {
+   "id": "pedro-programadores",
+   "title": "Pedro lleva a Claude y a Codex",
+   "priority": "media",
+   "category": "Agentes",
+   "notes": "Los dos por terminal, desde Agente Code. El chat maestro le pasa el encargo a Pedro y él devuelve las respuestas."
+  },
+  {
+   "id": "freebuff-informes",
+   "title": "Los informes de Freebuff en mi chat",
+   "priority": "media",
+   "category": "Agentes",
+   "notes": "Lo lanzo yo con una campaña larga. Al acabar cada paso deja un informe corto en GitHub y me llega un aviso. Si pasa mucho rato sin informe, también."
+  },
+  {
+   "id": "primero-a-mano",
+   "title": "Primero a mano, luego fijo",
+   "priority": "media",
+   "category": "Agentes",
+   "notes": "Tareas programadas de Claude o Codex leen los informes y ponen al día las apps. Cada decisión queda apuntada. Lo que se decide siempre igual pasa a hacerlo el runtime sin gastar."
+  },
+  {
+   "id": "trello",
+   "title": "Trello o el tablero de Odoo para las tareas",
+   "priority": "media",
+   "category": "Conexiones",
+   "notes": "Mirar cuál de los dos basta. Lo bueno es que la ficha obliga a ordenar: listas, fechas y casillas que el programa lee sin IA."
+  },
+  {
+   "id": "notion",
+   "title": "Notion para los documentos",
+   "priority": "media",
+   "category": "Conexiones",
+   "notes": "Conocimiento y procesos de la empresa, cuando esté escogido qué documentos valen. En el plan gratis, sin invitar a nadie más."
+  },
+  {
+   "id": "buffer",
+   "title": "Buffer para publicar en redes",
+   "priority": "media",
+   "category": "Conexiones",
+   "notes": "Publicar en varias redes a su hora. Lo llevaría Carla."
+  },
+  {
+   "id": "odoo",
+   "title": "Odoo como trastienda",
+   "priority": "media",
+   "category": "Conexiones",
+   "notes": "Clientes, ofertas, catálogo, proyectos y facturas en borrador, en mi servidor y sin cuota. El conector ya está escrito en el repo de gestoría; falta probarlo con un Odoo de verdad."
+  },
+  {
+   "id": "catalogo-hablado",
+   "title": "Catálogo hablado",
+   "priority": "media",
+   "category": "Empresa",
+   "notes": "Cuento un precio o un producto en el chat y queda escrito en GitHub con su historial. Claude o Codex lo reparten. Los agentes leen la copia de la app."
+  },
+  {
+   "id": "conocimiento",
+   "title": "Convertir los documentos en conocimiento",
+   "priority": "media",
+   "category": "Empresa",
+   "notes": "Hay unos 4.500 en el repositorio y más de 3.700 son históricos. Hacer inventario, escoger los buenos y darlos de alta, cada uno con su dueño."
+  },
+  {
+   "id": "preguntas-reales",
+   "title": "Medir a los agentes con preguntas reales",
+   "priority": "media",
+   "category": "Agentes",
+   "notes": "De 20 a 30 preguntas que les haría de verdad y lo que deberían contestar. Se pasan antes y después de cada mejora."
+  },
+  {
+   "id": "buscar-significado",
+   "title": "Que busquen por significado",
+   "priority": "media",
+   "category": "Agentes",
+   "notes": "Hoy pueden estar buscando solo por palabras. Hace falta una clave, y que la app avise cuando falte."
+  },
+  {
+   "id": "ensenar-fuentes",
+   "title": "Que enseñen de dónde sacan lo que dicen",
+   "priority": "media",
+   "category": "Agentes",
+   "notes": "El dato ya se guarda. Falta verlo en el chat, plegado debajo de la respuesta."
+  },
+  {
+   "id": "taxonomias",
+   "title": "Taxonomías prestadas",
+   "priority": "media",
+   "category": "Empresa",
+   "notes": "Usar los campos y nombres de los programas buenos que ya existen. Lo único propio: agentes, sprints, recuerdos y aprobaciones."
+  },
+  {
+   "id": "canva",
+   "title": "Canva como mediateca y copia",
+   "priority": "media",
+   "category": "Conexiones",
+   "notes": "Las imágenes y diseños en mi app y también en Canva, conectados. Tercera copia en Drive."
+  },
+  {
+   "id": "gestor",
+   "title": "Carpeta para el gestor",
+   "priority": "media",
+   "category": "Empresa",
+   "notes": "El sistema prepara el trimestre: facturas, gastos, cálculos y dudas. El gestor lo revisa y lo firma. Que pueda presentar en mi nombre y conozca el IGIC."
+  },
+  {
+   "id": "bloques-chat",
+   "title": "Respuestas en bloques dentro del chat",
+   "priority": "baja",
+   "category": "App",
+   "notes": "Como GPT o Muse: bloques que se montan mientras hablamos, con un constructor detrás que sigue la conversación."
+  },
+  {
+   "id": "navegador-chat",
+   "title": "Navegador en directo en el chat",
+   "priority": "baja",
+   "category": "App",
+   "notes": "Una tarjeta donde se ve el ratón manejando una web."
+  },
+  {
+   "id": "recorridos",
+   "title": "Enseñar un recorrido una vez",
+   "priority": "baja",
+   "category": "App",
+   "notes": "Grabo cómo se hace algo en una web y queda como procedimiento. Después lo repite el programa sin mirar; la IA solo entra si un paso falla."
+  },
+  {
+   "id": "verifactu",
+   "title": "Verifactu e IRPF propios",
+   "priority": "baja",
+   "category": "Empresa",
+   "notes": "Solo si el módulo de Odoo no sirve en la versión gratis. Las cuentas las hace el código, nunca la IA, y se prueban en el entorno de Hacienda."
+  },
+  {
+   "id": "formacion",
+   "title": "Formación con mi marca",
+   "priority": "baja",
+   "category": "Empresa",
+   "notes": "Cursos en mi web, con Udemy de copia y escaparate. Los gratis llevan a mis servicios. No enseño a llevar una empresa con agentes: eso es mi ventaja."
+  },
+  {
+   "id": "sops-conexiones",
+   "title": "Las 62 SOP y las ocho conexiones",
+   "priority": "baja",
+   "category": "Agentes",
+   "notes": "Ya están escritas. Falta instalarlas y conectar las apps que necesitan."
+  },
+  {
+   "id": "whatsapp-stripe",
+   "title": "WhatsApp y Stripe",
+   "priority": "baja",
+   "category": "Conexiones",
+   "notes": "WhatsApp está programado y con el envío apagado. A Stripe le falta la clave y arreglar los avisos de cobro."
+  },
+  {
+   "id": "modelos-propios",
+   "title": "Modelos en mi servidor",
+   "priority": "baja",
+   "category": "App",
+   "notes": "Ollama con un modelo pequeño para lo sencillo, sin pagar por uso."
+  },
+  {
+   "id": "doble",
+   "title": "Mi doble",
+   "priority": "baja",
+   "category": "Agentes",
+   "notes": "Una IA que coordine a todos a mi manera. Empieza proponiendo y decide sola solo en lo que ya acierta siempre. Aprende de lo que apruebo, rechazo y corrijo."
+  }
+ ]
+}
