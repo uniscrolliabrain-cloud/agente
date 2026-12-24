@@ -2,6 +2,8 @@
 
 Direcciones con el dominio de la empresa para personas, agentes y buzones compartidos. Este documento describe lo que hace el motor y cómo se usa desde una interfaz.
 
+La pantalla **Nuevo correo** (`apps/web/src/workspaces/correo-v1`) ya usa todo esto: redacta, revisa lo que está por aprobar y envía. Falta la bandeja.
+
 ## Reglas que la interfaz no tiene que vigilar
 
 - **Un agente nunca envía.** Solo deja borradores en «Por aprobar». No existe ninguna función de envío para agentes.
@@ -87,6 +89,8 @@ Si alguien cambió el borrador en otro sitio, la respuesta es `409`: vuelve a le
 - `summarize(buzon, hilo)` → `{ resumen }`.
 - `prepareReply(buzon, hilo, { instrucciones: "Dile que el jueves" })` → `{ borrador }` en «Por aprobar».
 - `prepareNew(buzon, "Propón una reunión", { para: ["clara@cliente.com"] })`.
+
+- `improveText(buzon, texto, "Hazlo más corto")` → `{ texto }`. No guarda ni envía.
 
 En el chat, cada agente puede buscar, leer y preparar correos de su buzón y de los de quien lo tenga elegido.
 

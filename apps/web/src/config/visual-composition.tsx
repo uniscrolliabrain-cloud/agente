@@ -32,6 +32,9 @@ function View({ children }: { children: ReactNode }) {
 const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automations-v1/TasksAutomationsWorkspace"));
 
 // AGENDA_V1 - semana de los siete profesionales.
+// PANTALLAS_V1 - correo y hojas con la piel de la marca.
+const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
+const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
@@ -67,6 +70,8 @@ const demoViews = {
       <DocumentsExplorer />
     </View>
   ),
+  correo: <View><ComposeWorkspace /></View>,
+  hojas: <View><SheetWorkspace /></View>,
   apps: (
     <View>
       <AppsLauncher />

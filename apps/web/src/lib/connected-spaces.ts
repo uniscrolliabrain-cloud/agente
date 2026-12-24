@@ -18,6 +18,8 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   // boton escribe sin su circuito gobernado.
   "tasks", // GET /api/agent/tasks: tareas nativas de la empresa.
   "agenda", // /api/agenda: planificación de la empresa activa (AGENDA_V1).
+  "correo", // /api/correo: buzones de la empresa; apagado, lo dice (CORREO_V1).
+  "hojas", // /api/hojas: hojas guardadas de la empresa (HOJAS_V1).
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
@@ -45,6 +47,8 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   chat: "Chat",
   tasks: "Tareas",
   agenda: "Agenda",
+  correo: "Correo",
+  hojas: "Hojas de cálculo",
   whatsapp: "WhatsApp",
   documents: "Documentos",
   memory: "Conocimiento",
