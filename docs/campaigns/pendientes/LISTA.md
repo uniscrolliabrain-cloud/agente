@@ -37,6 +37,7 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 - [ ] **Odoo Community como trastienda.** El conector ya está escrito en `agntia-gestoria`, con pruebas propias pero sin haberse probado contra un Odoo real. Primer paso: levantarlo en el servidor con datos inventados. Candidato a llevar clientes, ofertas, catálogo, proyectos y borradores de factura, y a evitar Airtable, un CRM aparte y Holded. Sin confirmar: Veri*Factu en la versión gratuita. No emitir facturas reales hasta aclararlo.
 - [ ] **Veri*Factu e IRPF propios, si hace falta.** Primero mirar si el módulo público de Odoo sirve. Si no, hacerlo: cálculo por código y nunca por un modelo, probado contra el entorno de pruebas de la AEAT y con ejemplos resueltos, y revisado por un asesor antes del primer uso real.
 - [ ] **Carpeta para el gestor.** El sistema prepara el trimestre (facturas, gastos con su justificante, cálculos y dudas señaladas) y un gestor lo revisa y lo presenta. Sus correcciones se guardan como casos de prueba.
+- [ ] **Mediateca en dos sitios.** La de la app y Canva, conectadas por API o MCP: lo que se crea en una aparece en la otra. El original se guarda en la app; Canva es donde se diseña y una segunda copia.
 - [ ] Navegador en directo como un bloque más: recorrido grabado una vez y guardado como SOP; la IA que mira solo entra cuando un paso falla.
 - [ ] Las 62 SOP, las ocho conexiones de `docs/campaigns/sops-empresa/CONEXIONES-PARTE3.md`, Trello, Notion, WhatsApp y Stripe.
 - [ ] Modelos locales (Ollama).
