@@ -122,7 +122,9 @@ export class TerminalManager {
       while (taken.has(`${label} ${n}`)) n += 1;
       const command = input.target === "server" ? this.options.serverCommand! : ["bash", "-l"];
       await this.tmux(["new-session", "-d", "-s", id, "-x", String(input.cols), "-y", String(input.rows), "-c", this.options.cwd,
-        "-e", "AGNTIA_TERMINAL_ID=" + id, "-e", "COLORTERM=truecolor", "--", ...command,
+        "-e", "AGNTIA_TERMINAL_ID=" + id, "-e", "COLORTERM=truecolor",
+        // Un paginador deja el terminal esperando una tecla que desde el movil no se ve venir.
+        "-e", "PAGER=cat", "-e", "GIT_PAGER=cat", "-e", "GH_PAGER=cat", "--", ...command,
         ";", "set-option", "-t", id, "@agntia_name", `${label} ${n}`, ";", "set-option", "-t", id, "@agntia_target", input.target,
         // Como opcion global tumba el servidor de tmux 3.4; por ventana, no.
         ";", "resize-window", "-t", id + ":", "-x", String(input.cols), "-y", String(input.rows)]);

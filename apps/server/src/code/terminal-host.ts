@@ -89,6 +89,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       "-o", "UserKnownHostsFile=" + home + "/.ssh/agntia-server-known-hosts", "-o", "ServerAliveInterval=30", server] } : {}),
   });
   const http = createAdaptorServer({ fetch: createTerminalHost(terminals).fetch });
-  await unlink(socket).catch((error) => { if (error.code !== "ENOENT") throw error; });
-  http.listen(socket, () => { void chmod(socket, 0o660); });
+  // Sin await de primer nivel: en la imagen este arbol se carga como CommonJS.
+  void unlink(socket).catch((error) => { if (error.code !== "ENOENT") throw error; }).then(() => http.listen(socket, () => { void chmod(socket, 0o660); }));
 }
