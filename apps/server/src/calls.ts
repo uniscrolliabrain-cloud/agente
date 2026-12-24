@@ -1,4 +1,4 @@
-// CALLS_V1 - voz (ElevenLabs) y cara (Anam) de cada profesional en las llamadas del chat.
+// CALLS_V1 - voz (ElevenLabs) y cara (Anam o Simli) de cada profesional en las llamadas del chat.
 //
 // El cerebro sigue siendo el chat de siempre: aqui solo se convierte texto en voz, voz en
 // texto y se abre la cara. Las llaves no salen del servidor. Cada profesional usa la voz y
@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { resolveAllSkins } from "./engine/agents/personas/resolver.ts";
-import { STARTING_FACES, STARTING_VOICES } from "./call-voices.ts";
+import { SIMLI_RUBY, STARTING_FACES, STARTING_VOICES } from "./call-voices.ts";
 import { AppError } from "./errors.ts";
 
 const KIND = "callFaces";
@@ -18,19 +18,26 @@ const MAX_AUDIO = 6 * 1024 * 1024;
 
 const pick = z.strictObject({ id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), name: z.string().trim().min(1).max(120) });
 type Pick_ = z.infer<typeof pick>;
-interface Look { id: string; voice?: Pick_ | null; face?: Pick_ | null }
-const lookInput = z.strictObject({ voice: pick.nullable().optional(), face: pick.nullable().optional() });
+/** Sin decir quién la pone, la cara es de Anam: así siguen valiendo las ya elegidas. */
+const facePick = pick.extend({ provider: z.enum(["anam", "simli"]).optional() });
+type Face = z.infer<typeof facePick>;
+interface Look { id: string; voice?: Pick_ | null; face?: Face | null }
+const lookInput = z.strictObject({ voice: pick.nullable().optional(), face: facePick.nullable().optional() });
 const speechInput = z.strictObject({ agent: z.string().min(1).max(200), text: z.string().trim().min(1).max(1500), rate: z.union([z.literal(16000), z.literal(24000)]) });
 
-export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: Pick_ | null; face: Pick_ | null }
+export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: Pick_ | null; face: Face | null }
 export interface CallsDeps {
   db: Pick<Store, "get" | "put">;
   registry: PersonaRegistry;
   elevenLabsApiKey?: string;
   anamApiKey?: string;
+  simliApiKey?: string;
+  simliFaceId?: string;
   /** Voz y cara de LAIA que ya vienen en la configuracion. */
   elevenLabsVoiceId?: string;
   anamAvatarId?: string;
+  /** PRESENTER_EN_VIVO_V1 - lo que se le va entendiendo a la persona, para ir preparando la respuesta. */
+  hearing?: (scope: { tenantId: string; owner: string }, threadId: string, text: string) => Promise<void>;
   fetch?: typeof fetch;
 }
 
@@ -41,12 +48,12 @@ export function callsRoutes(deps: CallsDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
   const http = deps.fetch ?? fetch;
 
-  const ask = async (service: "ElevenLabs" | "Anam", url: string, init: RequestInit, signal: AbortSignal): Promise<Response> => {
-    const key = service === "Anam" ? deps.anamApiKey : deps.elevenLabsApiKey;
+  const ask = async (service: "ElevenLabs" | "Anam" | "Simli", url: string, init: RequestInit, signal: AbortSignal): Promise<Response> => {
+    const key = service === "Anam" ? deps.anamApiKey : service === "Simli" ? deps.simliApiKey : deps.elevenLabsApiKey;
     if (!key) throw new AppError(`Falta la llave de ${service} en el servidor.`, 503);
     const headers = new Headers(init.headers);
     if (service === "Anam") headers.set("Authorization", `Bearer ${key}`);
-    else headers.set("xi-api-key", key);
+    else headers.set(service === "Simli" ? "x-simli-api-key" : "xi-api-key", key);
     let response: Response;
     try {
       response = await http(url, { ...init, headers, redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) });
@@ -86,7 +93,7 @@ export function callsRoutes(deps: CallsDeps) {
     return found;
   };
 
-  app.get("/", async (c) => c.json({ voice: Boolean(deps.elevenLabsApiKey), video: Boolean(deps.anamApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId) }));
+  app.get("/", async (c) => c.json({ voice: Boolean(deps.elevenLabsApiKey), video: Boolean(deps.anamApiKey || deps.simliApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId) }));
 
   app.get("/options", async (c) => {
     const signal = c.req.raw.signal;
@@ -111,7 +118,9 @@ export function callsRoutes(deps: CallsDeps) {
       catch (e) { return { items: [] as T[], error: e instanceof AppError ? e.message : "No se pudo leer la lista." }; }
     };
     const [v, f] = await Promise.all([settle(Boolean(deps.elevenLabsApiKey), voices), settle(Boolean(deps.anamApiKey), faces)]);
-    return c.json({ voices: v, faces: f });
+    const own = pick.shape.id.safeParse(deps.simliFaceId).data;
+    const simli = deps.simliApiKey ? [...(own ? [{ id: own, name: "LAIA · Simli" }] : []), ...(own === SIMLI_RUBY.id ? [] : [SIMLI_RUBY])].map((face) => ({ ...face, image: null, provider: "simli" as const })) : [];
+    return c.json({ voices: v, faces: { ...f, items: [...simli, ...f.items] } });
   });
 
   app.put("/agents/:key", async (c) => {
@@ -141,6 +150,16 @@ export function callsRoutes(deps: CallsDeps) {
     const { agent: key } = z.strictObject({ agent: z.string().min(1).max(200) }).parse(await c.req.json());
     const who = await agent(c.get("owner"), c.get("ctx")!.tenantId, key);
     if (!who.face) throw new AppError(`${who.name} todavía no tiene cara. Elígesela en Ajustes.`, 409);
+    if (who.face.provider === "simli") {
+      // En vertical, como un teléfono. Los límites cortan una sesión olvidada, algo por encima de los de la llamada.
+      const response = await ask("Simli", "https://api.simli.ai/compose/token", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ faceId: who.face.id, handleSilence: true, maxSessionLength: 1860, maxIdleTime: 200, streaming_width: 720, streaming_height: 1280 }),
+      }, c.req.raw.signal);
+      const { session_token: token } = await response.json() as { session_token?: unknown };
+      if (typeof token !== "string" || !token) throw new AppError("Simli no abrió la cara.", 502);
+      return c.json({ token, provider: "simli" }, 200, { "Cache-Control": "no-store" });
+    }
     const response = await ask("Anam", "https://api.anam.ai/v1/auth/session-token", {
       method: "POST", headers: { "Content-Type": "application/json" },
       // En vertical, como un teléfono; ese formato es del modelo cara-4.
@@ -150,6 +169,19 @@ export function callsRoutes(deps: CallsDeps) {
     const { sessionToken } = await response.json() as { sessionToken?: unknown };
     if (typeof sessionToken !== "string" || !sessionToken) throw new AppError("Anam no abrió la cara.", 502);
     return c.json({ token: sessionToken }, 200, { "Cache-Control": "no-store" });
+  });
+
+  /** ESCUCHA_EN_VIVO_V1 - el navegador escucha mientras se habla con un pase de un solo uso, no con la llave. */
+  app.post("/ear", async (c) => {
+    const response = await ask("ElevenLabs", "https://api.elevenlabs.io/v1/single-use-token/realtime_scribe", { method: "POST" }, c.req.raw.signal);
+    const { token } = await response.json() as { token?: unknown };
+    if (typeof token !== "string" || !token) throw new AppError("ElevenLabs no abrió la escucha.", 502);
+    return c.json({ token }, 200, { "Cache-Control": "no-store" });
+  });
+  app.post("/hearing", async (c) => {
+    const { threadId, text } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().min(1).max(4000) }).parse(await c.req.json());
+    await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text);
+    return c.body(null, 204);
   });
 
   /** Lo que acaba de decir la persona, en texto. El audio no se guarda. */

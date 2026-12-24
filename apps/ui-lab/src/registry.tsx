@@ -152,7 +152,7 @@ export const previews:Preview[]=[
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},
-{id:"lucas-world-studio",name:"Lucas · Agntia World Studio",category:"Trabajo",description:"Estudio de mundos: botones que se transforman, menú derecho, personajes y modo jugar. Foto de referencia, sin motor",Component:WorldStudio,status:"fixture"},
+{id:"lucas-world-studio",name:"Gonzo · Agntia World Studio",category:"Trabajo",description:"Estudio de mundos: botones que se transforman, menú derecho, personajes y modo jugar. Foto de referencia, sin motor",Component:WorldStudio,status:"fixture"},
 {id:"studio",name:"Estudio de Operaciones",category:"Trabajo",description:"Business Command Studio original recuperado como vista de laboratorio",Component:Studio,status:"demo"},
 {id:"legal",name:"Legal V1 · Transparencia",category:"Público",description:"Lectura editorial de los seis documentos legales: índices reales, estados de borrador y banners de consentimiento sin simular acciones",Component:Legal,status:"fixture"},
 {id:"formation",name:"Formación · Legacy",category:"Trabajo",description:"Interfaz anterior preservada para comparación y rollback",Component:Formation,status:"fixture"},

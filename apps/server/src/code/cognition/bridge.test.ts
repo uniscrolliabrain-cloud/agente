@@ -80,8 +80,8 @@ it("rejects disabled bridge operations before touching engines or tmux",async()=
   assert.equal((await app.request("/controls")).status,401);
   assert.equal((await app.request("/sprint")).status,401);
   assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"codex",prompt:"test"})).status,403);
-  assert.equal((await post("/terminal/open",{checkout:"agente"})).status,403);
-  assert.equal((await post("/terminal/input",{text:"test",key:"Enter"})).status,403);
+  assert.equal((await post("/terminals",{target:"computer",cols:80,rows:24})).status,403);
+  assert.equal((await post("/terminals/t-00000000/input",{data:"test"})).status,403);
   await writeControls(root,{engineRuns:true,terminal:false,sprints:true});
   // Sin auto-reanudación: un sprint se rechaza aunque los controles lo permitan.
   assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"codex",prompt:"test",sprint:{minutes:20,maxTurns:2,continuation:"next"}})).status,400);

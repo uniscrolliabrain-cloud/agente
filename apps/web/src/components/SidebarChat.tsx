@@ -38,6 +38,8 @@ export interface DockChat {
   retry?: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
+  /** Quien atiende desde esta pantalla, aunque aún no haya respondido. */
+  who?: string | null;
 }
 
 interface Props {
@@ -136,7 +138,7 @@ export default function SidebarChat({
       {variant === "dock" && (
       <header className="side-chat-head">
         <div className="side-chat-identity">
-          <div><b>{chat.interlocutor?.name ?? "Chat"}</b></div>
+          <div><b>{chat.who ?? chat.interlocutor?.name ?? "Chat"}</b></div>
         </div>
         <div className="side-chat-actions">
           <button type="button" className="side-chat-icon" onClick={onOpenSettings} title="Ajustes" aria-label="Ajustes">
@@ -181,7 +183,7 @@ export default function SidebarChat({
       )}
       <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
-          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.interlocutor?.name ?? "LAIA"}</b></div>
+          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.who ?? chat.interlocutor?.name ?? "LAIA"}</b></div>
         ) : (
           <MessageListUX
             key={chat.threadId ?? "no-thread"}

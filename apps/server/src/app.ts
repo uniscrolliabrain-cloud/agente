@@ -1104,14 +1104,37 @@ export async function createApp(
     const base = codeBridgeBase();
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals)|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
     if (path === "/runs" && process.env.CODE_EXECUTION_CERTIFIED !== "1") return c.json({error:"code_isolation_pending"},503);
+    // CODE_TERMINALS_V1 - la pantalla del terminal en directo. Dura lo que dure la app abierta,
+    // y cada minuto se vuelve a comprobar que sigue siendo el fundador.
+    if (terminalStream.test(path)) {
+      const cut = new AbortController();
+      const recheck = setInterval(() => {
+        void Promise.all([isFounder(principal), auth.owner(c.req.header("authorization"))])
+          .then(([founder, owner]) => { if (!founder || owner !== principal.owner) cut.abort(); }, () => cut.abort());
+      }, 60_000);
+      recheck.unref();
+      cut.signal.addEventListener("abort", () => clearInterval(recheck), { once: true });
+      c.req.raw.signal.addEventListener("abort", () => cut.abort(), { once: true });
+      try {
+        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token }, redirect: "error", signal: cut.signal });
+        if (!response.ok || !response.body) {
+          cut.abort();
+          return c.json({ error: response.status === 404 ? "terminal_closed" : response.status === 403 ? "terminal_disabled" : "code_unavailable" }, response.status === 404 ? 404 : response.status === 403 ? 403 : 503);
+        }
+        return new Response(response.body.pipeThrough(new TransformStream({ flush: () => cut.abort() })), {
+          headers: { "content-type": "text/event-stream", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" },
+        });
+      } catch { cut.abort(); return c.json({ error: "code_unavailable" }, 503); }
+    }
     const safeCodeRunId = (value: unknown) =>
       typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : undefined;
     let codeRunId: string | undefined;
@@ -1736,7 +1759,13 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
     ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
     ...(config.elevenLabsVoiceId ? { elevenLabsVoiceId: config.elevenLabsVoiceId } : {}),
+    ...(config.simliApiKey ? { simliApiKey: config.simliApiKey } : {}),
+    ...(config.simliFaceId ? { simliFaceId: config.simliFaceId } : {}),
     ...(config.anamAvatarId ? { anamAvatarId: config.anamAvatarId } : {}),
+    ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string) => {
+      if (!cognitionV2.tenants.has(tenantId)) return;
+      cognitionV2.presenter.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text);
+    } } : {}),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));

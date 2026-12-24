@@ -3,6 +3,7 @@
 // Responde a los mismos endpoints que la API real usando los fixtures en
 // memoria. Las mutaciones se aplican al store para que la UI se comporte como
 // si hablara con el backend (crear hilos, aprobar acciones, enviar borradores).
+import { demoInterlocutor } from "./interlocutor";
 import { DEMO_OWNER_ID, DEMO_TENANT_ID, DEMO_TENANT_NAME } from "./tenant";
 import { demoAgenda } from "./agenda";
 import { demoProfessional } from "./professionals";
@@ -347,6 +348,8 @@ export async function demoRequest<T>(
   }
 
   /* --------------------------------------------------------------- hilos */
+  if (p === "/api/transversal/inbox") return { deliveries: [], messages: [] } as T;
+  if (p === "/api/chat-views") return { views: [], waiting: [] } as T;
   if (p === "/api/threads" && method === "GET") {
     return clone(
       [...store.threads]
@@ -363,7 +366,7 @@ export async function demoRequest<T>(
   if (threadMatch) {
     const id = decodeURIComponent(threadMatch[1]);
     const thread = ensureThread(id);
-    if (method === "GET") return clone(thread) as T;
+    if (method === "GET") return clone({ ...thread, transversalInterlocutor: demoInterlocutor(id) }) as T;
     if (method === "DELETE") {
       demoStore.threads = store.threads.filter((item) => item.id !== id);
       return clone({ ok: true }) as T;

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "plano/reparto-5-agentes", "plano/convergencia-5-agentes", "plano/kernel-*", "biopsia-33-convergencia", "obs/*"]
+    branches: [main, antesala, "campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "plano/reparto-5-agentes", "plano/convergencia-5-agentes", "plano/kernel-*", "biopsia-33-convergencia", "obs/*"]
     paths-ignore: ["docs/plano/informes/BITACORA.md"]
   pull_request:
   workflow_dispatch:
@@ -99,8 +99,8 @@ jobs:
       - run: corepack pnpm install --frozen-lockfile
       - run: pnpm --filter @agente/web exec tsc --noEmit
   integration:
-    name: integration (network + Docker, main only)
-    if: github.ref == 'refs/heads/main'
+    name: integration (network + Docker, main y antesala)
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/antesala'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -176,3 +176,36 @@ jobs:
             echo "Ya hay una versión igual o más nueva"; exit 0
           fi
           git push origin "$GITHUB_SHA:refs/heads/produccion"
+
+# ANTESALA_V1 - el clon de main que se ve en internet antes de publicar. Igual que `publicar`, pero
+# adelanta `antesala-lista` y exige también las pruebas de integración. El estado `antesala/probada`
+# queda en el commit exacto: es lo que debe exigir la protección de main.
+  publicar-antesala:
+    name: publicar antesala
+    if: github.event_name == 'push' && github.ref == 'refs/heads/antesala'
+    runs-on: ubuntu-latest
+    needs: [unit, worker, web, integration]
+    permissions:
+      contents: write
+      statuses: write
+    concurrency:
+      group: publicar-antesala
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: adelantar la rama antesala-lista
+        run: |
+          git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/antesala || { echo "Ya no está en antesala"; exit 1; }
+          if git rev-parse -q --verify origin/antesala-lista >/dev/null && git merge-base --is-ancestor "$GITHUB_SHA" origin/antesala-lista; then
+            echo "Ya hay una versión igual o más nueva"; exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/antesala-lista"
+      - name: marcar el commit como probado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=antesala/probada
+          -f description="Pruebas correctas; enviada al servidor de antesala"

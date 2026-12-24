@@ -43,6 +43,8 @@ export interface ChatUXState {
   retry?: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
+  /** Quien atiende desde esta pantalla, aunque aún no haya respondido. */
+  who?: string | null;
 }
 
 interface Props {
@@ -100,7 +102,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       {isEmpty && (
         <header className="cux-home" data-enter="true">
           <BrandMark size={92} />
-          <h1 className="v2-hero-title cux-title">{chat.interlocutor?.name ?? "LAIA"}</h1>
+          <h1 className="v2-hero-title cux-title">{chat.who ?? chat.interlocutor?.name ?? "LAIA"}</h1>
           <p>{greetingFor(userName)}</p>
         </header>
       )}

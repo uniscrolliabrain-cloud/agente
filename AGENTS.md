@@ -22,6 +22,10 @@ Las autorizaciones de integración y el alcance de cada trabajo provienen de la 
 
 Antes de integrar, comprobar la base actual y el alcance autorizado. No asumir que una campaña histórica sigue vigente ni que sus resultados se encuentran en main. Si hay trabajo concurrente, preservar los cambios ajenos y señalar conflictos de contratos o consumidores. Una actualización documental no autoriza cambiar el comportamiento del sistema.
 
+### Antesala
+
+Cuando exista la rama `antesala`, todo cambio se entrega por PR a `antesala`, nunca a `main`; las urgencias también. Allí se prueba y se publica en https://antesala.agntiapro.com para que el responsable lo audite. Solo el responsable aprueba el PR `antesala` → `main`, que se une con merge commit, sin squash. Un cambio rechazado se revierte en `antesala`. Ver [Operaciones](docs/manual/14-OPERACIONES.md#antesala).
+
 ## Criterios de entrega
 
 Antes de entregar, identifica el cambio funcional, el contrato afectado, su consumidor, el comportamiento ante fallo y las pruebas efectivamente ejecutadas. Conserva los cambios concurrentes y comprueba la rama antes de publicar. Si una dependencia no está disponible, registra la limitación sin simular su resultado. Para cambios documentales, verifica enlaces y rutas consumidas por código o automatizaciones.

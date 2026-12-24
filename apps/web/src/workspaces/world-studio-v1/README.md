@@ -1,4 +1,4 @@
-# Agntia World Studio (Lucas) · guía de conexión
+# Agntia World Studio (Gonzo) · guía de conexión
 
 Interfaz del estudio de mundos. Se abre desde **Gaming** en el menú lateral. No toca el chat ni el servidor.
 Sin conectar nada, funciona la interfaz y cada acción dice «falta conectar el motor». Nunca da por hecho algo que no ha pasado.
@@ -32,7 +32,7 @@ Probar siempre también con la versión compilada: la demo junta todos los estil
 | `tools.ts` | Familias de herramientas y cuáles salen según lo seleccionado |
 | `WorldViewport.tsx` | `PhotoRenderer`, vista previa con la foto de referencia |
 | `SidePanel.tsx` | Menú derecho: Construir, Escena y Juego |
-| `CharacterPage.tsx` + `Avatar3D.tsx` | Taller de personajes y cerebro del personaje (no el de Lucas) |
+| `CharacterPage.tsx` + `Avatar3D.tsx` | Taller de personajes y cerebro del personaje (no el de Gonzo) |
 | `AssetViews.tsx` | Carrusel, biblioteca y ficha de recurso |
 | `PlayMode.tsx` | Joystick, hablar, usar y volver |
 | `fixtures.ts`, `assets/` | **Datos e imágenes de ejemplo.** Se sustituyen con las propiedades |
@@ -77,3 +77,12 @@ Los ejes de colores de la cafetería forman parte de la foto; no son manipulador
 
 ## Pruebas
 `npx tsx --test apps/web/tests/world-studio.test.ts`
+
+## Gonzo y el chat (GONZO_CHAT_V1)
+
+Gaming es la casa de Gonzo. No hay otro chat: es el de siempre, con su propia conversación.
+
+- Se abre desde el menú, desde su ficha («Hablar con Gonzo») o cuando cualquier profesional te pasa con él: manda el aviso `agntia.interlocutor.v1` del servidor, no el texto del mensaje.
+- En Gaming el botón pone «Gonzo» y la pestaña abre su conversación. Al salir vuelve la que había. Si Gonzo te pasa con otra persona, sigues con ella en el chat completo.
+- `studio-chat.ts` decide (sin efectos, con pruebas en `apps/web/tests/studio-chat.test.ts`) y `useStudioChat.ts` lo aplica. Una respuesta en curso nunca se corta.
+- Su identidad sigue siendo `agntia-lucas`: conserva permisos, voz, modelo e historia. El nombre sale de `work-name.ts` en el servidor; «pásame con Lucas» también funciona.

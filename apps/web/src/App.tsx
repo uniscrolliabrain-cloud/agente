@@ -23,6 +23,8 @@ import Landing from "./landing/Landing.jsx";
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
 import {isRealSession, demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
+import { useStudioChat } from "./workspaces/world-studio-v1/useStudioChat";
+import { isGonzo } from "./workspaces/world-studio-v1/studio-chat";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
@@ -198,17 +200,6 @@ export default function App() {
   const splitArea = useRef<HTMLDivElement>(null);
   const SPLIT_MIN = 0.2;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!auth.isAuthenticated || !(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === "k") { e.preventDefault(); setPaletteOpen((v) => !v); }
-      if (k === "n") { e.preventDefault(); setView("chat"); void threads.createNew(); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [auth.isAuthenticated, threads.createNew]);
-
   // THREADS_AUTOCREATE_ONCE_V1 - la conversacion inicial solo se crea tras una
   // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
   // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
@@ -244,7 +235,34 @@ export default function App() {
   );
 
   const call = useCall();
-  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+  const activeChat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+  // GONZO_CHAT_V1 - Gaming es la casa de Gonzo: entrar abre su chat, y si alguien te pasa con él, se abre Gaming.
+  const openStudio = () => {
+    setSplit(null); setCompanyOpen(false);
+    if (isMobile) setMobileChat(true); else setChatDock(true);
+    setView("gaming");
+  };
+  const studio = useStudioChat({
+    scope: threadSessionKey,
+    studio: view === "gaming" || split === "gaming",
+    chatVisible: view === "chat" || split === "chat",
+    threads, chat: activeChat,
+    onOpen: openStudio,
+    onClose: () => { setSplit(null); setView("chat"); },
+  });
+  const { keep: keepThread } = studio;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!auth.isAuthenticated || !(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "k") { e.preventDefault(); setPaletteOpen((v) => !v); }
+      if (k === "n") { e.preventDefault(); keepThread(); setView("chat"); void threads.createNew(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [auth.isAuthenticated, threads.createNew, keepThread]);
+  const chat = { ...activeChat, who: studio.who,
+    ...(studio.who && activeChat.interlocutor ? { interlocutor: { ...activeChat.interlocutor, name: studio.who } } : {}) };
 
   // Entering an existing chat closes the alternate presentation rather than
   // leaving a latent drawer that unexpectedly reopens on the next workspace.
@@ -277,6 +295,7 @@ export default function App() {
   }
 
   const handleNewChat = () => {
+    keepThread();
     setView("chat");
     void threads.createNew();
   };
@@ -319,6 +338,7 @@ export default function App() {
       const list = threads.threads;
       if (list.length === 0) { handleNewChat(); return; }
       const at = list.findIndex((t) => t.id === threads.activeId);
+      keepThread();
       const next = view !== "chat" || at < 0 ? (at < 0 ? 0 : at) : (at + 1) % list.length;
       setView("chat");
       threads.select(list[next]!.id);
@@ -344,6 +364,7 @@ export default function App() {
   const openSplit = (target: { kind: "view" | "thread"; id: string }) => {
     setMobileNav(false);
     if (target.kind === "thread") {
+      keepThread();
       threads.select(target.id);
       // Con el chat ya en pantalla, la conversación se abre ahí: el mismo hilo no va dos veces.
       if (view !== "chat") setSplit("chat");
@@ -380,7 +401,7 @@ export default function App() {
       chat={chat}
       tenantLabel={contextLabel}
       onClose={() => setChatDock(false)}
-      onOpenFullChat={() => { setChatDock(false); setView("chat"); }}
+      onOpenFullChat={() => { keepThread(); setChatDock(false); setView("chat"); }}
       onOpenSettings={() => setSettingsOpen(true)}
     />
   ) : undefined;
@@ -452,7 +473,7 @@ export default function App() {
         </WorkspaceLoadBoundary>
       );
     }
-    if (current === "agenda") return visualComposition.agendaArea({ onTalk: (person) => { if (!demoSession) chat.setPersonaId(person); setView("chat"); } });
+    if (current === "agenda") return visualComposition.agendaArea({ onTalk: (person) => bridge.talk(person) });
     if (current === "whatsapp") {
       // WHATSAPP_PER_TENANT_V1 - la bandeja real es la de la empresa activa de
       // cualquier sesion real; el servidor la resuelve y autoriza por tenant.
@@ -472,7 +493,7 @@ export default function App() {
       isAdmin={auth.user?.role === "admin"}
       activeThreadId={threads.activeId}
       threads={threads.threads}
-      onSelectThread={(id) => { setView("chat"); setMobileNav(false); threads.select(id); }}
+      onSelectThread={(id) => { keepThread(); setView("chat"); setMobileNav(false); threads.select(id); }}
       onRenameThread={(id, title) => threads.rename(id, title)}
       onPatchThread={(id, patch) => threads.patch(id, patch)}
       onDeleteThread={(id) => threads.remove(id)}
@@ -495,7 +516,7 @@ export default function App() {
     />
   );
 
-  const panel = resolvedView || viewLoading || viewError ? (
+  const panel = view !== "gaming" && (resolvedView || viewLoading || viewError) ? (
     <ContextualPanel
       view={resolvedView}
       loading={viewLoading}
@@ -507,7 +528,8 @@ export default function App() {
   const bridge = {
     openTask: (id: string) => setOpenTaskId(id),
     talk: (personaId: string | null, draft = "") => {
-      if (personaId && !demoSession) chat.setPersonaId(personaId);
+      if (isGonzo(personaId)) { openStudio(); return; }
+      if (personaId) chat.setPersonaId(personaId);
       leaveDraft(draft); setCompanyOpen(false); setView("chat");
     },
     openCompany: () => setCompanyOpen(true),
@@ -591,6 +613,7 @@ export default function App() {
             chatRef={chatFabRef}
             onSelectView={selectView}
             onToggleChat={toggleChat}
+            {...(studio.button ? { name: studio.button } : {})}
             onJoystick={joystick}
           />
         )}
@@ -604,13 +627,13 @@ export default function App() {
           ref={chatFabRef}
           className={`chat-fab ${chatOpen ? "open" : ""}`}
           onClick={toggleChat}
-          aria-label={chatOpen ? "Cerrar chat" : "Hablar con tu agente"}
+          aria-label={chatOpen ? "Cerrar chat" : `Hablar con ${studio.button ?? "tu agente"}`}
           aria-expanded={chatOpen}
         >
           <span className="chat-fab-mark" aria-hidden="true">
             {chatOpen ? <X size={16} /> : <MessageSquare size={16} />}
           </span>
-          <span className="chat-fab-label">{chatOpen ? "Cerrar chat" : "Chat"}</span>
+          <span className="chat-fab-label">{chatOpen ? "Cerrar chat" : studio.button ?? "Chat"}</span>
         </button>
       )}
 
@@ -622,7 +645,7 @@ export default function App() {
             setMobileChat(false);
             requestAnimationFrame(() => chatFabRef.current?.focus({ preventScroll: true }));
           }}
-          onOpenFullChat={() => { setMobileChat(false); setView("chat"); }}
+          onOpenFullChat={() => { keepThread(); setMobileChat(false); setView("chat"); }}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}

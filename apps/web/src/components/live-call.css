@@ -9,6 +9,8 @@ html[data-theme="dark"] .live-call { --lc-bg: linear-gradient(180deg, #1c1922, #
 .live-call > :not(.live-call-face) { position: relative; z-index: 1; }
 /* La cara llega en vertical (2:3) y se ve entera: sin recortar ni ampliar. */
 .live-call-face { position: absolute; top: 0; left: 50%; height: min(100%, 150vw); aspect-ratio: 2 / 3; transform: translateX(-50%); object-fit: contain; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); opacity: 0; pointer-events: none; transition: opacity 520ms ease; }
+/* Simli la manda en 9:16. */
+.live-call-face[data-provider="simli"] { height: min(100%, 177.78vw); aspect-ratio: 9 / 16; }
 .live-call[data-face] { --lc-ink: #fff; --lc-soft: rgba(255, 255, 255, .84); --lc-key: rgba(30, 24, 38, .62); background: #17131c; }
 .live-call[data-face] .live-call-face { opacity: 1; }
 .live-call[data-face]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 12, 26, .58), transparent 24%, transparent 52%, rgba(20, 12, 26, .82)); }
@@ -34,6 +36,8 @@ details.live-call-times { padding: 0 14px; border-radius: 16px; background: var(
 .live-call-words { width: min(100%, 560px); min-height: 118px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; margin-bottom: 26px; }
 .live-call-words p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--lc-soft); text-wrap: pretty; }
 .live-call-words .live-call-caption { font-size: 19px; font-weight: 550; color: var(--lc-ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* Lo último que se dice queda siempre a la vista. */
+.live-call-words .live-call-mine { font-size: 19px; font-weight: 450; color: var(--lc-ink); max-height: 5.8em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
 .live-call-words .live-call-problem { align-self: center; padding: 9px 16px; border-radius: 14px; background: var(--lc-key); color: var(--lc-ink); }
 .live-call footer { display: flex; align-items: center; justify-content: center; gap: 22px; }
 .live-call footer button { width: 62px; height: 62px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--lc-key); color: var(--lc-ink); cursor: pointer; box-shadow: 0 10px 26px -16px rgba(58, 30, 84, .6); }

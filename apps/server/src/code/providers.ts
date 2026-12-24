@@ -7,6 +7,18 @@ export function codexArguments(model:string):string[]{
  if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
  return ["--model",model];
 }
+/** Terminales del fundador: servidor MCP del puente, con el token de esta ejecucion en el entorno. */
+export function codexTerminalArguments(source:NodeJS.ProcessEnv,instructions:string):string[]{
+ if(source.CODE_TERMINAL_TOOLS!=="1")return [];
+ const base=source.CODE_TOOL_URL??"";
+ if(!/^http:\/\/(?:127\.0\.0\.1|fly-local-6pn):\d{2,5}$/.test(base))throw Error("CODE_TOOL_URL_INVALID");
+ return [
+  "-c",`mcp_servers.terminal.url="${base}/engine-tools/mcp"`,
+  "-c",'mcp_servers.terminal.bearer_token_env_var="CODE_TOOL_TOKEN"',
+  "-c","mcp_servers.terminal.tool_timeout_sec=90",
+  "-c","developer_instructions="+JSON.stringify(instructions),
+ ];
+}
 export function codexAppServerArguments(model:string):string[]{
  if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
  return [

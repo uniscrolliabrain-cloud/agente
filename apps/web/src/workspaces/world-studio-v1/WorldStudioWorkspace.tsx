@@ -1,4 +1,4 @@
-// WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Lucas. Es una pieza suelta: no crea chat, no guarda
+// WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Gonzo. Es una pieza suelta: no crea chat, no guarda
 // y no mueve el mundo por su cuenta. Todo lo que hace el usuario sale por `onAction` (ver contracts.ts).
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Ptr } from "react";

@@ -81,6 +81,25 @@ lines.on("line", line => {
     later(() => {
       if (!pendingTurn || pendingTurn.turnId !== turnId || pendingTurn.status !== "inProgress") return;
       notify("turn/started", { threadId, turn: { id: turnId, status: "inProgress", items: [] } });
+      // "CALL <tool> <json>" uses the MCP server configured in the real arguments.
+      const calls = [...prompt.matchAll(/^CALL (\w+) (\{.*\})$/gm)];
+      if (calls.length) {
+        const url = JSON.parse((args.find(value => value.startsWith("mcp_servers.terminal.url=")) ?? "=null").split(/=(.*)/s)[1]);
+        const variable = JSON.parse((args.find(value => value.startsWith("mcp_servers.terminal.bearer_token_env_var=")) ?? "=null").split(/=(.*)/s)[1]);
+        void (async () => {
+          for (const [, name, json] of calls) {
+            const response = await fetch(url, { method: "POST", headers: { authorization: "Bearer " + process.env[variable], "content-type": "application/json" },
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: JSON.parse(json) } }) });
+            const value = await response.json();
+            trace({ method: "mcp", params: { name, status: response.status, isError: value.result?.isError === true, text: value.result?.content?.[0]?.text ?? JSON.stringify(value) } });
+          }
+          if (pendingTurn.status !== "inProgress") return;
+          emit("hecho");
+          pendingTurn.status = "completed";
+          notify("turn/completed", { threadId, turn: { id: turnId, status: "completed", items: [] } });
+        })().catch(error => { trace({ method: "mcp_failed", params: { message: String(error) } }); });
+        return;
+      }
       if (prompt.includes("SLOW")) {
         emit("parcial ");
         return;

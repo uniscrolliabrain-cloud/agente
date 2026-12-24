@@ -134,6 +134,12 @@ html[data-theme="dark"] .mobile-sheet-bar .side-chat-icon:focus-visible {
   }
 }
 
+/* Un marco heredado de la página cortaba por abajo la caja de escribir. */
+.mobile-chat-sheet .side-chat {
+  padding: 0;
+  border: 0;
+}
+
 .mobile-chat-sheet .side-chat-foot {
   flex: 0 0 auto;
 }
