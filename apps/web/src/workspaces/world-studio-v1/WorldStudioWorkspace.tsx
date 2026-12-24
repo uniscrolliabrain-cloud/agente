@@ -9,6 +9,7 @@ import { settlePage } from "./gestures";
 import { CAMERA_TOOLS, familiesFor, findTool, type Tool } from "./tools";
 import { withSceneTransition } from "../../design-system/motion-director";
 import { cascade, trail, useCascade } from "./motion";
+import { useCovered } from "./useCovered";
 import { MorphingToolButton } from "./MorphingToolButton";
 import { MAX_ZOOM, MIN_ZOOM, PhotoRenderer } from "./WorldViewport";
 import { CharacterPage, SECTIONS, type Section } from "./CharacterPage";
@@ -70,6 +71,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
   const focusOn = (en: WorldEntity, zoom = 1.7) => camera({ ...s.camera, zoom, x: en.box.x + en.box.w / 2, y: en.box.y + en.box.h / 2 });
   // Al pulsar una pestaña, la pantalla se desmonta y la siguiente cae pieza a pieza, como en el resto de la app.
   const root = useRef<HTMLDivElement>(null), pages = useRef<HTMLDivElement>(null);
+  useCovered(root, mode === "editor");
   const goTo = (page: number, more: Partial<Saved> = {}) => {
     setSide(false);
     if (page === s.page) { patch(more); return; }
