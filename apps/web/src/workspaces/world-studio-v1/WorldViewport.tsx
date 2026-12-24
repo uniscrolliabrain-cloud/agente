@@ -46,6 +46,8 @@ export function PhotoRenderer({ world, scene, camera, selectedId, mode, settings
   };
   const down = (ev: Ptr) => {
     if (ev.button !== 0 || pts.current.size > 1) return;
+    // La franja del borde izquierdo es del menú de la app.
+    if (mode === "editor" && ev.pointerType !== "mouse" && ev.clientX < 32 && !pts.current.size) return;
     ev.currentTarget.setPointerCapture?.(ev.pointerId);
     if (pts.current.size === 0) start.current = null; else if (start.current?.spare) onSpareDrag?.(0, true);
     pts.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); begin();

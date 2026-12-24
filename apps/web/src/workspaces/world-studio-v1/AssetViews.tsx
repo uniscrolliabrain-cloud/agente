@@ -16,7 +16,12 @@ function AssetCard({ asset, on, onPick, onOpen }: { asset: WorldAsset; on: boole
   const stop = () => { if (hold.current) clearTimeout(hold.current.t); hold.current = null; };
   return (
     <button type="button" className="ws-asset" aria-pressed={on} aria-label={`${asset.name}${on ? ", elegido. Toca otra vez para ver sus variantes" : ""}`}
-      onPointerDown={(ev) => { used.current = false; stop(); hold.current = { x: ev.clientX, y: ev.clientY, t: setTimeout(() => { used.current = true; hold.current = null; navigator.vibrate?.(10); onOpen(); }, HOLD_MS) }; }}
+      onPointerDown={(ev) => {
+        const el = ev.currentTarget, id = ev.pointerId;
+        used.current = false; stop();
+        // Al abrirse la ficha queda bajo el dedo: con la captura, soltar no pulsa sus botones.
+        hold.current = { x: ev.clientX, y: ev.clientY, t: setTimeout(() => { used.current = true; el.setPointerCapture?.(id); hold.current = null; navigator.vibrate?.(10); onOpen(); }, HOLD_MS) };
+      }}
       onPointerMove={(ev) => { if (hold.current && Math.hypot(ev.clientX - hold.current.x, ev.clientY - hold.current.y) > SLOP_PX) stop(); }}
       onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onContextMenu={(ev) => ev.preventDefault()}
       onClick={(ev) => { if (used.current) { used.current = false; return; } if (on) { onOpen(); return; } nudge(ev.currentTarget, "x"); onPick(); }}>

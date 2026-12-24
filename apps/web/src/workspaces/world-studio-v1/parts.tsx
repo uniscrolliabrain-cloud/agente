@@ -7,19 +7,19 @@ import { useSheet } from "../agenda-v1/useSheet";
 export function Sheet({ title, note, step, onClose, children }: { title: string; note?: string; /** Al cambiar, el contenido vuelve a entrar en cascada. */ step?: string; onClose: () => void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null), from = useRef<{ id: number; y: number } | null>(null);
   useSheet(panel, onClose);
-  useCascade(panel, "header h2, header p, .ws-seg, .ws-asset-hero, .ws-field > span, .ws-chips > *, .ws-swatches > *, .ws-list > li, .ws-actions > *, .ws-soft-btn, .ws-main-btn, .ws-tiles > *", "open", { first: true, base: 110 });
+  useCascade(panel, ".ws-sheet-head h2, .ws-sheet-head p, .ws-seg, .ws-asset-hero, .ws-field > span, .ws-chips > *, .ws-swatches > *, .ws-list > li, .ws-actions > *, .ws-soft-btn, .ws-main-btn, .ws-tiles > *", "open", { first: true, base: 110 });
   useCascade(panel, ".ws-tiles > *, .ws-swatches > *", step);
   return (
     <div className="ws-scrim" onPointerDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
       <div ref={panel} className="ws-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <header
+        <div className="ws-sheet-head"
           onPointerDown={(ev) => { if ((ev.target as Element).closest("button")) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); from.current = { id: ev.pointerId, y: ev.clientY }; panel.current!.style.transition = "none"; }}
           onPointerMove={(ev) => { if (from.current?.id === ev.pointerId) panel.current!.style.transform = `translateY(${Math.max(0, ev.clientY - from.current.y)}px)`; }}
           onPointerUp={(ev) => { if (from.current?.id !== ev.pointerId) return; const far = ev.clientY - from.current.y > 90; from.current = null; if (far) onClose(); else { panel.current!.style.transition = ""; panel.current!.style.transform = ""; } }}
           onPointerCancel={() => { from.current = null; panel.current!.style.transition = ""; panel.current!.style.transform = ""; }}>
           <div><h2>{title}</h2>{note && <p>{note}</p>}</div>
           <button type="button" className="ws-round" aria-label="Cerrar" onClick={onClose}><X size={19} /></button>
-        </header>
+        </div>
         <div className="ws-sheet-body">{children}</div>
       </div>
     </div>
