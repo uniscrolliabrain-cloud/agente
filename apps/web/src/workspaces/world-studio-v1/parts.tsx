@@ -5,12 +5,13 @@ import { useCascade } from "./motion";
 import { useSheet } from "../agenda-v1/useSheet";
 
 export function Sheet({ title, note, step, onClose, children }: { title: string; note?: string; /** Al cambiar, el contenido vuelve a entrar en cascada. */ step?: string; onClose: () => void; children: ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null), from = useRef<{ id: number; y: number } | null>(null);
+  const touched = useRef(false), panel = useRef<HTMLDivElement>(null), from = useRef<{ id: number; y: number } | null>(null);
   useSheet(panel, onClose);
   useCascade(panel, ".ws-sheet-head h2, .ws-sheet-head p, .ws-seg, .ws-asset-hero, .ws-field > span, .ws-chips > *, .ws-swatches > *, .ws-list > li, .ws-actions > *, .ws-soft-btn, .ws-main-btn, .ws-tiles > *", "open", { first: true, base: 110 });
   useCascade(panel, ".ws-tiles > *, .ws-swatches > *", step);
   return (
-    <div className="ws-scrim" onPointerDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
+    // Si la hoja aparece bajo un dedo que ya estaba puesto, al soltarlo no se pulsa nada.
+    <div className="ws-scrim" onPointerDownCapture={() => { touched.current = true; }} onClickCapture={(ev) => { if (!touched.current && ev.detail > 0) { ev.preventDefault(); ev.stopPropagation(); } }} onPointerDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
       <div ref={panel} className="ws-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <div className="ws-sheet-head"
           onPointerDown={(ev) => { if ((ev.target as Element).closest("button")) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); from.current = { id: ev.pointerId, y: ev.clientY }; panel.current!.style.transition = "none"; }}
