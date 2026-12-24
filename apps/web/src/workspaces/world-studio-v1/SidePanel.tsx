@@ -4,6 +4,7 @@ import { Package, PersonStanding } from "lucide-react";
 import type { SceneSettings, ToolId, WorldEntity, WorldScene } from "./contracts";
 import { ALL_FAMILIES, type Tool } from "./tools";
 import { cascade } from "./motion";
+import { Thumb } from "./AssetViews";
 import { Chips, Segments, Slider, Toggle } from "./parts";
 
 const TABS = ["Construir", "Escena", "Juego"] as const;
@@ -41,7 +42,7 @@ export function SidePanel({ world, onPage, open, tab, onTab, onClose, scene, sel
         {tab === "Construir" && <div className="ws-doors"><button type="button" onClick={() => onPage("Personajes")}><PersonStanding size={26} />Personajes</button><button type="button" onClick={() => onPage("Recursos")}><Package size={26} />Recursos</button></div>}
         {tab === "Construir" && ALL_FAMILIES.map((f) => <div role="group" aria-label={f.label} key={f.id}><h3>{f.label}</h3><div className="ws-toolgrid">{f.tools.map((t) => { const Icon = t.icon; return <button key={t.id} type="button" aria-pressed={t.id === tool} onClick={() => onTool(t, f.id)}><Icon size={21} strokeWidth={1.9} /><span>{t.label}</span></button>; })}</div></div>)}
         {tab === "Escena" && <><label className="ws-search"><span className="ws-sr">Buscar en la escena</span><input type="search" value={q} placeholder="Buscar en la escena" onChange={(ev) => setQ(ev.target.value)} /></label>
-          <ul className="ws-tree">{list.map((x) => <li key={x.id}><button type="button" aria-pressed={x.id === selectedId} onClick={() => onFocus(x.id)}>{x.thumb && <img src={x.thumb} alt="" />}<span><b>{x.name}</b><small>{KIND[x.kind]}</small></span></button></li>)}</ul>{!list.length && <p className="ws-hint">No hay nada con ese nombre.</p>}</>}
+          <ul className="ws-tree">{list.map((x) => <li key={x.id}><button type="button" aria-pressed={x.id === selectedId} onClick={() => onFocus(x.id)}>{x.thumb && <Thumb asset={x} />}<span><b>{x.name}</b><small>{KIND[x.kind]}</small></span></button></li>)}</ul>{!list.length && <p className="ws-hint">No hay nada con ese nombre.</p>}</>}
         {tab === "Juego" && <>{world}<Slider label="Hora del día" value={settings.hour} max={23} unit=":00" onChange={set("hour")} />
           <div className="ws-field"><span>Clima</span><Chips label="Clima" options={["Sol", "Nublado", "Lluvia", "Niebla"]} value={settings.weather} onChange={set("weather")} /></div>
           <Slider label="Luz" value={settings.light} unit=" %" onChange={set("light")} /><Slider label="Gravedad" value={settings.gravity} unit=" %" onChange={set("gravity")} /><Slider label="Jugadores" value={settings.players} min={1} max={30} onChange={set("players")} />

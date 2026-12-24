@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Bot, Gamepad2, ScrollText } from "lucide-react";
 import type { BrainKind, CharacterBrain, CharacterDraft } from "./contracts";
 import { Avatar3D } from "./Avatar3D";
-import { COLORS, HAIR_COLORS, SKINS } from "./fixtures";
+import { COLORS, EYES, HAIR_COLORS, SKINS } from "./fixtures";
 import { useCascade } from "./motion";
 import { Chips, Swatches, Toggle } from "./parts";
 
@@ -39,9 +39,10 @@ export function CharacterPage({ who, section, onSection, onChange, onSave }: { w
         <div ref={options} className="ws-options" key={section}>
           {section === "Cuerpo" && <><Swatches label="Tono de piel" colors={SKINS} value={who.skin} onChange={set("skin")} />
             <label className="ws-field"><span>Papel en el juego</span><input value={who.role} maxLength={40} placeholder="Camarero, vecina, guardián…" onChange={(ev) => set("role")(ev.target.value)} /></label></>}
-          {section === "Cara" && <div className="ws-field"><span>Expresión</span><Chips label="Expresión" options={["Alegre", "Tranquilo", "Sorpresa", "Travieso", "Serio"]} value={who.face} onChange={set("face")} /></div>}
-          {section === "Pelo" && <><div className="ws-field"><span>Peinado</span><Chips label="Peinado" options={["Despeinado", "Flequillo", "Largo", "Moño", "Rapado"]} value={who.hair} onChange={set("hair")} /></div><Swatches label="Color de pelo" colors={HAIR_COLORS} value={who.hairColor} onChange={set("hairColor")} /></>}
-          {section === "Ropa" && <><div className="ws-field"><span>Arriba</span><Chips label="Parte de arriba" options={["Sudadera", "Camiseta", "Chaqueta"]} value={who.top} onChange={set("top")} /></div>
+          {section === "Cara" && <><div className="ws-field"><span>Expresión</span><Chips label="Expresión" options={["Alegre", "Risa", "Tranquilo", "Sorpresa", "Travieso", "Serio"]} value={who.face} onChange={set("face")} /></div>
+            <div className="ws-field"><span>Barba</span><Chips label="Barba" options={["Sin barba", "Corta", "Larga"]} value={who.beard ?? "Sin barba"} onChange={set("beard")} /></div><Swatches label="Ojos" colors={EYES} value={who.eyes ?? EYES[0]!} onChange={set("eyes")} /></>}
+          {section === "Pelo" && <><div className="ws-field"><span>Peinado</span><Chips label="Peinado" options={["Despeinado", "Rizado", "Flequillo", "Largo", "Moño", "Rapado"]} value={who.hair} onChange={set("hair")} /></div><Swatches label="Color de pelo" colors={HAIR_COLORS} value={who.hairColor} onChange={set("hairColor")} /></>}
+          {section === "Ropa" && <><div className="ws-field"><span>Arriba</span><Chips label="Parte de arriba" options={["Sudadera", "Camiseta", "Chaqueta", "Camisa con corbata"]} value={who.top} onChange={set("top")} /></div>
             <Swatches label="Color de arriba" colors={COLORS} value={who.topColor} onChange={set("topColor")} /><Swatches label="Pantalón" colors={COLORS} value={who.bottomColor} onChange={set("bottomColor")} /><Swatches label="Zapatillas" colors={COLORS} value={who.shoeColor} onChange={set("shoeColor")} /></>}
           {section === "Extras" && <div className="ws-field"><span>Accesorio</span><Chips label="Accesorio" options={["Nada", "Gorra", "Gafas", "Cascos", "Mochila"]} value={who.accessory} onChange={set("accessory")} /></div>}
           {section === "Gestos" && <div className="ws-field"><span>Animación</span><Chips label="Animación" options={["Quieto", "Saludar", "Caminar", "Bailar"]} value={who.animation} onChange={set("animation")} /></div>}

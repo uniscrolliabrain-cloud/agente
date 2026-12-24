@@ -52,6 +52,7 @@ import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
+import { worldRoutes } from "./worlds.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -143,6 +144,7 @@ export async function createApp(
     /** Transporte de Composio para pruebas. */
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
+    worldsFetch?: typeof fetch;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -1303,6 +1305,8 @@ app.post("/api/billing/customer", async (c) => {
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
+  // MUNDO_3D_V1 - mundos y piezas de Gaming.
+  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
