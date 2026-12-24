@@ -39,6 +39,7 @@ import { currentTenantScope } from "../tenant-scope.ts";
 import { renderDossier } from "./agents/personas/professional-brief.ts";
 import { viewToolset } from "./views/chat-views.ts";
 import { sprintToolset } from "./agents/personas/sprint-proposals.ts";
+import { mailToolset } from "../mail/agent.ts";
 import { lastHumanText } from "./agents/personas/professional-days.ts";
 import { modelosDeAgente } from "../modelos.ts";
 
@@ -1033,6 +1034,10 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           ? await sprintToolset(this.service.db, { tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal,
               (input.state as { personaId?: string } | undefined)?.personaId)
           : null;
+        // CORREO_V1 - leer y dejar correos por aprobar; enviar es siempre de una persona.
+        const mail = toolTenant
+          ? await mailToolset(this.service.mail, { tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, (input.state as { personaId?: string } | undefined)?.personaId)
+          : null;
         // VISTAS_CHAT_V1 - enseñar datos reales dentro de la conversación.
         const authorizeViews = this.service.authorizeViews;
         const speaking = (input.state as { personaId?: string } | undefined)?.personaId;
@@ -1040,7 +1045,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           ? await viewToolset(this.service.db, { tenantId: toolTenant, owner: this.owner }, authorizeViews,
               { threadId: input.threadId, messageId: latest.id, ...(speaking ? { personaId: speaking } : {}) }, browserAbort.signal)
           : null;
-        const chatTools = [...tools, ...[...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        const chatTools = [...tools, ...[...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         // TIEMPOS_LLAMADA_V1 - lo que ha costado preparar el turno, justo antes de llamar al modelo.
         let preparedMs = isCall(input.state) ? Date.now() - turnStartedAt : undefined;
@@ -1059,7 +1064,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
               tools: chatTools,
-              prompt: finalPromptWithCognition + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (views?.instructions ?? ""),
+              prompt: finalPromptWithCognition + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? ""),
             });
           },
           { ...input, tools: input.tools.filter((t) => t.name === "open_workspace") },

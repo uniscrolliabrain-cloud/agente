@@ -70,6 +70,10 @@ import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
+import { completeWithModel, mailToolset } from "./mail/agent.ts";
+import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
+import { MailService } from "./mail/service.ts";
+import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -145,6 +149,9 @@ export async function createApp(
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
+    /** CORREO_V1 - envío y modelo de prueba. */
+    mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
+    mailComplete?: import("./mail/agent.ts").Complete;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -665,7 +672,8 @@ export async function createApp(
     onError: (c) => c.json({ error: `El archivo supera el máximo de ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB` }, 413),
   });
   app.use("*", (c, next) =>
-    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next) : generalBodyLimit(c, next));
+    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next)
+      : c.req.method === "POST" && c.req.path === MAIL_ENTRY ? next() : generalBodyLimit(c, next)); // CORREO_V1: su ruta pone su límite.
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
       const fields: Record<string, string> = {};
@@ -699,6 +707,15 @@ export async function createApp(
     );
   });
   app.route("/api/resend", resendDeliveryRoutes(tdb, process.env.RESEND_WEBHOOK_SECRET));
+  // CORREO_V1 - buzones con dominio propio. Apagado sin MAIL_DOMAIN; sin clave de Resend se lee y prepara, pero no se envía.
+  const mailTenant = process.env.MAIL_TENANT?.trim() || CANONICAL_TENANT_ID, resendKey = config.resendApiKey;
+  const mail = process.env.MAIL_DOMAIN?.trim() ? new MailService({ db: tdb, tenantId: mailTenant, domain: process.env.MAIL_DOMAIN.trim().toLowerCase(), dataDir: config.dataDir,
+    ...(options.mailSend ? { send: options.mailSend } : config.mode === "live" && resendKey ? { send: (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: message.from }).send(message) } : {}),
+    isOwner: async (id) => (await tenantService.findMembership(id, mailTenant))?.role === "owner",
+    isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
+    nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
+  agent.mail = mail;
+  app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.
@@ -1054,7 +1071,7 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId),
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1304,6 +1321,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
+  app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
