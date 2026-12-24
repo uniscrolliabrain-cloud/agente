@@ -57,7 +57,7 @@ const OPERATION_KEY = FOUNDER ? "op_agntiapmvfounder01" : `op_${EMPRESA.replace(
 const AGENCY = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "agency.json"), "utf8")) as { displayName: string; offer: string; tone: string };
 
 type Roster = { dir: string; folder: string; identityId: string; personaId: string; displayName: string };
-const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro: "Pedro", antonio: "Antonio", juan: "Juan", "ana-publicista": "Ana", carla: "Carla", lucas: "Lucas" };
+const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro: "Pedro", antonio: "Antonio", juan: "Juan", "ana-publicista": "Ana", carla: "Carla", lucas: "Gonzo" };
 /** Equipo gobernado de una empresa. personaId = identityId, unico por empresa: nunca
  * "laia" o "marcos", que son las personas operativas de bootstrap:agency. */
 export function rosterFor(empresa: string): Roster[] {
