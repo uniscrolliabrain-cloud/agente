@@ -34,6 +34,9 @@ const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automat
 // AGENDA_V1 - semana de los siete profesionales.
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
+// WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
+const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/WorldStudioWorkspace"));
+
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
 const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/AnalyticsWorkspace"));
@@ -43,6 +46,7 @@ const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/Analyti
 const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/PortfolioWorkspace"));
 
 const demoViews = {
+  gaming: <View><WorldStudioWorkspace /></View>,
   "centro-mando": <View><AnalyticsWorkspace /></View>,
   projects: (
     <View>
