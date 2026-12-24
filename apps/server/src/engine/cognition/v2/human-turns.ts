@@ -14,7 +14,7 @@ export class HumanTurnJournal {
   constructor(
     private readonly db: Store,
     private readonly sink: DurableEventSink,
-    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">,
+    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections" | "onceInCall" | "freshPass" | "inCallPass">,
     private readonly longitudinal?: Pick<LongitudinalMemory, "ingest">,
   ) {}
 
@@ -102,6 +102,9 @@ export class HumanTurnJournal {
   ): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     if (!threadId || threadId.length > 200 || !eventId || eventId.length > 200)
       throw Error("HUMAN_JOURNAL_QUERY_INVALID");
+    return this.context.onceInCall(() => digest(["human-turn", identity, threadId, eventId]), () => this.resolveNow(identity, threadId, eventId));
+  }
+  private async resolveNow(identity: CognitiveIdentity, threadId: string, eventId: string): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     await this.context.assertAuthorized(identity);
     const [row] = await this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
       `SELECT e.event_id,e.event FROM cognition_v2_events e WHERE e.tenant=$1 AND e.event_id=$2
@@ -124,7 +127,10 @@ export class HumanTurnJournal {
   }
 
   /** Private response and receipt for the exact durable run. */
-  async readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+  readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+    return this.context.onceInCall(() => digest(["human-response", identity, threadId, runId, eventId]), () => this.readCompletedResponseNow(identity, threadId, runId, eventId));
+  }
+  private async readCompletedResponseNow(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
     const human = await this.resolve(identity, threadId, eventId);
     if (!human || human.payload.runId !== runId) return null;
     const key = digest([identity.tenantId, identity.actorId, threadId, runId]);
@@ -166,6 +172,11 @@ export class HumanTurnJournal {
     const origins: { threadId: string; runId: string; inputEventId: string }[] = [];
     const seen = new Set<string>();
     let bytes = 2;
+    // PREPARACION_LLAMADA_V1 - in a call the turns are read together; the loop below still decides one by one.
+    if (this.context.inCallPass) await Promise.allSettled(rows.map(async (row) => {
+      const human = await this.resolve(identity, threadId, row.event_id);
+      if (human) await this.readCompletedResponse(identity, threadId, human.payload.runId, row.event_id);
+    }));
     for (const row of rows) {
       const human = await this.resolve(identity, threadId, row.event_id);
       if (!human) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
@@ -186,7 +197,7 @@ export class HumanTurnJournal {
       for (const message of pair) seen.add(message.id);
     }
     // Do not publish partial origins if any retained pair becomes unavailable.
-    for (let i = 0; i < origins.length; i++) {
+    const recheck = async (i: number) => {
       const origin = origins[i];
       const completed = await this.readCompletedResponse(identity, threadId, origin.runId, origin.inputEventId);
       const key = digest([identity.tenantId, identity.actorId, threadId, origin.runId]);
@@ -198,7 +209,9 @@ export class HumanTurnJournal {
       if (!scoped || !completed || completed.receipt.id !== pairs[i][1].id ||
           completed.response !== pairs[i][1].content)
         throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
-    }
+    };
+    if (this.context.inCallPass) await this.context.freshPass(() => Promise.all(origins.map((_, i) => recheck(i))));
+    else for (let i = 0; i < origins.length; i++) await recheck(i);
     await this.context.assertAuthorized(identity);
     retainedOrigins?.push(...origins);
     return pairs.reverse().flat();

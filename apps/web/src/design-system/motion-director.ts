@@ -6,7 +6,7 @@
 // No cambia la estructura de React: la salida se hace sobre una copia inerte.
 import { bootRemaining } from "./motion-boot";
 
-const OUT = "cubic-bezier(.22,1,.36,1)";
+export const OUT = "cubic-bezier(.22,1,.36,1)";
 const LEAVE = "cubic-bezier(.45,0,.75,.3)";
 const STAGE = ".v2-content:not([data-mo-leaving])";
 const LAYER = '[role="dialog"], [role="alertdialog"], .mt-sheet';
@@ -14,7 +14,7 @@ const NEVER = '.agcode-shell, [data-mo-ghost], [data-mo-leaving], [hidden], scri
 const LEAF = new Set(["BUTTON", "A", "P", "IMG", "SVG", "INPUT", "SELECT", "TEXTAREA", "LABEL", "H2", "H3", "H4", "VIDEO", "CANVAS", "TR", "SMALL", "SUMMARY"]);
 const OPENING_MS = 1600;
 /** Reloj: separación entre piezas y duración total máxima de cada cascada. */
-const IN = { step: 42, word: 70, spread: 760, time: 620 };
+export const IN = { step: 42, word: 70, spread: 760, time: 620 };
 const EXIT = { step: 20, spread: 230, time: 250 };
 const MAX_PIECES = 80;
 
@@ -334,6 +334,8 @@ export function installSceneDirector(): () => void {
     for (const r of records) {
       r.addedNodes.forEach((n) => {
         if (!(n instanceof Element) || !n.isConnected || n.matches(".mo-atmos") || n.closest(NEVER)) return;
+        // Una pantalla que ya mueve su interior con este mismo ritmo: aquí solo se dirige su entrada y su salida.
+        if (n.parentElement?.closest("[data-mo-own]")) return;
         const layer = n.matches(LAYER) ? n : n.querySelector(LAYER);
         if (layer) { layers.add(layer); if (n === layer || !n.querySelector(STAGE)) return; }
         if (n.closest(LAYER)) return;
