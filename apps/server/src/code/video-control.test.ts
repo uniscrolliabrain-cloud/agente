@@ -66,6 +66,20 @@ it("el agente mira, corta con nombres cortos y genera la vista previa", async ()
   assert.deepEqual(activity.map((item) => [item.text, item.state]), [["Mirando el montaje", "done"], ["Cambiando el montaje", "done"], ["Generando la vista previa", "done"]]);
 });
 
+it("recorta por segundos del montaje y no da por hecho lo que no cambia", async () => {
+  const { video, project, seen } = engine(), { use } = caller(video);
+  await use("edit", { revision: 3, cuts: [{ file: "A1", start: 0, end: 4 }, { file: "A1", start: 7, end: 10, voice: "A2", voice_start: 20 }, { file: "A1", start: 12, end: 14 }] });
+  assert.match((await use("trim", { action: "keep", from: 1, to: 6 })).text, /Recortado.*\n.*dura 5 s/);
+  assert.deepEqual(project.plan.segments.map(({ start, end, audio_start }) => [start, end, audio_start]), [[1, 4, undefined], [7, 9, 20]]);
+  await use("trim", { action: "remove", from: 2, to: 4 });
+  assert.deepEqual(project.plan.segments.map(({ start, end, audio_start }) => [start, end, audio_start]), [[1, 3, undefined], [8, 9, 21]]);
+  const before = seen.length;
+  for (const [name, args] of [["trim", { action: "keep", from: 0, to: 60 }], ["trim", { action: "keep", from: 30, to: 40 }], ["trim", { action: "remove", from: 0, to: 60 }], ["edit", { revision: 6, voice: "off", voice_strength: 0.8 }]] as const) {
+    assert.equal((await use(name, args)).failed, true, name);
+  }
+  assert.equal(seen.length, before);
+});
+
 it("no repite a ciegas, no inventa archivos y para cuando se lo piden", async () => {
   const { video, seen } = engine(), { use, run } = caller(video);
   assert.match((await use("edit", { revision: 1, format: "vertical" })).text, /ha cambiado/);
