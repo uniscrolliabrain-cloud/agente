@@ -33,6 +33,16 @@ Dockerfile, configuraciones Fly, scripts de build, procesos API/worker y fronten
 
 Al llegar un cambio a `main`, la [CI](../../.github/workflows/ci.yml) pasa las pruebas y, si son correctas, adelanta la rama `produccion`. El servidor mira esa rama cada minuto con [publicar.sh](../../infra/servidor/publicar.sh): prepara la versión en una carpeta nueva, cambia el enlace `actual`, reinicia y comprueba la salud. Si no responde, vuelve a la anterior y no reintenta esa versión. GitHub no guarda llaves del servidor y nadie escribe a mano en `produccion`. La base de datos y los secretos quedan fuera de las versiones; volver atrás no deshace cambios de datos. La configuración parte de [publicar.env.example](../../infra/servidor/publicar.env.example).
 
+### Antesala
+
+`antesala` es el próximo `main`, ya funcionando en internet. Un PR a `antesala` pasa la CI; al entrar, la CI repite las pruebas, añade las de integración, adelanta `antesala-lista` y marca el commit con el estado `antesala/probada`. El servidor recoge esa rama con el mismo [publicar.sh](../../infra/servidor/publicar.sh) y [otra configuración](../../infra/servidor/antesala/publicar.env.example).
+
+El PR `antesala` → `main` lleva un [informe](../../scripts/antesala/informe.mjs) con lo que entra y las zonas delicadas. El [control](../../.github/workflows/antesala.yml) falla si el PR viene de otra rama o si `main` quedaría distinto de lo auditado; en ese caso se lleva `main` a `antesala` y se prueba otra vez. Se une con merge commit: con squash las dos ramas se separan. Pasa todo o nada: lo que no guste se revierte antes en `antesala`.
+
+El control solo bloquea si `main` está protegida en GitHub exigiendo PR y los checks `solo desde antesala` y `antesala/probada`, sin excepciones para administradores. Quien use la cuenta del responsable puede aprobar como él. Mientras no exista la rama `antesala`, el control no actúa.
+
+La antesala puede usar las claves reales, pero trabaja sobre una copia de la base, nunca sobre la misma: dos versiones compartirían cola de tareas y esquema, y volver atrás no deshace datos. Sus tareas de fondo quedan [apagadas](../../infra/servidor/antesala/app.env.example), porque la copia trae pendientes que se ejecutarían dos veces. Con claves reales, un envío hecho a mano desde la antesala llega a su destinatario. Los webhooks externos siguen llegando a producción.
+
 ## Interpretación de evidencia
 
 | Nivel | Qué permite concluir |
