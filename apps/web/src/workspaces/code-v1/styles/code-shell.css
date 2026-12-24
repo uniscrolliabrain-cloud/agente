@@ -73,3 +73,14 @@
 
 /* El chat canonico trae su propio boton Opciones arriba: la cabecera ocupa su sitio y no lo tapa. */
 .agcode-canonical .agcode-top{position:relative;flex:none;background:#fff}
+
+/* CODE_TERMINALS_V1 - menu «+», contexto sobre el campo y avisos del terminal. */
+.agcode-composer{position:relative}
+.agcode-plus-menu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:5;min-width:190px;padding:6px;border:1px solid #e8e1ed;border-radius:18px;background:#fff;box-shadow:0 12px 40px #30174825}
+.agcode-shell .agcode-plus-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:0 12px;text-align:left}.agcode-plus-menu small{display:block;color:#746c80}
+.agcode-context{display:flex;flex-wrap:wrap;gap:6px;max-width:760px;margin:0 auto 6px;font-size:12px}
+.agcode-shell .agcode-context>*{display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 11px;border-radius:12px;background:#f4eef9;color:#5d4a75;max-width:100%}
+.agcode-shell .agcode-context button button,.agcode-shell .agcode-context>span button{min-height:30px;padding:0 6px;color:#54249b;font-weight:650}
+.agcode-context span span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agcode-notice{align-self:center;padding:5px 14px;border-radius:14px;background:#f4eef9;color:#5d4a75;font-size:13px;text-align:center}
+.agcode-shell .agcode-icon.agcode-mic[data-on]{background:#7950c7;color:#fff;border-radius:50%}

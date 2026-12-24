@@ -472,6 +472,14 @@ export function useChat(
     personaId: loadedRevision.current !== revision ? undefined
       : line ? (choice ?? interlocutor.current).kind === "persona" ? ((choice ?? interlocutor.current) as { personaId: string }).personaId : undefined
       : personaId,
+    /** La conversación activa está cargada y ya consta quién la atiende. */
+    ready: Boolean(threadId) && loadedRevision.current === revision && loadedThreadId === threadId,
+    /** Hay una respuesta en curso o guardándose. */
+    busy: streaming || saving || editing,
+    /** Quien consta que atiende, sin contar una elección aún sin enviar. */
+    confirmedPersonaId: loadedRevision.current !== revision ? undefined
+      : line ? interlocutor.current.kind === "persona" ? interlocutor.current.personaId : undefined
+      : personaId,
     setPersonaId: line ? (id: string | undefined) => setChoice(id ? { kind: "persona", personaId: id } : null) : setPersonaId,
     /** TRANSVERSAL_V3 - null con la función apagada. */
     interlocutor: line && loadedRevision.current === revision && loadedThreadId === threadId ? {

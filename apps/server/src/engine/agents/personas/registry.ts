@@ -16,6 +16,8 @@ import type {
   FlowRelation,
 } from "../../../../../../packages/domain/src/flow.ts";
 
+import { withWorkName } from "./work-name.ts";
+
 interface RegisteredPersona {
   persona: AgentPersona;
   stats: AgentStats;
@@ -76,7 +78,7 @@ export class PersonaRegistry {
       sopIds: [...(activation?.sopIds ?? [])],
       owners: [...(activation?.owners ?? [])],
     };
-    tenantMap.set(persona.id, structuredClone({ persona, stats, activation: resolved, ...(flow ? { flow } : {}) }));
+    tenantMap.set(persona.id, structuredClone({ persona: withWorkName(persona), stats, activation: resolved, ...(flow ? { flow } : {}) }));
   }
 
   /** Enumerate only the metadata needed to evict stale installed entries. */

@@ -14,7 +14,7 @@ export class HumanTurnJournal {
   constructor(
     private readonly db: Store,
     private readonly sink: DurableEventSink,
-    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections" | "onceInCall" | "freshPass" | "inCallPass">,
+    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections" | "once" | "freshPass" | "singlePass">,
     private readonly longitudinal?: Pick<LongitudinalMemory, "ingest">,
   ) {}
 
@@ -102,7 +102,7 @@ export class HumanTurnJournal {
   ): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     if (!threadId || threadId.length > 200 || !eventId || eventId.length > 200)
       throw Error("HUMAN_JOURNAL_QUERY_INVALID");
-    return this.context.onceInCall(() => digest(["human-turn", identity, threadId, eventId]), () => this.resolveNow(identity, threadId, eventId));
+    return this.context.once(digest(["human-turn", identity, threadId, eventId]), () => this.resolveNow(identity, threadId, eventId));
   }
   private async resolveNow(identity: CognitiveIdentity, threadId: string, eventId: string): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     await this.context.assertAuthorized(identity);
@@ -128,7 +128,7 @@ export class HumanTurnJournal {
 
   /** Private response and receipt for the exact durable run. */
   readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
-    return this.context.onceInCall(() => digest(["human-response", identity, threadId, runId, eventId]), () => this.readCompletedResponseNow(identity, threadId, runId, eventId));
+    return this.context.once(digest(["human-response", identity, threadId, runId, eventId]), () => this.readCompletedResponseNow(identity, threadId, runId, eventId));
   }
   private async readCompletedResponseNow(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
     const human = await this.resolve(identity, threadId, eventId);
@@ -154,7 +154,8 @@ export class HumanTurnJournal {
   /** C04 continuity: newest completed, authorized turns from the existing journal.
    * Never trust prior messages supplied by the client or replay incomplete runs.
    * Stop at the byte budget; retain complete user/assistant pairs. */
-  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9, retainedOrigins?: {threadId:string;runId:string;inputEventId:string}[]) {
+  recentCompleted(...args: Parameters<HumanTurnJournal["recentCompletedNow"]>) { return this.context.singlePass(() => this.recentCompletedNow(...args)); }
+  private async recentCompletedNow(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9, retainedOrigins?: {threadId:string;runId:string;inputEventId:string}[]) {
     if (!threadId || threadId.length > 200 || !beforeMessageId || beforeMessageId.length > 200 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
       throw Error("HUMAN_JOURNAL_QUERY_INVALID");
     await this.context.assertAuthorized(identity);
@@ -172,8 +173,8 @@ export class HumanTurnJournal {
     const origins: { threadId: string; runId: string; inputEventId: string }[] = [];
     const seen = new Set<string>();
     let bytes = 2;
-    // PREPARACION_LLAMADA_V1 - in a call the turns are read together; the loop below still decides one by one.
-    if (this.context.inCallPass) await Promise.allSettled(rows.map(async (row) => {
+    // TURN_PASS_V1 - the turns are read together; the loop below still decides one by one.
+    await Promise.allSettled(rows.map(async (row) => {
       const human = await this.resolve(identity, threadId, row.event_id);
       if (human) await this.readCompletedResponse(identity, threadId, human.payload.runId, row.event_id);
     }));
@@ -210,8 +211,7 @@ export class HumanTurnJournal {
           completed.response !== pairs[i][1].content)
         throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
     };
-    if (this.context.inCallPass) await this.context.freshPass(() => Promise.all(origins.map((_, i) => recheck(i))));
-    else for (let i = 0; i < origins.length; i++) await recheck(i);
+    await this.context.freshPass(() => Promise.all(origins.map((_, i) => recheck(i))));
     await this.context.assertAuthorized(identity);
     retainedOrigins?.push(...origins);
     return pairs.reverse().flat();

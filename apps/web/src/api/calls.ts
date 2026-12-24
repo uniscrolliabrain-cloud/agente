@@ -20,6 +20,10 @@ export const saveCallAgent = (key: string, look: { voice?: CallPick | null; face
 export const openFaceToken = async (agent: string, signal?: AbortSignal): Promise<{ token: string; provider?: FaceProvider }> =>
   apiFetch<{ token: string; provider?: FaceProvider }>("/api/calls/face", { method: "POST", body: { agent }, ...(signal ? { signal } : {}) });
 
+export const openEar = async (): Promise<string> => (await apiFetch<{ token: string }>("/api/calls/ear", { method: "POST" })).token;
+/** Adelanta lo que se va entendiendo para que la respuesta se prepare. Si no llega, no pasa nada. */
+export const tellHearing = (threadId: string, text: string): void => { void apiFetch<void>("/api/calls/hearing", { method: "POST", body: { threadId, text } }).catch(() => {}); };
+
 /** El audio va y vuelve en crudo: no cabe en el JSON de apiFetch. */
 async function send(path: string, body: BodyInit, type: string, signal: AbortSignal): Promise<Response> {
   const { session, assertCurrent } = captureSession();
