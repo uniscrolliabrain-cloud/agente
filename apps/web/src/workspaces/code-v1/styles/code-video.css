@@ -1,0 +1,22 @@
+/* CODE_VIDEO_V1 - mismo panel que el terminal; solo cambia lo de dentro. */
+.agvid .agterm-title{color:#c9b2f2}.agvid .agterm-title select{min-width:0;max-width:100%;height:36px;padding:0 4px;border:0;background:transparent;color:#efe9f6;font:inherit;font-size:14px;font-weight:650;text-overflow:ellipsis}.agvid .agterm-title select option{color:#28112e}
+.agvid-total{flex:none;margin-left:auto;font-variant-numeric:tabular-nums}
+.agterm-view.agvid-view{display:flex;flex-direction:column;gap:10px;padding:2px 12px 10px;overflow-y:auto;overscroll-behavior:contain}
+.agvid-stage{flex:1 0 auto;height:min(46vh,62%);min-height:120px;display:grid;place-items:center;border-radius:16px;background:#0d0912;overflow:hidden}
+.agvid-stage video{width:100%;height:100%;min-height:0;object-fit:contain}.agvid-stage[data-stale] video{opacity:.55}
+.agcode-shell .agvid-empty{width:100%;height:100%;display:grid;place-content:center;justify-items:center;gap:10px;color:#c9b2f2;font-size:15px;font-weight:600}
+.agvid-spin{animation:agvid-spin 1.1s linear infinite}@keyframes agvid-spin{to{transform:rotate(1turn)}}
+.agvid-status{flex:none;display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:#e4d6fb}.agvid-status span{min-width:0;overflow-wrap:anywhere}
+.agvid-status i{flex:none;width:8px;height:8px;border-radius:50%;background:#a996c4}.agvid-status[data-kind=on] i{background:#9d6bf0;animation:agvid-beat 1.2s ease-in-out infinite}.agvid-status[data-kind=bad] i{background:#f08aa0}
+@keyframes agvid-beat{50%{opacity:.35;transform:scale(1.5)}}
+.agvid-progress{flex:none;width:100%;height:5px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#3a2c50}.agvid-progress::-webkit-progress-bar{background:#3a2c50}.agvid-progress::-webkit-progress-value{background:#9d6bf0}.agvid-progress::-moz-progress-bar{background:#9d6bf0}
+.agvid-line{flex:none;display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.agcode-shell .agvid-cut{position:relative;flex:1 0 46px;height:58px;min-width:46px;padding:0;border-radius:9px;background:#3a2c50 center/cover;overflow:hidden}
+.agvid-cut::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 45%,#17111fcc)}
+.agvid-cut span,.agvid-cut small{position:absolute;z-index:1;font-size:11px;font-weight:700;color:#fff}.agvid-cut span{left:5px;top:3px;padding:0 5px;border-radius:6px;background:#7950c7}.agvid-cut small{right:5px;bottom:2px;font-weight:500}
+.agvid-files,.agvid-steps{flex:none;margin:0;padding:0;list-style:none;font-size:12px;color:#bcaed0}
+.agvid-files{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.agvid-files li{flex:none;display:flex;align-items:center;gap:6px;max-width:230px;padding:6px 10px;border-radius:10px;background:#2a2036}.agvid-files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.agvid-files b{color:#efe9f6}
+.agvid-steps{display:grid;gap:5px}.agvid-steps li{display:flex;align-items:center;gap:8px}.agvid-steps i{flex:none;width:6px;height:6px;border-radius:50%;background:#7fcfa0}.agvid-steps [data-state=running] i{background:#9d6bf0}.agvid-steps [data-state=error] i{background:#f08aa0}
+.agvid-outputs{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.agcode-shell .agvid-outputs button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;background:#2a2036;font-size:12px}.agcode-shell .agvid-outputs button[aria-pressed=true]{background:#7950c7}
+.agcode-shell .agvid .agterm-keys button{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600}.agcode-shell .agvid .agterm-keys button[data-main]{background:#7950c7}.agcode-shell .agvid .agterm-keys button:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){.agvid-spin,.agvid-status i{animation:none!important}}
