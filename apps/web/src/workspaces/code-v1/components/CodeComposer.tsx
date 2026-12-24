@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check } from "lucide-react";
+import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check, Plus, Mic, Server, SquareTerminal } from "lucide-react";
 import { useAttachments, type AttachmentItem } from "../../../shared/attachments/useAttachments";
 import type { ChatAttachment } from "../../../types/api";
 const unavailableUpload = async (_file: File): Promise<ChatAttachment> => { throw new Error("Adjuntos no habilitados"); };
@@ -37,9 +37,19 @@ function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;
   <button type="button" className="agcode-icon" disabled={busy} onClick={remove} aria-label={"Quitar "+item.file.name}><X size={16}/></button>
  </div>;
 }
-export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true}:{
+export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true,onTerminal,onServer,voice}:{
  draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;attachmentsExecutable?:boolean;
+ onTerminal?:()=>void;onServer?:()=>void;voice?:{on:boolean;toggle:()=>void};
 }){
+ const [menu,setMenu]=useState(false);
+ const plus=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!menu)return;
+  const outside=(event:Event)=>{if(!plus.current?.contains(event.target as Node))setMenu(false);};
+  const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMenu(false);};
+  document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);
+  return ()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};
+ },[menu]);
  const field=useRef<HTMLTextAreaElement>(null);
  const fileRef=useRef<HTMLInputElement>(null);
  const {items,add,remove,blocked,ready}=useAttachments(upload??unavailableUpload);
@@ -70,7 +80,14 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   {attachmentError&&<div role="alert" className="agcode-attachment">{attachmentError}</div>}
   <form className="agcode-composer" data-busy={busy} onSubmit={event=>{event.preventDefault();send()}}>
   <input ref={fileRef} type="file" multiple={multipleAttachments} hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value="";if(files.length&&upload&&!busy)pickFiles(files);}}/>
-  <button type="button" className="agcode-icon" disabled={!upload||busy||items.length>=limit} title={upload?"Adjuntar archivo":"Adjuntos pendientes de conexión"} aria-label="Adjuntar archivo" onClick={()=>fileRef.current?.click()}><Paperclip size={19}/></button>
+  <div ref={plus}>
+   <button type="button" className="agcode-icon" aria-label="Añadir" aria-haspopup="menu" aria-expanded={menu} onClick={()=>setMenu(value=>!value)}><Plus size={21}/></button>
+   {menu&&<div className="agcode-plus-menu" role="menu">
+    <button type="button" role="menuitem" disabled={!upload||busy||items.length>=limit} onClick={()=>{setMenu(false);fileRef.current?.click();}}><Paperclip size={19}/> Archivos</button>
+    <button type="button" role="menuitem" disabled={!onTerminal} onClick={()=>{setMenu(false);onTerminal?.();}}><SquareTerminal size={19}/><span>Terminal{!onTerminal&&<small>Aún sin activar</small>}</span></button>
+    {onServer&&<button type="button" role="menuitem" onClick={()=>{setMenu(false);onServer();}}><Server size={19}/> Servidor</button>}
+   </div>}
+  </div>
   <textarea ref={field} rows={1} maxLength={32000} aria-label="Instrucción" placeholder="Escribe un mensaje…"
    onPaste={event=>{
     const files=Array.from(event.clipboardData.files);
@@ -82,6 +99,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
      send();
     }
    }}/>
+  {voice&&<button type="button" className="agcode-icon agcode-mic" data-on={voice.on||undefined} aria-pressed={voice.on} aria-label={voice.on?"Dejar de escuchar":"Hablar sin manos"} onMouseDown={event=>event.preventDefault()} onClick={voice.toggle}><Mic size={20}/></button>}
   {busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
    aria-label={state==="continuing"?"Detener continuación automática":"Cancelar ejecución"} onClick={onStop}>
    <Square size={15} fill="currentColor"/>
