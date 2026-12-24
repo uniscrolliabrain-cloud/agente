@@ -23,10 +23,11 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
     if (input.includes("/v1/avatars")) return Response.json({ data: [{ id: "c1", displayName: "Leo", variantName: "oficina", imageUrl: "https://x.test/a.png" }], meta: { lastPage: 1 } });
     if (input.includes("/text-to-speech/")) return new Response(new Uint8Array([1, 0, 2, 0]));
     if (input.endsWith("/speech-to-text")) return Response.json({ text: " Pásame con Marcos. " });
+    if (input === "https://api.simli.ai/compose/token") return Response.json({ session_token: "pase-simli" });
     return Response.json({ sessionToken: "pase" });
   }) as unknown as typeof fetch;
   const h = await arrancar({
-    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam", elevenLabsVoiceId: "voz-laia", anamAvatarId: "cara-laia" } as never,
+    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam", simliApiKey: "llave-simli", elevenLabsVoiceId: "voz-laia", anamAvatarId: "cara-laia" } as never,
     preparar: async (db, email) => { await publicar(EMPRESAS.a, email, db, "agntia-iadev"); await publicar(EMPRESAS.b, email, db, "agntia-sevende"); },
     app: { callsFetch, cognitionProvider: { async stream(_i: unknown, text: string, _l: unknown, _s: unknown, emit: (e: never) => void) {
       prompt = text; const messageId = randomUUID();
@@ -54,7 +55,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.equal(calls.length, 0, "sin voz elegida no se usa la de nadie");
 
   const options = await (await ask("a", "/api/calls/options")).json() as any;
-  assert.deepEqual([options.voices.items[0].id, options.faces.items[0].name], ["v1", "Leo · oficina"]);
+  assert.deepEqual([options.voices.items[0].id, options.faces.items.map((f: any) => f.name)], ["v1", ["Ruby · Simli", "Leo · oficina"]]);
   assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "v1", name: "Voz uno" } })).status, 200);
   const both = await (await ask("a", `/api/calls/agents/${antonia}`, "PUT", { face: { id: "c1", name: "Leo" } })).json() as any;
   assert.deepEqual([both.voice.id, both.face.id], ["v1", "c1"], "elegir la cara conserva la voz");
@@ -68,6 +69,18 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.deepEqual(face, { token: "pase" });
   assert.deepEqual(JSON.parse(String(calls.at(-1)!.init.body)), { personaConfig: { avatarId: "c1", avatarModel: "cara-4", enableAudioPassthrough: true }, sessionOptions: { videoWidth: 768, videoHeight: 1152 } });
   assert.doesNotMatch(JSON.stringify([before, options, both, face]), /llave-/);
+
+  // SIMLI_V1 - elegir su cara cambia quién la pone, no la voz; y se vuelve a Anam igual de fácil.
+  const { id, name, provider } = options.faces.items[0];
+  const ruby = await (await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { face: { id, name, provider } })).json() as any;
+  assert.deepEqual([ruby.face, ruby.voice], [{ id, name, provider: "simli" }, null]);
+  const opened = await (await ask("a", "/api/calls/face", "POST", { agent: laia.key })).json(), sent = calls.at(-1)!;
+  assert.deepEqual(opened, { token: "pase-simli", provider: "simli" });
+  assert.equal(new Headers(sent.init.headers).get("x-simli-api-key"), "llave-simli");
+  assert.equal(JSON.parse(String(sent.init.body)).faceId, id);
+  await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { face: { id: "c1", name: "Leo" } });
+  assert.deepEqual(await (await ask("a", "/api/calls/face", "POST", { agent: laia.key })).json(), { token: "pase" });
+  assert.equal((await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { face: { id, name, provider: "otro" } })).status, 422);
 
   assert.equal((await ask("b", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 16000 })).status, 404, "otra empresa no usa a mis profesionales");
   down = 401;

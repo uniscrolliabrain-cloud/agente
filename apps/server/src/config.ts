@@ -84,6 +84,9 @@ export interface Config {
   elevenLabsVoiceId?: string;
   anamApiKey?: string;
   anamAvatarId?: string;
+  simliApiKey?: string;
+  /** Otra cara propia de Simli, además de la de muestra. */
+  simliFaceId?: string;
   emailFrom?: string;
   vapiApiKey?: string;
   vapiAssistantId?: string;
@@ -225,6 +228,8 @@ export function readConfig(): Config {
     elevenLabsApiKey: process.env.ELEVENLABS_API_KEY?.trim() || undefined,
     anamApiKey: process.env.ANAM_API_KEY?.trim() || undefined,
     elevenLabsVoiceId: process.env.ELEVENLABS_VOICE_ID?.trim() || undefined,
+    simliApiKey: process.env.SIMLI_API_KEY?.trim() || undefined,
+    simliFaceId: process.env.SIMLI_FACE_ID?.trim() || undefined,
     anamAvatarId: process.env.ANAM_AVATAR_ID?.trim() || process.env.ANAM_AVATAR_ID_2?.trim() || undefined,
     emailFrom: process.env.EMAIL_FROM?.trim() || undefined,
     vapiApiKey: process.env.VAPI_API_KEY?.trim() || undefined,
