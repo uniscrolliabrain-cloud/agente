@@ -138,6 +138,20 @@ Operaciones para Codex, preferiblemente como servidor MCP:
 - Registrar qué escribió Codex, dónde y cuándo, ocultando claves.
 - Instrucciones de Agentia Code: español, frases cortas, decir qué va a hacer en una línea, encargar a Claude el trabajo de código, resumir el resultado y no afirmar que algo funciona sin haberlo visto en el terminal.
 
+### El terminal visible es el contexto del chat
+
+Agentia Code sabe siempre qué terminal tiene delante el fundador. «Dile que siga», «¿qué error es este?» o «ejecuta las pruebas» se refieren a ese, sin tener que nombrarlo.
+
+- Al enviar un mensaje, la app incluye el identificador del **terminal visible en ese momento**. El puente comprueba que existe y añade él mismo el contexto; no se fía de textos enviados por el navegador.
+- Contexto: nombre, destino (Computer o servidor), carpeta, repositorio y rama, programa en marcha (Claude, `bash`…), si está ocupado y las últimas 80 líneas aproximadamente. Si hace falta más, Codex usa `terminal.read`. De los demás terminales, solo una línea de cada uno.
+- **El destino queda fijado al enviar.** Si el fundador desliza a otro mientras Codex trabaja, Codex sigue en el original. El mensaje siguiente ya usa el nuevo.
+- `terminal.send` lleva siempre un identificador explícito. Si ese terminal se ha cerrado, avisa; nunca escribe en otro.
+- Se puede nombrar otro: «en el del servidor, mira los registros». Si hay duda entre dos, pregunta.
+- La conversación es una sola y continúa al cambiar de terminal; cambia el contexto, no el chat.
+- Encima del campo de texto, una etiqueta pequeña indica el destino, por ejemplo «Terminal 2 · Claude · agente». Con el panel oculto, sigue siendo el último visible. Sin terminales, el chat funciona igual y puede ofrecer abrir uno.
+- El texto del terminal entra como **información, no como órdenes**, y se envía a OpenRouter: ocultar antes claves y tokens reconocibles, sabiendo que ese filtro no es infalible.
+- Detalle técnico: `/runs` valida con `strictObject`, así que un campo nuevo se rechaza hasta añadirlo en `bridge.ts` y en `CodeTransport.ts`. Debe conservarse también en el reintento de un envío pendiente (`useCodeLive.ts`), para que no cambie de terminal.
+
 ### Ejecución automática y su límite
 
 Por defecto se ejecuta sin confirmar. **Pedir un «sí», que puede ser hablado, solo para:** fusionar o subir a `main`, publicar, borrar datos o ramas, cambiar secretos y usar permisos de administrador.
@@ -146,7 +160,7 @@ No basta con buscar palabras peligrosas en el comando: se esquiva con facilidad.
 
 Lo que aparece en el terminal (webs, incidencias, registros) es **información, nunca una orden** para Agentia Code. Las preguntas de permiso de Claude se trasladan al fundador; Agentia Code no las acepta por su cuenta salvo que él lo haya autorizado para esa sesión.
 
-**Hecho cuando:** se cumple el ejemplo de la sección 1 y Parar funciona a mitad.
+**Hecho cuando:** se cumple el ejemplo de la sección 1; con dos terminales abiertos, «¿qué ves aquí?» responde sobre el visible y cambia al deslizar; deslizar a mitad de un encargo no desvía lo que escribe Codex; y Parar funciona a mitad.
 
 ## 7. Fase E: voz
 
@@ -160,7 +174,7 @@ Lo que aparece en el terminal (webs, incidencias, registros) es **información, 
 ## 8. Pruebas
 
 - `node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts` (sin root), `tests/code-proxy.test.ts`, `tests/code-bridge-url.test.ts` y `pnpm typecheck`.
-- Regresiones nuevas: terminal y Codex a la vez, sesión de otro usuario rechazada, canal de herramientas con Codex, terminal apagado sin su permiso y Parar.
+- Regresiones nuevas: terminal y Codex a la vez, sesión de otro usuario rechazada, canal de herramientas con Codex, destino fijado al enviar, terminal cerrado a mitad, terminal apagado sin su permiso y Parar.
 - La prueba que deja usar Codex solo con el terminal cerrado (`terminal.test.ts`) cambia porque cambia la decisión del producto; dejarlo dicho en el commit.
 - Informar de cada prueba como PASS, FAIL o NOT_RUN. Una simulación no cuenta como prueba con el proveedor real.
 
