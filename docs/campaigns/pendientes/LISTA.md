@@ -8,6 +8,7 @@ Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni a
 - [ ] Probar en la app: formato de las respuestas, tarjetas en el chat, hora correcta y lo que tarda en contestar en llamada.
 - [ ] Conectar Google y GitHub; comprobar el saldo de OpenRouter.
 
+- [x] Agenda propia del fundador: tablero con estas ideas y descripción en las tareas y los sprints.
 - [ ] **De empresa simulada a empresa real (la semana que viene).** El fundador borra lo inventado; no se conserva. Cuando lo pida: enseñarle primero la lista de lo que se va y lo que se queda, y borrar también lo que salió de ahí (memorias, resúmenes, informes, índice de búsqueda y copias en Calendar). Comprobar que nada sale hacia fuera sin su aprobación y que las aprobaciones enseñan el mensaje tal cual, no código.
 
 - [ ] **Los sprints son un borrador.** El fundador los recorre uno a uno y los convierte en trabajo propio. Guardar la versión de la IA y la suya: la diferencia es lo que se aprende.

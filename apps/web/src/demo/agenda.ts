@@ -31,7 +31,7 @@ export function demoAgenda(method: string, path: string, body: Record<string, un
   const { version: _v, date, done, ...patch } = body;
   const next: AgendaItem = action === "hecha"
     ? { ...item, done: done ? [...item.done, String(date)] : item.done.filter((d) => d !== date), version: item.version + 1 }
-    : { ...item, ...patch, ...(date ? { date: String(date) } : {}), version: item.version + 1 };
+    : { ...item, ...patch, ...(date !== undefined ? { date: String(date) } : {}), version: item.version + 1 };
   items = items.map((i) => (i.id === id ? next : i));
   return next;
 }
