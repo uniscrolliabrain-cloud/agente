@@ -51,6 +51,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
   const active = useRef(Date.now());
   const room = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const faceSound = useRef<HTMLAudioElement>(null);
   const own = useRef<HTMLVideoElement>(null);
   const thread = useRef(chat.threadId);
 
@@ -73,7 +74,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         if (gone()) return;
         setStatus(now);
         if (!now.voice) throw new Error("Falta la llave de ElevenLabs en el servidor.");
-        if (mode === "video" && !now.video) setProblem("Falta la llave de Anam: seguimos solo con la voz.");
+        if (mode === "video" && !now.video) setProblem("Falta la llave de Anam o Simli: seguimos solo con la voz.");
         const faces = mode === "video" && now.video;
         const name = (key: string) => agentFor(now.agents, key)?.name ?? "Este profesional";
         const rate = 24000 as const;
@@ -89,8 +90,12 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
             if (!agentFor(now.agents, key)?.face) throw new Error(`${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
             const from = performance.now();
-            const [{ openFace }, token] = await Promise.all([import("../lib/call-face"), openFaceToken(key, signal)]);
-            const face = await openFace(token, video.current!, signal, () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); });
+            const lost = () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); };
+            const simli = agentFor(now.agents, key)?.face?.provider === "simli";
+            const [open, { token, provider }] = await Promise.all([simli ? import("../lib/call-face-simli") : import("../lib/call-face"), openFaceToken(key, signal)]);
+            if ((provider === "simli") !== simli) throw new Error("Su cara acaba de cambiar. Cuelga y vuelve a llamar.");
+            video.current!.dataset.provider = provider ?? "anam";
+            const face = "openSimliFace" in open ? await open.openSimliFace(token, video.current!, faceSound.current!, signal, lost) : await open.openFace(token, video.current!, signal, lost);
             times.face(performance.now() - from);
             return heardBy(face, rate);
           } } : {}),
@@ -205,6 +210,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
       data-face={speaker.face === "ready" || undefined} data-talking={talking || undefined} data-hearing={hearing === "listening" || undefined}>
       {/* La cara y su sonido llegan por aquí. */}
       <video ref={video} id={VIDEO_ID} className="live-call-face" autoPlay playsInline aria-hidden="true" />
+      <audio ref={faceSound} autoPlay hidden />
       <header>
         <h2 key={speaker.key}>{name}</h2>
         <p>{who?.role}{phase === "live" && <span> · {time}</span>}</p>
