@@ -34,6 +34,9 @@ export interface CallsDeps {
   fetch?: typeof fetch;
 }
 
+/** TIEMPOS_LLAMADA_V1 - duración de cada parte, para saber dónde se espera. */
+const took = (parts: Record<string, number>): string => Object.entries(parts).map(([name, ms]) => `${name};dur=${ms.toFixed(1)}`).join(", ");
+
 export function callsRoutes(deps: CallsDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
   const http = deps.fetch ?? fetch;
@@ -122,13 +125,15 @@ export function callsRoutes(deps: CallsDeps) {
   /** Una frase con la voz de quien habla: PCM de 16 bits, segun se genera. */
   app.post("/speech", async (c) => {
     const input = speechInput.parse(await c.req.json());
+    const from = performance.now();
     const who = await agent(c.get("owner"), c.get("ctx")!.tenantId, input.agent);
+    const found = performance.now();
     if (!who.voice) throw new AppError(`${who.name} todavía no tiene voz. Elígesela en Ajustes.`, 409);
     const response = await ask("ElevenLabs", `https://api.elevenlabs.io/v1/text-to-speech/${who.voice.id}/stream?output_format=pcm_${input.rate}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: input.text, model_id: "eleven_flash_v2_5", language_code: "es" }),
     }, c.req.raw.signal);
-    return new Response(response.body, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
+    return new Response(response.body, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "Server-Timing": took({ quien: found - from, proveedor: performance.now() - found }) } });
   });
 
   /** Abre la cara de un profesional: el navegador recibe un pase de un solo uso, no la llave. */
@@ -149,7 +154,9 @@ export function callsRoutes(deps: CallsDeps) {
 
   /** Lo que acaba de decir la persona, en texto. El audio no se guarda. */
   app.post("/hear", async (c) => {
+    const from = performance.now();
     const audio = await c.req.arrayBuffer();
+    const uploaded = performance.now();
     if (audio.byteLength < 100 || audio.byteLength > MAX_AUDIO) throw new AppError("Ese audio no se puede escuchar.", 422);
     const form = new FormData();
     form.set("file", new Blob([audio], { type: "audio/wav" }), "voz.wav");
@@ -158,7 +165,7 @@ export function callsRoutes(deps: CallsDeps) {
     form.set("tag_audio_events", "false");
     const response = await ask("ElevenLabs", "https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", body: form }, c.req.raw.signal);
     const { text } = await response.json() as { text?: unknown };
-    return c.json({ text: typeof text === "string" ? text.trim().slice(0, 4000) : "" });
+    return c.json({ text: typeof text === "string" ? text.trim().slice(0, 4000) : "" }, 200, { "Server-Timing": took({ subir: uploaded - from, proveedor: performance.now() - uploaded }) });
   });
   return app;
 }

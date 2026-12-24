@@ -1,6 +1,7 @@
 import { renderDossier, professionalOf } from "../../agents/personas/professional-brief.ts";
 import { markVividoSprintOnChat } from "../../agents/personas/professional-memories.ts";
 import { clockText, isCall, spokenStyle } from "../../spoken.ts";
+import { CALL_TIMING_EVENT } from "../../../../../../packages/domain/src/call-timing.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { backgroundFailure } from "../../../log.ts";
 import { lastHumanText } from "../../agents/personas/professional-days.ts";
@@ -731,6 +732,8 @@ export class CognitionV2Runtime {
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
           recordFastTurnTiming(identity.tenantId, personaId, timing);
+          // TIEMPOS_LLAMADA_V1 - en una llamada, la persona puede ver esos mismos milisegundos.
+          if (isCall(request.state) && !subscriber.closed) subscriber.next({ type: EventType.CUSTOM, name: CALL_TIMING_EVENT, value: { ...timing } } as BaseEvent);
           };
           // External prepared snapshots are not relabeled as professional.
           if (professionalContext?.context && !prepared) {

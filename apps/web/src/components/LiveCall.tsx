@@ -8,7 +8,9 @@ import { callsStatus, hear, openFaceToken, speech, type CallAgent, type CallsSta
 import type { SpokenEvent } from "../hooks/useChat";
 import type { CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
-import { CallVoice, isNod } from "../lib/call-voice";
+import { CallVoice, isNod, type Speaker } from "../lib/call-voice";
+import { CallClock, keepTimes, reportText, showTimes } from "../lib/call-timing";
+import CallTimes from "./CallTimes";
 import "./live-call.css";
 
 export interface CallChat {
@@ -38,6 +40,9 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
   const [camera, setCamera] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [waiting, setWaiting] = useState("");
+  const [timed] = useState(showTimes);
+  const [, repaint] = useState(0);
+  const clock = useRef<CallClock | null>(null);
   const latest = useRef(chat);
   latest.current = chat;
   const close = useRef(onClose);
@@ -54,6 +59,14 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
     let voice: CallVoice | undefined, context: AudioContext | undefined, unlisten: (() => void) | undefined, opened: Microphone | undefined;
     let ignoring = false, turn = 0, over = false;
     const gone = () => abort.signal.aborted;
+    const times = new CallClock(mode, () => {
+      if (!timed || gone()) return;
+      keepTimes(reportText(times.report));
+      repaint((n) => n + 1);
+    });
+    clock.current = times;
+    /** Anota cuándo sale el primer sonido de cada respuesta. */
+    const heardBy = (out: Speaker, rate: number): Speaker => ({ ...out, push(pcm) { out.push(pcm); times.sound(out.remaining() - pcm.byteLength / 2 / rate * 1000); } });
     void (async () => {
       try {
         const now = await callsStatus();
@@ -68,12 +81,18 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         try { context = new AudioContext({ sampleRate: rate }); } catch { context = new AudioContext(); }
         void context.resume();
         const calls = new CallVoice({
-          speech: (key, text, signal) => speech(key, text, rate, signal),
-          sound: loudspeaker(context, rate),
+          speech: (key, text, signal) => {
+            const turn = times.asked();
+            return speech(key, text, rate, signal, (server) => { if (turn) turn.speechServer = server; });
+          },
+          sound: heardBy(loudspeaker(context, rate), rate),
           ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
             if (!agentFor(now.agents, key)?.face) throw new Error(`${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
+            const from = performance.now();
             const [{ openFace }, token] = await Promise.all([import("../lib/call-face"), openFaceToken(key, signal)]);
-            return openFace(token, video.current!, signal, () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); });
+            const face = await openFace(token, video.current!, signal, () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); });
+            times.face(performance.now() - from);
+            return heardBy(face, rate);
           } } : {}),
           onSpeaker: (key, face) => { setSpeaker({ key, face }); setProblem(""); },
           onTalking: (now) => { active.current = Date.now(); setTalking(now); },
@@ -82,10 +101,11 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         });
         voice = calls;
         unlisten = latest.current.listen((event) => {
-          if (event.type === "start") { ignoring = false; calls.speaker(event.key); }
+          if (event.type === "timing") times.server(event.value);
+          else if (event.type === "start") { ignoring = false; calls.speaker(event.key); }
           else if (event.type === "speaker") calls.speaker(event.key);
           else if (ignoring) return;
-          else if (event.type === "text") calls.text(event.delta);
+          else if (event.type === "text") { times.text(); calls.text(event.delta); }
           else calls.flush();
         });
         calls.speaker(latest.current.personaId ?? "home");
@@ -100,13 +120,14 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           },
           onDrop: () => { setHearing("no"); calls.hush(false); },
           onLevel: (level) => room.current?.style.setProperty("--mic", String(Math.min(1, level * 9))),
-          onSaid: (audio) => {
-            const mine = ++turn, during = over;
+          onSaid: (audio, silence) => {
+            const mine = ++turn, during = over, measured = times.said(silence);
             setHearing("writing");
-            void hear(audio, abort.signal).then((text) => {
+            void hear(audio, abort.signal, (server) => { measured.hearServer = server; }).then((text) => {
               if (gone()) return;
               if (!/[\p{L}\p{N}]/u.test(text) || (during && (isNod(text) || calls.isEcho(text)))) { if (mine === turn) calls.hush(false); return; }
               active.current = Date.now();
+              times.heard(measured);
               // Deja que termine de escribir: la conversación queda entera.
               if (calls.talking || latest.current.streaming) { ignoring = latest.current.streaming; calls.interrupt(); }
               setProblem(""); setWaiting((before) => before ? `${before} ${text}` : text);
@@ -131,7 +152,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
   // Lo dicho sale en cuanto la conversación puede recibirlo.
   useEffect(() => {
     if (!waiting || chat.streaming || chat.sendDisabled) return;
-    if (chat.send(waiting) !== false) { setCaption(""); setWaiting(""); }
+    if (chat.send(waiting) !== false) { clock.current?.sent(); setCaption(""); setWaiting(""); }
   }, [waiting, chat.streaming, chat.sendDisabled, chat.send]);
   useEffect(() => {
     if (!chat.error || phase !== "live") return;
@@ -188,6 +209,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         <h2 key={speaker.key}>{name}</h2>
         <p>{who?.role}{phase === "live" && <span> · {time}</span>}</p>
       </header>
+      {timed && clock.current && <CallTimes report={clock.current.report} />}
       <div className="live-call-stage">
         {speaker.face !== "ready" && (
           <div className="live-call-portrait" key={speaker.key}>

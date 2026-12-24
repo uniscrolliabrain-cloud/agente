@@ -124,6 +124,13 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
   if (PARTS[part].includes(6)) await t.test("una frase normal que nombra a alguien no cambia nada", async () => {
     for (const text of ["Marcos me dijo que mañana lo mira", "Pásame con Marcos… mejor no"]) { const r = await say(hilo, text); speaking(r.prompt, "Laia"); assert.equal(r.phases.length, 0); }
   });
+  if (PARTS[part].includes(6)) await t.test("en una llamada, LAIA dice cuánto ha tardado cada parte; por escrito, no", async () => {
+    const other = await thread(), times = (r: Awaited<ReturnType<typeof say>>) => r.events.filter(e => e.type === "CUSTOM" && e.name === "agntia.call.timing").map(e => e.value as Record<string, number>);
+    assert.deepEqual(times(await say(other, "Hola otra vez")), []);
+    const [laiaTimes, turnTimes, ...rest] = times(await say(other, "¿Me oyes bien?", { call: true }));
+    assert.equal(rest.length, 0); assert.ok(laiaTimes!.laiaMs! >= 0);
+    assert.ok(turnTimes!.firstTokenMs! - turnTimes!.dispatchMs! >= laiaTimes!.laiaMs!, "su preparación está dentro de la espera al modelo");
+  });
   if (PARTS[part].includes(7)) await t.test("alguien que no existe: no se finge, se dice y se ofrece a quién hay", async () => {
     const r = await say(hilo, "Pásame con Gustavo");
     assert.equal(r.phases[0]?.phase, "denied"); speaking(r.prompt, "Laia"); assert.match(r.prompt!, /No existe nadie disponible llamado «Gustavo»[^\n]*Marcos/);

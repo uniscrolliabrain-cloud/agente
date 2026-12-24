@@ -14,6 +14,14 @@ html[data-theme="dark"] .live-call { --lc-bg: linear-gradient(180deg, #1c1922, #
 .live-call[data-face]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 12, 26, .58), transparent 24%, transparent 52%, rgba(20, 12, 26, .82)); }
 .live-call h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.035em; animation: lc-in 420ms ease; }
 .live-call header p { margin: 4px 0 0; font-size: 16px; color: var(--lc-soft); font-variant-numeric: tabular-nums; }
+.live-call-times { width: min(100%, 420px); margin: 12px 0 0; font-size: 14px; color: var(--lc-soft); }
+details.live-call-times { padding: 0 14px; border-radius: 16px; background: var(--lc-key); color: var(--lc-ink); font-variant-numeric: tabular-nums; }
+.live-call-times summary { min-height: 44px; display: grid; place-items: center; cursor: pointer; font-weight: 600; }
+.live-call-times dl { margin: 0; max-height: 38vh; overflow: auto; }
+.live-call-times dl div { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; text-align: left; }
+.live-call-times dd { margin: 0; flex: none; font-weight: 650; }
+.live-call-times small { display: block; font-size: 13px; color: var(--lc-soft); }
+.live-call-times button { min-height: 44px; width: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
 .live-call-stage { flex: 1; display: grid; place-items: center; width: 100%; min-height: 0; }
 .live-call-portrait {
   width: min(52vw, 32vh, 230px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--lc-key); color: var(--lc-ring); font-size: 76px; font-weight: 650;

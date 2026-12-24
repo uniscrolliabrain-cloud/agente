@@ -58,6 +58,8 @@ El cerebro es el chat de siempre: lo dicho se transcribe con ElevenLabs y entra 
 
 El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve audio, texto o un pase temporal de Anam. Sin voz elegida se avisa y se lee el texto; nunca se usa la de otro. Sin cara, o si se corta, sigue la voz. El audio de la persona se envía a ElevenLabs para transcribirlo y no se guarda en la aplicación. Un sonido mientras habla el profesional solo le baja el volumen: se calla cuando lo transcrito son palabras que no son su propio eco ni un «vale». La cara se pide en vertical (`cara-4`, 768×1152) y se muestra entera. La llamada se cuelga tras tres minutos en silencio o treinta en total.
 
+**Medir la espera.** Con «Ver cuánto tarda cada respuesta», en Ajustes > Voces y caras, la llamada enseña los [segundos de cada tramo](../../apps/web/src/lib/call-timing.ts) desde que la persona se calla hasta que oye la respuesta. El último informe se guarda en ese navegador y se puede copiar; solo lleva tiempos, nunca lo dicho. `/hear` y `/speech` informan con `Server-Timing`, y el chat envía el evento `agntia.call.timing` solo en las llamadas. El comienzo del sonido es una estimación, sobre todo con cara.
+
 Es independiente de las sesiones duraderas de `engine/voice-v2`, que siguen sin conectarse a ninguna ruta, y de las llamadas telefónicas de Vapi.
 
 ## Comprobaciones

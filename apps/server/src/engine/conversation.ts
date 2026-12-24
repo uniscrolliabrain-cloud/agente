@@ -1,6 +1,7 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
 import { clockText, isCall, spokenStyle } from "./spoken.ts";
+import { CALL_TIMING_EVENT } from "../../../../packages/domain/src/call-timing.ts";
 import { configuredModelForSpec } from "./language-model.ts";
 import "../config.ts";
 import { createHash, randomUUID } from "node:crypto";
@@ -719,6 +720,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
       computerInstructions;
 
     return new Observable((subscriber) => {
+      const turnStartedAt = Date.now();
       let run: { events: Observable<BaseEvent>; abort: () => void } | undefined;
       let subscription: { unsubscribe: () => void } | undefined;
       let cancelled = false;
@@ -1040,6 +1042,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           : null;
         const chatTools = [...tools, ...[...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
+        // TIEMPOS_LLAMADA_V1 - lo que ha costado preparar el turno, justo antes de llamar al modelo.
+        let preparedMs = isCall(input.state) ? Date.now() - turnStartedAt : undefined;
         run = runWithModelFallback(
           chatModelChain,
           (model) => {
@@ -1086,6 +1090,10 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 fullResponse += event.delta;
               }
               sub.next(event);
+              if (event.type === EventType.RUN_STARTED && preparedMs !== undefined) {
+                sub.next({ type: EventType.CUSTOM, name: CALL_TIMING_EVENT, value: { laiaMs: preparedMs } } as BaseEvent);
+                preparedMs = undefined;
+              }
             },
             error: (error) => {
               // COGNITION_CARD_RELEASE_ON_ERROR_V1 - el modelo no llego a usar
