@@ -83,12 +83,7 @@ export interface WorldStudioProps {
   worlds?: World[]; scene?: WorldScene; assets?: WorldAsset[];
   renderer?: WorldRenderer; rendererState?: RendererState;
   persistence?: PersistenceState;
-  /** Lucas está trabajando de verdad. */
-  lucasBusy?: boolean;
   onAction?: ActionHandler;
-  /** Lo escrito en la barra de Lucas. Sin esta función no se envía nada. */
-  onAskLucas?: (text: string) => void;
+  /** Micrófono del modo jugar. Con Lucas se habla desde el chat de la app. */
   onVoice?: () => void;
-  /** Abre la conversación de Lucas que ya existe en la app. */
-  onOpenLucas?: () => void;
 }

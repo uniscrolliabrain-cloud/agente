@@ -10,13 +10,16 @@ Sin conectar nada, funciona la interfaz y cada acción dice «falta conectar el 
 ```tsx
 <WorldStudioWorkspace
   onAction={(accion) => miBackend(accion)}      // devuelve { status, message? }
-  onAskLucas={(texto) => { /* envío a tu chat */ }}
-  onOpenLucas={() => { /* abre su conversación */ }}
-  onVoice={() => {}} lucasBusy={false}
+  onVoice={() => {}}                            // micrófono del modo jugar
   renderer={MiMotor} rendererState="listo" persistence="guardado"
   worlds={mundos} scene={escena} assets={catalogo}
 />
 ```
+
+## Distribución
+El mundo ocupa todo el espacio y los mandos flotan encima. En el móvil se oculta la barra superior de la app; quedan la barra inferior y el menú lateral deslizando desde la izquierda. No hay barra de Lucas: se habla con él desde el botón de IA de la app. Nombre del mundo, guardar y compartir están en el menú derecho, en Juego. Al jugar, ocupa la pantalla entera.
+
+Probar siempre también con la versión compilada: la demo junta todos los estilos del laboratorio en uno y puede cambiar márgenes.
 
 ## Archivos
 | Archivo | Qué es |
@@ -41,7 +44,7 @@ Reutilizado de la app: tokens `cv3`, foco y Escape de `agenda-v1/useSheet`, icon
 | Mantener 450 ms | Pasa a la siguiente, sin ejecutar |
 | Deslizar (26 px por paso) | Recorre la familia, circular |
 | Flechas izquierda y derecha | Lo mismo con teclado |
-| Deslizar el mundo | Mueve la foto; al llegar al borde cambia de pantalla |
+| Deslizar el mundo | Mueve la foto; al llegar al borde cambia de pantalla. La franja izquierda abre el menú de la app |
 | Deslizar el menú derecho | Lo guarda |
 | Mantener una pieza del carrusel | Abre sus variantes |
 
@@ -61,12 +64,12 @@ Nada queda en bucle salvo las animaciones del personaje que se elijan. Con «red
 `entity.transform` hoy avisa de la herramienta elegida; el movimiento continuo debe resolverse dentro del renderer, no con un workflow remoto. `player.move` llega en cada movimiento del joystick: conviene leerlo en local.
 
 ## Conectar el motor
-Un renderer es un componente que acepta `RendererProps`. Debe llamar a `onSelect` y `onCamera`. `box` es la caja proyectada de cada entidad, de 0 a 1. Si el motor usa el arrastre lateral para girar la cámara, no debe llamar a `onSpareDrag`; las pantallas se cambian entonces con las pestañas.
+Un renderer es un componente que acepta `RendererProps`. Debe llamar a `onSelect` y `onCamera`. `box` es la caja proyectada de cada entidad, de 0 a 1. Si el motor usa el arrastre lateral para girar la cámara, no debe llamar a `onSpareDrag`; a Personajes y Recursos se entra entonces por el menú derecho.
 
 ## Qué funciona hoy
 - **De verdad:** gestos, menú derecho, pantallas, selección sobre la foto, zoom y desplazamiento, muñeco con colores, ropa y animaciones, hora, luz y clima como filtro de la foto, modo jugar con joystick que pasea la vista, viñeta con lo que escribes.
 - **Solo emite la acción:** mover, rotar, escalar, duplicar, eliminar, pintar, colocar, importar, terreno, guardar, compartir, gravedad, jugadores, usar.
-- **Sin conectar:** motor, guardado, catálogo, envío a Lucas y micrófono. Los borradores viven en memoria y se pierden al recargar.
+- **Sin conectar:** motor, guardado, catálogo y micrófono. Los borradores viven en memoria y se pierden al recargar.
 
 Los ejes de colores de la cafetería forman parte de la foto; no son manipuladores.
 
