@@ -129,7 +129,7 @@ test("el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo
     const mine = await say(usual, "¿Has hablado con mi hijo?", me);
     assert.doesNotMatch(mine, /Estás hablando con Leo/); assert.match(mine, /Ahora hablas con el fundador, no con su hijo. Su hijo se llama Leo/);
     assert.match(mine, /Tú hablaste con Leo por última vez el /); assert.match(mine, /Gonzo habló con Leo por última vez el /); assert.match(mine, /«pásame con Gonzo» se pone él/);
-    assert.match(mine, /también se abrió con la cuenta del fundador/); assert.doesNotMatch(mine, /pasión por el piano/, "lo que contó su hijo no se le pasa");
+    assert.match(mine, /probó el regalo con su propia cuenta .* haciendo de Leo\. Quien hablaba en esas charlas era el fundador, no su hijo/); assert.doesNotMatch(mine, /pasión por el piano/, "lo que contó su hijo no se le pasa");
     const gonzo = await say(usual, "Pásame con Gonzo", me);
     assert.match(gonzo, /"displayName":"Gonzo"/); assert.match(gonzo, /Tú hablaste con Leo por última vez/);
     const worker = await thread(other);

@@ -67,7 +67,7 @@ async function familyNote(db: Store, records: Pick<Store | TenantScopedStore, "g
   return `\n[La familia del fundador]\nAhora hablas con el fundador, no con su hijo. Su hijo se llama ${guest.name}; tiene su propia cuenta y es su regalo de Navidad: LAIA le ayuda con el cole y Gonzo le enseña a crear juegos. ` +
     `Gonzo es el profesional de videojuegos del equipo y está en Gaming. ${gonzo?.enabled && gonzo.owners.includes(guest.founderId) ? "Con «pásame con Gonzo» se pone él." : "Gonzo todavía no está encendido para el fundador: si pregunta por él, díselo así."}\n` +
     `${said("laia")} ${said("lucas")} Son conversaciones de ${first(guest.name)}, distintas de las del fundador: no las confundas. No ves lo que se dijo en ellas; si te lo pregunta, dilo claro y no lo inventes.\n` +
-    (trials.length ? `El regalo también se abrió con la cuenta del fundador (${trials.map(when).join("; ")}). En esas charlas se le trató como a ${first(guest.name)}; con esa cuenta no puedes saber cuál de los dos hablaba, así que no lo des por hecho.\n` : "") +
+    (trials.length ? `El fundador probó el regalo con su propia cuenta (${trials.map(when).join("; ")}) haciendo de ${first(guest.name)}. Quien hablaba en esas charlas era el fundador, no su hijo: aunque allí le llamaras ${first(guest.name)} o un recuerdo tuyo diga que hablaste con él, no cuentan como charlas con su hijo.\n` : "") +
     "Saca este tema solo si viene a cuento.\n";
 }
 
