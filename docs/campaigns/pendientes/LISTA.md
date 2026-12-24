@@ -10,6 +10,9 @@ Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni a
 
 - [ ] **De empresa simulada a empresa real (la semana que viene).** El fundador borra lo inventado; no se conserva. Cuando lo pida: enseñarle primero la lista de lo que se va y lo que se queda, y borrar también lo que salió de ahí (memorias, resúmenes, informes, índice de búsqueda y copias en Calendar). Comprobar que nada sale hacia fuera sin su aprobación y que las aprobaciones enseñan el mensaje tal cual, no código.
 
+- [ ] **Los sprints son un borrador.** El fundador los recorre uno a uno y los convierte en trabajo propio. Guardar la versión de la IA y la suya: la diferencia es lo que se aprende.
+- [ ] **Contactos que ya hay.** Tres zonas y una base de empresas de transformación digital, en repositorios privados (sin revisar). Escoger unos pocos y mirarlos bien, en vez de escribir a todos. Las empresas de transformación digital, como posibles socios que revenden, no como clientes finales.
+
 ## 2. Que los agentes sepan y recuerden mejor
 
 Objetivo: Slow y el worker dejan el contexto preparado; Fast lee y habla. En este orden, de uno en uno y cada cual con su prueba.
