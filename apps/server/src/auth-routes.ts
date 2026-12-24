@@ -8,7 +8,6 @@ import type { Store } from "./db.ts";
 import { AppError } from "./errors.ts";
 import { backgroundFailure } from "./log.ts";
 import type { EventBus } from "./engine/events/index.ts";
-import { familySession } from "./family.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { type User, type UserService, userRoleSchema, userSetupSchema } from "./users.ts";
 
@@ -96,8 +95,6 @@ export function authRoutes(
   const emailLimiter = new RateLimiter(LOGIN_ATTEMPTS_PER_EMAIL, LOGIN_WINDOW_MS);
 
   const issueLoginSession = async (user: User) => {
-    // FAMILIA_V1 - sin datos de ejemplo; app.ts decide en cada petición hasta dónde llega.
-    if (user.family && !options.config?.personalSession) return familySession(db, user);
     const personal = options.config?.personalSession;
     const tenantId = personal?.tenantId;
     if (tenantId) {
@@ -326,7 +323,6 @@ export function authRoutes(
       role: user.role,
       setup: user.setup,
       tenantId,
-      ...(user.family ? { family: user.family } : {}),
       ...(companies ? { companies } : {}),
     });
   });

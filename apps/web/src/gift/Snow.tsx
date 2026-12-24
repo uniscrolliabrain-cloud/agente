@@ -17,5 +17,5 @@ export default function Snow() {
     size(); addEventListener("resize", size); frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); removeEventListener("resize", size); };
   }, []);
-  return <canvas ref={ref} className="fam-snow" aria-hidden="true" />;
+  return <canvas ref={ref} className="gift-snow" aria-hidden="true" />;
 }

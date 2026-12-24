@@ -12,8 +12,6 @@ export interface AuthUser {
   /** USER_COMPANIES_V1 - empresas activas a las que puede entrar (selector). */
   companies?: { tenantId: string; role: string; displayName: string }[];
   active?: boolean;
-  /** FAMILIA_V1 - cuenta de un hijo del fundador: "solo" ve su espacio; "completo", también la empresa. */
-  family?: "solo" | "completo";
   setup: { sopIds: string[]; allowedTools: string[]; greeting: string };
   createdAt?: string;
 }
@@ -52,7 +50,7 @@ export function openPersonalSession(): Promise<LoginResponse> | undefined {
   return personalLogin;
 }
 
-export async function startLogin(path: string, request: RequestInit, personal = false): Promise<LoginResponse> {
+async function startLogin(path: string, request: RequestInit, personal = false): Promise<LoginResponse> {
   const pending = captureSession();
   const res = await fetch(path, request);
   if (!res.ok) {
