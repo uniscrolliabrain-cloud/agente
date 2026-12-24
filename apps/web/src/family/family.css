@@ -40,7 +40,7 @@ html[data-theme="dark"] .fam { --ink: #f5f0fa; --soft: #b3a9bf; --paper: #131016
 .fam-say p { margin-top: 12px; font-size: clamp(18px, 4.9vw, 22px); line-height: 1.42; text-align: center; text-wrap: pretty; color: #fff; }
 .fam-say p span span { opacity: .62; transition: opacity .25s; }
 .fam-say p span [data-said="true"] { opacity: 1; }
-.fam-acts { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 520px; padding-top: 16px !important; }
+.fam-acts { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 520px; padding-top: 16px !important; }
 .fam-acts .fam-link { color: #fff; }
 .fam-picks { display: flex; gap: 10px; width: 100%; }
 .fam-picks button { flex: 1; min-height: 58px; padding: 6px 8px; border-radius: 20px; background: #fff; color: #24152f; font-weight: 700; }
@@ -55,6 +55,24 @@ html[data-theme="dark"] .fam { --ink: #f5f0fa; --soft: #b3a9bf; --paper: #131016
 .fam-join label span { display: block; margin: 0 6px 6px; font-weight: 650; font-size: 15px; }
 .fam-join input { width: 100%; height: 54px; padding: 0 54px 0 18px; border: 0; border-radius: 18px; background: #fff; color: #24152f; font: 500 17px/1 var(--font, system-ui); }
 .fam-join label button { position: absolute; right: 4px; bottom: 3px; display: grid; place-items: center; width: 48px; height: 48px; background: none; color: #5e5168; }
+
+.fam-box img { width: 104px; height: 104px; }
+
+/* Navidad */
+.fam-xmas { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.fam-xmas img { display: block; max-width: none; }
+.fam-sleigh { --s: clamp(70px, 21vmin, 128px); position: absolute; top: 9%; left: 0; display: flex; align-items: flex-end; transform: translateX(110vw); animation: fam-fly 5.6s .1s cubic-bezier(.35,.05,.6,.95) both; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
+.fam-sleigh > img { width: var(--s); height: var(--s); margin-right: calc(var(--s) * -.18); animation: fam-gallop .62s ease-in-out infinite alternate; }
+.fam-sleigh > img + img { animation-delay: -.31s; }
+.fam-sleigh span { position: relative; width: calc(var(--s) * 1.35); height: calc(var(--s) * 1.35); margin-left: calc(var(--s) * .1); animation: fam-gallop .9s ease-in-out infinite alternate; }
+.fam-sleigh span img { position: absolute; }
+.fam-sleigh span img:nth-child(1) { z-index: 2; inset: 0; width: 100%; height: 100%; }
+.fam-sleigh span img:nth-child(2) { left: 14%; top: -7%; width: 56%; }
+.fam-sleigh span img:nth-child(3) { right: 6%; top: 12%; width: 40%; transform: rotate(10deg); }
+.fam-sleigh i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #ffe49a; box-shadow: 0 0 12px 3px rgba(255,214,107,.8); animation: fam-spark .8s ease-out infinite; }
+.fam-tree { position: absolute; left: max(-6px, calc(50% - 330px)); bottom: max(8px, env(safe-area-inset-bottom)); width: clamp(104px, 29vmin, 190px); transform-origin: 50% 100%; animation: fam-grow 1s 1s cubic-bezier(.3,1.5,.5,1) both; filter: drop-shadow(0 0 26px rgba(255,214,107,.42)); }
+.fam-noel { position: absolute; right: max(2px, calc(50% - 320px)); bottom: max(12px, env(safe-area-inset-bottom)); width: clamp(84px, 23vmin, 150px); animation: fam-peek .9s 3.6s cubic-bezier(.3,1.4,.5,1) both; }
+.fam-over .fam-noel { bottom: 58px; }
 
 /* Su casa */
 .fam-home { height: 100%; overflow-y: auto; max-width: 620px !important; margin: 0 auto !important; display: flex; flex-direction: column; gap: 14px; padding: max(28px, env(safe-area-inset-top)) 18px 70px !important; }
@@ -113,12 +131,17 @@ html[data-theme="dark"] .fam { --ink: #f5f0fa; --soft: #b3a9bf; --paper: #131016
 
 @media (max-width: 420px) { .fam-world > nav { justify-content: space-between; } .fam-world > nav button { padding: 0 13px; } .fam-world > nav span { font-size: 13px; } }
 @media (max-height: 520px) { .fam-stage:not(.fam-gift, .fam-join) { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 26px; align-items: center; }
-  .fam-progress, .fam-tools { grid-column: 1 / -1; max-width: none; } .fam-face { grid-row: 3 / 5; width: 42vh; margin: 0; } .fam-say { margin: 0 !important; } .fam-say p, .fam-stage .fam-say h1 { text-align: left; } .fam-stage .fam-say h1 { font-size: 23px; } .fam-say p { font-size: 17px; margin-top: 5px; } .fam-acts { flex-direction: row; padding-top: 6px !important; } .fam .fam-box { width: 78px; height: 78px; margin: 0; } .fam-box svg { width: 44px; } .fam-gift { gap: 8px; } .fam-gift > p { margin: 0; } .fam-join { justify-content: flex-start; } }
+  .fam-progress, .fam-tools { grid-column: 1 / -1; max-width: none; } .fam-face { grid-row: 3 / 5; width: 42vh; margin: 0; } .fam-say { margin: 0 !important; } .fam-say p, .fam-stage .fam-say h1 { text-align: left; } .fam-stage .fam-say h1 { font-size: 23px; } .fam-say p { font-size: 17px; margin-top: 5px; } .fam-acts { flex-direction: row; padding-top: 6px !important; } .fam .fam-box { width: 78px; height: 78px; margin: 0; } .fam-box img { width: 52px; height: 52px; } .fam-gift { gap: 8px; } .fam-gift > p { margin: 0; } .fam-join { justify-content: flex-start; } }
 @media (max-height: 700px) and (min-height: 521px) { .fam-face { width: min(42vw, 23vh); } .fam-say { margin-top: 18px !important; } .fam-say p { font-size: 18px; } }
 @keyframes fam-drift { from { transform: scale(1); } to { transform: scale(1.1) translate(2%, -2%); } }
 @keyframes fam-float { 50% { transform: translateY(-9px); } }
 @keyframes fam-ring { from { transform: scale(.94); opacity: .9; } to { transform: scale(1.42); opacity: 0; } }
 @keyframes fam-breathe { 50% { transform: scale(1.018); } }
 @keyframes fam-in { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+@keyframes fam-fly { 0% { transform: translate(110vw, 60px) rotate(5deg); } 45% { transform: translate(28vw, -6px) rotate(0deg); } 100% { transform: translate(-130%, -90px) rotate(8deg); } }
+@keyframes fam-gallop { from { translate: 0 5px; } to { translate: 0 -6px; } }
+@keyframes fam-spark { from { opacity: 1; scale: 1; } to { opacity: 0; scale: .2; translate: 26px 14px; } }
+@keyframes fam-grow { from { transform: scale(0); } }
+@keyframes fam-peek { from { transform: translateY(280%) rotate(14deg); } }
 @keyframes fam-dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { .fam *, .fam *::before { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .fam *, .fam *::before { animation: none !important; transition: none !important; } .fam-sleigh { display: none; } }

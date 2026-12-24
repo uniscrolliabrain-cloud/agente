@@ -1,6 +1,7 @@
 // FAMILIA_V1 - la bienvenida: un vídeo contado por LAIA y Gonzo, escena a escena, que se puede parar y repetir.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Gift, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import Christmas, { gift, preloadChristmas } from "./Christmas";
 import { Narrator } from "./narrator";
 import { COLORS, FACES } from "./people";
 import Snow from "./Snow";
@@ -23,7 +24,7 @@ export default function Welcome({ space, source, onChange, onDone }: Props) {
   }, [source]);
 
   // La primera frase se pide antes de abrir el regalo: así suena nada más tocarlo.
-  useEffect(() => { void voice(steps[at]!.id); }, []);
+  useEffect(() => { void voice(steps[at]!.id); preloadChristmas(); }, []);
   useEffect(() => () => narrator.stop(), [narrator]);
   useEffect(() => {
     const hide = () => { if (document.hidden) { narrator.pause(); setPaused(true); } };
@@ -48,6 +49,7 @@ export default function Welcome({ space, source, onChange, onDone }: Props) {
   }, [ended, last, step.ask, paused]);
 
   const words = useMemo(() => step.text.split(" "), [step.text]), said = Math.ceil(done * words.length);
+  const festive = words.findIndex((w) => w.startsWith("Navidad")), christmas = festive >= 0 && said > festive;
   const start = () => { narrator.unlock(); setOpen(true); };
   const finish = (next: Speaker | "home") => { narrator.stop(); void source.save({ done: true }).catch(() => undefined); onDone(next); };
   const toggle = () => { if (paused) narrator.resume(); else narrator.pause(); setPaused(!paused); };
@@ -55,7 +57,7 @@ export default function Welcome({ space, source, onChange, onDone }: Props) {
   if (!open) return (
     <main className="fam-stage fam-gift" data-who="laia">
       <img className="fam-back" src={FACES.laia.back} alt="" /><Snow />
-      <button type="button" className="fam-box" onClick={start} aria-label="Abrir mi regalo"><i /><i /><Gift size={74} strokeWidth={1.4} aria-hidden="true" /></button>
+      <button type="button" className="fam-box" onClick={start} aria-label="Abrir mi regalo"><i /><i /><img src={gift} alt="" /></button>
       <h1>{space.name}, hay algo para ti</h1>
       <p>Sube el volumen y ábrelo.</p>
       <button type="button" className="fam-cta" onClick={start}>Abrir mi regalo</button>
@@ -73,6 +75,7 @@ export default function Welcome({ space, source, onChange, onDone }: Props) {
         <button type="button" aria-label={muted ? "Activar la voz" : "Quitar la voz"} onClick={() => { narrator.mute(!muted); setMuted(!muted); }}>{muted ? <VolumeX size={21} /> : <Volume2 size={21} />}</button>
         <button type="button" aria-label={paused ? "Seguir" : "Pausar"} onClick={toggle}>{paused ? <Play size={21} /> : <Pause size={21} />}</button>
       </header>
+      {christmas && <Christmas />}
       <div className="fam-face" key={step.speaker}><i /><i /><img src={who.face} alt={who.name} /></div>
       <section className="fam-say" key={step.id}>
         <h1>{step.title}</h1>
