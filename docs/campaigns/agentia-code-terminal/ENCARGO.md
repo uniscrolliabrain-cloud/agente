@@ -81,17 +81,27 @@ Sospechoso principal **[servidor]**: sin `CODE_BRIDGE_URL`, la API sigue llamand
   - Zona táctil de al menos 44 px, aunque la barra visible sea fina, con `touch-action: none` para no mover la página.
   - Dejar siempre visibles el campo de texto y unas líneas del terminal. Recordar el último tamaño.
   - Al soltar, ajustar filas y columnas de xterm.js y de `tmux`; si no, Claude Code se ve descuadrado.
-  - Ocultarlo no cierra la sesión. Cerrarla es otra acción, con confirmación.
+  - Ocultarlo, arrastrando el tirador hasta abajo, no cierra la sesión. Cerrarla es otra acción: el botón X.
 - **Copiar y pegar con pulsación larga** (imprescindible): mantener pulsado selecciona la palabra, muestra tiradores para ampliar la selección y abre un menú con **Copiar**, **Pegar** y **Seleccionar todo**. Sin nada seleccionado, ofrece Pegar.
   - xterm.js no resuelve bien la selección táctil: hay que construirla y probarla en el móvil real. Comprobar que Claude Code o `tmux` no se queden con el gesto si activan el modo ratón.
   - Copiar une las líneas partidas solo por el ancho de pantalla, para que enlaces y comandos salgan enteros.
   - Pegar un texto de varias líneas va en bloque y **no pulsa Enter**: lo pega el fundador y él decide cuándo enviarlo.
   - El portapapeles exige HTTPS y puede pedir permiso. Si el navegador lo niega, mostrar un campo donde pegar a mano.
-- Cambio de sesión deslizando sobre la **barra de pestañas**, para no chocar con el desplazamiento y la selección dentro del terminal.
+- **Botón flotante redondo**, arriba a la derecha del terminal:
+  - Muestra una **X**. Un toque cierra ese terminal y pasa al anterior; si era el único, se oculta el panel. Pedir confirmación solo si hay algo en marcha, por ejemplo Claude trabajando.
+  - **Pulsación larga:** no cierra; la X se convierte en **+**. Soltar el dedo no activa nada. Un toque en el + abre un terminal nuevo y el que había queda a la izquierda. Si no se toca en unos 4 segundos, vuelve a ser X.
+  - Al menos 44 px, con etiqueta accesible que cambie con el icono, y sin tapar la línea donde se escribe.
+- **Deslizar sobre el terminal:**
+  - Hacia la **derecha**, vuelve al anterior. En el primero, rebota sin hacer nada.
+  - Hacia la **izquierda**, pasa al siguiente si lo hay; en el último, **crea uno nuevo**. Mientras se arrastra asoma «+ Nuevo terminal», y solo se crea al superar un tercio del ancho; si se suelta antes, vuelve a su sitio.
+  - Si el último está recién abierto y sin usar, no crear otro vacío.
+  - Unos puntos pequeños indican cuántos hay y en cuál se está.
+  - Separar los gestos: movimiento horizontal claro, cambia de terminal; vertical, desplaza el texto; dedo quieto, selecciona para copiar. Con una selección activa no se cambia de terminal. Ignorar los bordes laterales de la pantalla, que Android usa para «atrás».
+  - Un terminal nuevo se abre en el mismo destino que el actual (Computer o servidor). Poner un máximo, por ejemplo 8, con aviso al alcanzarlo.
 - Teclas: Esc, Tab, Ctrl, flechas y Ctrl+C. Claude Code las necesita.
 - **Pestaña del servidor**, después de que funcionen las del Computer: por SSH a un usuario propio, sin root, con clave exclusiva. No montar el socket de Docker en el Computer: equivale a dar root del servidor.
 
-**Hecho cuando:** desde el móvil se abre con «+» → Terminal, se cambia de tamaño arrastrando, se copia un enlace largo y se pega un comando con pulsación larga; se abren dos sesiones, se cambia entre ellas, se cierra la app y al volver siguen igual.
+**Hecho cuando:** desde el móvil se abre con «+» → Terminal, se cambia de tamaño arrastrando, se copia un enlace largo y se pega un comando con pulsación larga; se abre un segundo terminal con el + y un tercero deslizando a la izquierda, se vuelve a los anteriores deslizando a la derecha, la X cierra solo el que se ve, se cierra la app y al volver siguen igual.
 
 ## 5. Fase C: Claude dentro del Computer
 
