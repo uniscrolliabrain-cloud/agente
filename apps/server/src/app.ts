@@ -1762,6 +1762,10 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     ...(config.simliApiKey ? { simliApiKey: config.simliApiKey } : {}),
     ...(config.simliFaceId ? { simliFaceId: config.simliFaceId } : {}),
     ...(config.anamAvatarId ? { anamAvatarId: config.anamAvatarId } : {}),
+    ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string) => {
+      if (!cognitionV2.tenants.has(tenantId)) return;
+      cognitionV2.presenter.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text);
+    } } : {}),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));

@@ -36,6 +36,8 @@ details.live-call-times { padding: 0 14px; border-radius: 16px; background: var(
 .live-call-words { width: min(100%, 560px); min-height: 118px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; margin-bottom: 26px; }
 .live-call-words p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--lc-soft); text-wrap: pretty; }
 .live-call-words .live-call-caption { font-size: 19px; font-weight: 550; color: var(--lc-ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* Lo último que se dice queda siempre a la vista. */
+.live-call-words .live-call-mine { font-size: 19px; font-weight: 450; color: var(--lc-ink); max-height: 5.8em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
 .live-call-words .live-call-problem { align-self: center; padding: 9px 16px; border-radius: 14px; background: var(--lc-key); color: var(--lc-ink); }
 .live-call footer { display: flex; align-items: center; justify-content: center; gap: 22px; }
 .live-call footer button { width: 62px; height: 62px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--lc-key); color: var(--lc-ink); cursor: pointer; box-shadow: 0 10px 26px -16px rgba(58, 30, 84, .6); }
