@@ -15,3 +15,4 @@ const gates = specs.map((spec) => {
   return gate;
 });
 writeFileSync(arg("out", "gates.json")!, JSON.stringify(gates, null, 2) + "\n");
+if (gates.some((gate) => !gate.ok)) process.exitCode = 1;

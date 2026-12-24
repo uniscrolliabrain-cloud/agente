@@ -1097,6 +1097,22 @@ export async function createApp(
       },
     });
   });
+  // CODE_VIDEO_V1 - trozos de un video del movil hacia el editor. Mismo fundador, mas cuerpo.
+  app.put("/api/code/video/projects/:project/uploads/:upload/:offset", bodyLimit({
+    maxSize: 8 * 1024 * 1024, onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN, { project, upload, offset } = c.req.param();
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    if (!/^[a-f0-9]{32}$/.test(project) || !/^[a-f0-9]{32}$/.test(upload) || !/^\d{1,12}$/.test(offset)) return c.json({ error: "code_route_denied" }, 404);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}/uploads/${upload}/${offset}`, {
+        method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "application/octet-stream" },
+        body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
+      });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -1110,10 +1126,11 @@ export async function createApp(
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals)|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt))$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32})?|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
-    if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
+    if (!(method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
@@ -1139,6 +1156,16 @@ export async function createApp(
           headers: { "content-type": "text/event-stream", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" },
         });
       } catch { cut.abort(); return c.json({ error: "code_unavailable" }, 503); }
+    }
+    // CODE_VIDEO_V1 - fotogramas y videos ya montados, sin pasar por la memoria del servidor.
+    if (videoFile.test(path)) {
+      try {
+        const range = c.req.header("range");
+        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
+        const headers = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
+        for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
+        return new Response(response.body, { status: response.status, headers });
+      } catch { return c.json({ error: "code_unavailable" }, 503); }
     }
     const safeCodeRunId = (value: unknown) =>
       typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : undefined;
