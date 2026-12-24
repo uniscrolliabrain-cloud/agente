@@ -42,7 +42,7 @@ export class Engine {
     this.ghost = new pc.StandardMaterial(); this.ghost.diffuse.set(1, 1, 1); this.ghost.opacity = 0.35; this.ghost.blendType = pc.BLEND_NORMAL; this.ghost.update();
     const violet = new pc.StandardMaterial(); violet.useLighting = false; violet.useFog = false; violet.diffuse.set(0, 0, 0); violet.emissive.fromString("#7a3fd0"); violet.opacity = 0.6; violet.blendType = pc.BLEND_NORMAL; violet.depthWrite = false; violet.update();
     this.ring.addComponent("render", { type: "cylinder", material: violet, castShadows: false }); this.ring.enabled = false; app.root.addChild(this.ring);
-    this.sea.addComponent("render", { type: "plane", material: this.farMaterial, castShadows: false }); this.sea.setLocalScale(700, 1, 700); this.sea.setPosition(0, -0.06, 0); app.root.addChild(this.sea);
+    this.sea.addComponent("render", { type: "plane", material: this.farMaterial, castShadows: false }); this.sea.setLocalScale(700, 1, 700); this.sea.setPosition(0, -0.36, 0); app.root.addChild(this.sea);
     app.autoRender = false; app.on("update", this.update, this); app.start();
     this.resize = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = canvas.parentElement!; if (w && h) { app.resizeCanvas(w, h); this.poke(); } }); this.resize.observe(canvas.parentElement!);
     this.unsubscribe = store.subscribe(() => this.sync()); this.sync(); this.look(view, true);
@@ -265,7 +265,11 @@ export class Engine {
   private neighbour(s: Shown, me: Shown, dt: number) {
     const l = s.live, routine = s.piece.who!.brain.routine, gap = Math.hypot(me.live.x - l.x, me.live.z - l.z); let speed = 0;
     if (gap < 3 && !this.hero.car) this.greet(s, me);
-    if (routine === "Sigue al jugador") { if (gap > 2.8 && gap < 60) { l.tx = me.live.x; l.tz = me.live.z; speed = gap > 9 ? 6 : 3.4; } }
+    if (routine === "Sigue al jugador") {
+      // Va a tu lado, no delante de la cámara.
+      const a = me.live.ry * rad, x = me.live.x + Math.cos(a) * 1.7, z = me.live.z - Math.sin(a) * 1.7, far = Math.hypot(x - l.x, z - l.z);
+      if (far > (l.walk > 0.1 ? 0.35 : 1.3)) { l.tx = x; l.tz = z; speed = far > 5 ? 7 : 4.6; } else l.ry = me.live.ry;
+    }
     else if (routine === "Atiende un local") { if (gap < 7) l.ry = Math.atan2(me.live.x - l.x, me.live.z - l.z) / rad; }
     else if ((l.wait -= dt) <= 0) { if (Math.hypot(l.tx - l.x, l.tz - l.z) < 0.6) { const range = routine === "Vigila" ? 6 : 13, a = Math.random() * 7, r = Math.random() * range; l.tx = inside(s.piece.x + Math.cos(a) * r); l.tz = inside(s.piece.z + Math.sin(a) * r); l.wait = 1 + Math.random() * 3; } else speed = 1.9; }
     if (speed) { const dx = l.tx - l.x, dz = l.tz - l.z, d = Math.hypot(dx, dz) || 1; if (!this.step(s, (dx / d) * speed * dt, (dz / d) * speed * dt, 0.42, [])) { l.tx = l.x; l.tz = l.z; l.wait = 0.4; } l.ry = Math.atan2(dx, dz) / rad; }

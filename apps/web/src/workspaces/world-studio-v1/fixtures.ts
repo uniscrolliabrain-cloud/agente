@@ -14,7 +14,7 @@ import mesa from "./assets/mesa.webp";
 import personaje from "./assets/personaje.webp";
 import plantas from "./assets/plantas.webp";
 import puente from "./assets/puente.webp";
-import type { AssetCategory, CharacterDraft, EntityKind, SceneSettings, World, WorldAsset, WorldEntity, WorldScene } from "./contracts";
+import type { AssetCategory, EntityKind, World, WorldAsset, WorldEntity, WorldScene } from "./contracts";
 
 export const WORLDS: World[] = [{ id: "plaza-del-lago", name: "Plaza del Lago", sceneId: "principal" }];
 
@@ -78,10 +78,4 @@ export const TEXTURES = [
   { id: "Cuadros", css: "conic-gradient(#e5484d 25%,#f4f1ea 0 50%,#e5484d 0 75%,#f4f1ea 0) 0 0/26px 26px" },
   { id: "Lunares", css: "radial-gradient(#f4f1ea 26%,transparent 28%) 0 0/20px 20px,#3d8bea" },
 ];
-
-export const SETTINGS: SceneSettings = { hour: 11, weather: "Sol", light: 70, gravity: 50, players: 8, snap: true, names: false };
-export const LEO: CharacterDraft = {
-  id: "leo", name: "Leo", role: "Jugador", skin: "#f3c6a0", hair: "Despeinado", hairColor: "#6b3a1f",
-  top: "Sudadera", topColor: "#7a3fd0", bottomColor: "#2b2734", shoeColor: "#c65bd1", accessory: "Nada", face: "Alegre", animation: "Quieto",
-  brain: { kind: "jugador", routine: "Pasea por la plaza", personality: "", story: "", goals: "", prompt: "", knowledge: "", memory: true, model: "Por decidir" },
-};
+export { LEO, SETTINGS } from "./defaults";

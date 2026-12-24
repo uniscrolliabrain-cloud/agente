@@ -18,7 +18,7 @@ function PrivateThumb({ url }: { url: string }) {
   }, [url]);
   return src ? <img src={src} alt="" draggable={false} /> : <span ref={box} className="ws-nothumb"><Package size={26} /></span>;
 }
-const Thumb = ({ asset }: { asset: WorldAsset }) => (asset.thumb?.startsWith("/api/") ? <PrivateThumb url={asset.thumb} /> : asset.thumb ? <img src={asset.thumb} alt="" draggable={false} loading="lazy" /> : <span className="ws-nothumb"><Package size={26} /></span>);
+export const Thumb = ({ asset }: { asset: Pick<WorldAsset, "thumb"> }) => (asset.thumb?.startsWith("/api/") ? <PrivateThumb url={asset.thumb} /> : asset.thumb ? <img src={asset.thumb} alt="" draggable={false} loading="lazy" /> : <span className="ws-nothumb"><Package size={26} /></span>);
 
 /** Tocar elige; tocar otra vez o mantener pulsado abre la ficha. */
 function AssetCard({ asset, on, onPick, onOpen }: { asset: WorldAsset; on: boolean; onPick: () => void; onOpen: () => void }) {

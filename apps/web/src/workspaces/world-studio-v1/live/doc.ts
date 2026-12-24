@@ -1,6 +1,6 @@
 // MUNDO_3D_V1 - el mundo que se está editando: cambios puros, deshacer y avisos. No sabe nada del motor.
 import { GROUND_CELL, GROUND_N, MAX_PIECES, WORLD_SIZE, type WorldDoc, type WorldPiece } from "../../../../../../packages/domain/src/world-doc";
-import { LEO, SETTINGS } from "../fixtures";
+import { LEO, SETTINGS } from "../defaults";
 import type { CharacterDraft } from "../contracts";
 
 export { GROUND_CELL, GROUND_N, WORLD_SIZE, type WorldDoc, type WorldPiece };

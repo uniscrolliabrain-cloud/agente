@@ -1,10 +1,12 @@
 // MUNDO_3D_V1 - une el estudio con el mundo de verdad: catálogo, motor, acciones de los botones y guardado.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { WorldSummary } from "../../../../../../packages/domain/src/world-doc";
+import { startCall } from "../../../lib/call";
 import type { ActionResult, PersistenceState, World, WorldAction, WorldEntity, WorldRenderer } from "../contracts";
 import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import personThumb from "../assets/personaje.webp";
-import { group, loadCatalog, partOf, starterParts, type Part } from "./catalog";
+import { loadCatalog, partOf, starterParts } from "./catalog";
+import { group, type Part } from "./names";
 import { emptyWorld, freeSpot, GROUND, newId, PERSON, person, starterWorld, WORLD_SIZE, WorldStore } from "./doc";
 import type { Engine } from "./engine";
 import { LiveContext, type Live } from "./live-context";
@@ -103,5 +105,5 @@ export default function WorldStudio() {
   const live = useMemo((): Live => ({ store, onReady: (e) => { engine.current = e; if (e) setState("listo"); }, onProblem: tellUser, onFail: () => setState("preview"), onDrive: setDriving }), [store, tellUser]);
   // Sin 3D en este aparato se queda la vista previa de siempre.
   if (state === "preview") return <WorldStudioWorkspace />;
-  return <LiveContext.Provider value={live}><WorldStudioWorkspace live worlds={worlds} scene={{ id: "principal", entities }} assets={catalog.assets} carousel={carousel} settings={doc.settings} renderer={Renderer} rendererState="listo" persistence={saving} shared={open?.shared === true} canUndo={store.canUndo} notice={notice} driving={driving} onAction={act} /></LiveContext.Provider>;
+  return <LiveContext.Provider value={live}><WorldStudioWorkspace live worlds={worlds} scene={{ id: "principal", entities }} assets={catalog.assets} carousel={carousel} settings={doc.settings} renderer={Renderer} rendererState="listo" persistence={saving} shared={open?.shared === true} canUndo={store.canUndo} notice={notice} driving={driving} onAction={act} onVoice={() => startCall("voice")} /></LiveContext.Provider>;
 }

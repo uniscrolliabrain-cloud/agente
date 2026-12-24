@@ -13,7 +13,7 @@ import { useCovered } from "./useCovered";
 import { MorphingToolButton } from "./MorphingToolButton";
 import { MAX_ZOOM, MIN_ZOOM, PhotoRenderer } from "./WorldViewport";
 import { CharacterPage, SECTIONS, type Section } from "./CharacterPage";
-import { AssetCarousel, AssetLibrary, AssetSheet } from "./AssetViews";
+import { AssetCarousel, AssetLibrary, AssetSheet, Thumb } from "./AssetViews";
 import { SidePanel, type SideTab } from "./SidePanel";
 import { PlayControls } from "./PlayMode";
 import { Segments, Sheet, Swatches } from "./parts";
@@ -204,7 +204,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
                 </div>
                 {!s.learnt && <p className="ws-coach ws-float"><span>Mantén o desliza un botón para cambiarlo</span><button type="button" aria-label="Entendido" onClick={learn}><X size={17} /></button></p>}
                 {entity && !side && <div className="ws-card ws-float" key={entity.id}>
-                  <button type="button" className="ws-card-main" onClick={() => setPanel({ kind: "entity" })}>{entity.thumb && <img src={entity.thumb} alt="" />}<span><b>{entity.name}</b></span><ChevronRight size={18} aria-hidden="true" /></button>
+                  <button type="button" className="ws-card-main" onClick={() => setPanel({ kind: "entity" })}>{entity.thumb && <Thumb asset={entity} />}<span><b>{entity.name}</b></span><ChevronRight size={18} aria-hidden="true" /></button>
                 </div>}
                 <AssetCarousel assets={carousel ?? assets} picked={live ? null : s.asset} onPick={(id) => { patch({ asset: id }); if (live) void act({ type: "asset.place", assetId: id }); }} onOpen={(id) => { patch({ asset: id }); setPanel({ kind: "asset", id }); }} onAll={() => goTo(2, { category: null })} />
                 <SidePanel open={side} onPage={(p) => p === "Personajes" ? goTo(0, mine()) : goTo(2)} world={
@@ -214,7 +214,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
                   settings={settings} onSettings={(next) => { patch({ settings: next }); void act({ type: "scene.settings", settings: next }); }} />
                 <button type="button" className="ws-side-btn ws-float" aria-label={side ? "Cerrar el menú de construcción" : "Abrir el menú de construcción"} aria-expanded={side} aria-controls="ws-side" onClick={() => setSide((v) => !v)}>{side ? <X size={24} /> : <PanelRightOpen size={24} />}</button>
               </>}
-              {!editing && <PlayControls driving={driving} onMove={steer} onExit={() => play(false)} onUse={() => void act({ type: "player.interact" }, "Usar")} onVoice={() => (onVoice ? onVoice() : say("El micrófono aún no está conectado"))}
+              {!editing && <PlayControls driving={driving} onMove={steer} onExit={() => play(false)} onUse={() => void act({ type: "player.interact" }, live ? undefined : "Usar")} onVoice={() => (onVoice ? onVoice() : say("El micrófono aún no está conectado"))}
                 onSay={(text) => { const me = scene.entities.find((x) => x.kind === "personaje"); if (me) setDialogue({ id: String(Date.now()), entityId: me.id, speaker: s.who.name || me.name, text }); void act({ type: "player.say", text }); }} />}
             </div>
           </div>
@@ -234,7 +234,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
         {live && worlds.length > 1 && <button type="button" className="ws-soft-btn ws-danger" onClick={() => { if (!window.confirm(`¿Borrar «${world.name}»? No se puede recuperar.`)) return; setPanel(null); void act({ type: "world.delete" }); }}><Trash2 size={18} />Borrar este mundo</button>}</Sheet>}
       {panel?.kind === "entity" && entity && <Sheet title={entity.name} note={entity.role ?? "Pieza del mundo"} onClose={() => setPanel(null)}>
         <div className="ws-actions">
-          {entity.kind === "personaje" ? <button type="button" onClick={() => { setPanel(null); goTo(0); }}><Wrench size={21} />Personalizar</button> : <button type="button" onClick={() => setPanel({ kind: "look", tab: "color" })}><Palette size={21} />Aspecto</button>}
+          {entity.kind === "personaje" ? <button type="button" onClick={() => { setPanel(null); goTo(0, mine()); }}><Wrench size={21} />Personalizar</button> : <button type="button" onClick={() => setPanel({ kind: "look", tab: "color" })}><Palette size={21} />Aspecto</button>}
           <button type="button" onClick={() => { setPanel(null); focusOn(entity); }}><Focus size={21} />Centrar</button>
           <button type="button" onClick={() => { setPanel(null); void act({ type: "entity.duplicate", entityId: entity.id }, `Duplicar ${entity.name}`); }}><Copy size={21} />Duplicar</button>
           <button type="button" className="ws-danger" onClick={() => { setPanel(null); void act({ type: "entity.delete", entityId: entity.id }, `Eliminar ${entity.name}`); }}><Trash2 size={21} />Eliminar</button>
@@ -249,7 +249,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
 const TAB_NAMES = { color: "Color", material: "Material", textura: "Textura" } as const;
 function LookSheet({ live, entity, tab, look, same, onTab, onLook, onApply, onClose }: { live: boolean; entity: WorldEntity; tab: LookTab; look: MaterialRef; same: WorldEntity[]; onTab: (t: LookTab) => void; onLook: (l: MaterialRef) => void; onApply: (ids: string[]) => void; onClose: () => void }) {
   const [all, setAll] = useState(false);
-  const tiles = (list: { id: string; css: string }[], key: "material" | "texture") => <div className="ws-tiles" role="group" aria-label={TAB_NAMES[tab]}>{list.map((m) => <button key={m.id} type="button" aria-pressed={look[key] === m.id} onClick={() => onLook({ ...look, [key]: m.id })}><i style={{ background: m.css }} /><span>{m.id}</span></button>)}</div>;
+  const tiles = (list: { id: string; css: string }[], key: "material" | "texture") => <div className="ws-tiles" role="group" aria-label={TAB_NAMES[tab]}>{list.map((m) => <button key={m.id} type="button" aria-pressed={look[key] === m.id} onClick={() => onLook(live ? { [key]: m.id } : { ...look, [key]: m.id })}><i style={{ background: m.css }} /><span>{m.id}</span></button>)}</div>;
   return (
     <Sheet title={entity.name} step={tab} {...(live ? {} : { note: "Se verá en el mundo cuando conectes el motor" })} onClose={onClose}>
       <Segments label="Qué cambiar" options={["Color", "Material", "Textura"] as const} value={TAB_NAMES[tab]} onChange={(v) => onTab(v.toLowerCase() as LookTab)} />
