@@ -32,11 +32,23 @@ export default function Mediateca() {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const ctrl = new AbortController();
-    listMedia(ctrl.signal)
-      .then(r => { setItems(r.items); setLoading(false); })
-      .catch(() => { if (!ctrl.signal.aborted) { setError("No he podido abrir la mediateca."); setLoading(false); } });
-    return () => ctrl.abort();
+    let ctrl = new AbortController();
+    const refresh = () => {
+      ctrl.abort();
+      ctrl = new AbortController();
+      const request = ctrl;
+      setError("");
+      setLoading(true);
+      listMedia(request.signal)
+        .then(r => { if (!request.signal.aborted) { setItems(r.items); setLoading(false); } })
+        .catch(() => { if (!request.signal.aborted) { setError("No he podido abrir la mediateca."); setLoading(false); } });
+    };
+    refresh();
+    window.addEventListener("agntia:knowledge-capture-saved", refresh);
+    return () => {
+      ctrl.abort();
+      window.removeEventListener("agntia:knowledge-capture-saved", refresh);
+    };
   }, []);
 
   const counts = useMemo(() => {

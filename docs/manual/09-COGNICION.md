@@ -77,6 +77,12 @@ Slow recibe un catálogo filtrado por Kernel cuando existe un vínculo explícit
 
 JEV necesita política explícita por empresa. La da el operador con `JEV_TENANTS`; una clave sola no lo enciende. Al evaluar evidencia del journal exige el recibo exacto de cada turno, que debe ser el de origen o uno anterior de la misma conversación. Solo sale la nota escrita por Slow, sin correos ni teléfonos. Si falla o tarda más de seis segundos, clasifican las reglas locales. El worker reconcilia las reservas expiradas como inciertas sin repetir la llamada al proveedor.
 
+## Captura de conocimiento empresarial
+
+La cámara junto a Ajustes en la barra superior abre un visor de cámara frontal con micrófono, grabación local, revisión y confirmación; si el navegador no permite grabar, ofrece captura nativa del dispositivo. El navegador puede ofrecer un selector de archivos en lugar de la cámara si no admite captura nativa. Al confirmar el guardado, se sube a `POST /api/mediateca` como vídeo con las etiquetas `sop-empresarial` y `captura-conocimiento`. La interfaz solo confirma el guardado al recibir una ficha con identificador de archivo.
+
+No hay un almacén adicional: el registro `media-items` referencia `files` mediante `fileId`; el original se guarda bajo `DATA_DIR/tenants/<empresa>/files/<fileId>.bin` con su huella SHA-256. Un procedimiento autorizado puede recuperar sus bytes con `Files.bytes` en el ámbito de la empresa y propietario. Las etiquetas son clasificación, no autoridad ni estado de procesamiento. El vídeo no se incorpora automáticamente al RAG: el procesamiento y la generación de documentos/SOP empresariales por Juan mediante el runtime requieren conectar un consumidor autorizado. La confirmación de subida no confirma transcripción, generación o publicación.
+
 ## Organización del conocimiento
 
 El contexto de una interacción no es una copia ilimitada de la memoria. Es una selección acotada de referencias, identidad, propósito y evidencia. El diseño separa información de trabajo, experiencias, conocimiento semántico y procedimientos reutilizables; su persistencia y recuperación deben respetar los contratos de cada memoria.
