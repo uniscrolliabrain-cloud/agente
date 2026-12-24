@@ -50,8 +50,8 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
-import { familyAdminRoutes, familyJoinRoutes, familyRoutes, familyUser } from "./family.ts";
 import { callsRoutes } from "./calls.ts";
+import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -143,7 +143,6 @@ export async function createApp(
     /** Transporte de Composio para pruebas. */
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
-    familyFetch?: typeof fetch;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -829,8 +828,8 @@ export async function createApp(
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
-    path === "/api/auth/familia/abrir" ||
-    path === "/api/auth/familia/entrar" ||
+    path === "/api/auth/regalo/abrir" ||
+    path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
   // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
   // ya resuelta: un usuario con varias memberships y sin primaria no podia ni
@@ -845,9 +844,6 @@ export async function createApp(
   };
   const legacyFallbackAllowed = () =>
     compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
-  // FAMILIA_V1 - antes de resolver empresa: esta cuenta no tiene ninguna.
-  app.route("/api/auth/familia", familyJoinRoutes({ db, config, tenants: tenantService }));
-  app.route("/api/familia", familyRoutes({ db, auth, users, config, ...(options.familyFetch ? { fetch: options.familyFetch } : {}) }));
   app.use("/api/*", async (c, next) => {
     if (isPublicAuthPath(c.req.path)) {
       await next();
@@ -886,12 +882,6 @@ export async function createApp(
       catch { return c.json({ error: "No se pudo comprobar el usuario", code: "DB_UNAVAILABLE" }, 503); }
       if (account && account.active === false)
         return c.json({ error: "Usuario desactivado", code: "USER_INACTIVE", fields: { code: "USER_INACTIVE" } }, 403);
-      // FAMILIA_V1 - limitado a su espacio: aquí solo llega lo que no es suyo, y se deniega.
-      // Con acceso completo sigue como un miembro más y decide su rol en la empresa.
-      if (account?.family === "solo") {
-        if (c.req.method === "GET" && c.req.path === "/api/auth/me") return c.json(familyUser(account));
-        return c.json({ error: "Tu espacio no incluye esto", code: "FAMILY_SPACE_ONLY" }, 403);
-      }
       if (personalTenant && account?.email !== config.personalSession?.email)
         return c.json({ error: "Cuenta ajena al perfil personal" }, 403);
     }
@@ -1087,18 +1077,6 @@ export async function createApp(
     return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" &&
       registry?.adminUserId === me.id);
   };
-  // FAMILIA_V1 - el fundador prepara el espacio de su hijo.
-  app.use("/api/familia-admin/*", async (c, next) => {
-    if (!await isFounder(c.get("ctx"))) return c.json({ error: "Solo el fundador puede preparar este espacio" }, 403);
-    await next();
-  });
-  app.route("/api/familia-admin", familyAdminRoutes({ db, tenants: tenantService, voices: async (owner) => {
-    const chosen = async (...keys: string[]) => {
-      for (const key of keys) { const look = await tdb.get<{ voice?: { id: string } | null }>(owner, "callFaces", key); if (look?.voice) return look.voice.id; }
-    };
-    const [laia, gonzo] = await Promise.all([chosen("agntia-laia", "home"), chosen("agntia-lucas")]);
-    return { ...(laia ? { laia } : {}), ...(gonzo ? { gonzo } : {}) };
-  } }));
   app.get("/api/observer/status", async (c) => {
     const principal = c.get("ctx");
     if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
@@ -1320,6 +1298,9 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/projects", projectRoutes(tdb, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
+  // REGALO_V1 - el hijo del fundador entra en el equipo humano y habla con los profesionales de siempre.
+  app.route("/api/auth/regalo", giftEntryRoutes({ db }));
+  app.route("/api/regalo", giftRoutes({ db, records: tdb, tenants: tenantService, isFounder: (ctx) => isFounder(ctx as AppCtx), activation: actorActivation, reconcile: reconcilePersonaActivation }));
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
     publicationId: z.string().regex(/^[a-f0-9]{64}$/),

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
 import { callsStatus, hear, openEar, openFaceToken, speech, tellHearing, type CallAgent, type CallsStatus } from "../api/calls";
 import type { SpokenEvent } from "../hooks/useChat";
-import type { CallMode } from "../lib/call";
+import { takeOpening, type CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
 import { ahead, LiveEar, patience } from "../lib/call-listen";
 import { CallVoice, isNod, type Speaker } from "../lib/call-voice";
@@ -163,7 +163,11 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         });
         if (gone()) { opened.close(); return; }
         mic.current = opened;
+        // Si la llamada se abrió sola, el altavoz puede haber quedado en pausa hasta dar permiso al micrófono.
+        void context.resume();
         setPhase("live");
+        const words = takeOpening();
+        if (words) setWaiting(words);
       } catch (error) {
         if (gone()) return;
         voice?.close(); ear?.close();

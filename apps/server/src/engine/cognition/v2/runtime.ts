@@ -1,3 +1,4 @@
+import { guestMission } from "../../../gift.ts";
 import { renderDossier, professionalOf } from "../../agents/personas/professional-brief.ts";
 import { markVividoSprintOnChat } from "../../agents/personas/professional-memories.ts";
 import { clockText, isCall, spokenStyle } from "../../spoken.ts";
@@ -386,10 +387,11 @@ export class CognitionV2Runtime {
         profileDigest = digest({ profile, professionalContext: await readPublishedActorProfessionalContext(this.db, this.personaRegistry, identity, personaId) });
       }
       const origins: TurnOrigin[] = [];
-      const [history, dossier] = await Promise.all([this.humanTurns.recentCompleted(identity, threadId, randomUUID(), personaId, profileDigest, 4, origins),
-        this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null]);
+      const [history, dossier, guest] = await Promise.all([this.humanTurns.recentCompleted(identity, threadId, randomUUID(), personaId, profileDigest, 4, origins),
+        this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
+        guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId }, personaId ?? undefined)]);
       return { personaId, profileDigest, origins, messages: history.map(({ role, content }) => ({ role, content })),
-        context: dossier ? renderDossier(dossier, new Date(), words).map((versions) => versions[0] ?? "").join("\n") : "" };
+        context: guest.text + (dossier && !guest.asGuest ? renderDossier(dossier, new Date(), words).map((versions) => versions[0] ?? "").join("\n") : "") };
     }));
   }
   /** Tenants whose whole chat is served by V2. Unset means every runtime tenant. */
@@ -550,11 +552,14 @@ export class CognitionV2Runtime {
           const query=professionalContextQuery(typeof latest?.content === "string" ? latest.content : "",
             professionalContext?.context?.topics??[]);
           // Independent of each other: read at the same time. The dossier is one prepared row.
-          const [snapshot, codeWork, ownDossier] = await Promise.all([prepared
+          const [snapshot, codeWork, savedDossier, guest] = await Promise.all([prepared
             ? this.context.readSnapshot(identity, prepared.contextSnapshotId)
             // Room for documents only when the conversation leaves it; 4000 stays the floor.
             : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000),
-            this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null]);
+            this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
+            // REGALO_V1 - el encargo del fundador para quien está al otro lado, tal como esté ahora en su Agenda.
+            guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId)]);
+          const ownDossier = guest.asGuest ? null : savedDossier;
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           // Navigation hints never confer authority. Resolve on the server for this exact actor.
           const workspaceHint = (request.state as { workspaceReference?: unknown } | undefined)?.workspaceReference;
@@ -660,7 +665,7 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback or role override is on this
           // path. Its only tools are chatTools (readings and GitHub). Other business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const assembled = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
+          const assembled = assembleFastPromptWithinBudget(basePromptText + guest.text, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
           // When LAIA's own chat speaks, it adds hers with its tools.
           const dossier = speaks ? null : ownDossier;
           // The delivery goes before the dossier: it is already chosen for this moment. It never waits for Slow.
@@ -775,7 +780,7 @@ export class CognitionV2Runtime {
           this.presenter.answered(identity, request.threadId, { personaId: personaId ?? null, profileDigest, snapshotId: snapshot.id,
             origins: [...retainedOrigins.slice(0, 3), { threadId: request.threadId, runId: request.runId, inputEventId }],
             messages: [...promptMessages, { role: "assistant" as const, content: response }],
-            context: snapshot.segments.map((s) => s.text).join("\n") + (dossier ? renderDossier(dossier, new Date(), humanText).map((versions) => versions[0] ?? "").join("\n") : "") }, isCall(request.state));
+            context: guest.text + snapshot.segments.map((s) => s.text).join("\n") + (dossier ? renderDossier(dossier, new Date(), humanText).map((versions) => versions[0] ?? "").join("\n") : "") }, isCall(request.state));
           prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
