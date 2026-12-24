@@ -54,7 +54,24 @@ Con los deberes, enséñale a pensar: no se los hagas. No prometas nada que toda
 4. Si algo todavía no funciona, díselo y seguid imaginando el juego hablando.` },
 ];
 
-/** Lo que el profesional debe saber y hacer con quien tiene delante. Vacío para cualquier otra persona.
+const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { timeZone: "Atlantic/Canary", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+/** FAMILIA_V1 - lo que LAIA y Gonzo saben de su hijo cuando quien habla es el fundador. Dice si han hablado con él y
+ * cuándo, por lo que consta en el servidor; nunca lo que contó. */
+async function familyNote(db: Store, records: Pick<Store | TenantScopedStore, "get" | "list">, guest: Guest, person: "laia" | "lucas"): Promise<string> {
+  const talks = await db.rawQuery<{ persona: string | null; at: string }>(`SELECT r.persona_id AS persona, max(e.event->>'emittedAt') AS at FROM cognition_v2_chat_runs r
+    JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id WHERE r.tenant=$1 AND r.actor=$2 AND r.state='completed' GROUP BY 1`, [TENANT, guest.userId]);
+  const last = (who: Professional) => talks.filter((t) => t.at && professionalOf(t.persona ?? "agntia-laia") === who).map((t) => t.at).sort().at(-1);
+  const said = (who: "laia" | "lucas") => { const at = last(who), me = who === person, name = NAMES[who]; return at ? `${me ? "Tú hablaste" : `${name} habló`} con ${first(guest.name)} por última vez el ${when(at)}.` : `Todavía no consta que ${me ? "hayas hablado" : `${name} haya hablado`} con ${first(guest.name)} desde su cuenta.`; };
+  const trials = (await records.list<{ id: string; at: string }>(guest.founderId, ARRIVALS, { limit: 200 })).map((a) => a.at).sort().slice(-3);
+  const gonzo = (await db.get<{ activation: { enabled: boolean; owners: string[] } }>("system", "persona-instances", `${TENANT}:${governedId("lucas")}`))?.activation;
+  return `\n[La familia del fundador]\nAhora hablas con el fundador, no con su hijo. Su hijo se llama ${guest.name}; tiene su propia cuenta y es su regalo de Navidad: LAIA le ayuda con el cole y Gonzo le enseña a crear juegos. ` +
+    `Gonzo es el profesional de videojuegos del equipo y está en Gaming. ${gonzo?.enabled && gonzo.owners.includes(guest.founderId) ? "Con «pásame con Gonzo» se pone él." : "Gonzo todavía no está encendido para el fundador: si pregunta por él, díselo así."}\n` +
+    `${said("laia")} ${said("lucas")} Son conversaciones de ${first(guest.name)}, distintas de las del fundador: no las confundas. No ves lo que se dijo en ellas; si te lo pregunta, dilo claro y no lo inventes.\n` +
+    (trials.length ? `El regalo también se abrió con la cuenta del fundador (${trials.map(when).join("; ")}). En esas charlas se le trató como a ${first(guest.name)}; con esa cuenta no puedes saber cuál de los dos hablaba, así que no lo des por hecho.\n` : "") +
+    "Saca este tema solo si viene a cuento.\n";
+}
+
+/** Lo que el profesional debe saber y hacer con quien tiene delante. El fundador recibe lo justo sobre su hijo; cualquier otra persona, nada.
  * En las conversaciones que el fundador abre desde el enlace se le trata como a su hijo, para poder afinar la misión. */
 export async function guestMission(db: Store, records: Pick<Store | TenantScopedStore, "get" | "list">, scope: { tenantId: string; actorId: string; threadId: string }, personaId: string | undefined): Promise<{ text: string; asGuest: boolean }> {
   const none = { text: "", asGuest: false };
@@ -63,8 +80,9 @@ export async function guestMission(db: Store, records: Pick<Store | TenantScoped
     const guest = await load(db);
     if (!guest) return none;
     const arrival = guest.founderId === scope.actorId && Boolean(await records.get(scope.actorId, ARRIVALS, scope.threadId));
-    if (guest.userId !== scope.actorId && !arrival) return none;
     const person = professionalOf(personaId ?? "agntia-laia");
+    if (guest.userId !== scope.actorId && !arrival)
+      return guest.founderId === scope.actorId && (person === "laia" || person === "lucas") ? { asGuest: false, text: await familyNote(db, records, guest, person) } : none;
     const tasks = person ? (await records.list<AgendaItem>(guest.founderId, AGENDA_KIND, { limit: 2000 }))
       .filter((i) => i.person === person && plain(i.category) === plain(guest.name) && !i.done.includes(i.date))
       .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)) : [];
