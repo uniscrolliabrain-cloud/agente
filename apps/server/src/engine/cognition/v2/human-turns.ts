@@ -7,7 +7,7 @@ import type { SystemEvent } from "../../events/types.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import type { Store } from "../../../db.ts";
 import type { ContextServingFacade } from "./context.ts";
-import { DurableEventSink, digest } from "./storage.ts";
+import { DurableEventSink, digest, together } from "./storage.ts";
 
 /** Private, authenticated request provenance in the existing durable event journal. */
 export class HumanTurnJournal {
@@ -106,23 +106,22 @@ export class HumanTurnJournal {
   }
   private async resolveNow(identity: CognitiveIdentity, threadId: string, eventId: string): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     await this.context.assertAuthorized(identity);
-    const [row] = await this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
+    const [[row], gone] = await together(this.db, () => this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
       `SELECT e.event_id,e.event FROM cognition_v2_events e WHERE e.tenant=$1 AND e.event_id=$2
        AND e.event->>'type'='cognition.v2.turn.admitted' AND e.event->>'owner'=$3 AND e.event->>'actorId'=$4
        AND e.event->'payload'->>'threadId'=$5 AND EXISTS (
          SELECT 1 FROM cognition_v2_chat_runs runs WHERE runs.tenant=e.tenant AND runs.actor=$4 AND runs.input_event_id=e.event_id)`,
       [identity.tenantId, eventId, identity.owner, identity.actorId, threadId],
-    );
-    if (!row || (await this.context.projections.revoked(identity.tenantId, eventId))) return null;
+    ), () => this.context.projections.revoked(identity.tenantId, eventId));
+    if (!row || gone) return null;
     if (row.event.id !== row.event_id) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
     const event = this.boundEvent(identity, row.event, threadId);
     const runKey = digest([identity.tenantId, identity.actorId, threadId, event.payload.runId]);
-    const [run] = await this.db.rawQuery<{ id: string }>(
+    const [[run], , revoked] = await together(this.db, () => this.db.rawQuery<{ id: string }>(
       "SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND actor=$2 AND id=$3 AND input_event_id=$4",
-      [identity.tenantId, identity.actorId, runKey, eventId]);
-    if (!run || run.id !== runKey) return null;
-    await this.context.assertAuthorized(identity);
-    if (await this.context.projections.revoked(identity.tenantId, eventId)) return null;
+      [identity.tenantId, identity.actorId, runKey, eventId]),
+      () => this.context.assertAuthorized(identity), () => this.context.projections.revoked(identity.tenantId, eventId));
+    if (!run || run.id !== runKey || revoked) return null;
     return event;
   }
 
