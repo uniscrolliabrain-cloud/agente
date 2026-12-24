@@ -23,14 +23,15 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
     if (input.includes("/v1/avatars")) return Response.json({ data: [{ id: "c1", displayName: "Leo", variantName: "oficina", imageUrl: "https://x.test/a.png" }], meta: { lastPage: 1 } });
     if (input.includes("/text-to-speech/")) return new Response(new Uint8Array([1, 0, 2, 0]));
     if (input.endsWith("/speech-to-text")) return Response.json({ text: " Pásame con Marcos. " });
+    if (input === "https://api.elevenlabs.io/v1/single-use-token/realtime_scribe") return Response.json({ token: "pase-oido" });
     if (input === "https://api.simli.ai/compose/token") return Response.json({ session_token: "pase-simli" });
     return Response.json({ sessionToken: "pase" });
   }) as unknown as typeof fetch;
   const h = await arrancar({
     config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam", simliApiKey: "llave-simli", elevenLabsVoiceId: "voz-laia", anamAvatarId: "cara-laia" } as never,
     preparar: async (db, email) => { await publicar(EMPRESAS.a, email, db, "agntia-iadev"); await publicar(EMPRESAS.b, email, db, "agntia-sevende"); },
-    app: { callsFetch, cognitionProvider: { async stream(_i: unknown, text: string, _l: unknown, _s: unknown, emit: (e: never) => void) {
-      prompt = text; const messageId = randomUUID();
+    app: { callsFetch, cognitionProvider: { async stream(_i: unknown, text: string, lane, _s: unknown, emit: (e: never) => void) {
+      if (lane === "fast") prompt = text; const messageId = randomUUID();
       for (const e of [{ type: EventType.TEXT_MESSAGE_START, role: "assistant" }, { type: EventType.TEXT_MESSAGE_CONTENT, delta: "ok" }, { type: EventType.TEXT_MESSAGE_END }]) emit({ ...e, messageId } as never);
       return "ok";
     } } as never },
@@ -70,6 +71,9 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.deepEqual(JSON.parse(String(calls.at(-1)!.init.body)), { personaConfig: { avatarId: "c1", avatarModel: "cara-4", enableAudioPassthrough: true }, sessionOptions: { videoWidth: 768, videoHeight: 1152 } });
   assert.doesNotMatch(JSON.stringify([before, options, both, face]), /llave-/);
 
+  // ESCUCHA_EN_VIVO_V1 - el navegador recibe un pase, no la llave.
+  assert.deepEqual(await (await ask("a", "/api/calls/ear", "POST")).json(), { token: "pase-oido" });
+  assert.equal((await ask("a", "/api/calls/hearing", "POST", { threadId: "t", text: "" })).status, 422);
   // SIMLI_V1 - elegir su cara cambia quién la pone, no la voz; y se vuelve a Anam igual de fácil.
   const { id, name, provider } = options.faces.items[0];
   const ruby = await (await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { face: { id, name, provider } })).json() as any;

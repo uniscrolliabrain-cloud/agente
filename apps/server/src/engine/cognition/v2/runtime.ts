@@ -45,6 +45,7 @@ import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { LegacyCardBackfill, legacyEvidenceResolver } from "./legacy-backfill.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
+import { LivePresenter } from "./live-presenter.ts";
 import { PromptRegistry, assembleFastPromptWithinBudget, appendWithinFastBudget } from "./prompts.ts";
 import { authorizedConversationProfile, renderConversationProfile } from "../../agents/personas/conversation-profile.ts";
 import { readPublishedActorProfessionalContext } from "../../agents/personas/actor-knowledge.ts";
@@ -55,6 +56,8 @@ export class CognitionV2Runtime {
   readonly codeWork: CodeWorkReader;
   readonly sink: DurableEventSink;
   readonly humanTurns: HumanTurnJournal;
+  /** PRESENTER_EN_VIVO_V1 - follows a call and hands over the conversation already understood. */
+  readonly presenter: LivePresenter;
   readonly turnEvidence: TurnEvidenceReader;
   readonly businessReceipts: BusinessReceiptReader;
   readonly context: ContextServingFacade;
@@ -190,6 +193,12 @@ export class CognitionV2Runtime {
       return result;
     });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
+    this.presenter = new LivePresenter(this.context, this.humanTurns, (identity, prompt, said, signal) => {
+      const slow = configuredLaneProfile("slow");
+      return observeProviderCall(db, { tenantId: identity.tenantId, lane: "slow", persona: null, correlation: null }, onUsage => this.provider.stream(
+        { threadId: "presenter", runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: said }], state: {}, tools: [], context: [], forwardedProps: {} },
+        prompt, "slow", signal, () => {}, onUsage, slow ? [{ ...slow, quick: true }] : undefined));
+    });
     // Same durable quota as Fast; a turn that reads and writes files needs more time.
     this.fastWithTools = new InferenceLane(db, "fast", 4, 180000, 1000);
   }
@@ -412,13 +421,12 @@ export class CognitionV2Runtime {
       const controller = new AbortController();
       let ended = false;
       let revocationMonitor: ReturnType<typeof setInterval> | undefined;
-      // PREPARACION_LLAMADA_V1 - in a call, preparing asks the store once for each fact; `preparedAll` ends that.
-      const call = isCall(input.state);
-      void this.context.callPass(call, async (preparedAll) => {
+      // TURN_PASS_V1 - preparing asks the store once for each fact; `preparedAll` ends that.
+      void this.context.singlePass(async (preparedAll) => {
         let accepted = false, started = false;
         let admittedKey: string | undefined;
         const turnStartedAt = Date.now();
-        const timing: { routeMs?: number; admitMs?: number; snapshotMs?: number; dispatchMs?: number; firstTokenMs?: number; totalMs?: number } = {};
+        const timing: { routeMs?: number; admitMs?: number; snapshotMs?: number; dispatchMs?: number; firstTokenMs?: number; totalMs?: number; presenterMs?: number } = {};
         try {
           if (!scope) throw Error("AUTHENTICATED_SCOPE_REQUIRED");
           const request = { ...input, messages: structuredClone(input.messages) };
@@ -470,7 +478,7 @@ export class CognitionV2Runtime {
           const personaId = turn ? (turn.nextInterlocutor.kind === "persona" ? turn.nextInterlocutor.personaId : undefined) : prepared?.personaId ?? requestedPersona;
           const resolveAuthorizedProfile = async () => {
             if (!personaId || !this.personaRegistry) return null;
-            await this.context.onceInCall(() => JSON.stringify(["activation", identity.tenantId]), async () => this.reconcilePersonaActivation?.(identity.tenantId));
+            await this.context.once(JSON.stringify(["activation", identity.tenantId]), async () => this.reconcilePersonaActivation?.(identity.tenantId));
             return authorizedConversationProfile(this.personaRegistry, identity, personaId);
           };
           const profile = await resolveAuthorizedProfile();
@@ -486,7 +494,7 @@ export class CognitionV2Runtime {
             await this.context.assertAuthorized(identity);
             if (!this.personaRegistry) throw Error("ACTOR_CONTEXT_DENIED");
             const registry = this.personaRegistry;
-            const context = await this.context.onceInCall(() => digest(["published", identity, personaId]), () => readPublishedActorProfessionalContext(this.db,registry,identity,personaId));
+            const context = await this.context.once(digest(["published", identity, personaId]), () => readPublishedActorProfessionalContext(this.db,registry,identity,personaId));
             await this.context.assertAuthorized(identity);
             return context;
           };
@@ -506,10 +514,11 @@ export class CognitionV2Runtime {
           request.messages = [...history, latest];
           if (Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           admittedKey = key;
+          let inputEventId = "";
           await this.db.transaction(async () => {
             const inserted = await this.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,persona_id,persona_digest) VALUES($1,$2,$3,'accepted',$4,$5) ON CONFLICT DO NOTHING RETURNING id`, [identity.tenantId, key, identity.actorId, personaId ?? null, profileDigest]);
             if (!inserted.length) throw Error("RUN_ALREADY_ACCEPTED");
-            await this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
+            inputEventId = await this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
               messageId: latest.id, text: humanText, inputDigest: digest(request.messages.filter(message => message.role === "user" || message.role === "assistant")) });
           });
           accepted = true;
@@ -558,7 +567,7 @@ export class CognitionV2Runtime {
             return {origin:previousOrigin,summary:summarizeBusinessTurn(result,2000),revision:digest(result)};
           };
           const previousBusiness=await readPreviousBusiness();
-          const assertTurnContextCurrent = () => this.context.callPass(call, async () => {
+          const assertTurnContextCurrent = () => this.context.singlePass(async () => {
             await assertPersonaCurrent();
             await professionalProjection?.assertCurrent();
             await navigationPrompt?.assertCurrent();
@@ -629,7 +638,11 @@ export class CognitionV2Runtime {
           const assembled = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
           // One prepared row. When LAIA's own chat speaks, it adds hers with its tools.
           const dossier = speaks ? null : await this.knowledge?.dossier(identity, personaId ?? "agntia-laia");
-          const promptText = dossier ? appendWithinFastBudget(assembled, request.messages, renderDossier(dossier, new Date(), lastHumanText(request.messages))) : assembled;
+          // The delivery goes before the dossier: it is already chosen for this moment. It never waits for Slow.
+          const delivered = isCall(request.state) ? await this.presenter.deliver(identity, request.threadId, { personaId: personaId ?? null, profileDigest, origins: retainedOrigins }) : null;
+          if (delivered) timing.presenterMs = delivered.ageMs;
+          const promptText = appendWithinFastBudget(assembled, request.messages, [...(delivered ? [[delivered.text]] : []),
+            ...(dossier ? renderDossier(dossier, new Date(), lastHumanText(request.messages)) : [])]);
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];
@@ -663,7 +676,7 @@ export class CognitionV2Runtime {
             });
             return streamedResponse;
           })() : await (toolset ? this.fastWithTools : this.fast).run(identity.tenantId, async (signal) => {
-            await this.context.callPass(call, async () => {
+            await this.context.singlePass(async () => {
               await assertTurnContextCurrent();
               if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
               await assertTurnContextCurrent();
@@ -734,6 +747,10 @@ export class CognitionV2Runtime {
             if(!completed.length) throw Error("CHAT_RECEIPT_BINDING_CHANGED");
             if (!await this.ledger.ackAll(identity, snapshot.id, deliveries, receiptId)) throw Error("DELIVERY_ACK_UNAVAILABLE");
           });
+          if (isCall(request.state)) this.presenter.answered(identity, request.threadId, { personaId: personaId ?? null, profileDigest, snapshotId: snapshot.id,
+            origins: [...retainedOrigins.slice(0, 3), { threadId: request.threadId, runId: request.runId, inputEventId }],
+            messages: [...promptMessages, { role: "assistant" as const, content: response }],
+            context: snapshot.segments.map((s) => s.text).join("\n") + (dossier ? renderDossier(dossier, new Date(), humanText).map((versions) => versions[0] ?? "").join("\n") : "") });
           prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.

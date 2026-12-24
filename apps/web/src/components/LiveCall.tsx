@@ -4,10 +4,11 @@
 // profesional y los mismos cambios de persona («pásame con Marcos»). Aquí solo se oye y se ve.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
-import { callsStatus, hear, openFaceToken, speech, type CallAgent, type CallsStatus } from "../api/calls";
+import { callsStatus, hear, openEar, openFaceToken, speech, tellHearing, type CallAgent, type CallsStatus } from "../api/calls";
 import type { SpokenEvent } from "../hooks/useChat";
 import type { CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
+import { ahead, LiveEar } from "../lib/call-listen";
 import { CallVoice, isNod, type Speaker } from "../lib/call-voice";
 import { CallClock, keepTimes, reportText, showTimes } from "../lib/call-timing";
 import CallTimes from "./CallTimes";
@@ -35,6 +36,8 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
   const [talking, setTalking] = useState(false);
   const [hearing, setHearing] = useState<"no" | "listening" | "writing">("no");
   const [caption, setCaption] = useState("");
+  /** Lo que la persona va diciendo, según se entiende. */
+  const [mine, setMine] = useState("");
   const [problem, setProblem] = useState("");
   const [muted, setMuted] = useState(false);
   const [camera, setCamera] = useState(false);
@@ -57,7 +60,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
 
   useEffect(() => {
     const abort = new AbortController();
-    let voice: CallVoice | undefined, context: AudioContext | undefined, unlisten: (() => void) | undefined, opened: Microphone | undefined;
+    let voice: CallVoice | undefined, ear: LiveEar | undefined, context: AudioContext | undefined, unlisten: (() => void) | undefined, opened: Microphone | undefined;
     let ignoring = false, turn = 0, over = false;
     const gone = () => abort.signal.aborted;
     const times = new CallClock(mode, () => {
@@ -101,7 +104,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           } } : {}),
           onSpeaker: (key, face) => { setSpeaker({ key, face }); setProblem(""); },
           onTalking: (now) => { active.current = Date.now(); setTalking(now); },
-          onCaption: setCaption,
+          onCaption: (text) => { setMine(""); setCaption(text); },
           onProblem: setProblem,
         });
         voice = calls;
@@ -114,30 +117,40 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           else calls.flush();
         });
         calls.speaker(latest.current.personaId ?? "home");
+        const forward = ahead((text) => { if (latest.current.threadId) tellHearing(latest.current.threadId, text); });
+        const live = ear = new LiveEar({ token: openEar, onWords: (text) => {
+          // Mientras habla el profesional, puede ser su propia voz.
+          if (gone() || (over && (isNod(text) || calls.isEcho(text)))) return;
+          setMine(text); forward.words(text);
+        } });
         opened = await openMic({
+          onReady: (rate) => live.open(rate),
+          onAudio: (chunk) => live.push(chunk),
           talking: () => calls.talking,
-          onStart: () => {
+          onStart: (before, micRate) => {
+            live.start(before, micRate); forward.reset();
             active.current = Date.now();
             setHearing("listening");
             // Puede ser un golpe, un ruido o su propia voz: baja el volumen y solo calla si de verdad le hablan.
             over = calls.talking;
             if (over) calls.hush(true);
           },
-          onDrop: () => { setHearing("no"); calls.hush(false); },
+          onDrop: () => { live.drop(); setMine(""); setHearing("no"); calls.hush(false); },
           onLevel: (level) => room.current?.style.setProperty("--mic", String(Math.min(1, level * 9))),
           onSaid: (audio, silence) => {
-            const mine = ++turn, during = over, measured = times.said(silence);
+            const said = ++turn, during = over, measured = times.said(silence);
             setHearing("writing");
-            void hear(audio, abort.signal, (server) => { measured.hearServer = server; }).then((text) => {
+            void live.finish().then((text) => text || hear(audio, abort.signal, (server) => { measured.hearServer = server; })).then((text) => {
               if (gone()) return;
-              if (!/[\p{L}\p{N}]/u.test(text) || (during && (isNod(text) || calls.isEcho(text)))) { if (mine === turn) calls.hush(false); return; }
+              if (!/[\p{L}\p{N}]/u.test(text) || (during && (isNod(text) || calls.isEcho(text)))) { if (said === turn) { calls.hush(false); setMine(""); } return; }
+              setMine(text);
               active.current = Date.now();
               times.heard(measured);
               // Deja que termine de escribir: la conversación queda entera.
               if (calls.talking || latest.current.streaming) { ignoring = latest.current.streaming; calls.interrupt(); }
               setProblem(""); setWaiting((before) => before ? `${before} ${text}` : text);
             }).catch((error: unknown) => { if (!gone()) calls.hush(false); if (!gone()) setProblem(error instanceof Error ? error.message : "No se te ha oído bien."); })
-              .finally(() => { if (!gone() && mine === turn) setHearing((state) => state === "writing" ? "no" : state); });
+              .finally(() => { if (!gone() && said === turn) setHearing((state) => state === "writing" ? "no" : state); });
           },
         });
         if (gone()) { opened.close(); return; }
@@ -145,13 +158,13 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         setPhase("live");
       } catch (error) {
         if (gone()) return;
-        voice?.close();
+        voice?.close(); ear?.close();
         setPhase("failed");
         const denied = error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "NotFoundError");
         setProblem(denied ? "Necesito permiso para usar el micrófono." : error instanceof Error ? error.message : "No se pudo abrir la llamada.");
       }
     })();
-    return () => { abort.abort(); unlisten?.(); voice?.close(); opened?.close(); mic.current = null; void context?.close().catch(() => {}); };
+    return () => { abort.abort(); unlisten?.(); voice?.close(); ear?.close(); opened?.close(); mic.current = null; void context?.close().catch(() => {}); };
   }, [mode]);
 
   // Lo dicho sale en cuanto la conversación puede recibirlo.
@@ -225,7 +238,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         {camera && <video ref={own} className="live-call-own" autoPlay playsInline muted aria-label="Tu cámara. Solo la ves tú." />}
       </div>
       <div className="live-call-words">
-        {caption && <p className="live-call-caption">{caption}</p>}
+        {mine ? <p className="live-call-mine">{mine}</p> : caption && <p className="live-call-caption">{caption}</p>}
         <p role="status">{state}</p>
         {problem && <p className="live-call-problem" role="alert">{problem}</p>}
       </div>
