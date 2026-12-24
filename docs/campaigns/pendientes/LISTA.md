@@ -8,6 +8,8 @@ Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni a
 - [ ] Probar en la app: formato de las respuestas, tarjetas en el chat, hora correcta y lo que tarda en contestar en llamada.
 - [ ] Conectar Google y GitHub; comprobar el saldo de OpenRouter.
 
+- [ ] **De empresa simulada a empresa real (la semana que viene).** Antes del primer cliente: separar o marcar todo lo inventado (clientes, oportunidades, informes, memorias) para que ningún agente lo cuente como real, y comprobar que nada sale hacia fuera sin aprobación.
+
 ## 2. Que los agentes sepan y recuerden mejor
 
 Objetivo: Slow y el worker dejan el contexto preparado; Fast lee y habla. En este orden, de uno en uno y cada cual con su prueba.
@@ -34,6 +36,7 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 - [ ] **Las apps como formulario de los agentes.** Se eligen por lo que ya traen hecho. Cuando un agente rellena una tarjeta con listas, fechas y etiquetas cerradas, la información llega ya clasificada y tipada: el runtime la lee sin modelo. Pocos campos, valores cerrados y los mismos nombres que en la app; lo que no encaje va a una nota, no a un campo inventado.
 - [ ] **Odoo Community como trastienda.** El conector ya está escrito en `agntia-gestoria`, con pruebas propias pero sin haberse probado contra un Odoo real. Primer paso: levantarlo en el servidor con datos inventados. Candidato a llevar clientes, ofertas, catálogo, proyectos y borradores de factura, y a evitar Airtable, un CRM aparte y Holded. Sin confirmar: Veri*Factu en la versión gratuita. No emitir facturas reales hasta aclararlo.
 - [ ] **Veri*Factu e IRPF propios, si hace falta.** Primero mirar si el módulo público de Odoo sirve. Si no, hacerlo: cálculo por código y nunca por un modelo, probado contra el entorno de pruebas de la AEAT y con ejemplos resueltos, y revisado por un asesor antes del primer uso real.
+- [ ] **Carpeta para el gestor.** El sistema prepara el trimestre (facturas, gastos con su justificante, cálculos y dudas señaladas) y un gestor lo revisa y lo presenta. Sus correcciones se guardan como casos de prueba.
 - [ ] Navegador en directo como un bloque más: recorrido grabado una vez y guardado como SOP; la IA que mira solo entra cuando un paso falla.
 - [ ] Las 62 SOP, las ocho conexiones de `docs/campaigns/sops-empresa/CONEXIONES-PARTE3.md`, Trello, Notion, WhatsApp y Stripe.
 - [ ] Modelos locales (Ollama).
