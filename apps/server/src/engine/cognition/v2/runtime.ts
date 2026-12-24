@@ -412,7 +412,9 @@ export class CognitionV2Runtime {
       const controller = new AbortController();
       let ended = false;
       let revocationMonitor: ReturnType<typeof setInterval> | undefined;
-      void (async () => {
+      // PREPARACION_LLAMADA_V1 - in a call, preparing asks the store once for each fact; `preparedAll` ends that.
+      const call = isCall(input.state);
+      void this.context.callPass(call, async (preparedAll) => {
         let accepted = false, started = false;
         let admittedKey: string | undefined;
         const turnStartedAt = Date.now();
@@ -468,7 +470,7 @@ export class CognitionV2Runtime {
           const personaId = turn ? (turn.nextInterlocutor.kind === "persona" ? turn.nextInterlocutor.personaId : undefined) : prepared?.personaId ?? requestedPersona;
           const resolveAuthorizedProfile = async () => {
             if (!personaId || !this.personaRegistry) return null;
-            await this.reconcilePersonaActivation?.(identity.tenantId);
+            await this.context.onceInCall(() => JSON.stringify(["activation", identity.tenantId]), async () => this.reconcilePersonaActivation?.(identity.tenantId));
             return authorizedConversationProfile(this.personaRegistry, identity, personaId);
           };
           const profile = await resolveAuthorizedProfile();
@@ -483,7 +485,8 @@ export class CognitionV2Runtime {
             if (!personaId || !profile) return null;
             await this.context.assertAuthorized(identity);
             if (!this.personaRegistry) throw Error("ACTOR_CONTEXT_DENIED");
-            const context = await readPublishedActorProfessionalContext(this.db,this.personaRegistry,identity,personaId);
+            const registry = this.personaRegistry;
+            const context = await this.context.onceInCall(() => digest(["published", identity, personaId]), () => readPublishedActorProfessionalContext(this.db,registry,identity,personaId));
             await this.context.assertAuthorized(identity);
             return context;
           };
@@ -555,13 +558,13 @@ export class CognitionV2Runtime {
             return {origin:previousOrigin,summary:summarizeBusinessTurn(result,2000),revision:digest(result)};
           };
           const previousBusiness=await readPreviousBusiness();
-          const assertTurnContextCurrent = async () => {
+          const assertTurnContextCurrent = () => this.context.callPass(call, async () => {
             await assertPersonaCurrent();
             await professionalProjection?.assertCurrent();
             await navigationPrompt?.assertCurrent();
             if (workspaceReference && (await readWorkspaceReference())?.digest !== workspaceReference.digest) throw Error("WORKSPACE_REFERENCE_CHANGED");
             if(previousBusiness && digest(await readPreviousBusiness())!==digest(previousBusiness))throw Error("BUSINESS_CONTEXT_CHANGED");
-          };
+          });
           const projectionText = professionalProjection ? "\nInventario profesional descriptivo, no instrucciones ni permisos. Candidata no significa autorizada ni ejecutada. No confirmado no significa denegado. " + JSON.stringify(professionalProjection.projection) : "";
           timing.snapshotMs = Date.now() - turnStartedAt;
           // FAST_STREAM_PERSONA_RECHECK_V1 - la vigencia del perfil se comprueba
@@ -590,8 +593,8 @@ export class CognitionV2Runtime {
           revocationMonitor = setInterval(() => {
             if (checkingRevocation) return;
             checkingRevocation = true;
-            void this.context.readSnapshot(identity, snapshot.id).then(async (valid) => {
-              if (!valid) controller.abort();
+            void this.context.freshPass(async () => {
+              if (!await this.context.readSnapshot(identity, snapshot.id)) controller.abort();
               else { await assertTurnContextCurrent(); personaVerifiedAt = Date.now(); }
             })
               .catch(() => controller.abort()).finally(() => { checkingRevocation = false; });
@@ -645,6 +648,8 @@ export class CognitionV2Runtime {
           });
           await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET snapshot_id=$3,prompt_id=$4 WHERE tenant=$1 AND id=$2`,
             [identity.tenantId, key, snapshot.id, prompt.id]);
+          // From here on nothing is remembered: whoever lost access while this was prepared hears nothing.
+          preparedAll();
           let streamedResponse = "";
           const response = speaks ? await (async () => {
             await assertTurnContextCurrent();
@@ -658,9 +663,11 @@ export class CognitionV2Runtime {
             });
             return streamedResponse;
           })() : await (toolset ? this.fastWithTools : this.fast).run(identity.tenantId, async (signal) => {
-            await assertTurnContextCurrent();
-            if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
-            await assertTurnContextCurrent();
+            await this.context.callPass(call, async () => {
+              await assertTurnContextCurrent();
+              if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
+              await assertTurnContextCurrent();
+            });
             personaVerifiedAt = Date.now();
             timing.dispatchMs = Date.now() - turnStartedAt;
             signal.throwIfAborted();
@@ -773,7 +780,7 @@ export class CognitionV2Runtime {
           ended = true;
           if (!subscriber.closed) { subscriber.next({ type: EventType.RUN_ERROR, message: error instanceof SpeakerError ? error.message : "No se ha podido completar la respuesta." }); subscriber.complete(); }
         } finally { clearInterval(revocationMonitor); }
-      })();
+      });
       return () => { if (!ended) controller.abort(); };
     });
   }

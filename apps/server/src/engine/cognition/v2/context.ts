@@ -177,7 +177,7 @@ export class ContextServingFacade {
       [identity.tenantId, row.projection_event_id]);
     if (!source || source.event_id !== row.projection_event_id || source.event?.id !== source.event_id ||
         source.event.tenantId !== identity.tenantId || source.sequence !== row.sequence ||
-        await this.projections.revoked(identity.tenantId, source.event_id))
+        await this.isRevoked(identity.tenantId, source.event_id))
       throw Error("PROJECTION_SOURCE_UNAVAILABLE");
     if (source.event.type === "cognition.v2.record.proposed") {
       if (digest(cognitiveRecordSchema.parse(source.event.payload.record)) !== digest(record))
@@ -226,10 +226,10 @@ export class ContextServingFacade {
         (v.scope === "private" && v.ownerActorId !== identity.actorId) ||
         (v.allowedActorIds.length > 0 && !v.allowedActorIds.includes(identity.actorId))) throw Error("DENIED");
       if (record.lifecycle !== "active" || (record.expiresAt && Date.parse(record.expiresAt) <= this.clock()) ||
-        await this.projections.revoked(record.tenantId, record.sourceEventId) || await this.projections.revoked(record.tenantId, record.id)) throw Error("REVOKED");
+        await this.isRevoked(record.tenantId, record.sourceEventId) || await this.isRevoked(record.tenantId, record.id)) throw Error("REVOKED");
       await this.assertProjectionSource(identity, record);
       for (const evidence of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
-        if (await this.projections.revoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
+        if (await this.isRevoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
         if(evidence.kind==="event"&&evidence.id.startsWith("human:")&&record.inferenceDependencies?.some(ref=>ref.kind==="event"&&ref.id===evidence.id)){
           if(!await this.resolveInferenceEvidence(identity,evidence))throw Error("EVIDENCE_UNAVAILABLE");
         }
@@ -269,19 +269,19 @@ export class ContextServingFacade {
       const text=await this.once(digest(["human-evidence",identity,ref.id,completedTurn??null]),async()=>this.completedHumanEvidence?.(identity,ref.id,completedTurn));
       if(!text?.trim()||Buffer.byteLength(text,"utf8")>16000)return null;
       await this.assertAuthorized(identity);
-      if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+      if(await this.isRevoked(identity.tenantId,ref.id))return null;
       return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
     }
     // Derived memories must bind to a completed human receipt even without an explicit origin.
     if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
-    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    if(await this.isRevoked(identity.tenantId,ref.id))return null;
     // Never infer source completeness from the first missing segment.
     const chunks=await this.longitudinal.resolveSource?.(identity,ref.id,16);
     if(!chunks?.length)return null;
     const body=JSON.stringify(chunks);
     if(Buffer.byteLength(body,"utf8")>16000)return null;
     await this.assertAuthorized(identity);
-    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    if(await this.isRevoked(identity.tenantId,ref.id))return null;
     if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
   }
@@ -289,14 +289,33 @@ export class ContextServingFacade {
   /** SINGLE_PASS_V1 - one snapshot read checks many cards that share the same human, profile and
    * source turn. Inside that one read each of those facts is verified once; nothing survives
    * it, and the next read (there are several per turn) verifies them again. */
-  private readonly pass = new AsyncLocalStorage<Map<string, Promise<unknown>>>();
-  private singlePass<T>(work: () => Promise<T>): Promise<T> { return this.pass.getStore() ? work() : this.pass.run(new Map(), work); }
+  private readonly pass = new AsyncLocalStorage<{ known: Map<string, Promise<unknown>>; call: boolean; open: boolean }>();
+  private openPass() { const pass = this.pass.getStore(); return pass?.open ? pass : undefined; }
+  private singlePass<T>(work: () => Promise<T>): Promise<T> { return this.openPass() ? work() : this.pass.run({ known: new Map(), call: false, open: true }, work); }
   once<T>(key: string, work: () => Promise<T>): Promise<T> {
-    const pass = this.pass.getStore();
-    if (!pass) return work();
-    let known = pass.get(key) as Promise<T> | undefined;
-    if (!known) pass.set(key, known = work());
-    return known;
+    const known = this.openPass()?.known;
+    if (!known) return work();
+    let result = known.get(key) as Promise<T> | undefined;
+    if (!result) known.set(key, result = work());
+    return result;
+  }
+  /** PREPARACION_LLAMADA_V1 - preparing one spoken answer asks the same facts hundreds of times. In a
+   * call each is read once until `close()`, which the turn calls before dispatch: from there on
+   * everything is verified against the store again. Outside a call this is a plain call. */
+  callPass<T>(call: boolean, work: (close: () => void) => Promise<T>): Promise<T> {
+    if (!call || this.openPass()) return work(() => {});
+    const pass = { known: new Map<string, Promise<unknown>>(), call: true, open: true };
+    return this.pass.run(pass, () => work(() => { pass.open = false; }));
+  }
+  /** Nothing remembered so far is used by `work`. */
+  freshPass<T>(work: () => Promise<T>): Promise<T> {
+    return this.pass.getStore()?.call ? this.pass.run({ known: new Map(), call: true, open: true }, work) : work();
+  }
+  get inCallPass(): boolean { return this.openPass()?.call === true; }
+  /** Like `once`, only while a call is being prepared: other reads keep checking every time. */
+  onceInCall<T>(key: () => string, work: () => Promise<T>): Promise<T> { return this.inCallPass ? this.once(key(), work) : work(); }
+  private isRevoked(tenant: string, source: string): Promise<boolean> {
+    return this.onceInCall(() => JSON.stringify(["revoked", tenant, source]), () => this.projections.revoked(tenant, source));
   }
   async resolve(identity: CognitiveIdentity, id: string, revision?: number): Promise<CognitiveRecord | null> {
     await this.assertAuthorized(identity);
@@ -418,7 +437,7 @@ export class ContextServingFacade {
    * scratch. Bounded; a source that keeps changing still fails closed. */
   async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
     for (let attempt = 1; ; attempt++) {
-      try { return await this.prepareOnce(identity, query, maxTokens, maxRefs); }
+      try { return await (attempt === 1 ? this.prepareOnce(identity, query, maxTokens, maxRefs) : this.freshPass(() => this.prepareOnce(identity, query, maxTokens, maxRefs))); }
       catch (error) {
         if (attempt >= 5 || !(error instanceof Error && error.message === "CONTEXT_CHANGED_RETRY")) throw error;
         await new Promise(resolve => setTimeout(resolve, 40 * attempt));
