@@ -37,6 +37,8 @@ export class SpeechGate {
   private voiced = 0;
   private open = false;
   private recent: number[] = [];
+  /** Silencio esperado antes de dar por terminado lo último dicho. */
+  waited = 0;
   /** `talking`: el profesional está hablando, y su propia voz puede colarse por el micrófono. */
   feed(level: number, ms: number, talking: boolean): "start" | "end" | "drop" | null {
     const threshold = Math.max(0.014, this.floor * 3) * (talking && !this.open ? 2.4 : 1);
@@ -58,6 +60,7 @@ export class SpeechGate {
     }
     if (this.quiet < 700 && this.voiced + this.quiet < 40_000) return null;
     const real = this.voiced >= 240;
+    this.waited = this.quiet;
     this.open = false; this.voiced = 0; this.quiet = 0; this.recent = [];
     return real ? "end" : "drop";
   }
@@ -76,7 +79,7 @@ export function wav(chunks: Float32Array[], rate: number): Blob {
 const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
 export interface Mic { mute(muted: boolean): void; close(): void }
 
-export async function openMic(events: { talking(): boolean; onStart(): void; onSaid(audio: Blob): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
+export async function openMic(events: { talking(): boolean; onStart(): void; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   let context: AudioContext, source: MediaStreamAudioSourceNode;
   // A 16 kHz pesa la tercera parte; si el navegador no lo admite, se usa el suyo.
@@ -105,7 +108,7 @@ export async function openMic(events: { talking(): boolean; onStart(): void; onS
       if (change === "start") { recording = true; events.onStart(); }
       else if (change) {
         const said = chunks; chunks = []; recording = false;
-        if (change === "end") events.onSaid(wav(said, context.sampleRate)); else events.onDrop();
+        if (change === "end") events.onSaid(wav(said, context.sampleRate), gate.waited); else events.onDrop();
       }
     };
     return { close, mute(value) {

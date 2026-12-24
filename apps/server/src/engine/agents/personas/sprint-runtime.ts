@@ -5,13 +5,15 @@ import type { AgentTask } from "../../../../../../packages/domain/src/agent.ts";
 import type { SOP } from "../../../../../../packages/domain/src/sop.ts";
 import { AppError } from "../../../errors.ts";
 import type { Store } from "../../../db.ts";
-import type { TenantScopedStore } from "../../../db-tenant.ts";
+import { TenantScopedStore } from "../../../db-tenant.ts";
+import { LeadsService } from "../../leads.ts";
+import { COMPANY_BRIEF_KIND, FOCUS, type CompanyBrief } from "./company-brief.ts";
 import { runCalculate } from "../../execution/sop-calculate.ts";
 import { SPRINTS_KIND, type Sprint, type SprintPlan } from "./professional-sprints.ts";
 import { SPRINT_SOP_ID, ensureSprintSop } from "./sprint-sop.ts";
-import { checkSprintReport, parseSprintReport, type SprintReport } from "./sprint-report.ts";
+import { checkSprintReport, fitSprintReport, parseSprintReport, type SprintReport } from "./sprint-report.ts";
 import { runSprintJson } from "./sprint-model.ts";
-import { MEMORIES_KIND, listSprintMemories, memoryFromReport, saveSprintMemory, sprintMemoryId, type SprintMemory } from "./professional-memories.ts";
+import { MEMORIES_KIND, VIVIDO_KIND, listSprintMemories, memoryFromReport, saveSprintMemory, sprintMemoryId, type SprintMemory } from "./professional-memories.ts";
 
 type Db = Pick<Store, "get" | "put" | "list" | "select" | "rawQuery"> | Pick<TenantScopedStore, "get" | "put" | "list" | "select" | "rawQuery">;
 
@@ -35,6 +37,8 @@ export async function findSprintPlan(
   if (!plan || !sprint) throw new AppError(`SPRINT_NOT_FOUND: el sprint ${input.sprintId} no está en el plan guardado`, 404);
   return { plan, sprint };
 }
+
+const focusOf = (person: string): readonly string[] => FOCUS[person as keyof typeof FOCUS] ?? [];
 
 function parseNeedFrom(from: string, ownPerson: string): { person?: string; sprintId: string } {
   const comma = from.lastIndexOf(",");
@@ -88,11 +92,17 @@ export async function readSprintContext(db: Db, owner: string, task: AgentTask):
     oficio.push({ id: raw.id, nombre: raw.name, para: (raw.description || "").slice(0, 300), pasos: raw.steps.slice(0, 8).map((s) => s.title) });
   }
 
-  const [leads, projects, notebook] = await Promise.all([
-    db.list<unknown>(owner, "leads", { limit: 1000 }).catch(() => [] as unknown[]),
-    db.list<unknown>(owner, "projects", { limit: 500 }).catch(() => [] as unknown[]),
-    db.list<{ title?: string; text?: string }>(owner, "company-notebook-pages", { limit: 5 }).catch(() => [] as { title?: string; text?: string }[]),
+  // Los clientes y Mi Empresa son de la empresa, no de la persona: se leen donde los guarda la aplicación.
+  const tenantId = task.tenantId;
+  const scoped = db instanceof TenantScopedStore && tenantId ? db : null;
+  const [leads, projects, brief] = await Promise.all([
+    scoped ? new LeadsService(scoped).list(tenantId!) : [],
+    db.list<{ status?: string }>(owner, "projects", { limit: 500 }),
+    scoped ? scoped.get<CompanyBrief>(tenantId!, COMPANY_BRIEF_KIND, "current") : null,
   ]);
+  const cuaderno = (brief?.pages ?? []).filter((p) => p.answers.length)
+    .sort((a, b) => Number(focusOf(person).includes(b.id)) - Number(focusOf(person).includes(a.id)))
+    .slice(0, 5).map((p) => `${p.title}: ${p.answers.map((x) => x.a).join(" ")}`.slice(0, 600));
 
   const contexto: SprintContext["contexto"] = {
     sprint: {
@@ -103,8 +113,8 @@ export async function readSprintContext(db: Db, owner: string, task: AgentTask):
     dependencias,
     empresa: {
       oportunidades: leads.length,
-      proyectos: projects.length,
-      cuaderno: notebook.slice(0, 3).map((p) => `${p.title ?? ""}: ${(p.text ?? "").slice(0, 240)}`.slice(0, 300)),
+      proyectos: projects.filter((p) => p.status !== "archived").length,
+      cuaderno,
     },
     memoriaPrevia: memories.filter((m) => m.person === person).slice(0, 6).map((m) => ({ sprintId: m.sprintId, titulo: m.title, resumen: m.summary })),
   };
@@ -134,17 +144,20 @@ export function buildSprintReviewPrompt(context: SprintContext, draft: SprintRep
   return { system, user };
 }
 
+/** Un texto largo se recorta; una afirmación falsa no pasa y prueba el modelo siguiente. */
+const readModelReport = (raw: unknown): SprintReport => checkSprintReport(fitSprintReport(raw));
+
 export async function runSprintModelStep(mode: "preparar" | "revisar", results: Record<string, unknown>): Promise<SprintReport> {
   const reunido = results.reunir as SprintContext | undefined;
   if (!reunido?.piel || !reunido?.contexto) throw new AppError("SPRINT_CONTEXT_MISSING: falta el paso reunir", 409);
   if (mode === "revisar") {
     const draft = parseSprintReport((results.comprobar as { report?: unknown } | undefined)?.report ?? results.preparar);
     const prompt = buildSprintReviewPrompt(reunido, draft);
-    const out = await runSprintJson({ ...prompt, parse: parseSprintReport });
+    const out = await runSprintJson({ ...prompt, parse: readModelReport });
     return out.value;
   }
   const prompt = buildSprintPreparationPrompt(reunido);
-  const out = await runSprintJson({ ...prompt, parse: parseSprintReport });
+  const out = await runSprintJson({ ...prompt, parse: readModelReport });
   return out.value;
 }
 
@@ -199,7 +212,7 @@ export async function saveSprintResult(
   const artifact = await service.artifact(owner, task, "report", title, report.resumen, {
     ...report, reviewed, sprintId, person, day, origin: "sprint",
   }, "sprint:guardar");
-  const origin = (task.state as { sprintOrigin?: "sprint" | "vivido" }).sprintOrigin === "vivido" ? "vivido" : "sprint";
+  const origin = await db.get(owner, VIVIDO_KIND, id) ? "vivido" : "sprint";
   const { memory } = await saveSprintMemory(db, owner, memoryFromReport({
     person, sprintId, day, title, origin, artifactId: artifact.id, taskId: task.id, reviewed, report,
   }));

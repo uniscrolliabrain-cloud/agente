@@ -2,6 +2,9 @@
 // Es planificación, no ejecución: guardar, mover o marcar una tarea aquí no lanza
 // nada ni concede permisos. Las rutinas se leen de los procedimientos activos que el
 // profesional tiene asignados, con el mismo calendario que usa el motor (UTC).
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { SOP } from "../../../packages/domain/src/sop.ts";
@@ -9,17 +12,24 @@ import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
+import { SPRINTS_KIND, type Sprint, type SprintPlan } from "./engine/agents/personas/professional-sprints.ts";
+import { agendaIdOf } from "./engine/agents/personas/sprint-proposals.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
 import { AppError } from "./errors.ts";
 
 const MAX_ITEMS = 2000;
 const DAY = 86_400_000;
 
+/** La agenda de quien dirige la empresa. No es un profesional: nadie ejecuta sus tareas. */
+export const ME = "yo";
 const day = z.iso.date();
+const maybeDay = z.union([day, z.literal("")]);
 const fields = {
-  person: z.enum(AGENDA_PEOPLE),
+  person: z.enum([...AGENDA_PEOPLE, ME]),
   title: z.string().trim().min(1, "Escribe qué hay que hacer").max(160),
-  date: day,
+  notes: z.string().trim().max(2000).optional(),
+  /** Vacío = una idea sin día. Solo en la agenda propia. */
+  date: maybeDay,
   time: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
   minutes: z.number().int().min(5).max(720),
   category: z.string().trim().max(60),
@@ -28,7 +38,7 @@ const fields = {
 };
 const createSchema = z.strictObject({ id: z.uuid(), ...fields });
 const editSchema = z.strictObject({ version: z.number().int().positive(), ...z.object(fields).partial().shape });
-const doneSchema = z.strictObject({ version: z.number().int().positive(), date: day, done: z.boolean() });
+const doneSchema = z.strictObject({ version: z.number().int().positive(), date: maybeDay, done: z.boolean() });
 
 export type AgendaItem = z.infer<typeof createSchema> & { done: string[]; version: number; createdAt: string; updatedAt: string };
 export interface AgendaRoutine { id: string; person: string; title: string; at: string }
@@ -39,8 +49,33 @@ const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
   return r.data;
 };
 
+function needsDay(i: Pick<AgendaItem, "person" | "date" | "repeat">): void {
+  if (!i.date && (i.person !== ME || i.repeat !== "no")) throw new AppError("Elige el día", 422);
+}
+
+/** Lo que se consigue con un sprint, tal como está en el plan guardado. */
+function aboutSprint(s: Sprint): string {
+  return [s.objective, s.needs.length ? `Necesita: ${s.needs.map((n) => `${n.what}, de ${n.from}`).join("; ")}.` : "", s.produces.length ? `Entrega: ${s.produces.join("; ")}.` : "", s.missing ? `Falta: ${s.missing}` : ""].filter(Boolean).join("\n");
+}
+
+const boardSchema = z.strictObject({ photo: z.string().regex(/^[a-z0-9-]+$/).optional(), ideas: z.array(z.strictObject({
+  id: z.string().regex(/^[a-z0-9-]+$/), title: fields.title, notes: z.string().trim().min(1).max(2000), priority: fields.priority, category: fields.category })) });
+export type FounderBoard = z.infer<typeof boardSchema>;
+/** Las ideas preparadas para quien dirige una empresa: clientes/<empresa>/fundador.json. */
+export function founderBoard(tenantId: string, roots: readonly string[]): FounderBoard | null {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(tenantId)) return null;
+  const file = roots.map((r) => join(r, tenantId, "fundador.json")).find((f) => existsSync(f));
+  return file ? boardSchema.parse(JSON.parse(readFileSync(file, "utf8"))) : null;
+}
+/** Siempre el mismo identificador para la misma idea: cargarlas dos veces no duplica. */
+export function ideaId(tenantId: string, owner: string, id: string): string {
+  const h = createHash("sha256").update(`agenda-idea-v1:${tenantId}:${owner}:${id}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 /** Entra en el rango si puede ocurrir en él, o si quedó pendiente de antes. */
 function relevant(i: AgendaItem, from: string, to: string): boolean {
+  if (i.person === ME) return true; // su tablero se ve entero, con día o sin él
   if (i.date > to) return false;
   return i.repeat !== "no" || i.date >= from || !i.done.includes(i.date);
 }
@@ -60,7 +95,8 @@ export function routinesBetween(person: string, sops: SOP[], fromMs: number, toM
   return out;
 }
 
-export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<PersonaRegistry, "get" | "canStartWork">) {
+export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<PersonaRegistry, "get" | "canStartWork">,
+  boardOf: (scope: { tenantId: string; owner: string }) => Promise<FounderBoard | null> = async () => null) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
 
   app.get("/", async (c) => {
@@ -89,17 +125,39 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
       // Un día de margen a cada lado: el navegador coloca cada hora en su día local.
       routines.push(...routinesBetween(person, sops, start - DAY, end + DAY));
     }
-    return c.json({ items: all.filter((i) => relevant(i, from, to)), routines, available });
+    const about = new Map<string, string>();
+    if (tenantId) for (const plan of await db.list<SprintPlan>(owner, SPRINTS_KIND)) for (const s of plan.sprints) about.set(agendaIdOf(tenantId, s.id), aboutSprint(s));
+    const board = tenantId ? await boardOf({ tenantId, owner }) : null;
+    return c.json({
+      items: all.filter((i) => relevant(i, from, to)).map((i) => (about.get(i.id) ? { ...i, about: about.get(i.id) } : i)), routines, available,
+      ...(board ? { me: { photo: board.photo, ideas: all.some((i) => i.person === ME) ? 0 : board.ideas.length } } : {}),
+    });
   });
 
   app.post("/", async (c) => {
     const owner = c.get("owner");
     const input = parse(createSchema, await c.req.json().catch(() => null));
+    needsDay(input);
     if ((await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS })).length >= MAX_ITEMS) throw new AppError("La agenda está llena", 409);
     const now = new Date().toISOString();
     const saved = await db.insertIfAbsent<AgendaItem>(owner, KIND, { ...input, done: [], version: 1, createdAt: now, updatedAt: now });
     // Repetir el mismo envío (doble toque, red lenta) devuelve la tarea ya guardada.
     return c.json(saved ?? await db.get<AgendaItem>(owner, KIND, input.id), saved ? 201 : 200);
+  });
+
+  // Pone de una vez las ideas preparadas. Repetirlo respeta lo ya cambiado.
+  app.post("/ideas", async (c) => {
+    const owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId;
+    const board = tenantId ? await boardOf({ tenantId, owner }) : null;
+    if (!board) throw new AppError("No hay ideas preparadas", 404);
+    if ((await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS })).length + board.ideas.length > MAX_ITEMS) throw new AppError("La agenda está llena", 409);
+    const start = Date.now();
+    let created = 0;
+    for (const [n, { id, ...idea }] of board.ideas.entries()) {
+      const now = new Date(start + n).toISOString(); // conserva el orden en que están escritas
+      if (await db.insertIfAbsent<AgendaItem>(owner, KIND, { ...idea, id: ideaId(tenantId!, owner, id), person: ME, date: "", time: "10:00", minutes: 60, repeat: "no", done: [], version: 1, createdAt: now, updatedAt: now })) created++;
+    }
+    return c.json({ created }, 201);
   });
 
   const change = async (owner: string, id: string, version: number, patch: (i: AgendaItem) => Partial<AgendaItem>) => {
@@ -114,7 +172,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
 
   app.patch("/:id", async (c) => {
     const { version, ...patch } = parse(editSchema, await c.req.json().catch(() => null));
-    return c.json(await change(c.get("owner"), c.req.param("id"), version, () => patch));
+    return c.json(await change(c.get("owner"), c.req.param("id"), version, (i) => { needsDay({ ...i, ...patch }); return patch; }));
   });
 
   app.put("/:id/hecha", async (c) => {

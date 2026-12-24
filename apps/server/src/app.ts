@@ -51,6 +51,8 @@ import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { callsRoutes } from "./calls.ts";
+import { UserPresence, asksForWork } from "./engine/user-presence.ts";
+import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { ComposioPersonalClient, isPersonalKey } from "../../../packages/integrations/src/composio-personal.ts";
 import { WorkspaceService } from "./workspace.ts";
@@ -60,9 +62,12 @@ import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { searchRoutes } from "./search-routes.ts";
 import { byteRange, mediaRoutes } from "./media-routes.ts";
+import { chatViewsRoutes } from "./routes/chat-views.ts";
+import { viewToolset, type AuthorizeRead } from "./engine/views/chat-views.ts";
+import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
-import { agendaRoutes } from "./agenda-routes.ts";
+import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -979,13 +984,24 @@ export async function createApp(
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  // USER_PRESENCE_V1 - quien pide trabajo despierta el de fondo de su empresa.
+  const userPresence = new UserPresence(db);
+  agent.userPresence = userPresence;
+  app.use("/api/*", async (c, next) => {
+    const ctx = c.get("ctx");
+    if (ctx && ctx.actor.kind === "human" && asksForWork(c.req.method, c.req.path))
+      await userPresence.mark(ctx.tenantId).catch((error: unknown) => backgroundFailure("user presence", error));
+    await next();
+  });
   let observerStatus: { mode: "semantic" | "metadata"; capacity: number; dailyLimit: number } | undefined;
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
+    cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
     cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
+    cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
     const transversal = new Set([...transversalTenants(process.env)].filter(tenant => cognitionV2.tenants.has(tenant)));
@@ -1029,8 +1045,12 @@ export async function createApp(
     agent.cognitionV2 = cognitionV2;
   }
   agent.github = github;
-  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId)])).filter((set) => set !== null);
+  // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
+  const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
+  agent.authorizeViews = readViews;
+  if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId),
+      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
@@ -1230,9 +1250,12 @@ app.post("/api/billing/customer", async (c) => {
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
-  app.route("/api/agenda", agendaRoutes(tdb, personaRegistry));
+  app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
+    (await tenantService.findMembership(owner, tenantId))?.role === "owner"
+      ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
+  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId) => {

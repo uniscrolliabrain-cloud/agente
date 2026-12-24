@@ -1,4 +1,4 @@
-// AGENDA_V1 - la semana de los siete profesionales: equipo, uno a uno y pendientes.
+// AGENDA_V1 - la semana del equipo, uno a uno, y el tablero de quien dirige la empresa.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
@@ -6,15 +6,15 @@ import InkTitle from "../../components/InkTitle";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { refreshTeam } from "../../hooks/useTalkTo";
 import { getSessionRevision, subscribeToSessionChanges } from "../../api/client";
-import { createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId } from "../../api/agenda";
+import { addPreparedIdeas, createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId } from "../../api/agenda";
 import { withSceneTransition } from "../../design-system/motion-director";
-import { PEOPLE, addDays, entriesFor, keyOf, label, mondayOf, personOf, progress, rotaFor, span, weekFrom, weekLabel, type Entry } from "./model";
+import { COLUMNS, ME, PEOPLE, addDays, boardOf, entriesFor, keyOf, label, mondayOf, personOf, progress, rotaFor, setMyPhoto, span, weekFrom, weekLabel, type Entry } from "./model";
 import { ProfessionalSheet } from "./ProfessionalSheet";
 import { AgendaSheet } from "./AgendaSheet";
 import { Face, Task } from "./Task";
 import "./agenda.css";
 
-type Tab = "semana" | "pendientes";
+type Tab = "tablero" | "semana" | "pendientes";
 const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se ha podido completar. Inténtalo otra vez.");
 export function newId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -53,7 +53,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
     try {
       const next = await readAgenda(monday, addDays(monday, 6), signal);
       // Una lectura empezada antes de guardar un cambio ya no vale.
-      if (alive.current && !signal?.aborted && before === edits.current) { setData(next); setFailed(""); }
+      if (alive.current && !signal?.aborted && before === edits.current) { setMyPhoto(next.me?.photo); setData(next); setFailed(""); }
     } catch (e) { if (alive.current && !signal?.aborted) setFailed(messageOf(e)); }
   }, [monday]);
   useEffect(() => { const c = new AbortController(); void load(c.signal); return () => c.abort(); }, [load]);
@@ -62,7 +62,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
 
   /** Cambio de pestaña, persona o día: la parte de abajo se va y llega en cascada. */
   const change = (apply: () => void) => withSceneTransition(() => flushSync(apply), body.current);
-  const put = (item: AgendaItem) => { edits.current++; void refreshTeam(); setData((d) => d && { ...d, items: [...d.items.filter((i) => i.id !== item.id), item] }); };
+  const put = (item: AgendaItem) => { edits.current++; void refreshTeam(); setData((d) => d && { ...d, items: [...d.items.filter((i) => i.id !== item.id), { ...item, about: d.items.find((i) => i.id === item.id)?.about }] }); };
 
   const all = useMemo(() => (data ? entriesFor(data.items, data.routines, days, null) : []), [data, days]);
   const shown = person ? all.filter((e) => e.person === person) : all;
@@ -71,6 +71,10 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
   const pending = shown.filter((e) => e.item && !e.done);
   const loads = PEOPLE.map((p) => ({ p, ...progress(all.filter((e) => e.person === p.id)) }));
   const most = Math.max(1, ...loads.map((l) => l.minutes));
+  const board = useMemo(() => boardOf(data?.items ?? []), [data]);
+  const mine = person === "yo";
+  /** Lo propio se abre en su tablero; lo de los demás, en la semana. */
+  const choose = (next: PersonId | null) => change(() => { setPerson(next); setTab((t) => next === "yo" ? "tablero" : t === "tablero" ? "semana" : t); });
   const without = data ? PEOPLE.filter((p) => (!person || p.id === person) && !data.items.some((i) => i.person === p.id)) : [];
 
   async function toggle(entry: Entry) {
@@ -87,13 +91,23 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
     } catch (e) { if (alive.current) setNotice(messageOf(e)); }
     if (alive.current) { await load(); setBusy(null); }
   }
-  const add = (date = day) => setSheet({ date, draft: { id: newId(), person: person ?? "laia", title: "", date, time: "10:00", minutes: 60, category: "", priority: "media", repeat: "no" } });
+  async function fill() {
+    setBusy("ideas"); setNotice("");
+    try { await addPreparedIdeas(); } catch (e) { if (alive.current) setNotice(messageOf(e)); }
+    if (alive.current) { await load(); setBusy(null); }
+  }
+  const add = (priority: AgendaDraft["priority"] = "media") => {
+    const date = tab === "tablero" ? "" : day;
+    setSheet({ date, draft: { id: newId(), person: person ?? "laia", title: "", notes: "", date, time: "10:00", minutes: 60, category: "", priority, repeat: "no" } });
+  };
   const open = (entry: Entry) => {
     const i = entry.item!;
-    setSheet({ date: entry.date, item: i, draft: { id: i.id, person: i.person, title: i.title, date: i.date, time: i.time, minutes: i.minutes, category: i.category, priority: i.priority, repeat: i.repeat } });
+    setSheet({ date: entry.date, item: i, draft: { id: i.id, person: i.person, title: i.title, date: i.date, time: i.time, minutes: i.minutes, category: i.category, priority: i.priority, repeat: i.repeat, notes: i.notes ?? i.about ?? "" } });
   };
   async function save(draft: AgendaDraft) {
     const { id, ...patch } = draft;
+    // Lo que dice el plan no se copia: solo se guarda si se ha escrito otra cosa.
+    if (sheet?.item && !sheet.item.notes && patch.notes === sheet.item.about?.trim()) delete patch.notes;
     put(sheet?.item ? await updateAgendaItem(id, sheet.item.version, patch) : await createAgendaItem(draft));
     setSheet(null);
   }
@@ -103,25 +117,27 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
     <main className="ag-root">
       <header className="ag-head">
         <div>
-          <h1><InkTitle>{current ? `La semana de ${current.name}` : "La semana del equipo"}</InkTitle></h1>
-          <p>{weekLabel(monday)}</p>
+          <h1><InkTitle>{mine ? "Tu agenda" : current ? `La semana de ${current.name}` : "La semana del equipo"}</InkTitle></h1>
+          <p>{tab === "tablero" ? "Tus ideas y lo que tienes por hacer" : weekLabel(monday)}</p>
         </div>
         <div className="ag-head-actions">
-          <div className="ag-week">
+          {tab !== "tablero" && <div className="ag-week">
             <button type="button" aria-label="Semana anterior" onClick={() => change(() => setDay(addDays(day, -7)))}><ChevronLeft size={19} /></button>
             <button type="button" className="ag-today" disabled={day === today} onClick={() => change(() => setDay(today))}>Hoy</button>
             <button type="button" aria-label="Semana siguiente" onClick={() => change(() => setDay(addDays(day, 7)))}><ChevronRight size={19} /></button>
-          </div>
-          <button type="button" className="ag-main" onClick={() => add()}><Plus size={18} />Añadir tarea</button>
+          </div>}
+          <button type="button" className="ag-main" onClick={() => add()}><Plus size={18} />{tab === "tablero" ? "Añadir ficha" : "Añadir tarea"}</button>
         </div>
       </header>
 
-      <div className="ag-people" role="group" aria-label="Elegir profesional">
-        <button type="button" aria-pressed={!person} onClick={() => person && change(() => setPerson(null))}><span className="ag-face ag-face-all" aria-hidden="true">7</span><span>Todos</span></button>
-        {PEOPLE.map((p) => <button key={p.id} type="button" aria-pressed={person === p.id} onClick={() => person !== p.id && change(() => setPerson(p.id))}><Face person={p} size={58} /><span>{p.name}</span></button>)}
+      <div className="ag-people" role="group" aria-label="Elegir de quién es la agenda">
+        <button type="button" aria-pressed={mine} onClick={() => !mine && choose("yo")}><Face person={ME} size={58} /><span>{ME.name}</span></button>
+        <button type="button" aria-pressed={!person} onClick={() => person && choose(null)}><span className="ag-face ag-face-all" aria-hidden="true">{PEOPLE.length}</span><span>Todos</span></button>
+        {PEOPLE.map((p) => <button key={p.id} type="button" aria-pressed={person === p.id} onClick={() => person !== p.id && choose(p.id)}><Face person={p} size={58} /><span>{p.name}</span></button>)}
       </div>
 
       <div className="ag-tabs" role="group" aria-label="Vista">
+        {mine && <button type="button" aria-pressed={tab === "tablero"} onClick={() => tab !== "tablero" && change(() => setTab("tablero"))}>Tablero</button>}
         <button type="button" aria-pressed={tab === "semana"} onClick={() => tab !== "semana" && change(() => setTab("semana"))}>Semana</button>
         <button type="button" aria-pressed={tab === "pendientes"} onClick={() => tab !== "pendientes" && change(() => setTab("pendientes"))}>Pendientes{pending.length ? ` · ${pending.length}` : ""}</button>
       </div>
@@ -143,7 +159,26 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
             </section>
           )}
 
-          {data && current && (
+          {data && tab === "tablero" && Boolean(data.me?.ideas) && (
+            <section className="ag-empty">
+              <h2>Tienes {data.me!.ideas} ideas preparadas</h2>
+              <p>Todo lo que hemos hablado, en fichas con su descripción. Después las cambias, las mueves o las borras.</p>
+              <button type="button" className="ag-main" disabled={busy !== null} onClick={() => void fill()}>{busy === "ideas" ? "Poniéndolas…" : "Poner mis ideas"}</button>
+            </section>
+          )}
+          {data && tab === "tablero" && (
+            <div className="ag-lists">
+              {COLUMNS.map(([id, name]) => (
+                <section key={id} aria-label={name}>
+                  <h2>{name} <span>{board[id].length}</span></h2>
+                  {board[id].map((e) => row(e, true))}
+                  {id !== "hecho" ? <button type="button" className="ag-add" onClick={() => add(id)}><Plus size={16} />Añadir ficha</button> : !board.hecho.length && <p className="ag-free">Aquí irá lo que termines</p>}
+                </section>
+              ))}
+            </div>
+          )}
+
+          {data && current && !mine && (
             <section className="ag-person">
               <Face person={current} size={84} />
               <div><h2>{current.name}</h2><p>{current.area}</p>
@@ -178,7 +213,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
               <section className="ag-load">
                 <h2>Carga del equipo</h2>
                 {loads.map(({ p, total, done, minutes }) => (
-                  <button key={p.id} type="button" onClick={() => change(() => setPerson(p.id))}>
+                  <button key={p.id} type="button" onClick={() => choose(p.id)}>
                     <Face person={p} size={36} /><span className="ag-load-name">{p.name}</span>
                     <span className="ag-bar" aria-hidden="true"><i style={{ width: `${(minutes / most) * 100}%`, background: p.tone }} /></span>
                     <span className="ag-load-n">{total ? `${done} de ${total} · ${span(minutes)}` : "Libre"}</span>
@@ -198,7 +233,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
         </div>
       </div>
 
-      {file && current && <ProfessionalSheet person={current} onClose={() => setFile(false)} />}
+      {file && current && !mine && <ProfessionalSheet person={current} onClose={() => setFile(false)} />}
       {sheet && <AgendaSheet key={sheet.draft.id} draft={sheet.draft} editing={Boolean(sheet.item)} done={sheet.item?.done.includes(sheet.date) ?? false}
         onClose={() => setSheet(null)} onSave={save}
         onToggle={async () => { put(await markAgendaItem(sheet.item!.id, sheet.item!.version, sheet.date, !sheet.item!.done.includes(sheet.date))); setSheet(null); }}

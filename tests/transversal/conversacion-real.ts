@@ -90,6 +90,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     answer = "Claro, cuéntame más de la peluquería Rizos.";
     const r = await say(hilo, "Hola, quiero lanzar una campaña para la peluquería Rizos, con 400 euros.");
     speaking(r.prompt, "Laia"); assert.equal(r.phases.length, 0);
+    assert.match(r.prompt!, /Ahora mismo son las \d\d:\d\d del /, "sabe qué hora es");
     assert.equal((await open(hilo)).transversalInterlocutor?.display?.displayName, "Laia");
   });
   let laia = "", marcos = "";
@@ -99,6 +100,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     marcos = r.prompt!; speaking(marcos, "Marcos"); assert.doesNotMatch(marcos, /Perfil: \{[^}]*"displayName":"Laia"/);
     assert.deepEqual(r.phases.map(p => p.phase), ["connecting", "connected"]);
     assert.equal(r.phases[0]!.line, "Conectando con Marcos…"); assert.equal(r.phases[1]!.revision, 1);
+    assert.match(marcos, /Ahora mismo son las \d\d:\d\d del /);
     assert.match(marcos, /peluquería Rizos, con 400 euros/, "Marcos recibe lo hablado con LAIA");
     const publication = (p: string) => /"publicationId":"([a-f0-9]{64})"/.exec(p)?.[1];
     assert.ok(publication(marcos) && publication(laia)); assert.notEqual(publication(marcos), publication(laia), "cada uno con su publicación profesional");
@@ -121,6 +123,13 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
   });
   if (PARTS[part].includes(6)) await t.test("una frase normal que nombra a alguien no cambia nada", async () => {
     for (const text of ["Marcos me dijo que mañana lo mira", "Pásame con Marcos… mejor no"]) { const r = await say(hilo, text); speaking(r.prompt, "Laia"); assert.equal(r.phases.length, 0); }
+  });
+  if (PARTS[part].includes(6)) await t.test("en una llamada, LAIA dice cuánto ha tardado cada parte; por escrito, no", async () => {
+    const other = await thread(), times = (r: Awaited<ReturnType<typeof say>>) => r.events.filter(e => e.type === "CUSTOM" && e.name === "agntia.call.timing").map(e => e.value as Record<string, number>);
+    assert.deepEqual(times(await say(other, "Hola otra vez")), []);
+    const [laiaTimes, turnTimes, ...rest] = times(await say(other, "¿Me oyes bien?", { call: true }));
+    assert.equal(rest.length, 0); assert.ok(laiaTimes!.laiaMs! >= 0);
+    assert.ok(turnTimes!.firstTokenMs! - turnTimes!.dispatchMs! >= laiaTimes!.laiaMs!, "su preparación está dentro de la espera al modelo");
   });
   if (PARTS[part].includes(7)) await t.test("alguien que no existe: no se finge, se dice y se ofrece a quién hay", async () => {
     const r = await say(hilo, "Pásame con Gustavo");
@@ -169,6 +178,14 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
       "watch_page", "remember_fact", "prepare_whatsapp", "list_pending_approvals", "recent_events", "system_health", "who_is_doing_what", "explain_previous_day", "create_briefing"]) assert.ok(tools.includes(name), name);
     assert.match(r.prompt!, /Eres Laia, la asistente personal/); speaking(r.prompt, "Laia");
     assert.match(bodies.at(-1)!, /\[Respondió Marcos, no tú\] Hola, soy Marcos/, "LAIA no se atribuye lo que dijo Marcos");
+    // VISTAS_CHAT_V1 - LAIA enseña datos reales y solo los ve quien preguntó.
+    const day = new Date(), dia = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+    assert.equal((await app.request("/api/agenda", { method: "POST", headers: me, body: JSON.stringify({ id: randomUUID(), person: "marcos", title: "Llamar a Rizos", date: dia, time: "09:00", minutes: 30, category: "", priority: "media", repeat: "no" }) })).status, 201);
+    toolCall = { name: "show_view", arguments: { vista: "agenda", filtros: { profesional: "marcos" } } };
+    await say(hilo, "Enséñame la agenda de Marcos");
+    const shown = async (headers: Record<string, string>) => (await (await app.request(`/api/chat-views?conversacion=${hilo}`, { headers })).json() as { views?: { person: string; messageId: string; envelope: { spec: { items?: { title: string }[] } } }[] }).views ?? [];
+    const [view] = await shown(me); assert.equal(view?.person, "laia"); assert.ok(view.messageId); assert.equal(view.envelope.spec.items?.[0]?.title, "Llamar a Rizos");
+    assert.deepEqual([await shown(her), await shown(foreign)], [[], []]);
     const next = await say(hilo, "¿Qué guardaste?", { roleId: "rol-inexistente" }); assert.equal(next.events.at(-1)?.type, "RUN_FINISHED");
     const largo = await say(hilo, "Resume esto: " + "dato ".repeat(5000)); assert.equal(largo.reply, "Objetivo guardado.");
   });

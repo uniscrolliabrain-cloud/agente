@@ -116,11 +116,11 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
             })}</ul>}
           </section>}
           {file.company && <section><h3>Qué sabe de tu empresa</h3>
-            {file.company.length ? <ul>{file.company.map((k) => <li key={k.id}><strong>{k.title}</strong><span>{k.known || "Aún no se lo has contado."}</span></li>)}</ul>
+            {file.company.length ? <div className="ag-journey ag-known">{file.company.map((k) => k.known ? <details key={k.id}><summary><span>{k.title}</span></summary><p>{k.known}</p></details> : <div key={k.id}><span>{k.title}</span><small>Aún no se lo has contado</small></div>)}</div>
               : <p className="ag-wait">Cuéntaselo en Mi Empresa y lo tendrá en cuenta.</p>}
             {bridge && file.company.some((k) => !k.known) && <div className="ag-file-actions"><button type="button" className="ag-soft" disabled={dirty} onClick={() => { onClose(); bridge.openCompany(); }}>Contárselo en Mi Empresa</button></div>}</section>}
           <section><h3>Cómo trabaja</h3>
-            {file.procedures.length ? <ul>{file.procedures.map((p) => <li key={p.id}><strong>{p.name}</strong><span>{p.active ? p.description : "En pausa"}</span></li>)}</ul> : <p className="ag-wait">Todavía no tiene procedimientos asignados.</p>}</section>
+            {file.procedures.length ? <div className="ag-journey ag-known">{file.procedures.map((p) => <details key={p.id}><summary><span>{p.name}</span>{!p.active && <small>En pausa</small>}</summary><p>{p.description}</p></details>)}</div> : <p className="ag-wait">Todavía no tiene procedimientos asignados.</p>}</section>
           <section><h3>Qué ha hecho</h3>
             {file.work.length ? <ul>{file.work.map((w) => <li key={w.id}><strong>{w.title}</strong><span>{STATE[w.state]} · {new Date(w.at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span></li>)}</ul> : <p className="ag-wait">Aún no hay trabajos registrados.</p>}</section>
         </>}

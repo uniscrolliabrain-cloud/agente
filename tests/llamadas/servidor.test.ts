@@ -62,6 +62,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
 
   const said = await ask("a", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 16000 });
   assert.deepEqual([...new Uint8Array(await said.arrayBuffer())], [1, 0, 2, 0]);
+  assert.match(said.headers.get("server-timing") ?? "", /^quien;dur=[\d.]+, proveedor;dur=[\d.]+$/);
   assert.match(calls.at(-1)!.url, /text-to-speech\/v1\/stream\?output_format=pcm_16000$/);
   const face = await (await ask("a", "/api/calls/face", "POST", { agent: antonia })).json();
   assert.deepEqual(face, { token: "pase" });
@@ -77,7 +78,11 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   const talk = async (call: boolean) => {
     const r = await h.pedir("a", "/api/copilotkit/run", { method: "POST", headers: { Accept: "text/event-stream", "X-Tenant-Id": EMPRESAS.a },
       body: { threadId: randomUUID(), runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: "Hola" }], tools: [], context: [], state: { personaId: antonia, ...(call ? { call: true } : {}) } } });
-    assert.doesNotMatch(await r.text(), /RUN_ERROR/);
+    const events = await r.text();
+    assert.doesNotMatch(events, /RUN_ERROR/);
+    const times = events.split("\n").filter((line) => line.includes("agntia.call.timing")).map((line) => JSON.parse(line.slice(5)).value);
+    assert.equal(times.length, call ? 1 : 0, "los tiempos solo viajan en las llamadas");
+    if (call) assert.ok(Object.values(times[0]).every((ms) => typeof ms === "number") && times[0].firstTokenMs >= times[0].dispatchMs);
     return prompt.includes("Esto es una llamada");
   };
   assert.equal(await talk(true), true);

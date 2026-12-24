@@ -22,6 +22,14 @@ El servidor utiliza Hono. La composición de rutas está en `apps/server/src/app
 
 El montaje de algunos grupos es condicional. La autenticación, alcance y permisos se verifican por cada operación.
 
+## Vistas en la conversación
+
+- `GET /api/chat-views?conversacion=` devuelve `views` (lo enseñado, con el mensaje al que respondía y un `ViewEnvelope` con datos de ahora) y `waiting` (lo preparado para la espera: `id`, `version`, `people`, `lead`, `title`, `detail`).
+- `GET /api/chat-views/espera/:id?version=` responde `{ vigente }`: si con los registros y permisos de ahora sigue siendo exactamente eso.
+- `GET /api/chat-views/espera/:id/vista?version=` devuelve la vista que se abre al tocarla, o 404 si ha cambiado.
+
+Todas son de lectura, usan la empresa y la persona de la sesión, comprueban la pertenencia en cada petición y no se guardan en caché.
+
 ## Ejemplo contractual
 
 `POST /api/operations` acepta una propuesta humana con schemaVersion, id, target, input, rationale, evidence, idempotencyKey, executorRoleId y surface. El servidor obtiene tenant y proponente desde sesión; el cuerpo no debe elegirlos. `POST /api/operations/reviews/:reviewId/decide` requiere revision exacta y decision approve o reject. `GET /api/operations/reviews` lista, para quien puede aprobar, las revisiones pendientes y vigentes de su empresa (`limit` hasta 25 y cursor `cursorUpdatedAt` más `cursorId`); una página puede venir vacía y tener `nextCursor`. `GET /api/operations/reviews/:reviewId` devuelve el estado y, mientras siga pendiente, la misma vista en `review`. Ninguna incluye la entrada propuesta: son metadatos, no contenido suficiente para aprobar de forma informada. Consultar `engine/authority/routes.ts` para campos y validación vigentes.

@@ -11,6 +11,7 @@ import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { requestOf, type AskedTurn } from "../lib/asked-turn";
 import { toolFailed, toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
+import { CALL_TIMING_EVENT, parseCallTiming, type CallServerTiming } from "../../../../packages/domain/src/call-timing";
 
 // AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
 // y ejecucion esta vinculado el hilo que esta mirando.
@@ -18,6 +19,7 @@ import type { ChatAttachment, ChatMessage } from "../types/api";
 export type SpokenEvent =
   | { type: "start" | "speaker"; key: string }
   | { type: "text"; delta: string }
+  | { type: "timing"; value: CallServerTiming }
   | { type: "end"; ok: boolean };
 const speakerKey = (ref: InterlocutorRef): string | null => ref.kind === "persona" ? ref.personaId : ref.kind === "home" ? "home" : null;
 
@@ -244,6 +246,10 @@ export function useChat(
           (event: AgUiEvent) => {
             if (!isCurrentRun()) return;
             const at = Date.now();
+            if (event.type === "CUSTOM" && event.name === CALL_TIMING_EVENT) {
+              call.current?.({ type: "timing", value: parseCallTiming(event.value) });
+              return;
+            }
             if (line && event.type === "CUSTOM") {
               const shown = parseInterlocutorEvent(event);
               if (shown) {

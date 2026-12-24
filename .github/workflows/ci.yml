@@ -150,3 +150,29 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm exec tsx scripts/release-check.ts
+
+# PUBLICAR_V1 - lo que llega a main y pasa las pruebas se publica en el servidor propio. Este
+# trabajo solo adelanta la rama `produccion`; el servidor la recoge con infra/servidor/publicar.sh.
+# GitHub no tiene ninguna llave del servidor.
+  publicar:
+    name: publicar (main only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [unit, worker, web]
+    permissions:
+      contents: write
+    concurrency:
+      group: publicar
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: adelantar la rama produccion
+        run: |
+          git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Ya no está en main"; exit 1; }
+          if git rev-parse -q --verify origin/produccion >/dev/null && git merge-base --is-ancestor "$GITHUB_SHA" origin/produccion; then
+            echo "Ya hay una versión igual o más nueva"; exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/produccion"

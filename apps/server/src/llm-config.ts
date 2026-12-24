@@ -8,6 +8,8 @@ export interface LaneProfile {
   model: string;
   apiKey: string;
   baseUrl?: string;
+  /** En una llamada se espera la voz: el modelo piensa lo justo. */
+  quick?: true;
 }
 const read = (env: NodeJS.ProcessEnv, name: string) => env[name]?.trim() || undefined;
 export function laneEnvironment(lane: "fast" | "slow", env: NodeJS.ProcessEnv = process.env) {

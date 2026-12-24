@@ -22,6 +22,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
   "team", // GET /api/company y /api/agent-personas: personas e identidades (MT42).
+  "gaming", // Solo interfaz (WORLD_STUDIO_V1): no lee ni enseña datos de la empresa y avisa de lo que falta conectar.
   "centro-mando", // GET /api/analytics/overview: solo metricas operativas (decision 4).
 ]);
 
@@ -55,6 +56,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   "centro-mando": "Analítica",
   apps: "Apps",
   formation: "Formación",
+  gaming: "Gaming",
   users: "Usuarios",
 };
 

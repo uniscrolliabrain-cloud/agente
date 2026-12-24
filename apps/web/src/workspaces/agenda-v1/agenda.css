@@ -3,7 +3,7 @@
 .ag-root :is(h1, h2, p), .ag-sheet :is(h2, p) { margin: 0; }
 .ag-root button, .ag-sheet button, .ag-card button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
 .ag-root button:disabled, .ag-sheet button:disabled, .ag-card button:disabled { cursor: default; opacity: .5; }
-:is(.ag-root, .ag-sheet, .ag-card) :is(button, input, select):focus-visible { outline: 2px solid var(--cv3-accent); outline-offset: 2px; }
+:is(.ag-root, .ag-sheet, .ag-card) :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--cv3-accent); outline-offset: 2px; }
 .ag-root h2 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
 
 .ag-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -96,7 +96,8 @@
 .ag-field { display: grid; gap: 8px; min-width: 0; }
 .ag-field > span { color: var(--cv3-muted); font-size: 13px; font-weight: 600; }
 .ag-sheet :is(input, select) { width: 100%; min-width: 0; height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--cv3-fill); color: var(--cv3-ink); font: 500 16px var(--font); box-sizing: border-box; }
-.ag-sheet input::placeholder { color: var(--cv3-muted); opacity: .8; }
+.ag-sheet textarea { width: 100%; min-width: 0; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--cv3-fill); color: var(--cv3-ink); font: 500 16px/1.45 var(--font); box-sizing: border-box; resize: vertical; }
+.ag-sheet :is(input, textarea)::placeholder { color: var(--cv3-muted); opacity: .8; }
 [data-theme="dark"] .ag-sheet { color-scheme: dark; }
 .ag-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ag-who { display: flex; gap: 4px; padding: 5px; margin: 0 -5px; overflow-x: auto; scrollbar-width: none; }
@@ -108,6 +109,19 @@
 .ag-sheet .ag-danger { color: #b3324f; }
 [data-theme="dark"] .ag-sheet .ag-danger { color: #ff9fb2; }
 [data-theme="dark"] :is(.ag-start, .ag-person, .ag-load, .ag-empty, .ag-task) { border-radius: 14px; }
+
+/* La descripción se abre bajo el título; el tablero propio usa las mismas tareas. */
+.ag-task { flex-wrap: wrap; }
+.ag-more { flex: 1 0 100%; display: grid; justify-items: start; gap: 12px; padding: 0 14px 14px; box-sizing: border-box; }
+.ag-more[hidden] { display: none; }
+.ag-more p { color: var(--cv3-ink); font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.ag-root .ag-more .ag-soft { min-height: 40px; padding: 0 16px; }
+.ag-lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.ag-lists > section { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.ag-lists h2 { padding: 2px 6px; }
+.ag-lists h2 span { color: var(--cv3-muted); font-weight: 600; }
+.ag-lists .ag-free { padding: 6px; }
+.ag-root .ag-add { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 14px; color: var(--cv3-muted); font-size: 14px; font-weight: 600; }
 
 /* Columnas estrechas: la hora y la duración se apilan sin cara repetida. */
 @media (min-width: 901px) {
@@ -134,6 +148,9 @@
   .ag-board { display: block; }
   .ag-col { display: none; }
   .ag-col[data-on] { display: grid; gap: 10px; }
+  .ag-lists { display: flex; gap: 12px; margin-inline: -16px; padding: 4px 16px 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+  .ag-lists::-webkit-scrollbar { display: none; }
+  .ag-lists > section { flex: 0 0 84%; scroll-snap-align: start; }
   .ag-goal { flex-basis: 100%; max-width: none; margin: 0; }
   .ag-load button { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 6px 12px; padding: 8px 0; }
   .ag-load .ag-face { grid-row: 1 / 3; }
@@ -160,6 +177,12 @@
 .ag-journey summary:focus-visible { outline: 2px solid var(--cv3-accent); border-radius: 16px; }
 .ag-journey summary b { min-width: 20px; color: var(--cv3-accent); font-weight: 700; }
 .ag-journey details p { padding: 0 16px 16px 48px; white-space: pre-line; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.ag-known details p { padding: 0 16px 16px; color: var(--cv3-muted); }
+.ag-known summary { justify-content: space-between; }
+.ag-known summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 4px; border: solid var(--cv3-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 180ms; }
+.ag-known details[open] summary::after { transform: rotate(-135deg); }
+.ag-known summary small { margin-left: auto; }
+.ag-known > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; font-size: 15px; }
 .ag-file textarea { width: 100%; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--cv3-fill); color: var(--cv3-ink); font: 500 16px/1.55 var(--font); resize: vertical; }
 .ag-file textarea:focus-visible { outline: 2px solid var(--cv3-accent); }
 .ag-file small { color: var(--cv3-muted); font-size: 13px; }
@@ -168,6 +191,9 @@
 .ag-file li strong { font-size: 15px; font-weight: 650; }
 .ag-file li span { color: var(--cv3-muted); font-size: 14px; line-height: 1.45; }
 .ag-report-full { display: grid; gap: 10px; margin-top: 8px; padding: 14px 16px; border-radius: 16px; background: var(--cv3-fill); }
+.ag-file li li { font-size: 14px; line-height: 1.45; }
+.ag-file li ul { gap: 6px; }
+.ag-file li .ag-soft { justify-self: start; margin-top: 8px; }
 .ag-report-full small { display: block; margin-top: 4px; font-weight: 650; color: var(--cv3-ink); }
 .ag-report-full p { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .ag-report-full ul { gap: 6px; }
@@ -176,6 +202,7 @@
 /* SPRINTS_PROPUESTOS_V1 - tarjeta dentro de la conversación, con las piezas de la agenda. */
 .ag-cards { display: grid; gap: 14px; margin: 14px 0 8px; }
 .ag-card { display: grid; gap: 14px; max-width: 560px; padding: 18px; border-radius: 22px; background: var(--cv3-fill); color: var(--cv3-ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+.ag-card { scroll-margin: 16px 0; }
 .ag-card :is(h3, p, ul) { margin: 0; padding: 0; }
 .ag-card header { display: flex; align-items: center; gap: 12px; }
 .ag-card h3 { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }

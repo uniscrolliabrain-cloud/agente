@@ -1,4 +1,22 @@
 /** CALLS_V1 - en una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. */
 const SPOKEN = "\nEsto es una llamada: tu respuesta se va a escuchar, no a leer. Habla como por teléfono, en una a tres frases cortas. " +
   "Sin listas, títulos, tablas, código, direcciones web ni símbolos. Si hay mucho que contar, di lo principal y ofrece seguir.\n";
-export const spokenStyle = (state: unknown): string => (state as { call?: unknown } | undefined)?.call === true ? SPOKEN : "";
+/** FORMATO_CHAT_V1 - lo escrito se lee en un móvil: la forma ayuda a entender. */
+const WRITTEN = "\nCómo se ve lo que escribes: se lee en un móvil, en markdown, y tiene que entenderse de un vistazo. " +
+  "Si la respuesta es corta o es charla, una o dos frases normales, sin adornos. Si cuentas más, dale forma según lo que sea: " +
+  "párrafos de una o dos frases separados por una línea en blanco; **negrita** en las pocas palabras que importan; lista numerada para pasos en orden; " +
+  "viñetas con «- » para cosas sueltas, cada una de una línea y empezando por su **idea**; una tabla de dos o tres columnas para comparar; " +
+  "título con «## » solo si hay varias partes. Combina formas distintas en vez de hacerlo todo lista. Lo primero, la respuesta. " +
+  "Nunca un bloque largo de texto seguido ni frases de informe: palabras corrientes.\n";
+export const isCall = (state: unknown): boolean => (state as { call?: unknown } | undefined)?.call === true;
+export const spokenStyle = (state: unknown): string => isCall(state) ? SPOKEN : WRITTEN;
+
+/** HORA_REAL_V1 - la hora de quien escribe. El navegador solo dice su zona horaria; el reloj es el del servidor. */
+export function clockText(state: unknown, now = new Date()): string {
+  const zone = (state as { timeZone?: unknown } | undefined)?.timeZone;
+  const say = (timeZone?: string) => `\nAhora mismo son las ${now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone })} del ` +
+    `${now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone })}. ` +
+    "Es la única hora válida: no la deduzcas de la agenda ni de mensajes anteriores. Lo previsto a una hora ya pasada no está por venir.\n";
+  if (typeof zone === "string" && /^[A-Za-z][A-Za-z0-9_+/-]{1,63}$/.test(zone)) { try { return say(zone); } catch { /* zona desconocida */ } }
+  return say();
+}

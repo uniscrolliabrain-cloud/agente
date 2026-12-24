@@ -95,9 +95,10 @@ export async function loadCompanyFolder(profilePath: string): Promise<CompanyFol
   };
   const catalog = (mod.sops ?? mod.agencySops ?? []).map((sop) => sopSchema.parse(sop));
   if (!catalog.length) throw new Error(`${dir}/sops.ts no exporta ninguna SOP`);
-  // El procedimiento nativo de sprints sirve a todos los profesionales de la empresa.
-  const sops = catalog.some((sop) => sop.id === SPRINT_SOP.id) ? catalog : [...catalog, sopSchema.parse(SPRINT_SOP)];
   const team = teamSchema.parse(JSON.parse(await readFile(resolve(dir, "team.json"), "utf8")));
+  // El procedimiento nativo de sprints entra solo en las empresas cuyo equipo lo usa.
+  const usesSprints = team.personas.some((persona) => persona.sopIds.includes(SPRINT_SOP.id));
+  const sops = !usesSprints || catalog.some((sop) => sop.id === SPRINT_SOP.id) ? catalog : [...catalog, sopSchema.parse(SPRINT_SOP)];
   const known = new Set(sops.map((sop) => sop.id));
   const personas = await Promise.all(
     team.personas.map(async ({ id, sopIds }) => {

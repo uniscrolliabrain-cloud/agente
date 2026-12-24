@@ -35,6 +35,10 @@ const PHASE1_TOOLS = new Set([
   "read_web",
   "calculate",
   "capability",
+  "sprint_context",
+  "sprint_model",
+  "sprint_check",
+  "sprint_save",
 ]);
 
 for (const slug of COMPANIES) {

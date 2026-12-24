@@ -12,6 +12,8 @@ import { ThinkingSpiral } from "../../components/chat/ThinkingSpiral";
 import ToolCallsGroup from "../../components/ToolCallsGroup";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatMessage } from "../../types/api";
+import type { WaitingItem } from "../../api/chat-views";
+import { WaitingCard } from "../../product/composition/WaitingCard";
 import MessageBubbleUX from "./MessageBubbleUX";
 
 interface Props {
@@ -27,14 +29,19 @@ interface Props {
   /** El panel aporta su propia zona de desplazamiento; sin ella, la lista es la suya. */
   scroller?: RefObject<HTMLDivElement | null>;
   beforeMessages?: ReactNode;
-  afterMessage?: (index: number) => ReactNode;
+  /** `settled`: el texto de ese mensaje ya está quieto. */
+  afterMessage?: (index: number, settled: boolean) => ReactNode;
+  /** Pasa a cierto cuando lo que acompaña a los mensajes ya está puesto. */
+  dressed?: boolean;
+  /** Lo preparado para una espera larga, y con quién se habla. */
+  meanwhile?: { cards: readonly WaitingItem[]; person: string };
   /** Lo que acompaña al final de la conversación: tarjetas para decidir. */
   afterMessages?: ReactNode;
 }
 
 const MAX_RENDERED_MESSAGES = 50;
 
-export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, scroller, beforeMessages, afterMessage, afterMessages }: Props) {
+export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded, scroller, beforeMessages, afterMessage, afterMessages, dressed, meanwhile }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const ref = scroller ?? own;
   const pinned = useRef(true);
@@ -87,6 +94,14 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     const el = ref.current;
     if (el && pinned.current && !following) el.scrollTop = el.scrollHeight;
   }, [messages, tools, following, ref]);
+  // Al abrir una conversación con tarjetas se empieza también por el final. Después ya no se mueve.
+  const dressedOnce = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!dressed || dressedOnce.current) return;
+    dressedOnce.current = true;
+    if (el && pinned.current && !following) el.scrollTop = el.scrollHeight;
+  }, [dressed, following, ref]);
   const sent = last?.role === "user" && !initialIds.current.has(last.id) ? last.id : null;
   useEffect(() => {
     const el = ref.current;
@@ -124,7 +139,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     raf = requestAnimationFrame(roll);
     return () => cancelAnimationFrame(raf);
   }, [following, closing, reduced, ref]);
-  const seenTop = useRef(0);
+  const seen = useRef({ top: 0, height: 0, client: 0 });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -132,8 +147,10 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
     const moved = () => {
       // Que el texto crezca no suelta la pantalla: solo subir la suelta.
       if (el.scrollHeight - el.scrollTop - el.clientHeight < CHAT_FLOW.atEnd) pin(true);
-      else if (el.scrollTop < seenTop.current - 1) pin(false);
-      seenTop.current = el.scrollTop;
+      // Si lo que ha cambiado es el tamaño (el campo de escribir se recoge al enviar), tampoco ha sido la persona.
+      else if (el.scrollTop < seen.current.top - 1 && (performance.now() - handled.current < CHAT_FLOW.handsOff
+        || (el.scrollHeight === seen.current.height && el.clientHeight === seen.current.client))) pin(false);
+      seen.current = { top: el.scrollTop, height: el.scrollHeight, client: el.clientHeight };
     };
     // Tocar el texto lo enseña entero: se sigue leyendo donde se estaba.
     const tap = (e: Event) => { if ((e.target as Element).closest('.cux-markdown[data-ink="live"]') && !(e.target as Element).closest("a")) pin(false); };
@@ -173,7 +190,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       {rows.map(({ key, message: m, live }, index) => (
         <Fragment key={key}>
           <MessageBubbleUX message={m} live={live} resumed={resumed.current > 0 && key === `live-${resumed.current}`} past={index < lastAsked} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={m.partial ? undefined : onEdit} onQuickAction={onQuickAction} onSettled={settled} enter={!initialIds.current.has(m.id)} />
-          {afterMessage?.(messages.length - visibleMessages.length + index)}
+          {live !== "writing" && afterMessage?.(messages.length - visibleMessages.length + index, m.id !== closing || resting === m.id)}
         </Fragment>
       ))}
 
@@ -187,6 +204,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
         </div>
       )}
       {afterMessages}
+      {meanwhile && <WaitingCard scroller={ref} waiting={streaming && !writing && last?.role !== "assistant"} input={{ ...meanwhile, question: last?.role === "user" ? last.content : "" }} />}
       {away && (following || messages.length > 1) && (
         <div className="cux-to-end"><button type="button" onClick={toEnd} aria-label="Ir al final"><ArrowDown size={18} aria-hidden="true" /></button></div>
       )}

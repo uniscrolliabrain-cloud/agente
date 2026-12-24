@@ -29,6 +29,10 @@ La evolución de observabilidad puede incorporar proyecciones múltiples y relac
 
 Dockerfile, configuraciones Fly, scripts de build, procesos API/worker y frontend definen el empaquetado. No asumir que una rama está desplegada. Verificar release, secretos, migraciones, compatibilidad de datos, health checks y estrategia de rollback. Existen comandos de backup y restore; confirmar alcance, credenciales, objetivo y pruebas de restauración antes de usar. Nunca restaurar o migrar producción como prueba ordinaria.
 
+### Publicación automática en el servidor propio
+
+Al llegar un cambio a `main`, la [CI](../../.github/workflows/ci.yml) pasa las pruebas y, si son correctas, adelanta la rama `produccion`. El servidor mira esa rama cada minuto con [publicar.sh](../../infra/servidor/publicar.sh): prepara la versión en una carpeta nueva, cambia el enlace `actual`, reinicia y comprueba la salud. Si no responde, vuelve a la anterior y no reintenta esa versión. GitHub no guarda llaves del servidor y nadie escribe a mano en `produccion`. La base de datos y los secretos quedan fuera de las versiones; volver atrás no deshace cambios de datos. La configuración parte de [publicar.env.example](../../infra/servidor/publicar.env.example).
+
 ## Interpretación de evidencia
 
 | Nivel | Qué permite concluir |

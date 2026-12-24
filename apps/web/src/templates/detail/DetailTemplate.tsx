@@ -1,44 +1,26 @@
 import type { RuntimeViewSpec } from "@agente/domain/views";
+import { cellText } from "../format";
+import { Empty, Frame, type TemplateProps } from "../Frame";
 
 type DetailSpec = Extract<RuntimeViewSpec, { kind: "detail" }>;
+/** Solo se avisa cuando el dato no es firme. */
+const ORIGIN: Record<string, string> = { sugerido: "Sugerido", missing: "Falta" };
 
-function format(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  return String(value);
-}
-
-export default function DetailTemplate({ spec }: { spec: DetailSpec }) {
+export default function DetailTemplate({ spec, bare, limit }: TemplateProps<DetailSpec>) {
+  const known = spec.properties.filter((p) => p.value !== null && p.value !== ""), empty = spec.properties.filter((p) => !known.includes(p));
   return (
-    <section className="tpl tpl--detail">
-      <h3 className="tpl__title">{spec.title}</h3>
-      {spec.properties.length === 0 ? (
-        <div className="tpl-empty">No hay propiedades para mostrar.</div>
-      ) : (
-        <dl className="tpl-props">
-          {spec.properties.map((property) => (
-            <div className="tpl-prop" key={property.key}>
-              <dt>{property.label}</dt>
-              <dd>
-                {format(property.value)}
-                <span className="tpl-chip tpl-chip--muted">{property.provenance}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+    <Frame spec={spec} bare={bare}>
+      {spec.properties.length === 0 ? <Empty>No hay datos para mostrar.</Empty> : (
+        <dl className="vw-props">{known.slice(0, limit).map((p) => (
+          <div key={p.key} data-long={String(p.value).length > 60 || undefined}>
+            <dt>{p.label}</dt><dd>{cellText(p.value)}{ORIGIN[p.provenance] && <span className="vw-chip">{ORIGIN[p.provenance]}</span>}</dd>
+          </div>))}</dl>
       )}
-      {spec.relations.length > 0 && (
-        <div className="tpl-relations">
-          <h4>Relaciones</h4>
-          <ul>
-            {spec.relations.map((relation) => (
-              <li key={relation.id}>
-                <span>{relation.targetName}</span>
-                <small>{relation.type}</small>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {!limit && empty.length > 0 && <p className="vw-more">Sin rellenar: {empty.map((p) => p.label.toLowerCase()).join(", ")}.</p>}
+      {!limit && spec.relations.length > 0 && (
+        <div className="vw-related"><h4>Relacionado</h4>
+          <ul>{spec.relations.map((r) => <li className="vw-item" key={r.id}><strong>{r.targetName}</strong><span>{r.type}</span></li>)}</ul></div>
       )}
-    </section>
+    </Frame>
   );
 }

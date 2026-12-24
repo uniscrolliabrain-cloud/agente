@@ -12,7 +12,10 @@ export const PEOPLE: readonly Person[] = [
   { id: "juan", name: "Juan", area: "Gestoría", photo: "juan", tone: "#c4764c" },
   { id: "lucas", name: "Lucas", area: "Videojuegos", tone: "#5f9e3f" },
 ];
-export const personOf = (id: PersonId): Person => PEOPLE.find((p) => p.id === id) ?? PEOPLE[0]!;
+/** Quien dirige la empresa. La foto llega con su agenda. */
+export const ME: Person = { id: "yo", name: "Tú", area: "Tus ideas y tus tareas", tone: "#8b54c9" };
+export const setMyPhoto = (photo?: string) => { ME.photo = photo; };
+export const personOf = (id: PersonId): Person => id === "yo" ? ME : PEOPLE.find((p) => p.id === id) ?? PEOPLE[0]!;
 /** El mismo profesional tiene identidad publicada («agntia-marcos») y nombre de trabajo («marcos»). */
 export const professionalOf = (identity: string): Person | undefined =>
   PEOPLE.find((p) => identity === p.id || identity === (p.id === "juan" ? "agntia-juan-gestoria" : `agntia-${p.id}`));
@@ -39,7 +42,7 @@ export function span(minutes: number): string {
 
 export interface Entry {
   key: string; person: PersonId; title: string; date: string; time: string; minutes: number;
-  category: string; priority: Priority; done: boolean; late: boolean; item?: AgendaItem;
+  category: string; priority: Priority; done: boolean; late: boolean; notes?: string; item?: AgendaItem;
 }
 
 export function occursOn(item: Pick<AgendaDraft, "date" | "repeat">, day: string): boolean {
@@ -56,12 +59,12 @@ export function entriesFor(items: readonly AgendaItem[], routines: readonly Agen
   const out: Entry[] = [];
   const from = (i: AgendaItem, date: string, late: boolean): Entry => ({
     key: `${i.id}:${date}`, person: i.person, title: i.title, date, time: i.time, minutes: i.minutes,
-    category: i.category, priority: i.priority, done: i.done.includes(date), late, item: i,
+    category: i.category, priority: i.priority, done: i.done.includes(date), late, notes: i.notes || i.about, item: i,
   });
   for (const i of items) {
     if (person && i.person !== person) continue;
     for (const d of days) if (occursOn(i, d)) out.push(from(i, d, false));
-    if (i.repeat === "no" && i.date < days[0]! && !i.done.includes(i.date)) out.push(from(i, i.date, true));
+    if (i.repeat === "no" && i.date && i.date < days[0]! && !i.done.includes(i.date)) out.push(from(i, i.date, true));
   }
   for (const r of routines) {
     if (person && r.person !== person) continue;
@@ -69,6 +72,19 @@ export function entriesFor(items: readonly AgendaItem[], routines: readonly Agen
     if (days.includes(date)) out.push({ key: r.id, person: r.person, title: r.title, date, time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, minutes: 0, category: "Rutina automática", priority: "media", done: false, late: false });
   }
   return out.sort(byTime);
+}
+
+export const COLUMNS = [["alta", "Lo primero"], ["media", "Después"], ["baja", "Más adelante"], ["hecho", "Hecho"]] as const;
+export type ColumnId = (typeof COLUMNS)[number][0];
+/** El tablero propio: la prioridad es la columna. Lo que se repite vive en la semana. */
+export function boardOf(items: readonly AgendaItem[]): Record<ColumnId, Entry[]> {
+  const out: Record<ColumnId, Entry[]> = { alta: [], media: [], baja: [], hecho: [] };
+  for (const i of [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    if (i.person !== "yo" || i.repeat !== "no") continue;
+    const done = i.done.includes(i.date);
+    out[done ? "hecho" : i.priority].push({ key: `${i.id}:${i.date}`, person: i.person, title: i.title, date: i.date, time: i.date && i.time, minutes: i.date ? i.minutes : 0, category: i.category, priority: i.priority, done, late: false, notes: i.notes, item: i });
+  }
+  return out;
 }
 
 export function progress(entries: readonly Entry[]) {
@@ -87,6 +103,7 @@ export const ROTA: Record<PersonId, Slot[]> = {
   antonio: [[1, "09:00", 45, "Cobros pendientes", "Cobros", "alta"], [2, "09:30", 60, "Precio y margen", "Rentabilidad"], [4, "09:30", 45, "Tesorería de la semana", "Tesorería"]],
   juan: [[0, "10:30", 60, "Contratos y alcances", "Contratos"], [2, "13:00", 45, "Consentimientos y bajas", "Cumplimiento", "alta"], [3, "12:30", 45, "Archivo de documentos", "Archivo"], [4, "12:30", 60, "Facturas con Antonio", "Facturación"]],
   lucas: [[4, "17:00", 60, "Tarde de ideas y juego", "Videojuegos", "alta"]],
+  yo: [],
 };
 export const rotaFor = (person: PersonId, monday: string): Omit<AgendaDraft, "id">[] => ROTA[person].map(([weekday, time, minutes, title, category, priority = "media", repeat = undefined]) =>
   ({ person, title, date: addDays(monday, weekday), time, minutes, category, priority, repeat: repeat ?? "semanal" }));

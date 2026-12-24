@@ -7,10 +7,10 @@ import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { SPRINTS_KIND, type Sprint, type SprintPlan } from "../apps/server/src/engine/agents/personas/professional-sprints.ts";
 import { runSprintJson, resetSprintModelState, sprintFreeExhausted } from "../apps/server/src/engine/agents/personas/sprint-model.ts";
-import { checkSprintReport, parseSprintReport, renderSprintReportText, type SprintReport } from "../apps/server/src/engine/agents/personas/sprint-report.ts";
-import { listSprintMemories, renderMemories, saveSprintMemory, sprintMemoryId, type SprintMemory } from "../apps/server/src/engine/agents/personas/professional-memories.ts";
+import { checkSprintReport, fitSprintReport, parseSprintReport, renderSprintReportText, type SprintReport } from "../apps/server/src/engine/agents/personas/sprint-report.ts";
+import { VIVIDO_KIND, listSprintMemories, markVividoSprintOnChat, renderMemories, saveSprintMemory, sprintMemoryId, type SprintMemory } from "../apps/server/src/engine/agents/personas/professional-memories.ts";
 import { checkSprintStep, readSprintContext, saveSprintResult } from "../apps/server/src/engine/agents/personas/sprint-runtime.ts";
-import { SPRINT_SOP, SPRINT_SOP_ID, ensureSprintSop } from "../apps/server/src/engine/agents/personas/sprint-sop.ts";
+import { SPRINT_SOP, SPRINT_SOP_ID, ensureSprintSop, isSprintTask } from "../apps/server/src/engine/agents/personas/sprint-sop.ts";
 import { dueSprints, sprintRuntimeEnabled } from "../apps/server/src/engine/agents/personas/sprint-schedule.ts";
 import { buildDossier, renderDossier } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
 import type { AgentTask } from "../packages/domain/src/agent.ts";
@@ -73,8 +73,14 @@ test("N1 modelos de sprint: gratis falla o da JSON inválido y entra DeepSeek; s
 test("N1 informe: esquema estricto, topes y sin afirmar acciones externas", () => {
   assert.deepEqual(checkSprintReport(REPORT), REPORT);
   assert.throws(() => parseSprintReport({ ...REPORT, resumen: "x".repeat(401) }), /SPRINT_REPORT_INVALID/);
-  assert.throws(() => checkSprintReport({ ...REPORT, entregables: [{ nombre: "A", contenido: "He enviado el correo al cliente." }] }), /SPRINT_REPORT_ACTION_CLAIM/);
+  assert.throws(() => checkSprintReport({ ...REPORT, resumen: "He enviado el correo al cliente." }), /SPRINT_REPORT_ACTION_CLAIM/);
   assert.throws(() => checkSprintReport({ ...REPORT, propuestas: ["Se publicó el anuncio."] }), /SPRINT_REPORT_ACTION_CLAIM/);
+  // Frases normales de un informe y el texto de un borrador no son afirmaciones.
+  for (const frase of ["Que Juan contacte con tres clínicas", "Cobramos 300 € al mes", "Conviene que se publique el martes", "El ayuntamiento publicó las ayudas"])
+    assert.doesNotThrow(() => checkSprintReport({ ...REPORT, propuestas: [frase] }), frase);
+  assert.doesNotThrow(() => checkSprintReport({ ...REPORT, entregables: [{ nombre: "Mensaje", contenido: "Hola, te he enviado la propuesta." }] }));
+  // Pasarse de largo recorta; no pierde el sprint.
+  assert.equal(parseSprintReport(fitSprintReport({ ...REPORT, resumen: "x".repeat(900) })).resumen.length, 400);
   // Una negación no es una afirmación de acción.
   assert.doesNotThrow(() => checkSprintReport({ ...REPORT, resumen: "No se ha enviado ningún correo; queda como propuesta." }));
   const counts = checkSprintStep({ preparar: REPORT });
@@ -235,4 +241,33 @@ test("N2/N1 tarea de sprint marcada y guardada en el ámbito de empresa con su S
   } finally {
     await db.close();
   }
+});
+
+test("el sprint trabaja con los clientes y Mi Empresa de verdad, y hablar de él no toca la tarea en marcha", async () => {
+  const db = await createStore();
+  try {
+    const records = new TenantScopedStore(db, async () => "agntia"), at = "2026-12-25T08:00:00.000Z";
+    await runInTenantScope({ tenantId: "agntia", actorId: "u1" }, async () => {
+      await records.put("u1", SPRINTS_KIND, { id: "marcos", start: "2026-12-25", revision: "r", importedAt: at,
+        sprints: [{ id: "M-01-1", day: 1, time: "08:00", minutes: 50, title: "Elegir sector", objective: "Elegir.", sops: [], needs: [], produces: [], handoffs: [], missing: "" }] } as SprintPlan);
+      await records.put("pipeline", "leads", { id: "l1", ref: "l1", tenantId: "agntia", placeId: "p1", name: "Clínica", address: "Telde", acceptedAt: at, updatedAt: at } as never);
+      await records.put("agntia", "company-briefs", { id: "current", tenantId: "agntia", stamp: "1", preparedAt: at,
+        pages: [{ id: "x-01", title: "A quién vendemos", area: "x", version: 1, answers: [{ q: "", a: "Clínicas dentales." }], pending: [] }] });
+      const task = { id: "t", tenantId: "agntia", kind: "sop", status: "running", title: "Sprint M-01-1: Elegir sector", input: { sopId: SPRINT_SOP_ID, person: "marcos", sprintId: "M-01-1", day: "2026-12-25", sprint: { sprintId: "M-01-1" } },
+        state: { sopStepIndex: 3, sprint: { person: "marcos", sprintId: "M-01-1", day: "2026-12-25" } } } as unknown as AgentTask;
+      const { contexto } = await readSprintContext(records, "u1", task);
+      assert.equal(contexto.empresa.oportunidades, 1);
+      assert.deepEqual(contexto.empresa.cuaderno, ["A quién vendemos: Clínicas dentales."]);
+
+      await records.put("u1", "tasks", task);
+      assert.equal(await markVividoSprintOnChat(records, "u1", "marcos", "¿Qué tal el día?"), 0);
+      assert.equal(await markVividoSprintOnChat(records, "u1", "pedro", "¿Cómo va el M-01-1?"), 0);
+      assert.equal(await markVividoSprintOnChat(records, "u1", "marcos", "¿Cómo va el M-01-1?"), 1);
+      assert.deepEqual((await records.get<AgentTask>("u1", "tasks", "t"))!.state, task.state);
+      assert.ok(await records.get("u1", VIVIDO_KIND, sprintMemoryId("marcos", "M-01-1", "2026-12-25")));
+      const saved = await saveSprintResult({ artifact: async () => ({ id: "a" }) }, records, "u1", task,
+        { reunir: { piel: { person: "marcos", titulo: "Elegir sector" }, contexto: { sprint: { id: "M-01-1" } } }, preparar: REPORT });
+      assert.equal((await listSprintMemories(records, "u1")).find((m) => m.id === saved.memoryId)?.origin, "vivido");
+    });
+  } finally { await db.close(); }
 });

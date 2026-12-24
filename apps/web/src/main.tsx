@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { dismissBoot } from "./design-system/motion-boot";
+import { keepFresh } from "./lib/fresh-version";
 import LegalV1 from "./components/legal/LegalV1";
 
 const ObserverApp = lazy(() => import("./observer/ObserverApp"));
@@ -29,6 +30,8 @@ const isObserver = rawPath === "/" && new URLSearchParams(window.location.search
 
 // La apertura de marca es del espacio de trabajo; las páginas sueltas entran directas.
 if (isLegal || isObserver) dismissBoot({ immediate: true });
+
+if (import.meta.env.PROD) keepFresh();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

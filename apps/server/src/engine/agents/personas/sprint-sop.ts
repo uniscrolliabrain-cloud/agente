@@ -31,6 +31,11 @@ export const SPRINT_SOP: SOP = sopSchema.parse({
   active: true,
 });
 
+/** Una tarea de sprint: solo este procedimiento, que lee, redacta y guarda. */
+export function isSprintTask(task: { kind?: string; input?: Record<string, unknown> } | null | undefined): boolean {
+  return task?.kind === "sop" && task.input?.sopId === SPRINT_SOP_ID && Boolean(task.input?.sprint);
+}
+
 /** Deja el procedimiento nativo en la empresa si aún no está. No pisa ediciones. */
 export async function ensureSprintSop(db: Pick<Store, "get" | "put"> | Pick<TenantScopedStore, "get" | "put">, owner: string): Promise<SOP> {
   const existing = await db.get<SOP>(owner, "sops", SPRINT_SOP_ID);

@@ -18,6 +18,19 @@ export const sprintReportSchema = z.strictObject({
 });
 export type SprintReport = z.infer<typeof sprintReportSchema>;
 
+/** El modelo se pasa a veces de largo: se recorta en vez de perder el sprint. Lo demás lo decide el esquema. */
+export function fitSprintReport(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const L = SPRINT_REPORT_LIMITS, r = raw as Record<string, unknown>;
+  const cut = (v: unknown, max: number) => typeof v === "string" && v.length > max ? v.slice(0, max - 1) + "…" : v;
+  const rows = (v: unknown, count: number, fit: (x: unknown) => unknown) => Array.isArray(v) ? v.slice(0, count).map(fit) : v;
+  return { ...r, resumen: cut(r.resumen, L.resumen),
+    hallazgos: rows(r.hallazgos, L.maxHallazgos, (x) => cut(x, L.hallazgo)),
+    entregables: rows(r.entregables, L.maxEntregables, (x) => x && typeof x === "object" ? { ...x, nombre: cut((x as { nombre?: unknown }).nombre, 120), contenido: cut((x as { contenido?: unknown }).contenido, L.entrega) } : x),
+    propuestas: rows(r.propuestas, L.maxPropuestas, (x) => cut(x, L.propuesta)),
+    falta: rows(r.falta, L.maxFalta, (x) => cut(x, L.falta)) };
+}
+
 export function parseSprintReport(raw: unknown): SprintReport {
   const parsed = sprintReportSchema.safeParse(raw);
   if (!parsed.success) {
@@ -27,7 +40,9 @@ export function parseSprintReport(raw: unknown): SprintReport {
   return parsed.data;
 }
 
-const ACTION_CLAIM = /(?<!\p{L})(?:he|hemos|se\s+ha|se\s+han)\s+(?:enviado|publicado|llamado|cobrado|pagado|entregado|contratado|escrito\s+a|contactado)(?!\p{L})|(?<!\p{L})(?:envi[eé]|enviamos|publiqu[eé]|publicamos|llam[eé]|llamamos|cobr[eé]|cobramos|pagamos|entregamos|contrat[eé]|contact[eé])(?!\p{L})|(?<!\p{L})(?:se\s+)?(?:envi[oó]|public[oó]|llam[oó]|cobr[oó]|pag[oó]|entreg[oó])(?!\p{L})/iu;
+// Solo lo que el informe da por hecho en primera persona o en impersonal. «Que contacte», «cobramos
+// 300 €» o «el ayuntamiento publicó» son frases normales de un informe.
+const ACTION_CLAIM = /(?<!\p{L})(?:he|hemos|se\s+ha|se\s+han)\s+(?:enviado|publicado|llamado|cobrado|pagado|entregado|contratado|escrito\s+a|contactado)(?!\p{L})|(?<!\p{L})(?:envié|publiqué|llamé|cobré|pagué|entregué|contraté|contacté)(?!\p{L})|(?<!\p{L})se\s+(?:envió|publicó|llamó|cobró|pagó|entregó)(?!\p{L})/iu;
 
 function sentenceBefore(text: string, index: number): string {
   const start = Math.max(text.lastIndexOf(".", index), text.lastIndexOf("!", index), text.lastIndexOf("?", index), text.lastIndexOf("\n", index));
@@ -48,7 +63,8 @@ export function checkSprintReport(raw: unknown): SprintReport {
   const texts = [
     report.resumen,
     ...report.hallazgos,
-    ...report.entregables.flatMap((e) => [e.nombre, e.contenido]),
+    // Un entregable es un borrador para otra persona: «te he enviado la propuesta» es su texto, no un hecho.
+    ...report.entregables.map((e) => e.nombre),
     ...report.propuestas,
     ...report.falta,
   ];
