@@ -76,7 +76,7 @@ function isDefiniteRejection(error:unknown){
   ["code_isolation_pending","provider_key_missing","model_not_allowed","code_request_conflict","native_session_unavailable","chat_binding_mismatch","terminal_open"].includes(error.message)
  );
 }
-export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string; actorId: string }){
+export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string; actorId: string }, videoId: string | null = null){
  const [rows,setRows]=useState<CodeSession[]>([]);
  const [active,setActive]=useState<string|null>(null);
  const [draft,setDraftState]=useState("");
@@ -286,7 +286,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...(terminalId?{terminalId}:{}),...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
+   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...(terminalId?{terminalId}:{}),...(videoId?{videoId}:{}),...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
   };
   const attempt=pending??{input,from:active};
   if(input.requestId){
