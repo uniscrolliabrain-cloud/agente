@@ -14,6 +14,8 @@ Todos los hallazgos de ayer y de hoy, con ID, evidencia y estado. Los estados po
 
 La versión para máquina está en [`hallazgos.json`](hallazgos.json).
 
+> **Nota de la reauditoría (24 dic, tarde):** las cifras de multitenant y las claves de `package.json` se actualizaron tras integrar `main` en la sección 8 y en [06 · Reauditoría](06-reauditoria-2026-12-24.md). Las 7 claves inertes ya se retiraron (`RA-07`).
+
 ## 1. Observabilidad: API, interfaz y verificación
 
 | ID | Descubrimiento | Evidencia | Estado |
@@ -170,3 +172,30 @@ Total: **7 ficheros, 334 líneas, 14.954 bytes**. No se borra ninguno sin confir
 | VER-08 | Datos del servidor (RAM, disco, Docker, Postgres, Grafana, Sentry, Doppler real): no disponibles. | `NOT_RUN` |
 | VER-09 | Lanzamiento real de auditorías y paso de IA: no implementado. | `NOT_RUN` |
 | VER-10 | Latencia de voz (Anam/ElevenLabs): pausada hasta tener línea real `cognition_turn_timing`. | `pendiente` |
+
+## 8. Reauditoría del 24 dic (tarde)
+
+Segunda pasada tras integrar `main` (`54db1324c`) en la rama. El detalle está en [06 · Reauditoría](06-reauditoria-2026-12-24.md).
+
+| ID | Hallazgo | Evidencia | Estado |
+| --- | --- | --- | --- |
+| RA-01 | Base y `origin/main` de este paquete estaban desactualizados. | `17483b7bf`; `54db1324c`. | `hecho` |
+| RA-02 | `/overview` devolvía 422 genérico ante ventana o formato inválidos. | `observation/routes.ts`; ahora 400 `INVALID_QUERY`. | `hecho` |
+| RA-03 | Sentry decía `configured` sin salud de exportadores y el detalle decía «no disponible». | `overview.ts`; ahora `unknown` y enlace visible. | `hecho` |
+| RA-04 | Validador web no comprobaba ids duplicados, URL con consulta/fragmento ni espacio destino. | `evidence.ts` + `apps/web/tests/observation-evidence.test.ts`. | `hecho` |
+| RA-05 | Errata «No escreibas» en prompt de sprints. | `sprint-runtime.ts`. | `hecho` |
+| RA-06 | `serverTimes` ignoraba claves con mayúsculas o guiones. | `call-timing.ts` + prueba. | `hecho` |
+| RA-07 | 7 claves inertes de `package.json` seguían presentes. | Retiradas; `dev:doppler` intacto. | `hecho` |
+| RA-08 | Caché de preparación de llamada revisado (`f305b48bf`). | Cierra antes de despachar; `freshPass` en monitor y recibo; pruebas PASS. | `verificado` (real `NOT_RUN`) |
+| RA-09 | Pausa por ausencia revisada (`adb54f462`). | Deniega si falla la lectura; marca en `system/user-presence`; sprints exentos. | `verificado` |
+| RA-10 | Tiempos de llamada revisados (`de41fea04`). | Solo ms; tramos suman; caso de `server` tardío documentado. | `verificado` |
+| RA-11 | `useCovered.ts` mezcla coordenadas de layout y viewport. | Sin cambio; falta móvil real con scroll. | `verificar` |
+| RA-12 | `readSprintContext` lee datos de empresa solo con `TenantScopedStore`. | En la app es `tdb`; con `Store` plano salen vacíos. | `verificar` |
+| RA-13 | Cifras actualizadas: `tenantId` 4.960/349 ficheros; `"default"` 126; membership 25; tests 588/402 con tenant. | Búsquedas del 24-dic. | `verificado` |
+| RA-14 | Andamiaje y sin-uso siguen presentes y sin referencias vivas. | Recheck en `main` actualizado. | `andamiaje` / `sin-uso-revisar` |
+| RA-15 | Siguen 5 listas de gates; el registro único sigue sin usarse. | Workflows. | `simplificar` |
+| RA-16 | Conviven `publicar.sh` (documentado en manual 14) y `deploy.yml` por tags. | Manual y workflow. | `verificar` |
+| RA-17 | README de ramas puede estar desactualizado tras #178. | `README.md`. | `verificar` |
+| RA-18 | PR abiertos #179 y #180 no están en `main`. | GitHub. | `informativo` |
+| RA-19 | Prueba del validador web en `apps/web/tests` para no romper `typecheck` raíz (`NodeNext`). | Archivo nuevo; typechecks PASS. | `hecho` |
+| RA-20 | `system/user-presence` vive en el store raíz, fuera de la base por cliente. | `user-presence.ts`. | `verificar` (migración) |

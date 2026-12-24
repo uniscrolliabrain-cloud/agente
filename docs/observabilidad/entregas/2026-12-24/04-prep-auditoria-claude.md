@@ -8,8 +8,11 @@ Guía para que Claude CLI (dentro del servidor o en una copia del repositorio) a
 - La rama contiene los commits de ayer y de hoy:
   - `f89320f41` observabilidad real y diseños;
   - `91a282e75` auditorías transversales;
-  - `abeb92554` merge de `campaign/informes-sprints` (`8613992cd`, `e29b70995`).
-- Base: `campaign/sops-empresa` (`abc91a3c4`); `origin/main` en `7b839fa7f` (referencia histórica de los informes).
+  - `abeb92554` merge de `campaign/informes-sprints` (`8613992cd`, `e29b70995`);
+  - `d544126a7` paquete de reportes;
+  - `17483b7bf` integración de `main` actualizado (`54db1324c`);
+  - `6042093fa` reauditoría y mejoras.
+- Base: `campaign/sops-empresa` (`abc91a3c4`); `origin/main` en `54db1324c` (incluye el PR #178 y 96 commits nuevos; antes `7b839fa7f`).
 - Invariantes del repositorio (`AGENTS.md`): el tenant, el rol y la política salen de puertos confiables, nunca de un LLM; no convertir resultado incierto en éxito; no tocar secretos, cuentas, Fly, Doppler ni bases productivas sin autorización; no hacer force-push, reset, despliegue ni merge a `main`.
 - Alcance de auditoría: solo **leer y verificar**. Si se pide un arreglo, que sea mínimo, en rama aparte, con pruebas.
 - Lo que no se puede verificar desde el repositorio: estado real del servidor, base de datos, Doppler, Fly, GitHub Actions, créditos de modelos. Debe figurar como `NOT_RUN` o `VERIFICAR`, no como supuesto.
@@ -21,6 +24,8 @@ Guía para que Claude CLI (dentro del servidor o en una copia del repositorio) a
    - `docs/observabilidad/entregas/2026-12-24/README.md`
    - `docs/observabilidad/entregas/2026-12-24/01-relacion-de-trabajo.md`
    - `docs/observabilidad/entregas/2026-12-24/03-catalogo-de-descubrimientos.md`
+   - `docs/observabilidad/entregas/2026-12-24/05-verificacion-y-pendientes.md`
+   - `docs/observabilidad/entregas/2026-12-24/06-reauditoria-2026-12-24.md`
    - `docs/observabilidad/entregas/2026-12-24/hallazgos.json`
 3. Auditorías de detalle:
    - `docs/observabilidad/auditorias/README.md`
@@ -59,6 +64,11 @@ Guía para que Claude CLI (dentro del servidor o en una copia del repositorio) a
 18. ¿Las 62 recetas SOP y los sprints N1–N6 mantienen sus resultados PASS/SKIP/NOT_RUN? ¿El merge de `.env.example` conserva las dos variables?
 19. ¿El resumen para agentes (`format=md`) no incluye secretos y sirve para una lectura rápida?
 20. ¿Las fases 5–6 del diseño de UX (fuentes `rag`/`rls`/`auditoria`, lectura interna de Grafana/Sentry, resumen con modelo) siguen sin implementar?
+21. ¿`/overview` devuelve 400 `INVALID_QUERY` con ventana o formato inválidos, y 403 a un miembro no administrador?
+22. ¿Sin sesión de operador, Sentry queda `unknown` aunque `SENTRY_ORG` exista? ¿Con salud refleja `configured`, `disabled`, `invalid` o `degraded`?
+23. ¿El validador web rechaza ids duplicados, URLs con consulta/fragmento y hallazgos con espacio destino inexistente?
+24. ¿Las 7 claves inertes de `package.json` ya no están y `dev:doppler` sigue presente?
+25. ¿Coinciden las cifras actualizadas de multitenant (tenantId 4.960 en 349 `.ts`; `"default"` 126; tests 588, 402 con tenant)?
 
 ## 4. Comandos de verificación
 
@@ -108,7 +118,7 @@ Lee, en este orden:
 1. AGENTS.md
 2. docs/observabilidad/entregas/2026-12-24/README.md
 3. docs/observabilidad/entregas/2026-12-24/01-relacion-de-trabajo.md
-4. docs/observabilidad/entregas/2026-12-24/03-catalogo-de-descubrimientos.md y hallazgos.json
+4. docs/observabilidad/entregas/2026-12-24/03-catalogo-de-descubrimientos.md, 05-verificacion-y-pendientes.md, 06-reauditoria-2026-12-24.md y hallazgos.json
 5. docs/observabilidad/auditorias/*.md (código muerto, duplicados, multitenant y anexo)
 6. docs/observabilidad/2026-12-24-diseno-ux-observabilidad.md y 2026-12-24-diseno-botones-auditoria.md
 7. git show f89320f41, git show --stat 91a282e75, git show --stat abeb92554

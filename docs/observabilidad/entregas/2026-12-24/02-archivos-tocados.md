@@ -56,6 +56,21 @@ Viene de `campaign/informes-sprints` (`8613992cd`, `e29b70995`) y se juntó sin 
 
 También se añaden enlaces a este paquete en `docs/observabilidad/README.md` y en `docs/observabilidad/auditorias/README.md`.
 
+## 4b. Reauditoría de la tarde (commit `6042093fa`)
+
+| Archivo | Cambio |
+| --- | --- |
+| `apps/server/src/engine/observation/routes.ts` | `safeParse` de la ventana y formato de `/overview`; responde 400 `INVALID_QUERY`. |
+| `apps/server/src/engine/observation/overview.ts` | La conexión Sentry queda `unknown` cuando no hay salud de exportadores; detalle coherente con el enlace configurado. |
+| `apps/web/src/product/observation/evidence.ts` | Validador estricto: ids únicos en fuentes y conexiones, URL https sin consulta ni fragmento, espacio destino existente. |
+| `apps/server/src/engine/agents/personas/sprint-runtime.ts` | Errata «escreibas» → «escribas». |
+| `apps/web/src/lib/call-timing.ts` | `serverTimes` acepta claves con mayúsculas y guiones y las normaliza. |
+| `package.json` | Retiradas 7 claves inertes; `dev:doppler` intacto. |
+| `tests/observacion/overview.test.ts` | Pruebas de 400, 403 de miembro no administrador y estados de Sentry. |
+| `tests/llamadas/tiempos.test.ts` | Prueba de `Server-Timing` con mayúsculas/guiones/valores inválidos. |
+| `apps/web/tests/observation-evidence.test.ts` | Nueva prueba del contrato estricto del validador web. |
+| `docs/observabilidad/entregas/2026-12-24/06-reauditoria-2026-12-24.md` y enlaces en los demás documentos | Informe de la segunda pasada. |
+
 ## 5. Archivos que no se han tocado (y por qué)
 
 - `apps/web/**` fuera de `observability-v1`, `api/observation.ts` y `product/observation/evidence.ts`.

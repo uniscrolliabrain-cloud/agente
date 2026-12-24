@@ -76,5 +76,16 @@ No pegar valores de secretos en el chat, en documentos ni en commits.
 ## 5. Estado de la rama
 
 - Se ha creado `informe/auditoria-observabilidad-2026-12-24` desde `campaign/sops-empresa`.
-- Commits nuevos: `f89320f41` (observabilidad), `91a282e75` (auditorías), `abeb92554` (merge de sprints) y el commit de este paquete.
+- Commits nuevos: `f89320f41` (observabilidad), `91a282e75` (auditorías), `abeb92554` (merge de sprints), `d544126a7` (este paquete), `17483b7bf` (merge de `main` actualizado) y `6042093fa` (reauditoría).
 - No se ha modificado `main`, no se ha desplegado y no se ha borrado ningún fichero.
+
+## 6. Reauditoría (24 dic, tarde) · comprobaciones nuevas
+
+- Tras integrar `main` (`54db1324c`, merge `17483b7bf`) y el PR #178:
+  - `JSON.parse(package.json)`: PASS.
+  - `corepack pnpm typecheck`: **PASS** (exit 0).
+  - `corepack pnpm --filter @agente/web exec tsc --noEmit`: **PASS** (exit 0).
+  - Antes de editar, pruebas focales `overview`, `user-presence`, `llamadas/tiempos`, `llamadas/preparacion` y `sprints-runtime`: **23/23 PASS**.
+  - Después de editar, `overview` (5), `llamadas/tiempos` (3), `sprints-runtime` (7) y `apps/web/tests/observation-evidence.test.ts` (1): **16/16 PASS**.
+- Siguen `NOT_RUN`: suite completa, build web, workflows de GitHub, RLS con Postgres, proveedores reales, navegador móvil y despliegue.
+- Detalle de hallazgos `RA-01`–`RA-20` en [06 · Reauditoría](06-reauditoria-2026-12-24.md).

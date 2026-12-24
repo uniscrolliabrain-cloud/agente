@@ -17,8 +17,9 @@ Informes de solo lectura para contrastar entre auditorías. No se escriben aquí
 ## Base de la auditoría
 
 - Fecha: 2026-12-24.
-- Rama: `campaign/sops-empresa`.
-- HEAD: `abc91a3c4` (`origin/main`: `7b839fa7f`).
+- Rama original de redacción: `campaign/sops-empresa`.
+- HEAD de redacción: `abc91a3c4` (`origin/main` de entonces: `7b839fa7f`).
+- Reauditoría posterior (24-dic, tarde): rama `informe/auditoria-observabilidad-2026-12-24`, con `main` `54db1324c` integrado (`17483b7bf`) y mejoras en `6042093fa`; ver [06 · Reauditoría](../entregas/2026-12-24/06-reauditoria-2026-12-24.md). Las cifras de multitenant se actualizaron allí (`RA-13`).
 - El árbol de trabajo ya tenía cambios del bloque 1 anterior (workflows observatorio/certificar, `run-gates.ts`, dashboard de Grafana, README de observabilidad e `ObservabilityApp.tsx`). Esta auditoría no los modifica.
 - Solo se han creado ficheros dentro de `docs/observabilidad/auditorias/`. No se ha borrado, renombrado ni editado código.
 

@@ -2,6 +2,7 @@
 
 Rama de entrega: `informe/auditoria-observabilidad-2026-12-24`.
 Base de ayer: `campaign/sops-empresa` (`abc91a3c4`). Sprints N1–N6 estaban en `campaign/informes-sprints` y se han juntado en la rama de entrega.
+Al cierre de la tarde del 24-dic, la rama integró `main` actualizado (`54db1324c`, merge `17483b7bf`) con el PR #178 y 96 commits nuevos; ver [06 · Reauditoría](06-reauditoria-2026-12-24.md).
 
 ## A · Ayer, 23 de diciembre
 
@@ -92,6 +93,13 @@ Comprobado en navegador (sesión local, tenant `acme` con datos sintéticos; ver
 - Visto en Chrome: `GET /api/observation/overview?window=7d` 200; 2 hallazgos; conexiones, fuentes y 30 espacios; «Actualizar» recarga 200; sin errores de consola. La cabecera de hallazgos queda alineada a la izquierda tras el arreglo CSS.
 - Capturas locales (no versionadas): `artifacts/obs-check/overview.png`, `overview-bottom.png`, `overview-fixed.png`.
 - Pruebas de hoy en la rama: typecheck raíz PASS; typecheck web PASS; `overview.test.ts` y `sprints-runtime.test.ts` 9/9 PASS. Ver [05](05-verificacion-y-pendientes.md).
+
+### D · Reauditoría de la tarde (24 dic, tras cerrar PR)
+
+- `main` pasó de `7b839fa7f` a `54db1324c` (96 commits). Se fusionó en la rama con `17483b7bf`. Se fusionó el PR #178 (documentación de `task-planner`) y se cerraron sin fusionar muchos PR antiguos alrededor de las 14:39 UTC; sus ramas siguen existiendo.
+- Commit `6042093fa`: `/overview` devuelve 400 ante consulta inválida; Sentry queda `unknown` sin salud de exportadores; validador web más estricto; corregida errata del prompt de sprints; `serverTimes` tolera mayúsculas y guiones; retiradas 7 claves inertes de `package.json`; pruebas nuevas de 400, 403 de miembro y contrato estricto.
+- Revisados los cambios de riesgo de `main` (caché de preparación de llamada, pausa por ausencia, tiempos de llamada, sprints con datos de empresa, `useCovered` y doble despliegue). Detalle, evidencia y límites en [06 · Reauditoría](06-reauditoria-2026-12-24.md).
+- Verificación de la tarde: `typecheck` raíz PASS, `typecheck` web PASS, 23/23 pruebas focales antes de editar y 16/16 después. Suite completa, build web, workflows, Postgres/RLS y proveedores reales: `NOT_RUN`.
 
 ## C · Lo que queda fuera y no se ha tocado
 
