@@ -42,7 +42,7 @@ export default function CallFacesPage() {
   };
   const listen = (url: string) => { sample.current?.pause(); sample.current = new Audio(url); void sample.current.play().catch(() => setError("No se pudo oír la muestra.")); };
 
-  const missing = status ? [!status.voice && "ElevenLabs", !status.video && "Anam"].filter(Boolean).join(" y ") : "";
+  const missing = status ? [!status.voice && "ElevenLabs", !status.video && "Anam o Simli"].filter(Boolean).join(" y ") : "";
   const notices = [missing && `Falta la llave de ${missing} en el servidor.`, options?.voices.error, options?.faces.error, error].filter(Boolean) as string[];
   // Lo ya elegido se ve aunque la lista no haya llegado.
   const choices = <T extends { id: string; name: string }>(items: T[] | undefined, chosen: { id: string; name: string } | null) =>
@@ -76,7 +76,7 @@ export default function CallFacesPage() {
             <label><span>Cara</span>
               <select value={agent.face?.id ?? ""} disabled={saving !== null || !options?.faces.items.length} onChange={(event) => {
                 const face = options?.faces.items.find((item) => item.id === event.target.value);
-                void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120) } : null });
+                void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120), ...(face.provider ? { provider: face.provider } : {}) } : null });
               }}>
                 <option value="">Sin elegir</option>
                 {choices(options?.faces.items, agent.face).map((face) => <option key={face.id} value={face.id}>{face.name}</option>)}

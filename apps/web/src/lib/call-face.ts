@@ -2,8 +2,8 @@
 // Se carga solo al abrir una videollamada.
 import { AnamEvent, createClient } from "@anam-ai/js-sdk";
 import type { Speaker } from "./call-voice";
+import { FACE_RATE } from "./call-face-rate";
 
-export const FACE_RATE = 24000;
 /** Lo que tarda en verse y oírse el sonido enviado. */
 const DELAY_MS = 500;
 
