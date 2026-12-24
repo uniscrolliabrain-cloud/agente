@@ -11,7 +11,7 @@ Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni a
 - [ ] **De empresa simulada a empresa real (la semana que viene).** El fundador borra lo inventado; no se conserva. Cuando lo pida: enseñarle primero la lista de lo que se va y lo que se queda, y borrar también lo que salió de ahí (memorias, resúmenes, informes, índice de búsqueda y copias en Calendar). Comprobar que nada sale hacia fuera sin su aprobación y que las aprobaciones enseñan el mensaje tal cual, no código.
 
 - [ ] **Los sprints son un borrador.** El fundador los recorre uno a uno y los convierte en trabajo propio. Guardar la versión de la IA y la suya: la diferencia es lo que se aprende.
-- [ ] **Contactos que ya hay.** Tres zonas y una base de empresas de transformación digital, en repositorios privados (sin revisar). Escoger unos pocos y mirarlos bien, en vez de escribir a todos. Las empresas de transformación digital, como posibles socios que revenden, no como clientes finales.
+- [ ] **Contactos que ya hay (contados el 24 de diciembre).** Catálogo por sectores: 1.085 fichas, unas 590 con correo o teléfono directo; las oportunidades son hipótesis por tipo de negocio, sin comprobar. Observatorio: personas y eventos tecnológicos de la isla, con unas pocas empresas ya estudiadas. Empresas de transformación digital: 84 nombres sin contacto; las 11.000 son el objetivo, falta conseguir la lista. Siguiente: elegir un sector, comprobar 20 fichas y llamar. Ningún dato de contacto se copia a este repositorio.
 
 ## 2. Que los agentes sepan y recuerden mejor
 
