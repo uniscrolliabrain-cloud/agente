@@ -36,6 +36,8 @@ export interface CallsDeps {
   /** Voz y cara de LAIA que ya vienen en la configuracion. */
   elevenLabsVoiceId?: string;
   anamAvatarId?: string;
+  /** PRESENTER_EN_VIVO_V1 - lo que se le va entendiendo a la persona, para ir preparando la respuesta. */
+  hearing?: (scope: { tenantId: string; owner: string }, threadId: string, text: string) => Promise<void>;
   fetch?: typeof fetch;
 }
 
@@ -167,6 +169,19 @@ export function callsRoutes(deps: CallsDeps) {
     const { sessionToken } = await response.json() as { sessionToken?: unknown };
     if (typeof sessionToken !== "string" || !sessionToken) throw new AppError("Anam no abrió la cara.", 502);
     return c.json({ token: sessionToken }, 200, { "Cache-Control": "no-store" });
+  });
+
+  /** ESCUCHA_EN_VIVO_V1 - el navegador escucha mientras se habla con un pase de un solo uso, no con la llave. */
+  app.post("/ear", async (c) => {
+    const response = await ask("ElevenLabs", "https://api.elevenlabs.io/v1/single-use-token/realtime_scribe", { method: "POST" }, c.req.raw.signal);
+    const { token } = await response.json() as { token?: unknown };
+    if (typeof token !== "string" || !token) throw new AppError("ElevenLabs no abrió la escucha.", 502);
+    return c.json({ token }, 200, { "Cache-Control": "no-store" });
+  });
+  app.post("/hearing", async (c) => {
+    const { threadId, text } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().min(1).max(4000) }).parse(await c.req.json());
+    await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text);
+    return c.body(null, 204);
   });
 
   /** Lo que acaba de decir la persona, en texto. El audio no se guarda. */

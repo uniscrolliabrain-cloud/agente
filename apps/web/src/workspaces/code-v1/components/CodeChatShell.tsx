@@ -1,6 +1,6 @@
 import { uploadFile } from "../../../api/files";
 import type { ChatAttachment } from "../../../types/api";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, } from "lucide-react";
 import { CodeComposer, CodeModelSelect, previewModels } from "./CodeComposer";
 import { CodePermissions } from "./CodePermissions";
@@ -8,7 +8,28 @@ import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
 import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
+import { useCodeTerminals } from "../hooks/useCodeTerminals";
+import { useHandsFree } from "../hooks/useHandsFree";
+import { terminalLabel } from "../adapters/CodeTerminals";
 import "../styles/code-shell.css";
+
+const TerminalPanel=lazy(()=>import("./TerminalPanel"));
+
+/** Alto que queda de verdad con el teclado del movil abierto; el navegador no encoge la pagina solo. */
+function useVisibleArea(){
+ const read=()=>({height:window.visualViewport?.height??window.innerHeight,top:window.visualViewport?.offsetTop??0});
+ const [area,setArea]=useState(read);
+ useEffect(()=>{
+  const viewport=window.visualViewport;
+  const change=()=>{
+   if(viewport&&viewport.scale>1.01)return;
+   setArea(previous=>{const next=read();return previous.height===next.height&&previous.top===next.top?previous:next;});
+  };
+  viewport?.addEventListener("resize",change);viewport?.addEventListener("scroll",change);window.addEventListener("resize",change);
+  return ()=>{viewport?.removeEventListener("resize",change);viewport?.removeEventListener("scroll",change);window.removeEventListener("resize",change);};
+ },[]);
+ return area;
+}
 
 async function uploadCodeFile(file:File):Promise<ChatAttachment>{
  const uploaded=await uploadFile(file);
@@ -46,6 +67,16 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const remote=useCodeLive(live,recoveryScope);
  const {chats,active,setActive,draft,setDraft,selection,setSelection,current}=live?remote:preview;
  const connected=live&&remote.connected;
+ const terminals=useCodeTerminals(live);
+ const area=useVisibleArea();
+ const footerRef=useRef<HTMLElement>(null);
+ const [footer,setFooter]=useState(90);
+ useEffect(()=>{
+  if(!footerRef.current)return;
+  const observer=new ResizeObserver(([entry])=>setFooter(Math.round((entry?.target as HTMLElement).offsetHeight)));
+  observer.observe(footerRef.current);
+  return ()=>observer.disconnect();
+ },[]);
  const models=live?remote.models:previewModels;
  const model=models.find(item=>item.id===selection.model);
  const state=live?remote.state:"idle";
@@ -86,7 +117,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  useEffect(()=>{
   const main=scrollRef.current;
   if(main&&stickToBottom.current)main.scrollTop=main.scrollHeight;
- },[messageCount,reply?.text,thinking]);
+ },[messageCount,reply?.text,thinking,terminals.open,area.height]);
 
  function openChat(id:string|null){
   composerGeneration.current+=1;
@@ -105,11 +136,15 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
   if(document.activeElement instanceof HTMLTextAreaElement)document.activeElement.blur();
   if(live){
    const generation=composerGeneration.current;
-   void remote.submit(auto,attachments).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
+   void remote.submit(auto,attachments,terminals.visible?.id).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
   }else preview.submit();
  }
 
- return <div className="agcode-shell" role="region" aria-label="Agntia Code">
+ const canStop=live&&connected&&remote.running&&!remote.stopping&&!remote.submitting;
+ const voice=useHandsFree({draft,onDraft:setDraft,canSend:canSend&&!busy&&!remote.recoverableAttachments,onSend:()=>send(),onStop:()=>void remote.stop()});
+ const notice=voice.error||terminals.error;
+
+ return <div className="agcode-shell" role="region" aria-label="Agntia Code" style={{top:area.top,bottom:"auto",height:area.height}}>
   {rail&&<button className="agcode-scrim" aria-label="Cerrar menú" onClick={()=>setRail(false)}/>}
   <aside ref={railRef} id="agcode-navigation" className={"agcode-rail"+(rail?" agcode-mobile-open":"")+(desktopRail?"":" agcode-desktop-hidden")}>
    <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setRail(false)}><X/></button></div>
@@ -135,7 +170,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {thinking&&<CodeThinking sending={remote.submitting}/>}
     </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
    </main>
-   <footer className="agcode-bottom">
+   <footer className="agcode-bottom" ref={footerRef} style={terminals.open?{paddingBottom:24}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
@@ -145,9 +180,20 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
      <button type="button" disabled={!canSend||remote.submitting} onClick={()=>send(remote.recoverableAttachments)}>Reintentar envío original</button>
     </div>}
+    {live&&(terminals.visible||remote.watching||voice.state!=="off"||notice)&&<div className="agcode-context" role="status">
+     {terminals.visible&&<span><span>{terminalLabel(terminals.visible)}</span></span>}
+     {remote.watching&&!busy&&<span><span>Vigilando {remote.watching.name}…</span><button type="button" onClick={()=>void remote.stop()}>Parar</button></span>}
+     {voice.state==="listening"&&<span>Te escucho…</span>}
+     {voice.state==="sending"&&<span>Se envía al callar<button type="button" onClick={voice.hold}>Cancelar</button></span>}
+     {voice.state==="waiting"&&<span>Se enviará al terminar esto<button type="button" onClick={voice.hold}>Cancelar</button></span>}
+     {notice&&<span role="alert"><span>{notice}</span><button type="button" aria-label="Quitar aviso" onClick={()=>{voice.clearError();terminals.clearError();}}>Vale</button></span>}
+    </div>}
     <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
-     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(attachment)} onStop={()=>void remote.stop()}/>
+     onTerminal={live&&terminals.available?()=>terminals.show(terminals.server?"computer":undefined):undefined} onServer={live&&terminals.server?()=>terminals.show("server"):undefined}
+     voice={live&&voice.supported?{on:voice.state!=="off",toggle:voice.toggle}:undefined}
+     canStop={canStop} onSend={attachment=>send(attachment)} onStop={()=>void remote.stop()}/>
    </footer>
+   {live&&terminals.open&&<Suspense fallback={null}><TerminalPanel terminals={terminals} available={area.height} composer={footer}/></Suspense>}
   </section>
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
