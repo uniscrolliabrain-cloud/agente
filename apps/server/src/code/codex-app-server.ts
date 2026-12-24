@@ -29,6 +29,7 @@ export class CodexAppServerProtocol {
   private abortRequested = false;
   private lastProgressAt = 0;
   private deltaItems = new Set<string>();
+  private spokenItem?: string;
   private usageBase?: { input: number; output: number };
   private budgetExceeded = false;
   private budgetTimer?: ReturnType<typeof setTimeout>;
@@ -203,6 +204,7 @@ export class CodexAppServerProtocol {
       case "item/agentMessage/delta": {
         if (typeof params.delta !== "string" || !params.delta) return;
         if (typeof params.itemId === "string") this.deltaItems.add(params.itemId);
+        await this.separate(params.itemId);
         await this.writeEvent({ type: "text", text: params.delta });
         return;
       }
@@ -210,7 +212,7 @@ export class CodexAppServerProtocol {
         const item = record(params.item);
         if (item?.type === "agentMessage" && typeof item.text === "string") {
           const id = typeof item.id === "string" ? item.id : "";
-          if (!id || !this.deltaItems.has(id)) await this.writeEvent({ type: "text", text: item.text });
+          if (!id || !this.deltaItems.has(id)) { await this.separate(id); await this.writeEvent({ type: "text", text: item.text }); }
           if (id) this.deltaItems.delete(id);
           return;
         }
@@ -261,6 +263,13 @@ export class CodexAppServerProtocol {
       throw Error("CODEX_TURN_INTERRUPTED");
     }
     throw Error("CODEX_TURN_FAILED" + (this.turnError ? ": " + this.turnError : ""));
+  }
+
+  /** Lo que dice antes y despues de usar una herramienta son parrafos distintos. */
+  private async separate(itemId: unknown) {
+    if (typeof itemId !== "string" || !itemId || itemId === this.spokenItem) return;
+    if (this.spokenItem !== undefined) await this.writeEvent({ type: "text", text: "\n\n" });
+    this.spokenItem = itemId;
   }
 
   private async progress(method: string) {
