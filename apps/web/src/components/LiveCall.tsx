@@ -6,9 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
 import { callsStatus, hear, openEar, openFaceToken, speech, tellHearing, type CallAgent, type CallsStatus } from "../api/calls";
 import type { SpokenEvent } from "../hooks/useChat";
-import type { CallMode } from "../lib/call";
+import { takeOpening, type CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
-import { ahead, LiveEar } from "../lib/call-listen";
+import { ahead, LiveEar, patience } from "../lib/call-listen";
 import { CallVoice, isNod, type Speaker } from "../lib/call-voice";
 import { CallClock, keepTimes, reportText, showTimes } from "../lib/call-timing";
 import CallTimes from "./CallTimes";
@@ -117,8 +117,14 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
           else calls.flush();
         });
         calls.speaker(latest.current.personaId ?? "home");
-        const forward = ahead((text) => { if (latest.current.threadId) tellHearing(latest.current.threadId, text); });
+        const tell = (text: string) => { if (latest.current.threadId) tellHearing(latest.current.threadId, text, calls.who); };
+        const forward = ahead(tell);
+        // Al descolgar, Slow ya va leyendo la conversación: la primera frase no llega de nuevas.
+        tell("");
+        // Lo entendido desde la última pausa: lo de antes no dice si esta frase está terminada.
+        let latestWords = "";
         const live = ear = new LiveEar({ token: openEar, onWords: (text) => {
+          latestWords = text;
           // Mientras habla el profesional, puede ser su propia voz.
           if (gone() || (over && (isNod(text) || calls.isEcho(text)))) return;
           setMine(text); forward.words(text);
@@ -126,9 +132,11 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         opened = await openMic({
           onReady: (rate) => live.open(rate),
           onAudio: (chunk) => live.push(chunk),
+          onResume: () => { latestWords = ""; },
+          patience: () => patience(latestWords),
           talking: () => calls.talking,
           onStart: (before, micRate) => {
-            live.start(before, micRate); forward.reset();
+            live.start(before, micRate); forward.reset(); latestWords = "";
             active.current = Date.now();
             setHearing("listening");
             // Puede ser un golpe, un ruido o su propia voz: baja el volumen y solo calla si de verdad le hablan.
@@ -155,7 +163,11 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         });
         if (gone()) { opened.close(); return; }
         mic.current = opened;
+        // Si la llamada se abrió sola, el altavoz puede haber quedado en pausa hasta dar permiso al micrófono.
+        void context.resume();
         setPhase("live");
+        const words = takeOpening();
+        if (words) setWaiting(words);
       } catch (error) {
         if (gone()) return;
         voice?.close(); ear?.close();

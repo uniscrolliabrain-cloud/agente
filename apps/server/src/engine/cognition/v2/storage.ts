@@ -434,3 +434,11 @@ export class CognitiveProjectionStore {
     return rows.map((r) => cognitiveRecordSchema.parse(r.data));
   }
 }
+
+/** Independent reads at the same time. Inside a transaction they share one connection, so they take turns. */
+export async function together<T extends readonly unknown[]>(db: Pick<Store, "inTransaction">, ...reads: { [K in keyof T]: () => Promise<T[K]> }): Promise<T> {
+  if (!db.inTransaction) return await Promise.all(reads.map((read) => read())) as unknown as T;
+  const out: unknown[] = [];
+  for (const read of reads) out.push(await read());
+  return out as unknown as T;
+}

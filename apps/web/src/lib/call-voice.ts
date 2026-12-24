@@ -37,12 +37,13 @@ export function speakable(text: string): string {
 }
 /** Corta por frases: la primera sale en cuanto está completa, sin esperar al resto. */
 export function phrases(): { add(delta: string): string[]; rest(): string[] } {
-  let pending = "";
+  let pending = "", first = true;
   const clean = (part: string) => { const said = speakable(part); return /[\p{L}\p{N}]/u.test(said) ? [said] : []; };
   return {
     add(delta) {
       pending += delta;
       const out: string[] = [];
+      const take = (end: number) => { first = false; out.push(...clean(pending.slice(0, end))); pending = pending.slice(end); };
       for (;;) {
         const code = pending.indexOf("```");
         const cut = /(?:[.!?…]+["»)\]*_]*\s+|\n+)/g;
@@ -50,12 +51,16 @@ export function phrases(): { add(delta: string): string[]; rest(): string[] } {
         // «Sr. López» o «D. Juan» no terminan una frase.
         while (match && /(?:^|\s)(?:sr|sra|srta|dr|dra|d|dña|ud|uds|núm|pág|av|c|etc|\d+)\.\s+$/i.test(pending.slice(0, cut.lastIndex))) match = cut.exec(pending);
         const end = match ? cut.lastIndex : pending.length > 400 ? pending.lastIndexOf(" ", 380) + 1 || 380 : 0;
-        if (!end || (code >= 0 && code < end && pending.indexOf("```", code + 3) < 0)) return out;
-        out.push(...clean(pending.slice(0, end)));
-        pending = pending.slice(end);
+        if (!end || (code >= 0 && code < end && pending.indexOf("```", code + 3) < 0)) {
+          // La voz arranca con el primer trozo que se sostiene solo, sin esperar a la frase entera.
+          const pause = first && code < 0 && pending.length >= 45 ? /^[^\n]{24,}?[,;:]\s+/.exec(pending) : null;
+          if (pause) take(pause[0].length);
+          return out;
+        }
+        take(end);
       }
     },
-    rest() { const last = clean(pending); pending = ""; return last; },
+    rest() { const last = clean(pending); pending = ""; first = true; return last; },
   };
 }
 
@@ -140,6 +145,8 @@ export class CallVoice {
     this.low = low;
     this.out.level(low ? 0.25 : 1);
   }
+  /** Quién está o va a estar al habla. */
+  get who(): string | undefined { return this.target ?? undefined; }
   isEcho(heard: string): boolean { return isEcho(heard, this.said); }
   close(): void {
     if (this.closed) return;

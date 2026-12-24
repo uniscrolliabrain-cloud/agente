@@ -1,3 +1,4 @@
+import { guestMission } from "../../../gift.ts";
 import { renderDossier, professionalOf } from "../../agents/personas/professional-brief.ts";
 import { markVividoSprintOnChat } from "../../agents/personas/professional-memories.ts";
 import { clockText, isCall, spokenStyle } from "../../spoken.ts";
@@ -23,7 +24,7 @@ import { currentTenantScope } from "../../../tenant-scope.ts";
 import type { TenantService } from "../../tenant.ts";
 import { type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { interlocutorRefSchema, type TurnOrchestration } from "../../../../../../packages/domain/src/transversal.ts";
-import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2 } from "./storage.ts";
+import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2, together } from "./storage.ts";
 import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
@@ -45,7 +46,7 @@ import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { LegacyCardBackfill, legacyEvidenceResolver } from "./legacy-backfill.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
-import { LivePresenter } from "./live-presenter.ts";
+import { LivePresenter, type TurnOrigin } from "./live-presenter.ts";
 import { PromptRegistry, assembleFastPromptWithinBudget, appendWithinFastBudget } from "./prompts.ts";
 import { authorizedConversationProfile, renderConversationProfile } from "../../agents/personas/conversation-profile.ts";
 import { readPublishedActorProfessionalContext } from "../../agents/personas/actor-knowledge.ts";
@@ -193,11 +194,11 @@ export class CognitionV2Runtime {
       return result;
     });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
-    this.presenter = new LivePresenter(this.context, this.humanTurns, (identity, prompt, said, signal) => {
+    this.presenter = new LivePresenter(this.context, this.humanTurns, (identity, prompt, said, signal, onText) => {
       const slow = configuredLaneProfile("slow");
       return observeProviderCall(db, { tenantId: identity.tenantId, lane: "slow", persona: null, correlation: null }, onUsage => this.provider.stream(
         { threadId: "presenter", runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: said }], state: {}, tools: [], context: [], forwardedProps: {} },
-        prompt, "slow", signal, () => {}, onUsage, slow ? [{ ...slow, quick: true }] : undefined));
+        prompt, "slow", signal, (event) => { if (event.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in event && typeof event.delta === "string") onText(event.delta); }, onUsage, slow ? [{ ...slow, quick: true }] : undefined));
     });
     // Same durable quota as Fast; a turn that reads and writes files needs more time.
     this.fastWithTools = new InferenceLane(db, "fast", 4, 180000, 1000);
@@ -363,11 +364,35 @@ export class CognitionV2Runtime {
   }
   async identity(tenantId: string, actorId: string, owner: string, purpose: CognitiveIdentity["purpose"]): Promise<CognitiveIdentity> {
     if (!this.tenants.has(tenantId) || actorId !== owner) throw Error("DENIED");
-    const membership = await this.memberships.findMembership(actorId, tenantId);
-    const state = await this.memberships.tenantState(tenantId);
-    const user = await this.db.get<{ data: { active: boolean } }>("system", "users", actorId);
+    const [membership, state, user] = await together(this.db, () => this.memberships.findMembership(actorId, tenantId),
+      () => this.memberships.tenantState(tenantId), () => this.db.get<{ data: { active: boolean } }>("system", "users", actorId));
     if (!membership || state.suspended || user?.data.active !== true) throw Error("DENIED");
     return { tenantId, actorId, owner, purpose, policyRevision: digest(membership) };
+  }
+  /** PRESENTER_EN_VIVO_V1 - words the person is still saying or typing. Nothing is stored and nobody is answered. */
+  async hearing(identity: CognitiveIdentity, threadId: string, words: string, agent?: string): Promise<void> {
+    await this.presenter.hearing(identity, threadId, words, () => this.context.freshPass(async () => {
+      let personaId = agent === "home" ? null : agent;
+      if (personaId === undefined) {
+        const [last] = await this.db.rawQuery<{ persona_id: string | null }>(`SELECT r.persona_id FROM cognition_v2_chat_runs r JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id
+          WHERE r.tenant=$1 AND r.actor=$2 AND r.state='completed' AND e.event->'payload'->>'threadId'=$3 ORDER BY e.sequence DESC LIMIT 1`, [identity.tenantId, identity.actorId, threadId]);
+        personaId = last?.persona_id ?? null;
+      }
+      let profileDigest: string | null = null;
+      if (personaId) {
+        if (!this.personaRegistry) return null;
+        await this.reconcilePersonaActivation?.(identity.tenantId);
+        const profile = authorizedConversationProfile(this.personaRegistry, identity, personaId);
+        if (!profile) return null;
+        profileDigest = digest({ profile, professionalContext: await readPublishedActorProfessionalContext(this.db, this.personaRegistry, identity, personaId) });
+      }
+      const origins: TurnOrigin[] = [];
+      const [history, dossier, guest] = await Promise.all([this.humanTurns.recentCompleted(identity, threadId, randomUUID(), personaId, profileDigest, 4, origins),
+        this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
+        guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId }, personaId ?? undefined)]);
+      return { personaId, profileDigest, origins, messages: history.map(({ role, content }) => ({ role, content })),
+        context: guest.text + (dossier && !guest.asGuest ? renderDossier(dossier, new Date(), words).map((versions) => versions[0] ?? "").join("\n") : "") };
+    }));
   }
   /** Tenants whose whole chat is served by V2. Unset means every runtime tenant. */
   fullTenants?: ReadonlySet<string>;
@@ -526,10 +551,15 @@ export class CognitionV2Runtime {
           if (!started) subscriber.next({ type: EventType.RUN_STARTED, threadId: request.threadId, runId: request.runId });
           const query=professionalContextQuery(typeof latest?.content === "string" ? latest.content : "",
             professionalContext?.context?.topics??[]);
-          const snapshot = prepared
-            ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
+          // Independent of each other: read at the same time. The dossier is one prepared row.
+          const [snapshot, codeWork, savedDossier, guest] = await Promise.all([prepared
+            ? this.context.readSnapshot(identity, prepared.contextSnapshotId)
             // Room for documents only when the conversation leaves it; 4000 stays the floor.
-            : await this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000);
+            : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000),
+            this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
+            // REGALO_V1 - el encargo del fundador para quien está al otro lado, tal como esté ahora en su Agenda.
+            guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId)]);
+          const ownDossier = guest.asGuest ? null : savedDossier;
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           // Navigation hints never confer authority. Resolve on the server for this exact actor.
           const workspaceHint = (request.state as { workspaceReference?: unknown } | undefined)?.workspaceReference;
@@ -615,7 +645,7 @@ export class CognitionV2Runtime {
             `SELECT id,revision,data->>'kind' AS kind FROM cognition_v2_objects WHERE tenant=$1 AND id=ANY($2::text[])`, [identity.tenantId, selected.map(ref => ref.id)]) : [];
           const deliveries = await this.ledger.reserveRendered(identity, snapshot.id, selected.filter(ref =>
             kinds.some(k => k.id === ref.id && Number(k.revision) === ref.revision && (k.kind === "card" || k.kind === "meta_hint"))), key, speaker ? 60000 : 30000);
-          const codeWorkText = renderCodeWork(await this.codeWork.read(identity).catch(() => []));
+          const codeWorkText = renderCodeWork(codeWork);
           const profileText = profile ? renderConversationProfile(profile) : "Eres LAIA. Conversa en español.";
           const transversalText = turn ? this.transversal!.render(turn) : undefined;
           // LAIA keeps the whole chat of the company. A V2-only company has no other chat: Fast speaks.
@@ -635,11 +665,11 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback or role override is on this
           // path. Its only tools are chatTools (readings and GitHub). Other business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const assembled = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
-          // One prepared row. When LAIA's own chat speaks, it adds hers with its tools.
-          const dossier = speaks ? null : await this.knowledge?.dossier(identity, personaId ?? "agntia-laia");
+          const assembled = assembleFastPromptWithinBudget(basePromptText + guest.text, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
+          // When LAIA's own chat speaks, it adds hers with its tools.
+          const dossier = speaks ? null : ownDossier;
           // The delivery goes before the dossier: it is already chosen for this moment. It never waits for Slow.
-          const delivered = isCall(request.state) ? await this.presenter.deliver(identity, request.threadId, { personaId: personaId ?? null, profileDigest, origins: retainedOrigins }) : null;
+          const delivered = await this.presenter.deliver(identity, request.threadId, { personaId: personaId ?? null, profileDigest, origins: retainedOrigins });
           if (delivered) timing.presenterMs = delivered.ageMs;
           const promptText = appendWithinFastBudget(assembled, request.messages, [...(delivered ? [[delivered.text]] : []),
             ...(dossier ? renderDossier(dossier, new Date(), lastHumanText(request.messages)) : [])]);
@@ -747,10 +777,10 @@ export class CognitionV2Runtime {
             if(!completed.length) throw Error("CHAT_RECEIPT_BINDING_CHANGED");
             if (!await this.ledger.ackAll(identity, snapshot.id, deliveries, receiptId)) throw Error("DELIVERY_ACK_UNAVAILABLE");
           });
-          if (isCall(request.state)) this.presenter.answered(identity, request.threadId, { personaId: personaId ?? null, profileDigest, snapshotId: snapshot.id,
+          this.presenter.answered(identity, request.threadId, { personaId: personaId ?? null, profileDigest, snapshotId: snapshot.id,
             origins: [...retainedOrigins.slice(0, 3), { threadId: request.threadId, runId: request.runId, inputEventId }],
             messages: [...promptMessages, { role: "assistant" as const, content: response }],
-            context: snapshot.segments.map((s) => s.text).join("\n") + (dossier ? renderDossier(dossier, new Date(), humanText).map((versions) => versions[0] ?? "").join("\n") : "") });
+            context: guest.text + snapshot.segments.map((s) => s.text).join("\n") + (dossier ? renderDossier(dossier, new Date(), humanText).map((versions) => versions[0] ?? "").join("\n") : "") }, isCall(request.state));
           prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.

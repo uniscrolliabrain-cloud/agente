@@ -49,7 +49,9 @@ import AppShell from "./components/AppShell";
 import ContextualPanel from "./components/ContextualPanel";
 // SIDEBAR_CHAT_V1 - chat acoplado y ajustes con cierre de sesion.
 import SidebarChat from "./components/SidebarChat";
-import { endCall, useCall } from "./lib/call";
+import { endCall, startCall, takeOpening, useCall } from "./lib/call";
+import { arrive, giftToken } from "./api/gift";
+import { GIFT_WORDS, setGiftStage, useGiftStage } from "./gift/stage";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
 import MobileNav from "./components/MobileNav";
@@ -59,6 +61,8 @@ import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
 const LiveCall = lazy(() => import("./components/LiveCall"));
+const GiftEntry = lazy(() => import("./gift/GiftEntry"));
+const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
 const LiveOperationsStudio = lazy(() => import("./workspaces/business-command-studio/LiveOperationsStudio"));
 
@@ -125,7 +129,13 @@ function canonicalView(view: string): AppView {
   }
 }
 
+/** REGALO_V1 - el telón va por encima mientras debajo se abre la aplicación de siempre. */
 export default function App() {
+  const stage = useGiftStage();
+  return <><Application />{stage && <Suspense fallback={null}><GiftCurtain /></Suspense>}</>;
+}
+
+function Application() {
   const auth = useAuth();
   const visualEnabled = auth.isAuthenticated;
   useEffect(() => {
@@ -251,6 +261,31 @@ export default function App() {
     onClose: () => { setSplit(null); setView("chat"); },
   });
   const { keep: keepThread } = studio;
+  // REGALO_V1 - entrar por el enlace abre una conversación nueva con LAIA y, al terminar la animación, la llamada.
+  const [gift, setGift] = useState(giftToken);
+  const giftStage = useGiftStage(), giftThread = useRef<string | "opening" | null>(null);
+  useEffect(() => {
+    if (!giftStage) { giftThread.current = null; return; }
+    if (!auth.isAuthenticated || !threads.loaded) return;
+    if (!giftThread.current) {
+      giftThread.current = "opening"; autoCreatedThread.current = true;
+      keepThread(); setView("chat");
+      void threads.createNew("Mi regalo").then(async (thread) => {
+        if (!thread) { giftThread.current = null; setGiftStage(null); return; }
+        await arrive(thread.id).catch(() => undefined);
+        if (giftThread.current !== "opening") return;
+        giftThread.current = thread.id;
+        redrawGift((n) => n + 1);
+      });
+    } else if (giftStage === "ready" && threads.activeId === giftThread.current && activeChat.ready && !activeChat.sendDisabled) {
+      giftThread.current = null;
+      setGiftStage(null);
+      startCall("voice", GIFT_WORDS);
+    }
+  });
+  const [, redrawGift] = useState(0);
+  // Si la llamada no llega a abrirse, la bienvenida sigue por escrito.
+  const hangUp = () => { const words = takeOpening(); endCall(); if (words) activeChat.send(words); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!auth.isAuthenticated || !(e.metaKey || e.ctrlKey)) return;
@@ -279,6 +314,11 @@ export default function App() {
     if (!auth.booting) dismissBoot({ immediate: !auth.isAuthenticated });
   }, [auth.booting, auth.isAuthenticated]);
 
+  if (gift) return <Suspense fallback={null}><GiftEntry token={gift} user={auth.user} login={auth.login} onDone={(entered) => {
+    window.history.replaceState(null, "", window.location.pathname);
+    if (entered) setGiftStage("playing");
+    setGift(null);
+  }} /></Suspense>;
   if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
 
   if (!auth.isAuthenticated) {
@@ -654,7 +694,7 @@ export default function App() {
         <MobileSheetDiagnostics />
       )}
 
-      {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={endCall} /></Suspense>}
+      {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
       <SettingsMenu
         open={settingsOpen}
@@ -666,6 +706,7 @@ export default function App() {
         }}
         tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
         demo={demoSession}
+        onOpenAgenda={() => { setCompanyOpen(false); setSplit(null); setView("agenda"); }}
         onOpenCompany={() => setCompanyOpen(true)}
         onOpenCode={() => {setMobileChat(false);setChatDock(false);setSettingsOpen(false);setCodeOpen(true);}}
         onOpenObservability={() => setObservabilityOpen(true)}
