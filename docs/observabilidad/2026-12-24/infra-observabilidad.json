@@ -1,0 +1,15 @@
+{
+  "report": "infra-observabilidad",
+  "generatedAt": "2026-12-24T10:53:00.002Z",
+  "sha": "7a43c80cad165609a9c14b1c55f2aad4c60d3aa0",
+  "data": {
+    "status": "NO_DATA",
+    "reason": "CONFIG_MISSING",
+    "observed": {},
+    "signals": [
+      "API metrics: NO_DATA (CONFIG_MISSING)",
+      "agente_otel_estado no observado",
+      "agente_sentry_estado no observado"
+    ]
+  }
+}

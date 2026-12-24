@@ -1,0 +1,201 @@
+{
+  "report": "capacidades",
+  "generatedAt": "2026-12-24T10:53:05.856Z",
+  "sha": "7a43c80cad165609a9c14b1c55f2aad4c60d3aa0",
+  "data": {
+    "installers": [
+      "@agntia/ciberseguridad",
+      "@agntia/video",
+      "@agntia/domain",
+      "agntia-clientes",
+      "agntia-redes",
+      "@agntia/sdk",
+      "@agntia-ventas/sales",
+      "@agntia/motion",
+      "@agntia-branding/domain",
+      "@agntia/marketing-sdk",
+      "@agntia/google-drive-read",
+      "@agntia/domain",
+      "@agntia/sdk"
+    ],
+    "packageFiles": [
+      "apps/server/src/engine/capabilities/branding-package.ts",
+      "apps/server/src/engine/capabilities/clientes-package.ts",
+      "apps/server/src/engine/capabilities/cyber-package.ts",
+      "apps/server/src/engine/capabilities/google-read-package.ts",
+      "apps/server/src/engine/capabilities/iamotion-package.ts",
+      "apps/server/src/engine/capabilities/marketing-package.ts",
+      "apps/server/src/engine/capabilities/redes-package.ts",
+      "apps/server/src/engine/capabilities/sales-package.ts",
+      "apps/server/src/engine/capabilities/video-package.ts",
+      "apps/server/src/engine/capabilities/vm-skill-package.ts",
+      "apps/server/src/engine/capabilities/webstudio-package.ts"
+    ],
+    "sources": {
+      "apps/server/src/engine/capabilities/branding-package.ts": [],
+      "apps/server/src/engine/capabilities/clientes-package.ts": [],
+      "apps/server/src/engine/capabilities/cyber-package.ts": [
+        "SECURITY_READ_CAPABILITIES"
+      ],
+      "apps/server/src/engine/capabilities/google-read-package.ts": [],
+      "apps/server/src/engine/capabilities/iamotion-package.ts": [],
+      "apps/server/src/engine/capabilities/marketing-package.ts": [
+        "MarketingSdkPort"
+      ],
+      "apps/server/src/engine/capabilities/redes-package.ts": [],
+      "apps/server/src/engine/capabilities/sales-package.ts": [],
+      "apps/server/src/engine/capabilities/video-package.ts": [],
+      "apps/server/src/engine/capabilities/vm-skill-package.ts": [],
+      "apps/server/src/engine/capabilities/webstudio-package.ts": [
+        "capabilityPackage"
+      ]
+    },
+    "vendor": [
+      {
+        "file": "vendor/WEBSTUDIO-PROVENANCE.md",
+        "version": ""
+      },
+      {
+        "file": "vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz",
+        "version": "0.1.0-alpha.2"
+      },
+      {
+        "file": "vendor/agntia-contracts-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/agntia-motion-0.0.1-alpha.0.tgz",
+        "version": "0.0.1-alpha.0"
+      },
+      {
+        "file": "vendor/agntia-redes-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/agntia-sdk-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/agntia-ventas-sales-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/agntia-webstudio-capabilities-0.2.0.tgz",
+        "version": "0.2.0"
+      },
+      {
+        "file": "vendor/agntia-webstudio-capabilities-0.3.0.tgz",
+        "version": "0.3.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-adapters-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-api-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-contracts-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-domain-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-identity-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-persistence-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-branding-sdk-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-ciberseguridad-0.1.0-alpha.4.tgz",
+        "version": "0.1.0-alpha.4"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-clientes-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-marketing-contracts-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-marketing-sdk-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-motion-0.0.1-alpha.1.tgz",
+        "version": "0.0.1-alpha.1"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-redes-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-ventas-contracts-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-ventas-domain-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz",
+        "version": "0.1.0"
+      },
+      {
+        "file": "vendor/dogfooding-02/agntia-video-0.4.0.tgz",
+        "version": "0.4.0"
+      },
+      {
+        "file": "vendor/iamotion-release.json",
+        "version": ""
+      }
+    ],
+    "workspaces": [
+      "01-gmail",
+      "02-whatsapp",
+      "03-hubspot",
+      "04-holded",
+      "05-google-drive",
+      "06-google-calendar",
+      "07-linear",
+      "08-chatgpt",
+      "09-airtable",
+      "10-perdoo",
+      "11-holded-tesoreria",
+      "12-odoo-purchase",
+      "13-productive",
+      "14-zendesk",
+      "15-docusign",
+      "16-n8n",
+      "17-process-street",
+      "18-factorial",
+      "19-personio",
+      "20-ramp",
+      "21-stripe",
+      "22-canva",
+      "23-buffer",
+      "24-shopify",
+      "25-intercom",
+      "26-odoo-inventory",
+      "27-maintainx",
+      "28-odoo-manufacturing",
+      "29-isms-online",
+      "30-microsoft-entra",
+      "31-suitedash",
+      "32-notion",
+      "33-langsmith",
+      "34-trello"
+    ],
+    "total": 11
+  }
+}
