@@ -252,8 +252,9 @@ describe("Codex and the founder's terminals", { skip }, () => {
   it("leaves Claude's permission questions to the founder", async (t) => {
     const h = await harness(t);
     const { id } = await h.ready();
-    // Una orden que se llama "claude" y se queda abierta, como el programa real.
-    await h.terminals.input(id, "cp $(command -v sleep) claude && ./claude 60\r");
+    // Una orden que se llama "claude" y se queda abierta, como el programa real. Se copia bash y no
+    // sleep: donde coreutils es un solo programa, una copia con otro nombre no arranca.
+    await h.terminals.input(id, "cp $(command -v bash) claude && ./claude -c 'sleep 60; :'\r");
     await until(async () => (await h.terminals.get(id)).program === "claude", "claude");
     await h.hook(id, { hook_event_name: "UserPromptSubmit" });
     assert.equal((await h.terminals.get(id)).agent, "working");
