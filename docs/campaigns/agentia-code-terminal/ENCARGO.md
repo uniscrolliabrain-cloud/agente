@@ -8,7 +8,7 @@ Preparado el 2026-12-24 leyendo `main` en `17aba908b`. No se ha comprobado nada 
 Manejarlo todo desde el móvil, casi solo con la voz:
 
 1. **Arriba, unos 2/3 de la pantalla:** el chat de Agentia Code, con su interfaz de siempre. Tranquilo y normal: frases cortas, sin un chorro de pasos como en Cline.
-2. **Abajo, 1/3:** un terminal real.
+2. **Abajo, 1/3:** un terminal real, que se abre desde el «+» del chat, cambia de tamaño arrastrando su borde superior y permite copiar y pegar con pulsación larga.
 3. **Varias sesiones de terminal**, deslizando hacia los lados. Por defecto, dentro del Computer de Agentia Code; también una del servidor.
 4. En una de ellas corre **Claude Code**, el CLI normal, con la cuenta del fundador.
 5. El fundador habla con Agentia Code (harness Codex, modelo DeepSeek por OpenRouter). Agentia Code **escribe en el terminal y lo lee**: maneja Claude, Git, GitHub y el servidor.
@@ -75,12 +75,23 @@ Sospechoso principal **[servidor]**: sin `CODE_BRIDGE_URL`, la API sigue llamand
 ### Qué construir
 
 - Varias sesiones con identificador, nombre y destino, sobre `tmux`: siguen vivas al cerrar el móvil.
-- En `CodeChatShell.tsx`: chat arriba y terminal abajo, con divisor arrastrable y botón para ocultarlo. Al abrir el teclado, que se sigan viendo el campo de texto y las últimas líneas (`visualViewport`).
+- En `CodeChatShell.tsx`: chat arriba y terminal abajo. Al abrir el teclado, que se sigan viendo el campo de texto y las últimas líneas (`visualViewport`).
+- **Abrir desde el botón «+»** del campo de texto (`CodeComposer.tsx`). Hoy es un clip que abre directamente el selector de archivos: pasa a ser un «+» con un menú de dos opciones, **Archivos** y **Terminal**. Hoy se desactiva sin conexión, con Codex trabajando o al llegar al límite de adjuntos; esas condiciones deben afectar solo a Archivos, para poder abrir el terminal en cualquier momento.
+- **Tamaño:** se abre ocupando 1/3 de la pantalla. En el centro del borde superior lleva un tirador: arrastrar hacia arriba lo agranda y hacia abajo lo encoge.
+  - Zona táctil de al menos 44 px, aunque la barra visible sea fina, con `touch-action: none` para no mover la página.
+  - Dejar siempre visibles el campo de texto y unas líneas del terminal. Recordar el último tamaño.
+  - Al soltar, ajustar filas y columnas de xterm.js y de `tmux`; si no, Claude Code se ve descuadrado.
+  - Ocultarlo no cierra la sesión. Cerrarla es otra acción, con confirmación.
+- **Copiar y pegar con pulsación larga** (imprescindible): mantener pulsado selecciona la palabra, muestra tiradores para ampliar la selección y abre un menú con **Copiar**, **Pegar** y **Seleccionar todo**. Sin nada seleccionado, ofrece Pegar.
+  - xterm.js no resuelve bien la selección táctil: hay que construirla y probarla en el móvil real. Comprobar que Claude Code o `tmux` no se queden con el gesto si activan el modo ratón.
+  - Copiar une las líneas partidas solo por el ancho de pantalla, para que enlaces y comandos salgan enteros.
+  - Pegar un texto de varias líneas va en bloque y **no pulsa Enter**: lo pega el fundador y él decide cuándo enviarlo.
+  - El portapapeles exige HTTPS y puede pedir permiso. Si el navegador lo niega, mostrar un campo donde pegar a mano.
 - Cambio de sesión deslizando sobre la **barra de pestañas**, para no chocar con el desplazamiento y la selección dentro del terminal.
 - Teclas: Esc, Tab, Ctrl, flechas y Ctrl+C. Claude Code las necesita.
 - **Pestaña del servidor**, después de que funcionen las del Computer: por SSH a un usuario propio, sin root, con clave exclusiva. No montar el socket de Docker en el Computer: equivale a dar root del servidor.
 
-**Hecho cuando:** desde el móvil se abren dos sesiones, se cambia entre ellas, se cierra la app y al volver siguen igual.
+**Hecho cuando:** desde el móvil se abre con «+» → Terminal, se cambia de tamaño arrastrando, se copia un enlace largo y se pega un comando con pulsación larga; se abren dos sesiones, se cambia entre ellas, se cierra la app y al volver siguen igual.
 
 ## 5. Fase C: Claude dentro del Computer
 
