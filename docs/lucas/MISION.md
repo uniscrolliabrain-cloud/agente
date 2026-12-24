@@ -1,0 +1,17 @@
+# Misión futura para Freebuf
+Construir una factoría reutilizable de videojuegos web, primer mundo low-poly ciudad y bosque, cinco NPC inteligentes. Linux sin GPU dedicada, móvil Android, PlayCanvas/TypeScript/React/Vite/pnpm/PostgreSQL/Zod. Reutilizar runtime, kernel, RAG, Fast/Slow, ElevenLabs y DeepSeek mediante OpenRouter; secretos Doppler, aislamiento de datos y herramientas empresariales.
+## Macroturnos
+1. Auditar servidor y repo, verificar entorno preparado, rama Lucas, scripts reproducibles, integración modular sin alterar main.
+2. Catalogar y descargar assets reales con licencias verificadas; optimizar GLB, hashes, procedencia.
+3. Mundo: calles, aceras, plaza, viviendas, apartamentos, cafetería, restaurante, supermercado, oficinas, parque, escuela, hospital, comercios, vehículos, mobiliario, interiores; bosque conectado con árboles, senderos, lago, río opcional, puentes, colinas, cabañas, animales, terreno, cielo, día/noche, colisiones y puntos de interés.
+4. Motor: entidades/componentes, escenas, interacción, movimiento, navegación, animaciones, inventario, eventos, reloj, persistencia, regiones, misiones, economía, propiedades, relaciones. Contratos TS/Zod y mundos declarativos.
+5. Jugador: tercera persona, cámara orbital, joystick táctil, caminar/correr, interacción, mapa, inventario, teclado, calidad gráfica baja/media/alta.
+6. Cinco NPC: identidad, apariencia, profesión, vivienda, horarios, necesidades, objetivos, relaciones, recuerdos, emociones simuladas, inventario, conocimiento, voz. Rutinas y encuentros autónomos.
+7. Cerebros: automatismos, reglas, Fast, Slow; percepción semántica y acciones tipadas validadas; no LLM por frame; aislamiento de permisos.
+8. Conversación texto, voz opcional, STT, audio espacial, gestos y visemas locales; no avatares de vídeo por NPC.
+9. Sociedad persistente: amistad, conflicto, reputación, dinero virtual, propiedades, acontecimientos, fiestas, misiones; simulación simplificada fuera de sesión, presupuesto de tokens.
+10. Contratos para futura interfaz externa: mundos, escenas, assets, personajes, cerebros, comportamientos, narrativa, economía, simulación, rendimiento, jugar. No construir interfaz sin encargo específico.
+11. Factoría agéntica: SOPs/skills para búsqueda/licencias/descarga/optimización, terreno, ciudades, bosques, edificios, personajes, cerebros, animaciones, misiones, economía, historias, pruebas y publicación. Operaciones tipadas, previsualizables y reversibles.
+12. Optimización: instancing, batching, LOD, culling, atlas, compresión, carga diferida, regiones, pooling, sombras limitadas, resolución dinámica, simulación por distancia. Objetivo experimental 30 FPS móvil, medir.
+13. Certificar compilación, tipos, tests unitarios/integración/E2E, controles táctiles, colisiones, NPC, IA real, persistencia tras reinicio, seguridad, costes, licencias y rendimiento. Documentar URL y comandos de arranque/apagado/actualización/diagnóstico.
+Cada macroturno futuro produce código, pruebas y commits verificables; no simular resultados, no contratar servicios, no merge automático. Éxito futuro: mundo jugable móvil con ciudad y bosque, NPC que hablan y recuerdan, modificación agéntica del mundo. Esta rama actualmente solo documenta la misión.
