@@ -23,6 +23,7 @@ import { digest } from "../cognition/v2/storage.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import type { InterlocutorDirectory, TransversalClock, TransversalEventSink, TransversalOrchestrator, TransversalPorts } from "./ports.ts";
 import { createInterlocutorDirectory, normalizeMention } from "./directory/index.ts";
+import { formerNames } from "../agents/personas/work-name.ts";
 import { prepareMemberSnapshot } from "./directory/members.ts";
 import { intentClassifier } from "./intent/index.ts";
 import { createTransferAuthority } from "./authority/index.ts";
@@ -160,6 +161,7 @@ export class TransversalRuntime {
     // Active members of the same company see each other by name and role, as in the team view.
     const members = await prepareMemberSnapshot(identity, this.d.users, this.d.memberships, () => true);
     return createInterlocutorDirectory({ registry, members,
+      aliases: (_scope, personaId) => formerNames(personaId),
       // Same rule as the chat selector: only governed, published identities.
       selectable: (scope, personaId) => typeof registry.get(scope.tenantId, personaId)?.persona.metadata.identityId === "string",
       publicAvatar: (scope, personaId) => { const avatar = registry.get(scope.tenantId, personaId)?.persona.avatar as { url?: string } | undefined; return avatar?.url ?? null; } });

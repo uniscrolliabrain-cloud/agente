@@ -3,8 +3,12 @@
 // Mantiene la misma forma de eventos que el runtime real (SSE AG-UI): el
 // componente de chat no distingue entre demo y backend.
 import type { AgUiEvent } from "../api/chat";
+import type { InterlocutorRef } from "../../../../packages/domain/src/transversal";
+import { demoHandoff, demoPersonOf } from "./interlocutor";
 
 export interface DemoChatInput {
+  threadId?: string;
+  interlocutorChoice?: InterlocutorRef;
   messages: { role: string; content: string }[];
 }
 
@@ -68,11 +72,15 @@ export async function streamDemoChat(
   signal: AbortSignal,
 ): Promise<void> {
   const last = [...input.messages].reverse().find((message) => message.role === "user");
-  const text = replyFor(last?.content ?? "");
+  const threadId = input.threadId ?? "", asked = last?.content ?? "";
+  onEvent({ type: "RUN_STARTED" });
+  const arrived = demoHandoff(threadId, asked, input.interlocutorChoice, onEvent), person = demoPersonOf(threadId);
+  const text = arrived !== undefined ? `Hola, soy ${person?.name ?? "LAIA"}. Esto es la demostración, así que mis respuestas son de ejemplo. ¿Qué necesitas?`
+    : person?.id === "lucas" ? "Aquí Gonzo. En la demostración no toco el mundo de verdad: cuéntame la idea y en tu empresa la preparo contigo."
+    : replyFor(asked);
   const words = text.split(" ");
   const toolId = `tool-${Date.now()}`;
 
-  onEvent({ type: "RUN_STARTED" });
   await wait(180, signal);
   onEvent({ type: "TOOL_CALL_START", toolCallId: toolId, toolCallName: "buscar_contexto" });
   await wait(260, signal);

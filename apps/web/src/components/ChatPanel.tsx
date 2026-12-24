@@ -42,6 +42,7 @@ interface ChatState {
   cancel: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
+  who?: string | null;
 }
 
 interface Props {
