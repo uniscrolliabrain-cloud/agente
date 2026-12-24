@@ -35,3 +35,6 @@ Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe
 ## PostgreSQL local Termux
 
 Antes de intervenir en la base local, consultar [manual PostgreSQL Termux](docs/manual/POSTGRES-TERMUX.md). Usar el inventario real y la conexión derivada de .env; no asumir parámetros ni publicar secretos.
+
+## Campaña Task Planner (solo en esta rama)
+Si trabajas en `campaign/task-planner-20261222`, lee antes de cualquier modificación [expediente de campaña](docs/campaigns/task-planner-20261222/README.md), [reglas de coordinación](docs/campaigns/task-planner-20261222/AGENTS.md), [reparto](docs/campaigns/task-planner-20261222/REPARTO.md), [prompt](docs/campaigns/task-planner-20261222/PROMPT.md) y [seguimiento](docs/campaigns/task-planner-20261222/SEGUIMIENTO.md). Identifica tu AGn; sin asignación explícita, no escribas código ni documentos de otros agentes. La publicación remota se serializa por el coordinador. Estas instrucciones no autorizan modificar main ni ejecutar efectos externos.
