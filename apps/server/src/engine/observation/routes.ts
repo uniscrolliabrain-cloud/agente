@@ -41,7 +41,9 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
   });
   // Informe de entrada: compone censo, alertas y salud de exportadores sin crear reglas nuevas.
   app.get("/overview", async (c) => {
-    const q = z.object({ window: z.enum(["24h", "7d", "30d"]).default("7d"), format: z.enum(["json", "md"]).default("json") }).parse(c.req.query());
+    const parsed = z.object({ window: z.enum(["24h", "7d", "30d"]).default("7d"), format: z.enum(["json", "md"]).default("json") }).safeParse(c.req.query());
+    if (!parsed.success) return c.json({ error: "INVALID_QUERY" }, 400);
+    const q = parsed.data;
     const ctx = c.get("ctx")!;
     const now = new Date();
     const hours = q.window === "24h" ? 24 : q.window === "7d" ? 7 * 24 : 30 * 24;

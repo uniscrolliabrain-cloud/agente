@@ -191,8 +191,9 @@ export function buildObservationOverview(input: {
   const health = exporters.state === "ok" ? exporters.health : null;
   const otlpState = connectionState(health?.otlp.status ?? "disabled", health, health?.otlp);
   const sentryState = connectionState(health?.sentry.status ?? "disabled", health, health?.sentry);
-  const sentryLink: ToolLink = links.sentry.state === "invalid" ? links.sentry
-    : { url: links.sentry.url, state: links.sentry.state, ...(links.sentry.detail ? { detail: links.sentry.detail } : {}) };
+  // Sin salud de exportadores (no operador o fuente no disponible) no se afirma un estado del exportador.
+  // El enlace configurado por SENTRY_ORG puede seguir viéndose, pero el estado queda como desconocido.
+  const sentryConnState: ConnectionState = links.sentry.state === "invalid" ? "invalid" : health ? sentryState : "unknown";
 
   return {
     kind: "observation-overview", schemaVersion: 1, authority: "none",
@@ -206,9 +207,12 @@ export function buildObservationOverview(input: {
     connections: [
       { id: "grafana", label: "Grafana", state: links.grafana.state, url: links.grafana.url,
         detail: links.grafana.state === "configured" ? "Panel externo configurado con GRAFANA_URL." : links.grafana.state === "invalid" ? "GRAFANA_URL no es una URL https pública válida." : "GRAFANA_URL sin configurar." },
-      { id: "sentry", label: "Sentry", state: sentryLink.state === "invalid" ? "invalid" : sentryState === "unknown" && sentryLink.url ? "configured" : sentryState,
-        url: sentryLink.url,
-        detail: sentryLink.state === "invalid" ? "SENTRY_ORG o SENTRY_PROJECT no son válidos." : health ? statusDetail(sentryState, "Sentry") : "Estado del exportador no disponible para esta sesión." },
+      { id: "sentry", label: "Sentry", state: sentryConnState,
+        url: links.sentry.url,
+        detail: links.sentry.state === "invalid" ? "SENTRY_ORG o SENTRY_PROJECT no son válidos."
+          : health ? statusDetail(sentryState, "Sentry")
+          : links.sentry.state === "configured" ? "SENTRY_ORG configurado; estado del exportador no disponible para esta sesión."
+          : "Estado del exportador no disponible para esta sesión." },
       { id: "otlp", label: "OTLP / Grafana", state: otlpState, url: null, detail: health ? statusDetail(otlpState, "OTLP") : "Estado del exportador no disponible para esta sesión." },
       { id: "github-actions", label: "GitHub Actions", state: links.actions.state, url: links.actions.url,
         detail: "Informes diarios del repositorio." },
