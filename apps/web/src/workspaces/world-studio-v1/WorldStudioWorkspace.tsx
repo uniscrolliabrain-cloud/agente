@@ -2,7 +2,7 @@
 // y no mueve el mundo por su cuenta. Todo lo que hace el usuario sale por `onAction` (ver contracts.ts).
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as Ptr } from "react";
-import { ArrowLeft, Check, ChevronRight, CloudOff, Copy, Focus, LoaderCircle, Minus, Palette, PanelRightOpen, Play, Plus, Trash2, TriangleAlert, Wrench, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, CloudOff, Copy, Focus, LoaderCircle, Minus, Palette, PanelRightOpen, Play, Plus, Trash2, TriangleAlert, Undo2, Wrench, X } from "lucide-react";
 import type { ActionStatus, AssetCategory, CameraState, CharacterDraft, DialogueMessage, MaterialRef, PersistenceState, SceneSettings, StudioMode, ToolId, WorldAction, WorldEntity, WorldStudioProps } from "./contracts";
 import { ASSETS, COLORS, LEO, MATERIALS, SCENE, SETTINGS, TEXTURES, WORLDS } from "./fixtures";
 import { settlePage } from "./gestures";
@@ -40,7 +40,7 @@ const FIRST: Saved = { page: WORLD, selected: "cafeteria-01", tool: "mover", ind
 // Ir a la conversación y volver no pierde dónde estabas. Dura lo que dura la sesión de la pestaña.
 let remembered: Saved = FIRST;
 
-export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, assets = ASSETS, renderer: Renderer = PhotoRenderer, rendererState = "preview", persistence = "sin-conectar", onAction, onVoice }: WorldStudioProps) {
+export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, assets = ASSETS, renderer: Renderer = PhotoRenderer, rendererState = "preview", persistence = "sin-conectar", live = false, carousel, settings: worldSettings, shared = false, canUndo = false, driving = false, notice: outside = null, onAction, onVoice }: WorldStudioProps) {
   const [s, setS] = useState<Saved>(remembered);
   const patch = useCallback((p: Partial<Saved>) => setS((v) => ({ ...v, ...p })), []);
   useEffect(() => { remembered = s; }, [s]);
@@ -54,20 +54,23 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
   const entity = scene.entities.find((x) => x.id === s.selected) ?? null;
   const families = familiesFor(entity?.kind ?? null);
 
+  const settings = worldSettings ?? s.settings;
   const say = useCallback((text: string) => setNotice((v) => ({ text, n: (v?.n ?? 0) + 1 })), []);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 2600); return () => clearTimeout(t); }, [notice]);
+  useEffect(() => { if (outside) say(outside.text); }, [outside, say]);
   useEffect(() => { if (!dialogue) return; const t = setTimeout(() => setDialogue(null), 2600 + dialogue.text.length * 55); return () => clearTimeout(t); }, [dialogue]);
 
   /** Única salida de acciones. Con `title` cuenta el resultado real; sin conexión, lo dice. */
   const act = useCallback(async (action: WorldAction, title?: string) => {
     try {
       const result = onAction ? await onAction(action) : { status: "sin-conectar" as const, message: undefined };
-      if (title) say(result ? (result.message ?? `${title}: ${OUTCOME[result.status]}`) : title);
+      if (result?.select !== undefined) patch({ selected: result.select, ...(result.select ? { tool: "mover" } : {}) });
+      if (title || (live && result?.message)) say(result ? (result.message ?? `${title}: ${OUTCOME[result.status]}`) : title);
     } catch (e) { say(`${title ?? "Acción"}: ${e instanceof Error && e.message ? e.message : "no ha salido"}`); }
-  }, [onAction, say]);
+  }, [onAction, say, live, patch]);
 
   const camera = useCallback((next: CameraState) => { patch({ camera: next }); void act({ type: "camera.set", camera: next }); }, [act, patch]);
-  const select = useCallback((id: string | null) => { patch({ selected: id }); void act({ type: "entity.select", entityId: id }); }, [act, patch]);
+  const select = useCallback((id: string | null) => { const next = live ? scene.entities.find((x) => x.id === id) : undefined; patch({ selected: id, ...(next?.who ? { who: next.who } : {}), ...(live && next?.kind !== "terreno" && !["mover", "rotar", "escalar"].includes(s.tool ?? "") ? { tool: "mover" } : {}) }); void act({ type: "entity.select", entityId: id }); }, [act, patch, live, scene, s.tool]);
   const focusOn = (en: WorldEntity, zoom = 1.7) => camera({ ...s.camera, zoom, x: en.box.x + en.box.w / 2, y: en.box.y + en.box.h / 2 });
   // Al pulsar una pestaña, la pantalla se desmonta y la siguiente cae pieza a pieza, como en el resto de la app.
   const root = useRef<HTMLDivElement>(null), pages = useRef<HTMLDivElement>(null);
@@ -83,15 +86,18 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
     }, pages.current);
   };
 
+  /** De quién es la ficha de Personajes: del elegido o, si no, del que llevas tú. */
+  const mine = (): Partial<Saved> => { const who = entity?.who ?? scene.entities.find((x) => x.who?.brain.kind === "jugador")?.who ?? scene.entities.find((x) => x.who)?.who; return live && who ? { who } : {}; };
   const runTool = (tool: Tool) => {
     const fx = tool.effect;
     patch({ tool: tool.id });
     if (fx.do === "duplicate") { if (entity) void act({ type: "entity.duplicate", entityId: entity.id }, `Duplicar ${entity.name}`); else say("Toca antes lo que quieres duplicar"); }
     else if (fx.do === "look") { if (entity) setPanel({ kind: "look", tab: fx.tab }); else say("Toca antes lo que quieres cambiar"); }
     else if (fx.do === "library") goTo(2, { tool: tool.id, category: fx.category });
-    else if (fx.do === "character") goTo(0, { tool: tool.id, section: SECTIONS.find((x) => x === fx.section) ?? "Cuerpo" });
+    else if (fx.do === "character") goTo(0, { ...(live && tool.id === "crear-personaje" ? { who: { ...LEO, id: crypto.randomUUID(), name: "", role: "Vecino", brain: { ...LEO.brain, kind: "script" as const } } } : mine()), tool: tool.id, section: SECTIONS.find((x) => x === fx.section) ?? "Cuerpo" });
     else if (fx.do === "scene") { patch({ tool: tool.id, page: WORLD, sideTab: "Juego" }); setSide(true); return; }
     else if (["mover", "rotar", "escalar"].includes(tool.id)) { if (entity) void act({ type: "entity.transform", entityId: entity.id, tool: tool.id as "mover" }); else say("Toca antes una pieza del mundo"); }
+    else if (tool.id === "fisica" && entity) void act({ type: "vehicle.speed", entityId: entity.id });
     else void act({ type: "terrain.edit", tool: tool.id });
     setSide(false);
   };
@@ -145,7 +151,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
   const push = useRef({ x: 0, y: 0 }), loop = useRef(0);
   const steer = useCallback((x: number, y: number) => {
     push.current = { x, y }; void act({ type: "player.move", x, y });
-    if (loop.current || (!x && !y)) return;
+    if (live || loop.current || (!x && !y)) return;
     let last = performance.now();
     const tick = (t: number) => {
       const p = push.current, dt = Math.min(50, t - last) / 1000; last = t;
@@ -154,14 +160,14 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
       loop.current = requestAnimationFrame(tick);
     };
     loop.current = requestAnimationFrame(tick);
-  }, [act]);
+  }, [act, live]);
   useEffect(() => () => cancelAnimationFrame(loop.current), []);
 
   const zoomBy = (k: number) => camera({ ...s.camera, zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s.camera.zoom * k)) });
   useEffect(() => { if (s.learnt) return; const t = setTimeout(() => patch({ learnt: true }), 7000); return () => clearTimeout(t); }, [s.learnt, patch]);
   const learn = () => { if (!s.learnt) patch({ learnt: true }); };
   const save = SAVE[persistence], SaveIcon = save.icon, editing = mode === "editor";
-  const look = entity ? s.looks[entity.id] : undefined;
+  const look = entity ? s.looks[entity.id] ?? entity.look : undefined;
   const asset = panel?.kind === "asset" ? assets.find((a) => a.id === panel.id) : undefined;
   const camIndex = Math.max(0, CAMERA_TOOLS.findIndex((c) => c.id === s.camera.view));
 
@@ -176,7 +182,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
 
           <div role="region" className="ws-page ws-worldpage" aria-label="Mundo" {...(s.page === WORLD ? {} : { inert: "" })}>
             <div className="ws-viewport" data-renderer={rendererState}>
-              <Renderer world={world} scene={scene} camera={s.camera} selectedId={s.selected} tool={s.tool} mode={mode} settings={s.settings} dialogue={dialogue} onSelect={(id) => { if (editing) { select(id); setSide(false); } }} onCamera={camera} onSpareDrag={spare} />
+              <Renderer world={world} scene={scene} camera={s.camera} selectedId={s.selected} tool={s.tool} mode={mode} settings={settings} dialogue={dialogue} onSelect={(id) => { if (editing) { select(id); setSide(false); } }} onCamera={camera} onSpareDrag={spare} />
               {rendererState !== "listo" && rendererState !== "preview" && <div className="ws-state" role="status">{rendererState === "cargando" ? "Cargando el mundo…" : "El mundo no ha podido cargarse"}</div>}
 
               {editing && <>
@@ -194,20 +200,21 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
                   <button type="button" className="ws-tool ws-mouse" aria-label="Acercar" disabled={s.camera.zoom >= MAX_ZOOM} onClick={() => zoomBy(1.3)}><Plus size={22} /></button>
                   <button type="button" className="ws-tool ws-mouse" aria-label="Alejar" disabled={s.camera.zoom <= MIN_ZOOM} onClick={() => zoomBy(1 / 1.3)}><Minus size={22} /></button>
                   <button type="button" className="ws-tool" aria-label="Centrar lo seleccionado" disabled={!entity} onClick={() => entity && focusOn(entity)}><Focus size={21} /></button>
+                  {live && <button type="button" className="ws-tool" aria-label="Deshacer" disabled={!canUndo} onClick={() => void act({ type: "edit.undo" })}><Undo2 size={21} /></button>}
                 </div>
                 {!s.learnt && <p className="ws-coach ws-float"><span>Mantén o desliza un botón para cambiarlo</span><button type="button" aria-label="Entendido" onClick={learn}><X size={17} /></button></p>}
                 {entity && !side && <div className="ws-card ws-float" key={entity.id}>
                   <button type="button" className="ws-card-main" onClick={() => setPanel({ kind: "entity" })}>{entity.thumb && <img src={entity.thumb} alt="" />}<span><b>{entity.name}</b></span><ChevronRight size={18} aria-hidden="true" /></button>
                 </div>}
-                <AssetCarousel assets={assets} picked={s.asset} onPick={(id) => patch({ asset: id })} onOpen={(id) => { patch({ asset: id }); setPanel({ kind: "asset", id }); }} onAll={() => goTo(2, { category: null })} />
-                <SidePanel open={side} onPage={(p) => goTo(p === "Personajes" ? 0 : 2)} world={
+                <AssetCarousel assets={carousel ?? assets} picked={live ? null : s.asset} onPick={(id) => { patch({ asset: id }); if (live) void act({ type: "asset.place", assetId: id }); }} onOpen={(id) => { patch({ asset: id }); setPanel({ kind: "asset", id }); }} onAll={() => goTo(2, { category: null })} />
+                <SidePanel open={side} onPage={(p) => p === "Personajes" ? goTo(0, mine()) : goTo(2)} world={
                   <div className="ws-world"><button type="button" aria-haspopup="dialog" onClick={() => setPanel({ kind: "worlds" })}><span><b>{world.name}</b><small data-state={persistence}><SaveIcon size={14} aria-hidden="true" />{save.text}</small></span><ChevronRight size={19} aria-hidden="true" /></button>
-                    <div><button type="button" onClick={() => void act({ type: "world.save" }, "Guardar mundo")}>Guardar</button><button type="button" onClick={() => void act({ type: "world.share" }, "Compartir")}>Compartir</button></div></div>} tab={s.sideTab} onTab={(sideTab) => patch({ sideTab })} onClose={() => setSide(false)} scene={scene} selectedId={s.selected} onFocus={(id) => { const en = scene.entities.find((x) => x.id === id); if (en) { setS((v) => ({ ...v, selected: id })); void act({ type: "entity.select", entityId: id }); focusOn(en); } }}
+                    <div><button type="button" onClick={() => void act({ type: "world.save" }, "Guardar mundo")}>Guardar</button><button type="button" onClick={() => void act({ type: "world.share" }, "Compartir")}>{shared ? "Dejar de compartir" : "Compartir"}</button></div></div>} tab={s.sideTab} onTab={(sideTab) => patch({ sideTab })} onClose={() => setSide(false)} scene={scene} selectedId={s.selected} onFocus={(id) => { const en = scene.entities.find((x) => x.id === id); if (en) { setS((v) => ({ ...v, selected: id })); void act({ type: "entity.select", entityId: id }); focusOn(en); } }}
                   tool={s.tool} onTool={(t, fam) => { const f = familiesFor(null).find((x) => x.id === fam); if (f) patch({ index: { ...s.index, [fam]: f.tools.indexOf(t) } }); runTool(t); }}
-                  settings={s.settings} onSettings={(settings) => { patch({ settings }); void act({ type: "scene.settings", settings }); }} />
+                  settings={settings} onSettings={(next) => { patch({ settings: next }); void act({ type: "scene.settings", settings: next }); }} />
                 <button type="button" className="ws-side-btn ws-float" aria-label={side ? "Cerrar el menú de construcción" : "Abrir el menú de construcción"} aria-expanded={side} aria-controls="ws-side" onClick={() => setSide((v) => !v)}>{side ? <X size={24} /> : <PanelRightOpen size={24} />}</button>
               </>}
-              {!editing && <PlayControls onMove={steer} onExit={() => play(false)} onUse={() => void act({ type: "player.interact" }, "Usar")} onVoice={() => (onVoice ? onVoice() : say("El micrófono aún no está conectado"))}
+              {!editing && <PlayControls driving={driving} onMove={steer} onExit={() => play(false)} onUse={() => void act({ type: "player.interact" }, "Usar")} onVoice={() => (onVoice ? onVoice() : say("El micrófono aún no está conectado"))}
                 onSay={(text) => { const me = scene.entities.find((x) => x.kind === "personaje"); if (me) setDialogue({ id: String(Date.now()), entityId: me.id, speaker: s.who.name || me.name, text }); void act({ type: "player.say", text }); }} />}
             </div>
           </div>
@@ -221,8 +228,10 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
       </div>
 
       {panel?.kind === "worlds" && <Sheet title="Tus mundos" onClose={() => setPanel(null)}>
+        {live && <label className="ws-field"><span>Nombre de este mundo</span><input value={world.name} maxLength={40} onChange={(ev) => void act({ type: "world.rename", name: ev.target.value })} /></label>}
         <ul className="ws-list">{worlds.map((w) => <li key={w.id}><button type="button" aria-pressed={w.id === world.id} onClick={() => { patch({ worldId: w.id }); setPanel(null); void act({ type: "world.open", worldId: w.id }); }}><b>{w.name}</b>{w.id === world.id && <Check size={19} />}</button></li>)}</ul>
-        <button type="button" className="ws-soft-btn" onClick={() => { setPanel(null); void act({ type: "world.create" }, "Crear mundo"); }}><Plus size={18} />Crear mundo</button></Sheet>}
+        <button type="button" className="ws-soft-btn" onClick={() => { setPanel(null); void act({ type: "world.create" }, "Crear mundo"); }}><Plus size={18} />Crear mundo</button>
+        {live && worlds.length > 1 && <button type="button" className="ws-soft-btn ws-danger" onClick={() => { if (!window.confirm(`¿Borrar «${world.name}»? No se puede recuperar.`)) return; setPanel(null); void act({ type: "world.delete" }); }}><Trash2 size={18} />Borrar este mundo</button>}</Sheet>}
       {panel?.kind === "entity" && entity && <Sheet title={entity.name} note={entity.role ?? "Pieza del mundo"} onClose={() => setPanel(null)}>
         <div className="ws-actions">
           {entity.kind === "personaje" ? <button type="button" onClick={() => { setPanel(null); goTo(0); }}><Wrench size={21} />Personalizar</button> : <button type="button" onClick={() => setPanel({ kind: "look", tab: "color" })}><Palette size={21} />Aspecto</button>}
@@ -230,7 +239,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
           <button type="button" onClick={() => { setPanel(null); void act({ type: "entity.duplicate", entityId: entity.id }, `Duplicar ${entity.name}`); }}><Copy size={21} />Duplicar</button>
           <button type="button" className="ws-danger" onClick={() => { setPanel(null); void act({ type: "entity.delete", entityId: entity.id }, `Eliminar ${entity.name}`); }}><Trash2 size={21} />Eliminar</button>
         </div></Sheet>}
-      {panel?.kind === "look" && entity && <LookSheet entity={entity} tab={panel.tab} look={look ?? {}} onTab={(tab) => setPanel({ kind: "look", tab })} onLook={(next) => patch({ looks: { ...s.looks, [entity.id]: next } })} onClose={() => setPanel(null)}
+      {panel?.kind === "look" && entity && <LookSheet live={live} entity={entity} tab={panel.tab} look={look ?? {}} onTab={(tab) => setPanel({ kind: "look", tab })} onLook={(next) => patch({ looks: { ...s.looks, [entity.id]: next } })} onClose={() => setPanel(null)}
         same={scene.entities.filter((x) => x.kind === entity.kind)} onApply={(ids) => { setPanel(null); void act({ type: "entity.look", entityIds: ids, look: look ?? {} }, ids.length > 1 ? `Cambiar ${ids.length} piezas` : `Cambiar ${entity.name}`); }} />}
       {asset && <AssetSheet asset={asset} onClose={() => setPanel(null)} onImport={() => { setPanel(null); void act({ type: "asset.import", assetId: asset.id }, `Importar ${asset.name}`); }} onPlace={(variant) => { setPanel(null); goTo(WORLD); void act({ type: "asset.place", assetId: asset.id, ...(variant ? { variant } : {}) }, `Colocar ${asset.name}`); }} />}
     </div>
@@ -238,11 +247,11 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
 }
 
 const TAB_NAMES = { color: "Color", material: "Material", textura: "Textura" } as const;
-function LookSheet({ entity, tab, look, same, onTab, onLook, onApply, onClose }: { entity: WorldEntity; tab: LookTab; look: MaterialRef; same: WorldEntity[]; onTab: (t: LookTab) => void; onLook: (l: MaterialRef) => void; onApply: (ids: string[]) => void; onClose: () => void }) {
+function LookSheet({ live, entity, tab, look, same, onTab, onLook, onApply, onClose }: { live: boolean; entity: WorldEntity; tab: LookTab; look: MaterialRef; same: WorldEntity[]; onTab: (t: LookTab) => void; onLook: (l: MaterialRef) => void; onApply: (ids: string[]) => void; onClose: () => void }) {
   const [all, setAll] = useState(false);
   const tiles = (list: { id: string; css: string }[], key: "material" | "texture") => <div className="ws-tiles" role="group" aria-label={TAB_NAMES[tab]}>{list.map((m) => <button key={m.id} type="button" aria-pressed={look[key] === m.id} onClick={() => onLook({ ...look, [key]: m.id })}><i style={{ background: m.css }} /><span>{m.id}</span></button>)}</div>;
   return (
-    <Sheet title={entity.name} step={tab} note="Se verá en el mundo cuando conectes el motor" onClose={onClose}>
+    <Sheet title={entity.name} step={tab} {...(live ? {} : { note: "Se verá en el mundo cuando conectes el motor" })} onClose={onClose}>
       <Segments label="Qué cambiar" options={["Color", "Material", "Textura"] as const} value={TAB_NAMES[tab]} onChange={(v) => onTab(v.toLowerCase() as LookTab)} />
       {tab === "color" && <Swatches label="Color" colors={COLORS} value={look.color} onChange={(color) => onLook({ ...look, color })} />}
       {tab === "material" && tiles(MATERIALS, "material")}

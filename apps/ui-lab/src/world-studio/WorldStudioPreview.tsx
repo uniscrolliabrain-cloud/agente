@@ -1,7 +1,7 @@
 // Vista de laboratorio de Agntia World Studio (Lucas). ?tema=claro u oscuro; sin él, el del dispositivo.
 import { useLayoutEffect } from "react";
 import "../../../web/src/design-system/claro-v3.css";
-import WorldStudioWorkspace from "../../../web/src/workspaces/world-studio-v1/WorldStudioWorkspace";
+import WorldStudioWorkspace from "../../../web/src/workspaces/world-studio-v1/live/WorldStudio";
 
 export default function WorldStudioPreview() {
   useLayoutEffect(() => {

@@ -49,7 +49,7 @@
   {"id":"medieval-hexagon-kaykit/target","file":"target","name":"Diana","variant":"De paja","category":"Objetos","kind":"objeto","size":[1.2,1.51,0.71],"floor":0},
   {"id":"restaurant-bits-kaykit/table-round-a-decorated","file":"table-round-a-decorated","name":"Mesa","variant":"Servida","category":"Interiores","kind":"objeto","size":[2.25,1.39,2.25],"floor":0},
   {"id":"restaurant-bits-kaykit/chair-a","file":"chair-a","name":"Silla","variant":"De madera","category":"Interiores","kind":"objeto","size":[0.56,0.91,0.6],"floor":0},
-  {"id":"restaurant-bits-kaykit/fridge-a","file":"fridge-a","name":"Nevera","variant":"Blanca","category":"Interiores","kind":"objeto","size":[1.5,1.88,1.68],"floor":0},
+  {"id":"restaurant-bits-kaykit/fridge-a","file":"fridge-a","name":"Nevera","variant":"Verde","category":"Interiores","kind":"objeto","size":[1.5,1.88,1.68],"floor":0},
   {"id":"restaurant-bits-kaykit/stove-multi","file":"stove-multi","name":"Cocina","variant":"Grande","category":"Interiores","kind":"objeto","size":[1.5,0.9,1.72],"floor":0},
   {"id":"city-builder-kaykit/road-straight","file":"road-straight","name":"Calle","variant":"Recta","category":"Terrenos","kind":"objeto","size":[10,0.5,10],"floor":0},
   {"id":"city-builder-kaykit/road-corner-curved","file":"road-corner-curved","name":"Calle","variant":"Curva","category":"Terrenos","kind":"objeto","size":[10,0.5,10],"floor":0},

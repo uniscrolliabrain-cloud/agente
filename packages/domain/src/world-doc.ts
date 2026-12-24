@@ -6,7 +6,7 @@ export const GROUND_N = 80, GROUND_CELL = 1.25, WORLD_SIZE = GROUND_N * GROUND_C
 const color = z.string().regex(/^#[0-9a-f]{6}$/i), short = z.string().max(60), place = z.number().min(-WORLD_SIZE).max(WORLD_SIZE);
 export const worldLookSchema = z.strictObject({ color: color.optional(), material: short.optional(), texture: short.optional() });
 export const worldPersonSchema = z.strictObject({
-  id: short, name: short, role: short, skin: color, hair: short, hairColor: color, top: short, topColor: color, bottomColor: color, shoeColor: color, accessory: short, face: short, animation: short,
+  id: short, name: short, role: short, skin: color, hair: short, hairColor: color, top: short, topColor: color, bottomColor: color, shoeColor: color, accessory: short, face: short, animation: short, beard: short.optional(), eyes: color.optional(),
   brain: z.strictObject({ kind: z.enum(["jugador", "script", "ia"]), routine: short, personality: z.string().max(600), story: z.string().max(2000), goals: z.string().max(600), prompt: z.string().max(2000), knowledge: z.string().max(2000), memory: z.boolean(), model: short }),
 });
 export const worldPieceSchema = z.strictObject({

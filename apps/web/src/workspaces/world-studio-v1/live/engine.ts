@@ -3,7 +3,7 @@ import * as pc from "playcanvas";
 import { MeshoptDecoder } from "meshoptimizer/decoder";
 import type { CameraState, SceneSettings, StudioMode, ToolId } from "../contracts";
 import { partOf, readFile } from "./catalog";
-import { cellAt, GROUND, GROUND_CELL, GROUND_N, heightAt, inside, paint, PERSON, type WorldPiece, type WorldStore, WORLD_SIZE } from "./doc";
+import { cellAt, GROUND, GROUND_CELL, GROUND_N, heightAt, inside, PERSON, type WorldPiece, type WorldStore, WORLD_SIZE } from "./doc";
 import { type Doll, dollKey, makeDoll } from "./doll";
 import { applyLook, groundColor } from "./looks";
 
@@ -19,9 +19,9 @@ interface Shown {
 let decoder: Promise<unknown> | null = null;
 
 export class Engine {
-  readonly app: pc.Application; private readonly eye = new pc.Entity("camara"); private readonly sun = new pc.Entity("sol");
+  readonly app: pc.Application; private readonly eye: pc.Entity; private readonly sun: pc.Entity;
   private readonly shown = new Map<string, Shown>(); private readonly models = new Map<string, Promise<Model>>();
-  private readonly ring = new pc.Entity("marca"); private ground: pc.Entity | null = null; private groundMesh: pc.Mesh | null = null; private groundFor: unknown = null; private readonly sea = new pc.Entity("lejos");
+  private readonly ring: pc.Entity; private ground: pc.Entity | null = null; private groundMesh: pc.Mesh | null = null; private groundFor: unknown = null; private readonly sea: pc.Entity;
   private readonly ghost: pc.StandardMaterial; private readonly farMaterial = new pc.StandardMaterial();
   private view: View; private yaw = 35; private pitch = 38; private target = new pc.Vec3(); private distance = 46; private aim = { x: 0, z: 0, distance: 46, pitch: 38 };
   private hero: { id: string | null; y: number; vy: number; used: number; car: string | null; speed: number; mine?: Shown } = { id: null, y: 0, vy: 0, used: 0, car: null, speed: 0 };
@@ -31,12 +31,16 @@ export class Engine {
     this.view = view;
     this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
     const { app } = this;
+    // Las entidades necesitan la aplicación ya creada.
+    this.eye = new pc.Entity("camara", app); this.sun = new pc.Entity("sol", app); this.ring = new pc.Entity("marca", app); this.sea = new pc.Entity("lejos", app);
     app.graphicsDevice.maxPixelRatio = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.75 : 2);
     app.setCanvasFillMode(pc.FILLMODE_NONE); app.setCanvasResolution(pc.RESOLUTION_AUTO);
     this.eye.addComponent("camera", { fov: 42, nearClip: 0.3, farClip: 320, clearColor: new pc.Color(0.62, 0.82, 0.96) }); app.root.addChild(this.eye);
     this.sun.addComponent("light", { type: "directional", castShadows: true, shadowDistance: 75, shadowResolution: 1536, shadowBias: 0.25, normalOffsetBias: 0.08, shadowType: pc.SHADOW_PCF3_32F, intensity: 1.4 }); app.root.addChild(this.sun);
+    // Una luz suave desde la cámara: las caras nunca quedan a oscuras.
+    const soft = new pc.Entity("relleno", app); soft.addComponent("light", { type: "directional", castShadows: false, intensity: 0.45 }); soft.setLocalEulerAngles(80, 0, 0); this.eye.addChild(soft);
     this.ghost = new pc.StandardMaterial(); this.ghost.diffuse.set(1, 1, 1); this.ghost.opacity = 0.35; this.ghost.blendType = pc.BLEND_NORMAL; this.ghost.update();
-    const violet = new pc.StandardMaterial(); violet.useLighting = false; violet.useFog = false; violet.emissive.fromString("#9a5cf5"); violet.opacity = 0.5; violet.blendType = pc.BLEND_NORMAL; violet.depthWrite = false; violet.update();
+    const violet = new pc.StandardMaterial(); violet.useLighting = false; violet.useFog = false; violet.diffuse.set(0, 0, 0); violet.emissive.fromString("#7a3fd0"); violet.opacity = 0.6; violet.blendType = pc.BLEND_NORMAL; violet.depthWrite = false; violet.update();
     this.ring.addComponent("render", { type: "cylinder", material: violet, castShadows: false }); this.ring.enabled = false; app.root.addChild(this.ring);
     this.sea.addComponent("render", { type: "plane", material: this.farMaterial, castShadows: false }); this.sea.setLocalScale(700, 1, 700); this.sea.setPosition(0, -0.06, 0); app.root.addChild(this.sea);
     app.autoRender = false; app.on("update", this.update, this); app.start();
@@ -65,10 +69,10 @@ export class Engine {
   private tell() { const next = { ...this.view.camera, x: this.aim.x / WORLD_SIZE + 0.5, y: this.aim.z / WORLD_SIZE + 0.5, zoom: 62 / this.aim.distance }; this.sent = next; this.hooks.camera(next); }
   private light(s: SceneSettings) {
     const h = s.hour, day = clamp(Math.sin(((h - 5.5) / 15) * Math.PI), 0, 1), low = clamp(1 - day * 1.7, 0, 1), night = h < 6 || h >= 21 ? 1 : 0, gloom = s.weather === "Sol" ? 1 : s.weather === "Niebla" ? 0.72 : 0.6, k = 0.45 + s.light / 127;
-    const light = this.sun.light!; light.intensity = (night ? 0.35 : 0.35 + day * 1.25) * gloom * k; light.color = night ? new pc.Color(0.6, 0.7, 1) : new pc.Color(1, 1 - low * 0.28, 0.95 - low * 0.5);
-    this.sun.setEulerAngles(night ? 50 : 25 + day * 35, ((h - 12) / 12) * 100 + 35, 0);
+    const light = this.sun.light!; light.intensity = (night ? 0.3 : 0.3 + day * 0.7) * gloom * k; light.color = night ? new pc.Color(0.6, 0.7, 1) : new pc.Color(1, 1 - low * 0.28, 0.95 - low * 0.5);
+    this.sun.setEulerAngles(night ? 40 : 60 - day * 28, ((h - 12) / 12) * 100 + 70, 0);
     const sky = night ? new pc.Color(0.07, 0.09, 0.2) : new pc.Color(0.58 + low * 0.38, 0.8 - low * 0.22, 0.97 - low * 0.42); if (gloom < 1) sky.lerp(sky, new pc.Color(0.74, 0.78, 0.83), night ? 0.2 : 0.75);
-    this.eye.camera!.clearColor = sky; const ambient = (night ? 0.28 : 0.42 + day * 0.2) * k; this.app.scene.ambientLight = new pc.Color(ambient * (night ? 0.75 : 1), ambient * (night ? 0.85 : 1), ambient * 1.12);
+    this.eye.camera!.clearColor = sky; const ambient = (night ? 0.3 : 0.46 + day * 0.16) * k; this.app.scene.ambientLight = new pc.Color(ambient * (night ? 0.75 : 1), ambient * (night ? 0.85 : 1), ambient * 1.12);
     const fog = this.app.scene.fog; fog.type = pc.FOG_LINEAR; fog.color.copy(sky); fog.start = s.weather === "Niebla" ? 12 : 90; fog.end = s.weather === "Niebla" ? 75 : 230;
   }
 
@@ -100,10 +104,11 @@ export class Engine {
     const box = new pc.Entity(); box.addComponent("render", { type: "box", material: this.ghost, castShadows: false }); box.setLocalScale(2, 2, 2); box.setLocalPosition(0, 1, 0); s.entity.addChild(box);
     try {
       const model = await this.model(s.asset); if (this.dead || this.shown.get(s.piece.id) !== s) return;
-      const body = (model.asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: true }); box.destroy(); s.entity.addChild(body); s.body = body; s.size.copy(model.size); s.center.copy(model.center);
+      // El modelo trae su propia posición (viene comprimido): se mueve lo de fuera.
+      const inner = (model.asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: true }), body = new pc.Entity("modelo"); body.addChild(inner); box.destroy(); s.entity.addChild(body); s.body = body; s.size.copy(model.size); s.center.copy(model.center);
       // Las calles van a ras de suelo; lo demás, apoyado.
       const road = partOf(s.asset)?.category === "Terrenos" && model.size.y < 1.2; body.setLocalPosition(0, road ? 0.07 - (model.floor + model.size.y) : -model.floor, 0); s.center.y = road ? 0 : model.size.y / 2;
-      if (model.clips.idle) { body.addComponent("anim", { activate: true }); body.anim!.assignAnimation("Quieto", model.clips.idle); }
+      if (model.clips.idle) { inner.addComponent("anim", { activate: true }); inner.anim!.assignAnimation("Quieto", model.clips.idle); }
       s.lookKey = ""; this.put(s); this.dress(s); this.poke();
     } catch (error) { if (!this.dead) { this.hooks.problem(`${s.piece.name}: ${error instanceof Error ? error.message : "no se ha podido cargar"}`); this.poke(); } }
   }
@@ -150,8 +155,8 @@ export class Engine {
       const x0 = i * GROUND_CELL - half, z0 = j * GROUND_CELL - half, x1 = x0 + GROUND_CELL, z1 = z0 + GROUND_CELL, a = y(i, j), b = y(i + 1, j), c = y(i + 1, j + 1), d = y(i, j + 1), k = pos.length / 3, kind = cells[j * n + i]!;
       u.set(GROUND_CELL, c - a, GROUND_CELL); v.set(-GROUND_CELL, d - b, GROUND_CELL); w.cross(v, u).normalize();
       pos.push(x0, a, z0, x1, b, z0, x1, c, z1, x0, d, z1); for (let q = 0; q < 4; q++) nor.push(w.x, w.y, w.z); idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
-      const t = tone[kind]!, speck = 1 + (((i * 73 + j * 151) % 11) - 5) * (kind === "a" ? 0.004 : 0.009);
-      for (let q = 0; q < 4; q++) col.push(clamp(t.r * speck, 0, 1), clamp(t.g * speck, 0, 1), clamp(t.b * speck, 0, 1), 1);
+      const t = tone[kind]!, lin = (v: number) => clamp(v * speck, 0, 1) ** 2.2, speck = 1 + (((i * 73 + j * 151) % 11) - 5) * (kind === "a" ? 0.004 : 0.009);
+      for (let q = 0; q < 4; q++) col.push(lin(t.r), lin(t.g), lin(t.b), 1);
     }
     const mesh = this.groundMesh ?? new pc.Mesh(this.app.graphicsDevice); mesh.clear(true, false); mesh.setPositions(pos); mesh.setNormals(nor); mesh.setColors(col); mesh.setIndices(idx); mesh.update(pc.PRIMITIVE_TRIANGLES); this.groundMesh = mesh;
     if (!this.ground) { const m = new pc.StandardMaterial(); m.diffuseVertexColor = true; m.gloss = 0.1; m.update(); this.ground = new pc.Entity(GROUND); this.ground.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, m)], castShadows: true }); this.app.root.addChild(this.ground); }
@@ -172,8 +177,7 @@ export class Engine {
   pieceAt(px: number, py: number): string | null {
     const { o, d } = this.ray(px, py), floor = this.floorAt(px, py); let best: string | null = null, near = floor ? floor.t + 0.6 : Infinity;
     for (const [id, s] of this.shown) {
-      const p = s.entity.getPosition(), a = -s.entity.getEulerAngles().y * rad, k = s.entity.getLocalScale().x || 1, cos = Math.cos(a), sin = Math.sin(a), turn = (x: number, z: number) => [(x * cos + z * sin) / k, (-x * sin + z * cos) / k] as const;
-      const ang = s.live.ry * rad, c2 = Math.cos(ang), s2 = Math.sin(ang), local = (x: number, z: number) => [(x * c2 - z * s2) / k, (x * s2 + z * c2) / k] as const; void turn;
+      const p = s.entity.getPosition(), k = s.entity.getLocalScale().x || 1, ang = s.live.ry * rad, c2 = Math.cos(ang), s2 = Math.sin(ang), local = (x: number, z: number) => [(x * c2 - z * s2) / k, (x * s2 + z * c2) / k] as const;
       const [ox, oz] = local(o.x - p.x, o.z - p.z), [dx, dz] = local(d.x, d.z), oy = (o.y - p.y) / k, dy = d.y / k, pad = s.doll ? 0.35 : 0.15;
       let lo = 0, hi = Infinity;
       for (const [q, w, c, size] of [[ox, dx, s.center.x, s.size.x], [oy, dy, s.center.y, s.size.y], [oz, dz, s.center.z, s.size.z]] as const) { const a1 = (c - size / 2 - pad - q) / w, b1 = (c + size / 2 + pad - q) / w; lo = Math.max(lo, Math.min(a1, b1)); hi = Math.min(hi, Math.max(a1, b1)); }
@@ -201,7 +205,7 @@ export class Engine {
   private play() {
     const people = this.store.doc.pieces.filter((p) => p.who), me = people.find((p) => p.who!.brain.kind === "jugador") ?? people[0];
     this.hero = { id: me?.id ?? null, y: 0, vy: 0, used: this.store.use, car: null, speed: 0 };
-    if (me) { const s = this.shown.get(me.id)!; this.yaw = s.live.ry; this.hero.y = heightAt(this.store.doc.ground.heights, me.x, me.z); }
+    if (me) { const s = this.shown.get(me.id)!; this.yaw = s.live.ry + 180; this.hero.y = heightAt(this.store.doc.ground.heights, me.x, me.z); }
     this.aim.pitch = 20; for (const s of this.shown.values()) Object.assign(s.live, { tx: s.live.x, tz: s.live.z, wait: Math.random() * 3, hello: 0, walk: 0 });
   }
   private build() { this.store.push.x = this.store.push.y = 0; this.hero.car = null; this.hooks.drive(false); this.aim.pitch = this.view.camera.view === "superior" ? 88 : 38; for (const s of this.shown.values()) { s.entity.enabled = true; this.put(s); } }
@@ -284,4 +288,3 @@ export class Engine {
     this.app.renderNextFrame = true; this.hooks.frame();
   }
 }
-export { paint };

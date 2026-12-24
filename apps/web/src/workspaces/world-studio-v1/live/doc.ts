@@ -28,13 +28,14 @@ export function cellAt(cells: string, x: number, z: number): string {
 /** Una pasada de pincel sobre el suelo. Devuelve el mismo suelo si no cambia nada. */
 export function paint(ground: WorldDoc["ground"], brush: NonNullable<Brush>, x: number, z: number): WorldDoc["ground"] {
   if (brush.tool === "terreno") {
-    const out = [...ground.heights], r = 5; let changed = false;
+    const out = [...ground.heights], r = 7; let changed = false;
+    // Una cúpula: el centro sube un escalón y lo de alrededor lo acompaña.
+    const peak = Math.min(20, Math.round(heightAt(ground.heights, x, z) / HEIGHT_STEP) + 1);
     for (let q = 0; q <= GROUND_N; q++) for (let p = 0; p <= GROUND_N; p++) {
       const d = Math.hypot(p * GROUND_CELL - half - x, q * GROUND_CELL - half - z);
       if (d > r) continue;
-      const k = q * (GROUND_N + 1) + p, now = out[k]!.charCodeAt(0) - a, top = Math.min(20, now + 1);
-      // Sube más el centro que el borde: cada pasada redondea la colina.
-      const next = brush.erase ? Math.max(0, now - (d < r * 0.8 ? 1 : 0)) : d < r * (1 - now / 26) ? top : now;
+      const k = q * (GROUND_N + 1) + p, now = out[k]!.charCodeAt(0) - a, dome = Math.round(peak * Math.cos((d / r) * (Math.PI / 2)) ** 2);
+      const next = brush.erase ? Math.max(0, now - (d < r * 0.8 ? 1 : 0)) : Math.max(now, Math.min(dome, now + 2));
       if (next !== now) { out[k] = String.fromCharCode(a + next); changed = true; }
     }
     return changed ? { ...ground, heights: out.join("") } : ground;
@@ -49,8 +50,12 @@ export function paint(ground: WorldDoc["ground"], brush: NonNullable<Brush>, x: 
 
 const p = (id: string, asset: string, name: string, kind: WorldPiece["kind"], x: number, z: number, ry = 0, s = 1, more: Partial<WorldPiece> = {}): WorldPiece => ({ id, asset, name, kind, x, z, ry, s, ...more });
 const C = "city-builder-kaykit/", M = "medieval-hexagon-kaykit/";
+/** El fundador y su hijo, de juguete. Quien entra lleva al suyo y se encuentra con el otro. */
+export const DAD: Partial<CharacterDraft> = { role: "Creador de este mundo", skin: "#eeb48f", hair: "Rizado", hairColor: "#54301f", eyes: "#6d8ea3", beard: "Larga", face: "Tranquilo", top: "Camisa con corbata", topColor: "#25232b", bottomColor: "#3b3a45", shoeColor: "#2b2734" };
+export const SON: Partial<CharacterDraft> = { role: "Explorador", skin: "#e3a37c", hair: "Rizado", hairColor: "#3b2720", eyes: "#5b3a22", face: "Risa", top: "Camiseta", topColor: "#f4f1ea", bottomColor: "#3d6fd0", shoeColor: "#e5484d" };
+export interface Family { me: string; other: string; dad: boolean }
 /** El primer mundo: una plaza pequeña, ya con vida, para tocar y cambiar. */
-export function starterWorld(name = "Plaza del Lago"): WorldDoc {
+export function starterWorld(family: Family = { me: "Leo", other: "Papá", dad: false }, name = "Plaza del Lago"): WorldDoc {
   let ground: WorldDoc["ground"] = flat();
   for (const [x, z] of [[20, -4], [23, -1], [25, 3], [22, 5], [19, 2], [24, 7], [27, 0], [28, 5]] as const) ground = paint(ground, { tool: "agua", erase: false }, x, z);
   for (let t = -26; t <= 14; t += 1.2) ground = paint(ground, { tool: "caminos", erase: false }, t, 5 + Math.sin(t / 6) * 1.2);
@@ -65,12 +70,13 @@ export function starterWorld(name = "Plaza del Lago"): WorldDoc {
     p("bosque-1", `${M}trees-a-medium`, "Bosque", "naturaleza", -26, -16), p("bosque-2", `${M}trees-b-medium`, "Bosque", "naturaleza", 30, 18), p("roca-1", `${M}rock-single-c`, "Roca", "naturaleza", 15, 6),
     p("coche-1", `${C}car-taxi`, "Taxi", "vehiculo", -6, 5.5, 90), p("coche-2", `${C}car-police`, "Coche de policía", "vehiculo", 6, 4.2, 270),
     p("banco-1", `${C}bench`, "Banco", "objeto", 13, 1, 270, 1.3), p("farola-1", `${C}streetlight`, "Farola", "objeto", 3, 0.5, 180), p("farola-2", `${C}streetlight`, "Farola", "objeto", -16, 1.5, 180), p("pozo-1", `${M}building-well-red`, "Pozo", "objeto", -4, 11),
-    p("leo", PERSON, "Leo", "personaje", 0, 9, 180, 1, { who: person() }),
+    p("yo", PERSON, family.me, "personaje", 0, 9, 180, 1, { who: person({ id: "yo", name: family.me, ...(family.dad ? DAD : SON) }) }),
+    neighbour("familia", family.other, 2.5, 6, family.dad ? SON : DAD, "Sigue al jugador"),
     neighbour("vera", "Vera", 5, 9, { hair: "Largo", hairColor: "#a9582a", topColor: "#2fa8a0", bottomColor: "#f4f1ea", shoeColor: "#e5484d", top: "Camiseta" }, "Pasea por la plaza"),
-    neighbour("nico", "Nico", -9, 9, { hair: "Rapado", hairColor: "#2a1c17", skin: "#8a5534", topColor: "#f0803c", bottomColor: "#3d8bea", accessory: "Gorra" }, "Sigue al jugador"),
+    neighbour("nico", "Nico", -9, 9, { hair: "Rapado", hairColor: "#2a1c17", skin: "#8a5534", topColor: "#f0803c", bottomColor: "#3d8bea", accessory: "Gorra" }, "Pasea por la plaza"),
   ] };
 }
-export const emptyWorld = (name: string): WorldDoc => ({ v: 1, name, settings: { ...SETTINGS }, ground: flat(), pieces: [p("jugador", PERSON, "Leo", "personaje", 0, 0, 180, 1, { who: person({ id: "jugador" }) })] });
+export const emptyWorld = (name: string, family: Family = { me: "Leo", other: "Papá", dad: false }): WorldDoc => ({ v: 1, name, settings: { ...SETTINGS }, ground: flat(), pieces: [p("yo", PERSON, family.me, "personaje", 0, 0, 180, 1, { who: person({ id: "yo", name: family.me, ...(family.dad ? DAD : SON) }) })] });
 
 export class WorldStore {
   doc: WorldDoc; brush: Brush = null;
@@ -106,4 +112,9 @@ export class WorldStore {
     return made;
   }
   remove(id: string) { this.edit((d) => (d.pieces.some((x) => x.id === id) ? { ...d, pieces: d.pieces.filter((x) => x.id !== id) } : d)); }
+}
+/** Sitio libre cerca de donde se mira. */
+export function freeSpot(store: WorldStore, x: number, z: number, room: number): { x: number; z: number } {
+  for (let r = 0; r < 30; r += 1.5) for (let a = 0; a < 6.28; a += r ? 1.6 / Math.max(1, r / 2) : 7) { const p = { x: Math.round((x + Math.cos(a) * r) * 2) / 2, z: Math.round((z + Math.sin(a) * r) * 2) / 2 }; if (store.doc.pieces.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > room)) return p; }
+  return { x, z };
 }

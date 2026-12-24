@@ -11,7 +11,7 @@ export interface ScreenBox { x: number; y: number; w: number; h: number }
 export interface MaterialRef { color?: string; material?: string; texture?: string }
 export interface WorldEntity {
   id: string; name: string; kind: EntityKind; box: ScreenBox;
-  thumb?: string; transform?: Transform; look?: MaterialRef; role?: string;
+  thumb?: string; transform?: Transform; look?: MaterialRef; role?: string; who?: CharacterDraft;
 }
 export interface WorldScene { id: string; entities: WorldEntity[] }
 
@@ -28,7 +28,7 @@ export interface CharacterBrain {
 export interface CharacterDraft {
   id: string; name: string; role: string; skin: string; hair: string; hairColor: string;
   top: string; topColor: string; bottomColor: string; shoeColor: string;
-  accessory: string; face: string; animation: string; brain: CharacterBrain;
+  accessory: string; face: string; animation: string; /** Sin decir nada, sin barba y ojos oscuros. */ beard?: string; eyes?: string; brain: CharacterBrain;
 }
 
 export type CameraView = "orbital" | "perspectiva" | "superior" | "libre";
@@ -53,6 +53,10 @@ export type WorldAction =
   | { type: "camera.set"; camera: CameraState }
   | { type: "world.open"; worldId: string }
   | { type: "world.create" }
+  | { type: "world.rename"; name: string }
+  | { type: "world.delete" }
+  | { type: "vehicle.speed"; entityId: string }
+  | { type: "edit.undo" }
   | { type: "world.save" }
   | { type: "world.share" }
   | { type: "mode.set"; mode: StudioMode }
@@ -61,7 +65,8 @@ export type WorldAction =
   | { type: "player.say"; text: string };
 
 export type ActionStatus = "solicitada" | "pendiente" | "en-ejecucion" | "hecha" | "error" | "cancelada" | "sin-conectar";
-export interface ActionResult { status: ActionStatus; message?: string }
+/** `select`: qué queda elegido después; nulo, nada. */
+export interface ActionResult { status: ActionStatus; message?: string; select?: string | null }
 export type ActionHandler = (action: WorldAction) => ActionResult | void | Promise<ActionResult | void>;
 
 export type PersistenceState = "guardado" | "pendiente" | "guardando" | "error" | "sin-conectar";
@@ -83,6 +88,10 @@ export interface WorldStudioProps {
   worlds?: World[]; scene?: WorldScene; assets?: WorldAsset[];
   renderer?: WorldRenderer; rendererState?: RendererState;
   persistence?: PersistenceState;
+  /** Hay un mundo de verdad detrás: las piezas se colocan al tocarlas y el personaje es el elegido. */
+  live?: boolean;
+  carousel?: WorldAsset[]; settings?: SceneSettings; shared?: boolean; canUndo?: boolean; driving?: boolean;
+  notice?: { text: string; n: number } | null;
   onAction?: ActionHandler;
   /** Micrófono del modo jugar. Con Lucas se habla desde el chat de la app. */
   onVoice?: () => void;

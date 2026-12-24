@@ -1,5 +1,6 @@
 // WORLD_STUDIO_V1 - recursos: carrusel, biblioteca y ficha. Todo sale del mismo catálogo.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { picture } from "./live/catalog";
 import { ArrowRight, Package, Search } from "lucide-react";
 import type { AssetCategory, WorldAsset } from "./contracts";
 import { CATEGORIES } from "./fixtures";
@@ -8,7 +9,16 @@ import { nudge, useCascade } from "./motion";
 import { Chips, Sheet } from "./parts";
 
 const STATUS: Record<WorldAsset["status"], string> = { disponible: "Disponible", catalogado: "En catálogo, sin importar", ejemplo: "Ejemplo de diseño" };
-const Thumb = ({ asset }: { asset: WorldAsset }) => (asset.thumb ? <img src={asset.thumb} alt="" draggable={false} loading="lazy" /> : <span className="ws-nothumb"><Package size={26} /></span>);
+/** Las miniaturas del servidor piden sesión: se traen cuando van a verse. */
+function PrivateThumb({ url }: { url: string }) {
+  const box = useRef<HTMLSpanElement>(null), [src, setSrc] = useState("");
+  useEffect(() => {
+    let alive = true; const eye = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; eye.disconnect(); picture(url).then((s) => { if (alive) setSrc(s); }, () => undefined); }, { rootMargin: "200px" });
+    if (box.current) eye.observe(box.current); return () => { alive = false; eye.disconnect(); };
+  }, [url]);
+  return src ? <img src={src} alt="" draggable={false} /> : <span ref={box} className="ws-nothumb"><Package size={26} /></span>;
+}
+const Thumb = ({ asset }: { asset: WorldAsset }) => (asset.thumb?.startsWith("/api/") ? <PrivateThumb url={asset.thumb} /> : asset.thumb ? <img src={asset.thumb} alt="" draggable={false} loading="lazy" /> : <span className="ws-nothumb"><Package size={26} /></span>);
 
 /** Tocar elige; tocar otra vez o mantener pulsado abre la ficha. */
 function AssetCard({ asset, on, onPick, onOpen }: { asset: WorldAsset; on: boolean; onPick: () => void; onOpen: () => void }) {
@@ -38,14 +48,16 @@ export function AssetCarousel({ assets, picked, onPick, onOpen, onAll }: { asset
 export function AssetLibrary({ assets, category, onCategory, picked, onOpen }: { assets: WorldAsset[]; category: AssetCategory | null; onCategory: (c: AssetCategory | null) => void; picked: string | null; onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
   const found = useMemo(() => { const n = q.trim().toLocaleLowerCase("es"); return assets.filter((a) => (!category || a.category === category) && (!n || `${a.name} ${a.variants.join(" ")}`.toLocaleLowerCase("es").includes(n))); }, [assets, category, q]);
+  const [many, setMany] = useState(48);
+  useEffect(() => setMany(48), [category, q]);
   const root = useRef<HTMLDivElement>(null);
   useCascade(root, ".ws-piece, .ws-none > *", category);
   return (
     <div ref={root} className="ws-library">
       <label className="ws-search"><Search size={19} aria-hidden="true" /><span className="ws-sr">Buscar piezas</span><input type="search" value={q} placeholder="Busca una casa, un coche…" onChange={(ev) => setQ(ev.target.value)} /></label>
       <Chips label="Categoría" options={["Todo", ...CATEGORIES] as const} value={category ?? "Todo"} onChange={(c) => onCategory(c === "Todo" ? null : c)} />
-      {found.length ? <div className="ws-grid">{found.map((a) => <button key={a.id} type="button" className="ws-piece" aria-pressed={a.id === picked} onClick={() => onOpen(a.id)}><Thumb asset={a} /><b>{a.name}</b><small>{a.variants.length} variantes</small></button>)}</div>
-        : <div className="ws-none"><Package size={30} /><b>Aún no hay piezas aquí</b><p>Aparecerán cuando conectes el catálogo.</p></div>}
+      {found.length ? <div className="ws-grid">{found.slice(0, many).map((a) => <button key={a.id} type="button" className="ws-piece" aria-pressed={a.id === picked} onClick={() => onOpen(a.id)}><Thumb asset={a} /><b>{a.name}</b><small>{a.variants.length > 1 ? `${a.variants.length} variantes` : a.category}</small></button>)}{found.length > many && <button type="button" className="ws-soft-btn" style={{ gridColumn: "1 / -1" }} onClick={() => setMany((n) => n + 60)}>Ver más ({found.length - many})</button>}</div>
+        : <div className="ws-none"><Package size={30} /><b>Aún no hay piezas aquí</b><p>Prueba otra palabra o mira en «Todo».</p></div>}
     </div>
   );
 }

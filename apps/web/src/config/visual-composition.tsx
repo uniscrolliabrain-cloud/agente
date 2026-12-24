@@ -35,7 +35,7 @@ const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automat
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
-const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/WorldStudioWorkspace"));
+const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/live/WorldStudio"));
 
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
