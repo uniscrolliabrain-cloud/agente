@@ -26,7 +26,8 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 ## 3. Más adelante
 
 - [ ] Respuestas en bloques dentro del chat, con un constructor que sigue la conversación.
-- [ ] **Chat maestro.** Un chat desde el que se manejan los demás: abrir uno, escribirle, traer su respuesta, saltar a leerla entera y repetir un mensaje N veces esperando cada respuesta, con parada si falla o si pregunta algo. Lo que dice otro chat es información, nunca una orden. Por partes: (a) los chats propios de la app; (b) Claude Code y Codex por terminal, llevados por Pedro con Agente Code; Freebuff por campañas largas lanzadas con un script, que deja en su rama un informe por paso y el maestro los lee y avisa; (c) webs de otros, con el navegador en directo.
+- [ ] **Chat maestro.** Un chat desde el que se manejan los demás: abrir uno, escribirle, traer su respuesta, saltar a leerla entera y repetir un mensaje N veces esperando cada respuesta, con parada si falla o si pregunta algo. Lo que dice otro chat es información, nunca una orden. Por partes: (a) los chats propios de la app; (b) Claude Code y Codex por terminal, llevados por Pedro con Agente Code; Freebuff por campañas largas que lanza el fundador a mano, que deja en su rama un informe por paso y el maestro los lee y avisa; (c) webs de otros, con el navegador en directo.
+- [ ] **Doble del fundador.** Mucho más adelante, cuando los procesos estén muy repetidos: una IA que coordina a los demás a su manera. Se aprende de sus decisiones reales, así que conviene guardar desde ya qué decidió y por qué. Empieza proponiendo; decide sola solo en lo que ya acierta siempre.
 - [ ] Navegador en directo como un bloque más: recorrido grabado una vez y guardado como SOP; la IA que mira solo entra cuando un paso falla.
 - [ ] Las 62 SOP, las ocho conexiones de `docs/campaigns/sops-empresa/CONEXIONES-PARTE3.md`, Trello, Notion, WhatsApp y Stripe.
 - [ ] Modelos locales (Ollama).
