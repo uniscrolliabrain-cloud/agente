@@ -37,7 +37,7 @@ export interface CallsDeps {
   elevenLabsVoiceId?: string;
   anamAvatarId?: string;
   /** PRESENTER_EN_VIVO_V1 - lo que se le va entendiendo a la persona, para ir preparando la respuesta. */
-  hearing?: (scope: { tenantId: string; owner: string }, threadId: string, text: string) => Promise<void>;
+  hearing?: (scope: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => Promise<void>;
   fetch?: typeof fetch;
 }
 
@@ -179,8 +179,8 @@ export function callsRoutes(deps: CallsDeps) {
     return c.json({ token }, 200, { "Cache-Control": "no-store" });
   });
   app.post("/hearing", async (c) => {
-    const { threadId, text } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().min(1).max(4000) }).parse(await c.req.json());
-    await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text);
+    const { threadId, text, agent: key } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().max(4000), agent: z.string().min(1).max(200).optional() }).parse(await c.req.json());
+    await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text, key);
     return c.body(null, 204);
   });
 

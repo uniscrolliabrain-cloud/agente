@@ -95,6 +95,16 @@ export class LiveEar {
   }
 }
 
+/** Palabras que dejan la frase en el aire. */
+const OPEN = /(?:^|\s)(?:y|e|o|u|ni|pero|que|porque|pues|si|como|cuando|donde|para|por|con|sin|de|del|a|al|en|el|la|los|las|un|una|mi|tu|su|es|o sea|este|eh|em)[.…]*$/i;
+/** Cuánto silencio hace falta para dar por terminado lo dicho: poco si la frase está cerrada, más si se queda a medias. */
+export function patience(text: string): number {
+  const said = text.trim();
+  if (!said) return 700;
+  if (OPEN.test(said) || /(?:[,;:]|\.\.\.|…)$/.test(said)) return 1000;
+  return /[.!?]$/.test(said) && said.split(/\s+/).length >= 3 ? 400 : 700;
+}
+
 /** Cada cuánto se adelanta al servidor lo que se va entendiendo: por palabras nuevas, no por cada cambio. */
 export function ahead(send: (text: string) => void, now: () => number = () => performance.now()): { words(text: string): void; reset(): void } {
   let count = 0, at = -Infinity;

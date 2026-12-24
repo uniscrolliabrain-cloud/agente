@@ -51,6 +51,7 @@ import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { callsRoutes } from "./calls.ts";
+import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -827,6 +828,8 @@ export async function createApp(
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
+    path === "/api/auth/regalo/abrir" ||
+    path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
   // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
   // ya resuelta: un usuario con varias memberships y sin primaria no podia ni
@@ -1295,6 +1298,9 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/projects", projectRoutes(tdb, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
+  // REGALO_V1 - el hijo del fundador entra en el equipo humano y habla con los profesionales de siempre.
+  app.route("/api/auth/regalo", giftEntryRoutes({ db }));
+  app.route("/api/regalo", giftRoutes({ db, records: tdb, tenants: tenantService, isFounder: (ctx) => isFounder(ctx as AppCtx), activation: actorActivation, reconcile: reconcilePersonaActivation }));
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
     publicationId: z.string().regex(/^[a-f0-9]{64}$/),
@@ -1762,9 +1768,9 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     ...(config.simliApiKey ? { simliApiKey: config.simliApiKey } : {}),
     ...(config.simliFaceId ? { simliFaceId: config.simliFaceId } : {}),
     ...(config.anamAvatarId ? { anamAvatarId: config.anamAvatarId } : {}),
-    ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string) => {
+    ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => {
       if (!cognitionV2.tenants.has(tenantId)) return;
-      cognitionV2.presenter.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text);
+      await cognitionV2.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text, agent);
     } } : {}),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
