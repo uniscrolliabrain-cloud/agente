@@ -31,6 +31,8 @@ El [runtime cognitivo V2](../../apps/server/src/engine/cognition/v2/runtime.ts) 
 
 La evidencia cognitiva y su interpretación no son intercambiables: una puntuación de confianza no cambia por sí sola la categoría epistemológica. La selección de contexto, la elaboración de una hipótesis y la admisión de una operación son decisiones distintas. El catálogo de habilidades define contratos informativos; su presencia no demuestra eficacia cognitiva general ni ejecución autónoma.
 
+**Preparar una respuesta hablada.** En una llamada, el turno comprueba cada hecho (identidad, publicación, turnos anteriores, revocaciones) una sola vez mientras se prepara, con `callPass` de [ContextServingFacade](../../apps/server/src/engine/cognition/v2/context.ts). Ese recuerdo termina antes de llamar al modelo: el envío, la primera palabra y el recibo vuelven a leerlo todo. El chat escrito no lo usa.
+
 ## Conversación transversal
 
 Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hablar con otro («pásame con Marcos», «vuelve», «dile a Ana que…», «avisa a Lorena de que…») y el [runtime](../../apps/server/src/engine/transversal/compose.ts) cambia de interlocutor antes de componer el prompt de Fast.
