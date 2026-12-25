@@ -52,5 +52,86 @@ Aquí se apunta cada paso: qué hay, qué pruebas pasan y qué falta o está pen
 ## Pasos 21–25 — Títulos, zoom, transiciones, velocidad/color y `see`
 - **No hechos** (prioridad E). No se añaden al puente ni a las instrucciones del agente; las instrucciones siguen diciendo que zooms, títulos y transiciones no existen.
 
-## Pasos 26–29 — Navegador, rotura, revisión, documentación y PRs
-- Se completan al final de este archivo.
+## Panel (`agente`: `VideoPanel.tsx`, `VideoPlayer.tsx`, `useCodeVideo.ts`, `CodeVideo.ts`, `code-video.css`)
+- **Hecho (código y pruebas unitarias; no visto en navegador real).**
+  - Paso 5: dos `<video>` alternos para cambiar de corte sin espera, reloj de montaje, subida reanudable por trozos con memoria si se corta la red, menú con «Borrar vídeo».
+  - Paso 9: pistas de vídeo, audio, subtítulos y música; onda en canvas virtualizada; pellizco para zoom; cabezal; recortar, partir, borrar y reordenar cortes.
+  - Pasos 10–11: reproducción con audio aparte, subtítulos quemados en la vista, «Preparando» y aviso de voz/música.
+  - Paso 12 (parcial): animación de pasos (600 ms, máx. 6, ráfaga) y botón «Ver los pasos»; barra del agente con Aplicar / Deshacer / Repetir; **no** se hicieron las campanas ni burbujas del chat.
+  - Paso 15: edición de texto de subtítulos y elección de plantilla (Limpia, Destacada, Palabra a palabra), posición y color.
+- **Pruebas PASS:** `apps/web/tests/code-video.test.ts` 9/9; `tsc --noEmit -p apps/web/tsconfig.json` y `tsc --noEmit -p tsconfig.json`.
+- **NOT_RUN:** ningún paso del panel se vio en un navegador real (no hay Playwright con Chromium en este entorno).
+
+## Pasos 26–27 — Recorrido completo y rotura a propósito
+- **NOT_RUN.** No se pudo abrir navegador ni Playwright/Chromium; por tanto no hay recorrido a 360/412 px, ni capturas, ni `ffprobe` del archivo exportado desde el panel, ni prueba de montaje antiguo en navegador, ni 20 cortes sin pantalla negra, ni red cortada / motor reiniciado / dos pestañas en vivo.
+- Lo que sí se cubrió con pruebas automáticas (motor): 20 cortes y duración tras recortar (lógica de `timing`/`changes`), reinicio simulado del registro de cambios, cola de fondo que no bloquea la principal, Range, borrado y cancelación.
+- **FAIL:** ninguno en lo ejecutado.
+
+## Paso 28 — Revisión propia
+- **Hecho (parcial).** Revisados los tipos y los módulos nuevos; `ffprobe` no aplica (sin render en navegador). Pruebas pasadas: motor Python 55 PASS; motor TS `corepack pnpm test` 8/8; `PYTHON=.venv/bin/python node tests/agent_integration.mjs` PASS; servidor 20/20 (video-control, video-media-session, video-timing, codex); web 9/9; `tsc` servidor y web PASS; `tsc --noEmit` motor PASS.
+- **No verificado:** que el diff no tenga restos de depuración (revisión manual completa pendiente); no hay claves ni medios en el repo (solo vídeos sintéticos en pruebas).
+- Cambios de `docs/manual/06-CONFIGURACION.md` hechos en esta rama.
+
+## Paso 29 — Documentación y entrega
+- **Hecho.** Manual actualizado; guía `docs/EDITOR-EN-DIRECTO.md` en el motor (rutas y límites) y `README.md` del motor con sección del editor; `THIRD_PARTY_NOTICES.md` con faster-whisper y el modelo small; tipos TypeScript del motor actualizados. PRs abiertos sin fusionar (enlazados abajo).
+- **Publicar y volver atrás:** primero el motor (`agntia-video`: `feat/edicion-en-directo` → `main`, imagen Docker nueva con whisper) y después el panel (`agente`: `feat/video-en-directo` → `antesala`). El motor nuevo conserva todas las rutas antiguas y el panel antiguo sigue funcionando contra él; para volver atrás, revertir el despliegue del panel y después el del motor.
+- **PRs:** `agente` `feat/video-en-directo` → `antesala`; `agntia-video` `feat/edicion-en-directo` → `main`.
+
+---
+
+# Informe final (paso 29)
+
+## 1. Qué puede hacer ya el fundador
+Con el panel nuevo desplegado sobre el motor nuevo: abrir un vídeo y verlo cambiar sin esperas mientras el agente edita; ver la lista de pasos del agente, aplicarla o deshacerla entera (también si luego hubo más cambios, avisando); mover, recortar, partir, borrar y reordenar cortes; editar texto de subtítulos, elegir su estilo y posición; subir desde el móvil aunque se corte la red; borrar un vídeo sin tocar los demás; y pedir al agente quitar silencios, ajustar música y subtitular. El agente responde siempre con la línea fija de duración, cortes y aviso si el tramo pedido no existe.
+
+**Aviso:** el panel está construido y pasa typecheck y pruebas unitarias, pero no se ha abierto en un navegador real. Debe verse antes de publicar.
+
+## 2. Tabla de los 29 pasos
+| Paso | Estado |
+|---|---|
+| 1 Arranque y línea base | Parcial: pruebas de línea base PASS; navegador NOT_RUN |
+| 2 Tiempo único | Hecho |
+| 3 Dos colas | Hecho (motor) |
+| 4 Borrar montaje y limpiar vistas previas | Hecho |
+| 5 Panel: reproductor y subida reanudable | Hecho en código; no visto en navegador |
+| 6 Línea fija del agente | Hecho |
+| 7 Material ligero | Hecho (motor y puente); canvas del panel no visto |
+| 8 Cookie de medios | Hecho; prueba HTTP real NOT_RUN |
+| 9 Pistas, onda, gestos | Hecho en código; no visto en navegador |
+| 10 Reproducción con audio aparte | Hecho en código; no visto en navegador |
+| 11 Subtítulos en la vista y avisos | Hecho en código; no visto en navegador |
+| 12 Animación de pasos y barra del agente | Parcial: falta campana y burbujas del chat |
+| 13 Registro de cambios | Hecho |
+| 14 Aplicar y deshacer encargo | Hecho (motor y puente; botones del panel sin ver) |
+| 15 Editar subtítulos a mano | Hecho (motor y puente; editor sin ver) |
+| 16 Deshacer con conflicto | Hecho |
+| 17 Transcripción local | Hecho en código; modelo real y Docker NOT_RUN |
+| 18 Agrupación en bloques | Hecho |
+| 19 ASS escapado y plantillas | Hecho |
+| 20 Subtítulos por tandas | Hecho (motor y puente) |
+| 21 Títulos | No hecho |
+| 22 Zoom | No hecho |
+| 23 Transiciones | No hecho |
+| 24 Velocidad y color | No hecho |
+| 25 `see` | No hecho |
+| 26 Recorrido completo en navegador | NOT_RUN |
+| 27 Rotura a propósito | NOT_RUN (parcial en pruebas automáticas) |
+| 28 Revisión propia y todas las pruebas | Parcial |
+| 29 Documentar y entregar | Hecho (PRs abiertos, sin fusionar) |
+
+## 3. Pruebas
+- **PASS:** motor Python 55 (+12 subtests); motor TS `pnpm test` 8/8; `agent_integration.mjs` PASS; servidor TS 20/20; web 9/9; `tsc` servidor y web PASS; `tsc` motor PASS.
+- **FAIL:** ninguno.
+- **NOT_RUN:** navegador/Playwright (pasos 1, 26, 27, capturas); prueba HTTP real de la cookie de medios; imagen Docker y transcripción real con faster-whisper; mp4 exportado verificado con `ffprobe`.
+
+## 4. Pendiente del fundador
+- Publicar: primero el motor (reconstruir imagen Docker con whisper) y después el panel.
+- Probar en un móvil real a 360 y 412 px y en dos pestañas.
+- Descargar/verificar el modelo real de whisper y medir la transcripción.
+- Decidir si quiere los pasos 21–25 (títulos, zoom, transiciones, velocidad/color, `see`) y las campanas/burbujas del chat del paso 12.
+
+## 5. Qué retocar primero
+1. Abrir el panel en navegador real y pasar el recorrido del paso 26; corregir lo que salga.
+2. Prueba HTTP de la cookie de medios y Range contra el servidor real.
+3. Construir la imagen Docker y probar whisper con voz sintética.
+4. Revisar la animación de pasos y la barra Aplicar/Deshacer en móvil.

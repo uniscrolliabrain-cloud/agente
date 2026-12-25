@@ -90,7 +90,11 @@ En Agntia Code, **+ → Vídeo** abre el montaje junto al chat. Solo lo ve la pe
 | `CODE_VIDEO_URL` | Dirección interna del motor `agntia-video` (`http://servicio:puerto`). Nunca pública. |
 | `CODE_VIDEO_TOKEN` | Clave entre el puente y el motor, de 32 caracteres o más. Es la `AGNTIA_ACCESS_TOKEN` del motor. No llega al navegador ni al agente. |
 
-Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red. El agente solo toca el montaje cuando se le habla; «Parar» le quita las herramientas en el acto. Cada cambio se puede deshacer y el archivo original nunca se modifica.
+Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red, incluso tras recargar la página (el panel recuerda montaje, identificador, nombre, tamaño y fecha del archivo). El agente solo toca el montaje cuando se le habla; «Parar» le quita las herramientas en el acto. Cada cambio se puede deshacer y el archivo original nunca se modifica.
+
+El panel reproduce el montaje sin generar vídeo: dos `<video>` alternos con un reloj único en tiempo de montaje, pistas de Vídeo, Audio y Subtítulos (Música si la hay), onda en `canvas`, pellizco para ampliar y edición con el dedo (recortar, partir, borrar, reordenar). El material ligero (copia de 480 px, onda y tira de fotogramas) se pide con una cookie corta `HttpOnly; SameSite=Strict` limitada a `/api/code/video/media/`, de 15 minutos, que el panel renueva cada 10. La cookie se firma con una clave aleatoria creada al arrancar; no hay variables nuevas. La ruta de medios solo acepta `GET` de copia, onda y tira, con identificadores validados y `Range`, y vuelve a comprobar `isFounder` en cada petición.
+
+**Ver** sigue generando la vista fiel (voz limpia y música se aplican al generar, no en el reproductor instantáneo). La barra del agente muestra el resumen real del motor y permite **Aplicar**, **Deshacer** (avisa si hay cambios posteriores) y repetir los pasos. «Borrar vídeo» elimina el montaje, sus vistas previas y exportaciones; no toca los archivos originales. Límites de esta entrega: no hay zooms, títulos ni transiciones, y la calidad real de la transcripción con faster-whisper queda por medir en el servidor.
 
 ## Correo propio
 
