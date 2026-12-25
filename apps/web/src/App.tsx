@@ -580,6 +580,11 @@ function Application() {
       leaveDraft(draft); setCompanyOpen(false); setView("chat");
     },
     openCompany: () => setCompanyOpen(true),
+    open: (layer: "ajustes" | "codigo" | "observabilidad") => {
+      if (layer === "ajustes") setSettingsOpen(true);
+      else if (layer === "observabilidad") setObservabilityOpen(true);
+      else { setMobileChat(false); setChatDock(false); setCodeOpen(true); }
+    },
     go: (next: AppView, id?: string) => { selectView(next); if (id) setTarget({ view: next, id }); },
     target,
     tasksRevision,

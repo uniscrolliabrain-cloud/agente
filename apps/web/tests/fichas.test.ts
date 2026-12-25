@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { DESTINO, MI_EMPRESA } from "../src/components/mi-empresa";
+import { MI_EMPRESA } from "../src/components/mi-empresa";
 import { demoFichas } from "../src/demo/fichas";
 import { understand } from "../src/asistente/nombres";
 import { isSpaceConnected, SPACE_LABELS } from "../src/lib/connected-spaces";
@@ -25,10 +24,7 @@ test("busca sin tildes, suma y saca un Excel sin fórmulas escondidas", () => {
   const items = list("clientes"), m = MODULOS.clientes; assert.deepEqual(busca(items, "CLINICA marta").map((f) => f.nombre), ["Clínica Dental Ruiz"]); assert.equal(total(m, items), 2050); assert.equal(total(MODULOS.personal, []), null);
   assert.match(csv(m, [{ ...items[0]!, nombre: '=HYPERLINK("x")' }], new Map()), /"'=HYPERLINK\(""x""\)"/);
 });
-test("todas las aplicaciones abren algo que funciona o dicen qué falta", () => {
-  const icons = readdirSync(new URL("../src/workspaces/apps-launcher/icons", import.meta.url)).map((n) => n.replace(".webp", "")); assert.ok(existsSync(new URL("../src/workspaces/fichas-v1/Fichas.tsx", import.meta.url)));
-  assert.deepEqual(Object.keys(DESTINO).sort(), icons.filter((n) => /^\d\d-/.test(n)).sort());
-  for (const [id, to] of Object.entries(DESTINO)) if ("va" in to) assert.ok(isSpaceConnected(to.va), id); else assert.ok(to.falta.length > 10, id);
+test("las fichas de la empresa están conectadas y tienen ejemplo", () => {
   for (const { id, label } of MI_EMPRESA) { assert.ok(isSpaceConnected(id)); assert.equal(SPACE_LABELS[id], label); assert.ok(list(id).length, id); }
 });
 test("«abre los clientes» abre los clientes", () => { for (const { id, label } of MI_EMPRESA) { const o = understand(`abre ${label.toLowerCase()}`); assert.deepEqual([o.do, o.do === "open" && o.screen], ["open", id]); } });

@@ -29,6 +29,6 @@ En el chat tienen `fichas_buscar`, `ficha_crear` y `ficha_cambiar`, con los perm
 
 ## El catálogo de aplicaciones
 
-`DESTINO`, en [mi-empresa.ts](../../apps/web/src/components/mi-empresa.ts), dice qué pantalla abre cada aplicación o qué le falta. Al terminar una, se cambia ahí. Los comandos de los módulos de `packages/workspaces` siguen sin ejecutor y se rechazan.
+La pantalla de [aplicaciones](APLICACIONES.md) dice qué abre cada una o qué le falta. Los comandos de los módulos de `packages/workspaces` siguen sin ejecutor y se rechazan.
 
 Pruebas: `tests/fichas.test.ts` y `apps/web/tests/fichas.test.ts`.
