@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { webComercial } from "./web-comercial.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -651,6 +652,13 @@ export async function createApp(
   // REQUEST_LOGGER_WIRE_V1
   // Ver docs/audits/02-observabilidad/miniaudit.md ("Sin traceId").
   app.use("*", requestLogger());
+  const here = dirname(fileURLToPath(import.meta.url));
+  const webDist = [
+    join(here, "../../../apps/web/dist"),
+    join(here, "../../../../apps/web/dist"),
+  ].find((dir) => existsSync(dir));
+  // WEB_COMERCIAL_V1 - el dominio comercial se atiende antes que nada de la aplicación.
+  app.use("*", webComercial(webDist));
   app.use("*", async (c, next) => {
     const origin = c.req.header("origin");
     if (origin && !origins.has(origin)) return c.json({ error: "Origin is not allowed" }, 403);
@@ -1924,11 +1932,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     );
     return new Response(body, { status: response.status, headers: response.headers });
   });
-  const here = dirname(fileURLToPath(import.meta.url));
-  const webDist = [
-    join(here, "../../../apps/web/dist"),
-    join(here, "../../../../apps/web/dist"),
-  ].find((dir) => existsSync(dir));
   // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
   app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
@@ -1937,6 +1940,10 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.
     app.get("/legal", serveStatic({ root: webDist, path: "index.html" }));
     app.get("/legal/", serveStatic({ root: webDist, path: "index.html" }));
+    // Desde la app y la antesala la web comercial se puede ver en /sitio/.
+    app.get("/sitio", (c) => c.redirect("/sitio/"));
+    app.get("/sitio/legal", serveStatic({ root: webDist, path: "sitio/index.html" }));
+    app.get("/sitio/legal/", serveStatic({ root: webDist, path: "sitio/index.html" }));
   }
   app.get("/", (c) =>
     c.json({ name: "Laia", app: "http://localhost:8081", health: "/api/health" }),

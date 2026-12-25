@@ -10,7 +10,7 @@ const legalAnchors = {
   ai: "transparencia-ia",
   trust: "confianza-seguridad",
 };
-const legalHref = (page) => `${import.meta.env.BASE_URL}legal/#${legalAnchors[page]}`;
+const legalLink = (base, page) => `${base}legal/#${legalAnchors[page]}`;
 // LEGAL_NOTICE_DELAY_V1 - el aviso legal espera cinco segundos: la primera
 // impresión es la portada, no el banner.
 const LEGAL_NOTICE_DELAY_MS = 5000;
@@ -33,9 +33,9 @@ import {
 } from "lucide-react";
 import ProductScene, { productViews } from "./ProductScene";
 
-const laiaUrl = "/landing/laia.png";
-const antonioUrl = "/landing/antonio.png";
-const pedroUrl = "/landing/pedro.png";
+const laiaUrl = "/landing/laia.webp";
+const antonioUrl = "/landing/antonio.webp";
+const pedroUrl = "/landing/pedro.webp";
 
 const initialMessages = [{ role: "laia", text: "Hola, soy LAIA. ¿Qué te gustaría quitarte de encima en tu empresa?" }];
 
@@ -177,7 +177,8 @@ function Dialog({ title, onClose, children, className = "" }) {
   );
 }
 
-export default function Landing({ loginHref = "/?acceso=1" }) {
+export default function Landing({ loginHref = "/?acceso=1", legalBase = import.meta.env.BASE_URL }) {
+  const legalHref = (page) => legalLink(legalBase, page);
   const [legalVisible, setLegalVisible] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
