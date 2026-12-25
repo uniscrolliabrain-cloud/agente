@@ -117,7 +117,7 @@ Reproducido, salvo lo indicado:
 - Cambiar el nombre visible de un agente oculta lo aprendido con él. `verifyHumanOrigin` lo exige y una prueba lo protege.
 - Cambiar el rol de una persona oculta sus notas.
 - Con 120 notas nuevas parecidas, una decisión antigua no entra.
-- De los sprints solo se recuerda una jornada, salvo que se pregunte por uno presente en ella.
+- De los sprints solo se recuerda una jornada: hoy o la última con informes. `renderMemories`.
 - Los agentes no tienen herramienta para buscar en los chats *(leído, sin ensayo)*.
 - Los chats anteriores al registro no están importados *(leído, sin ensayo)*.
 
