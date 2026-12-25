@@ -75,6 +75,11 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
+import { Drive } from "./espacio/drive.ts";
+import { driveToolset } from "./espacio/ia.ts";
+import { Profiles } from "./espacio/perfil.ts";
+import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
 import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
@@ -717,6 +722,13 @@ export async function createApp(
     isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
     nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
   agent.mail = mail;
+  // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
+  const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };
+  const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
+  const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
+    mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()) });
+  const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
@@ -849,6 +861,7 @@ export async function createApp(
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
+    (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -873,7 +886,7 @@ export async function createApp(
     const signedRoute =
       /^\/api\/files\/[^/]+\/content$|^\/api\/browsers\/[^/]+\/(?:preview|console)$/.test(
         c.req.path,
-      );
+      ) || SIGNED_SPACE_PATHS.test(c.req.path);
     // APP_CTX_WIRE_V1 - ctx con actorId + sessionId + tenantId + owner.
     // OWNER_FROM_ACTOR_V1 - en modo supabase el bearer es un JWT del proveedor,
     // no una sesion local: auth.owner lo rechazaria ("Session expired") y toda
@@ -1073,7 +1086,7 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1325,6 +1338,12 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  {
+    const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    app.route("/api/drive", driveRoutes(space));
+    app.route("/api/perfil", profileRoutes(space));
+    if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
+  }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));

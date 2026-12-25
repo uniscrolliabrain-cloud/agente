@@ -20,6 +20,8 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "agenda", // /api/agenda: planificación de la empresa activa (AGENDA_V1).
   "correo", // /api/correo: buzones de la empresa; apagado, lo dice (CORREO_V1).
   "hojas", // /api/hojas: hojas guardadas de la empresa (HOJAS_V1).
+  "drive", // /api/drive: archivos privados de cada persona (ESPACIO_V1).
+  "perfil", // /api/perfil y /api/cuenta: su página, el muro y su acceso (ESPACIO_V1).
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
@@ -50,6 +52,8 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   agenda: "Agenda",
   correo: "Correo",
   hojas: "Hojas de cálculo",
+  drive: "Drive",
+  perfil: "Perfil y cuenta",
   whatsapp: "Comunicación",
   documents: "Documentos",
   memory: "Conocimiento",

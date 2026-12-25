@@ -71,6 +71,7 @@ export type Order =
 const SCREENS: readonly [RegExp, string, string][] = [
   [/^(?:hoy|inicio|portada|pantalla de inicio)$/, "today", "Hoy"], [/^(?:agenda|calendario)$/, "agenda", "la agenda"],
   [/^(?:correo|correos|correo nuevo|nuevo correo|email)$/, "correo", "el correo"], [/^(?:hojas|hoja|hojas de calculo|hoja de calculo|excel)$/, "hojas", "las hojas de cálculo"],
+  [/^(?:drive|draiv|archivos|mis archivos|carpetas)$/, "drive", "Drive"], [/^(?:perfil|muro|cuenta)$/, "perfil", "tu perfil"],
   [/^(?:tareas)$/, "tasks", "las tareas"], [/^(?:documentos)$/, "documents", "los documentos"], [/^(?:proyectos)$/, "projects", "los proyectos"],
   [/^(?:chat|conversacion)$/, "chat", "el chat"], [/^(?:gaming|juego|juegos|videojuegos)$/, "gaming", "Gaming"], [/^(?:equipo)$/, "team", "el equipo"],
   [/^(?:whatsapp|wasap)$/, "whatsapp", "WhatsApp"], [/^(?:aplicaciones|apps)$/, "apps", "las aplicaciones"], [/^(?:formacion|cursos)$/, "formation", "la formación"],
