@@ -1,0 +1,157 @@
+{
+  "report": "documentacion",
+  "generatedAt": "2026-12-25T11:06:35.532Z",
+  "sha": "6448c899d1b0c9980d47595f61627576b001b16d",
+  "data": {
+    "issues": [
+      {
+        "doc": "README.md",
+        "ref": "docs/chat-proyecto-2026-12-17",
+        "kind": "ruta"
+      },
+      {
+        "doc": "README.md",
+        "ref": "docs/cognition-realtime-2026-12-17",
+        "kind": "ruta"
+      },
+      {
+        "doc": "README.md",
+        "ref": "docs/biopsia-minimalismo",
+        "kind": "ruta"
+      },
+      {
+        "doc": "README.md",
+        "ref": "docs/legacy-curation-20261216",
+        "kind": "ruta"
+      },
+      {
+        "doc": "docs/operaciones/2026-12-16/transversal-v3/PROMPT-MAESTRA.md",
+        "ref": "docs/operaciones/2026-12-16/transversal-v3/agentes/AGNN/",
+        "kind": "ruta"
+      },
+      {
+        "doc": "docs/operaciones/2026-12-16/transversal-v3/README.md",
+        "ref": "docs/operaciones/2026-12-16/transversal-v3/agentes/AGNN.md",
+        "kind": "ruta"
+      },
+      {
+        "doc": "docs/operaciones/2026-12-16/transversal-v3/agentes/AG06/WIRING.md",
+        "ref": "apps/server/src/engine/transversal/index.ts",
+        "kind": "ruta"
+      },
+      {
+        "doc": "infra/observability/FABRICA-INTEGRACIONES.md",
+        "ref": "docs/design/integraciones-universales/",
+        "kind": "ruta"
+      }
+    ],
+    "fresh": [
+      {
+        "doc": "docs/manual/02-PRODUCTO.md",
+        "refs": 7,
+        "staleDays": 11
+      },
+      {
+        "doc": "docs/manual/03-ARQUITECTURA.md",
+        "refs": 6,
+        "staleDays": 11
+      },
+      {
+        "doc": "docs/manual/04-REPOSITORIO.md",
+        "refs": 15,
+        "staleDays": 11
+      },
+      {
+        "doc": "docs/manual/07-KERNEL.md",
+        "refs": 2,
+        "staleDays": 10
+      },
+      {
+        "doc": "docs/manual/15-ROADMAP.md",
+        "refs": 1,
+        "staleDays": 7
+      },
+      {
+        "doc": "docs/manual/08-RUNTIME.md",
+        "refs": 2,
+        "staleDays": 1
+      },
+      {
+        "doc": "docs/manual/13-API.md",
+        "refs": 2,
+        "staleDays": 1
+      },
+      {
+        "doc": "docs/manual/BUSCADOR.md",
+        "refs": 4,
+        "staleDays": 1
+      },
+      {
+        "doc": "docs/manual/01-VISION.md",
+        "refs": 0,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/05-INSTALACION.md",
+        "refs": 0,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/06-CONFIGURACION.md",
+        "refs": 1,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/09-COGNICION.md",
+        "refs": 1,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/10-EMPRESA.md",
+        "refs": 2,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/11-CAPACIDADES.md",
+        "refs": 3,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/12-INTEGRACIONES.md",
+        "refs": 3,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/14-OPERACIONES.md",
+        "refs": 3,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/CORREO.md",
+        "refs": 5,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/HOJAS.md",
+        "refs": 4,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/MT02-DISCIPLINA-PROFESIONALES.md",
+        "refs": 0,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/POSTGRES-TERMUX.md",
+        "refs": 0,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/REGALO.md",
+        "refs": 3,
+        "staleDays": 0
+      }
+    ],
+    "legacy": 4071
+  }
+}

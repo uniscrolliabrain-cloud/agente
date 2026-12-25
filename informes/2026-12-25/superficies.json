@@ -1,0 +1,867 @@
+{
+  "report": "superficies",
+  "generatedAt": "2026-12-25T11:06:35.993Z",
+  "sha": "6448c899d1b0c9980d47595f61627576b001b16d",
+  "data": {
+    "rows": [
+      [
+        "workspaces/code-v1",
+        {
+          "files": 29,
+          "api": 33,
+          "lorem": 0,
+          "building": 0,
+          "demo": 34,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/world-studio-v1",
+        {
+          "files": 28,
+          "api": 19,
+          "lorem": 0,
+          "building": 0,
+          "demo": 8,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/apps-launcher",
+        {
+          "files": 20,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 25,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/command-center-editorial",
+        {
+          "files": 20,
+          "api": 10,
+          "lorem": 0,
+          "building": 0,
+          "demo": 2,
+          "mock": 5
+        }
+      ],
+      [
+        "workspaces/observability-v1",
+        {
+          "files": 14,
+          "api": 19,
+          "lorem": 11,
+          "building": 4,
+          "demo": 25,
+          "mock": 2
+        }
+      ],
+      [
+        "components/command-center-editorial-legacy",
+        {
+          "files": 13,
+          "api": 7,
+          "lorem": 0,
+          "building": 0,
+          "demo": 2,
+          "mock": 5
+        }
+      ],
+      [
+        "components/chat-ux-v2",
+        {
+          "files": 11,
+          "api": 8,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/knowledge-v1",
+        {
+          "files": 10,
+          "api": 7,
+          "lorem": 0,
+          "building": 0,
+          "demo": 3,
+          "mock": 0
+        }
+      ],
+      [
+        "components/chat",
+        {
+          "files": 8,
+          "api": 5,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/command-center",
+        {
+          "files": 8,
+          "api": 15,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/agenda-v1",
+        {
+          "files": 8,
+          "api": 7,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/cartera-v1",
+        {
+          "files": 8,
+          "api": 9,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/business-command-studio",
+        {
+          "files": 7,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 33,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/documents-explorer",
+        {
+          "files": 7,
+          "api": 7,
+          "lorem": 0,
+          "building": 0,
+          "demo": 4,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/tasks-automations-v1",
+        {
+          "files": 7,
+          "api": 6,
+          "lorem": 0,
+          "building": 0,
+          "demo": 4,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/company-v2",
+        {
+          "files": 6,
+          "api": 3,
+          "lorem": 0,
+          "building": 0,
+          "demo": 22,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/comunicacion-v1",
+        {
+          "files": 6,
+          "api": 7,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/comunicaciones",
+        {
+          "files": 4,
+          "api": 3,
+          "lorem": 0,
+          "building": 1,
+          "demo": 16,
+          "mock": 0
+        }
+      ],
+      [
+        "components/code-work",
+        {
+          "files": 3,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/analytics-v1",
+        {
+          "files": 3,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/smart-ux",
+        {
+          "files": 3,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 5,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/team-v1",
+        {
+          "files": 3,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 8,
+          "mock": 0
+        }
+      ],
+      [
+        "components/legal",
+        {
+          "files": 2,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/team",
+        {
+          "files": 2,
+          "api": 7,
+          "lorem": 0,
+          "building": 0,
+          "demo": 10,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/chat-transversal-v3",
+        {
+          "files": 2,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/command-center-spatial",
+        {
+          "files": 2,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/correo-v1",
+        {
+          "files": 2,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/AgentCreateModal.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/AppShell.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ApprovalModal.tsx",
+        {
+          "files": 1,
+          "api": 3,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/AttachmentPreview.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/BrandMark.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/CallFacesPage.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/CallTimes.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ChatErrorNotice.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ChatInput.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 5,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ChatPanel.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/CommandCenterEditorialView.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/CommandPalette.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ComposerKeys.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 3,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ContextualPanel.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/CookieBanner.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/DesktopChatDock.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/FloatingDictation.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/InkTitle.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/LiveCall.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 1
+        }
+      ],
+      [
+        "components/MessageBubble.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MessageList.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileAudioNote.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileChatActions.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileChatCall.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 3,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileChatSheet.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileNav.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileSheetDiagnostics.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/MobileVoiceButton.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/NotificationsDropdown.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/PersonaSelector.tsx",
+        {
+          "files": 1,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/RoleSelector.tsx",
+        {
+          "files": 1,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SettingsMenu.tsx",
+        {
+          "files": 1,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 11,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SidebarChat.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SidebarListPanel.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SidebarThreads.tsx",
+        {
+          "files": 1,
+          "api": 3,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SidebarV2.tsx",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 15,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SpaceNotConnected.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/SuggestionChips.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/TaskDetailModal.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/TaskTimeline.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/TelemetryHealthPanel.tsx",
+        {
+          "files": 1,
+          "api": 2,
+          "lorem": 0,
+          "building": 0,
+          "demo": 2,
+          "mock": 0
+        }
+      ],
+      [
+        "components/ToolCallsGroup.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/TopBarV2.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/WhatsAppIcon.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/WorkspaceLoadBoundary.tsx",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "components/login-v3",
+        {
+          "files": 1,
+          "api": 4,
+          "lorem": 0,
+          "building": 0,
+          "demo": 2,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/formation-v4",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/formation",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/hojas-v1",
+        {
+          "files": 1,
+          "api": 1,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/piel-v1",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ],
+      [
+        "workspaces/registry.ts",
+        {
+          "files": 1,
+          "api": 0,
+          "lorem": 0,
+          "building": 0,
+          "demo": 0,
+          "mock": 0
+        }
+      ]
+    ]
+  }
+}

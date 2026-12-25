@@ -1,0 +1,258 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-25T11:06:56.340Z",
+  "since": "2026-12-24T11:06:55.403Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "feat/video-en-directo",
+      "label": "#200",
+      "filesChanged": 21
+    },
+    {
+      "ref": "feature/captura-conocimiento",
+      "label": "#177",
+      "filesChanged": 19
+    },
+    {
+      "ref": "campaign/consolidacion-agntia-mt03",
+      "label": "#176",
+      "filesChanged": 75
+    }
+  ],
+  "collisions": [
+    {
+      "file": "apps/server/src/app.ts",
+      "by": [
+        "#200",
+        "#177",
+        "#176"
+      ]
+    }
+  ],
+  "mainDrift": [
+    {
+      "label": "#200",
+      "ref": "feat/video-en-directo",
+      "behind": 10,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/code/bridge.ts"
+      ]
+    },
+    {
+      "label": "#177",
+      "ref": "feature/captura-conocimiento",
+      "behind": 247,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/server/src/kernel/config/env-resolver.ts"
+      ]
+    },
+    {
+      "label": "#176",
+      "ref": "campaign/consolidacion-agntia-mt03",
+      "behind": 329,
+      "files": [
+        "apps/server/src/app.ts",
+        "scripts/bootstrap-agency.ts",
+        "scripts/pmv-agentes.ts",
+        "tests/company-folders.test.ts"
+      ]
+    }
+  ],
+  "stale": [],
+  "agents": [
+    {
+      "agent": "core12 · AG01",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG02",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03",
+        "MT04"
+      ]
+    },
+    {
+      "agent": "core12 · AG03",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG04",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG05",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG06",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG07",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG08",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG09",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG10",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG11",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG12",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    }
+  ],
+  "convergences": [
+    {
+      "campaign": "core12",
+      "file": "CONV01",
+      "ref": "campaign/core12-entrega",
+      "pending": [
+        "apps/server/src/app.ts",
+        "apps/server/src/capability-installations.ts",
+        "apps/server/src/engine/cognition/v2/context.ts",
+        "apps/server/src/engine/cognition/v2/workers.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/server/src/engine/authority/operations.ts",
+        "apps/server/src/engine/sop-executor.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/cognition/v2/storage.ts"
+      ]
+    }
+  ],
+  "docs": {
+    "areas": {
+      "agentes": 168,
+      "campaign": 2,
+      "campaigns": 174,
+      "cierre": 3,
+      "convergencia_repos_hijos": 6,
+      "dogfooding-01": 11,
+      "informe diario": 4,
+      "integration": 1,
+      "legacy": 4071,
+      "manual": 21,
+      "observabilidad": 18,
+      "operaciones": 341,
+      "resources": 61,
+      "ux-audit": 51,
+      "ux-estilo": 38
+    },
+    "activity": {
+      "manual": {
+        "added": 4,
+        "modified": 14,
+        "deleted": 1,
+        "renamed": 0
+      },
+      "(estructura antigua)": {
+        "added": 16,
+        "modified": 11,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "campaigns": {
+        "added": 1,
+        "modified": 3,
+        "deleted": 0,
+        "renamed": 0
+      }
+    },
+    "catalogs": [
+      "docs/agentes/operacion-14-dias/NUCLEO-EMPRESARIAL/08-catalogo-comercial.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG01-MARCOS/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG02-PEDRO/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG03-ANA/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG04-CARLA/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG05-ANTONIO/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG06-JUAN/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG07-LAIA/CATALOGO-SOPS.md",
+      "docs/campaigns/task-planner-20261222/agentes/AG08-ALFONSO/CATALOGO-SOPS.md",
+      "docs/observabilidad/entregas/2026-12-24/03-catalogo-de-descubrimientos.md"
+    ]
+  }
+}
