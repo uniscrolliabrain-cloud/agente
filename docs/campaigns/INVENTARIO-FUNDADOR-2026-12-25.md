@@ -42,6 +42,8 @@ Recetas (SOP) en pasos atómicos y tipados con Zod y Pydantic, plantillas, runti
 
 **No poder ver la mente de los agentes.** Diagnóstico y propuesta en [Ver la mente](ver-la-mente/CONCEPTO.md). **Primera prioridad.**
 
+Se entrará desde el centro de control, más parecido a una red social: la foto del fundador es un botón que, al deslizar, pasa a los agentes y baja hasta sus recuerdos.
+
 ## Pendiente
 
 - **Sprints de los agentes:** la herramienta `pnpm sprints:mover` existe en esta rama para pasarlos del 25 al 26. Google Calendar ya está movido. **No consta que la app lo esté**, ni si `SPRINTS_RUNTIME` está encendido.

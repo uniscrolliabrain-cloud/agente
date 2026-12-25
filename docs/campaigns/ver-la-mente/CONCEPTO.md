@@ -38,4 +38,28 @@ Un espacio **«Mentes»** en Observabilidad: tocas a un profesional y lees, en e
 - Primero, **solo lectura**. Corregir, olvidar o validar un recuerdo viene después, como operación con historial.
 - Reutiliza las lecturas y permisos que existen. Nada de una base ni una memoria paralelas.
 
+## Cómo se entra: la foto como puerta
+
+**Lo que ha pedido el fundador.** Al abrir la app, el centro de control se parece más a una red social, como Facebook o Instagram, y sale su foto. La foto es un **botón polimórfico**: cambia y se convierte en otra cosa.
+
+- **Tocar su foto** abre su propia ficha.
+- **Deslizar sobre la foto** pasa a los agentes: el círculo enseña a cada uno, y tocarlo lleva a ese agente.
+- La primera página del agente trae **lo principal**. Deslizando se abren más páginas y se entra **en profundidad**: su mente, el historial de lo que ha pensado, sus recuerdos y sus memorias.
+- Dentro de las memorias, **deslizar hacia abajo** recorre la memoria larga.
+
+**Cómo encajarlo** *(propuesta)*:
+
+| Gesto | Qué hace siempre |
+|---|---|
+| Deslizar en la foto | Cambiar de persona |
+| Tocar la foto | Abrir la ficha de quien se ve |
+| Deslizar a los lados en la página | Más profundidad: Lo principal → Hoy → Qué sabe → Qué recuerda → Qué ha pensado → Qué vio antes de contestar |
+| Deslizar hacia abajo | Ir hacia atrás en el tiempo |
+
+- Un aro en la foto avisa: trabajando, terminado o «te necesito».
+- Al cambiar de agente se conserva la página: si miras los recuerdos de Marcos y pasas a Juan, ves los recuerdos de Juan.
+- Siempre se ve de quién es la página, y todo lo que se hace deslizando se puede hacer tocando.
+- «Lo que ha pensado» son las notas y registros que guarda el sistema, no una lectura del interior del modelo.
+- Piezas que ya existen: el gesto de tocar, mantener y deslizar (`apps/web/src/workspaces/world-studio-v1/gestures.ts` y `MorphingToolButton.tsx`) y la ficha (`apps/web/src/workspaces/agenda-v1/ProfessionalSheet.tsx`).
+
 **Se acepta cuando** el fundador abre a un profesional en el móvil, le pregunta algo en el chat y ve en «Mentes» qué ficha y qué recuerdos usó para contestar.
