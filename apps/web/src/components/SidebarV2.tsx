@@ -34,10 +34,12 @@ import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
 import {QuickAccess} from "../product/navigation/QuickAccess";
 import type {PreferenceOwner} from "../product/navigation/preferences";
 import { MI_ESPACIO } from "./mi-espacio";
+import { MI_EMPRESA } from "./mi-empresa";
+import type { ModuloId } from "@agente/domain/fichas";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil";
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | ModuloId;
 
 interface Props {
   preferenceOwner?:PreferenceOwner;
@@ -150,6 +152,8 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   // COMMAND_CENTER_VIEW_V1 - la analitica del tenant, separada del centro de mando.
   { id: "centro-mando", label: "Analítica", icon: BarChart3 },
 ];
+
+const FIXED: [string, readonly { id: AppView; label: string; icon: typeof MessageSquareText }[]][] = [["Mi espacio", MI_ESPACIO], ["Mi empresa", MI_EMPRESA]];
 
 export default function SidebarV2({
   preferenceOwner,
@@ -354,9 +358,10 @@ export default function SidebarV2({
           aria-describedby={reorderableNav ? "v2-nav-order-help" : undefined}
         >
           {/* MI_ESPACIO_V1 - grupo fijo: no entra en el orden guardado, así que nunca queda abajo del todo. */}
-          {!collapsed && <div className="v2-nav-group" aria-hidden="true">Mi espacio</div>}
-          <div className="v2-nav-fixed" role="group" aria-label="Mi espacio">
-            {MI_ESPACIO.map(({ id, label, icon: Icon }) => (
+          {FIXED.map(([group, items]) => <Fragment key={group}>
+          {!collapsed && <div className="v2-nav-group" aria-hidden="true">{group}</div>}
+          <div className="v2-nav-fixed" role="group" aria-label={group}>
+            {items.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -376,6 +381,7 @@ export default function SidebarV2({
               </button>
             ))}
           </div>
+          </Fragment>)}
           {orderedNav.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;

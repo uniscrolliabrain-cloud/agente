@@ -127,7 +127,8 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil":
+    case "clientes": case "compras": case "gastos": case "inventario": case "contratos": case "personal": return view;
     default: return "today";
   }
 }
@@ -653,7 +654,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf"].includes(view) ? "apps" : view === "perfil" ? "team" : view}
+            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", "clientes", "compras", "gastos", "inventario", "contratos", "personal"].includes(view) ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}

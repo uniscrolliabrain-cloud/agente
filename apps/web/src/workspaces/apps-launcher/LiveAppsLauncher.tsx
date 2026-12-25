@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { MI_ESPACIO } from "../../components/mi-espacio";
+import { DESTINO, MI_EMPRESA } from "../../components/mi-empresa";
 import { useAppBridge } from "../../lib/app-bridge";
 import { captureSession, ApiError } from "../../api/client";
 import { listWorkspaces, getWorkspaceDetail, getWorkspaceView, type WorkspaceListEntry, type WorkspaceDetail } from "../../api/workspaces";
-import { APPS } from "./launcher-catalog";
+import { APPS, type LauncherApp } from "./launcher-catalog";
 import { AppIcon } from "./AppIcon";
+import { Hoja } from "../piel-v1/Piel";
 import { matchRegisteredApp } from "./live-catalog";
 import {ServedView} from "../../product/composition/ServedView";
 import type { ViewEnvelope } from "@agente/domain/view-envelope";
@@ -18,7 +20,8 @@ export function LiveAppsLauncher() {
   const [catalog, setCatalog] = useState<Load<WorkspaceListEntry[]>>({ state: "loading" });
   const [selected, setSelected] = useState<WorkspaceListEntry | null>(null);
   const [query, setQuery] = useState("");
-  const [revision, retry] = useState(0);
+  const [missing, setMissing] = useState<LauncherApp | null>(null);
+  
   useEffect(() => {
     const controller = new AbortController();
     setCatalog({state:"loading"});
@@ -33,31 +36,39 @@ export function LiveAppsLauncher() {
       if (!controller.signal.aborted && session.isCurrent()) setCatalog({state:"error",message:failure(error)});
     });
     return () => controller.abort();
-  }, [session, revision]);
+  }, [session]);
   if (!session.isCurrent()) return null;
+  const wanted = query.trim().toLowerCase(), found = (text: string) => text.toLowerCase().includes(wanted);
+  // El registro solo hace falta para lo que aún no tiene pantalla: si no responde, lo demás se abre igual.
+  const row = missing && catalog.state === "ready" ? matchRegisteredApp(missing.id, catalog.value) : undefined;
+  const others = catalog.state === "ready" ? catalog.value.filter(entry => !APPS.some(app => app.id === entry.slug) && found(entry.title)) : [];
+  const tile = (app: LauncherApp) => {
+    const to = DESTINO[app.id], ready = to !== undefined && "va" in to;
+    return <div key={app.id} className="alp-drawer-entry"><AppIcon app={app} variant="drawer" onHoverChange={()=>{}}
+      onActivate={()=>{ if (!session.isCurrent()) return; if (ready) bridge?.go(to.va); else setMissing(app); }}/>
+      <small data-ready={ready}>{app.name}</small></div>;
+  };
+  const apps = APPS.filter(app => found(app.name)), works = apps.filter(app => { const to = DESTINO[app.id]; return to !== undefined && "va" in to; }), later = apps.filter(app => !works.includes(app));
+  const quick = (label: string, items: typeof MI_ESPACIO | typeof MI_EMPRESA) => bridge && items.some(x => found(x.label)) && <nav className="alp-mine" aria-label={label}>{items.filter(x => found(x.label)).map(({id, label: name, icon: Icon}) =>
+    <button key={id} type="button" onClick={() => bridge.go(id)}><Icon size={26} aria-hidden="true"/>{name}</button>)}</nav>;
   return <div className="alp-root"><section className="alp-drawer" aria-label="Catálogo de aplicaciones">
     <header className="alp-drawer-head"><div className="alp-drawer-title"><h2>Aplicaciones</h2>
-      <p>{session.session?.tenantId} · Catálogo registrado, no instalación verificada</p></div>
+      <p>{works.length} listas · {later.length} por terminar</p></div>
       <div className="alp-search"><input type="search" aria-label="Buscar una aplicación" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-      <button type="button" onClick={()=>retry(n=>n+1)}>Actualizar</button>
     </header>
-    {bridge && <nav className="alp-mine" aria-label="Mi espacio">{MI_ESPACIO.filter(x=>x.label.toLowerCase().includes(query.trim().toLowerCase())).map(({id,label,icon:Icon})=>
-      <button key={id} type="button" onClick={()=>bridge.go(id)}><Icon size={26} aria-hidden="true"/>{label}</button>)}</nav>}
-    {catalog.state==="loading" ? <p role="status">Cargando catálogo…</p> : catalog.state==="error" ? <p role="alert">{catalog.message}</p> :
-      <div className="alp-drawer-scroll"><div className="alp-drawer-grid">
-        {APPS.filter(app=>app.name.toLowerCase().includes(query.toLowerCase())).map(app=>{
-          const matches=catalog.value.filter(row=>row.slug===app.id);
-          const row=matches.length===1 ? matchRegisteredApp(app.id,catalog.value) : undefined;
-          return <div key={app.id} className="alp-drawer-entry"><AppIcon app={app} variant="drawer" selected={selected?.slug===app.id}
-            onActivate={()=>{if(row && session.isCurrent())setSelected(row)}} onHoverChange={()=>{}}/>
-            <small>{row?"Módulo registrado · instalación sin verificar":matches.length>1?"Referencia ambigua":"Sin módulo verificado"}</small></div>;
-        })}
-      </div>
-      <section><h3>Otros módulos registrados</h3>{catalog.value.filter(row=>!APPS.some(app=>app.id===row.slug)).filter(row=>row.title.toLowerCase().includes(query.toLowerCase())).map(row=>
-        <button key={row.id} type="button" onClick={()=>setSelected(row)}>{row.title} · instalación sin verificar</button>)}</section>
-      {catalog.value.length===0&&<p>No hay módulos registrados en la respuesta.</p>}
-      </div>}
-  </section>{selected && <LiveModule key={selected.id} entry={selected} onClose={()=>setSelected(null)}/>}</div>;
+    {quick("Mi espacio", MI_ESPACIO)}
+    {quick("Mi empresa", MI_EMPRESA)}
+    <div className="alp-drawer-scroll">
+      {works.length > 0 && <section><h3>Listas</h3><div className="alp-drawer-grid">{works.map(tile)}</div></section>}
+      {later.length > 0 && <section><h3>Por terminar</h3><div className="alp-drawer-grid">{later.map(tile)}</div></section>}
+      {others.length > 0 && <section><h3>Otros módulos</h3>{others.map(entry =>
+        <button key={entry.id} type="button" onClick={()=>setSelected(entry)}>{entry.title}</button>)}</section>}
+      {!works.length && !later.length && !others.length && <p>No encuentro nada con eso.</p>}
+    </div>
+  </section>
+  {missing && <Hoja title={missing.name} onClose={()=>setMissing(null)}><p className="pz-quiet">Todavía no funciona. {(() => { const to = DESTINO[missing.id]; return to && "falta" in to ? to.falta : ""; })()}</p>
+    {row && <div className="pz-wrap"><button type="button" className="pz-second" onClick={()=>{ setSelected(row); setMissing(null); }}>Ver lo que hay hasta ahora</button></div>}</Hoja>}
+  {selected && <LiveModule key={selected.id} entry={selected} onClose={()=>setSelected(null)}/>}</div>;
 }
 function LiveModule({entry,onClose}:{entry:WorkspaceListEntry;onClose:()=>void}) {
   const [session]=useState(captureSession);

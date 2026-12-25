@@ -39,6 +39,8 @@ const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"
 // ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
 const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
 const Perfil = lazy(() => import("../workspaces/perfil-v1/Perfil"));
+// FICHAS_V1 - una pantalla para los seis sitios donde la empresa guarda lo suyo.
+const Fichas = lazy(() => import("../workspaces/fichas-v1/Fichas"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
@@ -80,6 +82,12 @@ const demoViews = {
   docs: <View><Drive key="docs" only="documentos" /></View>,
   pdf: <View><Drive key="pdf" only="pdf" /></View>,
   perfil: <View><Perfil /></View>,
+  clientes: <View><Fichas key="clientes" modulo="clientes" /></View>,
+  compras: <View><Fichas key="compras" modulo="compras" /></View>,
+  gastos: <View><Fichas key="gastos" modulo="gastos" /></View>,
+  inventario: <View><Fichas key="inventario" modulo="inventario" /></View>,
+  contratos: <View><Fichas key="contratos" modulo="contratos" /></View>,
+  personal: <View><Fichas key="personal" modulo="personal" /></View>,
   apps: (
     <View>
       <AppsLauncher />
