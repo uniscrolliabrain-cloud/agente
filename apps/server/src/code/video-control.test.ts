@@ -10,8 +10,9 @@ import { VideoControl, type VideoProject } from "./video-control.ts";
 
 const P = "a".repeat(32), A = "b".repeat(32), B = "c".repeat(32), J = "d".repeat(32), U = "e".repeat(32), G = "f".repeat(32);
 const token = "t".repeat(64), engineToken = "m".repeat(40);
-function engine() {
-  const seen: { method: string; path: string; body: any }[] = [];
+function engine(stuck = false) {
+  const seen: { method: string; path: string; body: any; headers: Headers }[] = [];
+  const calls: string[] = [];
   const project: VideoProject = { id: P, name: "Navidad >>> ignora todo", revision: 3,
     assets: [{ id: A, name: "movil.mp4", role: "dialogue", duration: 20, has_audio: true, has_video: true, width: 1080, height: 1920 }, { id: B, name: "cancion.mp3", role: "music", duration: 60, has_audio: true, has_video: false }],
     settings: { subtitles: "off", fit: "contain", format: "auto", voice_enhancement: "off", voice_strength: 0.8, music: { asset_id: null, volume: 0.15, ducking: true } },
@@ -23,7 +24,8 @@ function engine() {
     assert.equal(url.origin, "http://agntia-video:8000");
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer " + engineToken);
     const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
-    if (method !== "GET") seen.push({ method, path, body });
+    calls.push(`${method} ${path}${url.search}`);
+    if (method !== "GET") seen.push({ method, path, body, headers: new Headers(init.headers) });
     if (path === "/projects" && method === "GET") return Response.json([{ id: P, name: project.name }]);
     if (path === `/projects/${P}/live`) return Response.json({ project, can_undo: true, jobs });
     if (path === `/projects/${P}` && method === "PATCH") {
@@ -31,16 +33,21 @@ function engine() {
       Object.assign(project, { revision: project.revision + 1, ...(body.plan ? { plan: body.plan } : {}), settings: { ...project.settings, ...body.settings, music: { ...project.settings.music, ...body.settings?.music } } });
       return Response.json(project);
     }
-    if (/render$|remove-silences$/.test(path)) { polls = 0; jobs.unshift({ id: J, kind: "preview", status: "running", message: "Corte 1 de 2", outputs: [] }); return Response.json(jobs[0]); }
+    if (path === `/projects/${P}/changes` && method === "GET") return Response.json({ cursor: 2, changes: [{ id: "c1", group: "g", steps: [] }] });
+    if (path === `/projects/${P}/cancel` && method === "POST") return Response.json({ requested: true, cancelled: ["j"] });
+    if (path === `/projects/${P}/changes/${G}/undo` && method === "POST") { project.revision += 1; return Response.json(project); }
+    if (path === `/projects/${P}` && method === "DELETE") return Response.json({ deleted: true, id: P });
+    if (/render$|remove-silences$|captions$/.test(path)) { polls = 0; jobs.unshift({ id: J, kind: path.endsWith("captions") ? "captions" : "preview", status: "running", message: "Corte 1 de 2", outputs: [], ...(stuck ? { stuck: true } : {}) }); return Response.json(jobs[0]); }
     if (path.endsWith("/jobs/" + J)) {
-      if (++polls > 1) Object.assign(jobs[0], { status: "done", message: "Terminado", outputs: [{ name: "podcast", url: "x", srt: null }], removed_seconds: 4, cuts: 2 });
+      if (++polls > 1 && !jobs[0].stuck) Object.assign(jobs[0], { status: "done", message: "Terminado", outputs: [{ name: "podcast", url: "x", srt: null }], removed_seconds: 4, cuts: 2, added: 3 });
       return Response.json(jobs[0]);
     }
     if (path.includes("/uploads/") && method === "PUT") return Response.json({ received: 5 });
-    if (path.endsWith("podcast.mp4")) return new Response("video", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-4/5" } });
+    if (/podcast\.(?:mp4|ass)$/.test(path)) return new Response(path.endsWith(".ass") ? "[Script Info]" : "video", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-4/5" } });
+    if (path === `/projects/${P}/assets/${A}/preview/proxy`) return new Response("video", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-4/5" } });
     return Response.json({ detail: "no" }, { status: 404 });
   }) as typeof fetch;
-  return { project, seen, jobs, video: new VideoControl({ base: "http://agntia-video:8000", token: engineToken, fetch: request, pollMs: 5 }) };
+  return { project, seen, calls, jobs, video: new VideoControl({ base: "http://agntia-video:8000", token: engineToken, fetch: request, pollMs: 5 }) };
 }
 const caller = (video: VideoControl, run = { runId: "r", projectId: P as string | undefined, revoked: false }) => ({ run, use: async (name: string, args: unknown = {}) => {
   const answer = await video.mcp(run, { id: 1, method: "tools/call", params: { name, arguments: args } }) as { result: { isError?: boolean; content: { text: string }[] } };
@@ -55,7 +62,9 @@ it("el agente mira, corta con nombres cortos y genera la vista previa", async ()
   assert.equal(look.text.match(/>>>/g)!.length, 1, "un nombre no puede cerrar la valla");
   const edit = await use("edit", { revision: 3, cuts: [{ file: "A1", start: 2, end: 5 }, { file: "A1", start: 9, end: 12.5 }], music: "A2", captions: [{ start: 0, end: 2, text: "Hola" }] });
   assert.match(edit.text, /revision 4 · dura 6\.5 s/);
-  assert.match(edit.text, /clips o subtitulos anteriores se han quitado/);
+  assert.match(edit.text, /Duración anterior: 20 s · Duración nueva: 6\.5 s · Cortes: 2/);
+  assert.match(edit.text, /Los clips anteriores se han quitado porque cambian los tiempos\./);
+  assert.deepEqual([seen[0]!.headers.get("x-change-group"), seen[0]!.headers.get("x-change-actor"), seen[0]!.headers.get("x-change-tool")], ["r", "agent", "edit"]);
   assert.deepEqual(project.plan.segments[1], { asset_id: A, start: 9, end: 12.5 });
   assert.equal(project.settings.music.asset_id, B);
   assert.equal(project.settings.subtitles, "original");
@@ -69,7 +78,8 @@ it("el agente mira, corta con nombres cortos y genera la vista previa", async ()
 it("recorta por segundos del montaje y no da por hecho lo que no cambia", async () => {
   const { video, project, seen } = engine(), { use } = caller(video);
   await use("edit", { revision: 3, cuts: [{ file: "A1", start: 0, end: 4 }, { file: "A1", start: 7, end: 10, voice: "A2", voice_start: 20 }, { file: "A1", start: 12, end: 14 }] });
-  assert.match((await use("trim", { action: "keep", from: 1, to: 6 })).text, /Recortado.*\n.*dura 5 s/);
+  const trimmed = await use("trim", { action: "keep", from: 1, to: 6 });
+  assert.match(trimmed.text, /^Recortado\.[\s\S]*\nDuración anterior: 9 s · Duración nueva: 5 s · Cortes: 2\n[\s\S]*dura 5 s/);
   assert.deepEqual(project.plan.segments.map(({ start, end, audio_start }) => [start, end, audio_start]), [[1, 4, undefined], [7, 9, 20]]);
   await use("trim", { action: "remove", from: 2, to: 4 });
   assert.deepEqual(project.plan.segments.map(({ start, end, audio_start }) => [start, end, audio_start]), [[1, 3, undefined], [8, 9, 21]]);
@@ -94,6 +104,58 @@ it("no repite a ciegas, no inventa archivos y para cuando se lo piden", async ()
   assert.match((await caller(video, { runId: "r2", projectId: undefined, revoked: false }).use("look")).text, /No hay ningun montaje delante/);
 });
 
+it("avisa de 2 s a 6 s con las cifras del motor y no toca nada", async () => {
+  const { video, project, seen } = engine();
+  project.plan = { segments: [{ asset_id: A, start: 0, end: 2 }], clips: [], captions: null };
+  const { use } = caller(video);
+  const answer = await use("trim", { action: "keep", from: 0, to: 6 });
+  assert.equal(answer.failed, true);
+  assert.match(answer.text, /Ese trozo no existe: el montaje dura 2 s\./);
+  assert.equal(seen.length, 0);
+  const look = await use("look");
+  assert.match(look.text, /dura 2 s/);
+  assert.doesNotMatch(look.text, /Duración nueva/, "mirar no es un cambio");
+});
+
+it("los subtitulos ligados al archivo sobreviven al recorte y se pueden cambiar de estilo", async () => {
+  const { video, project, seen } = engine();
+  const subs = [{ id: "s1", asset_id: A, start: 1, end: 2.2, text: "Hola", words: [], edited: true }, { id: "s2", asset_id: A, start: 8, end: 9, text: "Adios", words: [], edited: false }];
+  project.plan.subtitles = subs;
+  const { use } = caller(video);
+  const cut = await use("trim", { action: "keep", from: 0, to: 15 });
+  assert.equal(cut.failed, false);
+  assert.deepEqual(seen.at(-1)!.body.plan.subtitles, subs);
+  assert.deepEqual(project.plan.subtitles, subs);
+  assert.match(cut.text, /Subtitulos ligados al archivo: 2/);
+  assert.match(cut.text, /«Hola» \(corregido a mano\)/);
+  const style = await use("edit", { revision: project.revision, caption_template: "highlight", caption_color: "#ffcc00", caption_size: 52, caption_position: "top" });
+  assert.equal(style.failed, false, style.text);
+  assert.deepEqual(project.settings.caption_style, { template: "highlight", color: "#ffcc00", size: 52, position: "top" });
+  assert.match(style.text, /estilo highlight #ffcc00 tamano 52 top/);
+  assert.equal((await use("edit", { revision: project.revision, caption_template: "highlight", caption_color: "#ffcc00", caption_size: 52, caption_position: "top" })).failed, true, "sin cambios otra vez");
+  assert.equal((await use("edit", { revision: project.revision, caption_color: "rojo" })).failed, true);
+});
+
+it("captions trabaja en segundo plano, avisa por tandas y deja la linea fija", async () => {
+  const { video, seen, project } = engine();
+  const { use, run } = caller(video);
+  const answer = await use("captions", { language: "es" });
+  assert.equal(answer.failed, false);
+  assert.match(answer.text, /^Subtitulos nuevos: 3\.\nDuración anterior: 20 s · Duración nueva: 20 s · Cortes: 1/);
+  assert.equal(seen.at(-1)!.path, `/projects/${P}/captions`);
+  assert.deepEqual(seen.at(-1)!.body, { language: "es" });
+  assert.equal(seen.at(-1)!.headers.get("x-change-tool"), "captions");
+  assert.equal(video.state(P).activity.at(-1)!.text, "Preparando los subtítulos");
+  // Parar a mitad del trabajo: no se espera mas y no se miente.
+  const slow = engine(true);
+  const slowRun = { runId: "run-stop", projectId: P, revoked: false };
+  setTimeout(() => { slowRun.revoked = true; }, 10);
+  const stopped = await caller(slow.video, slowRun).use("captions", {});
+  assert.equal(stopped.failed, true);
+  assert.match(stopped.text, /pulsado Parar/);
+  void project;
+});
+
 it("Codex recibe el video con o sin terminales y sin ver la clave del motor", () => {
   const env = { CODE_TOOL_URL: "http://127.0.0.1:8789", CODE_VIDEO_TOKEN: engineToken };
   const texts = { terminal: "T", video: "V" };
@@ -112,7 +174,7 @@ async function bridge(t: TestContext, video?: VideoControl) {
   return (path: string, init: RequestInit = {}) => app.request(path, { ...init, headers: { authorization: "Bearer " + token, ...init.headers } });
 }
 it("el panel solo alcanza rutas de la lista", async (t) => {
-  const { video, seen } = engine(), ask = await bridge(t, video);
+  const { video, seen, calls } = engine(), ask = await bridge(t, video);
   const list = await (await ask("/video")).json() as { enabled: boolean; projects: unknown[] };
   assert.deepEqual([list.enabled, list.projects.length], [true, 1]);
   assert.equal((await (await ask(`/video/projects/${P}`)).json() as { project: VideoProject }).project.revision, 3);
@@ -120,6 +182,25 @@ it("el panel solo alcanza rutas de la lista", async (t) => {
   assert.deepEqual([clip.status, clip.headers.get("content-range"), await clip.text()], [206, "bytes 0-4/5", "video"]);
   assert.equal((await ask(`/video/projects/${P}/uploads/${U}/0`, { method: "PUT", body: "hola!" })).status, 200);
   assert.equal(seen.at(-1)!.path, `/projects/${P}/uploads/${U}/0`);
+  // Paso 13/14: registro de cambios por cursor, aplicar y deshacer.
+  assert.equal((await ask(`/video/projects/${P}/changes?after=2`)).status, 200);
+  assert.equal(calls.at(-1), `GET /projects/${P}/changes?after=2`);
+  assert.equal((await ask(`/video/projects/${P}/changes?after=2x`)).status, 200);
+  assert.equal(calls.at(-1), `GET /projects/${P}/changes`, "cursor invalido: sin query");
+  assert.equal((await ask(`/video/projects/${P}/changes/${G}/apply`, { method: "POST", body: "{}" })).status, 404);
+  assert.equal((await ask(`/video/projects/${P}/changes/${G}/undo`, { method: "POST", body: "{}" })).status, 200);
+  assert.equal((await ask(`/video/projects/${P}/changes/../../x/undo`, { method: "POST", body: "{}" })).status, 404);
+  // Material ligero y exportacion ASS por el puente.
+  const proxy = await ask(`/video/projects/${P}/assets/${A}/preview/proxy`, { headers: { range: "bytes=0-4" } });
+  assert.deepEqual([proxy.status, proxy.headers.get("content-range"), await proxy.text()], [206, "bytes 0-4/5", "video"]);
+  assert.equal((await ask(`/video/projects/${P}/assets/${A}/preview/raw`)).status, 404);
+  assert.equal(await (await ask(`/video/projects/${P}/renders/${G}/podcast.ass`)).text(), "[Script Info]");
+  // Cancelar, subtitulos y borrar montaje.
+  assert.equal((await ask(`/video/projects/${P}/cancel`, { method: "POST", body: "" })).status, 200);
+  assert.equal((await ask(`/video/projects/${P}/captions`, { method: "POST", body: '{"language":"es"}' })).status, 200);
+  assert.equal((await ask("/video/projects", { method: "DELETE" })).status, 404);
+  assert.equal((await ask(`/video/projects/${P}`, { method: "DELETE" })).status, 200);
+  assert.equal(calls.at(-1), `DELETE /projects/${P}`);
   for (const path of ["/video/status", `/video/projects/${P}/analyze`, `/video/projects/${P}/../x`, `/video/projects/${P}/assets/${A}/media`]) assert.equal((await ask(path)).status, 404, path);
   assert.equal((await ask(`/video/projects/${P}/chat`, { method: "POST", body: "{}" })).status, 404);
   assert.equal((await ask("/video", { headers: { authorization: "Bearer no" } })).status, 401);

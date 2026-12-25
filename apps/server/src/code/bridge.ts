@@ -401,8 +401,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/json","cache-control":"no-store, no-transform"}});
   });
   // CODE_VIDEO_V1 - el panel de Video del fundador. Lista cerrada de rutas hacia el motor.
-  const videoRead=/^\/projects\/[a-f0-9]{32}\/(?:uploads\/[a-f0-9]{32}|assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt))$/;
-  const videoWrite=/^\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)$/;
+  const videoRead=/^\/projects\/[a-f0-9]{32}\/(?:uploads\/[a-f0-9]{32}|changes|assets\/[a-f0-9]{32}\/(?:frames\/\d{1,5}(?:\.\d)?|preview\/(?:proxy|wave|strip))|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
+  const videoWrite=/^\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))$/;
   app.get("/video",async c=>{
     if(!video)return c.json({enabled:false,projects:[]});
     const response=await video.engine("/projects");
@@ -420,12 +420,25 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     const response=await video.engine(`/projects/${project}/live`);
     return response.ok?c.json({...await response.json() as object,...video.state(project)}):c.json({error:response.status===404?"not_found":"video_unavailable"},response.status===404?404:503);
   });
+  app.delete("/video/projects/:project",async c=>{
+    const project=c.req.param("project");
+    if(!video)return c.json({error:"video_disabled"},403);
+    if(!VIDEO_ID.test(project))return c.json({error:"not_found"},404);
+    const response=await video.engine(`/projects/${project}`,{method:"DELETE"});
+    if(response.ok)return c.json(await response.json());
+    const value=await response.json().catch(()=>({})) as {detail?:unknown};
+    return c.json({error:response.status===404?"not_found":response.status===400?"video_busy":"video_unavailable",...(typeof value.detail==="string"?{detail:value.detail.slice(0,300)}:{})},response.status===404?404:response.status===400?400:503);
+  });
   app.on(["GET","POST"],"/video/*",async c=>{
     const path=c.req.path.slice("/video".length),get=c.req.method==="GET";
     if(!video)return c.json({error:"video_disabled"},403);
     if(!(get?videoRead:videoWrite).test(path))return c.json({error:"not_found"},404);
     const range=c.req.header("range");
-    const response=await video.engine(path,get?{...(range&&/^bytes=\d{0,15}-\d{0,15}$/.test(range)?{range}:{}),signal:c.req.raw.signal}:{method:"POST",type:"application/json",body:await c.req.text()});
+    // El registro de cambios se pide por cursor: ?after=N.
+    const after=get&&/^\/projects\/[a-f0-9]{32}\/changes$/.test(path)?c.req.query("after"):undefined;
+    const suffix=after&&/^\d{1,12}$/.test(after)?`?after=${after}`:"";
+    const sent=get?"":await c.req.text();
+    const response=await video.engine(path+suffix,get?{...(range&&/^bytes=\d{0,15}-\d{0,15}$/.test(range)?{range}:{}),signal:c.req.raw.signal}:{method:"POST",...(sent?{type:"application/json",body:sent}:{})});
     if(!response.ok){
       const value=await response.json().catch(()=>({})) as {detail?:unknown};
       return c.json({error:response.status===404?"not_found":response.status===409?"video_changed":"video_rejected",...(typeof value.detail==="string"?{detail:value.detail.slice(0,300)}:{})},response.status===404?404:response.status===409?409:422);
@@ -444,7 +457,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     const watched=terminalControl?.stop(sessionId)??false;
     if (!run) return watched?c.json({requested:true}):c.json({ error: "not_active" }, 404);
     if(run.terminal)run.terminal.revoked=true;
-    if(run.video)run.video.revoked=true;
+    if(run.video){run.video.revoked=true;if(run.video.projectId&&video)void video.engine(`/projects/${run.video.projectId}/cancel`,{method:"POST"}).catch(()=>undefined);}
     const child=run.child;
     if(run===active&&loop?.status==="running"&&loop.sessionId===run.sessionId){loop.stop=true;await saveLoop();}
     if(run===active&&sprint?.status==="running"&&sprint.sessionId===run.sessionId){cancelSprint();return c.json({requested:true});}

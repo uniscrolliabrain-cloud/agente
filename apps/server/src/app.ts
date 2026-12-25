@@ -44,6 +44,7 @@ import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
+import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
 import { logContext } from "./log.ts";
 import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
@@ -644,6 +645,44 @@ export async function createApp(
   };
   // REQUEST_LOGGER_WIRE_V1
   // Ver docs/audits/02-observabilidad/miniaudit.md ("Sin traceId").
+  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
+  // canonical owner check, including the live registry and membership.
+  const isFounderIdentity = async (userId: string, company: string) => {
+    if (config.mode === "sample" || company !== CANONICAL_TENANT_ID) return false;
+    const [me, membership, registry] = await Promise.all([
+      users.getById(userId),
+      tenantService.findMembership(userId, CANONICAL_TENANT_ID),
+      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
+    ]);
+    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" && registry?.adminUserId === me.id);
+  };
+  const isFounder = async (principal: AppCtx) =>
+    principal.actor.kind === "human" && principal.actor.userId === principal.owner && isFounderIdentity(principal.owner, principal.tenantId);
+
+  // CODE_VIDEO_V1 - material ligero (copia, onda, tira) para <video>/<audio> del panel.
+  // Va antes del auth Bearer: el reproductor no puede mandar cabeceras. La cookie es
+  // corta, HttpOnly, SameSite=Strict y de esta ruta; cada peticion vuelve a mirar isFounder.
+  const videoMedia = new MediaSession();
+  app.get("/api/code/video/media/:project/:kind/:asset", async (c) => {
+    const cookieHeader = c.req.header("cookie");
+    const path = new URL(c.req.url).pathname;
+    const allowed = authorizeMedia(videoMedia, cookieHeader, path);
+    if (!allowed.ok) return c.json({ error: "media_forbidden" }, 403);
+    if (!await isFounderIdentity(allowed.claim.person, allowed.claim.company)) return c.json({ error: "media_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN;
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const range = c.req.header("range");
+    if (range && !/^bytes=(?:\d{1,15}-(?:\d{1,15})?|-\d{1,15})$/.test(range)) return c.json({ error: "invalid_range" }, 416);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
+        headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
+      });
+      if (!response.ok) return c.json({ error: response.status === 404 ? "media_not_ready" : "code_unavailable" }, response.status === 404 ? 404 : 503);
+      const headers = new Headers({ "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
+      for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
+      return new Response(response.body, { status: response.status, headers });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   app.use("*", requestLogger());
   app.use("*", async (c, next) => {
     const origin = c.req.header("origin");
@@ -1082,21 +1121,6 @@ export async function createApp(
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(codeBridgeBase(), process.env.CODE_BRIDGE_TOKEN);
   }
-  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
-  // canonical owner check, including the live registry and membership.
-  const isFounder = async (principal: AppCtx) => {
-    if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
-        principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
-      return false;
-    }
-    const [me, membership, registry] = await Promise.all([
-      users.getById(principal.actor.userId),
-      tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
-      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
-    ]);
-    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" &&
-      registry?.adminUserId === me.id);
-  };
   app.get("/api/observer/status", async (c) => {
     const principal = c.get("ctx");
     if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
@@ -1114,6 +1138,14 @@ export async function createApp(
         executionCertified: process.env.CODE_EXECUTION_CERTIFIED === "1",
       },
     });
+  });
+  // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
+  app.post("/api/code/video/media-session", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
+    const secure = cookieSecure(c.req.url, c.req.header("host"), c.req.header("x-forwarded-proto"));
+    const value = videoMedia.sign(principal.owner, principal.tenantId);
+    return c.json({ expires_in: 900, media: "/api/code/video/media" }, 200, { "set-cookie": videoMedia.cookie(value, secure), "cache-control": "no-store" });
   });
   // CODE_VIDEO_V1 - trozos de un video del movil hacia el editor. Mismo fundador, mas cuerpo.
   app.put("/api/code/video/projects/:project/uploads/:upload/:offset", bodyLimit({
@@ -1144,11 +1176,12 @@ export async function createApp(
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
-    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt))$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32})?|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
+    const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes)?|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
-    if (!(method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path))) {
+    if (!(method === "DELETE" && videoDelete.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
@@ -1190,7 +1223,7 @@ export async function createApp(
     let codeRunId: string | undefined;
     try {
       const after = c.req.query("after");
-      const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
+      const query = after !== undefined && /(?:\/output\/|\/video\/projects\/[a-f0-9]{32}\/changes$)/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
       let body = method === "POST" ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
