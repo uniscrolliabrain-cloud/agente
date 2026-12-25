@@ -53,5 +53,5 @@ export interface WorldSummary { id: string; name: string; mine: boolean; shared:
 /** El mundo de 100 x 100 m de siempre se puede jugar en el gran mundo: sus piezas van junto al punto de partida. */
 export function toBigDoc(doc: AnyWorldDoc, seed = BIG_SEED): BigDoc {
   if (isBigDoc(doc)) return doc;
-  return { v: 2, name: doc.name, seed, settings: doc.settings, built: doc.pieces.map((p) => ({ ...p })), cut: [] };
+  return { v: 2, name: doc.name, seed, settings: doc.settings, built: doc.pieces.map((p): BigPiece => ({ ...p })), cut: [] };
 }
