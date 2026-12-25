@@ -50,6 +50,7 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
@@ -1145,8 +1146,8 @@ export async function createApp(
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt))$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32})?|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32})?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path))) {
       return c.json({ error: "code_route_denied" }, 404);
@@ -1190,7 +1191,7 @@ export async function createApp(
     let codeRunId: string | undefined;
     try {
       const after = c.req.query("after");
-      const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
+      const query = after !== undefined && /\/output\/|\/events$/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
       let body = method === "POST" ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
@@ -1823,6 +1824,9 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
       if (!cognitionV2.tenants.has(tenantId)) return;
       await cognitionV2.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text, agent);
     } } : {}),
+    // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
+    canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),
+    brief: (ctx, system, user, signal) => (options.mailComplete ?? completeWithModel)({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
@@ -1906,6 +1910,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     join(here, "../../../apps/web/dist"),
     join(here, "../../../../apps/web/dist"),
   ].find((dir) => existsSync(dir));
+  // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
+  app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este

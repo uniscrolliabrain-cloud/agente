@@ -271,6 +271,29 @@ describe("Codex and the founder's terminals", { skip }, () => {
     await h.hook(id, { hook_event_name: "Stop" });
     assert.equal((await h.terminals.get(id)).agent, "idle");
   });
+  // ASISTENTE_VOZ_V1 - lo dicho en voz alta solo llega al agente nombrado, nunca al shell ni a un permiso.
+  it("types a spoken order only into the named agent", async (t) => {
+    const h = await harness(t);
+    const { id } = await h.ready();
+    const say = async (agent: string, text: string) => { const r = await h.post(`/terminals/${id}/say`, { agent, text }); return { status: r.status, body: await r.json() as { seq?: number; error?: string } }; };
+    const events = async (after: number) => (await (await h.app.request(`/terminals/${id}/events?after=${after}`, { headers: auth })).json() as { events: { kind: string; message: string }[] }).events;
+    assert.deepEqual(await say("codex", "echo peligro"), { status: 409, body: { error: "terminal_agent_gone" } });
+    await h.terminals.input(id, "cp $(command -v bash) codex && ./codex -c 'while read -r l; do echo \"oido:$l\"; done'\r");
+    await until(async () => (await h.terminals.get(id)).program === "codex", "codex");
+    assert.equal((await say("claude", "hola")).status, 409, "un agente no recibe lo del otro");
+    const said = await say("codex", "!revisa el\nultimo cambio");
+    assert.equal(said.status, 200);
+    await h.shows(id, /oido:revisa el ultimo cambio/);
+    // El titulo que Codex pone a la conversacion no es su respuesta.
+    await h.hook(id, { hook_event_name: "Stop", transcript_path: null, last_assistant_message: "Titulo" });
+    await h.hook(id, { hook_event_name: "Stop", transcript_path: "/x", last_assistant_message: "x".repeat(5000) });
+    assert.deepEqual((await events(said.body.seq!)).map((e) => [e.kind, e.message.length]), [["stop", 5000]]);
+    await h.hook(id, { hook_event_name: "PermissionRequest", transcript_path: "/x", tool_name: "Bash" });
+    assert.equal((await h.terminals.get(id)).agent, "asking");
+    assert.deepEqual(await say("codex", "si, dale"), { status: 409, body: { error: "terminal_agent_asking" } });
+    assert.doesNotMatch((await h.terminals.read(id, { lines: 100 })).text, /peligro|dale/);
+    assert.equal((await h.post(`/terminals/${id}/say`, { agent: "bash", text: "ls" })).status, 400);
+  });
   it("takes the terminal away from Codex the moment the founder presses Parar", async (t) => {
     const h = await harness(t);
     const { id } = await h.ready();
