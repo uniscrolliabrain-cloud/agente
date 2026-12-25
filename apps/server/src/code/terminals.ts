@@ -13,7 +13,11 @@ export const MAX_TERMINALS = 8;
 export const TERMINAL_KEYS = ["Enter", "Escape", "Tab", "Up", "Down", "Left", "Right", "BSpace", "C-c", "C-d"] as const;
 export type TerminalKey = (typeof TERMINAL_KEYS)[number];
 export type TerminalTarget = "computer" | "server";
-/** Lo que se sabe del agente (Claude) por sus propios avisos, no leyendo la pantalla. */
+/** Los que trabajan por encargo y avisan por su cuenta. */
+export const TERMINAL_AGENTS = ["claude", "codex"] as const;
+export type TerminalAgent = (typeof TERMINAL_AGENTS)[number];
+export const isAgent = (program: string): program is TerminalAgent => (TERMINAL_AGENTS as readonly string[]).includes(program);
+/** Lo que se sabe del agente por sus propios avisos, no leyendo la pantalla. */
 export type AgentState = "working" | "idle" | "asking";
 export interface TerminalInfo {
   id: string; name: string; target: TerminalTarget; cwd: string; repo: string | null; branch: string | null;
@@ -78,10 +82,12 @@ export class TerminalManager {
       const [id, name, target, used, command, tty, cols, rowsCount, created] = row as [string, string, string, string, string, string, string, string, string];
       const cwd = row.slice(9).join(SEP);
       const program = target === "server" ? "servidor" : await this.program(command, tty);
-      const agent = program === "claude" ? this.agents.get(id) ?? null : null;
+      // Codex no avisa al cerrarse: si ya esta el shell delante, lo que se sabia no vale.
+      if (shells.has(program)) this.agents.delete(id);
+      const agent = isAgent(program) ? this.agents.get(id) ?? null : null;
       return {
         id, name, target: target === "server" ? "server" : "computer", cwd, ...(target === "server" ? { repo: null, branch: null } : await this.repository(cwd)),
-        program, busy: agent ? agent === "working" : program !== "claude" && program !== "servidor" && !shells.has(program), agent, used: used === "1",
+        program, busy: agent ? agent === "working" : !isAgent(program) && program !== "servidor" && !shells.has(program), agent, used: used === "1",
         cols: Number(cols), rows: Number(rowsCount), createdAt: new Date(Number(created) * 1000).toISOString(),
       };
     }));
@@ -155,6 +161,28 @@ export class TerminalManager {
       await this.touched(id);
     });
   }
+  /**
+   * ASISTENTE_VOZ_V1 - lo dicho en voz alta, escrito y enviado a un agente. Se comprueba aqui, justo antes de
+   * escribir: si ya no esta delante, el texto acabaria en el shell; si pide permiso, un Enter lo concederia.
+   */
+  async say(id: string, agent: TerminalAgent, raw: string) {
+    // Un signo delante es una orden para el programa, no una frase.
+    const text = pasteable(raw).replace(/\s+/g, " ").replace(/^[\s!/#@$&]+/, "").trim();
+    if (!text) throw new TerminalError("terminal_nothing_said", 400);
+    const check = async () => {
+      const now = await this.get(id);
+      if (now.program !== agent) throw new TerminalError("terminal_agent_gone", 409);
+      if (now.agent === "asking") throw new TerminalError("terminal_agent_asking", 409);
+    };
+    await check();
+    const seq = this.seq;
+    await this.paste(id, text);
+    // Un Enter pegado al texto se toma por otra linea.
+    await new Promise((done) => setTimeout(done, 350));
+    await check();
+    await this.key(id, "Enter");
+    return { seq };
+  }
   private async onSession(id: string, args: string[]) {
     if (!TERMINAL_ID.test(id)) throw new TerminalError("terminal_closed", 404);
     try { return await this.tmux(args); }
@@ -191,7 +219,7 @@ export class TerminalManager {
     if (kind === "end") this.agents.delete(id);
     else this.agents.set(id, kind === "prompt" ? "working" : kind === "stop" ? "idle" : "asking");
     const list = this.events.get(id) ?? [];
-    list.push({ seq: ++this.seq, kind, message: message.slice(0, 2000), at: new Date().toISOString() });
+    list.push({ seq: ++this.seq, kind, message: message.slice(0, kind === "stop" ? 12_000 : 2000), at: new Date().toISOString() });
     this.events.set(id, list.slice(-50));
   }
   eventsAfter(id: string, after: number) {

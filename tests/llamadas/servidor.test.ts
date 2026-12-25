@@ -10,7 +10,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   const env: Record<string, string> = {
     COGNITION_V2_PERSONA_TENANTS: Object.values(EMPRESAS).join(","), COGNITION_V2_TENANTS: "", CAPABILITY_RUNNER_PROFILE: "governed_v2",
     TENANT_CAPABILITY_BUNDLES: "legacy", VIVA_DOMAIN_PUBLICATION_REQUIRED: "false", MULTI_TENANT_SHARED: "false", TASK_WORKER_ENABLED: "false",
-    OBSERVER_LLM_ENABLED: "false", COPILOTKIT_TELEMETRY_DISABLED: "true", FAST_LLM_PROVIDER: "openai", FAST_LLM_MODEL: "m", FAST_LLM_API_KEY: "k",
+    CODE_PROXY_ENABLED: "1", OBSERVER_LLM_ENABLED: "false", COPILOTKIT_TELEMETRY_DISABLED: "true", FAST_LLM_PROVIDER: "openai", FAST_LLM_MODEL: "m", FAST_LLM_API_KEY: "k",
   };
   const old = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
   Object.assign(process.env, env);
@@ -54,6 +54,10 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.equal(none.status, 409);
   assert.match(((await none.json()) as any).error, /todavía no tiene voz/);
   assert.equal(calls.length, 0, "sin voz elegida no se usa la de nadie");
+
+  // ASISTENTE_VOZ_V1 - Claude y Codex solo existen para quien puede abrir Agntia Code.
+  assert.deepEqual(before.tools, []);
+  assert.equal((await ask("a", "/api/calls/brief", "POST", { text: "hola" })).status, 403);
 
   const options = await (await ask("a", "/api/calls/options")).json() as any;
   assert.deepEqual([options.voices.items[0].id, options.faces.items.map((f: any) => f.name)], ["v1", ["Ruby · Simli", "Leo · oficina"]]);

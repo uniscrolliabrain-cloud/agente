@@ -63,7 +63,8 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
           abortSignal.throwIfAborted();
           const response = await languageModel.doStream({
             prompt: conversation,
-            maxOutputTokens: tools.length ? 8192 : profile === "fast" ? 2048 : 4096,
+            // Muse piensa antes de hablar y eso también gasta: con 2048 a veces no quedaba nada para la respuesta.
+            maxOutputTokens: tools.length || configured.model.startsWith("meta/muse-") ? 8192 : profile === "fast" ? 2048 : 4096,
             abortSignal,
             ...(tools.length ? {
               tools: tools.map((tool) => ({ type: "function" as const, name: tool.name, description: tool.description,

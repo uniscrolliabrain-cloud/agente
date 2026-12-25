@@ -3,15 +3,17 @@
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import CallFacesPage from "./CallFacesPage";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
+import { useChoices } from "../asistente/ajustes";
 import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
 import "./SettingsMenu.css";
 
+const AsistentePage = lazy(() => import("../asistente/AsistentePage"));
 const GiftSettings = lazy(() => import("../gift/GiftSettings"));
 
 interface Props {
@@ -35,8 +37,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "calls" | "gift" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "calls" | "gift" | "welabs";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -47,6 +49,7 @@ function SettingsDialog({
   onOpenAgenda, onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
+  const listens = useChoices().on;
   // Solo decide si se enseña la fila: quien autoriza es el servidor.
   const founder = !demo && user.tenantId === "agntia" && user.companies?.some((c) => c.tenantId === "agntia" && c.role === "owner") === true;
   const localWeLabs = import.meta.env.DEV === true && window.location.origin === "http://127.0.0.1:5173";
@@ -174,6 +177,7 @@ function SettingsDialog({
               {row(<UserRound size={20} aria-hidden="true" />, "Mi cuenta", () => setPage("account"), user.name)}
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
               {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
+              {row(<AudioLines size={20} aria-hidden="true" />, "Asistente", () => setPage("assistant"), listens ? "Encendido" : "Apagado")}
               {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
               {founder && row(<Gift size={20} aria-hidden="true" />, "Regalo para mi hijo", () => setPage("gift"))}
               <div className="aj-row aj-row--static">
@@ -234,6 +238,7 @@ function SettingsDialog({
         )}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
+        {page === "assistant" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><AsistentePage user={user.id} demo={demo} /></Suspense>}
         {page === "calls" && <CallFacesPage />}
         {page === "gift" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><GiftSettings {...(onOpenAgenda ? { onAgenda: leave(onOpenAgenda) } : {})} /></Suspense>}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
