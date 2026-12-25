@@ -241,3 +241,15 @@ html[data-agntia-visual] .shell__main:has(> .v2-content > .ws-root) { max-width:
 .ws-live .ws-tag { transition: none; }
 .ws-live .ws-bubble { transition: none; }
 .ws-tie { position: absolute; left: 50%; top: 0; width: 9px; height: 40px; margin-left: -4.5px; background: #c8262f; border-radius: 1px 1px 5px 5px; }
+
+/* GRAN_MUNDO_V2 - el mundo abierto: lago, prado, muelle e isla */
+.gm-root { padding-bottom: var(--ws-covered, 0px); background: #8ec9ea; }
+.gm-play { position: absolute; inset: 0; bottom: var(--ws-covered, 0px); }
+.gm-hud { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; z-index: 6; font-size: 11.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); white-space: nowrap; max-width: 96vw; }
+.gm-hud button { border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, .88); color: #2b2734; font: inherit; font-weight: 700; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .5); }
+.gm-where { position: absolute; top: calc(46px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; z-index: 5; pointer-events: none; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .65); }
+.gm-where b { font-size: 15px; font-weight: 750; }
+.gm-where span { font-size: 12px; opacity: .92; }
+.gm-save { position: absolute; top: calc(94px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; padding: 5px 12px; border-radius: 999px; background: rgba(30, 19, 41, .78); color: #fff; font-size: 12px; font-weight: 600; }
+.gm-save[data-state="error"] { background: #b3261e; }
+.gm-prompt { position: absolute; right: 16px; bottom: calc(136px + env(safe-area-inset-bottom) + var(--ws-covered, 0px)); z-index: 6; padding: 7px 14px; border-radius: 999px; background: rgba(30, 19, 41, .8); color: #fff; font-size: 13px; font-weight: 650; pointer-events: none; }
