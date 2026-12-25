@@ -155,7 +155,7 @@ export default function Asistente(props: Props) {
     const engine = motor.current = new Motor(ports);
     void callsStatus().then((status) => {
       if (off) return;
-      if (!status.voice) { report({ problem: "Falta la llave de ElevenLabs en el servidor.", state: "off" }); choose({ on: false }); return; }
+      if (!status.voice) { report({ problem: "Falta la llave de ElevenLabs, o la voz y el dictado propios, en el servidor.", state: "off" }); choose({ on: false }); return; }
       for (const [name, key] of reachable(status.agents, status.tools)) who.set(name, key);
       report({ available: [...who.keys()] });
     }).catch(() => { if (!off) report({ problem: "No he podido saber quién está disponible. Apágalo y enciéndelo." }); });
