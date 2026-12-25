@@ -73,6 +73,7 @@ import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
+import { sheetRoutes } from "./hojas-routes.ts";
 import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
@@ -1322,6 +1323,7 @@ app.post("/api/billing/customer", async (c) => {
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
+  app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));

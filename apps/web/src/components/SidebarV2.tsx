@@ -23,9 +23,7 @@ import {
   Search,
   Settings,
   UserCog,
-  Users,
-  MessageCircle,
-} from "lucide-react";
+  Users, Mail, MessageCircle, Sheet } from "lucide-react";
 import { useOrderedList } from "../ux/useOrderedList";
 import { OrderGhost } from "../ux/OrderGhost";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -38,7 +36,7 @@ import type {PreferenceOwner} from "../product/navigation/preferences";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming";
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "correo" | "hojas";
 
 interface Props {
   preferenceOwner?:PreferenceOwner;
@@ -133,6 +131,9 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   { id: "command-studio", label: "Estudio", icon: PanelsTopLeft },
   { id: "chat", label: "Chat", icon: MessageSquareText },
   { id: "agenda", label: "Agenda", icon: CalendarDays },
+  // PANTALLAS_V1 - redactar y revisar correos, y hojas de cálculo.
+  { id: "correo", label: "Nuevo correo", icon: Mail },
+  { id: "hojas", label: "Hojas de cálculo", icon: Sheet },
   // WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Lucas.
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
   { id: "tasks", label: "Tareas", icon: LayoutDashboard },

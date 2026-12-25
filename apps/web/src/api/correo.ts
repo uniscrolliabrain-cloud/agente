@@ -57,6 +57,9 @@ export const summarize = (box: string, threadId: string, ask: Ask = {}, signal?:
 export const prepareReply = (box: string, threadId: string, ask: Ask = {}, signal?: AbortSignal) => apiFetch<{ agente: AgentId; borrador: MailDraft }>(at(box, "ayuda"), { method: "POST", body: { accion: "responder", threadId, ...ask }, signal });
 export const prepareNew = (box: string, instrucciones: string, ask: { para?: string[]; agente?: AgentId } = {}, signal?: AbortSignal) => apiFetch<{ agente: AgentId; borrador: MailDraft }>(at(box, "ayuda"), { method: "POST", body: { accion: "redactar", instrucciones, ...ask }, signal });
 
+/** Acortar, cambiar el tono o corregir lo escrito. Solo devuelve texto: no guarda ni envía. */
+export const improveText = (box: string, texto: string, instrucciones: string, ask: { agente?: AgentId } = {}, signal?: AbortSignal) => apiFetch<{ agente: AgentId; texto: string }>(at(box, "ayuda"), { method: "POST", body: { accion: "mejorar", texto, instrucciones, ...ask }, signal });
+
 export const listTemplates = () => apiFetch<{ items: MailTemplate[] }>(`${root}/plantillas`);
 export const saveTemplate = ({ id, ...rest }: MailTemplate) => apiFetch<MailTemplate>(`${root}/plantillas/${id}`, { method: "PUT", body: rest });
 export const removeTemplate = (id: string) => apiFetch<{ ok: boolean }>(`${root}/plantillas/${id}`, { method: "DELETE" });

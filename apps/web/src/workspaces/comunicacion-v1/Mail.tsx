@@ -3,23 +3,25 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerE
 import { Archive, Clock3, Inbox, Paperclip, PenLine, Search, Star, Undo2, X } from "lucide-react";
 import { changeThreads, chooseAssistant, listDrafts, listThreads, mailHome, prepareBoxes, sendDraft, undoSend, type AgentId, type MailDraft, type MailHome, type MailThread, type ThreadChange } from "../../api/correo";
 import { ApiError } from "../../api/client";
-import { grouped, moments, MORE, nameOf, peopleOf, placeOf, shortTime, TABS, writingBox } from "./model";
+import { useAppBridge } from "../../lib/app-bridge";
+import { grouped, moments, MORE, nameOf, peopleOf, placeOf, shortTime, TABS } from "./model";
 import { Avatar, BoxFace, Empty, message, Sheet } from "./parts";
 import MailThreadView from "./MailThread";
-import Composer, { type Writing } from "./Composer";
 
 interface Toast { text: string; undo?: () => void; n: number; ms: number }
-let kept = { place: "importante", box: null as string | null };
+// Escribir es otra pantalla (correo-v1): al volver, todo sigue donde estaba.
+let kept = { place: "importante", box: null as string | null, open: null as { box: string; id: string } | null };
 
 export default function Mail({ channels }: { channels: ReactNode }) {
   const [home, setHome] = useState<MailHome | null>(null), [off, setOff] = useState("");
   const [place, setPlace] = useState(kept.place), [box, setBox] = useState<string | null>(kept.box);
   const [query, setQuery] = useState(""), [search, setSearch] = useState("");
   const [threads, setThreads] = useState<MailThread[] | null>(null), [drafts, setDrafts] = useState<MailDraft[] | null>(null), [next, setNext] = useState<string | null>(null), [error, setError] = useState("");
-  const [open, setOpen] = useState<{ box: string; id: string } | null>(null), [writing, setWriting] = useState<Writing | null>(null);
+  const [open, setOpen] = useState(kept.open);
+  const bridge = useAppBridge(), write = (id?: string) => bridge?.go("correo", id);
   const [sheet, setSheet] = useState<"boxes" | "assistant" | { snooze: MailThread } | null>(null), [toast, setToast] = useState<Toast | null>(null);
   const view = placeOf(place).view, looking = search.length > 1;
-  useEffect(() => { kept = { place, box }; }, [place, box]);
+  useEffect(() => { kept = { place, box, open }; }, [place, box, open]);
   const say = useCallback((text: string, undo?: () => void, ms = 5000) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1, ms, ...(undo ? { undo } : {}) })), []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.ms); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { const t = setTimeout(() => setSearch(query.trim()), 280); return () => clearTimeout(t); }, [query]);
@@ -53,29 +55,27 @@ export default function Mail({ channels }: { channels: ReactNode }) {
   }, [again, load, refreshHome, say]);
   const step = (t: MailThread) => { const i = threads?.findIndex((x) => x.id === t.id) ?? -1, other = i >= 0 ? threads![i + 1] ?? threads![i - 1] : undefined; setOpen(other ? { box: other.box, id: other.id } : null); };
   const leave = (t: MailThread, cambio: ThreadChange, text: string, advance = false) => { if (advance) step(t); void change(t, cambio, true, text); };
-  const sending = (d: MailDraft, from: string, later: boolean) => {
-    setWriting(null); again();
-    if (later) { say(`Saldrá el ${new Date(d.sendAt!).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`, () => void undoSend(from, d.id).then(again, (e) => say(message(e)))); return; }
+  const sending = (d: MailDraft, from: string) => {
+    again();
     const wait = Math.max(3000, Date.parse(d.sendAt ?? "") - Date.now() || 10_000);
-    say("Enviando…", () => void undoSend(from, d.id).then((back) => { again(); setWriting({ box: from, draft: back }); }, (e) => say(message(e))), wait);
+    say("Enviando…", () => void undoSend(from, d.id).then(again, (e) => say(message(e))), wait);
     setTimeout(() => { void load(true); void refreshHome(); }, wait + 1500);
   };
-  const approve = async (d: MailDraft) => { const from = d.box!; try { sending(await sendDraft(from, d.id, d.version), from, false); } catch (e) { say(message(e)); void load(true); } };
+  const approve = async (d: MailDraft) => { const from = d.box!; try { sending(await sendDraft(from, d.id, d.version), from); } catch (e) { say(message(e)); void load(true); } };
 
   // Teclado en el ordenador, como en Superhuman.
-  const detail = Boolean(open || writing);
+  const detail = Boolean(open);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || writing || sheet || (e.target as Element).closest("input,textarea,select,[contenteditable],[role=dialog]")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || sheet || (e.target as Element).closest("input,textarea,select,[contenteditable],[role=dialog]")) return;
       const at = threads?.findIndex((t) => t.id === open?.id) ?? -1, t = threads?.[at];
-      if (e.key === "c") { e.preventDefault(); compose(); } else if (e.key === "/") { e.preventDefault(); document.querySelector<HTMLInputElement>(".co-search input")?.focus(); }
+      if (e.key === "c") { e.preventDefault(); write(); } else if (e.key === "/") { e.preventDefault(); document.querySelector<HTMLInputElement>(".co-search input")?.focus(); }
       else if ((e.key === "j" || e.key === "k") && threads?.length) { const n = threads[Math.min(threads.length - 1, Math.max(0, at + (e.key === "j" ? 1 : -1)))]!; setOpen({ box: n.box, id: n.id }); }
       else if (e.key === "e" && t) leave(t, { place: "archivo" }, "Archivado", true); else if (e.key === "h" && t) setSheet({ snooze: t }); else if (e.key === "Escape" && open) setOpen(null);
     };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   });
 
-  const compose = () => { const from = home && writingBox(home, box); if (from) setWriting({ box: from.id }); };
   const all = home?.boxes.filter((b) => b.active) ?? [], current = all.find((b) => b.id === box), waiting = (current ? [current] : all).reduce((n, b) => n + b.counts.porAprobar, 0);
   const sorted = threads?.length ? grouped(threads, (t) => t.lastAt) : [];
   const custom = MORE.find((m) => m.id === place);
@@ -93,18 +93,17 @@ export default function Mail({ channels }: { channels: ReactNode }) {
           {!looking && <div className="co-tabs" role="group" aria-label="Bandeja">{custom && <button type="button" aria-pressed="true">{custom.label}</button>}{TABS.map((t) => <button key={t.id} type="button" aria-pressed={t.id === place} onClick={() => setPlace(t.id)}>{t.label}{t.id === "aprobar" && waiting > 0 && <i>{waiting}</i>}</button>)}</div>}
           {error ? <Empty title="No he podido traer el correo"><p>{error}</p><button type="button" className="co-soft" onClick={() => void load()}>Reintentar</button></Empty>
             : view.kind === "drafts" && !looking ? (!drafts ? <Loading /> : !drafts.length ? <Empty title={place === "aprobar" ? "Nada por aprobar" : `Sin ${custom?.label.toLowerCase() ?? "borradores"}`}>{place === "aprobar" && <p>Aquí verás lo que tu equipo te deja escrito. Nada sale sin tu permiso.</p>}</Empty>
-              : <div className="co-cards">{drafts.map((d) => <DraftCard key={d.id} draft={d} home={home} onOpen={() => d.box && setWriting({ box: d.box, draft: d })} onApprove={() => void approve(d)} />)}</div>)
+              : <div className="co-cards">{drafts.map((d) => <DraftCard key={d.id} draft={d} home={home} onOpen={() => write(d.id)} onApprove={() => void approve(d)} />)}</div>)
             : !threads ? <Loading /> : !threads.length ? <Empty title={looking ? "No encuentro nada con eso" : place === "importante" ? "Todo al día" : "Aquí no hay nada"}>{place === "importante" && !looking && <p>No tienes correo importante por leer.</p>}</Empty>
-            : <>{sorted.map((g) => <section key={g.name} className="co-group"><h2>{g.name}</h2>{g.items.map((t) => <Row key={t.id} t={t} home={home} sent={view.kind === "threads" && view.folder === "enviados"} many={!box && all.length > 1} on={t.id === open?.id} onOpen={() => { setWriting(null); setOpen({ box: t.box, id: t.id }); if (t.unread) void change(t, { unread: false }, false); }}
+            : <>{sorted.map((g) => <section key={g.name} className="co-group"><h2>{g.name}</h2>{g.items.map((t) => <Row key={t.id} t={t} home={home} sent={view.kind === "threads" && view.folder === "enviados"} many={!box && all.length > 1} on={t.id === open?.id} onOpen={() => { setOpen({ box: t.box, id: t.id }); if (t.unread) void change(t, { unread: false }, false); }}
                 {...(t.place === "recibidos" && !looking ? { onArchive: () => leave(t, { place: "archivo" }, "Archivado"), onSnooze: () => setSheet({ snooze: t }) } : {})} />)}</section>)}
               {next && <button type="button" className="co-soft co-more" onClick={() => void more()}>Ver más</button>}</>}
-          {home && place !== "aprobar" && <button type="button" className="co-write" aria-label="Escribir un correo" onClick={compose}><PenLine size={24} /><span>Escribir</span></button>}
+          {home && place !== "aprobar" && <button type="button" className="co-write" aria-label="Escribir un correo" onClick={() => write()}><PenLine size={24} /><span>Escribir</span></button>}
         </>}
       </div>
 
       <div className="co-detail-slot">
-        {writing && home ? <Composer key={writing.draft?.id ?? writing.reply?.thread.id ?? "nuevo"} home={home} writing={writing} onClose={() => { setWriting(null); again(); }} onSent={sending} say={say} />
-          : open && home ? <MailThreadView key={open.id} home={home} at={open} onBack={() => setOpen(null)} onLeave={(t, c, text) => leave(t, c, text, true)} onSnooze={(t) => setSheet({ snooze: t })} onStar={(t) => void change(t, { starred: !t.starred }, false)} onWrite={setWriting} onApprove={(d) => void approve(d)} say={say} />
+        {open && home ? <MailThreadView key={open.id} home={home} at={open} onBack={() => setOpen(null)} onLeave={(t, c, text) => leave(t, c, text, true)} onSnooze={(t) => setSheet({ snooze: t })} onStar={(t) => void change(t, { starred: !t.starred }, false)} onWrite={write} onApprove={(d) => void approve(d)} say={say} />
           : <div className="co-nothing"><Inbox size={34} strokeWidth={1.5} aria-hidden="true" /><p>Elige una conversación</p></div>}
       </div>
 
@@ -129,7 +128,7 @@ export default function Mail({ channels }: { channels: ReactNode }) {
 
 const Loading = () => <div className="co-loading" role="status" aria-label="Cargando el correo">{[0, 1, 2, 3, 4].map((i) => <div key={i}><i /><span><b /><b /></span></div>)}</div>;
 
-export function Moments({ onPick }: { onPick: (at: Date) => void }) {
+function Moments({ onPick }: { onPick: (at: Date) => void }) {
   const [at, setAt] = useState("");
   return <><div className="co-options">{moments().map((m) => <button key={m.label} type="button" onClick={() => onPick(m.at)}><b>{m.label}</b><em>{m.hint}</em></button>)}</div>
     <label className="ag-field"><span>Otro momento</span><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></label>
