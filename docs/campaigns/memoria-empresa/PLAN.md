@@ -1,89 +1,139 @@
-# Memoria de empresa: que los agentes entiendan todos los chats
+# Memoria de empresa: cerrar el ciclo
 
-25 de diciembre de 2026. Mirado en `antesala` `0cb1e04eb`. Es un plan, no un encargo: no autoriza a cambiar permisos, datos ni producción.
+25 de diciembre de 2026. Código mirado en `antesala` `0cb1e04eb`. Sustituye a la primera versión, que trataba la memoria como un buscador. Es un plan: no autoriza a cambiar permisos, datos ni producción.
 
-**Lo que pide el fundador:** que un agente, cuando se lo pida, alcance a comprender todos los chats, el pasado, el presente, el futuro y la empresa entera. Partía de una propuesta de 30 técnicas de memoria.
+**Lo que pide el fundador:** que un agente, cuando se lo pida, comprenda todos los chats, el pasado, el presente, el futuro y la empresa entera.
 
 ## Conclusión
 
-La base ya existe y está bien hecha. No hace falta otra memoria: hace falta **arreglar cinco olvidos, dar a los agentes una forma de buscar y ordenar lo aprendido**.
+El diseño ya contiene casi todas las piezas. Falta que un recuerdo **madure**: hoy cada nota nace, se guarda y no vuelve a cambiar. Los agentes acumulan notas, pero no forman una comprensión.
 
-## Qué hay ya
+El ciclo del MASTER es Observar → Normalizar → Relacionar → Atender → Interpretar → Presentar → Publicar → Inyectar → Caducar → Auditar. Está cortado en **Relacionar**, y por eso lo de después trabaja con notas sueltas.
 
-| Propuesta | En el código | Estado |
+## Qué pasa hoy con una frase
+
+«El presupuesto de peluquerías es 1.480 €». Días después, en otro chat: «Al final lo dejamos en 1.650 €».
+
+| Paso | Pieza | Qué hace |
 |---|---|---|
-| Registro de todo lo que pasa, sin reescribir | `cognition/v2/storage.ts`, `human-turns.ts` | Funciona. Guarda lo que dice la persona y la respuesta |
-| Aprender de cada conversación | `slow-observation.ts`: Slow escribe una nota por turno | Funciona. Es lo que hoy une los chats |
-| Memoria entre profesionales | Las notas son de la persona, no del agente | Funciona: Pedro supo lo hablado con Marcos |
-| Procedencia de cada recuerdo | `context.ts`, `graph.ts` | Funciona y es estricta |
-| Citas literales de chats | `longitudinal/memory.ts` | Encendida según la auditoría del 23-12, pero casi nunca encuentra (ver 1) |
-| Documentos por palabras y significado | `engine/rag.ts`, `embeddings.ts`; pgvector contemplado | Por palabras, sí. Por significado necesita clave; pgvector sin probar con Postgres real |
-| Mi Empresa, proyectos, agenda, sprints | `company-brief.ts`, `professional-brief.ts` | Funciona, con límites |
-| Buscador con erratas, sinónimos y tipo «chat» | `engine/search/` | Hecho, sin conectar a los agentes; usa un índice local |
-| Decisiones, preguntas, correcciones, anclas | `packages/domain/src/longitudinal.ts` | Definido; las anclas no se guardan |
-| «Sustituye a» y «contradice» | `cognition-v2.ts` | Definido, sin nadie que lo escriba |
-| Repaso nocturno que une chats | `kernel/graph/consolidate.ts` compara dentro de un turno | No existe entre chats |
-| Compromisos pendientes | — | No existe como memoria |
-| Examen de memoria | Pendiente en [LISTA](../pendientes/LISTA.md) | No existe |
+| Observar | `human-turns.ts` | Guarda la frase con su recibo. Bien |
+| Interpretar | `slow.ts`, `slow-observation.ts` | Slow escribe una tarjeta por turno. Ve hasta cuatro mensajes de **ese** chat, no las tarjetas de otros |
+| Clasificar | `card-ontology.ts`, JEV | Pone familia y seis polos. JEV, solo si está activado para la empresa |
+| Relacionar | `storage.ts` | Solo escribe `derived_from`. Nadie escribe `about`, `supports`, `contradicts` ni `supersedes` |
+| Atender | `contextScorer` en `context.ts` | Cuenta palabras y suma relevancia, urgencia y novedad. No usa familia, polos, disputa ni vigencia |
+| Inyectar | `professional-prompt.ts` | Fast recibe las dos cifras, sin saber cuál vale |
 
-## Los olvidos encontrados
+Ejecutado en el runtime real, con base vacía, datos inventados y modelo simulado:
 
-Reproducidos con el runtime real, base vacía, datos inventados y modelo simulado.
+- Fast recibió **1.480 y 1.650**, sin ninguna marca de cuál está vigente.
+- Todos los objetos guardados tenían `revision: 1`. En el código, todos los productores de tarjetas y memorias escriben un 1 fijo.
+- Slow no vio la primera tarjeta al escribir la segunda.
+- La corrección no activó la habilidad `feedback`: `selectJournalSkill` busca «corrige» o «rectifica», y nadie habla así.
 
-1. **La memoria de chats busca la pregunta entera, letra por letra.** Con «presupuesto» encuentra el recuerdo; con «¿qué presupuesto acordamos para las peluquerías?», cero. También falla con «presupuestos». `longitudinal/memory.ts`, `segmentsReport`.
-2. **Retocar la ficha de un agente borra lo aprendido con él.** Pedro sabía el precio hablado con Marcos; al cambiar solo el nombre visible de Marcos, dejó de saberlo. El dato sigue guardado, pero se descarta: `verifyHumanOrigin` exige que la ficha sea idéntica. Hay una prueba que protege esa regla, así que cambiarla requiere decisión del responsable.
-3. **Cambiar el rol de una persona también oculta lo aprendido.** Las notas quedan ligadas a la revisión del permiso.
-4. **Lo reciente y repetido tapa lo importante.** Con 120 notas nuevas de palabras parecidas, la decisión del precio no entró. A igualdad gana la más nueva y nada marca «esto es una decisión».
-5. **De los sprints solo se recuerda un día**, hoy o el último. Preguntando por uno anterior, no aparece. `renderMemories`.
+## La clave: el mecanismo ya funciona
 
-Además, leído en el código, sin reproducir:
+Publiqué a mano la **versión 2** de la primera tarjeta. Sin tocar nada más, las tres copias de 1.480 desaparecieron del contexto y quedó solo 1.650. `resolve` sirve siempre la última versión, y lo derivado de una versión vieja deja de valer.
 
-- Los agentes no tienen herramienta para buscar en los chats. `search_company` mira documentos y recuerdos sueltos.
-- La respuesta del agente solo pasa a otro chat si Slow la recoge en su nota.
-- Los chats anteriores al registro actual no están importados.
-- La agenda que recibe el agente es la de hoy.
-- Slow tiene un tope de turnos por hora (60 por defecto): si se supera, las notas llegan tarde.
-- La nota de Slow falta hasta que el worker la escribe; preguntar enseguida en otro chat puede no encontrarla.
+Falta quien publique esa versión 2. Las piezas para decidirlo también existen:
 
-## Cómo debe funcionar
+- `longitudinalDeltaSchema`: `add`, `refine`, `dispute`, `supersede`.
+- `validateLongitudinalProposal`: comprueba pruebas y destino, y **protege lo que dijo la persona**. El modelo solo puede ponerlo en disputa, nunca pisarlo.
+- `anchorAnnotationSchema`: decisión, intención, invariante, pregunta, corrección…
 
-Ningún modelo puede leer todos los chats en cada mensaje. Se resuelve por capas:
+Hoy solo se llama a `candidateDeltaFromCard`, que siempre propone `add` y siempre con `anchors: []`.
 
-1. **Mapa**, siempre delante: qué es la empresa, proyectos vivos, decisiones vigentes y pendientes. Una página.
-2. **Recuerdos del tema**, elegidos para esta pregunta.
-3. **Buscar**, cuando lo elegido no basta: el agente busca y abre el chat original.
-4. **A fondo**, cuando el fundador lo pide: Slow recorre todos los chats por partes y entrega un informe con enlaces y con lo que no ha podido leer.
+## Los siete cortes
 
-| Tiempo | De dónde sale |
+1. **Nadie relaciona.** Slow no recibe las tarjetas vecinas de otros chats.
+2. **Nada madura.** No hay quien publique la versión 2 ni guarde anclas.
+3. **El futuro está apagado.** La ontología tiene fecha límite, horizonte y vigencia, pero `provider.ts` ordena a Slow dejar vacíos `urgency`, `freshness` y `business_impact`, y `slow.ts` fija urgencia y contradicción a 0.
+4. **Una frase ocupa tres sitios.** Con habilidad activa, la misma frase entró tres veces en Fast: tarjeta, copia semántica y «Propuesta longitudinal». Quitan hueco a otros recuerdos.
+5. **Las decisiones no pasan a memoria semántica.** `receipt-memory.ts` admite observación, procedimiento, laguna e hipótesis. Decisión, riesgo y oportunidad se quedan en tarjeta suelta.
+6. **Las tarjetas no cuelgan de la empresa.** El grafo de negocio tiene clientes y proyectos; la cognición V2 no lo lee ni escribe `about`. La ficha profesional sí trae la cartera.
+7. **La memoria autobiográfica solo conoce tareas.** Resume pasos de una misma tarea, nunca conversaciones ni proyectos.
+
+Aparte, el `Promoter` del kernel clasifica pensamientos hacia «memoria» y «grafo de negocio», pero sus cuatro llamadas en producción no le pasan ninguno de los dos: decide y no escribe. No conviene conectarlo a otra memoria paralela. El kernel gobierna y audita; la memoria vive en V2.
+
+## Cómo se cierra, con las mismas piezas
+
+**Al terminar un turno:**
+
+1. **Atención** busca las tarjetas vigentes más cercanas, de cualquier chat de esa persona, y se las da a Slow como prueba. `resolveInferenceEvidence` ya admite tarjetas.
+2. **Slow** escribe su nota y propone un delta: nuevo, precisa, discute o sustituye a tal tarjeta.
+3. **JEV** contesta una pregunta cerrada por pareja: ¿lo mismo, lo precisa, lo contradice o no tiene que ver? Es su trabajo natural. Hoy solo pregunta familia y polos, así que hay que ampliar su contrato y su permiso de salida.
+4. **El validador** comprueba. Si toca algo dicho por la persona, queda **en disputa** y el agente pregunta: «¿Ahora son 1.650?».
+5. Con el sí, se publica la **versión 2**. Lo viejo queda como historia.
+
+**De noche**, como SOP del runtime, la misma operación sobre lo que nunca coincidió en un turno: repetidos, contradicciones, plazos vencidos y preguntas sin contestar. Solo propone.
+
+### Pasado, presente y futuro
+
+No hace falta otro tipo de recuerdo. Son lecturas de las ocho familias:
+
+| Tiempo | Qué se lee |
 |---|---|
-| Pasado | Chats, decisiones y sprints, con fecha y enlace |
-| Presente | Proyectos, trabajos y lo vigente hoy; lo sustituido se ve como historia |
-| Futuro | Compromisos, agenda, sprints y plazos. Una previsión se dice como previsión |
+| Pasado | Versiones anteriores, resultados y capítulos por proyecto (autobiográfica) |
+| Presente | Última versión activa de observaciones, decisiones y procedimientos |
+| Futuro | Decisiones con fecha límite, riesgos y oportunidades con horizonte, lagunas abiertas, agenda y sprints |
 
-## Qué hacer, en orden
+Las fechas se rellenan solo si están en el texto. Una hipótesis se cuenta como hipótesis.
 
-Cada paso es un PR a `antesala`, pequeño y con prueba.
+### La empresa al completo
 
-0. **Examen.** 30 preguntas reales con su respuesta y su fuente. Se pasa antes y después de cada paso: acierto, fuente, no inventar, no enseñar lo ajeno, tiempo y coste.
-1. **Quitar los olvidos.** Buscar por palabras y no por frase (reutilizar `search/analyzer.ts`); sprints de cualquier fecha; distinguir «ficha retocada» de «permiso retirado». Retirar un permiso debe seguir cortando el acceso.
-2. **Herramienta `recordar` para todos los agentes.** Una sola búsqueda en chats, notas, documentos, sprints, agenda y proyectos, con enlace al original. Reutiliza el buscador existente sobre la base de datos, con palabras y significado juntos.
-3. **Recuerdos con tipo.** Decisión, compromiso, preferencia, hecho, pregunta abierta y corrección, con fecha, vigencia y «sustituye a». Usar los contratos que ya existen. El fundador puede **fijar** un recuerdo: entra siempre que toque el tema, sea de cuando sea.
-4. **Repaso nocturno.** Un SOP del runtime: resumen por chat y proyecto, une repetidos, señala contradicciones y compromisos olvidados y actualiza el mapa. Propone; no borra ni decide.
-5. **Modo a fondo.** «LAIA, repasa todo lo hablado de X».
-6. **Traer los chats antiguos**, con vista previa de lo que entra, sin inventar notas.
-7. **Verlo en Mentes.** Qué recuerda cada agente, de dónde sale, y corregir, fijar u olvidar. Ver [Ver la mente](../ver-la-mente/CONCEPTO.md).
+Cada tarjeta se une con `about` a su cliente, proyecto, persona o proceso del grafo de negocio. El worker prepara por cada uno una página viva: qué es, qué se decidió, qué falta, qué riesgo hay y qué viene. Con esas páginas prepara la de la empresa. Es el mismo patrón que `company-briefs`.
 
-El paso 2 da a [Metachat](../metachat/CONCEPTO.md) y al [Presenter de interfaz](../presenter-interfaz/CONCEPTO.md) el eslabón que les falta: encontrar el chat del «muñequillo del pelo verde».
+Así Fast sigue leyendo poco y ya preparado. Si el fundador pide «repásalo todo», Slow recorre las páginas y baja a las tarjetas y a los chats originales, por partes, diciendo lo que no pudo leer.
 
-## Qué no hacer ahora
+### Dónde entra CROMA
 
-- Otra base de datos (Neo4j, Redis, Elasticsearch): Postgres basta.
-- Otro sistema de memoria en paralelo.
-- Fórmulas de relevancia con porcentajes a ojo. Primero el examen; luego se ajustan.
-- Compartir todo entre personas. Hoy lo aprendido es privado de quien habló.
+Los seis polos ya se guardan y viajan en el texto de la tarjeta, pero nadie decide con ellos: el selector recibe todos los polos a `null` y pesos vacíos. Usos concretos:
+
+- **Elegir la habilidad de Slow** por la orientación de las tarjetas vecinas, no por palabras sueltas: mucho «verificar» y una disputa → `contradiction`; mucho «generar» → `perspectives`.
+- **Elegir qué atender** según la pregunta: decidir un gasto pide «proteger» y «verificar»; buscar ideas, «explorar» y «generar».
+
+Los pesos se ponen después del examen, no a ojo.
+
+## Orden de trabajo
+
+Encaja en [LISTA](../pendientes/LISTA.md) §2 y toca parte de §5, aparcada «hasta que la medición lo pida». Los ensayos de arriba son una primera medición; el fundador decide si bastan. Cada paso es un PR a `antesala`, con interruptor y prueba.
+
+| # | Paso | Hecho cuando |
+|---|---|---|
+| 0 | **Examen** de 30 preguntas reales: pasado, presente, futuro, corrección y empresa | Hay una nota de partida |
+| 1 | **Que la memoria no se pierda** (abajo) y una frase, un sitio | Los ensayos dan bien y Fast recibe una sola copia |
+| 2 | **Relacionar**: Slow recibe las vecinas y propone deltas con destino | La corrección apunta a la tarjeta de 1.480 |
+| 3 | **Madurar**: disputa, pregunta y versión 2 | Fast dice 1.650 y sabe que antes era 1.480 |
+| 4 | **Futuro**: fechas y vigencia | «¿Qué tengo comprometido?» sale bien |
+| 5 | **Empresa**: `about` y páginas por cliente y proyecto | «Cuéntame todo de X» cita sus fuentes |
+| 6 | **Repaso nocturno y a fondo** | Encuentra una contradicción entre dos chats viejos |
+| 7 | **CROMA decide**, con pesos medidos | Mejora la nota del examen; si no, no entra |
+| 8 | **Verlo en Mentes**: versiones, disputas, fijar y olvidar | El fundador corrige un recuerdo desde la app |
+
+### Paso 1: lo que hoy se pierde
+
+Reproducido, salvo lo indicado:
+
+- La memoria literal de chats busca la pregunta entera. «presupuesto» encuentra; «¿qué presupuesto acordamos?» no. `segmentsReport`.
+- Cambiar el nombre visible de un agente oculta lo aprendido con él. `verifyHumanOrigin` lo exige y una prueba lo protege.
+- Cambiar el rol de una persona oculta sus notas.
+- Con 120 notas nuevas parecidas, una decisión antigua no entra.
+- De los sprints solo se recuerda una jornada, salvo que se pregunte por uno presente en ella.
+- Los agentes no tienen herramienta para buscar en los chats *(leído, sin ensayo)*.
+- Los chats anteriores al registro no están importados *(leído, sin ensayo)*.
+
+## Qué no hacer
+
+- Un `MemoryRecord` nuevo: `cognitiveRecordSchema` más la ontología ya lo cubren.
+- Neo4j, Redis u otra memoria en paralelo.
+- Que un modelo pise lo que dijo la persona.
+- Borrar lo viejo: se versiona.
 
 ## Por decidir
 
-1. Si retocar la ficha de un agente debe conservar lo aprendido con él. *(propuesta: sí)*
-2. Si otras personas de la empresa verán lo que el fundador habla. *(propuesta: no, salvo lo que él publique)*
-3. Si el repaso nocturno puede marcar algo como sustituido o siempre pregunta. *(propuesta: pregunta en decisiones y dinero)*
+1. Si se saca de §5 la consolidación. *(propuesta: sí, pasos 2 y 3)*
+2. Si cambiar el nombre de un agente conserva lo aprendido. *(propuesta: sí; retirar un permiso sigue cortando)*
+3. Si una corrección clara del propio fundador se aplica sin preguntar. *(propuesta: preguntar siempre en dinero y decisiones)*
+
+## Límites de esta revisión
+
+Los ensayos usaron un modelo simulado: prueban el recorrido, no la calidad de Slow ni de JEV. No se ha comprobado qué está encendido en el servidor ni se han leído chats reales.
