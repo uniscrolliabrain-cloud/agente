@@ -8,7 +8,7 @@ export interface DriveItem {
   id: string; kind: "carpeta" | "archivo" | "documento"; name: string; parent: string | null; mime: string; size: number; starred: boolean; trashedAt: string | null; createdAt: string; updatedAt: string;
   mio: boolean; editar: boolean; /** De quién es, si no es tuyo. */ de?: string; share?: DriveShare; /** Dirección temporal para verlo o reproducirlo. */ enlace?: string;
 }
-export type DriveView = "carpeta" | "recientes" | "destacados" | "compartidos" | "papelera";
+export type DriveView = "carpeta" | "recientes" | "destacados" | "compartidos" | "papelera" | "documentos" | "pdf";
 export interface DriveList { camino: { id: string; name: string }[]; items: DriveItem[]; espacio: { usado: number; total: number } }
 export type DriveStep = { hacer: string; dice: string } & Record<string, unknown>;
 export interface DrivePlan { respuesta: string; archivos: DriveItem[]; pasos: DriveStep[] }

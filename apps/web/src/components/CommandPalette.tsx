@@ -101,12 +101,12 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
     },
     {
       id: "documents",
-      label: "Ir a Documentos",
+      label: "Ir a Archivos de la empresa",
       hint: "",
       icon: <FileText size={14} />,
       run: () => { close(); onSelectView("documents"); },
     },
-    ...(["projects", "whatsapp", "memory", "formation", "apps", "gaming"] as const).map((view) => ({
+    ...(["drive", "docs", "hojas", "pdf", "correo", "perfil", "projects", "whatsapp", "memory", "formation", "apps", "gaming"] as const).map((view) => ({
       id: view,
       label: "Ir a " + SPACE_LABELS[view],
       hint: "",
