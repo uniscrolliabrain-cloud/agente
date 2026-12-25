@@ -80,3 +80,18 @@ El modo de trabajo, el backend de agentes, la configuración de modelos y el cic
 Ante cambios de configuración, conservar el estado anterior, validar las variables exigidas y comprobar el arranque en un entorno autorizado. La retirada de una conexión debe contemplar operaciones en curso y evidencia persistida. No imprimir tokens, contraseñas ni cadenas de conexión.
 
 Véase [Instalación](05-INSTALACION.md), [Integraciones](12-INTEGRACIONES.md) y [Seguridad](../../SECURITY.md).
+
+## Editor de vídeo de Agntia Code
+
+En Agntia Code, **+ → Vídeo** abre el montaje junto al chat. Solo lo ve la persona fundadora y solo aparece si el puente tiene estas dos variables:
+
+| Variable | Para qué |
+|---|---|
+| `CODE_VIDEO_URL` | Dirección interna del motor `agntia-video` (`http://servicio:puerto`). Nunca pública. |
+| `CODE_VIDEO_TOKEN` | Clave entre el puente y el motor, de 32 caracteres o más. Es la `AGNTIA_ACCESS_TOKEN` del motor. No llega al navegador ni al agente. |
+
+Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red. El agente solo toca el montaje cuando se le habla; «Parar» le quita las herramientas en el acto. Cada cambio se puede deshacer y el archivo original nunca se modifica.
+
+## Correo propio
+
+Se activa con `MAIL_DOMAIN` y `MAIL_INBOUND_SECRET`; envía con `RESEND_API_KEY`. Véase [Correo propio](CORREO.md).

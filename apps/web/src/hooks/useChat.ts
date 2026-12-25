@@ -194,8 +194,9 @@ export function useChat(
       let author = speaker.current ?? line?.display?.displayName;
       let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
       let interrupted = true;
-      call.current?.({ type: "start", key: (line ? speakerKey(interlocutor.current) : personaId) ?? "home" });
       const selection = line ? chosen ?? choice : null;
+      // Con alguien recién elegido (Gonzo en Gaming), la llamada no vuelve a la voz de LAIA mientras contesta.
+      call.current?.({ type: "start", key: (line ? speakerKey(selection ?? interlocutor.current) : personaId) ?? "home" });
       let localTools: ToolCall[] = [];
       let runErrorMessage: string | null = null;
       // CHAT_STREAM_THROTTLE_V1 - un setState por token re-renderizaba toda la app

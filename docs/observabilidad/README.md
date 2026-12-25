@@ -2,6 +2,12 @@
 
 Los informes generados se consultan en la [rama observatorio](https://github.com/uniscrolliabrain-cloud/agente/tree/observatorio/docs/observabilidad), por día. No se escriben en main.
 
+## Entrega 2026-12-24
+
+- [Paquete de entrega y auditoría 2026-12-24](entregas/2026-12-24/README.md): relación del trabajo de ayer y hoy, archivos tocados, catálogo de descubrimientos, preparación para auditar con Claude CLI, verificación y [`hallazgos.json`](entregas/2026-12-24/hallazgos.json).
+- API del informe de entrada: `GET /api/observation/overview?window=24h|7d|30d&format=json|md` (administrador de la empresa; salud de exportadores bajo frontera de operador). Guía en [infra/observability/README.md](../../infra/observability/README.md).
+- Diseños: [UX de observabilidad](2026-12-24-diseno-ux-observabilidad.md) y [botones de auditoría](2026-12-24-diseno-botones-auditoria.md).
+
 ## Activación de producción
 
 Doppler es la fuente de configuración del despliegue existente. No reutilizar el config DEV de .doppler.yaml para producción. Verificar el config efectivo del entorno production del workflow deploy.yml (prd por defecto) mediante un operador autorizado.
@@ -43,4 +49,4 @@ Antes de activar publicación de datos de producción, comprobar que el reposito
 4. Aplicar refresco de métricas y catálogo de informes al rol correcto, comprobar recepción efectiva de métricas y exportadores. Verificar el scheduler sobre el proceso activo antes de escalar un worker adicional.
 5. Ejecutar preflight de configuración, sonda en tenant de pruebas y observatorio diario, con SHA/run/resultado. Revisar la entrega privada antes de habilitar avisos automáticos.
 
-Estado: **bloqueado para datos reales, cambios de seguridad preparados; no certificado**.
+Estado (2026-12-15, MT14): bloqueado para datos reales. La decisión del fundador del 2026-12-16 permite publicar informes en el repositorio público solo con `AGNTIA_OBS_PUBLIC_OK=1`; los pendientes anteriores siguen abiertos hasta comprobarlos en GitHub y en el despliegue. No certificado.

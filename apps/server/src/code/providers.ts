@@ -7,16 +7,24 @@ export function codexArguments(model:string):string[]{
  if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
  return ["--model",model];
 }
-/** Terminales del fundador: servidor MCP del puente, con el token de esta ejecucion en el entorno. */
-export function codexTerminalArguments(source:NodeJS.ProcessEnv,instructions:string):string[]{
- if(source.CODE_TERMINAL_TOOLS!=="1")return [];
+/** Terminales y video del fundador: servidores MCP del puente, con el token de esta ejecucion en el entorno. */
+export function codexFounderArguments(source:NodeJS.ProcessEnv,instructions:{terminal:string;video:string}):string[]{
+ const terminal=source.CODE_TERMINAL_TOOLS==="1",video=source.CODE_VIDEO_TOOLS==="1";
+ if(!terminal&&!video)return [];
  const base=source.CODE_TOOL_URL??"";
  if(!/^http:\/\/(?:127\.0\.0\.1|fly-local-6pn):\d{2,5}$/.test(base))throw Error("CODE_TOOL_URL_INVALID");
  return [
-  "-c",`mcp_servers.terminal.url="${base}/engine-tools/mcp"`,
-  "-c",'mcp_servers.terminal.bearer_token_env_var="CODE_TOOL_TOKEN"',
-  "-c","mcp_servers.terminal.tool_timeout_sec=90",
-  "-c","developer_instructions="+JSON.stringify(instructions),
+  ...(terminal?[
+   "-c",`mcp_servers.terminal.url="${base}/engine-tools/mcp"`,
+   "-c",'mcp_servers.terminal.bearer_token_env_var="CODE_TOOL_TOKEN"',
+   "-c","mcp_servers.terminal.tool_timeout_sec=90",
+  ]:[]),
+  ...(video?[
+   "-c",`mcp_servers.video.url="${base}/engine-tools/video-mcp"`,
+   "-c",'mcp_servers.video.bearer_token_env_var="CODE_TOOL_TOKEN"',
+   "-c","mcp_servers.video.tool_timeout_sec=100",
+  ]:[]),
+  "-c","developer_instructions="+JSON.stringify([...(terminal?[instructions.terminal]:[]),...(video?[instructions.video]:[])].join("\n\n")),
  ];
 }
 export function codexAppServerArguments(model:string):string[]{

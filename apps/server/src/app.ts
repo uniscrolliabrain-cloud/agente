@@ -52,6 +52,7 @@ import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
+import { worldRoutes } from "./worlds.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -69,6 +70,11 @@ import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
+import { completeWithModel, mailToolset } from "./mail/agent.ts";
+import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
+import { MailService } from "./mail/service.ts";
+import { sheetRoutes } from "./hojas-routes.ts";
+import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -143,6 +149,10 @@ export async function createApp(
     /** Transporte de Composio para pruebas. */
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
+    worldsFetch?: typeof fetch;
+    /** CORREO_V1 - envío y modelo de prueba. */
+    mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
+    mailComplete?: import("./mail/agent.ts").Complete;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -663,7 +673,8 @@ export async function createApp(
     onError: (c) => c.json({ error: `El archivo supera el máximo de ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB` }, 413),
   });
   app.use("*", (c, next) =>
-    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next) : generalBodyLimit(c, next));
+    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next)
+      : c.req.method === "POST" && c.req.path === MAIL_ENTRY ? next() : generalBodyLimit(c, next)); // CORREO_V1: su ruta pone su límite.
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
       const fields: Record<string, string> = {};
@@ -697,6 +708,15 @@ export async function createApp(
     );
   });
   app.route("/api/resend", resendDeliveryRoutes(tdb, process.env.RESEND_WEBHOOK_SECRET));
+  // CORREO_V1 - buzones con dominio propio. Apagado sin MAIL_DOMAIN; sin clave de Resend se lee y prepara, pero no se envía.
+  const mailTenant = process.env.MAIL_TENANT?.trim() || CANONICAL_TENANT_ID, resendKey = config.resendApiKey;
+  const mail = process.env.MAIL_DOMAIN?.trim() ? new MailService({ db: tdb, tenantId: mailTenant, domain: process.env.MAIL_DOMAIN.trim().toLowerCase(), dataDir: config.dataDir,
+    ...(options.mailSend ? { send: options.mailSend } : config.mode === "live" && resendKey ? { send: (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: message.from }).send(message) } : {}),
+    isOwner: async (id) => (await tenantService.findMembership(id, mailTenant))?.role === "owner",
+    isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
+    nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
+  agent.mail = mail;
+  app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.
@@ -1052,7 +1072,7 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId),
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1095,6 +1115,22 @@ export async function createApp(
       },
     });
   });
+  // CODE_VIDEO_V1 - trozos de un video del movil hacia el editor. Mismo fundador, mas cuerpo.
+  app.put("/api/code/video/projects/:project/uploads/:upload/:offset", bodyLimit({
+    maxSize: 8 * 1024 * 1024, onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN, { project, upload, offset } = c.req.param();
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    if (!/^[a-f0-9]{32}$/.test(project) || !/^[a-f0-9]{32}$/.test(upload) || !/^\d{1,12}$/.test(offset)) return c.json({ error: "code_route_denied" }, 404);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}/uploads/${upload}/${offset}`, {
+        method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "application/octet-stream" },
+        body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
+      });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -1108,10 +1144,11 @@ export async function createApp(
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals)|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt))$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32})?|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
-    if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
+    if (!(method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
@@ -1137,6 +1174,16 @@ export async function createApp(
           headers: { "content-type": "text/event-stream", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" },
         });
       } catch { cut.abort(); return c.json({ error: "code_unavailable" }, 503); }
+    }
+    // CODE_VIDEO_V1 - fotogramas y videos ya montados, sin pasar por la memoria del servidor.
+    if (videoFile.test(path)) {
+      try {
+        const range = c.req.header("range");
+        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
+        const headers = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
+        for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
+        return new Response(response.body, { status: response.status, headers });
+      } catch { return c.json({ error: "code_unavailable" }, 503); }
     }
     const safeCodeRunId = (value: unknown) =>
       typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : undefined;
@@ -1275,7 +1322,11 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
   app.route("/api/mediateca", mediaRoutes(tdb, files));
+  app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
+  app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
+  // MUNDO_3D_V1 - mundos y piezas de Gaming.
+  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));

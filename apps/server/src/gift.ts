@@ -21,6 +21,10 @@ import { hashPassword, UserService, type User } from "./users.ts";
 
 const COMPANY = `${TENANT}:${TENANT}`, KIND = "gift-guests", SLOT = "guest", ARRIVALS = "gift-arrivals", LOCK = "gift-guest-v1";
 const VALID_MS = 30 * 24 * 60 * 60 * 1000;
+/** Mientras el enlace es reciente puede volver a elegir contraseña: un despiste el primer día no le deja fuera. */
+const RETRY_MS = 48 * 60 * 60 * 1000;
+/** Gmail entrega igual con puntos, sin ellos y con «+algo»: escribirlo de otra forma no es otro correo. */
+const sameInbox = (email: string) => { const [user = "", host = ""] = email.trim().toLowerCase().split("@"); return /^(gmail|googlemail)\.com$/.test(host) ? `${user.split("+")[0]!.replaceAll(".", "")}@gmail.com` : `${user}@${host}`; };
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 export interface Guest { id: string; name: string; email: string; userId: string; founderId: string; link: { digest: string; expiresAt: number }; /** Ya eligió su contraseña con este enlace. */ claimed: boolean }
 
@@ -50,7 +54,24 @@ Con los deberes, enséñale a pensar: no se los hagas. No prometas nada que toda
 4. Si algo todavía no funciona, díselo y seguid imaginando el juego hablando.` },
 ];
 
-/** Lo que el profesional debe saber y hacer con quien tiene delante. Vacío para cualquier otra persona.
+const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { timeZone: "Atlantic/Canary", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+/** FAMILIA_V1 - lo que LAIA y Gonzo saben de su hijo cuando quien habla es el fundador. Dice si han hablado con él y
+ * cuándo, por lo que consta en el servidor; nunca lo que contó. */
+async function familyNote(db: Store, records: Pick<Store | TenantScopedStore, "get" | "list">, guest: Guest, person: "laia" | "lucas"): Promise<string> {
+  const talks = await db.rawQuery<{ persona: string | null; at: string }>(`SELECT r.persona_id AS persona, max(e.event->>'emittedAt') AS at FROM cognition_v2_chat_runs r
+    JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id WHERE r.tenant=$1 AND r.actor=$2 AND r.state='completed' GROUP BY 1`, [TENANT, guest.userId]);
+  const last = (who: Professional) => talks.filter((t) => t.at && professionalOf(t.persona ?? "agntia-laia") === who).map((t) => t.at).sort().at(-1);
+  const said = (who: "laia" | "lucas") => { const at = last(who), me = who === person, name = NAMES[who]; return at ? `${me ? "Tú hablaste" : `${name} habló`} con ${first(guest.name)} por última vez el ${when(at)}.` : `Todavía no consta que ${me ? "hayas hablado" : `${name} haya hablado`} con ${first(guest.name)} desde su cuenta.`; };
+  const trials = (await records.list<{ id: string; at: string }>(guest.founderId, ARRIVALS, { limit: 200 })).map((a) => a.at).sort().slice(-3);
+  const gonzo = (await db.get<{ activation: { enabled: boolean; owners: string[] } }>("system", "persona-instances", `${TENANT}:${governedId("lucas")}`))?.activation;
+  return `\n[La familia del fundador]\nAhora hablas con el fundador, no con su hijo. Su hijo se llama ${guest.name}; tiene su propia cuenta y es su regalo de Navidad: LAIA le ayuda con el cole y Gonzo le enseña a crear juegos. ` +
+    `Gonzo es el profesional de videojuegos del equipo y está en Gaming. ${gonzo?.enabled && gonzo.owners.includes(guest.founderId) ? "Con «pásame con Gonzo» se pone él." : "Gonzo todavía no está encendido para el fundador: si pregunta por él, díselo así."}\n` +
+    `${said("laia")} ${said("lucas")} Son conversaciones de ${first(guest.name)}, distintas de las del fundador: no las confundas. No ves lo que se dijo en ellas; si te lo pregunta, dilo claro y no lo inventes.\n` +
+    (trials.length ? `El fundador probó el regalo con su propia cuenta (${trials.map(when).join("; ")}) haciendo de ${first(guest.name)}. Quien hablaba en esas charlas era el fundador, no su hijo: aunque allí le llamaras ${first(guest.name)} o un recuerdo tuyo diga que hablaste con él, no cuentan como charlas con su hijo.\n` : "") +
+    "Saca este tema solo si viene a cuento.\n";
+}
+
+/** Lo que el profesional debe saber y hacer con quien tiene delante. El fundador recibe lo justo sobre su hijo; cualquier otra persona, nada.
  * En las conversaciones que el fundador abre desde el enlace se le trata como a su hijo, para poder afinar la misión. */
 export async function guestMission(db: Store, records: Pick<Store | TenantScopedStore, "get" | "list">, scope: { tenantId: string; actorId: string; threadId: string }, personaId: string | undefined): Promise<{ text: string; asGuest: boolean }> {
   const none = { text: "", asGuest: false };
@@ -59,8 +80,9 @@ export async function guestMission(db: Store, records: Pick<Store | TenantScoped
     const guest = await load(db);
     if (!guest) return none;
     const arrival = guest.founderId === scope.actorId && Boolean(await records.get(scope.actorId, ARRIVALS, scope.threadId));
-    if (guest.userId !== scope.actorId && !arrival) return none;
     const person = professionalOf(personaId ?? "agntia-laia");
+    if (guest.userId !== scope.actorId && !arrival)
+      return guest.founderId === scope.actorId && (person === "laia" || person === "lucas") ? { asGuest: false, text: await familyNote(db, records, guest, person) } : none;
     const tasks = person ? (await records.list<AgendaItem>(guest.founderId, AGENDA_KIND, { limit: 2000 }))
       .filter((i) => i.person === person && plain(i.category) === plain(guest.name) && !i.done.includes(i.date))
       .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)) : [];
@@ -139,7 +161,7 @@ export function giftRoutes({ db, records, tenants, isFounder, activation, reconc
       link: { digest: digest(token), expiresAt: Date.now() + VALID_MS } };
     const missing = await introduce(founderId, user.id);
     // Oye a cada uno con la misma voz y la misma cara que eligió su padre.
-    for (const look of await records.list<{ id: string }>(founderId, "callFaces")) await records.insertIfAbsent(user.id, "callFaces", look);
+    for (const look of await records.list<{ id: string }>(founderId, "callFaces")) await records.put(user.id, "callFaces", look);
     const agenda = await records.list<AgendaItem>(founderId, AGENDA_KIND, { limit: 2000 }), now = new Date().toISOString();
     for (const mission of missionsFor(input.name)) {
       if (agenda.some((i) => i.person === mission.person && plain(i.category) === plain(input.name))) continue;
@@ -174,19 +196,24 @@ export function giftEntryRoutes({ db }: { db: Store }) {
     open(await load(db), z.strictObject({ token: tokenInput }).parse(await c.req.json()).token);
     return c.json({ ok: true });
   });
-  // Cualquier otro correo, o el suyo cuando ya eligió contraseña, no cambia nada: lo decide el acceso normal.
+  // El correo de otra cuenta no cambia nada: esa entra con su contraseña de siempre. Devuelve con qué correo entrar.
   app.post("/crear", async (c) => {
     const input = createInput.parse(await c.req.json()), passwordHash = await hashPassword(input.password);
-    await withTenantRls(db, TENANT, () => db.transaction(async (tx) => {
+    const email = await withTenantRls(db, TENANT, () => db.transaction(async (tx) => {
       await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [LOCK]);
       const guest = open(await tx.get<Guest>(COMPANY, KIND, SLOT), input.token);
-      if (guest.claimed || input.email !== guest.email) return;
+      if (sameInbox(input.email) !== sameInbox(guest.email)) {
+        if (await new UserService(tx).getByEmail(input.email)) return input.email;
+        throw new AppError("Ese no es el correo de tu regalo. Míralo letra a letra.", 422);
+      }
+      if (guest.claimed && Date.now() > guest.link.expiresAt - VALID_MS + RETRY_MS) return guest.email;
       const record = await tx.get<{ id: string; data: User; passwordHash: string }>("system", "users", guest.userId);
       if (!record?.data.active) throw new AppError("Tu cuenta no está activa. Habla con papá.", 403);
       await tx.put("system", "users", { ...record, passwordHash });
       await tx.put(COMPANY, KIND, { ...guest, claimed: true });
+      return guest.email;
     }));
-    return c.json({ ok: true });
+    return c.json({ email });
   });
   return app;
 }

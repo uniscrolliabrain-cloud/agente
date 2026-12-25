@@ -124,7 +124,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": return view;
     default: return "today";
   }
 }
@@ -280,7 +280,7 @@ function Application() {
     } else if (giftStage === "ready" && threads.activeId === giftThread.current && activeChat.ready && !activeChat.sendDisabled) {
       giftThread.current = null;
       setGiftStage(null);
-      startCall("voice", GIFT_WORDS);
+      startCall("video", GIFT_WORDS);
     }
   });
   const [, redrawGift] = useState(0);
@@ -314,7 +314,7 @@ function Application() {
     if (!auth.booting) dismissBoot({ immediate: !auth.isAuthenticated });
   }, [auth.booting, auth.isAuthenticated]);
 
-  if (gift) return <Suspense fallback={null}><GiftEntry token={gift} user={auth.user} login={auth.login} onDone={(entered) => {
+  if (gift) return <Suspense fallback={null}><GiftEntry token={gift} login={auth.login} onDone={(entered) => {
     window.history.replaceState(null, "", window.location.pathname);
     if (entered) setGiftStage("playing");
     setGift(null);
@@ -647,7 +647,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view}
+            activeView={view === "correo" ? "whatsapp" : view === "hojas" ? "apps" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}

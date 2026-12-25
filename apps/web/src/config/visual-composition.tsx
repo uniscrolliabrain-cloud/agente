@@ -8,7 +8,8 @@ import type { AppView } from "../components/SidebarV2";
 const CommandCenterV5 = lazy(() => import("../workspaces/command-center-spatial/CommandCenterSpatial"));
 const KnowledgeWorkspace = lazy(() => import("../workspaces/knowledge-v1/KnowledgeWorkspace"));
 const DocumentsExplorer = lazy(() => import("../workspaces/documents-explorer/DocumentsExplorer"));
-const ComunicacionesWorkspace = lazy(() => import("../workspaces/comunicaciones/ComunicacionesWorkspace"));
+// COMUNICACION_V1 - correo, WhatsApp y teléfono en un solo sitio.
+const Comunicacion = lazy(() => import("../workspaces/comunicacion-v1/Comunicacion"));
 const AppsLauncher = lazy(() => import("../workspaces/apps-launcher/AppsLauncher"));
 const FormationV4 = lazy(() => import("../workspaces/formation-v4/FormationV4Workspace"));
 // TU_EMPRESA_V1 - meta-app del clon: se abre desde Ajustes y tapa el shell.
@@ -32,10 +33,13 @@ function View({ children }: { children: ReactNode }) {
 const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automations-v1/TasksAutomationsWorkspace"));
 
 // AGENDA_V1 - semana de los siete profesionales.
+// PANTALLAS_V1 - correo y hojas con la piel de la marca.
+const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
+const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
-const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/WorldStudioWorkspace"));
+const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/live/WorldStudio"));
 
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
@@ -67,6 +71,8 @@ const demoViews = {
       <DocumentsExplorer />
     </View>
   ),
+  correo: <View><ComposeWorkspace /></View>,
+  hojas: <View><SheetWorkspace /></View>,
   apps: (
     <View>
       <AppsLauncher />
@@ -83,7 +89,7 @@ const demoViews = {
 export const visualComposition = {
   demoViews,
   agendaArea: (props: { onTalk: (person: string) => void }) => <View><AgendaWorkspace {...props} /></View>,
-  communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
+  communicationsArea: ({ real }: { real: boolean }) => <View><Comunicacion key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,
   codeArea: ({ onClose, live = false, recoveryScope, canonical }: { onClose: () => void; live?: boolean; canonical?:CanonicalCodeChatProps; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} canonical={canonical} /></View>,

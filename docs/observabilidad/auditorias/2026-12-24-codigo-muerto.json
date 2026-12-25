@@ -1,0 +1,258 @@
+{
+  "schema": "observabilidad.auditoria-codigo-muerto.v2",
+  "fecha": "2026-12-24",
+  "rama": "campaign/sops-empresa",
+  "head": "abc91a3c4",
+  "origin_main": "7b839fa7f",
+  "principio": "Sin uso no es igual a muerto. Un fichero sin referencias puede ser andamiaje para una funcion futura. Este informe solo clasifica; no autoriza ningun borrado.",
+  "alcance": {
+    "incluye": ["apps/server/src", "scripts/audits", "raiz (package.json, *.ps1)", ".github/workflows"],
+    "excluye": ["apps/web", "apps/ui-lab", "docs/legacy (solo evidencia)"],
+    "nota": "No se analiza ni se propone ningun cambio en la web (punto 4 excluido por instruccion)."
+  },
+  "metodo": [
+    "git grep de nombre de fichero, ruta y simbolos exportados sobre ficheros versionados",
+    "comprobacion de imports estaticos y dinamicos, scripts de package.json, workflows y pruebas",
+    "sha256sum, wc -l y stat de cada fichero"
+  ],
+  "estados": {
+    "andamiaje": "sin uso hoy, preparado para una funcion futura; no borrar",
+    "sin-uso-revisar": "sin referencias vivas y sin intencion futura localizada; no borrar sin confirmar con el responsable",
+    "limpieza": "clave de package.json sin consumidores; no es andamiaje, sin efecto en ejecucion",
+    "no-tocar": "vivo, excluido por alcance o pendiente de datos del servidor"
+  },
+  "items": [
+    {
+      "id": "A01",
+      "path": "apps/server/src/engine/events/exporters/kafka.ts",
+      "lineas": 9,
+      "bytes": 281,
+      "sha256": "3a93aecdf8e0bd91f584655a49a36ab9c881b1efd6fd0bd358cdfd70ae9b06ac",
+      "estado": "andamiaje",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Interface KafkaSink vacia. El comentario dice 'Cuando Kafka entre'. Solo la nombra un comentario en apps/server/src/engine/events/sinks/store.ts:66. Ningun import.",
+      "accion": "conservar"
+    },
+    {
+      "id": "A02",
+      "path": "apps/server/src/engine/authority/response-edit-draft.ts",
+      "lineas": 31,
+      "bytes": 1596,
+      "sha256": "3bbe14449a2db954bcee158888684a0f299c6f282e1bd5a777fb5edaa5955ea5",
+      "estado": "andamiaje",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [
+        "docs/operaciones/2026-12-16/chat-editable/HANDOFF.md:12",
+        "docs/operaciones/2026-12-16/chat-editable/MT03-SLOW-BINDING.md:11"
+      ],
+      "evidencia": "buildResponseEditDraft no se importa en ningun sitio. Pieza de edicion agentica documentada en operaciones.",
+      "accion": "conservar"
+    },
+    {
+      "id": "A03",
+      "path": "apps/server/src/engine/cognition/v2/response-edit-admission.ts",
+      "lineas": 38,
+      "bytes": 2287,
+      "sha256": "b4203bb683333bcccbaa556494ccfb311419b350a4517ec4dd56794c9a437669",
+      "estado": "andamiaje",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [
+        "docs/operaciones/2026-12-16/chat-editable/HANDOFF.md:12"
+      ],
+      "evidencia": "admitResponseEdit no se importa ni se llama. Pieza de edicion agentica.",
+      "accion": "conservar"
+    },
+    {
+      "id": "A04",
+      "path": "apps/server/src/engine/cognition/v2/response-edit-reader.ts",
+      "lineas": 41,
+      "bytes": 2547,
+      "sha256": "3df9e10597f2bc1eb55dfa6c8bdb750369f9389dde7dbd0294d0cd3f5082bda0",
+      "estado": "andamiaje",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [
+        "docs/operaciones/2026-12-16/chat-editable/HANDOFF.md:12"
+      ],
+      "evidencia": "responseEditSourceReader no se importa ni se llama. Pieza de edicion agentica.",
+      "accion": "conservar"
+    },
+    {
+      "id": "A05",
+      "path": "apps/server/src/engine/capabilities/branding-source.ts",
+      "lineas": 35,
+      "bytes": 2413,
+      "sha256": "b49bf83fa416e319a2a2f121dfacfdc619c84e145508b119a81b47d57814a46b",
+      "estado": "andamiaje",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [
+        "docs/operaciones/2026-12-14/12-40Z-CORE12/archivo/entrega/convergence/CONV01.md:67",
+        "docs/operaciones/2026-12-14/12-40Z-CORE12/archivo/ag02-c8-verticales/reports/AG02/MT01.md:24"
+      ],
+      "evidencia": "createPublishedBrandPort no tiene imports ni consumidores en codigo. Pieza de marca reciente citada en informes de operaciones.",
+      "accion": "conservar"
+    },
+    {
+      "id": "A06",
+      "path": "apps/server/src/engine/notifications-stream.ts",
+      "lineas": 81,
+      "bytes": 2761,
+      "sha256": "88ec18a54b684036982d5b87924ce48fc63e987d6d9623d85bd2759509553898",
+      "estado": "andamiaje",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Variante V2 del stream, nunca montada. Toma x-user-id como autoridad; no montarla tal cual. La ruta viva es apps/server/src/notifications-stream.ts (V1), montada en app.ts:1387 y probada en tests/r3-notification-stream.test.ts y tests/vertical-slice-postgres.test.ts.",
+      "accion": "conservar; no montar tal cual"
+    },
+    {
+      "id": "R01",
+      "path": "apps/server/src/engine/authz/with-read.ts",
+      "lineas": 55,
+      "bytes": 2281,
+      "sha256": "d643c133e2dc9699ff8edcf722d1e0c70f68a901a806de732995249995a4f231",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Define withRead. No hay imports del modulo ni llamadas al simbolo; solo comentarios // WITH_READ_WIRE_V1 en rutas y en audit-trail. Puede ser andamiaje de lectura con permisos.",
+      "accion": "confirmar con el responsable"
+    },
+    {
+      "id": "R02",
+      "path": "apps/server/src/middleware/user-header.ts",
+      "lineas": 23,
+      "bytes": 790,
+      "sha256": "6d98f3bcd6a58517d4da436f6593624ffe7ed2ec1d4a9733b8348d83e9afda11",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Define userHeaderMiddleware. Su propio comentario indica que ya no se monta en app.ts. Ningun import.",
+      "accion": "confirmar con el responsable"
+    },
+    {
+      "id": "R03",
+      "path": "dev.ps1",
+      "lineas": 94,
+      "bytes": 5087,
+      "sha256": "819f08b1790e3828afefc911a74c7d6686c47cbf6536588a7a62d031e629348f",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Arranque Windows antiguo (Laia). Ninguna referencia fuera de si mismo y docs/legacy.",
+      "accion": "confirmar con el responsable"
+    },
+    {
+      "id": "R04",
+      "path": "scripts/audits/capture-log-samples.ps1",
+      "lineas": 37,
+      "bytes": 1578,
+      "sha256": "13b2cdd0626883c620942e41c02b545578543eb1a44b452d950712ba7fbcb680",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "No se invoca desde package.json, workflows ni scripts. audit:anchors solo lee scripts/audits/blocks/*.ps1.",
+      "accion": "confirmar con el responsable"
+    },
+    {
+      "id": "R05",
+      "path": "scripts/audits/check-secret-redaction.ps1",
+      "lineas": 47,
+      "bytes": 1949,
+      "sha256": "a05b8f247a2d1b441b4c6a8ef87cd9ed681d64bcbdb6d471e8bbdb6b6daa3033",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Sin referencias fuera de docs/legacy.",
+      "accion": "confirmar con el responsable"
+    },
+    {
+      "id": "R06",
+      "path": "scripts/audits/find-hanging-before.ps1",
+      "lineas": 38,
+      "bytes": 1709,
+      "sha256": "4dffcba1aa14fc2354df9fbd91d578972962c0d44e9c789701001ef5577dd6cb",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Sin referencias fuera de docs/legacy.",
+      "accion": "confirmar con el responsable"
+    },
+    {
+      "id": "R07",
+      "path": "scripts/audits/test-coverage-report.ps1",
+      "lineas": 40,
+      "bytes": 1560,
+      "sha256": "2f99a4051e4c0e53bcea8a231343e21521b1cc4a5dbe7404870ec6dec9b36b04",
+      "estado": "sin-uso-revisar",
+      "borrar": false,
+      "refs_codigo": 0,
+      "refs_tests": 0,
+      "refs_workflows": 0,
+      "refs_docs_activos": [],
+      "evidencia": "Sin referencias fuera de docs/legacy.",
+      "accion": "confirmar con el responsable"
+    }
+  ],
+  "package_json": [
+    { "linea": 15, "clave": "// DEMO_SCRIPTS_V1", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 53, "clave": "// GATE_SINGLE_ENTRYPOINT_V1", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 55, "clave": "// VERTICAL_SLICE_VERIFY_V1", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 58, "clave": "// CONNECTIONS_CLI_V1", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 61, "clave": "// TRANS00_READINESS_V1", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 64, "clave": "// TRANS06_DIAGNOSE_V1", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 76, "clave": "SEED_AGENTS_REMOVED", "estado": "limpieza", "consumidores": 0 },
+    { "linea": 66, "clave": "dev:doppler", "estado": "no-tocar", "consumidores": 1, "evidencia": ".doppler.yaml:7 lo menciona; deploy.yml usa Doppler" }
+  ],
+  "no_tocar": [
+    "apps/web/**",
+    "apps/ui-lab/**",
+    "docs/legacy/**",
+    ".github/workflows/deploy.yml",
+    ".doppler.yaml",
+    "apps/server/src/notifications-stream.ts",
+    "todo el andamiaje de la seccion andamiaje"
+  ],
+  "totales": {
+    "andamiaje": { "ficheros": 6, "lineas": 235, "bytes": 11885 },
+    "sin_uso_revisar": { "ficheros": 7, "lineas": 334, "bytes": 14954 },
+    "package_json_claves_limpieza": 7
+  },
+  "borrado_autorizado": false,
+  "verificado_en_ejecucion": false,
+  "nota_ejecucion": "No se borro ningun fichero; no se ejecuto typecheck posterior al borrado."
+}
