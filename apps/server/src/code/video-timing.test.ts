@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
-import { planLength, toOutput, toSource, type TimingPlan } from "./video-timing.ts";
+import { cutSegment, planLength, projectSubtitles, toOutput, toSource, type TimingPlan } from "./video-timing.ts";
 
 interface Case { name: string; plan: TimingPlan; length: number;
   to_output: { asset_id: string; second: number; expect: number[] }[];
   to_source: { second: number; expect: null | { index: number; asset_id: string; source_time: number; audio_id: string | null; audio_time: number | null } }[] }
-const cases = JSON.parse(readFileSync(new URL("./video-timing.cases.json", import.meta.url), "utf8")) as { cases: Case[] };
+const cases = JSON.parse(readFileSync(new URL("./video-timing.cases.json", import.meta.url), "utf8")) as { cases: Case[]; cut: any[]; subtitles: any[] };
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 it("el cálculo de tiempo da igual en TypeScript y en Python con los mismos casos", () => {
@@ -28,4 +28,9 @@ it("el cálculo de tiempo da igual en TypeScript y en Python con los mismos caso
       if (expected.audio_time === null) assert.equal(got.audio_time, null); else assert(close(got.audio_time!, expected.audio_time), item.name);
     }
   }
+});
+it("partir un corte y colocar subtítulos da igual que en el motor", () => {
+  for (const item of cases.cut) assert.deepEqual(cutSegment(item.segment, item.left, item.right), item.expect);
+  const tidy = (value: unknown) => JSON.parse(JSON.stringify(value), (_key, inner) => typeof inner === "number" ? Math.round(inner * 1e6) / 1e6 : inner);
+  for (const item of cases.subtitles) assert.deepEqual(tidy(projectSubtitles(item.plan, item.subtitles)), item.expect);
 });

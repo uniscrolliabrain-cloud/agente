@@ -1,6 +1,6 @@
 // Founder-only private Computer bridge. Bind to loopback; reach it over SSH tunnel.
 // Separate process from the enterprise API. No arbitrary engine arguments over HTTP.
-import { createHash, timingSafeEqual, randomBytes } from "node:crypto";
+import { createHash, timingSafeEqual, randomBytes, randomUUID } from "node:crypto";
 import { realpath, stat, access, readFile } from "node:fs/promises";
 import { resolve, relative, isAbsolute, join } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -382,7 +382,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     } finally { launching = false; }
   });
   // CODE_TERMINALS_V1 - terminales del fundador. Conviven con Codex: cada uno trabaja en su copia.
-  const terminalPath=/^\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close|stream)$/;
+  const terminalPath=/^\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close|stream|events)$/;
   app.get("/terminals",async c=>{
     if(!await terminalsEnabled())return c.json({enabled:false,server:false,max:0,terminals:[]});
     const response=await terminalRequest!("/terminals",{signal:AbortSignal.timeout(10_000)});
@@ -391,17 +391,18 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   });
   app.on(["GET","POST"],["/terminals","/terminals/:id/:action"],async c=>{
     const path=c.req.path,get=c.req.method==="GET";
-    if(path!=="/terminals"&&(!terminalPath.test(path)||get!==path.endsWith("/stream")))return c.json({error:"not_found"},404);
+    if(path!=="/terminals"&&(!terminalPath.test(path)||get!==/\/(?:stream|events)$/.test(path)))return c.json({error:"not_found"},404);
     if(!await terminalsEnabled())return c.json({error:"terminal_disabled"},403);
     const body=get?undefined:await c.req.json().catch(()=>({})) as {data?:unknown;text?:unknown};
     const terminalId=c.req.param("id");
     if(terminalId&&typeof body?.data==="string")terminalControl!.founderTyped(terminalId,body.data);
-    else if(terminalId&&typeof body?.text==="string")terminalControl!.founderTyped(terminalId,body.text);
-    const response=await terminalRequest!(path,{method:get?"GET":"POST",...(get?{signal:c.req.raw.signal}:{body,signal:AbortSignal.timeout(10_000)})});
+    else if(terminalId&&typeof body?.text==="string")terminalControl!.founderTyped(terminalId,body.text+(path.endsWith("/say")?"\r":""));
+    const after=c.req.query("after"),query=path.endsWith("/events")&&after&&/^\d{1,12}$/.test(after)?"?after="+after:"";
+    const response=await terminalRequest!(path+query,{method:get?"GET":"POST",...(get?{signal:c.req.raw.signal}:{body,signal:AbortSignal.timeout(10_000)})});
     return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/json","cache-control":"no-store, no-transform"}});
   });
   // CODE_VIDEO_V1 - el panel de Video del fundador. Lista cerrada de rutas hacia el motor.
-  const videoRead=/^\/projects\/[a-f0-9]{32}\/(?:uploads\/[a-f0-9]{32}|changes|assets\/[a-f0-9]{32}\/(?:frames\/\d{1,5}(?:\.\d)?|preview\/(?:proxy|wave|strip))|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
+  const videoRead=/^\/projects\/[a-f0-9]{32}\/(?:uploads\/[a-f0-9]{32}|changes|assets\/[a-f0-9]{32}\/(?:frames\/\d{1,5}(?:\.\d)?|preview\/(?:proxy|wave|strip|image))|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
   const videoWrite=/^\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))$/;
   app.get("/video",async c=>{
     if(!video)return c.json({enabled:false,projects:[]});
@@ -418,7 +419,20 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if(!video)return c.json({error:"video_disabled"},403);
     if(!VIDEO_ID.test(project))return c.json({error:"not_found"},404);
     const response=await video.engine(`/projects/${project}/live`);
-    return response.ok?c.json({...await response.json() as object,...video.state(project)}):c.json({error:response.status===404?"not_found":"video_unavailable"},response.status===404?404:503);
+    // editor 1: el motor del servidor es anterior al editor en directo y el panel enseña solo lo que ese motor sabe hacer.
+    const live=response.ok?await response.json() as {captions_ready?:boolean}:null;
+    return live?c.json({...live,...video.state(project),editor:live.captions_ready===undefined?1:2}):c.json({error:response.status===404?"not_found":"video_unavailable"},response.status===404?404:503);
+  });
+  // Editar con el dedo: solo el montaje y los ajustes, con la revision de la que partia.
+  app.patch("/video/projects/:project",bodyLimit({maxSize:2_000_000,onError:c=>c.json({error:"body_too_large"},413)}),async c=>{
+    const project=c.req.param("project");
+    if(!video)return c.json({error:"video_disabled"},403);
+    if(!VIDEO_ID.test(project))return c.json({error:"not_found"},404);
+    const body=z.strictObject({revision:z.number().int().min(0),plan:z.looseObject({}).optional(),settings:z.looseObject({}).optional()}).parse(await c.req.json());
+    const response=await video.engine(`/projects/${project}`,{method:"PATCH",type:"application/json",body:JSON.stringify(body),change:{group:"person-"+randomUUID(),actor:"person",tool:"edit"}});
+    const value=await response.json().catch(()=>({})) as {detail?:unknown;id?:string;revision?:number};
+    if(response.ok)return c.json({id:value.id,revision:value.revision});
+    return c.json({error:response.status===404?"not_found":response.status===409?"video_changed":"video_rejected",...(typeof value.detail==="string"?{detail:value.detail.slice(0,300)}:{})},response.status===404?404:response.status===409?409:422);
   });
   app.delete("/video/projects/:project",async c=>{
     const project=c.req.param("project");

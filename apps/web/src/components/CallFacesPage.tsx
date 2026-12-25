@@ -36,7 +36,7 @@ export default function CallFacesPage() {
     setError(null);
     try {
       const saved = await saveCallAgent(agent.key, look);
-      setStatus((before) => before && { ...before, agents: before.agents.map((item) => item.key === saved.key ? saved : item) });
+      setStatus((before) => before && { ...before, agents: before.agents.map((item) => item.key === saved.key ? saved : item), ...(before.tools ? { tools: before.tools.map((item) => item.key === saved.key ? saved : item) } : {}) });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo guardar."); }
     finally { setSaving(null); }
   };
@@ -54,7 +54,7 @@ export default function CallFacesPage() {
       {notices.map((notice) => <p className="aj-message" data-ok="false" role="status" key={notice}>{notice}</p>)}
       {error && !status && <button type="button" className="aj-secondary" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>}
       {!status && !error && <p className="aj-text">Cargando…</p>}
-      {status?.agents.map((agent) => {
+      {status && [...status.agents, ...(status.tools ?? [])].map((agent) => {
         const preview = options?.voices.items.find((voice) => voice.id === agent.voice?.id)?.preview;
         const picture = options?.faces.items.find((face) => face.id === agent.face?.id)?.image ?? agent.portrait;
         return (
@@ -73,7 +73,7 @@ export default function CallFacesPage() {
                 {choices(options?.voices.items, agent.voice).map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
               </select>
             </label>
-            <label><span>Cara</span>
+            {!status.tools?.includes(agent) && <label><span>Cara</span>
               <select value={agent.face?.id ?? ""} disabled={saving !== null || !options?.faces.items.length} onChange={(event) => {
                 const face = options?.faces.items.find((item) => item.id === event.target.value);
                 void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120), ...(face.provider ? { provider: face.provider } : {}) } : null });
@@ -81,7 +81,7 @@ export default function CallFacesPage() {
                 <option value="">Sin elegir</option>
                 {choices(options?.faces.items, agent.face).map((face) => <option key={face.id} value={face.id}>{face.name}</option>)}
               </select>
-            </label>
+            </label>}
           </section>
         );
       })}

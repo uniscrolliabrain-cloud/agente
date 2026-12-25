@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {isSpaceConnected,isMetaappConnected,isPilotSpace,isPilotMetaapp} from "../src/lib/connected-spaces.ts";
+import {isSpaceConnected,isMetaappConnected,isPilotSpace} from "../src/lib/connected-spaces.ts";
 import {canUseCompanyNotebook} from "../src/api/company-notebook.ts";
 import {DEMO_TOKEN} from "../src/demo/tenant.ts";
 // CONNECTED_SPACES_V2: lecturas certificadas pasan al registro; lo que depende
@@ -14,15 +14,11 @@ test("certified read spaces are connected; knowledge stays a live-only pilot",()
  assert.equal(isPilotSpace("memory",true,false),false);
  for(const view of ["tasks","projects","documents","apps","centro-mando","team","command-studio"] as const)assert.equal(isPilotSpace(view,true,true),false,view);
 });
-test("Mi Empresa is connected; observability stays a live-only pilot",()=>{
+test("Mi Empresa and observability are connected; other metaapps are not",()=>{
  assert.equal(isMetaappConnected("company"),true);
- assert.equal(isMetaappConnected("observability"),false);
- assert.equal(isPilotMetaapp("observability",true,true),true);
- assert.equal(isPilotMetaapp("observability",false,true),false);
- assert.equal(isPilotMetaapp("company",true,true),false);
- assert.equal(isPilotMetaapp("code",true,true),false);
+ assert.equal(isMetaappConnected("observability"),true);
+ assert.equal(isMetaappConnected("code"),false);
 });
-
 
 test("the persisted notebook can open from the personal Termux session",()=>{
  const local={token:"local-session",mode:"sample",tenantId:"agntia"} as const;

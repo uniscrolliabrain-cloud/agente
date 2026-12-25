@@ -58,3 +58,40 @@ export function toSource(plan: TimingPlan, second: number): TimingSource | null 
   }
   return null;
 }
+
+/** Trozo [left, right] de un corte, en segundos del montaje. Unica forma de partir un corte (cut_segment en el motor). */
+export function cutSegment<T extends TimingSegment & { zoom?: { start: number; end: number } | null; fade_in?: number; fade_out?: number }>(segment: T, left: number, right: number): T {
+  const factor = speed(segment), length = segmentLength(segment), tidy = (value: number) => Math.round(value * 1e6) / 1e6;
+  const piece: T = { ...segment, start: tidy(segment.start + left * factor), end: tidy(segment.start + right * factor) };
+  if (segment.audio_id) piece.audio_start = tidy((segment.audio_start ?? segment.start) + left * factor);
+  if (segment.zoom && length > TIMING_EPS) {
+    const step = (segment.zoom.end - segment.zoom.start) / length;
+    piece.zoom = { ...segment.zoom, start: tidy(segment.zoom.start + step * left), end: tidy(segment.zoom.start + step * right) };
+  }
+  if (left > TIMING_EPS && segment.fade_in) piece.fade_in = 0;
+  if (right < length - TIMING_EPS && segment.fade_out) piece.fade_out = 0;
+  return piece;
+}
+export interface TimedSubtitle { id: string; asset_id: string; start: number; end: number; text: string; words?: { text: string; start: number; end: number }[] }
+export interface PlacedSubtitle { id: string; start: number; end: number; text: string; words: { text: string; start: number; end: number }[] }
+/** Subtitulos en segundos del montaje (project_subtitles en el motor). */
+export function projectSubtitles(plan: TimingPlan, subtitles: readonly TimedSubtitle[]): PlacedSubtitle[] {
+  const cues: PlacedSubtitle[] = [];
+  let cursor = 0;
+  for (const segment of plan.segments) {
+    const factor = speed(segment), voice = audioRange(segment), at = cursor;
+    for (const subtitle of subtitles) {
+      const range = subtitle.asset_id === segment.asset_id ? [segment.start, segment.end] : voice && subtitle.asset_id === segment.audio_id ? voice : null;
+      if (!range) continue;
+      const begin = range[0]!, left = Math.max(begin, subtitle.start), right = Math.min(range[1]!, subtitle.end);
+      if (right - left <= TIMING_EPS) continue;
+      const place = (value: number) => at + (value - begin) / factor;
+      cues.push({ id: subtitle.id, start: place(left), end: place(right), text: subtitle.text, words: (subtitle.words ?? []).flatMap((word) => {
+        const from = Math.max(left, word.start), to = Math.min(right, word.end);
+        return to - from <= TIMING_EPS ? [] : [{ text: word.text, start: place(from), end: place(to) }];
+      }) });
+    }
+    cursor += segmentLength(segment);
+  }
+  return cues.sort((a, b) => a.start - b.start || a.end - b.end);
+}

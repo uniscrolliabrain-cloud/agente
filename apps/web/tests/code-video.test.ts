@@ -82,29 +82,20 @@ test("el material ligero solo acepta ids validos y nunca lleva la sesion", () =>
   assert.doesNotMatch(media, /Authorization|Bearer/);
 });
 
-test("las copias del calculo de tiempo son identicas al motor y los cortes usan el mismo calculo", () => {
-  const root = new URL("../../../", import.meta.url);
-  const server = readFileSync(new URL("apps/server/src/code/video-timing.ts", root), "utf8");
-  const web = readFileSync(new URL("apps/web/src/workspaces/code-v1/adapters/video-timing.ts", root), "utf8");
-  const engine = readFileSync(new URL("agntia-video/agntia/timing.py", root), "utf8");
-  assert.equal(web, server);
-  for (const name of ["segment_length", "plan_length", "to_output", "to_source", "project_subtitles"]) assert.match(engine, new RegExp(`def ${name}\\(`));
-  const cases = readFileSync(new URL("apps/web/src/workspaces/code-v1/adapters/video-timing.cases.json", root), "utf8");
-  assert.equal(cases, readFileSync(new URL("agntia-video/tests/timing-cases.json", root), "utf8"));
+test("el calculo de tiempo del panel es el mismo que el del puente", () => {
+  const root = new URL("../../../", import.meta.url), same = (web: string, server: string) => assert.equal(readFileSync(new URL(web, root), "utf8"), readFileSync(new URL(server, root), "utf8"));
+  same("apps/web/src/workspaces/code-v1/adapters/video-timing.ts", "apps/server/src/code/video-timing.ts");
+  same("apps/web/src/workspaces/code-v1/adapters/video-timing.cases.json", "apps/server/src/code/video-timing.cases.json");
   const cuts = [{ asset_id: "a", start: 5, end: 8 }, { asset_id: "a", start: 1, end: 5, speed: 2 }, { asset_id: "a", start: 0, end: 1 }];
   assert.deepEqual(cutStarts(cuts), [0, 3, 5]);
   assert.equal(cutsLength(cuts), 6);
 });
 
-test("el panel usa el reproductor instantaneo, la barra del agente y no precarga la exportacion", () => {
+test("el panel edita con el reproductor instantaneo y degrada con un motor sin actualizar", () => {
   const read = (path: string) => readFileSync(new URL(`../src/workspaces/code-v1/${path}`, import.meta.url), "utf8");
   const panel = read("components/VideoPanel.tsx"), player = read("components/VideoPlayer.tsx"), hook = read("hooks/useCodeVideo.ts"), css = read("styles/code-video.css");
-  assert.match(panel, /<VideoPlayer project=\{project\}/);
-  assert.match(panel, /Ver los pasos/); assert.match(panel, /Aplicar/); assert.match(panel, /Agentia Code/);
-  assert.match(panel, /Borrar vídeo/); assert.match(panel, /Subida a medias/);
-  assert.doesNotMatch(panel, /URL\.createObjectURL\(await downloadOutput\(output/);
-  assert.match(player, /requestVideoFrameCallback/); assert.match(player, /waveBytes\(/); assert.match(player, /mediaUrl\(/);
-  assert.match(player, /Agvid-edge|agvid-edge-left/); assert.match(player, /setReorder/);
-  assert.match(hook, /mediaSession\(\)/); assert.match(hook, /10 \* 60_000/); assert.match(hook, /undoVideoChange\(id, group, revision, force\)/);
-  assert.match(css, /prefers-reduced-motion/); assert.match(css, /linear-gradient\(90deg,#7950c7,#c9a44b\)/);
+  assert.match(panel, /<VideoPlayer /); assert.match(panel, /Ver los pasos/); assert.match(panel, /Aceptar/); assert.match(panel, /Deshacer/);
+  assert.match(panel, /motor de vídeo del servidor está sin actualizar/);
+  assert.match(player, /waveBytes\(/); assert.match(player, /mediaUrl\(/); assert.match(player, /data-edge/);
+  assert.match(hook, /mediaSession\(\)/); assert.match(css, /prefers-reduced-motion/);
 });

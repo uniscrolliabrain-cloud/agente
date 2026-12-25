@@ -94,8 +94,14 @@ Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red, incl
 
 El panel reproduce el montaje sin generar vídeo: dos `<video>` alternos con un reloj único en tiempo de montaje, pistas de Vídeo, Audio y Subtítulos (Música si la hay), onda en `canvas`, pellizco para ampliar y edición con el dedo (recortar, partir, borrar, reordenar). El material ligero (copia de 480 px, onda y tira de fotogramas) se pide con una cookie corta `HttpOnly; SameSite=Strict` limitada a `/api/code/video/media/`, de 15 minutos, que el panel renueva cada 10. La cookie se firma con una clave aleatoria creada al arrancar; no hay variables nuevas. La ruta de medios solo acepta `GET` de copia, onda y tira, con identificadores validados y `Range`, y vuelve a comprobar `isFounder` en cada petición.
 
+Desde el panel se guardan los cambios con `PATCH /api/code/video/projects/:id` (solo fundador, 2 MB como máximo, cuerpo estricto `{revision, plan?, settings?}`). Con una revisión antigua el motor responde 409 y no se pisa el trabajo del agente. El agente tiene las mismas capacidades con sus herramientas de vídeo (`effects`, `titles`, `captions`, `fix_captions` y las de corte), descritas en `VIDEO_INSTRUCTIONS`.
+
+El motor `agntia-video` y el puente de Code se publican aparte de la aplicación. El puente añade `editor: 2` cuando el motor sabe hacer efectos, títulos y subtítulos; con un motor anterior (`editor: 1`) el panel ofrece solo subir, ver, deshacer y exportar, y el agente explica que hay que actualizarlo. Orden de actualización: motor, puente, aplicación.
+
 **Ver** sigue generando la vista fiel (voz limpia y música se aplican al generar, no en el reproductor instantáneo). La barra del agente muestra el resumen real del motor y permite **Aplicar**, **Deshacer** (avisa si hay cambios posteriores) y repetir los pasos. «Borrar vídeo» elimina el montaje, sus vistas previas y exportaciones; no toca los archivos originales. Límites de esta entrega: no hay zooms, títulos ni transiciones, y la calidad real de la transcripción con faster-whisper queda por medir en el servidor.
 
 ## Correo propio
 
 Se activa con `MAIL_DOMAIN` y `MAIL_INBOUND_SECRET`; envía con `RESEND_API_KEY`. Véase [Correo propio](CORREO.md).
+
+`MAIL_DOMAIN` también da nombre a las cuentas Agntia. Véase [Espacio](ESPACIO.md).

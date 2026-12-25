@@ -1,580 +1,408 @@
-// CODE_VIDEO_V1 - reproductor instantáneo (sin generar vídeo): dos <video> alternos, reloj único en
-// tiempo de montaje, pista de vídeo/audio/subtítulos/música, onda en canvas virtualizada y gestos.
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Film, Music, Subtitles, AudioLines, Scissors, Trash2, Pause, Play } from "lucide-react";
-import {
-  clock, cutStarts, cutsLength, frameUrl, mediaUrl, waveBytes,
-  type VideoAsset, type VideoCaptionStyle, type VideoCut, type VideoPlan, type VideoProject, type VideoSubtitle,
-} from "../adapters/CodeVideo";
+// CODE_VIDEO_V1 - reproductor instantaneo: dos <video> con las copias ligeras se alternan sobre un unico reloj,
+// con los mismos efectos, titulos y subtitulos que pondra el motor al exportar, y una linea de tiempo que se edita con el dedo.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
+import { AudioLines, Contrast, Film, Gauge, LoaderCircle, Minus, Music, Pause, Play, Plus, Scissors, Subtitles, SunDim, Trash2, Type, ZoomIn } from "lucide-react";
+import { clock, cutsLength, cutStarts, mediaUrl, waveBytes, type VideoCut, type VideoOverlay, type VideoPlan, type VideoProject } from "../adapters/CodeVideo";
+import { changeCut, changeOverlay, changeSubtitle, clamp, cutAt, FONT_RATIO, lookAt, moveCut, newOverlay, overlayOpacity, removeCut, round, splitAt, trimEdge, type ReplayFrame } from "../adapters/video-edit";
+import { projectSubtitles, segmentLength, toSource } from "../adapters/video-timing";
 
-const FIT_TEXT: Record<string, string> = { contain: "contain", crop: "cover" };
-const MIN_CUT = 0.1;
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-function styleOf(project: VideoProject | null): VideoCaptionStyle {
-  return project?.settings?.caption_style ?? { template: "clean", color: "#ffffff", size: 44, position: "bottom" };
+export type Selection = { type: "cut"; index: number; sheet?: "speed" | "zoom" | "color" | "fade" } | { type: "sub"; id: string } | { type: "overlay"; id: string } | null;
+const DEFAULT_STYLE = { template: "clean" as const, color: "#ffffff", size: 44, position: "bottom" as const };
+const SWATCHES = ["#ffffff", "#ffd166", "#ff7a9c", "#7ee0c3", "#a77cf5", "#111111"];
+const VIDEO_LANE = 46;
+
+export function Swatches({ value, disabled, onPick }: { value: string; disabled: boolean; onPick: (color: string) => void }) {
+  return <>{SWATCHES.map((color) => <button key={color} type="button" className="agvid-swatch" aria-label={`Color ${color}`} aria-pressed={value.toLowerCase() === color} disabled={disabled} style={{ "--swatch": color } as CSSProperties} onClick={() => onPick(color)}/>)}</>;
 }
-function proxyState(asset: VideoAsset | undefined): "ready" | "pending" | "error" {
-  if (!asset?.prepared) return "ready";
-  return asset.prepared.proxy;
+export function Slider({ label, value, min, max, step, disabled, onDraft, onSave }: { label: string; value: number; min: number; max: number; step: number; disabled: boolean; onDraft: (value: number) => void; onSave: () => void }) {
+  return <label className="agvid-slider"><span>{label}</span><input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+    onChange={(event) => onDraft(Number(event.target.value))} onPointerUp={onSave} onKeyUp={onSave}/></label>;
 }
 
 export interface VideoPlayerProps {
-  project: VideoProject;
-  busy: boolean;
-  mediaReady: boolean;
-  editBlocked?: boolean;
-  highlight?: { from: number; to: number } | null;
-  label?: string | null;
-  onEditPlan: (plan: VideoPlan, note: string) => void;
-  onCancel: () => void;
-  onError: (message: string) => void;
-  onCaptionEdit?: (id: string, text: string) => void;
+  project: VideoProject; canEdit: boolean; mediaReady: boolean; frame: ReplayFrame | null; time: MutableRefObject<number>;
+  selection: Selection; onSelect: (selection: Selection) => void;
+  /** Cambio a medias (dedo todavia en la pantalla): se ve ya, no se guarda. */
+  onDraft: (plan: VideoPlan) => void; onSave: (plan: VideoPlan) => void; onError: (message: string) => void;
 }
+export default function VideoPlayer({ project, canEdit, mediaReady, frame, time, selection, onSelect, onDraft, onSave, onError }: VideoPlayerProps) {
+  const { plan, settings = {} } = project, cuts = plan.segments, overlays = plan.overlays ?? [];
+  const starts = useMemo(() => cutStarts(cuts), [cuts]), total = useMemo(() => cutsLength(cuts), [cuts]);
+  const cues = useMemo(() => projectSubtitles(plan, plan.subtitles ?? []), [plan]);
+  const style = settings.caption_style ?? DEFAULT_STYLE, shownCues = settings.subtitles !== "off";
+  const asset = (id: string | null | undefined) => project.assets.find((item) => item.id === id);
+  const first = cuts.map((cut) => asset(cut.asset_id)).find((item) => item?.has_video);
+  const vertical = settings.format === "vertical" || (settings.format === "auto" && (first?.height ?? 0) > (first?.width ?? 0));
+  const music = asset(settings.music?.asset_id);
+  const proxies = project.assets.map((item) => `${item.id}:${item.prepared?.proxy ?? "pending"}`).join();
 
-export default function VideoPlayer({ project, busy, mediaReady, editBlocked, highlight, label, onEditPlan, onCancel, onError }: VideoPlayerProps) {
-  const cuts = project.plan.segments;
-  const starts = useMemo(() => cutStarts(cuts), [cuts]);
-  const total = useMemo(() => cutsLength(cuts), [cuts]);
-  const subtitles = project.plan.subtitles ?? [];
-  const settings = project.settings ?? {};
-  const projectId = project.id;
-  const stageFormat = settings.format === "vertical" ? "vertical" : settings.format === "horizontal" ? "horizontal"
-    : (cuts[0] && (() => { const asset = project.assets.find((item) => item.id === cuts[0]!.asset_id); return asset?.width && asset?.height && asset.height > asset.width ? "vertical" : "horizontal"; })()) || "horizontal";
+  const videos = useRef<(HTMLVideoElement | null)[]>([null, null]), voice = useRef<HTMLAudioElement>(null), song = useRef<HTMLAudioElement>(null);
+  const veil = useRef<HTMLDivElement>(null), caption = useRef<HTMLDivElement>(null), titles = useRef(new Map<string, HTMLElement>());
+  const head = useRef<HTMLDivElement>(null), label = useRef<HTMLSpanElement>(null), scroller = useRef<HTMLDivElement>(null), wave = useRef<HTMLCanvasElement>(null), area = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false), [waiting, setWaiting] = useState<"" | "pending" | "error">(""), [retry, setRetry] = useState(0);
+  const [box, setBox] = useState({ width: 160, height: 90 }), [view, setView] = useState({ left: 0, width: 320 }), [zoom, setZoom] = useState(1);
+  const [frozen, setFrozen] = useState<number | null>(null), [reorder, setReorder] = useState<{ from: number; to: number } | null>(null);
+  const [waves, setWaves] = useState<Record<string, Uint8Array>>({});
+  const pxs = frozen ?? Math.max(0.5, (view.width - 8) / Math.max(0.5, total)) * zoom;
+  /** Reloj: corte y <video> activos. Se mueve fuera de React para no repintar todo en cada fotograma. */
+  const run = useRef({ playing: false, slot: 0, index: 0, url: ["", ""], raf: 0, cue: "" });
+  const now = useRef({ plan, cuts, starts, total, cues, overlays, style, shownCues, pxs, project, music, mediaReady });
+  now.current = { plan, cuts, starts, total, cues, overlays, style, shownCues, pxs, project, music, mediaReady };
 
-  const videoA = useRef<HTMLVideoElement>(null), videoB = useRef<HTMLVideoElement>(null), audioRef = useRef<HTMLAudioElement>(null);
-  const stage = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), scroller = useRef<HTMLDivElement>(null), waveRef = useRef<HTMLCanvasElement>(null), labelRef = useRef<HTMLSpanElement>(null);
-  const [pos, setPos] = useState(0), [playing, setPlaying] = useState(false), [cutIndex, setCutIndex] = useState(0);
-  const [subtitle, setSubtitle] = useState<{ text: string; word: string | null } | null>(null);
-  const [overlay, setOverlay] = useState<{ url: string | null; text: string } | null>(null);
-  const [pxs, setPxs] = useState(12), [view, setView] = useState({ left: 0, width: 320 }), [selected, setSelected] = useState<number | null>(null);
-  const [drag, setDrag] = useState<{ index: number; edge: "left" | "right"; start: number; end: number } | null>(null);
-  const [editingSub, setEditingSub] = useState<{ id: string; text: string } | null>(null);
-  const [reorder, setReorder] = useState<{ from: number; to: number } | null>(null);
-  const [waves, setWaves] = useState<Record<string, Uint8Array | null>>({});
-  const posRef = useRef(0), playingRef = useRef(false), cutRef = useRef(0), pxsRef = useRef(12), viewRef = useRef(view);
-  const slots = useRef<[HTMLVideoElement | null, HTMLVideoElement | null]>([null, null]);
-  const slotUrl = useRef<[string, string]>(["", ""]);
-  const activeSlot = useRef(0), frame = useRef(0), frameKind = useRef<"rvfc" | "raf">("raf");
-  const subtitleKey = useRef("");
-  const cutsRef = useRef(cuts); cutsRef.current = cuts;
-  const startsRef = useRef(starts); startsRef.current = starts;
-  const subsRef = useRef(subtitles); subsRef.current = subtitles;
-  const styleNow = useRef(styleOf(project)); styleNow.current = styleOf(project);
-  const overlayTicket = useRef(0);
-  const totalRef = useRef(total); totalRef.current = total;
+  const paint = useCallback((at: number) => {
+    const { cuts, starts, total, cues, overlays, style, shownCues, pxs } = now.current, state = run.current;
+    time.current = at = clamp(at, 0, total);
+    if (head.current) head.current.style.transform = `translateX(${at * pxs}px)`;
+    if (label.current) label.current.textContent = `${clock(at)} / ${clock(total)}`;
+    const cut = cuts[state.index], el = videos.current[state.slot];
+    if (cut && el) {
+      const look = lookAt(cut, at - starts[state.index]!);
+      el.style.transform = look.transform; el.style.transformOrigin = look.origin; el.style.filter = look.filter;
+      if (veil.current) { veil.current.style.opacity = String(look.veil); veil.current.style.background = look.veilColor; }
+    }
+    for (const item of overlays) { const node = titles.current.get(item.id); if (node) node.style.opacity = String(overlayOpacity(item, at)); }
+    const cue = shownCues ? cues.find((item) => at >= item.start && at < item.end) : undefined, box = caption.current;
+    const sung = cue && style.template === "word" ? cue.words.filter((word) => at >= word.start).length : 0;
+    const key = cue ? `${cue.id}:${cue.start}:${sung}:${cue.text}:${style.template}` : "";
+    if (box && key !== state.cue) {
+      state.cue = key;
+      box.replaceChildren(...(!cue ? [] : style.template === "word" && cue.words.length ? cue.words.flatMap((word, index) => {
+        const node = document.createElement("span");
+        node.textContent = word.text; node.dataset.sung = String(index < sung);
+        return [node, " "];
+      }) : [cue.text]));
+      box.hidden = !cue;
+    }
+  }, [time]);
 
-  const paint = useCallback((time: number) => {
-    const t = clamp(time, 0, totalRef.current);
-    posRef.current = t;
-    if (head.current) head.current.style.left = `${t * pxsRef.current}px`;
-    if (labelRef.current) labelRef.current.textContent = clock(t);
-  }, []);
-
-  /** Coloca un <video> en el corte indicado; si la URL cambia espera a los metadatos. */
-  const arm = useCallback((slot: number, cut: VideoCut | undefined, offset: number, autoplay: boolean, mute: boolean) => {
-    const el = slots.current[slot];
+  const urlOf = (cut: VideoCut | undefined) => {
+    const { project, mediaReady } = now.current, item = project.assets.find((value) => value.id === cut?.asset_id);
+    return cut && mediaReady && item?.prepared?.proxy === "ready" ? mediaUrl(project.id, cut.asset_id, "proxy") ?? "" : "";
+  };
+  /** Deja un <video> colocado en `offset` segundos del corte. Sin copia lista no pide nada: ya se intentara cuando este. */
+  const place = useCallback((slot: number, cut: VideoCut | undefined, offset: number, play: boolean) => {
+    const el = videos.current[slot], url = urlOf(cut);
     if (!el) return;
-    if (!cut) { el.removeAttribute("src"); el.load(); return; }
-    const url = mediaUrl(projectId, cut.asset_id, "proxy") ?? "";
-    el.muted = mute;
-    el.dataset.cut = `${cut.asset_id}:${cut.start}`;
+    if (!cut || !url) { el.pause(); return; }
     const begin = () => {
-      try { el.currentTime = clamp(cut.start + offset, cut.start, Math.max(cut.start, cut.end - 0.02)); } catch { /* aún sin datos */ }
-      if (autoplay) void el.play().catch(() => undefined);
+      const target = clamp(cut.start + offset * (cut.speed || 1), cut.start, cut.end - 0.02);
+      el.playbackRate = cut.speed || 1; el.muted = Boolean(cut.audio_id);
+      if (Math.abs(el.currentTime - target) > 0.01) el.currentTime = target;
+      if (play && run.current.playing) void el.play().catch(() => undefined);
     };
-    if (slotUrl.current[slot] !== url) {
-      slotUrl.current[slot] = url;
-      el.onloadedmetadata = begin;
-      el.src = url;
-      el.load();
-    } else begin();
-  }, [projectId]);
-
-  /** Mueve el reloj y los reproductores al segundo del montaje. */
-  const seek = useCallback((time: number, autoplay = playingRef.current) => {
-    const list = cutsRef.current, startsNow = startsRef.current;
-    if (!list.length) { paint(0); setPos(0); return; }
-    const t = clamp(time, 0, Math.max(0, totalRef.current - 0.02));
-    let index = list.length - 1;
-    for (let i = 0; i < list.length; i++) if (t < startsNow[i]! + (list[i]!.end - list[i]!.start) || i === list.length - 1) { index = i; break; }
-    const cut = list[index]!, offset = clamp(t - startsNow[index]!, 0, Math.max(0, cut.end - cut.start - 0.02));
-    const slot = index % 2;
-    activeSlot.current = slot;
-    cutRef.current = index;
-    setCutIndex(index);
-    paint(t);
-    arm(slot, cut, offset, autoplay, Boolean(cut.audio_id));
-    const next = list[index + 1];
-    // El otro <video> deja preparado el corte siguiente.
-    arm(1 - slot, next, 0, false, Boolean(next?.audio_id));
-    const audio = audioRef.current;
-    if (audio) {
-      const url = cut.audio_id ? mediaUrl(projectId, cut.audio_id, "proxy") ?? "" : "";
-      if (!url) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
-      else {
-        if (audio.src !== new URL(url, location.origin).href) audio.src = url;
-        try { audio.currentTime = cut.audio_start ?? cut.start; } catch { /* aún sin datos */ }
-        if (autoplay) void audio.play().catch(() => undefined); else audio.pause();
-      }
-    }
-    // Miniatura y «Preparando» si la copia ligera aún no está.
-    const asset = project.assets.find((item) => item.id === cut.asset_id);
-    const state = proxyState(asset);
-    if (!mediaReady || state !== "ready") {
-      overlayTicket.current++;
-      const ticket = overlayTicket.current;
-      setOverlay({ url: null, text: state === "error" ? "No se pudo preparar la copia ligera" : "Preparando" });
-      const at = cut.start + Math.min(1, (cut.end - cut.start) / 2);
-      void frameUrl(projectId, cut.asset_id, at).then((url) => { if (ticket === overlayTicket.current && url) setOverlay({ url, text: state === "error" ? "No se pudo preparar la copia ligera" : "Preparando" }); });
-      return;
-    }
-    overlayTicket.current++;
-    setOverlay(null);
-  }, [arm, mediaReady, paint, project.assets, projectId]);
-
-  const stopLoop = useCallback(() => {
-    if (frame.current) {
-      const active = slots.current[activeSlot.current];
-      if (frameKind.current === "rvfc" && active && "cancelVideoFrameCallback" in active) active.cancelVideoFrameCallback(frame.current);
-      else cancelAnimationFrame(frame.current);
-      frame.current = 0;
-    }
+    el.onloadedmetadata = null;
+    if (run.current.url[slot] !== url) { run.current.url[slot] = url; el.onloadedmetadata = begin; el.src = url; el.load(); }
+    else if (el.readyState < 1) el.onloadedmetadata = begin;
+    else begin();
   }, []);
+  const sounds = useCallback((at: number, play: boolean) => {
+    const { cuts, starts, project, music, mediaReady } = now.current, cut = cuts[run.current.index];
+    const put = (el: HTMLAudioElement | null, id: string | null | undefined, second: number, volume: number, rate = 1) => {
+      const ready = mediaReady && project.assets.find((item) => item.id === id)?.prepared?.proxy === "ready", url = id && ready ? mediaUrl(project.id, id, "proxy") : null;
+      if (!el) return;
+      if (!url) { el.pause(); return; }
+      if (el.dataset.url !== url) { el.dataset.url = url; el.src = url; }
+      el.volume = volume; el.playbackRate = rate; el.currentTime = second;
+      if (play) void el.play().catch(() => undefined); else el.pause();
+    };
+    const speed = cut?.speed || 1;
+    put(voice.current, cut?.audio_id, cut ? (cut.audio_start ?? cut.start) + (at - starts[run.current.index]!) * speed : 0, 1, speed);
+    const setup = project.settings?.music, from = (setup?.start ?? 0) + at, over = music && setup?.loop === false && from >= music.duration;
+    put(song.current, over ? null : music?.id, music ? from % music.duration : 0, clamp(setup?.volume ?? 0.15, 0, 1));
+  }, []);
+  const show = (slot: number) => videos.current.forEach((el, index) => { if (el) el.style.visibility = index === slot ? "visible" : "hidden"; });
+
+  const seek = useCallback((target: number) => {
+    const { cuts, starts, total, project } = now.current, state = run.current;
+    const at = clamp(target, 0, Math.max(0, total - 0.02)), index = cutAt(cuts, starts, at), cut = cuts[index];
+    if (!cut) return;
+    // Si uno de los dos ya tiene ese archivo, se usa ese: buscar dentro es mucho mas rapido que cargar.
+    const url = urlOf(cut);
+    if (url && state.url[state.slot] !== url && state.url[1 - state.slot] === url) state.slot = 1 - state.slot;
+    state.index = index;
+    const prepared = project.assets.find((item) => item.id === cut.asset_id)?.prepared?.proxy;
+    setWaiting(url ? "" : prepared === "error" ? "error" : "pending");
+    show(state.slot);
+    place(state.slot, cut, at - starts[index]!, true);
+    place(1 - state.slot, cuts[index + 1], 0, false);
+    videos.current[1 - state.slot]?.pause();
+    sounds(at, state.playing);
+    paint(at);
+  }, [paint, place, sounds]);
 
   const pause = useCallback(() => {
-    playingRef.current = false; setPlaying(false); stopLoop();
-    slots.current.forEach((el) => el?.pause());
-    audioRef.current?.pause();
-  }, [stopLoop]);
-
-  /** Bucle de pintado: requestVideoFrameCallback si existe; si no, requestAnimationFrame. */
+    run.current.playing = false; setPlaying(false); cancelAnimationFrame(run.current.raf);
+    videos.current.forEach((el) => el?.pause()); voice.current?.pause(); song.current?.pause();
+  }, []);
   const tick = useCallback(() => {
-    if (!playingRef.current) return;
-    const list = cutsRef.current, startsNow = startsRef.current;
-    let slot = activeSlot.current, el = slots.current[slot];
-    if (!el || !list.length) return;
-    const index = cutRef.current, cut = list[index];
-    if (!cut) return;
-    if (el.readyState >= 2) {
-      const source = el.currentTime;
-      if (source >= cut.end - 0.03 || el.ended) {
-        if (index + 1 >= list.length) {
-          paint(totalRef.current);
-          setPos(totalRef.current);
-          pause();
-          return;
+    const state = run.current;
+    if (!state.playing) return;
+    const { cuts, starts, total } = now.current, cut = cuts[state.index], el = videos.current[state.slot];
+    if (!cut || !el) { pause(); return; }
+    if (el.readyState >= 2 && !el.seeking) {
+      if (el.currentTime >= cut.end - 0.02 || el.ended) {
+        const next = cuts[state.index + 1];
+        if (!next) { pause(); paint(total); return; }
+        // Dos cortes seguidos del mismo archivo (al partir) no necesitan cambiar de <video>.
+        const flows = next.asset_id === cut.asset_id && Math.abs(next.start - cut.end) < 0.03 && !next.audio_id && !cut.audio_id && !el.ended;
+        state.index += 1;
+        if (flows) el.playbackRate = next.speed || 1;
+        else {
+          el.pause(); state.slot = 1 - state.slot;
+          place(state.slot, next, 0, true); show(state.slot);
+          if (cut.audio_id || next.audio_id) sounds(starts[state.index]!, true);
         }
-        // Pasa al corte siguiente: el otro <video> ya estaba colocado; solo busca y reproduce.
-        const nextIndex = index + 1, nextSlot = nextIndex % 2, nextCut = list[nextIndex]!;
-        const nextEl = slots.current[nextSlot];
-        activeSlot.current = nextSlot; cutRef.current = nextIndex; setCutIndex(nextIndex);
-        if (nextEl) {
-          nextEl.muted = Boolean(nextCut.audio_id);
-          try { nextEl.currentTime = nextCut.start; } catch { /* aún sin datos */ }
-          void nextEl.play().catch(() => undefined);
-        }
-        el.pause();
-        const nextAfter = list[nextIndex + 1];
-        arm(index % 2, nextAfter, 0, false, Boolean(nextAfter?.audio_id));
-        const audio = audioRef.current;
-        if (audio) {
-          const url = nextCut.audio_id ? mediaUrl(projectId, nextCut.audio_id, "proxy") ?? "" : "";
-          if (!url) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
-          else { if (audio.src !== new URL(url, location.origin).href) audio.src = url; try { audio.currentTime = nextCut.audio_start ?? nextCut.start; } catch { /* aún sin datos */ } void audio.play().catch(() => undefined); }
-        }
-        slot = nextSlot; el = nextEl; // continúa con el nuevo
-      } else {
-        const t = startsNow[index]! + (source - cut.start);
-        paint(t);
-        // Subtítulos ligados al archivo: se leen en tiempo del archivo.
-        const sub = subsRef.current.find((item) => item.asset_id === cut.asset_id && source >= item.start && source < item.end);
-        const style = styleNow.current;
-        let word: string | null = null;
-        if (sub && style.template === "word" && sub.words?.length) word = sub.words.find((item) => source >= item.start && source < item.end)?.text ?? null;
-        const key = sub ? `${sub.id}:${word ?? ""}:${style.template}` : "";
-        if (key !== subtitleKey.current) {
-          subtitleKey.current = key;
-          setSubtitle(sub ? { text: sub.text, word } : null);
-        }
-      }
+        place(1 - state.slot, cuts[state.index + 1], 0, false);
+        if (!urlOf(next)) { const at = starts[state.index]!; pause(); seek(at); return; }
+        paint(starts[state.index]!);
+      } else paint(starts[state.index]! + (el.currentTime - cut.start) / (cut.speed || 1));
+      const view = scroller.current, x = time.current * now.current.pxs;
+      if (view && view.scrollWidth > view.clientWidth + 2) view.scrollLeft = x - view.clientWidth / 2;
     }
-    setPos((previous) => Math.abs(previous - posRef.current) > 0.25 ? posRef.current : previous);
-    const active = slots.current[activeSlot.current];
-    frameKind.current = "raf";
-    if (active && typeof (active as HTMLVideoElement & { requestVideoFrameCallback?: unknown }).requestVideoFrameCallback === "function") {
-      try {
-        frameKind.current = "rvfc";
-        frame.current = active.requestVideoFrameCallback(() => tick());
-        return;
-      } catch { frameKind.current = "raf"; }
-    }
-    frame.current = requestAnimationFrame(() => tick());
-  }, [arm, paint, pause, projectId]);
+    state.raf = requestAnimationFrame(tick);
+  }, [paint, pause, place, seek, sounds, time]);
+  const toggle = () => {
+    const state = run.current;
+    if (state.playing) { pause(); return; }
+    if (waiting) return;
+    state.playing = true; setPlaying(true);
+    seek(time.current >= total - 0.05 ? 0 : time.current);
+    videos.current[state.slot]?.play().catch((cause: DOMException) => { if (cause.name === "NotAllowedError") { pause(); onError("El navegador no ha dejado reproducir. Toca otra vez."); } });
+    state.raf = requestAnimationFrame(tick);
+  };
+  const seekTo = (at: number) => { pause(); seek(at); };
 
-  const play = useCallback(() => {
-    const list = cutsRef.current;
-    if (!list.length) return;
-    if (posRef.current >= totalRef.current - 0.05) seek(0, false);
-    playingRef.current = true; setPlaying(true);
-    const active = slots.current[activeSlot.current];
-    if (active) void active.play().catch(() => { onError("No se pudo reproducir la copia ligera. Prueba con Ver."); pause(); });
-    const cut = list[cutRef.current];
-    const audio = audioRef.current;
-    if (cut?.audio_id && audio && audio.src) { try { audio.currentTime = cut.audio_start ?? cut.start; } catch { /* aún sin datos */ } void audio.play().catch(() => undefined); }
-    stopLoop();
-    frame.current = requestAnimationFrame(() => tick());
-  }, [onError, pause, seek, stopLoop, tick]);
+  // Montaje nuevo, copia lista o sesion renovada: se recoloca sin perder el punto.
+  const shape = useMemo(() => JSON.stringify(cuts.map((cut) => [cut.asset_id, cut.start, cut.end, cut.speed, cut.audio_id, cut.audio_start])), [cuts]);
+  useEffect(() => { if (frame) return; if (run.current.playing) cancelAnimationFrame(run.current.raf); seek(time.current); if (run.current.playing) run.current.raf = requestAnimationFrame(tick); },
+    [shape, proxies, mediaReady, retry, project.id, Boolean(frame), settings.music?.asset_id, seek, tick, time]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { run.current.cue = "-"; paint(time.current); }, [project, pxs, paint, time]);
+  useEffect(() => { if (frame) { pause(); seek(frame.from); const view = scroller.current; if (view) view.scrollLeft = frame.from * now.current.pxs - view.clientWidth / 2; } }, [frame, pause, seek]);
+  // Al acabar la repeticion, al principio: asi Reproducir enseña el resultado entero.
+  const replaying = useRef(false);
+  useEffect(() => { if (replaying.current && !frame) { if (scroller.current) scroller.current.scrollLeft = 0; seek(0); } replaying.current = Boolean(frame); }, [frame, seek]);
+  useEffect(() => () => { run.current.playing = false; cancelAnimationFrame(run.current.raf); }, []);
+  const broken = (slot: number) => { if (run.current.url[slot]) { run.current.url[slot] = ""; window.setTimeout(() => setRetry((value) => value + 1), 2000); } };
 
-  // Montaje nuevo o editado: mantener la posición y seguir si estaba reproduciendo.
-  const signature = useMemo(() => `${cuts.map((cut) => `${cut.asset_id}:${cut.start}:${cut.end}:${cut.audio_id ?? ""}:${cut.audio_start ?? ""}`).join("|")}|${project.settings?.format}|${project.settings?.fit}|${mediaReady}`, [cuts, mediaReady, project.settings]);
-  useEffect(() => {
-    slots.current = [videoA.current, videoB.current];
-    const keep = clamp(posRef.current, 0, totalRef.current);
-    const was = playingRef.current;
-    stopLoop();
-    seek(keep, was);
-    if (was) {
-      const active = slots.current[activeSlot.current];
-      if (active) void active.play().catch(() => undefined);
-      frame.current = requestAnimationFrame(() => tick());
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.revision, signature, projectId]);
-  useEffect(() => { setSelected((previous) => previous !== null && previous < cuts.length ? previous : null); }, [cuts.length]);
-  useEffect(() => () => { stopLoop(); audioRef.current?.pause(); }, [stopLoop]);
-  // Paso animado: el cabezal viaja al punto editado, sin sonido.
-  useEffect(() => {
-    if (!highlight) return;
-    pause();
-    seek(clamp(highlight.from, 0, totalRef.current), false);
-  }, [highlight, pause, seek]);
-
-  // Tamaño visible y zoom inicial: todo el vídeo de un vistazo.
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box) return;
+  // El video ocupa lo que dejan libre la linea de tiempo y los botones, sin deformarse.
+  useLayoutEffect(() => {
+    const stage = area.current, line = scroller.current;
+    if (!stage || !line) return;
     const fit = () => {
-      const width = box.clientWidth || 320;
-      const next = { left: box.scrollLeft, width };
-      viewRef.current = next; setView(next);
-      setPxs((previous) => previous);
+      const ratio = vertical ? 9 / 16 : 16 / 9, height = Math.min(stage.clientHeight, stage.clientWidth / ratio);
+      setBox({ width: Math.round(height * ratio), height: Math.round(height) });
+      setView({ left: line.scrollLeft, width: line.clientWidth });
     };
     fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, []);
-  const fitPxs = Math.max(1, view.width / Math.max(0.1, total));
-  useEffect(() => { pxsRef.current = pxs; viewRef.current = view; paint(posRef.current); }, [pxs, paint, view]);
-  useEffect(() => {
-    // Al cambiar el montaje, si estaba en «todo el vídeo», seguir así.
-    if (Math.abs(pxs - fitPxs) / Math.max(fitPxs, 0.001) < 0.05) setPxs(fitPxs);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitPxs]);
+    const watch = new ResizeObserver(fit); watch.observe(stage); watch.observe(line);
+    return () => watch.disconnect();
+  }, [vertical]);
 
-  // Cabezal centrado al reproducir.
+  // Onda: solo los archivos que suenan, y solo cuando estan listos.
   useEffect(() => {
-    if (!playing) return;
-    const box = scroller.current;
-    if (!box) return;
-    let last = 0;
-    const follow = (now: number) => {
-      if (now - last > 250) { last = now; const target = posRef.current * pxsRef.current - box.clientWidth / 2; box.scrollLeft = clamp(target, 0, Math.max(0, totalRef.current * pxsRef.current - box.clientWidth)); }
-      timer = requestAnimationFrame(follow);
-    };
-    let timer = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(timer);
-  }, [playing]);
-
-  // Onda: solo se piden los archivos visibles.
-  useEffect(() => {
-    const from = (view.left - 200) / pxs, to = (view.left + view.width + 200) / pxs;
-    const needed = new Set<string>();
-    cuts.forEach((cut, index) => { const start = starts[index]!, end = start + (cut.end - cut.start); if (end >= from && start <= to) needed.add(cut.asset_id); });
-    for (const asset of needed) {
-      if (asset in waves) continue;
-      setWaves((previous) => ({ ...previous, [asset]: null }));
-      void waveBytes(projectId, asset).then((bytes) => setWaves((previous) => ({ ...previous, [asset]: bytes })));
+    if (!mediaReady) return;
+    let gone = false;
+    for (const id of new Set(cuts.map((cut) => cut.audio_id ?? cut.asset_id))) {
+      if (waves[id] || asset(id)?.prepared?.wave !== "ready") continue;
+      void waveBytes(project.id, id).then((bytes) => { if (bytes && !gone) setWaves((previous) => ({ ...previous, [id]: bytes })); });
     }
-  }, [cuts, starts, view, pxs, projectId, waves]);
-  // Dibuja la onda visible: cada pico es 1/50 s del archivo original.
+    return () => { gone = true; };
+  }, [cuts, mediaReady, project.id, project.assets, waves]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const canvas = waveRef.current;
-    if (!canvas) return;
-    const width = Math.max(1, Math.round(view.width)), height = 30, dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = "#b89af0";
-    const from = view.left / pxs, to = (view.left + width) / pxs;
+    const canvas = wave.current, ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const height = 22, dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(view.width * dpr); canvas.height = height * dpr;
+    ctx.scale(dpr, dpr); ctx.fillStyle = "#b89af0";
     cuts.forEach((cut, index) => {
-      const start = starts[index]!, len = cut.end - cut.start, end = start + len;
-      if (end < from || start > to) return;
-      const bytes = waves[cut.asset_id];
-      if (!bytes || !bytes.length) return;
-      const x0 = Math.max(0, Math.floor((start - from) * pxs)), x1 = Math.min(width, Math.ceil((end - from) * pxs));
-      for (let x = x0; x < x1; x++) {
-        const t = from + x / pxs, source = cut.start + (t - start);
-        const byte = bytes[Math.min(bytes.length - 1, Math.max(0, Math.floor(source * 50)))];
-        if (byte === undefined) continue;
-        const h = Math.max(1, (byte / 255) * (height - 4));
-        ctx.fillRect(x, (height - h) / 2, 1, h);
+      const bytes = waves[cut.audio_id ?? cut.asset_id], x0 = starts[index]! * pxs - view.left, x1 = x0 + segmentLength(cut) * pxs;
+      if (!bytes?.length || x1 < 0 || x0 > view.width) return;
+      const base = cut.audio_id ? cut.audio_start ?? cut.start : cut.start, rate = 50 * (cut.speed || 1) / pxs;
+      for (let x = Math.max(0, Math.ceil(x0)); x < Math.min(view.width, x1 - 1); x += 2) {
+        const from = Math.floor(base * 50 + (x - x0) * rate), to = Math.max(from + 1, Math.floor(from + 2 * rate));
+        let peak = 0;
+        for (let i = from; i < to && i < bytes.length; i++) peak = Math.max(peak, bytes[i]!);
+        const tall = Math.max(1, peak / 255 * height);
+        ctx.fillRect(x, (height - tall) / 2, 1.4, tall);
       }
     });
   }, [cuts, starts, view, pxs, waves]);
 
-  const timeAt = (clientX: number) => {
-    const box = scroller.current;
-    if (!box) return 0;
-    const rect = box.getBoundingClientRect();
-    return clamp((clientX - rect.left + box.scrollLeft) / pxs, 0, total);
+  // Gestos de la linea de tiempo. Con un dedo se desplaza; al mantener pulsado un corte, se mueve de sitio.
+  const base = useRef(plan), draft = useRef<VideoPlan | null>(null), holding = useRef(false);
+  useEffect(() => {
+    const line = scroller.current;
+    if (!line) return;
+    const hold = (event: TouchEvent) => { if (holding.current && event.cancelable) event.preventDefault(); };
+    line.addEventListener("touchmove", hold, { passive: false });
+    return () => line.removeEventListener("touchmove", hold);
+  }, []);
+  const timeAt = (clientX: number) => { const line = scroller.current!; return clamp((clientX - line.getBoundingClientRect().left + line.scrollLeft) / pxs, 0, total); };
+  const change = (next: VideoPlan) => { draft.current = next; onDraft(next); };
+  const save = () => { if (draft.current) onSave(draft.current); draft.current = null; };
+  /** Arrastre generico: sigue al dedo hasta soltar. */
+  const drag = (event: ReactPointerEvent, move: (dx: number, dy: number, event: PointerEvent) => void, end: () => void) => {
+    event.preventDefault(); event.stopPropagation();
+    const target = event.currentTarget as HTMLElement, x = event.clientX, y = event.clientY;
+    target.setPointerCapture(event.pointerId);
+    const onMove = (next: PointerEvent) => move(next.clientX - x, next.clientY - y, next);
+    const stop = () => { target.removeEventListener("pointermove", onMove); target.removeEventListener("pointerup", stop); target.removeEventListener("pointercancel", stop); end(); };
+    target.addEventListener("pointermove", onMove); target.addEventListener("pointerup", stop); target.addEventListener("pointercancel", stop);
   };
-  const scroll = () => {
-    const box = scroller.current;
-    if (box) { const next = { left: box.scrollLeft, width: box.clientWidth || 320 }; viewRef.current = next; setView(next); }
-  };
-  // Pellizco para ampliar (dos dedos) y arrastre para mover el tiempo.
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<{ distance: number; pxs: number; mid: number; local: number } | null>(null);
-  const scrub = useRef(false);
-  const onPointerDown = (event: ReactPointerEvent) => {
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      const box = scroller.current!;
-      const midX = (a!.x + b!.x) / 2, rect = box.getBoundingClientRect(), local = clamp(midX - rect.left, 0, box.clientWidth);
-      pinch.current = { distance: Math.max(10, Math.hypot(a!.x - b!.x, a!.y - b!.y)), pxs, mid: (box.scrollLeft + local) / pxs, local };
-      return;
-    }
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-  };
-  const onPointerMove = (event: ReactPointerEvent) => {
-    if (!pointers.current.has(event.pointerId)) return;
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const box = scroller.current;
-    if (pinch.current && pointers.current.size === 2 && box) {
-      const [a, b] = [...pointers.current.values()];
-      const distance = Math.max(10, Math.hypot(a!.x - b!.x, a!.y - b!.y));
-      const next = clamp(pinch.current.pxs * (distance / pinch.current.distance), fitPxs, Math.max(100, fitPxs));
-      pxsRef.current = next; setPxs(next);
-      box.scrollLeft = clamp(pinch.current.mid * next - pinch.current.local, 0, Math.max(0, total * next - box.clientWidth));
-      scroll();
-      return;
-    }
-    if (scrub.current) seek(timeAt(event.clientX), false);
-  };
-  const onPointerUp = (event: ReactPointerEvent) => {
-    pointers.current.delete(event.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
-    if (pointers.current.size === 0) scrub.current = false;
-  };
-  const scrubStart = (event: ReactPointerEvent) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (pointers.current.size > 1) return;
-    scrub.current = true;
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-    seek(timeAt(event.clientX), false);
-  };
-
-  // Editar con el dedo: bordes (recortar), Partir, Borrar y mantener pulsado para reordenar.
-  const canEdit = !busy && !editBlocked;
-  const applyTrim = (d: { index: number; edge: "left" | "right"; start: number; end: number }) => {
-    setDrag(null);
-    const cut = cuts[d.index];
-    if (!cut) return;
-    if (Math.abs(cut.start - d.start) < 0.02 && Math.abs(cut.end - d.end) < 0.02) return;
-    const next = cuts.map((item, index) => index === d.index ? { ...item, start: Number(d.start.toFixed(3)), end: Number(d.end.toFixed(3)) } : item);
-    onEditPlan({ ...project.plan, segments: next }, d.edge === "left" ? "Recorto el principio del corte" : "Recorto el final del corte");
-  };
-  const edgeDrag = (event: ReactPointerEvent, index: number, edge: "left" | "right") => {
+  const dragEdge = (event: ReactPointerEvent, index: number, edge: "left" | "right") => {
     if (!canEdit) return;
-    event.stopPropagation(); event.preventDefault();
-    const target = event.currentTarget as HTMLElement; target.setPointerCapture?.(event.pointerId);
-    const cut = cuts[index]!; const startX = event.clientX; const base = { start: cut.start, end: cut.end };
-    const maxEnd = project.assets.find((item) => item.id === cut.asset_id)?.duration ?? 86_400;
-    const move = (moveEvent: PointerEvent) => {
-      const delta = (moveEvent.clientX - startX) / pxs;
-      if (edge === "left") setDrag({ index, edge, start: clamp(base.start + delta, 0, base.end - MIN_CUT), end: base.end });
-      else setDrag({ index, edge, start: base.start, end: clamp(base.end + delta, base.start + MIN_CUT, maxEnd) });
-    };
-    const up = () => {
-      target.removeEventListener("pointermove", move); target.removeEventListener("pointerup", up); target.removeEventListener("pointercancel", up);
-      const current = dragRef.current; if (current && current.index === index) applyTrim(current); else setDrag(null);
-    };
-    target.addEventListener("pointermove", move); target.addEventListener("pointerup", up); target.addEventListener("pointercancel", up);
+    pause(); base.current = plan; setFrozen(pxs);
+    const limit = asset(cuts[index]!.asset_id)?.duration ?? cuts[index]!.end;
+    drag(event, (dx) => { change(trimEdge(base.current, index, edge, dx / pxs, limit)); time.current = edge === "left" ? starts[index]! : starts[index]! + Math.max(0, segmentLength(draft.current!.segments[index]!) - 0.05); }, () => { setFrozen(null); save(); });
   };
-  const dragRef = useRef(drag); dragRef.current = drag;
-  const longPress = useRef<{ timer: number; index: number; x: number; moved: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null);
   const cutDown = (event: ReactPointerEvent, index: number) => {
-    if (!canEdit || pointers.current.size > 1) return;
-    const x = event.clientX;
-    longPress.current?.timer && window.clearTimeout(longPress.current.timer);
-    longPress.current = { index, x, moved: false, timer: window.setTimeout(() => { setReorder({ from: index, to: index }); setSelected(index); }, 450) };
+    const target = event.currentTarget as HTMLElement, pointer = event.pointerId;
+    press.current = { x: event.clientX, y: event.clientY, timer: canEdit && cuts.length > 1 ? window.setTimeout(() => { holding.current = true; target.setPointerCapture(pointer); navigator.vibrate?.(15); pause(); setReorder({ from: index, to: index }); }, 450) : 0 };
   };
   const cutMove = (event: ReactPointerEvent) => {
-    const press = longPress.current;
-    if (!press) return;
-    if (Math.abs(event.clientX - press.x) > 8 && !reorder) { press.moved = true; window.clearTimeout(press.timer); longPress.current = null; return; }
-    if (reorder) {
-      const box = scroller.current, rect = box?.getBoundingClientRect();
-      if (rect) {
-        const at = (event.clientX - rect.left + (box?.scrollLeft ?? 0)) / pxs;
-        let to = cuts.findIndex((_, i) => at < starts[i]! + (cuts[i]!.end - cuts[i]!.start)); if (to < 0) to = cuts.length - 1;
-        if (to !== reorder.to) setReorder({ from: reorder.from, to });
-      }
-    }
+    if (reorder) { const to = cutAt(cuts, starts, timeAt(event.clientX)); if (to !== reorder.to) setReorder({ ...reorder, to }); return; }
+    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 8) { window.clearTimeout(press.current.timer); press.current = null; }
   };
-  const cutUp = (event: ReactPointerEvent, index: number) => {
-    const press = longPress.current;
-    if (press?.timer) window.clearTimeout(press.timer);
-    const wasTap = press && !press.moved && Math.abs(event.clientX - press.x) <= 8 && !reorder;
-    longPress.current = null;
-    if (reorder) {
-      const { from, to } = reorder; setReorder(null);
-      if (from === to) return;
-      const next = [...cuts]; const [moved] = next.splice(from, 1); next.splice(to, 0, moved!);
-      onEditPlan({ ...project.plan, segments: next }, "Reordeno los cortes");
+  const cutUp = (index: number, cancelled: boolean, clientX = 0) => {
+    const tapped = press.current && !reorder && !cancelled;
+    window.clearTimeout(press.current?.timer); press.current = null; holding.current = false;
+    if (reorder) { setReorder(null); if (!cancelled && reorder.from !== reorder.to) { onSelect({ type: "cut", index: reorder.to }); onSave(moveCut(plan, reorder.from, reorder.to)); } return; }
+    if (tapped) { const at = timeAt(clientX); onSelect(cutIndex === index && Math.abs(at - time.current) * pxs < 24 ? null : { type: "cut", index }); seekTo(at); }
+  };
+  const dragTitle = (event: ReactPointerEvent, item: VideoOverlay) => {
+    onSelect({ type: "overlay", id: item.id });
+    if (!canEdit) return;
+    pause(); base.current = plan;
+    drag(event, (dx, dy) => { if (Math.hypot(dx, dy) > 4 || draft.current) change(changeOverlay(base.current, item.id, { x: round(clamp(item.x + dx / box.width, 0, 1)), y: round(clamp(item.y + dy / box.height, 0, 1)) })); }, save);
+  };
+  const tapStage = (event: ReactPointerEvent) => {
+    if (selection?.type === "cut" && selection.sheet === "zoom" && canEdit) {
+      const cut = cuts[selection.index], rect = event.currentTarget.getBoundingClientRect();
+      if (cut?.zoom) onSave(changeCut(plan, selection.index, { zoom: { ...cut.zoom, x: round(clamp((event.clientX - rect.left) / rect.width, 0, 1)), y: round(clamp((event.clientY - rect.top) / rect.height, 0, 1)) } }));
       return;
     }
-    if (wasTap) { setSelected(index); seek(starts[index]! + 0.01, false); }
+    toggle();
   };
-  const split = () => {
-    if (!canEdit || selected === null) return;
-    const cut = cuts[selected]; if (!cut) return;
-    const at = posRef.current, start = starts[selected]!, end = start + (cut.end - cut.start);
-    if (at <= start + MIN_CUT || at >= end - MIN_CUT) { onError("Mueve el cabezal dentro del corte para partirlo."); return; }
-    const source = cut.start + (at - start);
-    const next = cuts.flatMap((item, index) => index === selected ? [{ ...item, start: item.start, end: Number(source.toFixed(3)) }, { ...item, start: Number(source.toFixed(3)), end: item.end }] : [item]);
-    onEditPlan({ ...project.plan, segments: next }, "Parto el corte");
-  };
-  const removeCut = () => {
-    if (!canEdit || selected === null) return;
-    const next = cuts.filter((_, index) => index !== selected);
-    if (!next.length) { onError("No se puede borrar el único corte del montaje."); return; }
-    onEditPlan({ ...project.plan, segments: next }, "Borro el corte");
-    setSelected(null);
-  };
-  // Pista de subtítulos: solo los visibles.
-  const visibleLeft = (view.left - 100) / pxs, visibleRight = (view.left + view.width + 100) / pxs;
-  const trackSubs = useMemo(() => {
-    const out: { key: string; left: number; width: number; text: string; muted: boolean; asset: string; sub: VideoSubtitle }[] = [];
-    cuts.forEach((cut, index) => {
-      const start = starts[index]!, len = cut.end - cut.start, end = start + len;
-      if (end < visibleLeft || start > visibleRight) return;
-      for (const sub of subtitles) {
-        if (sub.asset_id !== cut.asset_id) continue;
-        const a = Math.max(sub.start, cut.start), b = Math.min(sub.end, cut.end);
-        if (b <= a) continue;
-        const left = start + (a - cut.start), right = start + (b - cut.start);
-        if (right < visibleLeft || left > visibleRight) continue;
-        out.push({ key: `${sub.id}:${index}`, left, width: Math.max(0.2, right - left), text: sub.text, muted: !sub.edited && Boolean(project.settings?.subtitles === "off"), asset: cut.asset_id, sub });
-      }
+
+  /** Los titulos que coinciden en el tiempo van en filas distintas: si no, uno taparia al otro. */
+  const rows = useMemo(() => { const ends: number[] = [], row = new Map<string, number>(); for (const item of [...overlays].sort((a, b) => a.start - b.start)) { const free = ends.findIndex((end) => end <= item.start + 0.01), at = free < 0 ? Math.min(ends.length, 3) : free; ends[at] = item.end; row.set(item.id, at); } return { row, height: Math.max(1, ends.length) * 22 }; }, [overlays]);
+  const visible = (from: number, length: number) => (from + length) * pxs > view.left - 80 && from * pxs < view.left + view.width + 80;
+  const step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((value) => value * pxs >= 46) ?? 1200, ticks: number[] = [];
+  for (let at = Math.floor(view.left / pxs / step) * step; at <= total && at * pxs < view.left + view.width; at += step) ticks.push(at);
+  const thumbs = (cut: VideoCut) => {
+    const source = asset(cut.asset_id), meta = source?.prepared?.strip_meta, url = mediaReady && source?.prepared?.strip === "ready" ? mediaUrl(project.id, cut.asset_id, "strip") : null;
+    if (!meta || !url || !source?.has_video) return null;
+    const scale = VIDEO_LANE / meta.frame_height, wide = meta.frame_width * scale, count = Math.min(200, Math.ceil(segmentLength(cut) * pxs / wide));
+    return Array.from({ length: count }, (_, i) => {
+      const second = cut.start + (i + 0.5) * wide / pxs * (cut.speed || 1), at = clamp(Math.floor(second / meta.step), 0, meta.count - 1);
+      return <i key={i} className="agvid-thumb" style={{ left: i * wide, width: wide, backgroundImage: `url(${url})`, backgroundSize: `${meta.cols * wide}px ${meta.rows * VIDEO_LANE}px`, backgroundPosition: `${-(at % meta.cols) * wide}px ${-Math.floor(at / meta.cols) * VIDEO_LANE}px` }}/>;
     });
-    return out;
-  }, [cuts, starts, subtitles, visibleLeft, visibleRight, project.settings?.subtitles]);
-  const visibleCuts = cuts.map((cut, index) => ({ cut, index, start: starts[index]!, len: cut.end - cut.start })).filter((item) => item.start + item.len >= visibleLeft && item.start <= visibleRight);
-  const ruleStep = pxs >= 40 ? 1 : pxs >= 12 ? 2 : pxs >= 5 ? 5 : pxs >= 2 ? 10 : 30;
-  const ruleFrom = Math.max(0, Math.floor(visibleLeft / ruleStep) * ruleStep), ruleTo = Math.min(total, Math.ceil(visibleRight / ruleStep) * ruleStep);
-  const ticks: number[] = []; for (let t = ruleFrom; t <= ruleTo + 1e-6; t += ruleStep) ticks.push(Number(t.toFixed(3)));
-  const subStyle = styleOf(project);
-  const activeCut = cuts[cutIndex];
-  const notice = settings.voice_enhancement && settings.voice_enhancement !== "off" ? "La voz limpia y la música no se oyen aquí: pulsa Ver para la vista fiel."
-    : settings.music?.asset_id ? "La música no se oye aquí: pulsa Ver para la vista fiel." : "";
-  const displayPos = drag && selected === drag.index ? (() => {
-    const before = starts[drag.index] ?? 0;
-    return before + (drag.edge === "left" ? 0 : drag.start - cuts[drag.index]!.start);
-  })() : pos;
-  const dragged = drag && selected === drag.index ? drag : null;
+  };
+
+  const cutIndex = selection?.type === "cut" && cuts[selection.index] ? selection.index : -1, cut = cuts[cutIndex], sheet = selection?.type === "cut" ? selection.sheet : undefined;
+  const sub = selection?.type === "sub" ? plan.subtitles?.find((item) => item.id === selection.id) : undefined;
+  const title = selection?.type === "overlay" ? overlays.find((item) => item.id === selection.id) : undefined;
+  const patchCut = (patch: Partial<VideoCut>) => onSave(changeCut(plan, cutIndex, patch));
+  const chip = (text: string, on: boolean, patch: Partial<VideoCut>) => <button key={text} type="button" aria-pressed={on} disabled={!canEdit} onClick={() => patchCut(patch)}>{text}</button>;
+  const color = cut?.color ?? { brightness: 1, contrast: 1, saturation: 1 };
+  const sameColor = (a: number, b: number, c: number) => color.brightness === a && color.contrast === b && color.saturation === c;
+  const moment = () => clamp(time.current, 0, total);
+  /** El cabezal, en segundos del archivo de este subtitulo. */
+  const sourceMoment = (id: string) => { const at = toSource(plan, moment()); return at?.asset_id === id ? at.source_time : at?.audio_id === id ? at.audio_time : null; };
+  const subEdge = (edge: "start" | "end") => {
+    const at = sub && sourceMoment(sub.asset_id);
+    if (!sub || at === null || at === undefined || (edge === "start" ? sub.end - at : at - sub.start) < 0.1) { onError("Mueve antes la línea rosa al momento que quieres."); return; }
+    onSave(changeSubtitle(plan, sub.id, { [edge]: round(at) }));
+  };
+  const titleEdge = (edge: "start" | "end") => {
+    const at = moment();
+    if (!title || (edge === "start" ? title.end - at : at - title.start) < 0.1) { onError("Mueve antes la línea rosa al momento que quieres."); return; }
+    onSave(changeOverlay(plan, title.id, { [edge]: round(at) }));
+  };
+  const split = () => { const next = splitAt(plan, moment()); if (next) onSave(next); else onError("Mueve la línea rosa dentro del corte para partirlo."); };
+  const addTitle = () => { const item = newOverlay(moment(), total, { text: "Tu título" }); onSave({ ...plan, overlays: [...overlays, item] }); onSelect({ type: "overlay", id: item.id }); seekTo(item.start + 0.3); };
 
   return <div className="agvid-player">
-    <div ref={stage} className="agvid-stage" data-format={stageFormat} data-playing={playing || undefined} data-highlight={highlight ? true : undefined}>
-      <video ref={videoA} className="agvid-video" data-slot="0" playsInline preload="auto" muted={Boolean(activeCut?.audio_id)} style={{ objectFit: FIT_TEXT[settings.fit ?? "contain"] as CSSProperties["objectFit"] }}
-        onClick={() => { if (playingRef.current) pause(); else play(); }}/>
-      <video ref={videoB} className="agvid-video" data-slot="1" playsInline preload="auto" style={{ objectFit: FIT_TEXT[settings.fit ?? "contain"] as CSSProperties["objectFit"] }} hidden
-        onClick={() => { if (playingRef.current) pause(); else play(); }}/>
-      <audio ref={audioRef} preload="auto" hidden/>
-      {overlay && <div className="agvid-overlay" data-text={overlay.text}>{overlay.url && <img src={overlay.url} alt=""/>}<span><i className={overlay.text === "Preparando" ? "agvid-spin" : undefined}/>{overlay.text}</span></div>}
-      {subtitle && !overlay && <div className="agvid-sub" data-template={subStyle.template} data-position={subStyle.position} style={{ color: subStyle.color, fontSize: `${Math.max(11, subStyle.size / 2.4)}px` }}>
-        {subStyle.template === "word" && subtitle.word ? subtitle.word : subtitle.text}
-      </div>}
-      {highlight && <div className="agvid-stepbox" aria-hidden="true"/>}
-      {label && <p className="agvid-steplabel" role="status">{label}</p>}
-      <button type="button" className="agvid-playbtn" aria-label={playing ? "Pausar" : "Reproducir"} onClick={() => { if (playingRef.current) pause(); else play(); }}>{playing ? <Pause size={18}/> : <Play size={18}/>}</button>
-    </div>
-    {notice && <p className="agvid-notice">{notice}</p>}
-    {!cuts.length && <p className="agvid-emptyline">Sube un vídeo o pide al agente que monte uno.</p>}
-    {busy && <p className="agvid-lock" role="status">El agente está editando. Espera o pulsa <button type="button" onClick={onCancel}>Parar</button> para editar tú.</p>}
-    {cuts.length > 0 && <div className="agvid-timeline" data-busy={busy || undefined}>
-      <div className="agvid-labels" aria-hidden="true">
-        <span title="Vídeo"><Film size={13}/></span>
-        <span title="Audio"><AudioLines size={13}/></span>
-        <span title="Subtítulos"><Subtitles size={13}/></span>
-        {settings.music?.asset_id && <span title="Música"><Music size={13}/></span>}
+    <div ref={area} className="agvid-area">
+      <div className="agvid-stage" style={{ width: box.width, height: box.height, "--u": `${box.height / 1080}px` } as CSSProperties} onClick={(event) => tapStage(event as unknown as ReactPointerEvent)}>
+        {[0, 1].map((slot) => <video key={slot} ref={(el) => { videos.current[slot] = el; }} data-slot={slot} playsInline preload="auto" onError={() => broken(slot)} style={{ objectFit: settings.fit === "crop" ? "cover" : "contain" }}/>)}
+        <audio ref={voice} preload="auto"/><audio ref={song} preload="auto" loop={settings.music?.loop !== false}/>
+        <div ref={veil} className="agvid-veil"/>
+        {overlays.map((item) => <div key={item.id} ref={(el) => { if (el) titles.current.set(item.id, el); else titles.current.delete(item.id); }} className="agvid-title" data-box={item.box || undefined} data-selected={title?.id === item.id || undefined}
+          style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, opacity: 0, color: item.color, ...(item.kind === "image" ? { width: `${item.size}%` } : { fontSize: `calc(var(--u) * ${item.size / FONT_RATIO})` }) }}
+          onPointerDown={(event) => { if (overlayOpacity(item, time.current)) dragTitle(event, item); }} onClick={(event) => { if (overlayOpacity(item, time.current)) event.stopPropagation(); }}>
+          {item.kind === "text" ? <span>{item.text}</span> : asset(item.asset_id)?.prepared?.image === "ready" && mediaReady ? <img src={mediaUrl(project.id, item.asset_id!, "image") ?? ""} alt="" draggable={false}/> : null}</div>)}
+        <div ref={caption} className="agvid-caption" data-template={style.template} data-position={style.position} hidden style={{ "--caption": style.color, fontSize: `calc(var(--u) * ${style.size / FONT_RATIO})` } as CSSProperties}/>
+        {waiting && <div className="agvid-wait">{waiting === "pending" ? <><LoaderCircle size={24} className="agvid-spin"/>Preparando el vídeo</> : "Este vídeo no se ha podido preparar"}</div>}
+        {!playing && !waiting && !frame && <button type="button" className="agvid-playbtn" aria-label="Reproducir" onClick={(event) => { event.stopPropagation(); toggle(); }}><Play size={22}/></button>}
       </div>
-      <div ref={scroller} className="agvid-scroll" onScroll={scroll} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-        <div className="agvid-content" style={{ width: Math.max(view.width, total * pxs) }}>
-          <div className="agvid-ruler" data-ruler onPointerDown={(event) => { onPointerDown(event); scrubStart(event); }} title="Toca o arrastra para mover el tiempo">
-            {ticks.map((t) => <span key={t} style={{ left: t * pxs }}>{pxs >= 40 ? clock(t) : `${Math.round(t)}s`}</span>)}
-          </div>
-          <div className="agvid-track agvid-track-video" data-track="video">
-            {visibleCuts.map(({ cut, index, start }) => {
-              const asset = project.assets.find((item) => item.id === cut.asset_id);
-              const strip = mediaUrl(projectId, cut.asset_id, "strip");
-              const live = dragged && dragged.index === index ? dragged : cut;
-              const shownStart = dragged && dragged.index === index ? (dragged.edge === "left" ? starts[index]! + (dragged.start - cut.start) : start) : start;
-              const shownLen = live.end - live.start;
-              const moving = reorder && (reorder.from === index || reorder.to === index);
-              return <div key={`${index}:${cut.asset_id}:${cut.start}`} className="agvid-cutblock" role="button" tabIndex={0}
-                aria-label={`Corte ${index + 1}, ${clock(shownLen)}, ${asset?.name ?? ""}`} aria-pressed={selected === index}
-                data-cut={index} data-selected={selected === index || undefined} data-moving={moving || undefined}
-                style={{ left: shownStart * pxs, width: Math.max(2, shownLen * pxs),
-                  ...(strip && asset?.prepared?.strip === "ready" ? { backgroundImage: `url(${strip})`, backgroundSize: "auto 100%", backgroundRepeat: "repeat-x" } : {}) }}
-                onPointerDown={(event) => { onPointerDown(event); cutDown(event, index); }}
-                onPointerMove={cutMove} onPointerUp={(event) => { onPointerUp(event); cutUp(event, index); }} onPointerCancel={() => { longPress.current = null; setReorder(null); }}
-                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(index); seek(start + 0.01, false); } }}>
-                <i className="agvid-cutnum">{index + 1}</i>
-                {selected === index && canEdit && <>
-                  <button type="button" className="agvid-edge agvid-edge-left" aria-label="Recortar el principio" onPointerDown={(event) => edgeDrag(event, index, "left")}><b/></button>
-                  <button type="button" className="agvid-edge agvid-edge-right" aria-label="Recortar el final" onPointerDown={(event) => edgeDrag(event, index, "right")}><b/></button>
-                </>}
-              </div>;
-            })}
-          </div>
-          <div className="agvid-track agvid-track-audio" data-track="audio">
-            <canvas ref={waveRef} className="agvid-wave" style={{ width: view.width, height: 30 }} aria-label="Onda de la voz"/>
-          </div>
-          <div className="agvid-track agvid-track-subs" data-track="subtitles">
-            {trackSubs.map((item) => <button key={item.key} type="button" className="agvid-subblock" data-muted={item.muted || undefined}
-              style={{ left: item.left * pxs, width: Math.max(4, item.width * pxs) }} title={item.text}
-              onClick={() => { seek(item.left + 0.01, false); setEditingSub({ id: item.sub.id, text: item.sub.text }); }}>{item.text}</button>)}
-          </div>
-          {settings.music?.asset_id && <div className="agvid-track agvid-track-music" data-track="music">
-            <div className="agvid-musicbar" style={{ left: 0, width: Math.max(2, total * pxs) }}><Music size={11}/> {project.assets.find((item) => item.id === settings.music?.asset_id)?.name ?? "Música"}</div>
-          </div>}
-          {highlight && <div className="agvid-region" aria-hidden="true" style={{ left: highlight.from * pxs, width: Math.max(2, (highlight.to - highlight.from) * pxs) }}/>}
-          <div ref={head} className="agvid-head" style={{ left: displayPos * pxs }}><i/><span ref={labelRef}>{clock(pos)}</span></div>
+    </div>
+
+    <div className="agvid-timeline" data-locked={!canEdit || undefined}>
+      <div className="agvid-labels" aria-hidden="true"><span/><span><Film size={13}/></span><span><AudioLines size={13}/></span>{cues.length > 0 && <span><Subtitles size={13}/></span>}{overlays.length > 0 && <span style={{ height: rows.height + 2 }}><Type size={13}/></span>}{music && <span><Music size={13}/></span>}</div>
+      <div ref={scroller} className="agvid-scroll" onScroll={(event) => { const { scrollLeft, clientWidth } = event.currentTarget; setView((old) => old.left === scrollLeft ? old : { left: scrollLeft, width: clientWidth }); }}>
+        <div className="agvid-content" style={{ width: Math.max(view.width, total * pxs + 4) }}>
+          <div className="agvid-ruler" onPointerDown={(event) => { const from = event.clientX; seekTo(timeAt(from)); drag(event, (dx) => seekTo(timeAt(from + dx)), () => undefined); }}>{ticks.map((at) => <span key={at} style={{ left: at * pxs }}>{step < 1 ? at.toFixed(1) : clock(at)}</span>)}</div>
+          <div className="agvid-track" data-track="video">{cuts.map((item, index) => visible(starts[index]!, segmentLength(item)) && <div key={index} role="button" tabIndex={0} className="agvid-cut"
+            aria-label={`Corte ${index + 1}, ${clock(segmentLength(item))}`} aria-pressed={cutIndex === index} data-moving={reorder?.from === index || undefined} data-target={(reorder && reorder.to === index && reorder.from !== index) || undefined}
+            style={{ left: starts[index]! * pxs, width: Math.max(3, segmentLength(item) * pxs - 2) }}
+            onPointerDown={(event) => cutDown(event, index)} onPointerMove={cutMove} onPointerUp={(event) => cutUp(index, false, event.clientX)} onPointerCancel={() => cutUp(index, true)} onContextMenu={(event) => event.preventDefault()}
+            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ type: "cut", index }); seekTo(starts[index]! + 0.01); } }}>
+            <div className="agvid-thumbs">{thumbs(item)}</div><b>{index + 1}{item.speed && item.speed !== 1 ? ` · ${item.speed}×` : ""}</b>
+            {cutIndex === index && canEdit && <><span className="agvid-edge" data-edge="left" role="slider" aria-label="Recortar el principio" aria-valuenow={round(item.start)} onPointerDown={(event) => dragEdge(event, index, "left")}/>
+              <span className="agvid-edge" data-edge="right" role="slider" aria-label="Recortar el final" aria-valuenow={round(item.end)} onPointerDown={(event) => dragEdge(event, index, "right")}/></>}
+          </div>)}</div>
+          <div className="agvid-track" data-track="audio" onClick={(event) => { onSelect(null); seekTo(timeAt(event.clientX)); }}><canvas ref={wave} style={{ width: view.width }} aria-label="Onda de la voz"/></div>
+          {cues.length > 0 && <div className="agvid-track" data-track="subs" data-off={!shownCues || undefined}>{cues.map((cue, index) => visible(cue.start, cue.end - cue.start) && <button key={cue.id + index} type="button" aria-pressed={sub?.id === cue.id} style={{ left: cue.start * pxs, width: Math.max(4, (cue.end - cue.start) * pxs - 1) }}
+            onClick={() => { onSelect({ type: "sub", id: cue.id }); seekTo(cue.start + 0.02); }}>{cue.text}</button>)}</div>}
+          {overlays.length > 0 && <div className="agvid-track" data-track="titles" style={{ height: rows.height }}>{overlays.map((item) => <button key={item.id} type="button" aria-pressed={title?.id === item.id} style={{ top: rows.row.get(item.id)! * 22 + 1, left: item.start * pxs, width: Math.max(6, (item.end - item.start) * pxs - 1) }}
+            onClick={() => { onSelect({ type: "overlay", id: item.id }); seekTo(Math.min(item.start + 0.3, (item.start + item.end) / 2)); }}>{item.kind === "text" ? item.text : "Imagen"}</button>)}</div>}
+          {music && <div className="agvid-track" data-track="music"><span style={{ width: total * pxs }}>{music.name}</span></div>}
+          {frame && <div className="agvid-region" data-tone={frame.tone} style={{ left: frame.from * pxs, width: Math.max(3, (frame.to - frame.from) * pxs) }}/>}
+          <div ref={head} className="agvid-head"/>
         </div>
       </div>
-      <div className="agvid-editbar" role="toolbar" aria-label="Editar el corte">
-        <span className="agvid-headtime">{clock(pos)} / {clock(total)}</span>
-        <button type="button" disabled={!canEdit || selected === null} onClick={split}><Scissors size={14}/>Partir</button>
-        <button type="button" disabled={!canEdit || selected === null || cuts.length < 2} onClick={removeCut}><Trash2 size={14}/>Borrar</button>
-        <button type="button" disabled={!busy} onClick={onCancel}>Parar</button>
-        <span className="agvid-zoom"><button type="button" aria-label="Alejar" onClick={() => setPxs((v) => clamp(v / 1.6, fitPxs, 100))}>−</button><button type="button" aria-label="Acercar" onClick={() => setPxs((v) => clamp(v * 1.6, fitPxs, 100))}>+</button></span>
-      </div>
-      {editingSub && <form className="agvid-subedit" onSubmit={(event) => { event.preventDefault(); const sub = subtitles.find((item) => item.id === editingSub.id); if (sub && editingSub.text.trim() && editingSub.text.trim() !== sub.text) { onEditSubtitles([{ ...sub, text: editingSub.text.trim(), edited: true }]); } setEditingSub(null); }}>
-        <label>Corregir subtítulo<input value={editingSub.text} maxLength={300} disabled={!canEdit} onChange={(event) => setEditingSub({ id: editingSub.id, text: event.target.value })}/></label>
-        <button type="submit" disabled={!canEdit}>Guardar</button>
-        <button type="button" onClick={() => setEditingSub(null)}>Cerrar</button>
-      </form>}
-      {selected !== null && selected < cuts.length && <p className="agvid-cutinfo">Corte {selected + 1} · {clock(cuts[selected]!.start)}–{clock(cuts[selected]!.end)} del archivo. Arrastra los bordes para recortar; mantén pulsado y arrastra para reordenar.</p>}
-    </div>}
-  </div>;
+    </div>
 
-  function onEditSubtitles(next: VideoSubtitle[]) {
-    if (!canEdit) return;
-    onEditPlan({ ...project.plan, segments: cuts, subtitles: next }, "Corrijo un subtítulo");
-  }
+    <div className="agvid-tools" role="toolbar" aria-label="Editar">
+      <button type="button" aria-label={playing ? "Pausar" : "Reproducir"} disabled={Boolean(waiting || frame)} onClick={toggle}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button>
+      <span ref={label} className="agvid-time"/>
+      <button type="button" disabled={!canEdit} onClick={split}><Scissors size={15}/>Partir</button>
+      {cut ? <>
+        <button type="button" disabled={!canEdit || cuts.length < 2} onClick={() => { onSelect(null); onSave(removeCut(plan, cutIndex)); }}><Trash2 size={15}/>Borrar</button>
+        {([["speed", "Velocidad", Gauge], ["zoom", "Zoom", ZoomIn], ["color", "Color", Contrast], ["fade", "Fundido", SunDim]] as const).map(([key, text, Icon]) =>
+          <button key={key} type="button" aria-expanded={sheet === key} disabled={!canEdit} onClick={() => onSelect({ type: "cut", index: cutIndex, ...(sheet === key ? {} : { sheet: key }) })}><Icon size={15}/>{text}</button>)}
+      </> : null}
+      <button type="button" disabled={!canEdit} onClick={addTitle}><Type size={15}/>Título</button>
+      <button type="button" aria-label="Alejar la línea de tiempo" disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, value / 1.7))}><Minus size={15}/></button>
+      <button type="button" aria-label="Acercar la línea de tiempo" disabled={pxs >= 120} onClick={() => setZoom((value) => value * 1.7)}><Plus size={15}/></button>
+    </div>
+
+    {cut && sheet === "speed" && <div className="agvid-sheet">{[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => chip(`${value}×`, (cut.speed || 1) === value, { speed: value }))}</div>}
+    {cut && sheet === "zoom" && <div className="agvid-sheet">{chip("Sin zoom", !cut.zoom, { zoom: null })}
+      {([["Acercar", 1, 1.25], ["Alejar", 1.25, 1], ["Cerca", 1.3, 1.3], ["Muy cerca", 1.7, 1.7]] as const).map(([text, from, to]) => chip(text, cut.zoom?.start === from && cut.zoom.end === to, { zoom: { x: 0.5, y: 0.5, ...cut.zoom, start: from, end: to } }))}
+      {cut.zoom && <small>Toca el vídeo para elegir a dónde se acerca.</small>}</div>}
+    {cut && sheet === "color" && <div className="agvid-sheet">{([["Normal", 1, 1, 1], ["Vivo", 1.05, 1.1, 1.35], ["Suave", 1.08, 0.9, 0.85], ["Blanco y negro", 1, 1.1, 0]] as const).map(([text, b, c, s]) => chip(text, sameColor(b, c, s), { color: b === 1 && c === 1 && s === 1 ? null : { brightness: b, contrast: c, saturation: s } }))}
+      {([["Brillo", "brightness", 0.5, 1.5], ["Contraste", "contrast", 0.5, 1.5], ["Color", "saturation", 0, 2]] as const).map(([text, key, min, max]) => <Slider key={key} label={text} value={color[key]} min={min} max={max} step={0.05} disabled={!canEdit} onDraft={(value) => change(changeCut(plan, cutIndex, { color: { ...color, [key]: value } }))} onSave={save}/>)}</div>}
+    {cut && sheet === "fade" && <div className="agvid-sheet">{chip("Al empezar", Boolean(cut.fade_in), { fade_in: cut.fade_in ? 0 : 0.6 })}{chip("Al acabar", Boolean(cut.fade_out), { fade_out: cut.fade_out ? 0 : 0.6 })}
+      {chip("A negro", cut.fade_color !== "white", { fade_color: "black" })}{chip("A blanco", cut.fade_color === "white", { fade_color: "white" })}</div>}
+    {sub && <div className="agvid-sheet"><TextField key={sub.id} label="Texto del subtítulo" value={sub.text} max={300} disabled={!canEdit} onSave={(text) => onSave(changeSubtitle(plan, sub.id, { text }))}/>
+      <button type="button" disabled={!canEdit} onClick={() => subEdge("start")}>Empieza aquí</button><button type="button" disabled={!canEdit} onClick={() => subEdge("end")}>Termina aquí</button>
+      <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeSubtitle(plan, sub.id, null)); }}><Trash2 size={14}/>Quitar</button></div>}
+    {title && <div className="agvid-sheet">{title.kind === "text" && <TextField key={title.id} label="Texto del título" value={title.text ?? ""} max={200} disabled={!canEdit} onSave={(text) => onSave(changeOverlay(plan, title.id, { text }))}/>}
+      <button type="button" disabled={!canEdit} onClick={() => titleEdge("start")}>Empieza aquí</button><button type="button" disabled={!canEdit} onClick={() => titleEdge("end")}>Termina aquí</button>
+      <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeOverlay(plan, title.id, null)); }}><Trash2 size={14}/>Quitar</button>
+      <Slider label="Tamaño" value={title.size} min={title.kind === "text" ? 30 : 5} max={title.kind === "text" ? 200 : 100} step={1} disabled={!canEdit} onDraft={(size) => change(changeOverlay(plan, title.id, { size }))} onSave={save}/>
+      {title.kind === "text" && <><button type="button" aria-pressed={title.box} disabled={!canEdit} onClick={() => onSave(changeOverlay(plan, title.id, { box: !title.box }))}>Caja</button>
+        <Swatches value={title.color} disabled={!canEdit} onPick={(value) => onSave(changeOverlay(plan, title.id, { color: value }))}/></>}</div>}
+  </div>;
+}
+
+function TextField({ label, value, max, disabled, onSave }: { label: string; value: string; max: number; disabled: boolean; onSave: (text: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const save = () => { const next = text.trim(); if (!next) setText(value); else if (next !== value) onSave(next); };
+  return <input className="agvid-text" aria-label={label} value={text} maxLength={max} disabled={disabled} enterKeyHint="done" onFocus={(event) => event.currentTarget.select()} onChange={(event) => setText(event.target.value)} onBlur={save}
+    onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}/>;
 }

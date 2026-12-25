@@ -1200,3 +1200,9 @@
     transition: none;
   }
 }
+
+/* CUENTA_V1 */
+.login-v3 .lv3-agntia { border-color: var(--ag-violet); background: var(--ag-lilac); color: var(--ag-ink); font-weight: 700; }
+.login-v3 .lv3-agntia:hover { background: #e7e0fb; border-color: var(--ag-violet); }
+.login-v3 .lv3-agntia-form { padding-bottom: 8px; }
+.login-v3 .lv3-agntia-help { margin-top: 10px; font-size: 14px; color: var(--ag-muted); }

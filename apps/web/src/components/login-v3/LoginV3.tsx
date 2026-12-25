@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { BrandLockup } from "../BrandMark";
+import AgntiaAccess, { Estrenar } from "./AgntiaAccess";
+import { inviteToken } from "../../api/auth";
 import CookieBanner from "../CookieBanner";
 import { openCookiePreferences } from "../../lib/consent";
 import "./agntia-tokens.css";
@@ -90,7 +92,12 @@ function useCollapse(open: boolean, duration = 260) {
   return { mounted, expanded };
 }
 
-export default function LoginV3({ onLogin, onEnterDemo, error }: LoginV3Props) {
+export default function LoginV3(props: LoginV3Props) {
+  const [invited, setInvited] = useState(() => Boolean(inviteToken()));
+  return invited ? <Estrenar onLeave={() => { window.history.replaceState(null, "", "/?acceso=1"); setInvited(false); }} /> : <Acceso {...props} />;
+}
+
+function Acceso({ onLogin, onEnterDemo, error }: LoginV3Props) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatNotice, setChatNotice] = useState<string | null>(null);
@@ -332,7 +339,7 @@ export default function LoginV3({ onLogin, onEnterDemo, error }: LoginV3Props) {
             <h2 id="login-v3-access-title" className="lv3-card-title">
               Entra en tu cuenta
             </h2>
-            <p className="lv3-card-sub">Usa la cuenta de Google o GitHub de tu empresa.</p>
+            <p className="lv3-card-sub">Usa tu cuenta Agntia, o la de Google o GitHub de tu empresa.</p>
 
             {error && (
               <p className="lv3-error" role="alert">
@@ -341,6 +348,7 @@ export default function LoginV3({ onLogin, onEnterDemo, error }: LoginV3Props) {
             )}
 
             <div className="lv3-oauth">
+              <AgntiaAccess />
               <a className="lv3-oauth-btn" href="/api/auth/oauth/google/start">
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                   <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.2 17.6 9.5 24 9.5z" />

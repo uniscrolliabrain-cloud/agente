@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { webComercial } from "./web-comercial.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -51,6 +52,7 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
@@ -75,6 +77,11 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
+import { Drive } from "./espacio/drive.ts";
+import { driveToolset } from "./espacio/ia.ts";
+import { Profiles } from "./espacio/perfil.ts";
+import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
 import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
@@ -684,6 +691,13 @@ export async function createApp(
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   });
   app.use("*", requestLogger());
+  const here = dirname(fileURLToPath(import.meta.url));
+  const webDist = [
+    join(here, "../../../apps/web/dist"),
+    join(here, "../../../../apps/web/dist"),
+  ].find((dir) => existsSync(dir));
+  // WEB_COMERCIAL_V1 - el dominio comercial se atiende antes que nada de la aplicación.
+  app.use("*", webComercial(webDist));
   app.use("*", async (c, next) => {
     const origin = c.req.header("origin");
     if (origin && !origins.has(origin)) return c.json({ error: "Origin is not allowed" }, 403);
@@ -755,6 +769,13 @@ export async function createApp(
     isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
     nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
   agent.mail = mail;
+  // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
+  const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };
+  const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
+  const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
+    mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()) });
+  const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
@@ -887,6 +908,7 @@ export async function createApp(
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
+    (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -911,7 +933,7 @@ export async function createApp(
     const signedRoute =
       /^\/api\/files\/[^/]+\/content$|^\/api\/browsers\/[^/]+\/(?:preview|console)$/.test(
         c.req.path,
-      );
+      ) || SIGNED_SPACE_PATHS.test(c.req.path);
     // APP_CTX_WIRE_V1 - ctx con actorId + sessionId + tenantId + owner.
     // OWNER_FROM_ACTOR_V1 - en modo supabase el bearer es un JWT del proveedor,
     // no una sesion local: auth.owner lo rechazaria ("Session expired") y toda
@@ -1111,7 +1133,7 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1163,6 +1185,22 @@ export async function createApp(
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   });
+  // CODE_VIDEO_V1 - un cambio hecho con el dedo. Ruta aparte: un montaje con muchos subtítulos no cabe en el límite general.
+  app.patch("/api/code/video/projects/:project", bodyLimit({
+    maxSize: 2_000_000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN, project = c.req.param("project");
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    if (!/^[a-f0-9]{32}$/.test(project)) return c.json({ error: "code_route_denied" }, 404);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}`, {
+        method: "PATCH", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
+      });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -1178,8 +1216,8 @@ export async function createApp(
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
     const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes)?|\/terminals\/t-[a-f0-9]{8}\/stream|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "DELETE" && videoDelete.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
       return c.json({ error: "code_route_denied" }, 404);
@@ -1223,7 +1261,7 @@ export async function createApp(
     let codeRunId: string | undefined;
     try {
       const after = c.req.query("after");
-      const query = after !== undefined && /(?:\/output\/|\/video\/projects\/[a-f0-9]{32}\/changes$)/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
+      const query = after !== undefined && /\/output\/|\/events$|\/video\/projects\/[a-f0-9]{32}\/changes$/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
       let body = method === "POST" ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
@@ -1357,6 +1395,12 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  {
+    const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    app.route("/api/drive", driveRoutes(space));
+    app.route("/api/perfil", profileRoutes(space));
+    if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
+  }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
@@ -1856,6 +1900,9 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
       if (!cognitionV2.tenants.has(tenantId)) return;
       await cognitionV2.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text, agent);
     } } : {}),
+    // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
+    canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),
+    brief: (ctx, system, user, signal) => (options.mailComplete ?? completeWithModel)({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
@@ -1934,17 +1981,18 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     );
     return new Response(body, { status: response.status, headers: response.headers });
   });
-  const here = dirname(fileURLToPath(import.meta.url));
-  const webDist = [
-    join(here, "../../../apps/web/dist"),
-    join(here, "../../../../apps/web/dist"),
-  ].find((dir) => existsSync(dir));
+  // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
+  app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.
     app.get("/legal", serveStatic({ root: webDist, path: "index.html" }));
     app.get("/legal/", serveStatic({ root: webDist, path: "index.html" }));
+    // Desde la app y la antesala la web comercial se puede ver en /sitio/.
+    app.get("/sitio", (c) => c.redirect("/sitio/"));
+    app.get("/sitio/legal", serveStatic({ root: webDist, path: "sitio/index.html" }));
+    app.get("/sitio/legal/", serveStatic({ root: webDist, path: "sitio/index.html" }));
   }
   app.get("/", (c) =>
     c.json({ name: "Laia", app: "http://localhost:8081", health: "/api/health" }),

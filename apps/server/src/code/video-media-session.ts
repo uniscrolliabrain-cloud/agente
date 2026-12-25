@@ -7,7 +7,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 export const MEDIA_COOKIE = "agntia_video_media";
 export const MEDIA_COOKIE_PATH = "/api/code/video/media/";
 export const MEDIA_TTL_MS = 15 * 60_000;
-export const MEDIA_KINDS = ["proxy", "wave", "strip"] as const;
+export const MEDIA_KINDS = ["proxy", "wave", "strip", "image"] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 export interface MediaClaim { person: string; company: string; expires: number }
 
@@ -15,7 +15,7 @@ const ID = /^[a-f0-9]{32}$/;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 export function mediaPathParts(path: string): { project: string; kind: MediaKind; asset: string } | null {
-  const found = /^\/api\/code\/video\/media\/([a-f0-9]{32})\/(proxy|wave|strip)\/([a-f0-9]{32})$/.exec(path);
+  const found = /^\/api\/code\/video\/media\/([a-f0-9]{32})\/(proxy|wave|strip|image)\/([a-f0-9]{32})$/.exec(path);
   if (!found) return null;
   return { project: found[1]!, kind: found[2] as MediaKind, asset: found[3]! };
 }

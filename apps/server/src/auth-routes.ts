@@ -256,7 +256,7 @@ export function authRoutes(
   // Sesion opaca (no JWT) con la empresa elegida; mismo formato que /login.
   const issueTenantSession = async (owner: string, tenantId: string) => {
     const token = randomBytes(32).toString("base64url");
-    await db.put("system", "sessions", { id: digest(token), owner, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, tenantId });
+    await db.put("system", "sessions", { id: digest(token), owner, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, tenantId, renewed: true }); // CUENTA_AGNTIA_V1: cambiar de empresa no es volver a identificarse.
     return token;
   };
   app.post("/switch-tenant", async (c) => {

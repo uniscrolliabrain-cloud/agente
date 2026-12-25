@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { MI_ESPACIO } from "../../components/mi-espacio";
+import { useAppBridge } from "../../lib/app-bridge";
 import { captureSession, ApiError } from "../../api/client";
 import { listWorkspaces, getWorkspaceDetail, getWorkspaceView, type WorkspaceListEntry, type WorkspaceDetail } from "../../api/workspaces";
 import { APPS } from "./launcher-catalog";
@@ -12,6 +14,7 @@ const failure = (error: unknown) => error instanceof ApiError && error.status ==
   ? "Acceso denegado" : "No se pudo verificar la información";
 export function LiveAppsLauncher() {
   const [session] = useState(captureSession);
+  const bridge = useAppBridge();
   const [catalog, setCatalog] = useState<Load<WorkspaceListEntry[]>>({ state: "loading" });
   const [selected, setSelected] = useState<WorkspaceListEntry | null>(null);
   const [query, setQuery] = useState("");
@@ -38,6 +41,8 @@ export function LiveAppsLauncher() {
       <div className="alp-search"><input type="search" aria-label="Buscar una aplicación" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <button type="button" onClick={()=>retry(n=>n+1)}>Actualizar</button>
     </header>
+    {bridge && <nav className="alp-mine" aria-label="Mi espacio">{MI_ESPACIO.filter(x=>x.label.toLowerCase().includes(query.trim().toLowerCase())).map(({id,label,icon:Icon})=>
+      <button key={id} type="button" onClick={()=>bridge.go(id)}><Icon size={26} aria-hidden="true"/>{label}</button>)}</nav>}
     {catalog.state==="loading" ? <p role="status">Cargando catálogo…</p> : catalog.state==="error" ? <p role="alert">{catalog.message}</p> :
       <div className="alp-drawer-scroll"><div className="alp-drawer-grid">
         {APPS.filter(app=>app.name.toLowerCase().includes(query.toLowerCase())).map(app=>{

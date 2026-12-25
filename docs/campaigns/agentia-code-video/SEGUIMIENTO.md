@@ -135,3 +135,14 @@ Con el panel nuevo desplegado sobre el motor nuevo: abrir un vídeo y verlo camb
 2. Prueba HTTP de la cookie de medios y Range contra el servidor real.
 3. Construir la imagen Docker y probar whisper con voz sintética.
 4. Revisar la animación de pasos y la barra Aplicar/Deshacer en móvil.
+
+## 6. Segunda pasada (2026-12-25)
+Lo de arriba describe la primera entrega. En esta se corrigieron sus fallos y se completó lo que faltaba:
+
+- **Pasos 21, 22 y 24, hechos:** títulos, imágenes encima, zoom, velocidad, color y fundidos de entrada y salida, en el panel, en la exportación y en las herramientas del agente.
+- **Paso 23, parcial:** fundido a negro o blanco. No hay fundido cruzado entre dos cortes, porque cambiaría la duración del montaje.
+- **Paso 25, no hecho:** el agente no mira fotogramas; trabaja con cortes, silencios, texto y ondas.
+- **Paso 12, parcial:** sin hora en las burbujas del chat, porque los mensajes no la guardan.
+- **Paso 26, PASS en Chromium emulando un móvil de 412x915** con material sintético y transcriptor de prueba: subir, reproducir varios cortes, partir, recortar, mover, borrar, velocidad, zoom, color, títulos, imagen, subtítulos, repetición de los pasos del agente, Aceptar, Deshacer, Vista fiel, Exportar y Parar. También con el motor anterior (`editor: 1`).
+- **NOT_RUN:** móvil real, voz real con el modelo de Whisper e imagen Docker del motor.
+- **Pendiente del fundador:** reconstruir en el servidor el motor y después el puente de Code. La antesala publica solo la aplicación.

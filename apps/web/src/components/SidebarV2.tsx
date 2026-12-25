@@ -23,7 +23,7 @@ import {
   Search,
   Settings,
   UserCog,
-  Users, Mail, Sheet } from "lucide-react";
+  Users, MessageCircle, CircleUserRound } from "lucide-react";
 import { useOrderedList } from "../ux/useOrderedList";
 import { OrderGhost } from "../ux/OrderGhost";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -31,13 +31,13 @@ import type { Thread } from "../api/threads";
 // SIDEBAR_THREADS_V2 - filas compactas con menu por conversacion.
 import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "./SidebarListPanel";
 import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
-import { WhatsAppIcon } from "./WhatsAppIcon";
 import {QuickAccess} from "../product/navigation/QuickAccess";
 import type {PreferenceOwner} from "../product/navigation/preferences";
+import { MI_ESPACIO } from "./mi-espacio";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "correo" | "hojas";
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil";
 
 interface Props {
   preferenceOwner?:PreferenceOwner;
@@ -132,14 +132,13 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   { id: "command-studio", label: "Estudio", icon: PanelsTopLeft },
   { id: "chat", label: "Chat", icon: MessageSquareText },
   { id: "agenda", label: "Agenda", icon: CalendarDays },
-  // PANTALLAS_V1 - redactar y revisar correos, y hojas de cálculo.
-  { id: "correo", label: "Nuevo correo", icon: Mail },
-  { id: "hojas", label: "Hojas de cálculo", icon: Sheet },
+  // ESPACIO_V1 - la página de cada persona con su cuenta. Drive, documentos, hojas, PDF y correo van arriba, en «Mi espacio».
+  { id: "perfil", label: "Perfil y cuenta", icon: CircleUserRound },
   // WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Lucas.
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
   { id: "tasks", label: "Tareas", icon: LayoutDashboard },
-  { id: "whatsapp", label: "WhatsApp", icon: WhatsAppIcon },
-  { id: "documents", label: "Documentos", icon: Files },
+  { id: "whatsapp", label: "Comunicación", icon: MessageCircle },
+  { id: "documents", label: "Archivos de la empresa", icon: Files },
   { id: "memory", label: "Conocimiento", icon: Brain },
   { id: "projects", label: "Proyectos", icon: FolderKanban },
   { id: "control-center", label: "Centro de control", icon: Activity },
@@ -354,6 +353,29 @@ export default function SidebarV2({
           aria-label="Principal"
           aria-describedby={reorderableNav ? "v2-nav-order-help" : undefined}
         >
+          {/* MI_ESPACIO_V1 - grupo fijo: no entra en el orden guardado, así que nunca queda abajo del todo. */}
+          {!collapsed && <div className="v2-nav-group" aria-hidden="true">Mi espacio</div>}
+          <div className="v2-nav-fixed" role="group" aria-label="Mi espacio">
+            {MI_ESPACIO.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={`v2-nav-item ${activeView === id ? "active" : ""}`}
+                aria-current={activeView === id ? "page" : undefined}
+                onClick={(event) => { if (collapsed) pinTip(label, event.currentTarget); else onSelectView(id); }}
+                onDoubleClick={() => { if (collapsed) openFromRail(id); }}
+                onKeyDown={(event) => { if (collapsed && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openFromRail(id); } }}
+                onMouseEnter={showTip(label)}
+                onMouseLeave={hideTip}
+                aria-label={collapsed ? label : undefined}
+              >
+                <span className="v2-nav-main">
+                  <Icon className="v2-nav-icon" />
+                  {!collapsed && <span className="v2-nav-label">{label}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
           {orderedNav.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;

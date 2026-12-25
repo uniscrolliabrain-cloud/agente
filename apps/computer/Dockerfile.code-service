@@ -28,8 +28,9 @@ COPY apps/computer/code-sandbox.sh /usr/local/bin/code-sandbox
 COPY apps/computer/coder-terminals.sh /usr/local/bin/coder-terminals
 COPY apps/computer/code-terminal-hook.sh /usr/local/bin/code-terminal-hook
 COPY apps/computer/claude-managed-settings.json /etc/claude-code/managed-settings.json
+COPY apps/computer/codex-requirements.toml /etc/codex/requirements.toml
 RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/coder-terminals /usr/local/bin/code-terminal-hook \
-    && chmod 0444 /etc/claude-code/managed-settings.json \
+    && chmod 0444 /etc/claude-code/managed-settings.json /etc/codex/requirements.toml \
     && mkdir -p /workspace && chown node:node /workspace
 ENV LANG=C.UTF-8 TERM=xterm-256color
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/coder-entrypoint"]

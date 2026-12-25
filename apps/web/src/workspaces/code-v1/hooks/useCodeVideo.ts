@@ -4,7 +4,7 @@ import { ApiError } from "../../../api/client";
 import {
   applyVideoChange, cancelVideo, captionsVideo, createVideo, deleteVideo, listVideos, mediaSession, readChanges, readSavedUpload,
   readVideo, renderVideo, sameUpload, saveUpload, undoVideo, undoVideoChange, updateVideo, uploadPort, uploadVideo,
-  type VideoChange, type VideoList, type VideoLive, type VideoPlan, type VideoProject, type VideoSettings,
+  type VideoAsset, type VideoChange, type VideoList, type VideoLive, type VideoProject,
 } from "../adapters/CodeVideo";
 
 const KEY = "agntia-code.video.v1";
@@ -13,9 +13,9 @@ const ID = /^[a-f0-9]{32}$/;
 function readSaved(): Saved {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Saved> | null;
-    if (value) return { ratio: typeof value.ratio === "number" && value.ratio > 0.1 && value.ratio < 0.95 ? value.ratio : 0.62, project: typeof value.project === "string" && ID.test(value.project) ? value.project : null, open: value.open === true };
+    if (value) return { ratio: typeof value.ratio === "number" && value.ratio > 0.1 && value.ratio < 0.95 ? value.ratio : 0.74, project: typeof value.project === "string" && ID.test(value.project) ? value.project : null, open: value.open === true };
   } catch { /* sin memoria: se empieza de cero */ }
-  return { ratio: 0.62, project: null, open: false };
+  return { ratio: 0.74, project: null, open: false };
 }
 function seenKey(project: string) { return `agntia-code.video.seen.${project}`; }
 function readSeen(project: string): string[] {
@@ -36,7 +36,6 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
   const [saved, setSaved] = useState(readSaved);
   const [error, setError] = useState("");
   const [upload, setUpload] = useState<{ name: string; part: number; left: number } | null>(null);
-  const [resumeHint, setResumeHint] = useState<{ name: string; part: number } | null>(null);
   /** Pasos de cambios del agente que faltan por ver (se reproducen en orden). */
   const [pending, setPending] = useState<VideoChange[]>([]);
   const [unseen, setUnseen] = useState<VideoChange[]>([]);
@@ -48,8 +47,10 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* solo esta vez */ }
     return next;
   }), []);
-  const latest = useRef({ blocked, project: saved.project, open: saved.open, revision: 0, seen: new Set<string>(), jobs: [] as VideoLive["jobs"] });
-  latest.current = { ...latest.current, blocked, project: saved.project, open: saved.open, revision: live?.project.id === saved.project ? live.project.revision : 0,
+  /** Revision que dejo cada edicion propia: la siguiente, hecha encima, parte de esa. */
+  const mine = useRef(new Map<number, number>()), line = useRef<Promise<unknown>>(Promise.resolve());
+  const latest = useRef({ blocked, project: saved.project, open: saved.open, revision: 0, modern: undefined as boolean | undefined, seen: new Set<string>(), });
+  latest.current = { modern: live ? live.editor === 2 : undefined, blocked, project: saved.project, open: saved.open, revision: live?.project.id === saved.project ? live.project.revision : 0,
     seen: saved.project ? new Set(readSeen(saved.project)) : new Set<string>() };
   /** Si el agente abre otro montaje, el panel va con el. */
   const follow = useCallback((focus: VideoList["focus"]) => {
@@ -59,12 +60,22 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     followed.current = seq;
     if (!latest.current.blocked && focus) save({ project: focus.project, open: true });
   }, [save]);
+  /** Montaje y pasos nuevos en la misma lectura: si llegaran por separado se veria el final antes que la animacion. */
   const refresh = useCallback(async () => {
     const id = latest.current.project;
     if (!id) return;
     try {
       const next = await readVideo(id);
+      const fresh = polledProject.current !== id || cursor.current === null;
+      const page = next.editor === 2 ? await readChanges(id, fresh ? 0 : cursor.current!).catch(() => null) : null;
       if (latest.current.project !== id) return;
+      if (page && (fresh || page.cursor > (cursor.current ?? 0))) {
+        polledProject.current = id; cursor.current = page.cursor;
+        const seen = latest.current.seen, news = page.changes.filter((change) => change.actor === "agent" && !seen.has(change.group));
+        // Al abrir solo se ofrece «Ver los pasos» del ultimo encargo, y si nada lo ha cambiado despues.
+        if (fresh) { const last = page.changes.at(-1); setUnseen(last && news.includes(last) ? news.filter((change) => change.group === last.group) : []); }
+        else if (news.length) { setUnseen([]); setPending((previous) => [...previous, ...news.filter((change) => !previous.some((old) => old.id === change.id))]); }
+      }
       setLive((previous) => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
       follow(next.focus);
     } catch (cause) {
@@ -87,8 +98,11 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     return () => { disposed = true; window.clearTimeout(timer); };
   }, [enabled, follow]);
   const open = enabled && list?.enabled === true && saved.open;
-  const busy = live?.jobs.some((job) => job.status === "queued" || job.status === "running") === true || live?.activity.at(-1)?.state === "running";
-  useEffect(() => { setLive((previous) => previous?.project.id === saved.project ? previous : null); setPending([]); setUnseen([]); cursor.current = null; polledProject.current = null; setResumeHint(null); }, [saved.project]);
+  /** Trabajos que cambian el montaje, o el agente a media tarea. Preparar copias y generar video no impiden editar. */
+  const jobs = live?.jobs.filter((job) => job.status === "queued" || job.status === "running") ?? [];
+  const moving = jobs.length > 0 || live?.activity.at(-1)?.state === "running";
+  const busy = live?.activity.at(-1)?.state === "running" || jobs.some((job) => !["materials", "preview", "export"].includes(job.kind));
+  useEffect(() => { setLive((previous) => previous?.project.id === saved.project ? previous : null); setPending([]); setUnseen([]); cursor.current = null; polledProject.current = null; mine.current.clear(); }, [saved.project]);
   useEffect(() => { if (!open && upload === null) { setPending([]); setUnseen([]); cursor.current = null; } }, [open, upload]);
 
   // Latido del montaje y de los trabajos.
@@ -97,11 +111,11 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     let disposed = false, timer: number | undefined;
     const poll = async () => {
       if (document.visibilityState === "visible") await refresh();
-      if (!disposed) timer = window.setTimeout(poll, busy ? 1200 : 2500);
+      if (!disposed) timer = window.setTimeout(poll, moving ? 1200 : 2500);
     };
     void poll();
     return () => { disposed = true; window.clearTimeout(timer); };
-  }, [open, saved.project, busy, refresh]);
+  }, [open, saved.project, moving, refresh]);
 
   // Cookie del material ligero: se pide al abrir y se renueva cada 10 minutos (dura 15).
   useEffect(() => {
@@ -114,38 +128,6 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     void renew();
     const timer = window.setInterval(() => void renew(), 10 * 60_000);
     return () => { disposed = true; window.clearInterval(timer); };
-  }, [open, saved.project]);
-
-  // Registro de cambios: al abrir solo se ofrece «Ver los pasos»; con el panel abierto, lo nuevo se reproduce.
-  useEffect(() => {
-    if (!open || !saved.project) return;
-    const id = saved.project;
-    let disposed = false, timer: number | undefined;
-    const poll = async () => {
-      if (document.visibilityState === "visible") {
-        try {
-          const fresh = polledProject.current !== id || cursor.current === null;
-          const page = await readChanges(id, fresh ? 0 : cursor.current!);
-          if (!disposed && latest.current.project === id) {
-            const seen = latest.current.seen;
-            if (fresh) {
-              polledProject.current = id; cursor.current = page.cursor;
-              const groups = new Map<string, VideoChange[]>();
-              for (const change of page.changes) if (change.actor === "agent" && !seen.has(change.group)) groups.set(change.group, [...(groups.get(change.group) ?? []), change]);
-              const last = [...groups.values()].at(-1) ?? [];
-              setUnseen(last);
-            } else if (page.changes.length) {
-              cursor.current = page.cursor;
-              const newest = page.changes.filter((change) => change.actor === "agent" && !seen.has(change.group));
-              if (newest.length) setPending((previous) => [...previous, ...newest]);
-            }
-          }
-        } catch { /* sin cambios esta vez */ }
-      }
-      if (!disposed) timer = window.setTimeout(poll, 2500);
-    };
-    void poll();
-    return () => { disposed = true; window.clearTimeout(timer); };
   }, [open, saved.project]);
 
   useEffect(() => {
@@ -178,7 +160,7 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
   };
   return {
     available: list?.enabled === true, projects: list?.projects ?? [], open, ratio: saved.ratio, error, live: project ? live : null, project,
-    id: open ? saved.project : null, busy, upload, resumeHint, mediaReady, pending, unseen,
+    id: open ? saved.project : null, busy, upload, mediaReady, modern: live?.editor === 2, pending, unseen,
     report: setError, clearError: () => setError(""),
     show: () => save({ open: true, project: saved.project ?? list?.projects[0]?.id ?? null }),
     hide: () => save({ open: false }),
@@ -196,16 +178,23 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     }),
     caption: (language: "es" | "en" | "fr" | "auto" = "es") => act(async () => { if (saved.project) await captionsVideo(saved.project, language); }),
     cancel: () => act(async () => { if (saved.project) await cancelVideo(saved.project); }),
-    /** Cambio hecho con el dedo: si el motor lo rechaza por revisión, se vuelve a lo real. */
-    edit: (patch: { plan?: VideoPlan; settings?: VideoSettings }) => act(async () => {
+    /** Cambio hecho con el dedo. `from` es la revision que se veia: si el montaje cambio mientras tanto, no se pisa. */
+    edit: (patch: Parameters<typeof updateVideo>[2], from: number) => {
       const id = latest.current.project;
-      if (!id) return;
-      const revision = (await readVideo(id)).project.revision;
-      await updateVideo(id, revision, patch);
-    }),
+      const run = async () => {
+        if (!id || latest.current.project !== id) return;
+        let revision = from;
+        while (mine.current.has(revision)) revision = mine.current.get(revision)!;
+        setError("");
+        try { mine.current.set(revision, (await updateVideo(id, revision, patch)).revision); } catch (cause) { setError(videoError(cause)); }
+        await refresh();
+      };
+      return line.current = line.current.then(run, run);
+    },
     showSteps: () => { setPending((previous) => [...unseen, ...previous]); setUnseen([]); },
     dismissSteps: () => setUnseen([]),
-    applyGroup: (group: string) => { rememberSeen(group); setPending((previous) => previous.filter((change) => change.group !== group)); if (latest.current.project) void applyVideoChange(latest.current.project, group, latest.current.revision).catch(() => undefined); },
+    /** Aceptar: el cambio ya esta hecho, solo se da por visto. */
+    applyGroup: (group: string) => { for (const change of pending) rememberSeen(change.group); setPending([]); if (latest.current.project) void applyVideoChange(latest.current.project, group, latest.current.revision).catch(() => undefined); },
     undoGroup: async (group: string, force = false): Promise<"ok" | "conflict" | "error"> => {
       const id = latest.current.project;
       if (!id) return "error";
@@ -219,12 +208,12 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
         return "ok";
       } catch (cause) {
         await refresh();
-        if (cause instanceof ApiError && cause.status === 409 && /later_changes|después|cambiado/.test(cause.message)) return "conflict";
+        if (cause instanceof ApiError && cause.status === 409 && cause.message === "video_changed") return "conflict";
         setError(videoError(cause));
         return "error";
       }
     },
-    add: (files: File[]) => act(async () => {
+    add: (files: File[], onAsset?: (asset: VideoAsset) => void) => act(async () => {
       const id = saved.project ?? await start(), port = uploadPort(id);
       const remembered = readSavedUpload();
       try {
@@ -237,17 +226,14 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
             const state = await port.state(previous.upload).catch(() => null);
             if (state && state.received > 0 && state.received < file.size) resume = { id: previous.upload, received: state.received };
           }
-          await uploadVideo(port, file, show, undefined, resume && { ...resume }, (uploadId) => saveUpload({ project: id, upload: uploadId, name: file.name, size: file.size, date: file.lastModified }));
+          const asset = await uploadVideo(port, file, show, undefined, resume && { ...resume }, (uploadId) => saveUpload({ project: id, upload: uploadId, name: file.name, size: file.size, date: file.lastModified }));
           saveUpload(null);
-          setResumeHint(null);
           await refresh();
+          if (asset) onAsset?.(asset);
         }
-      } catch (cause) {
-        const left = readSavedUpload();
-        setResumeHint(left ? { name: left.name, part: 0 } : null);
-        throw cause;
       } finally { setUpload(null); }
-      if (!latest.current.blocked) await renderVideo(id, "preview").catch(() => undefined);
+      // Sin reproductor instantaneo (motor antiguo) hace falta generar algo que ver.
+      if (!latest.current.blocked && latest.current.modern === false) await renderVideo(id, "preview").catch(() => undefined);
     }),
   };
 }

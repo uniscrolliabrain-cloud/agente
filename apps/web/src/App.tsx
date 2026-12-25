@@ -13,10 +13,11 @@ import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { AppBridgeContext, leaveDraft } from "./lib/app-bridge";
-import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
+import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
+import { inviteToken } from "./api/auth";
 import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
@@ -26,6 +27,7 @@ import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { useStudioChat } from "./workspaces/world-studio-v1/useStudioChat";
 import { isGonzo } from "./workspaces/world-studio-v1/studio-chat";
 import { visualComposition } from "./config/visual-composition";
+import { useChoices } from "./asistente/ajustes";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
 // BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
@@ -60,6 +62,7 @@ import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
+const Asistente = lazy(() => import("./asistente/Asistente"));
 const LiveCall = lazy(() => import("./components/LiveCall"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
 const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
@@ -124,7 +127,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
     default: return "today";
   }
 }
@@ -245,6 +248,7 @@ function Application() {
   );
 
   const call = useCall();
+  const assistantOn = useChoices().on;
   const activeChat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
   // GONZO_CHAT_V1 - Gaming es la casa de Gonzo: entrar abre su chat, y si alguien te pasa con él, se abre Gaming.
   const openStudio = () => {
@@ -321,7 +325,9 @@ function Application() {
   }} /></Suspense>;
   if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
 
-  if (!auth.isAuthenticated) {
+  // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
+  const invited = Boolean(inviteToken());
+  if (!auth.isAuthenticated || invited) {
     if (auth.personal) return (
       <div className="boot-screen">
         <div className="boot-card" role="status">
@@ -330,7 +336,7 @@ function Application() {
       </div>
     );
     // The production site opens real sign-in from both entry URLs.
-    if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    if (!invited && demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
     return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
   }
 
@@ -647,7 +653,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view === "correo" ? "whatsapp" : view === "hojas" ? "apps" : view}
+            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf"].includes(view) ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
@@ -693,6 +699,16 @@ function Application() {
       {import.meta.env.DEV && new URLSearchParams(location.search).get("sheetDebug") === "1" && (
         <MobileSheetDiagnostics />
       )}
+
+      {/* ASISTENTE_VOZ_V1 - escucha en cualquier pantalla, también dentro de Agntia Code. */}
+      {assistantOn && !demoSession && auth.user && <Suspense fallback={null}><Asistente user={auth.user.id} chat={activeChat} onOpen={(screen) => {
+        setSettingsOpen(false); setCompanyOpen(false);
+        if (screen === "code") { setMobileChat(false); setChatDock(false); setCodeOpen(true); return; }
+        setCodeOpen(false);
+        if (screen === "settings") setSettingsOpen(true);
+        else if (screen === "gaming") openStudio();
+        else selectView(screen as AppView);
+      }} /></Suspense>}
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
@@ -755,7 +771,7 @@ function Application() {
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
-      {observabilityOpen && (auth.personal || demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
+      {observabilityOpen && (auth.personal || demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("observability"))
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </AppBridgeContext.Provider>

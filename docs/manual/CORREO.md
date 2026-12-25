@@ -2,7 +2,7 @@
 
 Direcciones con el dominio de la empresa para personas, agentes y buzones compartidos. Este documento describe lo que hace el motor y cómo se usa desde una interfaz.
 
-La pantalla **Nuevo correo** (`apps/web/src/workspaces/correo-v1`) ya usa todo esto: redacta, revisa lo que está por aprobar y envía. Falta la bandeja.
+La pantalla **Nuevo correo** (`apps/web/src/workspaces/correo-v1`) ya usa todo esto: redacta, revisa lo que está por aprobar y envía. La bandeja, las conversaciones y lo que está por aprobar viven en **Comunicación** (`apps/web/src/workspaces/comunicacion-v1`), junto a WhatsApp y Teléfono; responder y editar abren esta misma pantalla con su borrador.
 
 ## Reglas que la interfaz no tiene que vigilar
 
