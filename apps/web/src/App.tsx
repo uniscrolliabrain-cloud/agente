@@ -13,7 +13,7 @@ import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { AppBridgeContext, leaveDraft } from "./lib/app-bridge";
-import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
+import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
@@ -768,7 +768,7 @@ function Application() {
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
-      {observabilityOpen && (auth.personal || demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
+      {observabilityOpen && (auth.personal || demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("observability"))
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </AppBridgeContext.Provider>
