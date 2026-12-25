@@ -118,7 +118,8 @@ Esto no forma parte de la lista validada: es el estado, y cambia.
 |---|---|---|
 | 13–19 | [Hoja inteligente](hoja-inteligente/CAMPANA-FREEBUFF.md) | Campaña lista, sin lanzar |
 | 7, 38–54, 70–74 | [Metachat](metachat/CONCEPTO.md) | Concepto |
-| 55–62 | [Ver la mente](ver-la-mente/CONCEPTO.md) | Concepto; Observabilidad se abre con el PR #201 |
+| 55–62 | [Ver la mente](ver-la-mente/CONCEPTO.md) | Concepto; Observabilidad abierta en la antesala (PR #201) |
+| 54, 60–62, 66–70, y memoria de empresa (pedida después de validar la lista) | [Memoria de empresa](memoria-empresa/PLAN.md) | Plan con fallos reproducidos; sin empezar |
 | 63–69 | [Presenter de interfaz](presenter-interfaz/CONCEPTO.md) | Concepto |
 | 27 | Rama `feat/video-en-directo` | Lo hace FreeBuff |
 | 28–30, 33 | `antesala` | Primera versión; correo real sin probar |
