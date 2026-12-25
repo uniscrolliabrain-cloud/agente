@@ -190,6 +190,8 @@ export class AgentService {
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
   /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
   authorizeViews?: import("./views/chat-views.ts").AuthorizeRead;
+  /** CORREO_V1 - nulo si la instalación no tiene correo propio. */
+  mail: import("../mail/service.ts").MailService | null = null;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se

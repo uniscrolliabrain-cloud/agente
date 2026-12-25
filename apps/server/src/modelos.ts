@@ -23,9 +23,8 @@ import { type LaneProfile, laneEnvironment, OPENROUTER_BASE_URL } from "./llm-co
 export const MODELOS: ModelosConfig = {
   porDefecto: "meta/muse-spark-1.3-contributor",
   agentes: {
-    // Lucas usa siempre el contributor, el barato. Meta puede usar lo que se le envía para mejorar
-    // sus productos. Si no responde, sigue con Ember, de precio parecido.
-    "agntia-lucas": { modelo: "meta/muse-spark-1.3-contributor", reserva: ["meta/muse-ember-1.1"] },
+    // Lucas (Gonzo) usa Ember, el barato de Meta. El contributor no está en OpenRouter y siempre fallaba.
+    "agntia-lucas": { modelo: "meta/muse-ember-1.1", reserva: ["deepseek/deepseek-v4-flash"] },
     // Ejemplo: Juan con otro modelo y una reserva.
     // juan: { modelo: "deepseek/deepseek-v3.2", reserva: ["meta/muse-spark-1.3-contributor"] },
   },

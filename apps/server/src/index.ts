@@ -72,6 +72,8 @@ if (processRole !== "api" && process.env.OBSERVATION_DAILY_REPORTS) {
     return Array.from(new Set(rows.map((r) => r.tenantId)));
   });
 }
+// CORREO_V1 - saca los correos que una persona ya ha aprobado, pasado el margen de deshacer.
+if (processRole !== "worker" && agent.mail?.options.send) setInterval(() => void agent.mail!.tick().catch((error) => backgroundFailure("correo", error)), 2_000).unref();
 // OBSERVATION_METRICS_REFRESH_V1 - el proceso que sirve /metrics refresca censo y alertas
 // de cada empresa cada N minutos (OBSERVATION_METRICS_REFRESH_MINUTES=15), para Grafana.
 if (processRole !== "worker" && Number(process.env.OBSERVATION_METRICS_REFRESH_MINUTES) > 0) {

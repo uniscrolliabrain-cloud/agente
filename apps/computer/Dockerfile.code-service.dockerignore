@@ -20,6 +20,7 @@
 !apps/computer/coder-terminals.sh
 !apps/computer/code-terminal-hook.sh
 !apps/computer/claude-managed-settings.json
+!apps/computer/codex-requirements.toml
 **/.env*
 **/*.pem
 **/*.key
