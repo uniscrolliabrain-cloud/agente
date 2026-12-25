@@ -382,7 +382,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     } finally { launching = false; }
   });
   // CODE_TERMINALS_V1 - terminales del fundador. Conviven con Codex: cada uno trabaja en su copia.
-  const terminalPath=/^\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|resize|close|stream)$/;
+  const terminalPath=/^\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close|stream|events)$/;
   app.get("/terminals",async c=>{
     if(!await terminalsEnabled())return c.json({enabled:false,server:false,max:0,terminals:[]});
     const response=await terminalRequest!("/terminals",{signal:AbortSignal.timeout(10_000)});
@@ -391,13 +391,14 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   });
   app.on(["GET","POST"],["/terminals","/terminals/:id/:action"],async c=>{
     const path=c.req.path,get=c.req.method==="GET";
-    if(path!=="/terminals"&&(!terminalPath.test(path)||get!==path.endsWith("/stream")))return c.json({error:"not_found"},404);
+    if(path!=="/terminals"&&(!terminalPath.test(path)||get!==/\/(?:stream|events)$/.test(path)))return c.json({error:"not_found"},404);
     if(!await terminalsEnabled())return c.json({error:"terminal_disabled"},403);
     const body=get?undefined:await c.req.json().catch(()=>({})) as {data?:unknown;text?:unknown};
     const terminalId=c.req.param("id");
     if(terminalId&&typeof body?.data==="string")terminalControl!.founderTyped(terminalId,body.data);
-    else if(terminalId&&typeof body?.text==="string")terminalControl!.founderTyped(terminalId,body.text);
-    const response=await terminalRequest!(path,{method:get?"GET":"POST",...(get?{signal:c.req.raw.signal}:{body,signal:AbortSignal.timeout(10_000)})});
+    else if(terminalId&&typeof body?.text==="string")terminalControl!.founderTyped(terminalId,body.text+(path.endsWith("/say")?"\r":""));
+    const after=c.req.query("after"),query=path.endsWith("/events")&&after&&/^\d{1,12}$/.test(after)?"?after="+after:"";
+    const response=await terminalRequest!(path+query,{method:get?"GET":"POST",...(get?{signal:c.req.raw.signal}:{body,signal:AbortSignal.timeout(10_000)})});
     return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/json","cache-control":"no-store, no-transform"}});
   });
   // CODE_VIDEO_V1 - el panel de Video del fundador. Lista cerrada de rutas hacia el motor.

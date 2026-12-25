@@ -17,9 +17,13 @@ export const createTerminal = (target: TerminalTarget, cols: number, rows: numbe
 export const closeTerminal = (id: string) => call(`/${id}/close`, {});
 export const pasteInTerminal = (id: string, text: string) => call(`/${id}/paste`, { text });
 export const resizeTerminal = (id: string, cols: number, rows: number) => call(`/${id}/resize`, { cols, rows });
-const typeInTerminal = (id: string, data: string) => call(`/${id}/input`, { data });
+/** ASISTENTE_VOZ_V1 - escrito y enviado de una vez, solo si ese agente sigue delante y no pide permiso. */
+export const sayInTerminal = (id: string, agent: "claude" | "codex", text: string) => call<{ seq: number }>(`/${id}/say`, { agent, text });
+export interface TerminalEvent { seq: number; kind: "stop" | "asking" | "prompt" | "end"; message: string; at: string }
+export const terminalEvents = (id: string, after: number) => call<{ seq: number; events: TerminalEvent[] }>(`/${id}/events?after=${after}`);
+export const typeInTerminal = (id: string, data: string) => call(`/${id}/input`, { data });
 
-export const terminalProgram = (terminal: CodeTerminal) => terminal.program === "claude" ? "Claude" : terminal.target === "server" ? "servidor" : terminal.program;
+export const terminalProgram = (terminal: CodeTerminal) => terminal.program === "claude" ? "Claude" : terminal.program === "codex" ? "Codex" : terminal.target === "server" ? "servidor" : terminal.program;
 /** «Terminal 2 · Claude · agente» */
 export const terminalLabel = (terminal: CodeTerminal) => [terminal.name, ...(terminal.target === "server" ? [] : [terminalProgram(terminal)]), terminal.repo].filter(Boolean).join(" · ");
 
