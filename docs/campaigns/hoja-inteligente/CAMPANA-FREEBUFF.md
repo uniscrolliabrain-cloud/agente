@@ -7,7 +7,7 @@ Base leída: `origin/antesala` en `06f7c73e3`. Si el código ya tiene algo equiv
 
 Su propio Excel, **pero inteligente**. No las mil funciones de Excel: las que la gente usa todos los días, muy bien hechas, y con la IA dentro. Para lo raro, siempre quedará Google Sheets.
 
-**Lo más importante:** otras herramientas te dan el resultado hecho. Aquí **ves a la IA hacértelo** en la misma hoja en la que trabajas tú. Puedes hacerlo a mano, pedírselo por texto o por voz, o hacerlo entre los dos. Es la misma idea que ya tienen el terminal y el vídeo de Agentia Code.
+**Lo más importante:** otras herramientas te dan el resultado hecho. Aquí **se trabaja en equipo sobre la misma hoja**: lo haces tú, lo hace la IA mientras lo ves, o lo hacéis entre los dos, a mano, por texto o por voz. Es la misma idea que ya tienen el terminal y el vídeo de Agentia Code.
 
 **Tres pruebas de aceptación, desde el móvil:**
 1. *«Hazme una calculadora de presupuestos: cobro 45 € la hora, un 20 % más si es urgente, y quiero ganar al menos un 35 %»*. Se ve aparecer la hoja, con fórmulas. Un botón la enseña como aplicación, con casillas y precio final.

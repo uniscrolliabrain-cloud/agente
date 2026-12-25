@@ -4,7 +4,7 @@ Para que nada se quede en un chat. Recoge lo que el fundador ha pedido o imagina
 
 ## La idea que lo une todo
 
-- **No es «la IA te lo hace»: es ver a la IA hacértelo.** Lo haces tú, se lo pides por texto o voz, o lo hacéis juntos. Ya pasa en el terminal y se está llevando al vídeo.
+- **Trabajo en equipo sobre lo mismo, y siempre a la vista.** Lo puedes hacer tú, lo puede hacer la IA mientras lo ves, o lo hacéis juntos, a mano, por texto o por voz. Ya pasa en el terminal y se está llevando al vídeo.
 - **Solo las 20 cosas que la gente usa**, muy bien hechas. Para lo raro están Excel, Google o CapCut. Se puede partir de código abierto.
 - **Herramientas primero, de una en una.** Los espacios donde viven los archivos, después.
 - **Dirigir como en una gran cocina:** mucho trabajo, al máximo nivel, con equipos pequeños y en flow.
