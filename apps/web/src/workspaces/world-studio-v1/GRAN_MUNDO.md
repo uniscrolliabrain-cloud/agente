@@ -1,0 +1,75 @@
+# El gran mundo del lago y el bosque mágico (GRAN_MUNDO_V2)
+
+Mundo abierto dentro de Gaming, en la misma pantalla y con el mismo motor PlayCanvas de `live/`.
+Se entra desde **Tus mundos → Gran mundo: el lago y el bosque**. Crea un mundo nuevo con la semilla de la
+familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro mundo (versión 2).
+
+## Archivos nuevos
+| Archivo | Qué hace |
+|---|---|
+| `packages/domain/src/world-doc.ts` | Añade el documento v2 (`bigDocSchema`): semilla, ajustes, `built` y `cut`. Los v1 siguen valiendo (`storedWorldDocSchema` es la unión). `toBigDoc` pasa un mundo v1 al gran mundo sin perder sus piezas |
+| `live/worldgen.ts` | Terreno con semilla: altura, superficie, zonas de la isla, muelle, olas, cosas de cada trozo, calidad de imagen y mapa lejano. Solo matemáticas, sin motor |
+| `live/streaming.ts` | Qué trozos se cargan cerca, cuáles se piden antes según hacia dónde vas y cuáles se sueltan |
+| `live/open-engine.ts` | El motor del mundo abierto: trozos, niveles de detalle, copias por hardware (instancing), agua, muelle, barco, jugador, cámara, cuentas de rendimiento y calidad automática |
+| `live/GranMundo.tsx` | Pantalla: canvas, mandos de jugar, contador de imágenes por segundo, calidad a mano y guardado de lo que cambia |
+
+Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.tsx` (botón en Tus mundos),
+`live/WorldStudio.tsx` (abre un v2 en `GranMundo`), `live/worlds.ts` (tipos con los dos documentos),
+`PlayMode.tsx` (`exitLabel` y `talk` para reutilizar los mandos) y `apps/server/src/worlds.ts` (acepta v1 y v2).
+
+## Qué cumple de la lista (25 dic 2026)
+
+### Bloque 1. Mundo gigante por trozos
+- [x] Trozos de 100 × 100 m.
+- [x] 4 × 4 km: 40 × 40 trozos. `BIG_CHUNKS` se puede subir sin tocar el resto.
+- [x] Cargar los trozos cercanos mientras andas, sin pantalla de carga (se construye como mucho un trozo cada 4 ms por cuadro).
+- [x] Soltar los trozos que quedan fuera del radio.
+- [x] Pedir antes los trozos hacia los que vas (franja de 3×3 trozos en la dirección del movimiento, primero en la cola).
+- [x] Terreno con semilla: misma semilla, mismo mundo (prueba).
+- [x] Trozos sin escalones ni grietas: la altura es una sola función continua y los bordes se comparten (prueba).
+- [x] Tres niveles de detalle: cerca (terreno fino y todas las cosas), medio (terreno más simple y árboles sencillos), lejos (solo terreno). El mapa lejano enseña montañas a kilómetros.
+- [x] Hierba, flores, juncos y conchas agrupados por trozo con **instancing** por hardware (`MeshInstance.setInstancing`); el resto del trozo va en una sola malla.
+- [x] No dibujar lo que queda fuera de la vista: cada trozo y cada grupo de copias lleva su caja (`aabb`) y el motor hace culling por cámara. Lo tapado por montañas **no** se oculta aparte (falta oclusión).
+- [x] Montañas y la isla a kilómetros: malla lejana de 100 m por celda (`farCells`) con niebla.
+- [x] Tres calidades (alta, media, baja) elegidas según el móvil (`pickQuality`) y botón para cambiarla; la automática baja sola si ves menos de 24 imágenes por segundo.
+- [x] Contador interno: imágenes por segundo, trozos, dibujos, triángulos y memoria (si el navegador la da).
+- [x] Guardar solo lo que cambia: `cut` (árboles cortados, setas, flores y conchas cogidas). La semilla reconstruye todo lo demás.
+- [x] Los mundos antiguos (v1) siguen abriéndose igual. `toBigDoc` permite llevarlos al gran mundo.
+
+### Bloque 6. El lago (lo que toca al primer paseo)
+- [x] Lago inmenso con orilla de espuma y fondo visible donde cubre poco.
+- [x] Barco de madera con remos: subir, conducir, atracar y bajar en cualquier orilla; flota meciéndose con `waveAt`, la misma ola que se dibuja.
+- [x] Muelle de madera con farolillos, barriles y postes.
+- Parcial: olas bajas fijas en la malla del agua (sin reflejos, sin tormentas, sin islotes, sin peces, sin la criatura). El agua no se mueve sola: el barco sí se mece.
+
+### Bloques 3, 4, 7 y 11 (lo que ya se puede probar)
+- [x] Andar, correr (Shift) y esprintar, saltar, nadar y salir del agua.
+- [x] Palanca táctil reutilizada del estudio; también teclado (WASD/flechas, Shift, espacio, E).
+- [x] Cámara de terceros que no entra en el suelo; un dedo gira, dos acercan.
+- [x] Botón único que cambia según lo que tienes delante: `Subir al barco`, `Bajar del barco`, `Tirarse al agua`, `Cortar árbol`, `Coger seta`, `Coger flor`, `Coger concha` o `Saltar`. Vibración suave al saltar, aterrizar y subir o bajar.
+- [x] Prado con colinas, hierba, flores por colores y un mirador (colina junto al punto de partida).
+- [x] Isla con bosque mágico: árboles gigantes de 40 a 80 m, setas, flores y rocas; cinco zonas por rumbo con su color (cristal, setas, flores, agua, noche).
+- [x] Cartel en pantalla que dice dónde estás (Prado, Navegando por el lago, Bosque mágico, En el muelle, En la isla) y cuánto queda al muelle o a la isla.
+
+## Qué falta (siguiente trabajo, por orden de la lista)
+- Bloque 2: elegir estilo y lámina; traer barcos, muelles y piezas de Kenney (el `kenney_watercraft-pack.zip` ya está en Drive/Gaming); Blender en el servidor; esqueleto común y animaciones; catálogo con licencias y peso. **El barco, el muelle, el prado y la isla son de hoy geometría propia de pocas caras**, no modelos descargados.
+- Bloque 1: oclusión de lo tapado por montañas.
+- Bloques 3 a 16: todo lo demás (correr por cuestas, trepar, tirolinas, criaturas, tribu, poblado, historia, sonido, dos jugadores, Gonzo, guardado de partidas, etc.). Se ve lo que ya está arriba y lo que no.
+- Modelos del trastero: falta cambiar la geometría propia por los modelos reales cuando tengan licencia apuntada.
+
+## Licencias
+Todo lo nuevo (terreno, barco, muelle, árboles, flores, setas, rocas) es **geometría y colores propios de este repositorio**, generados por código. No usa modelos de otros juegos.
+- Se sigue usando `starter/` de KayKit (CC0) en el mundo v1 y el muñeco de bloques de `Avatar3D`/`doll.ts` (propio).
+- `kenney_watercraft-pack.zip` (Kenney, CC0, https://kenney.nl/assets/watercraft-pack) está en Drive/Gaming y **todavía no se usa**.
+
+## Pruebas que se ejecutaron
+```
+npx tsx --test apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts apps/web/tests/gran-mundo.test.ts tests/mundos.test.ts
+```
+Todas PASS: 27 pruebas (11 nuevas de gran mundo, 1 nueva del servidor con el documento v2).
+También PASS: `tsc --noEmit` en la raíz y en `apps/web`, y `vite build` de la web.
+
+## Qué se probó y qué no
+- Sí: los números del mundo (semilla, bordes, muelle, lago, isla, montañas, cosas por trozo), la lista de trozos que se piden y se sueltan, el documento v2 en el servidor (guardar, abrir, choque de versiones, rechazo de datos malos), la compilación y el empaquetado.
+- No se pudo ver el 3D en la sesión: el navegador de pruebas de la nube no tiene WebGL. En el móvil hay que mirar que el gran mundo pinte, que se navegue con soltura y los 30 fps.
+- No probado en un móvil real: 30 minutos seguidos, calor, ni la memoria real del teléfono.
