@@ -130,9 +130,11 @@ function emitProp(g: Geo, p: Prop, lod: Lod) {
       cone(g, x, climb.restY - 0.26, z, climb.platform, 0.26, 8, "#b98556", p.ry, climb.platform * 0.9);
       cone(g, x, climb.restY - 1.05, z, climb.trunk * 1.12, 0.8, 6, "#8a5f3a", p.ry, climb.trunk * 1.02);
     }
-    cone(g, x, y + h * 0.74, z, 10.5 * s, 11 * s, 7, p.color2, p.ry);
-    cone(g, x, y + h * 0.9, z, 7.5 * s, 10 * s, 7, mix(p.color2, "#ffffff", 0.15), p.ry + 0.6);
-    cone(g, x, y + h * 1.02, z, 4.5 * s, 8 * s, 6, mix(p.color2, "#ffffff", 0.3), p.ry + 1.1);
+    // Las hojas empiezan 7 m por encima de la tarima: así arriba se ve la isla y no el interior de la copa.
+    const leaf = climb.restY + 7;
+    cone(g, x, leaf, z, 10.5 * s, 11 * s, 7, p.color2, p.ry);
+    cone(g, x, leaf + h * 0.16, z, 7.5 * s, 10 * s, 7, mix(p.color2, "#ffffff", 0.15), p.ry + 0.6);
+    cone(g, x, leaf + h * 0.28, z, 4.5 * s, 8 * s, 6, mix(p.color2, "#ffffff", 0.3), p.ry + 1.1);
   }
 }
 
@@ -182,7 +184,7 @@ export class BigEngine {
   private readonly boat = { x: 0, z: 0, ry: 90, speed: 0, aboard: false };
   private readonly joy = { x: 0, y: 0 };
   private readonly keys = new Set<string>();
-  private camYaw = 80;
+  private camYaw = 270; // mirando al este: hacia el muelle, el lago y la isla
   private camPitch = 24;
   private time = 0;
   private plan: Wish[] = [];
@@ -205,8 +207,7 @@ export class BigEngine {
     this.seed = opts.seed; this.cut = new Set(opts.cut ?? []); this.hooks = opts.hooks;
     this.autoQuality = !opts.quality || opts.quality === "auto";
     this.qualityKey = this.autoQuality ? this.guessQuality() : (opts.quality as Quality);
-    const { app } = this;
-    this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
+    const app = this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
     app.setCanvasFillMode(pc.FILLMODE_NONE); app.setCanvasResolution(pc.RESOLUTION_AUTO);
     this.eye = new pc.Entity("camara", app); this.sun = new pc.Entity("sol", app);
     this.eye.addComponent("camera", { fov: 56, nearClip: 0.25, farClip: 2600, clearColor: new pc.Color(0.47, 0.75, 0.95) }); app.root.addChild(this.eye);
@@ -227,7 +228,7 @@ export class BigEngine {
       wg.quad(at(x0, y(x0, z0), z0), at(x0 + step, y(x0 + step, z0), z0), at(x0 + step, y(x0 + step, z0 + step), z0 + step), at(x0, y(x0, z0 + step), z0 + step), hex, 1, [x0 + step / 2, WATER_Y - 10, z0 + step / 2]);
     }
     const waterMesh = wg.mesh(app.graphicsDevice), waterEntity = new pc.Entity("lago", app);
-    const wmi = new pc.MeshInstance(waterMesh, this.matWater); wmi.castShadows = false; wmi.receiveShadows = false; wmi.aabb = new pc.BoundingBox(new pc.Vec3(0, 0, 0), new pc.Vec3(BIG_HALF, 10, BIG_HALF));
+    const wmi = new pc.MeshInstance(waterMesh, this.matWater); wmi.castShadows = false; wmi.receiveShadows = false; wmi.setCustomAabb(new pc.BoundingBox(new pc.Vec3(0, 0, 0), new pc.Vec3(BIG_HALF, 10, BIG_HALF)));
     waterEntity.addComponent("render", { meshInstances: [wmi] }); app.root.addChild(waterEntity);
     this.water = { entity: waterEntity, mesh: waterMesh };
 
@@ -299,11 +300,11 @@ export class BigEngine {
   }
   private addInstances(key: string, props: Prop[], base: (g: Geo) => void, box_: pc.BoundingBox, lists: { mis: pc.MeshInstance[]; extra: (pc.Mesh | pc.VertexBuffer)[] }) {
     let mesh = this.bases.get(key);
-    if (!mesh) { const g = new Geo(); base(g); mesh = g.mesh(this.app.graphicsDevice); this.bases.set(key, mesh); }
+    if (!mesh) { const g = new Geo(); base(g); mesh = g.mesh(this.app.graphicsDevice); mesh.incRefCount(); this.bases.set(key, mesh); } // la comparten todos los trozos: soltar uno no la borra
     const data = new Float32Array(props.length * 16), m = new pc.Mat4(), q = new pc.Quat(), pv = new pc.Vec3(), sv = new pc.Vec3();
     props.forEach((prop, i) => { q.setFromEulerAngles(0, prop.ry / rad, 0); pv.set(prop.x, prop.y, prop.z); sv.set(prop.s, prop.s, prop.s); m.setTRS(pv, q, sv); data.set(m.data, i * 16); });
     const vb = new pc.VertexBuffer(this.app.graphicsDevice, pc.VertexFormat.getDefaultInstancingFormat(this.app.graphicsDevice), props.length, { data });
-    const mi = new pc.MeshInstance(mesh, this.mat); mi.setInstancing(vb); mi.instancingCount = props.length; mi.castShadows = false; mi.aabb = box_; lists.mis.push(mi); lists.extra.push(vb);
+    const mi = new pc.MeshInstance(mesh, this.mat); mi.setInstancing(vb); mi.instancingCount = props.length; mi.castShadows = false; mi.setCustomAabb(box_); lists.mis.push(mi); lists.extra.push(vb);
   }
   private buildChunk(cx: number, cz: number, lod: Lod): Chunk {
     const device = this.app.graphicsDevice, g = new Geo(), q = QUALITY[this.qualityKey], seg = lod === 0 ? q.terrainSeg : lod === 1 ? 12 : 6;
@@ -338,7 +339,7 @@ export class BigEngine {
     const entity = new pc.Entity(`trozo-${cx}-${cz}`, this.app), mesh = g.mesh(device);
     const extra: (pc.Mesh | pc.VertexBuffer)[] = [], mis: pc.MeshInstance[] = [];
     const center = new pc.Vec3(ox + BIG_CHUNK / 2, (minY + maxY) / 2 + 18, oz + BIG_CHUNK / 2), box_ = new pc.BoundingBox(center, new pc.Vec3(BIG_CHUNK / 2 + 5, (maxY - minY) / 2 + 64, BIG_CHUNK / 2 + 5));
-    const main = new pc.MeshInstance(mesh, this.mat); main.castShadows = true; main.aabb = box_; mis.push(main);
+    const main = new pc.MeshInstance(mesh, this.mat); main.castShadows = true; main.setCustomAabb(box_); mis.push(main);
     // La hierba y las flores van con copias por hardware (instancing), agrupadas por color dentro del trozo.
     for (const [key, list] of groups) {
       const [kind, color, color2] = key.split("|") as [PropKind, string, string];
@@ -361,7 +362,7 @@ export class BigEngine {
       g.quad(at(x0, y00, z0), at(x1, y10, z0), at(x1, y11, z1), at(x0, y01, z1), cell.color, 1, [cell.x, cell.y + 400, cell.z]);
     }
     const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("lejos", this.app), mi = new pc.MeshInstance(mesh, this.mat);
-    mi.castShadows = false; mi.aabb = new pc.BoundingBox(new pc.Vec3(0, 60, 0), new pc.Vec3(BIG_HALF + 100, 400, BIG_HALF + 100));
+    mi.castShadows = false; mi.setCustomAabb(new pc.BoundingBox(new pc.Vec3(0, 60, 0), new pc.Vec3(BIG_HALF + 100, 400, BIG_HALF + 100)));
     entity.addComponent("render", { meshInstances: [mi] }); this.app.root.addChild(entity);
     this.far = { entity, mesh, at: { x: playerX, z: playerZ }, for: this.qualityKey };
   }
@@ -579,8 +580,8 @@ export class BigEngine {
     }
     const boatY = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.08;
     this.boatEntity.setPosition(boat.x, boatY, boat.z); this.boatEntity.setEulerAngles(Math.sin(this.time * 1.5) * 2.2, boat.ry, Math.sin(this.time * 1.15 + 1) * 2.6);
-    this.doll.root.enabled = !boat.aboard;
-    this.doll.root.setPosition(pl.x, pl.y, pl.z); this.doll.root.setEulerAngles(0, pl.ry, 0);
+    this.doll.root.setPosition(pl.x, pl.y + (boat.aboard ? 0.62 : 0), pl.z); // en la barca va de pie sobre las tablas
+    this.doll.root.setEulerAngles(0, pl.ry, 0);
     this.doll.pose(this.time, pl.walk, climbing ? "Trepar" : "Quieto", riding || (!pl.grounded && !pl.swim && !climbing));
 
     const tx = pl.x, ty = pl.y + 1.5, tz = pl.z, dist = this.zoomTo ?? (this.ride ? 12 : boat.aboard ? 14 : climbing ? 8 : 9), yaw = this.camYaw * rad, pitch = this.camPitch * rad;

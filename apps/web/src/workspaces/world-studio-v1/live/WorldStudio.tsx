@@ -29,6 +29,8 @@ export default function WorldStudio() {
   const [saving, setSaving] = useState<PersistenceState>("guardado"), [state, setState] = useState<"cargando" | "listo" | "preview">("cargando"), [notice, setNotice] = useState<{ text: string; n: number } | null>(null), [driving, setDriving] = useState(false);
   /** El mundo abierto (versión 2): cuando hay uno abierto, la pantalla entera es el gran mundo. */
   const [big, setBig] = useState<{ summary: WorldSummary; doc: BigDoc } | null>(null);
+  /** Hasta saber qué mundo toca no se enciende ningún motor: dos a la vez son demasiado para un móvil. */
+  const [finding, setFinding] = useState(true);
   const explorer = useMemo(() => person({ id: "yo", name: family.me, ...(family.dad ? DAD : SON) }), [family]);
   const tellUser = useCallback((text: string) => setNotice((v) => ({ text, n: (v?.n ?? 0) + 1 })), []);
   const catalog = useMemo(() => group([...starterParts(), ...remote]), [remote]);
@@ -67,7 +69,7 @@ export default function WorldStudio() {
       if (store.doc !== saved.current) return;
       const next = makeBig(), made = await api.create(next); if (!alive) return;
       setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next });
-    })().catch(() => { if (alive) tellUser("No he podido traer tus mundos. Puedes construir igual."); });
+    })().catch(() => { if (alive) tellUser("No he podido traer tus mundos. Puedes construir igual."); }).finally(() => { if (alive) setFinding(false); });
     return () => { alive = false; };
   }, [api, show, store, tellUser, family]);
 
@@ -125,6 +127,7 @@ export default function WorldStudio() {
   };
   const live = useMemo((): Live => ({ store, onReady: (e) => { engine.current = e; if (e) setState("listo"); }, onProblem: tellUser, onFail: () => setState("preview"), onDrive: setDriving }), [store, tellUser]);
   if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo summary={big.summary} doc={big.doc} who={explorer} onExit={() => { setBig(null); void api.list().then(setList).catch(() => undefined); }} /></Suspense>;
+  if (finding) return <div className="ws-root"><div className="ws-state" role="status">Preparando el mundo…</div></div>;
   // Sin 3D en este aparato se queda la vista previa de siempre.
   if (state === "preview") return <WorldStudioWorkspace />;
   return <LiveContext.Provider value={live}><WorldStudioWorkspace live worlds={worlds} scene={{ id: "principal", entities }} assets={catalog.assets} carousel={carousel} settings={doc.settings} renderer={Renderer} rendererState="listo" persistence={saving} shared={open?.shared === true} canUndo={store.canUndo} notice={notice} driving={driving} onAction={act} onVoice={() => startCall("voice")} /></LiveContext.Provider>;

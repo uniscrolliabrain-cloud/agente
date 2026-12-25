@@ -43,7 +43,7 @@ export default function GranMundo({ summary, doc, who, onExit }: Props) {
     try {
       made = new BigEngine(el, { seed: initial.current.seed, who: initial.current.who, cut: initial.current.cut, quality: "auto",
         hooks: { onStats: (s) => setStats(s), onPrompt: (t) => setPrompt(t), onCut: (id) => { cut.current.push(id); initial.current.soon(); } } });
-    } catch (e) { console.error("El gran mundo no ha arrancado", e); setProblem("El móvil no puede con el 3D ahora mismo."); return; }
+    } catch (e) { console.error("El gran mundo no ha arrancado", e); setProblem("El mundo no ha podido arrancar. Sal de Gaming y vuelve a entrar."); return; }
     engine.current = made;
     const lost = (ev: Event) => { ev.preventDefault(); setProblem("El móvil ha cerrado el 3D. Sal de Gaming y vuelve a entrar."); };
     el.addEventListener("webglcontextlost", lost);
@@ -76,7 +76,7 @@ export default function GranMundo({ summary, doc, who, onExit }: Props) {
         <canvas ref={canvas} />
         <div className="gm-hud" role="status">
           <button type="button" onClick={cycle} aria-label="Cambiar la calidad de imagen">{NAMES[quality]}</button>
-          {stats && <span>{stats.fps} fps · {stats.chunks} trozos · {stats.drawCalls} dibujos{stats.memoryMB ? ` · ${stats.memoryMB} MB` : ""}</span>}
+          {stats && <span>{stats.fps} fps</span>}
         </div>
         {stats && <div className="gm-where" aria-live="polite"><b>{stats.heading}</b><span>{stats.at}</span></div>}
         {saving !== "guardado" && <div className="gm-save" data-state={saving} role="status">{saving === "guardando" ? "Guardando…" : "No se ha podido guardar"}</div>}
