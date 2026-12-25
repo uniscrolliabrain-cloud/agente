@@ -96,6 +96,10 @@ test("drive: cada uno ve lo suyo; compartir, papelera y otra empresa", async (t)
   for (const who of [s.eva, s.out]) for (const [m, p, b] of [["GET", ""], ["GET", "/contenido"], ["PATCH", "", { nombre: "x" }], ["DELETE", ""], ["POST", "/preguntar", {}]] as const) assert.equal((await call(who, m, `${base(file.id)}${p}?de=${s.boss.id}`, b)).status, 404, `${m}${p}`);
   assert.equal((await call(s.boss, "GET", "/api/drive?buscar=camion munoz")).json.items[0].id, file.id);
   assert.equal((await call(s.eva, "GET", "/api/drive?buscar=camion")).json.items.length, 0);
+  // «Documentos» y «PDF»: solo lo suyo, esté en la carpeta que esté, sin lo de la papelera.
+  const doc = (await call(s.boss, "POST", "/api/drive/documentos", { nombre: "Propuesta", carpeta: sub.id })).json, names = async (who: any, vista: string) => (await call(who, "GET", `/api/drive?vista=${vista}`)).json.items.map((n: any) => n.name);
+  assert.deepEqual([await names(s.boss, "documentos"), await names(s.boss, "pdf"), await names(s.eva, "documentos")], [["Propuesta"], [], []]);
+  await call(s.boss, "PATCH", base(doc.id), { papelera: true }); assert.deepEqual(await names(s.boss, "documentos"), []); await call(s.boss, "DELETE", base(doc.id));
   // Compartir una carpeta alcanza a lo de dentro, sin enseñar lo de arriba ni dejar tocar.
   assert.equal((await call(s.boss, "PUT", `${base(sub.id)}/compartir`, { quien: "personas", personas: [s.out.id] })).status, 422);
   assert.equal((await call(s.boss, "PUT", `${base(sub.id)}/compartir`, { quien: "personas", personas: [s.eva.id] })).status, 200);

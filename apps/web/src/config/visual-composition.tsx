@@ -76,7 +76,9 @@ const demoViews = {
   ),
   correo: <View><ComposeWorkspace /></View>,
   hojas: <View><SheetWorkspace /></View>,
-  drive: <View><Drive /></View>,
+  drive: <View><Drive key="drive" /></View>,
+  docs: <View><Drive key="docs" only="documentos" /></View>,
+  pdf: <View><Drive key="pdf" only="pdf" /></View>,
   perfil: <View><Perfil /></View>,
   apps: (
     <View>
