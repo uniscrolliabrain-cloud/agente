@@ -1,0 +1,445 @@
+// GRAN_MUNDO_V2 - el motor del mundo abierto: dibuja los trozos cercanos, olvida los lejanos y mueve al jugador,
+// al barco y a la cámara. Usa PlayCanvas y el muñeco de siempre: es el mismo juego, con un mundo mucho más grande.
+import * as pc from "playcanvas";
+import type { CharacterDraft } from "../contracts";
+import { makeDoll, type Doll } from "./doll";
+import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
+import { BIG_CHUNK, BIG_HALF, chunkProps, dockOf, farCells, heightAt, pickQuality, QUALITY, SPAWN, surfaceAt, WATER_Y, waveAt, zoneAt, zoneLook, type Prop, type PropKind, type Quality, type Surface } from "./worldgen";
+
+const rad = Math.PI / 180, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ───────── Color y geometría ─────────
+const lin = (v: number) => Math.pow(Math.max(0, Math.min(1, v)), 2.2);
+const tones = new Map<string, [number, number, number]>();
+function rgb(hex: string): [number, number, number] {
+  let c = tones.get(hex);
+  if (!c) { const n = parseInt(hex.slice(1), 16); c = [lin(((n >> 16) & 255) / 255), lin(((n >> 8) & 255) / 255), lin((n & 255) / 255)]; tones.set(hex, c); }
+  return c;
+}
+/** Mezcla dos colores: 0 es `a` y 1 es `b`. */
+function mix(a: string, b: string, t: number): string {
+  const x = rgb(a), y = rgb(b), c = (i: number) => Math.round(Math.pow(x[i]! + (y[i]! - x[i]!) * t, 1 / 2.2) * 255).toString(16).padStart(2, "0");
+  return `#${c(0)}${c(1)}${c(2)}`;
+}
+
+/** Junta triángulos sueltos en una sola malla: un trozo entero se dibuja en una llamada. */
+class Geo {
+  pos: number[] = []; nor: number[] = []; col: number[] = []; idx: number[] = [];
+  get tris() { return this.idx.length / 3; }
+  /** Añade un triángulo. Con `out`, gira la cara para que mire hacia fuera de ese punto. */
+  add(a: number[], b: number[], c: number[], hex: string, k = 1, out?: number[]) {
+    let ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!, vx = c[0]! - a[0]!, vy = c[1]! - a[1]!, vz = c[2]! - a[2]!;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (out) { const dx = (a[0]! + b[0]! + c[0]!) / 3 - out[0]!, dy = (a[1]! + b[1]! + c[1]!) / 3 - out[1]!, dz = (a[2]! + b[2]! + c[2]!) / 3 - out[2]!; if (nx * dx + ny * dy + nz * dz < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; } }
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const [r, g, bl] = rgb(hex), base = this.pos.length / 3;
+    for (const p of [a, b, c]) { this.pos.push(p[0]!, p[1]!, p[2]!); this.nor.push(nx, ny, nz); this.col.push(r * k, g * k, bl * k, 1); }
+    this.idx.push(base, base + 1, base + 2);
+  }
+  quad(a: number[], b: number[], c: number[], d: number[], hex: string, k = 1, out?: number[]) { this.add(a, b, c, hex, k, out); this.add(a, c, d, hex, k, out); }
+  mesh(device: pc.GraphicsDevice): pc.Mesh {
+    const m = new pc.Mesh(device); m.setPositions(this.pos); m.setNormals(this.nor); m.setColors(this.col); m.setIndices(this.idx); m.update(pc.PRIMITIVE_TRIANGLES); return m;
+  }
+}
+type P3 = [number, number, number];
+const at = (x: number, y: number, z: number): number[] => [x, y, z];
+/** Caja con base en `y0`. `ry` la gira alrededor del eje vertical. */
+function box(g: Geo, cx: number, y0: number, cz: number, w: number, h: number, d: number, hex: string, ry = 0) {
+  const hw = w / 2, hd = d / 2, cs = Math.cos(ry), sn = Math.sin(ry), P = (x: number, y: number, z: number) => [cx + x * cs + z * sn, y, cz - x * sn + z * cs], c: P3 = [cx, y0 + h / 2, cz];
+  const p = [P(-hw, y0, -hd), P(hw, y0, -hd), P(hw, y0, hd), P(-hw, y0, hd), P(-hw, y0 + h, -hd), P(hw, y0 + h, -hd), P(hw, y0 + h, hd), P(-hw, y0 + h, hd)];
+  g.quad(p[0]!, p[1]!, p[2]!, p[3]!, hex, 0.75, c); g.quad(p[4]!, p[5]!, p[6]!, p[7]!, hex, 1.12, c);
+  g.quad(p[0]!, p[1]!, p[5]!, p[4]!, hex, 0.9, c); g.quad(p[1]!, p[2]!, p[6]!, p[5]!, hex, 0.98, c);
+  g.quad(p[2]!, p[3]!, p[7]!, p[6]!, hex, 0.85, c); g.quad(p[3]!, p[0]!, p[4]!, p[7]!, hex, 0.94, c);
+}
+/** Cono o tronco de cono (`topR` > 0) con la base en `baseY`. */
+function cone(g: Geo, cx: number, baseY: number, cz: number, r: number, h: number, sides: number, hex: string, rot = 0, topR = 0) {
+  const c: P3 = [cx, baseY + h / 2, cz], lo: number[][] = [], hi: number[][] = [];
+  for (let i = 0; i < sides; i++) { const a = rot + (i / sides) * Math.PI * 2; lo.push(at(cx + Math.cos(a) * r, baseY, cz + Math.sin(a) * r)); hi.push(at(cx + Math.cos(a) * topR, baseY + h, cz + Math.sin(a) * topR)); }
+  const apex = at(cx, baseY + h, cz);
+  for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, k = 0.84 + (i % 2) * 0.12; if (topR > 0) g.quad(lo[i]!, lo[j]!, hi[j]!, hi[i]!, hex, k, c); else g.add(lo[i]!, lo[j]!, apex, hex, k, c); }
+  if (topR > 0) for (let i = 0; i < sides; i++) g.add(hi[i]!, hi[(i + 1) % sides]!, apex, hex, 1.1, c);
+}
+/** Bola de pocas caras (octaedro): setas, rocas y copas redondas. */
+function blob(g: Geo, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, hex: string) {
+  const c: P3 = [cx, cy, cz], T = at(cx, cy + ry, cz), B = at(cx, cy - ry, cz), E = at(cx + rx, cy, cz), W = at(cx - rx, cy, cz), S = at(cx, cy, cz + rz), N = at(cx, cy, cz - rz);
+  for (const [a, b] of [[T, E], [T, S], [T, W], [T, N], [B, E], [B, S], [B, W], [B, N]] as const) g.add(a, b, b === E ? S : b === S ? W : b === W ? N : E, hex, 1, c);
+}
+/** Hoja o brizna: planos cruzados que se ven desde cualquier lado. */
+function blade(g: Geo, cx: number, baseY: number, cz: number, w: number, h: number, hex: string, ry: number) {
+  for (const turn of [0, Math.PI / 3, (Math.PI * 2) / 3]) {
+    const a = ry + turn, dx = Math.cos(a) * w / 2, dz = Math.sin(a) * w / 2, nx = Math.sin(a), nz = -Math.cos(a);
+    const out = [cx + nx, baseY + h * 0.4, cz + nz];
+    g.quad(at(cx - dx, baseY, cz - dz), at(cx + dx, baseY, cz + dz), at(cx + dx * 0.25, baseY + h, cz + dz * 0.25), at(cx - dx * 0.25, baseY + h, cz - dz * 0.25), hex, 1, out);
+  }
+}
+
+/** Pinta una cosa del terreno en la malla del trozo. `lod` 1 quita las pequeñas y simplifica los árboles. */
+function emitProp(g: Geo, p: Prop, lod: Lod) {
+  const s = p.s, x = p.x, y = p.y, z = p.z;
+  if (p.kind === "hierba") { if (lod === 0) blade(g, x, y, z, 0.55 * s, 0.8 * s, p.color, p.ry); return; }
+  if (p.kind === "flor") { if (lod > 0) return; box(g, x, y, z, 0.05, 0.5 * s, 0.05, p.color2); blob(g, x, y + 0.55 * s, z, 0.2 * s, 0.16 * s, 0.2 * s, p.color); return; }
+  if (p.kind === "junco") { if (lod > 0) return; for (let i = 0; i < 3; i++) { const a = p.ry + i * 2.1, dx = Math.cos(a) * 0.2 * s, dz = Math.sin(a) * 0.2 * s; box(g, x + dx, y, z + dz, 0.06, 1.5 * s, 0.06, p.color); blob(g, x + dx, y + 1.55 * s, z + dz, 0.09, 0.24, 0.09, p.color2); } return; }
+  if (p.kind === "concha") { if (lod > 0) return; blob(g, x, y + 0.12 * s, z, 0.22 * s, 0.13 * s, 0.28 * s, p.color); return; }
+  if (p.kind === "roca") { blob(g, x, y + 0.4 * s, z, 0.9 * s, 0.65 * s, 0.8 * s, p.color); if (lod === 0) blob(g, x + 0.6 * s, y + 0.25 * s, z + 0.3 * s, 0.5 * s, 0.35 * s, 0.45 * s, p.color2); return; }
+  if (p.kind === "seta") { cone(g, x, y, z, 0.28 * s, 1.1 * s, 6, p.color2, p.ry, 0.7); if (lod === 0) { blob(g, x, y + 1.05 * s, z, 0.95 * s, 0.42 * s, 0.95 * s, p.color); } else cone(g, x, y + 0.8 * s, z, 0.9 * s, 0.7 * s, 6, p.color); return; }
+  if (p.kind === "arbol") {
+    const h = 2.8 * s; box(g, x, y, z, 0.55 * s, h, 0.55 * s, p.color, p.ry);
+    cone(g, x, y + h - 0.3, z, 2.0 * s, 2.6 * s, 6, p.color2, p.ry);
+    if (lod === 0) { cone(g, x, y + h + 1.4 * s, z, 1.5 * s, 2.2 * s, 6, mix(p.color2, "#ffffff", 0.12), p.ry + 0.4); blob(g, x - 1.0 * s, y + h + 0.7 * s, z + 0.4 * s, 1.0 * s, 0.8 * s, 1.0 * s, mix(p.color2, "#000000", 0.12)); }
+    return;
+  }
+  if (p.kind === "pino") {
+    const h = 1.8 * s; box(g, x, y, z, 0.45 * s, h, 0.45 * s, p.color, p.ry);
+    cone(g, x, y + h - 0.2, z, 1.5 * s, 2.6 * s, 6, p.color2, p.ry);
+    if (lod === 0) { cone(g, x, y + h + 1.6 * s, z, 1.1 * s, 2.2 * s, 6, mix(p.color2, "#ffffff", 0.1), p.ry + 0.5); cone(g, x, y + h + 3.0 * s, z, 0.7 * s, 1.7 * s, 6, mix(p.color2, "#ffffff", 0.18), p.ry + 1); }
+    return;
+  }
+  if (p.kind === "gigante") {
+    const h = 44 * s + 4, r = 2.1 * s;
+    cone(g, x, y - 1, z, r * 1.25, h + 1, 6, p.color, p.ry, r * 0.62); // tronco hueco por fuera
+    if (lod === 0) for (let i = 0; i < 4; i++) { const a = p.ry + i * 1.6; box(g, x + Math.cos(a) * r * 1.1, y, z + Math.sin(a) * r * 1.1, 0.9 * s, 2.6 * s, 0.9 * s, p.color, a); }
+    cone(g, x, y + h * 0.74, z, 10.5 * s, 11 * s, 7, p.color2, p.ry);
+    cone(g, x, y + h * 0.9, z, 7.5 * s, 10 * s, 7, mix(p.color2, "#ffffff", 0.15), p.ry + 0.6);
+    cone(g, x, y + h * 1.02, z, 4.5 * s, 8 * s, 6, mix(p.color2, "#ffffff", 0.3), p.ry + 1.1);
+  }
+}
+
+// ───────── El motor ─────────
+export interface BigStats { fps: number; chunks: number; drawCalls: number; triangles: number; memoryMB: number; quality: Quality; heading: string; at: string }
+export interface BigHooks { onStats(s: BigStats): void; onPrompt(text: string): void; onCut(id: string, kind: PropKind): void }
+export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; quality?: Quality | "auto"; hooks: BigHooks }
+interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Entity; mesh: pc.Mesh; others: (pc.Mesh | pc.VertexBuffer)[]; tris: number; props: Prop[]; minY: number; maxY: number }
+
+const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
+
+export class BigEngine {
+  readonly app: pc.Application;
+  private readonly eye: pc.Entity;
+  private readonly sun: pc.Entity;
+  private readonly mat: pc.StandardMaterial;
+  private readonly matWater: pc.StandardMaterial;
+  private readonly matGlow: pc.StandardMaterial;
+  private readonly chunks = new Map<string, Chunk>();
+  private readonly bases = new Map<string, pc.Mesh>();
+  private far: { entity: pc.Entity; mesh: pc.Mesh; at: { x: number; z: number }; for: string } | null = null;
+  private readonly water: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
+  private readonly dockEntity: pc.Entity;
+  private readonly boatEntity: pc.Entity;
+  private readonly boatMesh: pc.Mesh;
+  private readonly doll: Doll;
+  private readonly seed: number;
+  private readonly cut: Set<string>;
+  private readonly hooks: BigHooks;
+  private qualityKey: Quality;
+  private autoQuality: boolean;
+  private readonly player = { x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ry: 0, grounded: true, swim: false, walk: 0 };
+  private readonly boat = { x: 0, z: 0, ry: 90, speed: 0, aboard: false };
+  private readonly joy = { x: 0, y: 0 };
+  private readonly keys = new Set<string>();
+  private camYaw = 80;
+  private camPitch = 24;
+  private time = 0;
+  private plan: Wish[] = [];
+  private planAt = 0;
+  private prompt = "";
+  private dead = false;
+  private velX = 0;
+  private velZ = 0;
+  private lastX = SPAWN.x;
+  private lastZ = SPAWN.z;
+  private zoomTo: number | null = null;
+  private promptAt = 0;
+  private frames = 0;
+  private fpsAt = 0;
+  private fps = 60;
+  private slow = 0;
+  private statsAt = 0;
+  private readonly resize: ResizeObserver;
+  constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
+    this.seed = opts.seed; this.cut = new Set(opts.cut ?? []); this.hooks = opts.hooks;
+    this.autoQuality = !opts.quality || opts.quality === "auto";
+    this.qualityKey = this.autoQuality ? this.guessQuality() : (opts.quality as Quality);
+    const { app } = this;
+    this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
+    app.setCanvasFillMode(pc.FILLMODE_NONE); app.setCanvasResolution(pc.RESOLUTION_AUTO);
+    this.eye = new pc.Entity("camara", app); this.sun = new pc.Entity("sol", app);
+    this.eye.addComponent("camera", { fov: 56, nearClip: 0.25, farClip: 2600, clearColor: new pc.Color(0.47, 0.75, 0.95) }); app.root.addChild(this.eye);
+    this.sun.addComponent("light", { type: "directional", castShadows: true, shadowDistance: 70, shadowResolution: 1024, shadowBias: 0.3, normalOffsetBias: 0.09, shadowType: pc.SHADOW_PCF3_32F, intensity: 1.35 });
+    this.sun.setEulerAngles(52, 35, 0); app.root.addChild(this.sun);
+    const soft = new pc.Entity("relleno", app); soft.addComponent("light", { type: "directional", castShadows: false, intensity: 0.42 }); soft.setLocalEulerAngles(80, 0, 0); this.eye.addChild(soft);
+    app.scene.ambientLight = new pc.Color(0.48, 0.54, 0.6);
+    const fog = app.scene.fog; fog.type = pc.FOG_LINEAR; fog.color = new pc.Color(0.58, 0.78, 0.95); fog.start = 120; fog.end = 2300;
+    this.mat = new pc.StandardMaterial(); this.mat.diffuseVertexColor = true; this.mat.diffuse.set(1, 1, 1); this.mat.gloss = 0.08; this.mat.update();
+    this.matGlow = new pc.StandardMaterial(); this.matGlow.diffuseVertexColor = true; this.matGlow.emissiveVertexColor = true; this.matGlow.useLighting = false; this.matGlow.update();
+    this.matWater = new pc.StandardMaterial(); this.matWater.diffuseVertexColor = true; this.matWater.diffuse.set(1, 1, 1); this.matWater.opacity = 0.78; this.matWater.blendType = pc.BLEND_NORMAL; this.matWater.depthWrite = false; this.matWater.gloss = 0.85; this.matWater.update();
+
+    // El agua: una malla con olas bajas encima de todo el mundo, a la altura del lago.
+    const wg = new Geo(), step = 50, n = 80;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x0 = -BIG_HALF + i * step, z0 = -BIG_HALF + j * step, y = (x: number, z: number) => WATER_Y + waveAt(x, z, 0) * 1.1;
+      const hex = mix("#2e86b8", "#8fd8ee", clamp(waveAt(x0 + step / 2, z0 + step / 2, 0) * 2 + 0.5, 0, 1));
+      wg.quad(at(x0, y(x0, z0), z0), at(x0 + step, y(x0 + step, z0), z0), at(x0 + step, y(x0 + step, z0 + step), z0 + step), at(x0, y(x0, z0 + step), z0 + step), hex, 1, [x0 + step / 2, WATER_Y - 10, z0 + step / 2]);
+    }
+    const waterMesh = wg.mesh(app.graphicsDevice), waterEntity = new pc.Entity("lago", app);
+    const wmi = new pc.MeshInstance(waterMesh, this.matWater); wmi.castShadows = false; wmi.receiveShadows = false; wmi.aabb = new pc.BoundingBox(new pc.Vec3(0, 0, 0), new pc.Vec3(BIG_HALF, 10, BIG_HALF));
+    waterEntity.addComponent("render", { meshInstances: [wmi] }); app.root.addChild(waterEntity);
+    this.water = { entity: waterEntity, mesh: waterMesh };
+
+    // El muelle y una barca amarrada a su lado.
+    const dock = dockOf(this.seed), dg = new Geo();
+    for (let i = 0; i < 13; i++) box(dg, dock.x - dock.length / 2 + 1 + i * 2, 0.78, dock.z, 1.8, 0.22, dock.width, i % 2 ? "#b98556" : "#c39163");
+    for (const [dx, dz] of [[-0.33, -1], [-0.33, 1], [0.33, -1], [0.33, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]] as const) box(dg, dock.x + dx * (dock.length / 2 - 0.8), -1.4, dock.z + dz * (dock.width / 2 - 0.25), 0.4, 3.4, 0.4, "#8a5f3a");
+    for (const dz of [-1, 1]) { box(dg, dock.x - (dock.length / 2 - 1.2), 2.0, dock.z + dz * (dock.width / 2 - 0.25), 0.34, 0.14, 0.34, "#5a4630"); box(dg, dock.x - (dock.length / 2 - 1.2), 2.14, dock.z + dz * (dock.width / 2 - 0.25), 0.26, 0.42, 0.26, "#ffd76a"); }
+    cone(dg, dock.x + dock.length / 2 - 3.2, 1.0, dock.z + 1.35, 0.48, 0.95, 8, "#a97648", 0, 0.88); cone(dg, dock.x + dock.length / 2 - 5.0, 1.0, dock.z - 1.3, 0.42, 0.85, 8, "#9a6a40", 0, 0.88);
+    const dockMesh = dg.mesh(app.graphicsDevice); this.dockEntity = new pc.Entity("muelle", app); this.dockEntity.addComponent("render", { meshInstances: [new pc.MeshInstance(dockMesh, this.mat)], castShadows: true }); app.root.addChild(this.dockEntity);
+
+    this.boat.x = dock.box.x; this.boat.z = dock.box.z; this.boat.ry = dock.box.ry;
+    const bg = new Geo();
+    box(bg, 0, 0.02, 0, 2.3, 0.45, 4.6, "#b98556"); box(bg, 0, 0.47, -0.2, 2.5, 0.22, 4.0, "#d7a86b"); box(bg, 0, 0.47, 2.25, 1.5, 0.22, 0.9, "#c39163");
+    box(bg, 0, 0.69, -0.5, 2.0, 0.17, 0.5, "#8a5f3a"); box(bg, 0, 0.69, 0.9, 1.7, 0.17, 0.5, "#8a5f3a");
+    box(bg, 1.1, 0.8, -0.5, 0.12, 0.12, 2.8, "#7a5230", 0.32); box(bg, -1.1, 0.8, -0.5, 0.12, 0.12, 2.8, "#7a5230", -0.32);
+    box(bg, 0, 0.9, -2.05, 0.2, 0.2, 0.2, "#5a4630"); box(bg, 0, 1.1, -2.05, 0.28, 0.36, 0.28, "#ffd76a");
+    this.boatMesh = bg.mesh(app.graphicsDevice); this.boatEntity = new pc.Entity("barca", app); this.boatEntity.addComponent("render", { meshInstances: [new pc.MeshInstance(this.boatMesh, this.mat)], castShadows: true }); app.root.addChild(this.boatEntity);
+
+    // El jugador: el mismo muñeco de bloques de Personajes.
+    this.doll = makeDoll(app, opts.who); app.root.addChild(this.doll.root);
+    this.player.y = heightAt(this.seed, this.player.x, this.player.z);
+    this.applyQuality(false);
+    app.on("update", this.update, this); app.start();
+    this.resize = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = canvas.parentElement ?? canvas; if (w && h) { app.resizeCanvas(w, h); } }); this.resize.observe(canvas.parentElement ?? canvas);
+    this.updatePrompt();
+  }
+  destroy() { this.dead = true; this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  get quality(): Quality { return this.qualityKey; }
+  private guessQuality(): Quality {
+    const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
+    return pickQuality({ cores: nav.hardwareConcurrency, memory: nav.deviceMemory, coarse: matchMedia("(pointer: coarse)").matches });
+  }
+  private applyQuality(rebuild: boolean) {
+    const q = QUALITY[this.qualityKey], device = this.app.graphicsDevice;
+    device.maxPixelRatio = Math.min(devicePixelRatio || 1, q.dpr);
+    const light = this.sun.light!; light.castShadows = q.shadows > 0; if (q.shadows > 0) light.shadowResolution = q.shadows; light.shadowDistance = Math.max(1, q.shadowDistance);
+    if (rebuild) { for (const k of [...this.chunks.keys()]) this.dropChunk(k); this.plan = []; this.far = null; this.planAt = 0; }
+  }
+  /** Elige calidad a mano: `auto` deja que la app baje sola si va lenta. */
+  setQuality(next: Quality | "auto") {
+    this.autoQuality = next === "auto"; this.qualityKey = next === "auto" ? this.guessQuality() : next; this.slow = 0; this.applyQuality(true);
+  }
+
+  // ───────── Trozos ─────────
+  private dropChunk(key: string) {
+    const c = this.chunks.get(key); if (!c) return; this.chunks.delete(key);
+    c.entity.destroy(); c.mesh.destroy(); for (const d of c.others) d.destroy();
+  }
+  private addInstances(key: string, props: Prop[], base: (g: Geo) => void, box_: pc.BoundingBox, lists: { mis: pc.MeshInstance[]; extra: (pc.Mesh | pc.VertexBuffer)[] }) {
+    let mesh = this.bases.get(key);
+    if (!mesh) { const g = new Geo(); base(g); mesh = g.mesh(this.app.graphicsDevice); this.bases.set(key, mesh); }
+    const data = new Float32Array(props.length * 16), m = new pc.Mat4(), q = new pc.Quat(), pv = new pc.Vec3(), sv = new pc.Vec3();
+    props.forEach((prop, i) => { q.setFromEulerAngles(0, prop.ry / rad, 0); pv.set(prop.x, prop.y, prop.z); sv.set(prop.s, prop.s, prop.s); m.setTRS(pv, q, sv); data.set(m.data, i * 16); });
+    const vb = new pc.VertexBuffer(this.app.graphicsDevice, pc.VertexFormat.getDefaultInstancingFormat(this.app.graphicsDevice), props.length, { data });
+    const mi = new pc.MeshInstance(mesh, this.mat); mi.setInstancing(vb); mi.instancingCount = props.length; mi.castShadows = false; mi.aabb = box_; lists.mis.push(mi); lists.extra.push(vb);
+  }
+  private buildChunk(cx: number, cz: number, lod: Lod): Chunk {
+    const device = this.app.graphicsDevice, g = new Geo(), q = QUALITY[this.qualityKey], seg = lod === 0 ? q.terrainSeg : lod === 1 ? 12 : 6;
+    const cell = BIG_CHUNK / seg, stride = seg + 1, ox = cx * BIG_CHUNK - BIG_HALF, oz = cz * BIG_CHUNK - BIG_HALF, e = 1.6;
+    const hs: number[] = [], ss_: Surface[] = []; let minY = Infinity, maxY = -Infinity;
+    for (let j = 0; j < stride; j++) for (let i = 0; i < stride; i++) { const x = ox + i * cell, z = oz + j * cell, y = heightAt(this.seed, x, z); hs.push(y); ss_.push(surfaceAt(this.seed, x, z)); if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    for (let j = 0; j < stride; j++) for (let i = 0; i < stride; i++) {
+      const x = ox + i * cell, z = oz + j * cell, y = hs[j * stride + i]!, s = ss_[j * stride + i]!;
+      const nx = -(heightAt(this.seed, x + e, z) - heightAt(this.seed, x - e, z)) / (2 * e), nz = -(heightAt(this.seed, x, z + e) - heightAt(this.seed, x, z - e)) / (2 * e), l = Math.hypot(nx, 1, nz), ny = 1 / l;
+      g.pos.push(x, y, z); g.nor.push(nx / l, ny, nz / l);
+      let hex: string;
+      if (y < 0) hex = mix("#d9c38a", "#2a6c94", ss(0, -7, y));
+      else if (y < 0.32) hex = "#eef8fc";
+      else if (y < 0.95) hex = "#e6c488";
+      else if (y > 52 || (ny < 0.78 && s !== "bosque")) hex = mix("#9a9ea7", "#e8eef2", clamp((y - 60) / 70, 0, 1));
+      else if (s === "bosque") hex = zoneLook(zoneAt(this.seed, x, z)).ground;
+      else hex = "#7dbb4f";
+      const speck = 1 + (((i * 73 + j * 151 + cx * 17 + cz * 31) % 11) - 5) * 0.012, c = rgb(hex);
+      g.col.push(c[0] * speck, c[1] * speck, c[2] * speck, 1);
+    }
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const k = j * stride + i; g.idx.push(k, k + stride, k + stride + 1, k, k + stride + 1, k + 1); }
+
+    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id));
+    const groups = new Map<string, Prop[]>(), rest: Prop[] = [];
+    for (const p of props) {
+      if (p.kind === "hierba" || p.kind === "flor" || p.kind === "junco" || p.kind === "concha") {
+        const key = `${p.kind}|${p.color}|${p.color2}`, list = groups.get(key) ?? []; list.push(p); groups.set(key, list);
+      } else rest.push(p);
+    }
+    for (const p of rest) emitProp(g, p, lod);
+
+    const entity = new pc.Entity(`trozo-${cx}-${cz}`, this.app), mesh = g.mesh(device);
+    const extra: (pc.Mesh | pc.VertexBuffer)[] = [], mis: pc.MeshInstance[] = [];
+    const center = new pc.Vec3(ox + BIG_CHUNK / 2, (minY + maxY) / 2 + 18, oz + BIG_CHUNK / 2), box_ = new pc.BoundingBox(center, new pc.Vec3(BIG_CHUNK / 2 + 5, (maxY - minY) / 2 + 64, BIG_CHUNK / 2 + 5));
+    const main = new pc.MeshInstance(mesh, this.mat); main.castShadows = true; main.aabb = box_; mis.push(main);
+    // La hierba y las flores van con copias por hardware (instancing), agrupadas por color dentro del trozo.
+    for (const [key, list] of groups) {
+      const [kind, color, color2] = key.split("|") as [PropKind, string, string];
+      const sample: Prop = { id: "", kind, x: 0, z: 0, y: 0, s: 1, ry: 0, color, color2 };
+      this.addInstances(key, list, (bg) => emitProp(bg, sample, 0), box_, { mis, extra });
+    }
+    entity.addComponent("render", { meshInstances: mis }); this.app.root.addChild(entity);
+    return { key: `${cx},${cz}`, cx, cz, lod, entity, mesh, others: extra, tris: g.tris, props, minY, maxY };
+  }
+  private rebuildChunkAt(cx: number, cz: number) {
+    const key = `${cx},${cz}`, have = this.chunks.get(key); if (!have) return;
+    this.dropChunk(key);
+  }
+  private buildFar(playerX: number, playerZ: number) {
+    const old = this.far; if (old) { old.entity.destroy(); old.mesh.destroy(); }
+    const radius = QUALITY[this.qualityKey].radius, cells = farCells(this.seed, playerX, playerZ, farHideRadius(radius)), g = new Geo(), half = 50;
+    for (const cell of cells) {
+      const x0 = cell.x - half, x1 = cell.x + half, z0 = cell.z - half, z1 = cell.z + half, h = (x: number, z: number) => Math.max(heightAt(this.seed, x, z), cell.color === "#3f8fb0" ? WATER_Y - 0.4 : -100);
+      const y00 = h(x0, z0), y10 = h(x1, z0), y11 = h(x1, z1), y01 = h(x0, z1);
+      g.quad(at(x0, y00, z0), at(x1, y10, z0), at(x1, y11, z1), at(x0, y01, z1), cell.color, 1, [cell.x, cell.y + 400, cell.z]);
+    }
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("lejos", this.app), mi = new pc.MeshInstance(mesh, this.mat);
+    mi.castShadows = false; mi.aabb = new pc.BoundingBox(new pc.Vec3(0, 60, 0), new pc.Vec3(BIG_HALF + 100, 400, BIG_HALF + 100));
+    entity.addComponent("render", { meshInstances: [mi] }); this.app.root.addChild(entity);
+    this.far = { entity, mesh, at: { x: playerX, z: playerZ }, for: this.qualityKey };
+  }
+  private syncChunks() {
+    const now = performance.now(), radius = QUALITY[this.qualityKey].radius;
+    if (now - this.planAt > 250 || !this.plan.length) {
+      this.planAt = now; this.plan = planChunks(this.player.x, this.player.z, radius, this.velX, this.velZ);
+      const want = new Set(this.plan.map((w) => w.key));
+      for (const k of chunksToDrop(this.chunks.keys(), want)) this.dropChunk(k);
+      if (!this.far || this.far.for !== this.qualityKey || Math.hypot(this.player.x - this.far.at.x, this.player.z - this.far.at.z) > 45) this.buildFar(this.player.x, this.player.z);
+    }
+    const until = now + 4;
+    for (const w of this.plan) {
+      if (performance.now() > until) break;
+      const have = this.chunks.get(w.key);
+      if (have && have.lod === w.lod) continue;
+      if (have) this.dropChunk(w.key);
+      this.chunks.set(w.key, this.buildChunk(w.cx, w.cz, w.lod));
+    }
+  }
+
+  // ───────── Mandos ─────────
+  move(x: number, y: number) { this.joy.x = clamp(x, -1, 1); this.joy.y = clamp(y, -1, 1); }
+  rotate(dx: number, dy: number) { this.camYaw -= dx * 0.26; this.camPitch = clamp(this.camPitch + dy * 0.2, 6, 68); }
+  zoom(k: number) { this.zoomTo = clamp((this.zoomTo ?? 9) * k, 4, 24); }
+  key(code: string, down: boolean) { if (down) { this.keys.add(code); if (code === "Space" || code === "KeyE" || code === "KeyF") this.use(); } else this.keys.delete(code); }
+  private bump(n = 8) { try { navigator.vibrate?.(n); } catch { /* sin vibración */ } }
+  /** El botón único: sube al barco, baja, corta o coge lo que tengas delante; si no hay nada, salta. */
+  use() {
+    const pl = this.player, boat = this.boat;
+    if (boat.aboard) { boat.aboard = false; pl.x = boat.x; pl.z = boat.z; pl.y = Math.max(this.walkY(pl.x, pl.z), WATER_Y - 0.55); pl.vy = 0; pl.ry = boat.ry; this.bump(10); this.updatePrompt(); return; }
+    if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) { boat.aboard = true; boat.speed = 0; this.bump(10); this.updatePrompt(); return; }
+    const near = this.nearProp();
+    if (near) { this.cut.add(near.p.id); this.hooks.onCut(near.p.id, near.p.kind); this.rebuildChunkAt(near.cx, near.cz); this.updatePrompt(); return; }
+    if (pl.grounded) { pl.vy = 7.8; pl.grounded = false; this.bump(8); }
+  }
+  private nearProp(): { p: Prop; cx: number; cz: number } | null {
+    let best: { p: Prop; cx: number; cz: number; d: number } | null = null;
+    for (const c of this.chunks.values()) {
+      if (c.lod > 1) continue;
+      for (const p of c.props) {
+        if (!CUTTABLE[p.kind]) continue;
+        const d = Math.hypot(p.x - this.player.x, p.z - this.player.z);
+        if (d < 2.6 && (!best || d < best.d)) best = { p, cx: c.cx, cz: c.cz, d };
+      }
+    }
+    return best ? { p: best.p, cx: best.cx, cz: best.cz } : null;
+  }
+  private updatePrompt() {
+    let text: string;
+    if (this.boat.aboard) text = heightAt(this.seed, this.boat.x, this.boat.z) > -1.0 ? "Bajar del barco" : "Tirarse al agua";
+    else if (Math.hypot(this.boat.x - this.player.x, this.boat.z - this.player.z) < 3.6) text = "Subir al barco";
+    else { const near = this.nearProp(); text = near ? CUTTABLE[near.p.kind]! : "Saltar"; }
+    if (text !== this.prompt) { this.prompt = text; this.hooks.onPrompt(text); }
+  }
+  /** Altura donde se pisa: el suelo o la tarima del muelle, para poder subir andando hasta la barca. */
+  private walkY(x: number, z: number): number {
+    const y = heightAt(this.seed, x, z), d = dockOf(this.seed);
+    if (Math.abs(z - d.z) <= d.width / 2 && x >= d.x - d.length / 2 && x <= d.x + d.length / 2) return Math.max(y, 1.0);
+    return y;
+  }
+  playerAt() { return { x: this.player.x, y: this.player.y, z: this.player.z, aboard: this.boat.aboard }; }
+  boatAt() { return { ...this.boat }; }
+
+  // ───────── Cada cuadro ─────────
+  private update(delta: number) {
+    if (this.dead) return;
+    const dt = Math.min(delta, 0.05); this.time += dt;
+    const pl = this.player, boat = this.boat, seed = this.seed;
+    // Teclado: se suma al joystick.
+    let jx = this.joy.x, jy = this.joy.y;
+    const kx = (this.keys.has("KeyD") || this.keys.has("ArrowRight") ? 1 : 0) - (this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? 1 : 0);
+    const ky = (this.keys.has("KeyS") || this.keys.has("ArrowDown") ? 1 : 0) - (this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0);
+    if (kx || ky) { jx = kx; jy = ky; }
+    const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+    const walk = Math.min(1, Math.hypot(jx, jy));
+
+    if (boat.aboard) {
+      const top = sprint ? 15 : 11, throttle = -jy, turn = -jx;
+      boat.speed += (throttle * top - boat.speed) * Math.min(1, dt * (throttle ? 0.85 : 1.8));
+      if (Math.abs(throttle) < 0.05 && Math.abs(boat.speed) < 0.05) boat.speed = 0;
+      boat.ry += turn * dt * 75 * Math.min(1, Math.abs(boat.speed) / 3 + 0.12) * (boat.speed < -0.1 ? -1 : 1);
+      const a = boat.ry * rad, nx = boat.x + Math.sin(a) * boat.speed * dt, nz = boat.z + Math.cos(a) * boat.speed * dt;
+      if (heightAt(seed, nx, nz) > -0.35) { boat.speed *= -0.25; } else { boat.x = clamp(nx, -BIG_HALF + 2, BIG_HALF - 2); boat.z = clamp(nz, -BIG_HALF + 2, BIG_HALF - 2); }
+      pl.x = boat.x; pl.z = boat.z; pl.ry = boat.ry; pl.walk = 0; pl.swim = false;
+      pl.y = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.1;
+    } else {
+      const speed = pl.swim ? 3.4 : sprint ? 10.4 : 6.4;
+      if (walk > 0.08) {
+        const n = Math.hypot(jx, jy) || 1, ux = jx / n, uy = jy / n, yaw = this.camYaw * rad;
+        const mx = ux * Math.cos(yaw) + uy * Math.sin(yaw), mz = -ux * Math.sin(yaw) + uy * Math.cos(yaw);
+        pl.x = clamp(pl.x + mx * speed * dt * walk, -BIG_HALF + 2, BIG_HALF - 2); pl.z = clamp(pl.z + mz * speed * dt * walk, -BIG_HALF + 2, BIG_HALF - 2);
+        pl.ry = Math.atan2(mx, mz) / rad;
+      }
+      pl.walk += ((walk > 0.08 ? walk * (pl.swim ? 0.4 : 1) : 0) - pl.walk) * Math.min(1, dt * 10);
+      const ground = this.walkY(pl.x, pl.z), swimY = WATER_Y - 0.55 + waveAt(pl.x, pl.z, this.time) * 0.25;
+      if (ground < swimY) { pl.swim = true; pl.y = swimY; pl.vy = 0; pl.grounded = false; }
+      else {
+        pl.swim = false; pl.vy -= 23 * dt; pl.y += pl.vy * dt;
+        if (pl.y <= ground) { if (!pl.grounded && pl.vy < -6) this.bump(6); pl.y = ground; pl.vy = 0; pl.grounded = true; } else if (pl.vy > 0) pl.grounded = false;
+      }
+      // La barca queda donde la dejes, meciéndose en el agua.
+      if (heightAt(seed, boat.x, boat.z) > -0.35) { const a = boat.ry * rad, bx = boat.x + Math.sin(a) * 0.6, bz = boat.z + Math.cos(a) * 0.6; if (heightAt(seed, bx, bz) > -0.5) { boat.x = bx; boat.z = bz; } }
+    }
+    const boatY = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.08;
+    this.boatEntity.setPosition(boat.x, boatY, boat.z); this.boatEntity.setEulerAngles(Math.sin(this.time * 1.5) * 2.2, boat.ry, Math.sin(this.time * 1.15 + 1) * 2.6);
+    this.doll.root.enabled = !boat.aboard;
+    this.doll.root.setPosition(pl.x, pl.y, pl.z); this.doll.root.setEulerAngles(0, pl.ry, 0);
+    this.doll.pose(this.time, pl.walk, "Quieto", !pl.grounded && !pl.swim);
+
+    const tx = pl.x, ty = pl.y + 1.5, tz = pl.z, dist = this.zoomTo ?? (boat.aboard ? 14 : 9), yaw = this.camYaw * rad, pitch = this.camPitch * rad;
+    let cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist, cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
+    const floor = heightAt(seed, cx, cz) + 1.3; if (cy < floor) cy = floor;
+    this.eye.setPosition(cx, cy, cz); this.eye.lookAt(tx, ty, tz);
+
+    this.velX = (pl.x - this.lastX) / Math.max(dt, 1e-3) * 2.2; this.velZ = (pl.z - this.lastZ) / Math.max(dt, 1e-3) * 2.2; this.lastX = pl.x; this.lastZ = pl.z;
+    this.syncChunks();
+    if (this.time - this.promptAt > 0.25) { this.promptAt = this.time; this.updatePrompt(); }
+
+    // Cuentas de rendimiento: imágenes por segundo, trozos, dibujos y memoria.
+    this.frames++;
+    const now = performance.now();
+    if (now - this.fpsAt >= 500) {
+      this.fps = (this.frames * 1000) / (now - this.fpsAt); this.frames = 0; this.fpsAt = now;
+      if (this.autoQuality) {
+        if (this.fps < 24) this.slow++; else this.slow = 0;
+        if (this.slow >= 6 && this.qualityKey !== "baja") { this.qualityKey = this.qualityKey === "alta" ? "media" : "baja"; this.slow = 0; this.applyQuality(true); }
+      }
+      if (now - this.statsAt >= 500) {
+        this.statsAt = now;
+        const stats = this.app.stats as unknown as { drawCalls?: { total?: number }; frame?: { triangles?: number } }, perf = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+        const spot = whereAt(pl.x, pl.z, boat.aboard, seed);
+        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: spot.heading, at: spot.at });
+      }
+    }
+  }
+}
+
+/** Dónde estás, dicho en palabras: prado, lago, isla… y cuánto queda para el muelle o la isla. */
+function whereAt(x: number, z: number, aboard: boolean, seed: number): { heading: string; at: string } {
+  const y = heightAt(seed, x, z), dist = (px: number, pz: number) => Math.round(Math.hypot(x - px, z - pz));
+  const heading = y < WATER_Y - 0.2 ? (aboard ? "Navegando por el lago" : "Nadando en el lago") : surfaceAt(seed, x, z) === "bosque" ? "Bosque mágico" : y > 40 ? "Montaña" : "Prado";
+  const dock = dockOf(seed), toDock = dist(dock.x, dock.z), toIsland = dist(560, 40), toSpawn = dist(SPAWN.x, SPAWN.z);
+  const at = toDock < 25 ? "En el muelle" : toIsland < 150 ? "En la isla" : surfaceAt(seed, x, z) === "prado" && toDock < 900 ? `A ${toDock} m del muelle` : toSpawn < 30 ? "Punto de partida" : surfaceAt(seed, x, z) === "bosque" ? "Isla del lago" : `A ${toIsland} m de la isla`;
+  return { heading, at };
+}

@@ -1,3 +1,4 @@
+import { ownService, type OwnService } from "./own-speech.ts";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEFAULT_TENANT_ID } from "./kernel/tenancy/default-resolver.ts";
@@ -80,6 +81,9 @@ export interface Config {
   /** Cuentas externas conectadas a traves de Composio. */
   composioApiKey?: string;
   elevenLabsApiKey?: string;
+  /** VOZ_PROPIA_V1 - servicios de voz y dictado de este servidor. */
+  ownVoice?: OwnService;
+  ownEar?: OwnService;
   /** Voz y cara de LAIA mientras no se elijan otras en Ajustes. */
   elevenLabsVoiceId?: string;
   anamApiKey?: string;
@@ -226,6 +230,8 @@ export function readConfig(): Config {
     resendApiKey: process.env.RESEND_API_KEY?.trim() || undefined,
     composioApiKey: process.env.COMPOSIO_API_KEY?.trim() || undefined,
     elevenLabsApiKey: process.env.ELEVENLABS_API_KEY?.trim() || undefined,
+    ownVoice: ownService(process.env.AGNTIA_VOZ_URL, process.env.AGNTIA_VOZ_KEY, process.env.AGNTIA_VOZ),
+    ownEar: ownService(process.env.AGNTIA_OIDO_URL, process.env.AGNTIA_OIDO_KEY, process.env.AGNTIA_OIDO),
     anamApiKey: process.env.ANAM_API_KEY?.trim() || undefined,
     elevenLabsVoiceId: process.env.ELEVENLABS_VOICE_ID?.trim() || undefined,
     simliApiKey: process.env.SIMLI_API_KEY?.trim() || undefined,

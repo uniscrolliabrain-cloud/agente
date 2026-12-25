@@ -53,6 +53,7 @@ export type WorldAction =
   | { type: "camera.set"; camera: CameraState }
   | { type: "world.open"; worldId: string }
   | { type: "world.create" }
+  | { type: "world.createOpen" }
   | { type: "world.rename"; name: string }
   | { type: "world.delete" }
   | { type: "vehicle.speed"; entityId: string }
