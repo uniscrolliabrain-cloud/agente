@@ -7,10 +7,10 @@ import { createAdaptorServer } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { MAX_TERMINALS, TERMINAL_KEYS, TerminalError, TerminalManager } from "./terminals.ts";
+import { MAX_TERMINALS, TERMINAL_AGENTS, TERMINAL_KEYS, TerminalError, TerminalManager } from "./terminals.ts";
 
 const size = { cols: z.number().int().min(20).max(400), rows: z.number().int().min(4).max(200) };
-const hookEvent = z.looseObject({ hook_event_name: z.string(), notification_type: z.string().optional(), message: z.string().optional(), last_assistant_message: z.string().optional() });
+const hookEvent = z.looseObject({ hook_event_name: z.string(), notification_type: z.string().optional(), message: z.string().optional(), last_assistant_message: z.string().nullish(), transcript_path: z.string().nullish(), tool_name: z.string().optional() });
 
 export function createTerminalHost(terminals: TerminalManager) {
   const app = new Hono();
@@ -29,6 +29,10 @@ export function createTerminalHost(terminals: TerminalManager) {
   app.post("/terminals/:id/paste", async (c) => {
     await terminals.paste(c.req.param("id"), z.strictObject({ text: z.string().min(1).max(100_000) }).parse(await c.req.json()).text);
     return c.json({ accepted: true });
+  });
+  app.post("/terminals/:id/say", async (c) => {
+    const { agent, text } = z.strictObject({ agent: z.enum(TERMINAL_AGENTS), text: z.string().trim().min(1).max(4000) }).parse(await c.req.json());
+    return c.json(await terminals.say(c.req.param("id"), agent, text));
   });
   app.post("/terminals/:id/resize", async (c) => {
     const { cols, rows } = z.strictObject(size).parse(await c.req.json());
@@ -61,13 +65,16 @@ export function createTerminalHost(terminals: TerminalManager) {
     }, new ByteLengthQueuingStrategy({ highWaterMark: 64 * 1024 }));
     return new Response(body, { headers: { "content-type": "text/event-stream", "cache-control": "no-store, no-transform" } });
   });
-  // Lo llama code-terminal-hook con lo que Claude Code le da por la entrada.
+  // Lo llama code-terminal-hook con lo que Claude Code o Codex le dan por la entrada.
   app.post("/hook/:id", async (c) => {
     const event = hookEvent.parse(await c.req.json());
     const id = c.req.param("id");
+    // Codex pone titulo a la conversacion en un turno aparte, sin historial: no es una respuesta.
+    if (event.transcript_path === null) return c.json({ accepted: true });
     if (event.hook_event_name === "UserPromptSubmit") terminals.notify(id, "prompt", "");
     else if (event.hook_event_name === "Stop") terminals.notify(id, "stop", event.last_assistant_message ?? "");
     else if (event.hook_event_name === "SessionEnd") terminals.notify(id, "end", "");
+    else if (event.hook_event_name === "PermissionRequest") terminals.notify(id, "asking", event.tool_name ?? "");
     else if (event.hook_event_name === "Notification" && event.notification_type !== "idle_prompt" && event.notification_type !== "auth_success") terminals.notify(id, "asking", event.message ?? "");
     return c.json({ accepted: true });
   });

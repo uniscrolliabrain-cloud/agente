@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import type { TerminalRequest } from "./terminal-client.ts";
-import { TERMINAL_ID, TERMINAL_KEYS, type TerminalEvent, type TerminalInfo } from "./terminals.ts";
+import { isAgent, TERMINAL_ID, TERMINAL_KEYS, type TerminalEvent, type TerminalInfo } from "./terminals.ts";
 
 /** Filtro de claves reconocibles antes de que un texto salga hacia el modelo. No es infalible. */
 export function redactSecrets(text: string) {
@@ -49,7 +49,7 @@ const describe: Record<keyof typeof toolArgs, string> = {
   send: "Escribe `text` en un terminal y pulsa Enter (enter=false para no pulsarlo), o pulsa una tecla con `key`. Se ejecuta de verdad.",
   watch: "Pide que te avisen con un turno nuevo cuando ese terminal acabe o pregunte algo. Despues termina tu turno.",
 };
-const program = (terminal: TerminalInfo) => terminal.program === "claude" ? "Claude" : terminal.program;
+const program = (terminal: TerminalInfo) => terminal.program === "claude" ? "Claude" : terminal.program === "codex" ? "Codex" : terminal.program;
 const status = (terminal: TerminalInfo) => terminal.agent === "asking" ? "esperando una respuesta" : terminal.busy ? "trabajando" : "libre";
 const line = (terminal: TerminalInfo) => `${terminal.id} · «${terminal.name}» · ${terminal.target === "server" ? "servidor" : "Computer"} · carpeta ${terminal.cwd}` +
   (terminal.repo ? ` · repositorio ${terminal.repo}${terminal.branch ? ` (rama ${terminal.branch})` : ""}` : "") + ` · programa ${program(terminal)} · ${status(terminal)}`;
@@ -148,7 +148,7 @@ export class TerminalControl {
     if ((await this.call<TerminalInfo>(`/terminals/${terminal.id}`)).agent === "asking") {
       const asked = events.findLast((event) => event.kind === "asking");
       if (run.origin !== "founder" || !asked || run.startedAt <= Date.parse(asked.at))
-        throw new ToolRefusal("Claude esta pidiendo permiso. Explicale al fundador que pide y espera su respuesta; no contestes por el.");
+        throw new ToolRefusal(program(terminal) + " esta pidiendo permiso. Explicale al fundador que pide y espera su respuesta; no contestes por el.");
     }
     if (run.revoked) throw new ToolRefusal("El fundador ha pulsado Parar.");
     if (text) {
@@ -212,8 +212,8 @@ export class TerminalControl {
     else {
       const { events } = await this.call<{ events: TerminalEvent[] }>(`/terminals/${terminalId}/events?after=${watch.after}`);
       if (terminal.busy) watch.sawWork = true;
-      if (terminal.agent === "asking") notice = `Claude pregunta algo en «${name}».`;
-      else if (terminal.program === "claude") { if (!terminal.busy && events.some((event) => event.kind === "stop")) notice = `Claude ha terminado en «${name}».`; }
+      if (terminal.agent === "asking") notice = `${program(terminal)} pregunta algo en «${name}».`;
+      else if (isAgent(terminal.program)) { if (!terminal.busy && events.some((event) => event.kind === "stop")) notice = `${program(terminal)} ha terminado en «${name}».`; }
       // Una orden normal acaba cuando vuelve el shell; si ya habia acabado al pedir el aviso, tambien vale.
       else if (!terminal.busy && terminal.target !== "server" && (watch.sawWork || Date.now() - watch.startedAt > 4000)) notice = `Ha terminado lo que habia en «${name}».`;
     }

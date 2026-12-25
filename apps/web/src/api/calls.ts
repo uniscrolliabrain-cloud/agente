@@ -7,7 +7,7 @@ export interface CallPick { id: string; name: string }
 export type FaceProvider = "anam" | "simli";
 export interface FacePick extends CallPick { provider?: FaceProvider }
 export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: CallPick | null; face: FacePick | null }
-export interface CallsStatus { voice: boolean; video: boolean; agents: CallAgent[] }
+export interface CallsStatus { voice: boolean; video: boolean; agents: CallAgent[]; /** ASISTENTE_VOZ_V1 - Claude y Codex, si esta persona puede abrir Agntia Code. */ tools?: CallAgent[] }
 export interface CallOptions {
   voices: { items: { id: string; name: string; preview: string | null }[]; error: string | null };
   faces: { items: { id: string; name: string; image: string | null; provider?: FaceProvider }[]; error: string | null };
@@ -23,6 +23,9 @@ export const openFaceToken = async (agent: string, signal?: AbortSignal): Promis
 export const openEar = async (): Promise<string> => (await apiFetch<{ token: string }>("/api/calls/ear", { method: "POST" })).token;
 /** Adelanta lo que se va entendiendo para que la respuesta se prepare. Si no llega, no pasa nada. */
 export const tellHearing = (threadId: string, text: string, agent?: string): void => { void apiFetch<void>("/api/calls/hearing", { method: "POST", body: { threadId, text, ...(agent ? { agent } : {}) } }).catch(() => {}); };
+
+/** Lo que ha contestado Claude o Codex, en una o dos frases para oírlo. */
+export const briefAnswer = async (text: string, signal: AbortSignal): Promise<string> => (await apiFetch<{ text: string }>("/api/calls/brief", { method: "POST", body: { text: text.slice(-12_000) }, signal })).text;
 
 /** El audio va y vuelve en crudo: no cabe en el JSON de apiFetch. */
 async function send(path: string, body: BodyInit, type: string, signal: AbortSignal): Promise<Response> {

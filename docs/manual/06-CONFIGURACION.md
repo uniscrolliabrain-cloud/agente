@@ -91,3 +91,7 @@ En Agntia Code, **+ → Vídeo** abre el montaje junto al chat. Solo lo ve la pe
 | `CODE_VIDEO_TOKEN` | Clave entre el puente y el motor, de 32 caracteres o más. Es la `AGNTIA_ACCESS_TOKEN` del motor. No llega al navegador ni al agente. |
 
 Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red. El agente solo toca el montaje cuando se le habla; «Parar» le quita las herramientas en el acto. Cada cambio se puede deshacer y el archivo original nunca se modifica.
+
+## Correo propio
+
+Se activa con `MAIL_DOMAIN` y `MAIL_INBOUND_SECRET`; envía con `RESEND_API_KEY`. Véase [Correo propio](CORREO.md).

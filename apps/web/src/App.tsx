@@ -26,6 +26,7 @@ import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { useStudioChat } from "./workspaces/world-studio-v1/useStudioChat";
 import { isGonzo } from "./workspaces/world-studio-v1/studio-chat";
 import { visualComposition } from "./config/visual-composition";
+import { useChoices } from "./asistente/ajustes";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
 // BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
@@ -60,6 +61,7 @@ import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
+const Asistente = lazy(() => import("./asistente/Asistente"));
 const LiveCall = lazy(() => import("./components/LiveCall"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
 const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
@@ -124,7 +126,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": return view;
     default: return "today";
   }
 }
@@ -245,6 +247,7 @@ function Application() {
   );
 
   const call = useCall();
+  const assistantOn = useChoices().on;
   const activeChat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
   // GONZO_CHAT_V1 - Gaming es la casa de Gonzo: entrar abre su chat, y si alguien te pasa con él, se abre Gaming.
   const openStudio = () => {
@@ -647,7 +650,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view}
+            activeView={view === "correo" ? "whatsapp" : view === "hojas" ? "apps" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
@@ -693,6 +696,16 @@ function Application() {
       {import.meta.env.DEV && new URLSearchParams(location.search).get("sheetDebug") === "1" && (
         <MobileSheetDiagnostics />
       )}
+
+      {/* ASISTENTE_VOZ_V1 - escucha en cualquier pantalla, también dentro de Agntia Code. */}
+      {assistantOn && !demoSession && auth.user && <Suspense fallback={null}><Asistente user={auth.user.id} chat={activeChat} onOpen={(screen) => {
+        setSettingsOpen(false); setCompanyOpen(false);
+        if (screen === "code") { setMobileChat(false); setChatDock(false); setCodeOpen(true); return; }
+        setCodeOpen(false);
+        if (screen === "settings") setSettingsOpen(true);
+        else if (screen === "gaming") openStudio();
+        else selectView(screen as AppView);
+      }} /></Suspense>}
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 

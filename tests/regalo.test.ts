@@ -115,7 +115,7 @@ test("el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo
     assert.match(first, /Estás hablando con Leo, hijo del fundador/); assert.match(first, /pásame con Gonzo/); assert.match(first, /francés, inglés, español/);
     const saved = await call("PATCH", `/api/agenda/${mission.id}`, me, { version: mission.version, notes: "Pregúntale por su guitarra morada." });
     assert.equal(saved.status, 200);
-    const next = await say(hilo, "¿Qué más?", kid);
+    const next = await say(hilo, "¿Qué más? Tengo pasión por el piano.", kid);
     assert.match(next, /guitarra morada/); assert.doesNotMatch(next, /francés, inglés, español/);
     const gonzo = await say(hilo, "Pásame con Gonzo", kid);
     assert.match(gonzo, /"displayName":"Gonzo"/); assert.match(gonzo, /Estás hablando con Leo/); assert.match(gonzo, /crear sus propios juegos/); assert.doesNotMatch(gonzo, /guitarra morada/);
@@ -125,8 +125,15 @@ test("el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo
     assert.equal((await call("POST", "/api/regalo/llegada", me, { threadId: gift })).status, 200);
     const his = await say(gift, "¡Hola, LAIA! Acabo de abrir mi regalo.", me);
     assert.match(his, /Estás hablando con Leo/); assert.match(his, /guitarra morada/);
-    assert.doesNotMatch(await say(usual, "Hola", me), /Estás hablando con Leo/);
+    // Con el fundador, LAIA y Gonzo saben quién es su hijo, que hablaron con él y quién es cada uno.
+    const mine = await say(usual, "¿Has hablado con mi hijo?", me);
+    assert.doesNotMatch(mine, /Estás hablando con Leo/); assert.match(mine, /Ahora hablas con el fundador, no con su hijo. Su hijo se llama Leo/);
+    assert.match(mine, /Tú hablaste con Leo por última vez el /); assert.match(mine, /Gonzo habló con Leo por última vez el /); assert.match(mine, /«pásame con Gonzo» se pone él/);
+    assert.match(mine, /probó el regalo con su propia cuenta .* haciendo de Leo\. Quien hablaba en esas charlas era el fundador, no su hijo/); assert.doesNotMatch(mine, /pasión por el piano/, "lo que contó su hijo no se le pasa");
+    const gonzo = await say(usual, "Pásame con Gonzo", me);
+    assert.match(gonzo, /"displayName":"Gonzo"/); assert.match(gonzo, /Tú hablaste con Leo por última vez/);
     const worker = await thread(other);
+    assert.doesNotMatch(await say(await thread(other), "Hola", other), /Leo/, "nadie más de la empresa sabe de su familia");
     await call("POST", "/api/regalo/llegada", other, { threadId: worker });
     assert.equal((await db.rawQuery("SELECT 1 FROM records WHERE kind='gift-arrivals'")).length, 1, "solo el fundador puede probarlo así");
   });

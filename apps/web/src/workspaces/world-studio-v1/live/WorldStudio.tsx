@@ -1,0 +1,109 @@
+// MUNDO_3D_V1 - une el estudio con el mundo de verdad: catálogo, motor, acciones de los botones y guardado.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { WorldSummary } from "../../../../../../packages/domain/src/world-doc";
+import { startCall } from "../../../lib/call";
+import type { ActionResult, PersistenceState, World, WorldAction, WorldEntity, WorldRenderer } from "../contracts";
+import WorldStudioWorkspace from "../WorldStudioWorkspace";
+import personThumb from "../assets/personaje.webp";
+import { loadCatalog, partOf, starterParts } from "./catalog";
+import { group, type Part } from "./names";
+import { emptyWorld, freeSpot, GROUND, newId, PERSON, person, starterWorld, WORLD_SIZE, WorldStore } from "./doc";
+import type { Engine } from "./engine";
+import { LiveContext, type Live } from "./live-context";
+import { familyOf, sonName, worldsFor } from "./worlds";
+
+const Loaded = lazy(() => import("./LiveRenderer").then((m) => ({ default: m.LiveRenderer })));
+const Renderer: WorldRenderer = (props) => <Suspense fallback={<div className="ws-state" role="status">Preparando el mundo…</div>}><Loaded {...props} /></Suspense>;
+/** Lo primero que se ve en el carrusel: con esto ya se hace un pueblo. */
+const FIRST = ["Casa", "Árbol", "Coche", "Vecino", "Cabaña", "Castillo", "Bosque", "Farola", "Banco", "Calle", "Molino", "Mercado", "Edificio", "Montaña", "Roca", "Valla"];
+const LAST = "agntia.mundo.ultimo", done = (message?: string, select?: string | null): ActionResult => ({ status: "hecha", ...(message ? { message } : {}), ...(select === undefined ? {} : { select }) });
+
+export default function WorldStudio() {
+  const [family] = useState(familyOf), [store] = useState(() => new WorldStore(starterWorld(family))), doc = useSyncExternalStore(store.subscribe, store.snapshot);
+  const [api] = useState(worldsFor), engine = useRef<Engine | null>(null);
+  const [remote, setRemote] = useState<Part[]>([]), [list, setList] = useState<WorldSummary[]>([]), [open, setOpen] = useState<WorldSummary | null>(null);
+  const [saving, setSaving] = useState<PersistenceState>("guardado"), [state, setState] = useState<"cargando" | "listo" | "preview">("cargando"), [notice, setNotice] = useState<{ text: string; n: number } | null>(null), [driving, setDriving] = useState(false);
+  const tellUser = useCallback((text: string) => setNotice((v) => ({ text, n: (v?.n ?? 0) + 1 })), []);
+  const catalog = useMemo(() => group([...starterParts(), ...remote]), [remote]);
+  const carousel = useMemo(() => FIRST.flatMap((name) => catalog.assets.find((a) => a.name === name) ?? []), [catalog]);
+
+  useEffect(() => { const stop = new AbortController(); loadCatalog(stop.signal).then((parts) => { setRemote(parts); engine.current?.retry(); }).catch(() => undefined); return () => stop.abort(); }, []);
+
+  // ───────── Guardar solo ─────────
+  const current = useRef<WorldSummary | null>(null), saved = useRef(store.doc), busy = useRef<Promise<void> | null>(null), timer = useRef(0), conflict = useRef(false);
+  const save = useCallback(async (): Promise<void> => {
+    window.clearTimeout(timer.current); if (busy.current) await busy.current; if (store.doc === saved.current || conflict.current) return;
+    const now = store.doc; setSaving("guardando");
+    const work = (async () => {
+      const next = current.current ? await api.save(current.current.id, current.current.version, now) : await api.create(now);
+      current.current = next; saved.current = now; setOpen(next); setList((l) => [next, ...l.filter((w) => w.id !== next.id)]); try { localStorage.setItem(LAST, next.id); } catch { /* sin almacenamiento se abre el más reciente */ }
+      setSaving(store.doc === now ? "guardado" : "pendiente");
+    })();
+    busy.current = work.catch(() => undefined).finally(() => { busy.current = null; }) as Promise<void>;
+    try { await work; } catch (e) { setSaving("error"); if ((e as { status?: number }).status === 409) conflict.current = true; throw e; }
+    if (store.doc !== now) timer.current = window.setTimeout(() => void save().catch(() => undefined), 1500);
+  }, [api, store]);
+  useEffect(() => store.subscribe(() => { if (store.doc === saved.current) return; setSaving("pendiente"); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => void save().catch((e: Error) => tellUser(e.message)), 1500); }), [store, save, tellUser]);
+  useEffect(() => { const hide = () => { if (document.visibilityState === "hidden") void save().catch(() => undefined); }; document.addEventListener("visibilitychange", hide); return () => { document.removeEventListener("visibilitychange", hide); void save().catch(() => undefined); }; }, [save]);
+  const show = useCallback((world: WorldSummary | null, next: typeof store.doc) => { current.current = world; conflict.current = false; saved.current = next; store.load(next); setOpen(world); setSaving("guardado"); if (world) try { localStorage.setItem(LAST, world.id); } catch { /* da igual */ } }, [store]);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const all = await api.list(); if (!alive) return; setList(all); let last: string | null = null; try { last = localStorage.getItem(LAST); } catch { /* el más reciente */ }
+      const first = all.find((w) => w.id === last) ?? all[0]; if (!first || store.doc !== saved.current) { if (!first && family.dad) { const other = await sonName(); if (alive && other && store.doc === saved.current) { family.other = other; show(null, starterWorld(family)); } } return; }
+      const { doc: found, ...rest } = await api.open(first.id); if (alive && store.doc === saved.current) show(rest, found);
+    })().catch(() => { if (alive) tellUser("No he podido traer tus mundos. Puedes construir igual."); });
+    return () => { alive = false; };
+  }, [api, show, store, tellUser, family]);
+
+  // ───────── Lo que ve el estudio ─────────
+  const worlds: World[] = useMemo(() => { const here = { id: open?.id ?? "nuevo", name: doc.name, sceneId: "principal" }; return [here, ...list.filter((w) => w.id !== open?.id).map((w) => ({ id: w.id, name: w.mine ? w.name : `${w.name} · compartido`, sceneId: "principal" }))]; }, [list, open, doc.name]);
+  const entities = useMemo((): WorldEntity[] => {
+    const spot = (x: number, z: number) => ({ x: x / WORLD_SIZE + 0.5, y: z / WORLD_SIZE + 0.5, w: 0, h: 0 });
+    return [{ id: GROUND, name: "Suelo", kind: "terreno", box: spot(0, 0), role: "Donde se apoya todo", ...(doc.ground.look ? { look: doc.ground.look } : {}) }, ...doc.pieces.map((p): WorldEntity => { const thumb = p.asset === PERSON ? personThumb : partOf(p.asset)?.thumb; return { id: p.id, name: p.who?.name || p.name, kind: p.kind, box: spot(p.x, p.z), ...(thumb ? { thumb } : {}), ...(p.look ? { look: p.look } : {}), ...(p.who ? { who: p.who, role: p.who.role } : {}) }; })];
+  }, [doc.pieces, doc.ground.look, remote]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const place = (assetId: string, variant?: string): ActionResult => {
+    const part = catalog.pick(assetId, variant); if (!part) return { status: "error", message: "Esa pieza no está" };
+    const here = engine.current?.center ?? { x: 0, z: 0 }, room = part.kind === "edificio" ? 9 : part.kind === "vehiculo" ? 4.5 : part.category === "Terrenos" ? 6 : 2.2, id = newId();
+    const names = ["Mia", "Hugo", "Lola", "Teo", "Nora", "Dani", "Ada", "Izan"], hairs = ["Largo", "Flequillo", "Moño", "Rapado", "Despeinado"], tones = ["#2fa8a0", "#e5484d", "#f2c14b", "#3d8bea", "#c65bd1", "#5f9e3f"], n = store.doc.pieces.length;
+    const who = part.id === PERSON ? person({ id, name: names[n % names.length]!, role: "Vecino", hair: hairs[n % 5]!, topColor: tones[n % 6]!, bottomColor: tones[(n + 2) % 6]!, brain: { ...person().brain, kind: "script" } }) : undefined;
+    const made = store.add({ id, asset: part.id, name: who?.name ?? part.name, kind: part.kind, ...freeSpot(store, here.x, here.z, room), ry: 0, s: 1, ...(who ? { who } : {}) });
+    return done(`${made.name}: arrástralo a su sitio`, made.id);
+  };
+  const openWorld = async (id: string) => { await save().catch(() => undefined); const { doc: found, ...rest } = await api.open(id); show(rest, found); };
+  const act = async (a: WorldAction): Promise<ActionResult | void> => {
+    switch (a.type) {
+      case "entity.select": if (a.entityId !== GROUND) store.brush = null; return;
+      case "entity.transform": store.brush = null; return done({ mover: "Arrastra la pieza para moverla", rotar: "Arrastra a los lados para girarla", escalar: "Arrastra arriba o abajo para cambiar su tamaño" }[a.tool]);
+      case "entity.duplicate": { const p = store.piece(a.entityId); if (!p) return { status: "cancelada", message: "El suelo no se duplica" }; const id = newId(), made = store.add({ ...p, id, ...freeSpot(store, p.x + 2, p.z + 2, p.kind === "edificio" ? 9 : 2.5), ...(p.who ? { who: { ...p.who, id, brain: { ...p.who.brain, kind: p.who.brain.kind === "jugador" ? "script" as const : p.who.brain.kind } } } : {}) }); return done(`Otra copia de ${p.name}`, made.id); }
+      case "entity.delete": { const p = store.piece(a.entityId); if (!p) return { status: "cancelada", message: "El suelo no se borra" }; if (p.who && store.doc.pieces.filter((x) => x.who).length === 1) return { status: "cancelada", message: "Deja al menos un personaje para poder jugar" }; store.remove(p.id); return done(`${p.name} eliminado. Puedes deshacerlo`, null); }
+      case "entity.look": { const ids = new Set(a.entityIds); store.edit((d) => ({ ...d, ...(ids.has(GROUND) ? { ground: { ...d.ground, look: a.look } } : {}), pieces: d.pieces.map((p) => (!ids.has(p.id) ? p : p.who ? { ...p, who: { ...p.who, ...(a.look.color ? { topColor: a.look.color } : {}) } } : { ...p, look: a.look })) })); return done("Pintado"); }
+      case "asset.place": return place(a.assetId, a.variant);
+      case "terrain.edit": {
+        if (a.tool === "fisica") { return { status: "cancelada", message: "Toca un coche y vuelve a pulsar" }; }
+        const tool = ({ terreno: "terreno", relieve: "terreno", agua: "agua", "agua-suelo": "agua", caminos: "caminos", "caminos-suelo": "caminos" } as const)[a.tool as "agua"]; if (!tool) return;
+        const again = store.brush?.tool === tool; store.brush = { tool, erase: again ? !store.brush!.erase : false };
+        return done({ terreno: store.brush.erase ? "Arrastra para bajar el suelo" : "Arrastra para subir el suelo. Pulsa otra vez para bajarlo", agua: store.brush.erase ? "Arrastra para quitar agua" : "Arrastra para poner agua. Pulsa otra vez para quitarla", caminos: store.brush.erase ? "Arrastra para borrar el camino" : "Dibuja el camino con el dedo. Pulsa otra vez para borrar" }[tool]);
+      }
+      case "vehicle.speed": { const p = store.piece(a.entityId); if (p?.kind !== "vehiculo") return; const speed = ((p.speed ?? 1) + 1) % 3; store.update(p.id, { speed }); return done(["Va despacio", "Va normal", "¡Va muy rápido!"][speed]); }
+      case "character.save": { const old = store.piece(a.character.id), who = person({ ...a.character, name: a.character.name.trim() || "Sin nombre" }), solo = (d: typeof store.doc) => (who.brain.kind !== "jugador" ? d : { ...d, pieces: d.pieces.map((p) => (p.who && p.id !== who.id && p.who.brain.kind === "jugador" ? { ...p, who: { ...p.who, brain: { ...p.who.brain, kind: "script" as const } } } : p)) });
+        if (old) { store.edit((d) => solo({ ...d, pieces: d.pieces.map((p) => (p.id === old.id ? { ...p, name: who.name, who } : p)) })); return done(`${who.name} ya está cambiado`, old.id); }
+        const here = engine.current?.center ?? { x: 0, z: 0 }, made = store.add({ id: who.id, asset: PERSON, name: who.name, kind: "personaje", ...freeSpot(store, here.x, here.z, 2.2), ry: 0, s: 1, who }); store.edit(solo, "x"); return done(`${who.name} ya está en el mundo`, made.id); }
+      case "scene.settings": store.edit((d) => ({ ...d, settings: a.settings }), "ajustes"); return;
+      case "world.open": if (a.worldId !== (open?.id ?? "nuevo")) { await openWorld(a.worldId); return done(`Estás en ${store.doc.name}`, null); } return;
+      case "world.create": { await save().catch(() => undefined); const next = emptyWorld(`Mundo ${list.length + 1}`, family); show(await api.create(next), next); setList(await api.list()); return done("Mundo nuevo. ¡A construir!", null); }
+      case "world.rename": store.edit((d) => (a.name.trim() ? { ...d, name: a.name.trim().slice(0, 40) } : d), "nombre"); return;
+      case "world.delete": { if (!open) return; await api.remove(open.id); const rest = list.filter((w) => w.id !== open.id); setList(rest); if (rest[0]) { const { doc: found, ...w } = await api.open(rest[0].id); show(w, found); } else show(null, starterWorld(family)); return done("Mundo borrado", null); }
+      case "world.save": conflict.current = false; await save(); return done("Guardado");
+      case "world.share": { await save(); const w = current.current; if (!w) return { status: "cancelada", message: "Cambia algo antes de compartirlo" }; const next = await api.share(w.id, w.version, !w.shared); current.current = next; setOpen(next); setList((l) => l.map((x) => (x.id === next.id ? next : x))); return done(next.shared ? "Compartido: tu equipo lo ve en «Tus mundos»" : "Ya no se comparte"); }
+      case "edit.undo": return store.undo() ? done("Deshecho") : { status: "cancelada", message: "No hay nada que deshacer" };
+      case "player.move": store.push.x = a.x; store.push.y = a.y; return;
+      case "player.interact": store.use += 1; return;
+    }
+  };
+  const live = useMemo((): Live => ({ store, onReady: (e) => { engine.current = e; if (e) setState("listo"); }, onProblem: tellUser, onFail: () => setState("preview"), onDrive: setDriving }), [store, tellUser]);
+  // Sin 3D en este aparato se queda la vista previa de siempre.
+  if (state === "preview") return <WorldStudioWorkspace />;
+  return <LiveContext.Provider value={live}><WorldStudioWorkspace live worlds={worlds} scene={{ id: "principal", entities }} assets={catalog.assets} carousel={carousel} settings={doc.settings} renderer={Renderer} rendererState="listo" persistence={saving} shared={open?.shared === true} canUndo={store.canUndo} notice={notice} driving={driving} onAction={act} onVoice={() => startCall("voice")} /></LiveContext.Provider>;
+}

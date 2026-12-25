@@ -14,7 +14,7 @@ import mesa from "./assets/mesa.webp";
 import personaje from "./assets/personaje.webp";
 import plantas from "./assets/plantas.webp";
 import puente from "./assets/puente.webp";
-import type { AssetCategory, CharacterDraft, EntityKind, SceneSettings, World, WorldAsset, WorldEntity, WorldScene } from "./contracts";
+import type { AssetCategory, EntityKind, World, WorldAsset, WorldEntity, WorldScene } from "./contracts";
 
 export const WORLDS: World[] = [{ id: "plaza-del-lago", name: "Plaza del Lago", sceneId: "principal" }];
 
@@ -60,7 +60,8 @@ export const CATEGORIES: AssetCategory[] = ["Edificios", "Interiores", "Naturale
 
 export const COLORS = ["#f4f1ea", "#2b2734", "#7a3fd0", "#c65bd1", "#e5484d", "#f0803c", "#f2c14b", "#5f9e3f", "#2fa8a0", "#3d8bea", "#8a5a3b", "#8d93a1"];
 export const SKINS = ["#ffe0c7", "#f3c6a0", "#dfa47a", "#b97a50", "#8a5534", "#5d3821", "#9b8cf0", "#7fd6a4"];
-export const HAIR_COLORS = ["#2a1c17", "#6b3a1f", "#a9582a", "#e2b35a", "#d9d4cf", "#e0567a", "#7a3fd0", "#3d8bea"];
+export const EYES = ["#2b1c1a", "#5b3a22", "#6d8ea3", "#4f8f5b", "#3d6fd0"];
+export const HAIR_COLORS = ["#2a1c17", "#3b2720", "#6b3a1f", "#a9582a", "#e2b35a", "#d9d4cf", "#e0567a", "#7a3fd0", "#3d8bea"];
 export const MATERIALS = [
   { id: "Madera", css: "repeating-linear-gradient(92deg,#a06a3c 0 9px,#8b5a31 9px 11px,#ac7646 11px 20px)" },
   { id: "Ladrillo", css: "repeating-linear-gradient(0deg,#d8c3b2 0 2px,transparent 2px 13px),repeating-linear-gradient(90deg,#d8c3b2 0 2px,#b4553d 2px 26px)" },
@@ -77,10 +78,4 @@ export const TEXTURES = [
   { id: "Cuadros", css: "conic-gradient(#e5484d 25%,#f4f1ea 0 50%,#e5484d 0 75%,#f4f1ea 0) 0 0/26px 26px" },
   { id: "Lunares", css: "radial-gradient(#f4f1ea 26%,transparent 28%) 0 0/20px 20px,#3d8bea" },
 ];
-
-export const SETTINGS: SceneSettings = { hour: 11, weather: "Sol", light: 70, gravity: 50, players: 8, snap: true, names: false };
-export const LEO: CharacterDraft = {
-  id: "leo", name: "Leo", role: "Jugador", skin: "#f3c6a0", hair: "Despeinado", hairColor: "#6b3a1f",
-  top: "Sudadera", topColor: "#7a3fd0", bottomColor: "#2b2734", shoeColor: "#c65bd1", accessory: "Nada", face: "Alegre", animation: "Quieto",
-  brain: { kind: "jugador", routine: "Pasea por la plaza", personality: "", story: "", goals: "", prompt: "", knowledge: "", memory: true, model: "Por decidir" },
-};
+export { LEO, SETTINGS } from "./defaults";
