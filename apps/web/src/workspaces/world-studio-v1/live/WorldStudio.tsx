@@ -8,15 +8,15 @@ import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import personThumb from "../assets/personaje.webp";
 import { loadCatalog, partOf, starterParts } from "./catalog";
 import { group, type Part } from "./names";
-import { DAD, emptyWorld, freeSpot, GROUND, newId, PERSON, person, SON, starterWorld, WORLD_SIZE, WorldStore } from "./doc";
+import { DAD, freeSpot, GROUND, newId, PERSON, person, SON, starterWorld, WORLD_SIZE, WorldStore } from "./doc";
 import type { Engine } from "./engine";
 import { LiveContext, type Live } from "./live-context";
-import { familyOf, sonName, worldsFor } from "./worlds";
+import { familyOf, worldsFor } from "./worlds";
 
 const Loaded = lazy(() => import("./LiveRenderer").then((m) => ({ default: m.LiveRenderer })));
 const GranMundo = lazy(() => import("./GranMundo"));
-/** El gran mundo de partida: siempre el mismo número da el mismo mundo. */
-const makeBig = (): BigDoc => ({ v: 2, name: "El gran mundo del lago", seed: BIG_SEED, settings: { ...SETTINGS }, built: [], cut: [] });
+/** Hay un solo mundo: el gran mundo por trozos. Cada partida guardada usa la misma semilla y reconstruye todo salvo lo que cambia. */
+const makeBig = (name = "El gran mundo del lago"): BigDoc => ({ v: 2, name, seed: BIG_SEED, settings: { ...SETTINGS }, built: [], cut: [] });
 const Renderer: WorldRenderer = (props) => <Suspense fallback={<div className="ws-state" role="status">Preparando el mundo…</div>}><Loaded {...props} /></Suspense>;
 /** Lo primero que se ve en el carrusel: con esto ya se hace un pueblo. */
 const FIRST = ["Casa", "Árbol", "Coche", "Vecino", "Cabaña", "Castillo", "Bosque", "Farola", "Banco", "Calle", "Molino", "Mercado", "Edificio", "Montaña", "Roca", "Valla"];
@@ -57,8 +57,16 @@ export default function WorldStudio() {
     let alive = true;
     void (async () => {
       const all = await api.list(); if (!alive) return; setList(all); let last: string | null = null; try { last = localStorage.getItem(LAST); } catch { /* el más reciente */ }
-      const first = all.find((w) => w.id === last) ?? all[0]; if (!first || store.doc !== saved.current) { if (!first && family.dad) { const other = await sonName(); if (alive && other && store.doc === saved.current) { family.other = other; show(null, starterWorld(family)); } } return; }
-      const { doc: found, ...rest } = await api.open(first.id); if (alive && store.doc === saved.current) { if (isBigDoc(found)) setBig({ summary: rest, doc: found }); else show(rest, found); }
+      // Se abre siempre el gran mundo: el último que jugaste o el más reciente.
+      const ordered = [...all].sort((a, b) => Number(b.id === last) - Number(a.id === last) || b.updatedAt.localeCompare(a.updatedAt));
+      for (const w of ordered) {
+        const { doc: found, ...rest } = await api.open(w.id); if (!alive) return;
+        if (isBigDoc(found)) { if (store.doc === saved.current) setBig({ summary: rest, doc: found }); return; }
+      }
+      // Todavía no hay gran mundo (primera vez o solo mundos antiguos): se crea uno y se abre.
+      if (store.doc !== saved.current) return;
+      const next = makeBig(), made = await api.create(next); if (!alive) return;
+      setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next });
     })().catch(() => { if (alive) tellUser("No he podido traer tus mundos. Puedes construir igual."); });
     return () => { alive = false; };
   }, [api, show, store, tellUser, family]);
@@ -99,10 +107,15 @@ export default function WorldStudio() {
         const here = engine.current?.center ?? { x: 0, z: 0 }, made = store.add({ id: who.id, asset: PERSON, name: who.name, kind: "personaje", ...freeSpot(store, here.x, here.z, 2.2), ry: 0, s: 1, who }); store.edit(solo, "x"); return done(`${who.name} ya está en el mundo`, made.id); }
       case "scene.settings": store.edit((d) => ({ ...d, settings: a.settings }), "ajustes"); return;
       case "world.open": if (a.worldId !== (open?.id ?? "nuevo")) { await openWorld(a.worldId); return done(`Estás en ${store.doc.name}`, null); } return;
-      case "world.createOpen": { await save().catch(() => undefined); const next = makeBig(), made = await api.create(next); setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next }); return done("El gran mundo está listo", null); }
-      case "world.create": { await save().catch(() => undefined); const next = emptyWorld(`Mundo ${list.length + 1}`, family); show(await api.create(next), next); setList(await api.list()); return done("Mundo nuevo. ¡A construir!", null); }
+      case "world.createOpen":
+      case "world.create": { await save().catch(() => undefined); const next = makeBig(list.length ? `El gran mundo ${list.length + 1}` : undefined), made = await api.create(next); setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next }); return done("Tu mundo está listo", null); }
       case "world.rename": store.edit((d) => (a.name.trim() ? { ...d, name: a.name.trim().slice(0, 40) } : d), "nombre"); return;
-      case "world.delete": { if (!open) return; await api.remove(open.id); const rest = list.filter((w) => w.id !== open.id); setList(rest); if (rest[0]) { const { doc: found, ...w } = await api.open(rest[0].id); if (isBigDoc(found)) setBig({ summary: w, doc: found }); else show(w, found); } else show(null, starterWorld(family)); return done("Mundo borrado", null); }
+      case "world.delete": {
+        if (!open) return;
+        await api.remove(open.id); const rest = list.filter((w) => w.id !== open.id); setList(rest);
+        for (const w of rest) { const { doc: found, ...r } = await api.open(w.id); if (isBigDoc(found)) { setBig({ summary: r, doc: found }); return done("Mundo borrado", null); } }
+        const next = makeBig(), made = await api.create(next); setList((l) => [made, ...l.filter((x) => x.id !== made.id)]); setBig({ summary: made, doc: next }); return done("Mundo borrado", null);
+      }
       case "world.save": conflict.current = false; await save(); return done("Guardado");
       case "world.share": { await save(); const w = current.current; if (!w) return { status: "cancelada", message: "Cambia algo antes de compartirlo" }; const next = await api.share(w.id, w.version, !w.shared); current.current = next; setOpen(next); setList((l) => l.map((x) => (x.id === next.id ? next : x))); return done(next.shared ? "Compartido: tu equipo lo ve en «Tus mundos»" : "Ya no se comparte"); }
       case "edit.undo": return store.undo() ? done("Deshecho") : { status: "cancelada", message: "No hay nada que deshacer" };

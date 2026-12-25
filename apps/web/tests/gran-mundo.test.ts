@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BIG_CHUNK, BIG_CHUNKS, BIG_HALF, BIG_SEED, bigDocSchema, isBigDoc, storedWorldDocSchema, toBigDoc, worldDocSchema } from "../../../packages/domain/src/world-doc";
-import { chunkIndexAt, chunkKey, chunkProps, dockOf, farCells, heightAt, pickQuality, SPAWN, surfaceAt, WATER_Y, waveAt, ZONES, zoneAt } from "../src/workspaces/world-studio-v1/live/worldgen";
+import { BOUNCE_COLORS, BOUNCE_HEIGHT, bounceRadius, bounceTop, chunkIndexAt, chunkKey, chunkProps, dockOf, farCells, heightAt, islandLanding, nearPathTiles, PATH_COLORS, pathsOf, pickQuality, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, ZONES, zoneAt } from "../src/workspaces/world-studio-v1/live/worldgen";
 import { chunkBudget, chunksToDrop, farHideRadius, lodFor, planChunks } from "../src/workspaces/world-studio-v1/live/streaming";
 import { emptyWorld } from "../src/workspaces/world-studio-v1/live/doc";
 
@@ -112,4 +112,65 @@ test("el mundo v2 se guarda con semilla y solo lo que cambia; los mundos v1 sigu
   const big = toBigDoc(v1);
   assert.equal(isBigDoc(big), true); assert.equal(big.seed, S); assert.equal(big.built.length, v1.pieces.length); assert.deepEqual(big.cut, []);
   assert.equal(toBigDoc(big), big);
+});
+
+test("la tirolina sale del mirador, acaba junto al camino del muelle y el cable no toca el suelo", () => {
+  const z = zipLineOf(S);
+  assert.equal(zipLineOf(S), z, "siempre la misma tirolina");
+  assert.ok(heightAt(S, z.a.x, z.a.z) > 18, "la salida está arriba, en el mirador");
+  assert.ok(heightAt(S, z.b.x, z.b.z) < 12, "la llegada está abajo, en el prado");
+  assert.ok(z.length > 150, `tirolina de ${z.length} m`);
+  assert.ok(z.platB > heightAt(S, z.b.x, z.b.z) + 4, "la torre del final se levanta del suelo");
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40, x = z.a.x + (z.b.x - z.a.x) * t, zz = z.a.z + (z.b.z - z.a.z) * t, y = z.a.y + (z.b.y - z.a.y) * t;
+    assert.ok(y - heightAt(S, x, zz) >= 2.5, `el cable se acerca al suelo en t=${t}`);
+  }
+  assert.ok(Math.abs(z.b.z - 20) < 1 && z.b.x > SPAWN.x && z.b.x < dockOf(S).x, "la torre está entre el prado y el muelle");
+});
+
+test("hay tres caminos de colores que salen de la orilla de la isla y llevan a tres zonas del bosque", () => {
+  const paths = pathsOf(S), landing = islandLanding(S);
+  assert.equal(paths.length, 3);
+  assert.equal(new Set(paths.map((p) => p.color)).size, 3);
+  assert.deepEqual(paths.map((p) => p.zone), ["cristal", "setas", "flores"]);
+  assert.deepEqual(paths.map((p) => p.color), [...PATH_COLORS]);
+  for (const path of paths) {
+    assert.ok(path.tiles.length >= 20, `camino ${path.zone} de ${path.tiles.length} baldosas`);
+    const first = path.tiles[0]!, last = path.tiles.at(-1)!;
+    assert.ok(Math.hypot(first.x - landing.x, first.z - landing.z) < 16, "el camino nace en la orilla");
+    assert.equal(zoneAt(S, last.x, last.z), path.zone, "el camino acaba en su zona");
+    assert.ok(Math.hypot(last.x - landing.x, last.z - landing.z) > 80, "el camino entra en la isla");
+    for (const tile of path.tiles) { assert.ok(Math.abs(tile.y - heightAt(S, tile.x, tile.z) - 0.08) < 0.01); assert.ok(heightAt(S, tile.x, tile.z) >= 0.3, "sin baldosas en el agua"); }
+    assert.equal(new Set(path.tiles.map((t) => t.id)).size, path.tiles.length, "cada baldosa tiene su número");
+  }
+  assert.equal(new Set(paths.flatMap((p) => p.tiles.map((t) => t.id))).size, paths.reduce((n, p) => n + p.tiles.length, 0));
+});
+
+test("al pisar un camino se encienden sus baldosas y se apagan solas detrás", () => {
+  const paths = pathsOf(S), tile = paths[0]!.tiles[5]!;
+  assert.ok(nearPathTiles(paths, tile.x, tile.z, 3.6).some((t) => t.id === tile.id));
+  assert.equal(nearPathTiles(paths, tile.x + 500, tile.z, 3.6).length, 0);
+  assert.equal(trailBrightness(0), 1);
+  assert.ok(trailBrightness(TRAIL_SECONDS / 2) > 0.4 && trailBrightness(TRAIL_SECONDS / 2) < 0.6);
+  assert.equal(trailBrightness(TRAIL_SECONDS), 0);
+  assert.equal(trailBrightness(TRAIL_SECONDS + 1), 0);
+});
+
+test("el bosque de setas tiene setas que rebotan con tres alturas, plantas de luz y árboles con copa para trepar", () => {
+  const bounce: { color: string; zone?: string }[] = [], luz: { zone?: string }[] = [], gigantes = [];
+  for (let cx = 22; cx < 31; cx++) for (let cz = 18; cz < 26; cz++) for (const p of chunkProps(S, cx, cz)) {
+    if (p.kind === "rebote") bounce.push(p); else if (p.kind === "luz") luz.push(p); else if (p.kind === "gigante") gigantes.push(p);
+  }
+  assert.ok(bounce.length >= 4, `setas de rebote: ${bounce.length}`);
+  assert.ok(luz.length >= 5, `plantas de luz: ${luz.length}`);
+  assert.ok(bounce.every((p) => p.zone === "setas") && luz.every((p) => p.zone === "setas"));
+  assert.ok(bounce.every((p) => BOUNCE_COLORS.includes(p.color as (typeof BOUNCE_COLORS)[number])));
+  assert.ok(BOUNCE_HEIGHT["#ff5c5c"]! < BOUNCE_HEIGHT["#b07bff"]! && BOUNCE_HEIGHT["#b07bff"]! < BOUNCE_HEIGHT["#5cc8ff"]!);
+  assert.ok(gigantes.length > 0);
+  const p = gigantes[0]!;
+  const t = treeClimb(p);
+  assert.ok(t.restY - p.y >= 25 && t.restY - p.y <= 60, `plataforma a ${Math.round(t.restY - p.y)} m`);
+  assert.ok(t.platform > t.trunk && t.trunk > 1);
+  const rb = bounce[0]! as (typeof chunkProps extends never ? never : ReturnType<typeof chunkProps>[number]);
+  assert.ok(bounceRadius(rb) > 1.5); assert.ok(bounceTop(rb) - rb.y > 1.2);
 });

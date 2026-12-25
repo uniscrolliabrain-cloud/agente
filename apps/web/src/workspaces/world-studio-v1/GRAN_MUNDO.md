@@ -51,6 +51,31 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 - [x] Isla con bosque mágico: árboles gigantes de 40 a 80 m, setas, flores y rocas; cinco zonas por rumbo con su color (cristal, setas, flores, agua, noche).
 - [x] Cartel en pantalla que dice dónde estás (Prado, Navegando por el lago, Bosque mágico, En el muelle, En la isla) y cuánto queda al muelle o a la isla.
 
+## Fase 2. Primera diversión (25 dic 2026)
+
+**Un solo mundo:** al entrar en Gaming se abre el gran mundo por trozos (se crea solo si no hay ninguno). «Crear mundo» en Tus mundos crea otra partida del mismo gran mundo, con la misma semilla. Los mundos v1 siguen en Tus mundos y se abren en el estudio de siempre. Se quitó el botón aparte «Gran mundo: el lago y el bosque».
+
+### Trepar (bloque 3 y 8)
+- [x] Trepar árboles gigantes por el tronco: botón «Trepar» junto al tronco; arriba y abajo con la palanca o W/S; «Soltarse» para dejarse caer.
+- [x] Plataforma de madera en la copa de cada árbol gigante, donde se descansa y se puede andar.
+- [x] El muñeco tiene postura de trepar (brazos arriba y piernas alternando).
+- Parcial: solo troncos de árboles gigantes. Lianas, raíces, rocas y agarrarse a bordes quedan para después.
+
+### Tirolina (bloque 8)
+- [x] Una tirolina de 222 m: sale de la tarima del mirador y llega a una torre de madera junto al camino del muelle. «Lanzarse por la tirolina» en la tarima; el cable acelera hasta 17,5 m/s, frena en la torre y se puede soltar en marcha con el botón o el salto.
+- [x] El cable queda siempre a más de 2,5 m del suelo (prueba).
+- Parcial: una sola tirolina (sin red, cascada ni saltos entre tirolinas).
+
+### Tres caminos de colores (bloque 8)
+- [x] Tres caminos de baldosas de colores en la isla: cian (cristal), rosa (setas) y dorado (flores). Salen de la orilla oeste (donde se baja del barco) y acaban dentro de cada zona.
+- [x] Se encienden al pisarlos y se apagan solos a los 2,4 s (capa de luz sin iluminar).
+- Parcial: tres caminos (sin caminos de árbol a árbol ni puentes).
+
+### Zona del bosque: setas gigantes (bloque 7)
+- [x] Setas que rebotan: rojas 8 m, violetas 14 m, azules 20 m; si caes encima te lanzan hacia arriba.
+- [x] Plantas de luz: se encienden al pasar a menos de 3,4 m y se apagan solas.
+- Parcial: flores que cantan, cascadas al revés y el árbol madre quedan para la isla completa.
+
 ## Qué falta (siguiente trabajo, por orden de la lista)
 - Bloque 2: elegir estilo y lámina; traer barcos, muelles y piezas de Kenney (el `kenney_watercraft-pack.zip` ya está en Drive/Gaming); Blender en el servidor; esqueleto común y animaciones; catálogo con licencias y peso. **El barco, el muelle, el prado y la isla son de hoy geometría propia de pocas caras**, no modelos descargados.
 - Bloque 1: oclusión de lo tapado por montañas.
@@ -66,7 +91,7 @@ Todo lo nuevo (terreno, barco, muelle, árboles, flores, setas, rocas) es **geom
 ```
 npx tsx --test apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts apps/web/tests/gran-mundo.test.ts tests/mundos.test.ts
 ```
-Todas PASS: 27 pruebas (11 nuevas de gran mundo, 1 nueva del servidor con el documento v2).
+Todas PASS: 31 pruebas (15 de gran mundo: 11 de la fase 1 y 4 de la fase 2; 1 nueva del servidor con el documento v2).
 También PASS: `tsc --noEmit` en la raíz y en `apps/web`, y `vite build` de la web.
 
 ## Qué se probó y qué no
