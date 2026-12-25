@@ -30,6 +30,8 @@ Documentos, Conocimiento y Cartera (clientes, proyectos y oportunidades) son **t
 
 ## Dirigir agentes
 
+**El metachat es la pieza potente.** Lo demás son funciones pequeñas que, juntas, suman mucho y encajan en él.
+
 Todo en [Metachat](metachat/CONCEPTO.md): un chat hecho de muchos chats, órdenes por voz a 10 o 20 agentes, avisos en el móvil, más de un móvil, joystick de hasta ocho direcciones, interfaces que aparecen arriba según lo que pasa, y una app que aprende cómo trabajas.
 
 **La clave, según el fundador:** el [Presenter de interfaz](presenter-interfaz/CONCEPTO.md). Hablas con un agente y, en paralelo, el runtime entiende a qué te refieres y te abre el chat y la ficha, sin tocar el móvil.

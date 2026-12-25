@@ -10,6 +10,10 @@ Ya hay un Presenter que lleva información al contexto del agente que habla. Qui
 
 Sin tocar el móvil: se abre **en pequeño** ese chat, el que él tenía en mente, y a la vez la **ficha del agente**. El agente que conversa y el runtime trabajan **en paralelo** para él: uno habla y el otro coloca la interfaz.
 
+**Y no hace falta decir el nombre.** Si pide «el chat ese en el que hablábamos del muñequillo con el pelo verde», Slow y JEV ya lo han entendido mientras hablaba y **proponen al kernel** que es el chat llamado «Green Goblin». A la vez, a Gonzo se le presenta el contexto para que sepa hablar de ello. Slow lee incluso lo que se escribe en la caja del chat **antes de enviarlo**.
+
+Así, al terminar la frase, el chat ya está encontrado. Preguntar es la excepción, para cuando hay dudas de verdad.
+
 ## Quién hace qué *(propuesta)*
 
 | Pieza | Trabajo |
@@ -36,6 +40,7 @@ Leído en el código, sin probar este recorrido:
 
 - **Voz por nombre**, Gonzo incluido: `apps/web/src/asistente/`. Abre pantallas fijas («abre la agenda»); lo demás se lo pregunta al agente. **No abre un chat concreto por lo que se hablaba en él.**
 - **Presenter en vivo**, que prepara al agente mientras se habla: `apps/server/src/engine/cognition/v2/live-presenter.ts`.
+  Sigue lo que se dice o se escribe y entrega notas de texto a quien contesta. **No conoce la lista de chats ni propone al kernel abrir uno:** ese es el eslabón que falta. JEV solo actúa si está encendido para la empresa.
 - **Vistas dentro del chat** elegidas de un catálogo cerrado: `apps/server/src/engine/views/`.
 - **Puente** para ir de una pantalla a otra: `apps/web/src/lib/app-bridge.ts`.
 - **Buscador** que incluye los chats y solo los devuelve a su dueño: [manual](../../manual/BUSCADOR.md). Depende de que alguien lance el rastreo.
