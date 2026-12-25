@@ -25,7 +25,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "docs", // los documentos de /api/drive, estén en la carpeta que estén (MI_ESPACIO_V1).
   "pdf", // los PDF de /api/drive (MI_ESPACIO_V1).
   "perfil", // /api/perfil y /api/cuenta: su página, el muro y su acceso (ESPACIO_V1).
-  ...MODULO_IDS, // /api/fichas: clientes, compras, gastos, inventario, contratos y personal (FICHAS_V1).
+  ...MODULO_IDS, // /api/fichas (FICHAS_V1).
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.

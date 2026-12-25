@@ -77,7 +77,7 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
-import { Fichas, fichasRoutes, fichasToolset, type QuienEs } from "./fichas.ts";
+import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
 import { driveToolset } from "./espacio/ia.ts";
@@ -910,6 +910,7 @@ export async function createApp(
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
+    path === "/api/portal" || // la página de un cliente: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -1133,7 +1134,7 @@ export async function createApp(
   // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
-  // FICHAS_V1 - clientes, compras, gastos, inventario, contratos y personal. Quién dirige lo dice la pertenencia viva.
+  // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
   const fichas = new Fichas(tdb);
   const quienEs: QuienEs = async (userId, tenantId) => {
     const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
@@ -1403,6 +1404,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
+  app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
   {
     const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
     app.route("/api/drive", driveRoutes(space));
@@ -1996,6 +1998,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.
+    app.get("/portal", serveStatic({ root: webDist, path: "index.html" })); // la página de un cliente
     app.get("/legal", serveStatic({ root: webDist, path: "index.html" }));
     app.get("/legal/", serveStatic({ root: webDist, path: "index.html" }));
     // Desde la app y la antesala la web comercial se puede ver en /sitio/.

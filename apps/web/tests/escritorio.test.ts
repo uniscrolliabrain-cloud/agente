@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import test from "node:test";
+import { MODULO_IDS } from "@agente/domain/fichas";
 import { isMetaappConnected, isSpaceConnected } from "../src/lib/connected-spaces";
 import { MI_EMPRESA } from "../src/components/mi-empresa";
 import { MI_ESPACIO } from "../src/components/mi-espacio";
@@ -11,8 +12,8 @@ test("cada aplicación abre algo que funciona o dice qué falta, y ninguna se qu
   for (const { id, nombre, abre } of APPS) { assert.match(id, /^[a-z-]+$/); assert.ok(nombre.length <= 12, `${nombre} no cabe`); if ("va" in abre) assert.ok(abre.va === "command-studio" || isSpaceConnected(abre.va), id); else if ("falta" in abre) assert.ok(abre.falta.length > 10, id); }
   assert.ok(isMetaappConnected("observability") && isMetaappConnected("company"));
   const views = new Set(APPS.flatMap((a) => "va" in a.abre ? [a.abre.va] : [])); for (const { id } of [...MI_ESPACIO, ...MI_EMPRESA]) assert.ok(views.has(id), id);
-  const inside = CARPETAS.flatMap((c) => [...c.dentro]); assert.deepEqual([...inside].sort(), APPS.filter((a) => !lista(a)).map((a) => a.id).sort());
-  const home = ordena(null).flat(); assert.equal(new Set(home).size, home.length); for (const a of APPS.filter(lista)) assert.ok(home.includes(a.id), a.id);
+  const inside = CARPETAS.flatMap((c) => [...c.dentro]); assert.equal(new Set(inside).size, inside.length); for (const id of inside) assert.ok(APP.has(id), id); for (const a of APPS.filter((x) => !lista(x))) assert.ok(inside.includes(a.id), "lo que falta va en carpeta"); for (const id of MODULO_IDS) assert.ok(views.has(id), id);
+  const home = ordena(null).flat(); assert.equal(new Set(home).size, home.length); for (const { id } of APPS) assert.ok(home.includes(id) !== inside.includes(id), id);
 });
 test("los logos se llaman como su aplicación", () => { for (const f of readdirSync(new URL("../src/workspaces/escritorio-v1/logos", import.meta.url))) if (f !== "LEEME.md") assert.ok(APP.has(f.replace(/\.webp$/, "")), f); });
 test("el orden guardado se respeta, se limpia y recibe lo nuevo", () => {

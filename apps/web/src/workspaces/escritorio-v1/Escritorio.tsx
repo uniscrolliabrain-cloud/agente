@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Touch } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Sparkles, X } from "lucide-react";
-import { aviso, MODULOS, type ModuloId } from "@agente/domain/fichas";
-import { listFichas } from "../../api/fichas";
+import { MODULOS, type ModuloId } from "@agente/domain/fichas";
+import { listAvisos, type Aviso } from "../../api/fichas";
 import { captureSession } from "../../api/client";
 import { useAppBridge } from "../../lib/app-bridge";
 import { useTalkTo } from "../../hooks/useTalkTo";
@@ -111,7 +111,7 @@ export default function Escritorio() {
   return (
     <Pantalla className="ed-root">
       <div ref={root} className="ed-stage" data-edit={edit || undefined} data-behind={open || searching ? "" : undefined} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onTouchStart={(e) => { up2.current = edit || e.touches.length !== 1 ? null : e.touches[0]!.clientY; }} onTouchEnd={(e) => { const y = up2.current; up2.current = null; if (y !== null && !skip.current && e.changedTouches[0]!.clientY - y > 90) setSearching(true); }}>
+        onTouchStart={(e) => { up2.current = edit || e.touches.length !== 1 || (e.target as Element).closest("[data-page]")?.scrollTop ? null : e.touches[0]!.clientY; }} onTouchEnd={(e) => { const y = up2.current; up2.current = null; if (y !== null && !skip.current && e.changedTouches[0]!.clientY - y > 90) setSearching(true); }}>
         <h1 className="ed-title">Aplicaciones</h1>
         <div className="ed-rail" ref={rail} onScroll={onScroll}>
           {[...pages, ...(edit ? [[]] : [])].map((ids, p) => <section key={p} className="ed-page" data-page={p} aria-label={`Página ${p + 1} de ${total}`} style={{ "--ed-i": p } as CSSProperties} onClick={(e) => { if (edit && e.target === e.currentTarget) stopEdit(); }}>
@@ -138,12 +138,12 @@ export default function Escritorio() {
 
 /** Solo datos de verdad: la fecha y lo que piden las fichas de la empresa. */
 function Hoy({ onGo }: { onGo: (m: ModuloId, el: Element) => void }) {
-  const [now] = useState(() => new Date()), [say, setSay] = useState<{ m: ModuloId; text: string; why: string }[] | null>(null);
-  useEffect(() => { const c = new AbortController(); void Promise.all((["clientes", "compras", "inventario"] as const).map((m) => listFichas(m, c.signal).then((r) => r.items.flatMap((f) => { const why = aviso(m, f); return why ? [{ m, text: f.nombre, why }] : []; }), () => null))).then((all) => { if (!c.signal.aborted && all.some(Boolean)) setSay(all.flatMap((x) => x ?? [])); }); return () => c.abort(); }, []);
+  const [now] = useState(() => new Date()), [say, setSay] = useState<{ hay: number; items: Aviso[] } | null>(null);
+  useEffect(() => { const c = new AbortController(); listAvisos(c.signal).then((r) => { if (!c.signal.aborted) setSay(r); }, () => undefined); return () => c.abort(); }, []);
   return (
     <div className="ed-today">
       <div><small>{now.toLocaleDateString("es-ES", { weekday: "long" })}</small><b>{now.getDate()}</b><small>{now.toLocaleDateString("es-ES", { month: "long" })}</small></div>
-      <div>{say?.length ? <>{say.slice(0, 2).map((x, i) => <button key={i} type="button" onClick={(e) => onGo(x.m, e.currentTarget)}><span><b>{x.text}</b><small>{x.why} · {MODULOS[x.m].nombre}</small></span><ArrowRight size={17} aria-hidden="true" /></button>)}{say.length > 2 && <small>y {say.length - 2} más</small>}</> : say ? <p>Nada urgente en clientes, compras ni inventario.</p> : null}</div>
+      <div>{say?.items.length ? <>{say.items.slice(0, 2).map((x) => <button key={x.id} type="button" onClick={(e) => onGo(x.modulo, e.currentTarget)}><span><b>{x.nombre}</b><small>{x.aviso} · {MODULOS[x.modulo].nombre}</small></span><ArrowRight size={17} aria-hidden="true" /></button>)}{say.hay > 2 && <small>y {say.hay - 2} más</small>}</> : say ? <p>Nada urgente en tu empresa.</p> : null}</div>
     </div>
   );
 }

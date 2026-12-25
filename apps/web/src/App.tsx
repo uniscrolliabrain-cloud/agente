@@ -1,3 +1,4 @@
+import { MODULO_IDS } from "@agente/domain/fichas";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
@@ -127,9 +128,8 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil":
-    case "clientes": case "compras": case "gastos": case "inventario": case "contratos": case "personal": return view;
-    default: return "today";
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
+    default: return MODULO_IDS.find((id) => id === view) ?? "today";
   }
 }
 
@@ -659,7 +659,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", "clientes", "compras", "gastos", "inventario", "contratos", "personal"].includes(view) ? "apps" : view === "perfil" ? "team" : view}
+            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", ...MODULO_IDS].includes(view) ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}

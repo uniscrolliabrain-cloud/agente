@@ -1,13 +1,14 @@
-// FICHAS_V1 - la misma pantalla para clientes, compras, gastos, inventario, contratos y personal.
+// FICHAS_V1 - la misma pantalla para todo lo que guarda la empresa. Lo propio de cada sitio sale de su descripción y de Extras.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, Download, Mail, Minus, Phone, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { aviso, type Campo, type ModuloId } from "@agente/domain/fichas";
+import { Archive, ArrowRight, Download, Mail, Minus, Phone, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { aviso, cuentas, hecho, sigue, type Campo, type ModuloId, type Paso } from "@agente/domain/fichas";
 import { changeFicha, createFicha, eraseFicha, listFichas, type Ficha } from "../../api/fichas";
 import { useAppBridge } from "../../lib/app-bridge";
 import { useTalkTo } from "../../hooks/useTalkTo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Pedir, said } from "../piel-v1/Pedir";
-import { borrador, busca, cambios, csv, escrito, euros, MODULOS, puede, total } from "./modelo";
+import { borrador, busca, cambios, csv, escrito, euros, impuestos, MODULOS, puede, total } from "./modelo";
+import { Avance, Extras, type Contacto } from "./Extras";
 import "../piel-v1/espacio.css";
 import "./fichas.css";
 
@@ -16,46 +17,55 @@ const PARTES: [Parte, string][] = [["abiertas", "En marcha"], ["cerradas", "Term
 const HINTS: Record<ModuloId, string[]> = {
   clientes: ["¿A quién tengo que llamar?", "Añade un cliente"], compras: ["¿Qué falta por aprobar?", "Pide una compra"], gastos: ["¿Cuánto llevo gastado?", "Apunta un gasto"],
   inventario: ["¿Qué queda poco?", "Añade un artículo"], contratos: ["¿Qué contratos acaban pronto?", "Añade un contrato"], personal: ["¿Quién está de vacaciones?", "Añade a una persona"],
+  facturas: ["¿Qué facturas me deben?", "¿Cuánto IVA llevo este trimestre?"], tesoreria: ["¿Llego a fin de mes?", "Apunta un pago previsto"], cobros: ["¿Quién me debe dinero?", "Escribe un recordatorio amable"], tienda: ["¿Qué se está agotando?", "Escribe una descripción"],
+  atencion: ["¿A quién tengo que contestar?", "Ayúdame a contestar"], posventa: ["¿A quién llamo esta semana?", "¿Quién está descontento?"], portal: ["Escribe el mensaje para el cliente", "¿Qué páginas están abiertas?"],
+  diseno: ["¿Qué falta por aprobar?", "Dame ideas para un cartel"], redes: ["Dame ideas para esta semana", "Escribe una publicación"], objetivos: ["¿Cómo van mis objetivos?", "Ayúdame a poner una meta"], seleccion: ["¿Qué entrevistas tengo?", "Prepara preguntas para la entrevista"],
+  automatizaciones: ["¿Qué toca hoy?", "Dame ideas de encargos"], procedimientos: ["Escribe los pasos de algo", "¿Qué toca hoy?"], mantenimiento: ["¿Qué hay que revisar?", "Apunta una avería"], produccion: ["¿Qué va tarde?", "¿Qué se entrega esta semana?"], cumplimiento: ["¿Qué vence este mes?", "Apunta una obligación"],
 };
 
 export default function Fichas({ modulo }: { modulo: ModuloId }) {
   const m = MODULOS[modulo], bridge = useAppBridge(), talk = useTalkTo("laia");
-  const [data, setData] = useState<{ dirige: boolean; items: Ficha[] } | null>(null), [clientes, setClientes] = useState<{ id: string; nombre: string }[]>([]), [bad, setBad] = useState("");
-  const [parte, setParte] = useState<Parte>("abiertas"), [text, setText] = useState(""), [open, setOpen] = useState<Ficha | "nueva" | null>(null), [busy, setBusy] = useState<string | null>(null), alive = useRef(true);
-  const links = m.campos.some((c) => c.tipo === "cliente");
+  const [data, setData] = useState<{ dirige: boolean; items: Ficha[] } | null>(null), [clientes, setClientes] = useState<Contacto[]>([]), [bad, setBad] = useState("");
+  const [parte, setParte] = useState<Parte>("abiertas"), [text, setText] = useState(""), [open, setOpen] = useState<Ficha | "nueva" | null>(null), [busy, setBusy] = useState<string | null>(null), [estado, setEstado] = useState(""), [next, setNext] = useState<Paso | null>(null), [ok, setOk] = useState<ModuloId | null>(null), alive = useRef(true);
+  const links = m.campos.some((c) => c.tipo === "cliente") || modulo === "clientes";
   const load = useCallback(async () => { try { const r = await listFichas(modulo); if (alive.current) { setData(r); setBad(""); } } catch (e) { if (alive.current) setBad(said(e)); } }, [modulo]);
-  useEffect(() => { alive.current = true; void load(); if (links) listFichas("clientes").then((r) => { if (alive.current) setClientes(r.items.map(({ id, nombre }) => ({ id, nombre }))); }, () => undefined); return () => { alive.current = false; }; }, [load, links]);
+  useEffect(() => { alive.current = true; void load(); if (links) listFichas("clientes").then((r) => { if (alive.current) setClientes(r.items.map(({ id, nombre, datos }) => ({ id, nombre, telefono: String(datos.telefono ?? ""), correo: String(datos.correo ?? "") }))); }, () => undefined); return () => { alive.current = false; }; }, [load, links]);
   const names = useMemo(() => new Map(clientes.map((c) => [c.id, c.nombre])), [clientes]);
-  const all = data?.items ?? [], shown = busca(all.filter((f) => text.trim() ? !f.archivada || parte === "archivadas" : parte === "archivadas" ? f.archivada : !f.archivada && m.cerrados.includes(f.estado) === (parte === "cerradas")), text), sum = total(m, shown);
+  const all = data?.items ?? [], inside = busca(all.filter((f) => text.trim() ? !f.archivada || parte === "archivadas" : parte === "archivadas" ? f.archivada : !f.archivada && m.cerrados.includes(f.estado) === (parte === "cerradas")), text), kinds = m.estados.filter((s) => inside.some((f) => f.estado === s)), shown = kinds.includes(estado) ? inside.filter((f) => f.estado === estado) : inside, sum = total(m, shown), money = all.some((f) => !f.archivada) ? cuentas(modulo, all) : [];
   const put = (f: Ficha) => setData((d) => d && { ...d, items: [f, ...d.items.filter((x) => x.id !== f.id)] });
-  const count = async (f: Ficha, by: number) => { setBusy(f.id); setBad(""); try { const next = await changeFicha(modulo, f, { datos: { cantidad: Math.max(0, Number(f.datos.cantidad ?? 0) + by) } }); setData((d) => d && { ...d, items: d.items.map((x) => x.id === f.id ? next : x) }); } catch (e) { setBad(said(e)); await load(); } finally { setBusy(null); } };
+  const count = async (f: Ficha, by: number) => { setBusy(f.id); setBad(""); try { const next = await changeFicha(modulo, f, { datos: { [m.cuenta!]: Math.max(0, Number(f.datos[m.cuenta!] ?? 0) + by) } }); setData((d) => d && { ...d, items: d.items.map((x) => x.id === f.id ? next : x) }); } catch (e) { setBad(said(e)); await load(); } finally { setBusy(null); } };
   const save = () => { const url = URL.createObjectURL(new Blob([csv(m, shown, names)], { type: "text/csv;charset=utf-8" })), a = document.createElement("a"); a.href = url; a.download = `${m.nombre}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
-  const line = (f: Ficha) => m.resumen.map((id) => { const s = escrito(m.campos.find((c) => c.id === id)!, f.datos[id], names); return s && id === "cantidad" ? `Hay ${s}` : s; }).filter(Boolean).join(" · ");
+  const line = (f: Ficha) => m.resumen.map((id) => { const s = escrito(m.campos.find((c) => c.id === id)!, f.datos[id], names); return s && id === m.cuenta ? `Hay ${s}` : s; }).concat(modulo === "facturas" ? [euros(impuestos(f.datos).total)] : []).filter(Boolean).join(" · ");
   return (
     <Pantalla className="es-root">
       <Cabecera title={m.nombre} star onBack={() => bridge?.go("apps")} action={data && <button type="button" className="pz-round" aria-label={`Añadir ${m.uno}`} onClick={() => setOpen("nueva")}><Plus size={22} /></button>} />
-      <nav className="es-tabs" aria-label={`Partes de ${m.nombre}`}>{PARTES.map(([k, label]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => setParte(k)}>{label}</button>)}</nav>
+      <nav className="es-tabs" aria-label={`Partes de ${m.nombre}`}>{PARTES.map(([k, label]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => { setParte(k); setEstado(""); }}>{label}</button>)}</nav>
       <div className="es-body">
         <label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Buscar en ${m.nombre.toLowerCase()}`} aria-label={`Buscar en ${m.nombre}`} enterKeyHint="search" />{text && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setText("")}><X size={18} /></button>}</label>
+        {m.ojo && data && !all.length && <p className="fi-note">{m.ojo}</p>}
+        {money.length > 0 && <div className="fi-money">{money.map((x) => <div key={x.nombre}><small>{x.nombre}</small><b data-minus={x.euros < 0 || undefined}>{euros(x.euros)}</b></div>)}</div>}
+        {kinds.length > 1 && <div className="es-chips fi-kinds" role="group" aria-label="Filtrar por estado"><button type="button" aria-pressed={!kinds.includes(estado)} onClick={() => setEstado("")}>Todo</button>{kinds.map((s) => <button key={s} type="button" aria-pressed={estado === s} onClick={() => setEstado(estado === s ? "" : s)}>{s} {inside.filter((f) => f.estado === s).length}</button>)}</div>}
+        {ok && <div className="es-done" role="status"><div>Está en {MODULOS[ok].nombre}.</div><div className="pz-wrap"><button type="button" className="pz-second" onClick={() => bridge?.go(ok)}>Abrir {MODULOS[ok].nombre}</button></div></div>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}
         {shown.length > 0 && <div className="fi-sum"><span>{shown.length === 1 ? "1 ficha" : `${shown.length.toLocaleString("es-ES")} fichas`}{sum ? <> · <b>{euros(sum)}</b></> : null}</span><button type="button" className="pz-second" onClick={save}><Download size={16} /> Excel</button></div>}
         {shown.map((f) => { const warn = aviso(modulo, f); return (
           <div className="es-row" key={f.id}>
-            <button type="button" onClick={() => setOpen(f)}><span className="fi-text"><b>{f.nombre}</b>{line(f) && <small>{line(f)}</small>}<span className="fi-tags"><i>{f.estado}</i>{warn && <i data-warn>{warn}</i>}</span></span></button>
-            {modulo === "inventario" && !f.archivada && <span className="fi-count"><button type="button" aria-label={`Quitar uno de ${f.nombre}`} disabled={busy === f.id || !Number(f.datos.cantidad)} onClick={() => void count(f, -1)}><Minus size={18} /></button><button type="button" aria-label={`Añadir uno a ${f.nombre}`} disabled={busy === f.id} onClick={() => void count(f, 1)}><Plus size={18} /></button></span>}
+            <button type="button" onClick={() => setOpen(f)}><span className="fi-text"><b>{f.nombre}</b>{line(f) && <small>{line(f)}</small>}<span className="fi-tags"><i>{f.estado}</i>{warn && warn !== f.estado && <i data-warn>{warn}</i>}</span>{m.progreso && <Avance m={m} f={f} />}</span></button>
+            {m.cuenta && !f.archivada && (modulo !== "tienda" || typeof f.datos.quedan === "number") && (data?.dirige || !m.decide.includes(f.estado)) && <span className="fi-count"><button type="button" aria-label={`Quitar uno de ${f.nombre}`} disabled={busy === f.id || !Number(f.datos[m.cuenta])} onClick={() => void count(f, -1)}><Minus size={18} /></button><button type="button" aria-label={`Añadir uno a ${f.nombre}`} disabled={busy === f.id} onClick={() => void count(f, 1)}><Plus size={18} /></button></span>}
           </div>); })}
         {!data && !bad && <p className="pz-quiet" role="status">Abriendo…</p>}
         {data && !shown.length && <div className="pz-empty"><p>{text.trim() ? "No encuentro nada con eso." : parte === "archivadas" ? "No hay nada archivado." : parte === "cerradas" ? "Aún no hay nada terminado." : m.vacio}</p>{parte === "abiertas" && !text.trim() && <button type="button" className="pz-main" onClick={() => setOpen("nueva")}><Plus size={18} /> Añadir {m.uno}</button>}</div>}
       </div>
       {talk && data && <Pedir hint={`Pídeselo a LAIA`} busy={false} chips={HINTS[modulo]} onAsk={(q) => talk(`En ${m.nombre}: ${q}`)} />}
-      {open && data && <Editor key={open === "nueva" ? "nueva" : open.id} modulo={modulo} ficha={open === "nueva" ? undefined : open} dirige={data.dirige} clientes={clientes} onClose={() => setOpen(null)} onSaved={(f) => { put(f); setOpen(null); }} onGone={() => { setOpen(null); void load(); }} />}
+      {open && data && <Editor key={open === "nueva" ? "nueva" : open.id} modulo={modulo} ficha={open === "nueva" ? undefined : open} dirige={data.dirige} clientes={clientes} onClose={() => setOpen(null)} onSaved={(f, stay) => { put(f); setOk(null); setOpen(stay ? f : null); }} onGone={() => { setOpen(null); void load(); }} onNext={(p) => { setOpen(null); setNext(p); }} />}
+      {next && data && <Editor key={`sigue-${next.a}`} modulo={next.a} inicio={next} dirige={data.dirige} clientes={clientes} onClose={() => setNext(null)} onSaved={() => { setOk(next.a); setNext(null); }} onGone={() => setNext(null)} />}
     </Pantalla>
   );
 }
 
 const INPUT: Partial<Record<Campo["tipo"], { type?: string; inputMode?: "decimal" | "tel" | "email" | "url" }>> = { euros: { inputMode: "decimal" }, numero: { inputMode: "decimal" }, fecha: { type: "date" }, correo: { inputMode: "email" }, telefono: { type: "tel" }, web: { inputMode: "url" } };
-function Editor({ modulo, ficha, dirige, clientes, onClose, onSaved, onGone }: { modulo: ModuloId; ficha?: Ficha | undefined; dirige: boolean; clientes: { id: string; nombre: string }[]; onClose: () => void; onSaved: (f: Ficha) => void; onGone: () => void }) {
-  const m = MODULOS[modulo], [start] = useState(() => borrador(m, ficha)), [draft, setDraft] = useState(start), [name, setName] = useState(ficha?.nombre ?? ""), [state, setState] = useState(ficha?.estado ?? m.estados[0]!), [id] = useState(() => ficha?.id ?? crypto.randomUUID());
+function Editor({ modulo, ficha, inicio, dirige, clientes, onClose, onSaved, onGone, onNext }: { modulo: ModuloId; ficha?: Ficha | undefined; inicio?: Paso; dirige: boolean; clientes: Contacto[]; onClose: () => void; onSaved: (f: Ficha, stay?: boolean) => void; onGone: () => void; onNext?: (p: Paso) => void }) {
+  const m = MODULOS[modulo], [start] = useState(() => borrador(m, ficha)), [draft, setDraft] = useState(() => inicio ? borrador(m, inicio) : start), [name, setName] = useState(ficha?.nombre ?? inicio?.nombre ?? ""), [state, setState] = useState(ficha?.estado ?? inicio?.estado ?? m.estados[0]!), [id] = useState(() => ficha?.id ?? crypto.randomUUID());
   const [busy, setBusy] = useState(false), [bad, setBad] = useState(""), [ask, setAsk] = useState<"salir" | "borrar" | null>(null);
   const from = ficha?.estado ?? m.estados[0]!, locked = Boolean(ficha && !dirige && m.decide.includes(ficha.estado)), dirty = name.trim() !== (ficha?.nombre ?? "") || state !== from || m.campos.some((c) => (draft[c.id] ?? "") !== start[c.id]);
   const run = async (job: () => Promise<void>) => { setBusy(true); setBad(""); try { await job(); } catch (e) { setBad(said(e)); setBusy(false); } };
@@ -66,17 +76,21 @@ function Editor({ modulo, ficha, dirige, clientes, onClose, onSaved, onGone }: {
   });
   const leave = () => dirty && !busy ? setAsk("salir") : onClose();
   if (ask) return <Hoja title={ask === "salir" ? "¿Salir sin guardar?" : "¿Borrar para siempre?"} onClose={() => setAsk(null)}><p className="pz-quiet">{ask === "salir" ? "Se perderá lo que has cambiado." : `«${ficha?.nombre}» no se podrá recuperar.`}</p>{bad && <p className="pz-error" role="alert">{bad}</p>}<div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => ask === "salir" ? onClose() : void run(async () => { await eraseFicha(modulo, ficha!.id); onGone(); })}>{ask === "salir" ? "Salir sin guardar" : "Borrar para siempre"}</button><button type="button" className="pz-second" onClick={() => setAsk(null)}>No, seguir aquí</button></div></Hoja>;
-  const tel = typeof ficha?.datos.telefono === "string" ? ficha.datos.telefono : "", mail = typeof ficha?.datos.correo === "string" ? ficha.datos.correo : "";
+  const own = clientes.find((c) => c.id === ficha?.datos.cliente), tel = String(ficha?.datos.telefono ?? own?.telefono ?? ""), mail = String(ficha?.datos.correo ?? own?.correo ?? ""), after = ficha && !dirty ? sigue(modulo, ficha) : null, tax = modulo === "facturas" ? cambios(m, {}, draft) : null;
   return (
     <Hoja title={ficha ? ficha.nombre : `Añadir ${m.uno}`} onClose={leave}>
+      {m.ojo && <p className="fi-note">{m.ojo}</p>}
       {(tel || mail) && <div className="pz-wrap">{tel && <a className="pz-second" href={`tel:${tel.replace(/[^+\d]/g, "")}`}><Phone size={16} /> Llamar</a>}{mail && <a className="pz-second" href={`mailto:${mail}`}><Mail size={16} /> Escribir</a>}</div>}
-      {locked && <p className="pz-quiet">Ya está decidido. {modulo === "compras" ? "Puedes decir si se ha pedido o si ha llegado." : "Solo puede cambiarlo quien dirige."}</p>}
+      {ficha && !ficha.archivada && <Extras m={m} ficha={ficha} dirige={dirige} locked={locked} dirty={dirty} busy={busy} tel={tel} mail={mail} onDone={() => void run(async () => onSaved(await changeFicha(modulo, ficha, hecho(modulo, ficha))))} onSaved={(f) => { onSaved(f, true); setBusy(false); }} run={run} />}
+      {after && onNext && <button type="button" className="pz-second" onClick={() => onNext(after)}>{after.texto} <ArrowRight size={16} /></button>}
+      {locked && <p className="pz-quiet">Ya está decidido. {m.tras?.[from] ? `Puedes pasarlo a ${m.tras[from]!.map((s) => `«${s}»`).join(" o ")}.` : "Solo puede cambiarlo quien dirige."}</p>}
       <form className="fi-form" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !busy) save(); }}>
         <fieldset disabled={busy || locked}><label className="pz-field"><span>{m.titulo}</span><input value={name} maxLength={160} onChange={(e) => setName(e.target.value)} required /></label></fieldset>
         <div className="pz-field"><span>Estado</span><div className="pz-wrap" role="group" aria-label="Estado">{m.estados.map((s) => <button key={s} type="button" className="pz-second" aria-pressed={state === s} disabled={busy || !puede(m, dirige, from, s)} onClick={() => setState(s)}>{s}</button>)}</div>{!dirige && m.decide.length > 0 && <small className="pz-quiet">Lo aprueba quien dirige.</small>}</div>
         <fieldset disabled={busy || locked}>{m.campos.map((c) => { const value = draft[c.id] ?? "", set = (v: string) => setDraft((d) => ({ ...d, [c.id]: v })), options = c.tipo === "cliente" ? clientes.map((x) => [x.id, x.nombre] as const) : c.opciones?.map((x) => [x, x] as const);
           return <label className="pz-field" key={c.id}><span>{c.nombre}{c.tipo === "euros" ? " (€)" : ""}</span>{options ? <select value={value} onChange={(e) => set(e.target.value)}><option value="">Sin elegir</option>{value && !options.some(([k]) => k === value) && <option value={value}>Ya no está</option>}{options.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
             : c.tipo === "largo" ? <textarea rows={3} maxLength={4000} value={value} onChange={(e) => set(e.target.value)} /> : <input {...INPUT[c.tipo]} maxLength={300} value={value} onChange={(e) => set(e.target.value)} />}</label>; })}</fieldset>
+        {tax && "datos" in tax && <p className="pz-quiet">Total: <b>{euros(impuestos(tax.datos as Ficha["datos"]).total)}</b></p>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}
         <button type="submit" className="pz-main" disabled={busy || !name.trim() || (Boolean(ficha) && !dirty)}>{busy ? "Guardando…" : "Guardar"}</button>
       </form>
