@@ -31,6 +31,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
 // Metaapps (overlays) con lectura real certificada en sesion real.
 const CONNECTED_METAAPPS: ReadonlySet<string> = new Set([
   "company", // GET /api/company y /api/company/compilation-status (solo owner).
+  "observability", // GET /api/observation/*: solo lectura y solo administradores; lo decide el servidor.
 ]);
 
 export function isMetaappConnected(app: string): boolean {
@@ -68,4 +69,3 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
 export function isPilotSpace(view:AppView,live:boolean,pilot:boolean,knowledge=false){
  return live&&((pilot||knowledge)&&view==="memory");
 }
-export function isPilotMetaapp(app:string,live:boolean,pilot:boolean){return live&&pilot&&app==="observability";}
