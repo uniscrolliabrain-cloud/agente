@@ -75,6 +75,22 @@ Leído en `antesala` (`8236811ab`), sin probarlo en un móvil:
 
 Falta: la conversación compuesta, el agente que dirige a otros, el orden por lo que te necesita, las ocho direcciones y que la app aprenda cómo te mueves.
 
+## De construir a producción
+
+**Lo que ha dicho el fundador.** Hoy se está construyendo y probando. Cuando esté sincronizado y entrenado, trabajará sobre todo el runtime: los agentes seguirán recetas (SOP) en pasos atómicos, con entradas y salidas tipadas (Zod en TypeScript, Pydantic en Python) y plantillas. Irán iterando sobre ese sistema y, además, tendrán adaptadores propios (LoRA o QLoRA) entrenados con los procesos de la empresa. El objetivo en producción es la excelencia, sin fallos.
+
+**Cómo llegar** *(propuesta)*:
+
+1. **Receta:** un trabajo que sale bien varias veces se escribe como SOP, con pasos, tipos y comprobación.
+2. **Servicio:** el runtime la ejecuta. Lo que se pueda calcular o comprobar con código no lo decide un modelo.
+3. **Corrección:** cada plato devuelto se guarda con lo que salió, lo que debía salir y el motivo.
+4. **Entrenamiento:** con suficientes ejemplos aprobados se entrena un adaptador, y solo se usa si supera al modelo sin entrenar en casos que no ha visto.
+
+- El entrenamiento enseña **la manera de trabajar**. Precios, normas, permisos y datos de clientes cambian: viven en la receta y en los datos, no en el modelo.
+- Los tipos garantizan la **forma**, no que el contenido sea cierto. Hace falta comprobar los dos.
+- «Sin fallos» se mide como **ningún fallo sale del pase**: el error se detecta antes, se corrige y no se repite.
+- Entrenar con datos de clientes requiere permiso y separación por empresa.
+
 ## Primera versión *(propuesta)*
 
 Un metachat con **tres chats** y un solo nivel: línea de trozos activos, contestar desde ahí, deslizar entre ellos, «te necesito» arriba y «para todo». Los directores que dirigen a otros directores vienen después.
