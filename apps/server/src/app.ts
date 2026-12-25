@@ -77,6 +77,7 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { Fichas, fichasRoutes, fichasToolset, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
 import { driveToolset } from "./espacio/ia.ts";
@@ -1132,8 +1133,14 @@ export async function createApp(
   // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
+  // FICHAS_V1 - clientes, compras, gastos, inventario, contratos y personal. Quién dirige lo dice la pertenencia viva.
+  const fichas = new Fichas(tdb);
+  const quienEs: QuienEs = async (userId, tenantId) => {
+    const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
+    return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
+  };
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1395,6 +1402,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   {
     const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
     app.route("/api/drive", driveRoutes(space));

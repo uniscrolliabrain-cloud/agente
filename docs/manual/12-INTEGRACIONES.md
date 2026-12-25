@@ -62,6 +62,8 @@ El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve au
 
 **Medir la espera.** Con «Ver cuánto tarda cada respuesta», en Ajustes > Voces y caras, la llamada enseña los [segundos de cada tramo](../../apps/web/src/lib/call-timing.ts) desde que la persona se calla hasta que oye la respuesta. El último informe se guarda en ese navegador y se puede copiar; solo lleva tiempos, nunca lo dicho. `/hear` y `/speech` informan con `Server-Timing`, y el chat envía el evento `agntia.call.timing` solo en las llamadas. El comienzo del sonido es una estimación, sobre todo con cara.
 
+**Fichas de la empresa.** Clientes, compras, gastos, inventario, contratos y personal no necesitan ningún proveedor. Ver [Fichas](FICHAS.md).
+
 **Voz y dictado propios.** Con los servicios de este servidor encendidos, las voces y el dictado pueden no pasar por ElevenLabs, que queda de repuesto. Ver [Voz propia](VOZ-PROPIA.md).
 
 Es independiente de las sesiones duraderas de `engine/voice-v2`, que siguen sin conectarse a ninguna ruta, y de las llamadas telefónicas de Vapi.
