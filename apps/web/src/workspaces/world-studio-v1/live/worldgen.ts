@@ -120,14 +120,14 @@ function clearSpot(seed: number, x: number, z: number): boolean {
   return true;
 }
 
-export type PropKind = "arbol" | "pino" | "gigante" | "seta" | "flor" | "hierba" | "roca" | "junco" | "concha";
+export type PropKind = "arbol" | "pino" | "gigante" | "seta" | "flor" | "hierba" | "roca" | "junco" | "concha" | "rebote" | "luz";
 export interface Prop { id: string; kind: PropKind; x: number; z: number; y: number; s: number; ry: number; color: string; color2: string; zone?: Zone }
 const FLOWER_COLORS = ["#ffffff", "#ffd84d", "#ff8fb8", "#b07bff", "#ff6b5c", "#6fb8ff"] as const;
 /** Las cosas que crecen y se recogen en un trozo de 100 x 100 m. Dependen solo de la semilla y del trozo. */
 export function chunkProps(seed: number, cx: number, cz: number): Prop[] {
   const { x: ox, z: oz } = chunkOrigin(cx, cz), rnd = rng(chunkSeed(seed, cx, cz)), out: Prop[] = [];
   const counts: Partial<Record<PropKind, number>> = {};
-  const cap: Partial<Record<PropKind, number>> = { hierba: 64, flor: 40, arbol: 10, pino: 8, gigante: 3, seta: 8, roca: 6, junco: 22, concha: 3 };
+  const cap: Partial<Record<PropKind, number>> = { hierba: 64, flor: 40, arbol: 10, pino: 8, gigante: 3, seta: 8, roca: 6, junco: 22, concha: 3, rebote: 4, luz: 12 };
   const add = (kind: PropKind, i: number, x: number, z: number, y: number, s: number, ry: number, color: string, color2: string, zone?: Zone) => {
     const n = counts[kind] ?? 0; if (n >= (cap[kind] ?? 0)) return;
     counts[kind] = n + 1;
@@ -157,11 +157,13 @@ export function chunkProps(seed: number, cx: number, cz: number): Prop[] {
       if (roll < 0.36) add("junco", i, x, z, y, 0.8 + size * 0.7, turn, "#3d7a3a", "#79a84a");
     } else if (surface === "bosque") {
       const zone = zoneAt(seed, x, z), look = zoneLook(zone);
-      if (roll < 0.055) add("gigante", i, x, z, y, 0.85 + size * 0.5, turn, look.trunk, look.crown, zone);
+      if (zone === "setas" && roll < 0.035) add("rebote", i, x, z, y, 1.15 + size * 0.5, turn, BOUNCE_COLORS[Math.floor(tint * BOUNCE_COLORS.length) % BOUNCE_COLORS.length]!, "#fff0e0", zone);
+      else if (roll < 0.055) add("gigante", i, x, z, y, 0.85 + size * 0.5, turn, look.trunk, look.crown, zone);
       else if (roll < 0.14) add("seta", i, x, z, y, 0.7 + size * 1.4, turn, zone === "setas" ? (tint > 0.5 ? "#e2677f" : "#b07bff") : "#e8cfc0", "#fff4ea", zone);
       else if (roll < 0.19) add("roca", i, x, z, y, 0.5 + size, turn, zone === "cristal" ? "#9fd9e8" : "#9a9ea7", "#868b95", zone);
       else if (roll < 0.52) add("hierba", i, x, z, y, 0.6 + size * 0.6, turn, look.ground, "#a6d47a", zone);
       else if (roll < 0.70) add("flor", i, x, z, y, 0.75 + size * 0.6, turn, zone === "flores" ? (tint > 0.5 ? "#ff9ecb" : "#ffd84d") : FLOWER_COLORS[Math.floor(tint * FLOWER_COLORS.length) % FLOWER_COLORS.length]!, look.ground, zone);
+      else if (zone === "setas" && roll < 0.78) add("luz", i, x, z, y, 0.85 + size * 0.5, turn, tint > 0.5 ? "#b6ff7a" : "#7af0ff", "#3a7a4a", zone);
     }
   }
   return out;
@@ -196,3 +198,78 @@ export function farCells(seed: number, playerX: number, playerZ: number, hide: n
   }
   return out;
 }
+
+// ───────── Fase 2: trepar, tirolina, caminos de colores y bosque de setas ─────────
+/** Altura del tronco de un árbol gigante: de 40 a 80 m según su tamaño. */
+export const giantHeight = (s: number) => 44 * s + 4;
+/** Cómo se trepa un árbol gigante: a qué altura está la plataforma de la copa y cuánto ocupa. */
+export function treeClimb(p: Prop): { topH: number; restY: number; trunk: number; platform: number } {
+  const topH = giantHeight(p.s) * 0.72;
+  return { topH, restY: p.y + topH, trunk: 2.62 * p.s, platform: 5.4 * p.s };
+}
+/** Setas que lanzan hacia arriba: cada color, una altura. */
+export const BOUNCE_COLORS = ["#ff5c5c", "#b07bff", "#5cc8ff"] as const;
+export const BOUNCE_HEIGHT: Record<string, number> = { "#ff5c5c": 8, "#b07bff": 14, "#5cc8ff": 20 };
+export const bounceTop = (p: Prop) => p.y + 1.5 * p.s;
+export const bounceRadius = (p: Prop) => 2.3 * p.s;
+
+/** La tirolina: sale del mirador y baja por el prado hasta una torre de madera junto al camino del muelle. */
+export interface ZipLine { a: { x: number; y: number; z: number }; b: { x: number; y: number; z: number }; deckA: number; platB: number; length: number }
+const zips = new Map<number, ZipLine>();
+export function zipLineOf(seed: number): ZipLine {
+  const saved = zips.get(seed); if (saved) return saved;
+  const ax = -660, az = -110, bx = -480, bz = 20, deckA = heightAt(seed, ax, az) + 0.5, platB = heightAt(seed, bx, bz) + 4.6;
+  const ay = deckA + 2.6; let by = platB + 2.0;
+  // El cable nunca baja a menos de 2,6 m del suelo: si hace falta se sube la torre del final.
+  for (let pass = 0; pass < 4; pass++) for (let i = 1; i < 200; i++) {
+    const t = i / 200, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ay + (by - ay) * t, need = heightAt(seed, x, z) + 2.6;
+    if (y < need) by += (need - y) / Math.max(t, 0.15);
+  }
+  const zip: ZipLine = { a: { x: ax, y: ay, z: az }, b: { x: bx, y: by, z: bz }, deckA, platB, length: Math.hypot(bx - ax, by - ay, bz - az) };
+  zips.set(seed, zip); return zip;
+}
+
+/** Los tres caminos de colores: salen de la orilla oeste de la isla y llevan a tres zonas del bosque. */
+export const PATH_COLORS = ["#6fe3ff", "#ff6fb5", "#ffd84d"] as const;
+export interface PathTile { id: number; x: number; z: number; y: number; color: string; zone: Zone }
+export interface ColorPath { zone: Zone; color: string; tiles: PathTile[] }
+const PATH_ZONES: readonly Zone[] = ["cristal", "setas", "flores"];
+const pathCache = new Map<number, ColorPath[]>();
+/** Dónde se baja del barco en la isla: la primera tierra firme de la orilla oeste. */
+export function islandLanding(seed: number): { x: number; z: number } {
+  for (let x = 280; x < 460; x += 2) if (heightAt(seed, x, 40) > 0.6) return { x, z: 40 };
+  return { x: 410, z: 40 };
+}
+export function pathsOf(seed: number): ColorPath[] {
+  const saved = pathCache.get(seed); if (saved) return saved;
+  const landing = islandLanding(seed);
+  const out: ColorPath[] = PATH_ZONES.map((zone, k) => {
+    // El final del camino: lo más lejos de la orilla que se pueda pisar dentro de esa zona.
+    let best = { x: ISLAND.x + Math.cos((k + 0.5) * 1.2566) * 90, z: ISLAND.z + Math.sin((k + 0.5) * 1.2566) * 90 };
+    let far = -1;
+    for (let a = 0; a < 360; a += 4) { const rad = (a * Math.PI) / 180; for (const rr of [130, 115, 100, 85, 70]) { const x = ISLAND.x + Math.cos(rad) * rr, z = ISLAND.z + Math.sin(rad) * rr; if (zoneAt(seed, x, z) !== zone || heightAt(seed, x, z) < 1.2 || surfaceAt(seed, x, z) !== "bosque") continue; const d = Math.hypot(x - landing.x, z - landing.z); if (d > far) { best = { x, z }; far = d; } } }
+    const p0 = { x: landing.x + 2, z: landing.z + (k === 1 ? 0 : k === 0 ? 5 : -5) }, p2 = best, mx = (p0.x + p2.x) / 2, mz = (p0.z + p2.z) / 2, dx = p2.x - p0.x, dz = p2.z - p0.z, d = Math.hypot(dx, dz) || 1, bend = (k - 1) * 30;
+    const p1 = { x: mx - (dz / d) * bend + (ISLAND.x - mx) * 0.12, z: mz + (dx / d) * bend + (ISLAND.z - mz) * 0.12 };
+    const color = PATH_COLORS[k]!, tiles: PathTile[] = [];
+    let next = 2.5, run = 0, last = { x: p0.x, z: p0.z }, id = k * 200;
+    for (let i = 1; i <= 600; i++) {
+      const t = i / 600, u = 1 - t, x = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, z = u * u * p0.z + 2 * u * t * p1.z + t * t * p2.z;
+      run += Math.hypot(x - last.x, z - last.z); last = { x, z };
+      if (run < next) continue; next += 3.6;
+      const y = heightAt(seed, x, z), s = surfaceAt(seed, x, z);
+      if (y < 0.3 || s === "agua" || s === "fondo") continue;
+      tiles.push({ id: id++, x, z, y: y + 0.08, color, zone });
+    }
+    return { zone, color, tiles };
+  });
+  pathCache.set(seed, out); return out;
+}
+/** Baldosas de camino que pisa un punto. */
+export function nearPathTiles(paths: readonly ColorPath[], x: number, z: number, r: number): PathTile[] {
+  const out: PathTile[] = [], r2 = r * r;
+  for (const p of paths) for (const t of p.tiles) { const dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz <= r2) out.push(t); }
+  return out;
+}
+/** Un camino pisado se enciende y se apaga solo a los dos segundos y medio. */
+export const TRAIL_SECONDS = 2.4;
+export const trailBrightness = (age: number) => clamp(1 - age / TRAIL_SECONDS, 0, 1);
