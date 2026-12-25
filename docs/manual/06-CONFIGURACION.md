@@ -95,3 +95,5 @@ Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red. El a
 ## Correo propio
 
 Se activa con `MAIL_DOMAIN` y `MAIL_INBOUND_SECRET`; envía con `RESEND_API_KEY`. Véase [Correo propio](CORREO.md).
+
+`MAIL_DOMAIN` también da nombre a las cuentas Agntia. Véase [Espacio](ESPACIO.md).

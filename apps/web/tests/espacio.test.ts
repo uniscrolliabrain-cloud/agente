@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getSchema } from "@tiptap/react";
+import type { DriveItem, DriveList } from "../src/api/espacio";
+import { demoSpace } from "../src/demo/espacio";
+import { isSpaceConnected } from "../src/lib/connected-spaces";
+import { extensions, tidy, webLink } from "../src/workspaces/drive-v1/editor";
+import { dayOf, freshName, lookOf, sizeOf, sorted } from "../src/workspaces/drive-v1/modelo";
+import { docSchema, fromMarkdown } from "../../server/src/espacio/documento";
+
+test("los archivos se nombran, miden y ordenan como los contaría una persona", () => {
+  assert.equal(sizeOf(0), "0 bytes"); assert.equal(sizeOf(1536), "2 KB"); assert.equal(sizeOf(5 * 1024 ** 3), "5 GB"); assert.equal(sizeOf(1.5 * 1024 ** 2), "1,5 MB");
+  assert.equal(freshName("Plan", ["plan", "Plan 2"]), "Plan 3"); assert.equal(freshName("Plan", []), "Plan");
+  const n = (name: string, kind = "archivo") => ({ name, kind } as DriveItem); assert.deepEqual(sorted([n("Foto 10"), n("Foto 2"), n("Zeta", "carpeta")]).map((x) => x.name), ["Zeta", "Foto 2", "Foto 10"]);
+  assert.equal(lookOf({ kind: "archivo", mime: "image/svg+xml" }), "otro", "un SVG no se pinta"); assert.equal(lookOf({ kind: "archivo", mime: "text/html" }), "otro"); assert.equal(lookOf({ kind: "documento", mime: "" }), "documento");
+  const now = new Date(2026, 11, 25, 12); assert.match(dayOf(new Date(2026, 11, 25, 9, 5).toISOString(), now), /^hoy, 0?9:05$/); assert.equal(dayOf(new Date(2026, 11, 24, 23).toISOString(), now), "ayer"); assert.match(dayOf(new Date(2025, 0, 2).toISOString(), now), /2025/);
+});
+test("los enlaces de un documento solo van a sitios normales", () => {
+  assert.equal(webLink("agntia.example/a"), "https://agntia.example/a"); assert.equal(webLink("a@b.example"), "mailto:a@b.example"); assert.equal(webLink(" https://a.example "), "https://a.example");
+  for (const bad of ["", "hola", "javascript:alert(1)", "data:text/html,x", "a b.example"]) assert.equal(webLink(bad), null, bad);
+});
+test("el editor y el servidor entienden el mismo documento", () => {
+  const doc = fromMarkdown("# Uno\n\nTexto **fuerte** *suave* ~~no~~ `x` [web](https://a.example)\n\n> cita\n\n1. a\n   - b\n\n---\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```\ncódigo\n```"), schema = getSchema(extensions());
+  const node = schema.nodeFromJSON(doc); node.check(); assert.deepEqual(docSchema.parse(tidy(node.toJSON())), doc);
+});
+test("las pantallas nuevas están conectadas y la demo no llama a la red", () => {
+  assert.ok(isSpaceConnected("drive") && isSpaceConnected("perfil"));
+  const at = (path: string) => new URL(path, "http://demo.local"), list = demoSpace("GET", at("/api/drive"), {}) as DriveList; assert.equal(list.items.length, 3);
+  const made = demoSpace("POST", at("/api/drive/documentos"), { nombre: "Nuevo", carpeta: null }) as DriveItem; assert.equal((demoSpace("PUT", at(`/api/drive/${made.id}/documento`), { doc: { type: "doc", content: [] } }) as { versionDoc: number }).versionDoc, 2);
+  demoSpace("PATCH", at(`/api/drive/${made.id}`), { papelera: true }); assert.equal((demoSpace("GET", at("/api/drive?vista=papelera"), {}) as DriveList).items[0]!.id, made.id);
+  assert.throws(() => demoSpace("POST", at("/api/drive/pedir"), {}), /demo/);
+});

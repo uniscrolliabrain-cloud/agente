@@ -36,6 +36,9 @@ const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automat
 // PANTALLAS_V1 - correo y hojas con la piel de la marca.
 const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
 const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));
+// ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
+const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
+const Perfil = lazy(() => import("../workspaces/perfil-v1/Perfil"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
@@ -73,6 +76,8 @@ const demoViews = {
   ),
   correo: <View><ComposeWorkspace /></View>,
   hojas: <View><SheetWorkspace /></View>,
+  drive: <View><Drive /></View>,
+  perfil: <View><Perfil /></View>,
   apps: (
     <View>
       <AppsLauncher />

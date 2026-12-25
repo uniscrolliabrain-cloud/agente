@@ -17,6 +17,7 @@ import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
+import { inviteToken } from "./api/auth";
 import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
@@ -126,7 +127,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "perfil": return view;
     default: return "today";
   }
 }
@@ -324,7 +325,9 @@ function Application() {
   }} /></Suspense>;
   if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
 
-  if (!auth.isAuthenticated) {
+  // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
+  const invited = Boolean(inviteToken());
+  if (!auth.isAuthenticated || invited) {
     if (auth.personal) return (
       <div className="boot-screen">
         <div className="boot-card" role="status">
@@ -333,7 +336,7 @@ function Application() {
       </div>
     );
     // The production site opens real sign-in from both entry URLs.
-    if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    if (!invited && demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
     return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
   }
 
@@ -650,7 +653,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view === "correo" ? "whatsapp" : view === "hojas" ? "apps" : view}
+            activeView={view === "correo" ? "whatsapp" : view === "hojas" || view === "drive" ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
