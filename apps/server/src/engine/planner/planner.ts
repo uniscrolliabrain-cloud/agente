@@ -11,7 +11,7 @@ import type {
 export interface PlannerInput {
   goal: Goal;
   context: Record<string, unknown>;
-  capabilities: Array<{ id: string; kind: string }>;
+  capabilities: Array<{ id: string; kind: string; description?: string }>;
 }
 
 export interface Planner {

@@ -159,3 +159,7 @@ La parte real tiene menos notas que una empresa en marcha: acertar aquí es nece
 - **Notas vacías** (`NOTA_VACIA_V1`, `v2/slow.ts`): si Slow marca su nota como `unknown`, con relevancia de 0,3 o menos y novedad de 0,2 o menos, sin cambios ni propuestas, se guarda archivada (`expired`) con su origen. Ningún agente la lee.
 - **Estado del worker** (`WORKER_REAL_V1`): sale siempre de su latido, porque corre en otro proceso.
 - **Ideas** (`IDEAS_UTILES_V1`): los boletines no generan ideas.
+
+## Capacidades vivas
+
+`CAPACIDADES_VIVAS_V1` (`fichas-capacidades.ts`): del catálogo de los espacios solo se registran para ejecutar las que tienen una pieza real detrás, que son las fichas de la empresa. Las demás describen su espacio y ningún plan las recibe. Un agente no aprueba, paga, firma, archiva ni borra por esta vía. `tests/capacidades-vivas.test.ts` falla si se registra una capacidad que nada ejecuta.
