@@ -4,7 +4,7 @@ import * as pc from "playcanvas";
 import type { CharacterDraft } from "../contracts";
 import { makeDoll, type Doll } from "./doll";
 import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
-import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, nearPathTiles, pathsOf, pickQuality, QUALITY, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
+import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pickQuality, QUALITY, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
 
 const rad = Math.PI / 180, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -622,7 +622,7 @@ export class BigEngine {
 function whereAt(x: number, z: number, aboard: boolean, seed: number): { heading: string; at: string } {
   const y = heightAt(seed, x, z), dist = (px: number, pz: number) => Math.round(Math.hypot(x - px, z - pz));
   const heading = y < WATER_Y - 0.2 ? (aboard ? "Navegando por el lago" : "Nadando en el lago") : surfaceAt(seed, x, z) === "bosque" ? "Bosque mágico" : y > 40 ? "Montaña" : "Prado";
-  const dock = dockOf(seed), toDock = dist(dock.x, dock.z), toIsland = dist(560, 40), toSpawn = dist(SPAWN.x, SPAWN.z);
-  const at = toDock < 25 ? "En el muelle" : toIsland < 150 ? "En la isla" : surfaceAt(seed, x, z) === "prado" && toDock < 900 ? `A ${toDock} m del muelle` : toSpawn < 30 ? "Punto de partida" : surfaceAt(seed, x, z) === "bosque" ? "Isla del lago" : `A ${toIsland} m de la isla`;
+  const dock = dockOf(seed), toDock = dist(dock.x, dock.z), toIsland = Math.max(0, Math.round(Math.hypot(x - ISLAND.x, z - ISLAND.z) - ISLAND.r)), toSpawn = dist(SPAWN.x, SPAWN.z);
+  const at = toDock < 25 ? "En el muelle" : toIsland < 25 ? "En la isla" : surfaceAt(seed, x, z) === "prado" && toDock < 900 ? `A ${toDock} m del muelle` : toSpawn < 30 ? "Punto de partida" : surfaceAt(seed, x, z) === "bosque" ? "Isla del lago" : `A ${toIsland} m de la isla`;
   return { heading, at };
 }

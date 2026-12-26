@@ -8,8 +8,10 @@ export const WATER_Y = 0;
 /** De dónde sale el jugador y dónde está el mirador del prado. */
 export const SPAWN: { x: number; z: number } = { x: -760, z: 20 };
 const VIEWPOINT = { x: -660, z: -130, r: 95, h: 15 } as const;
-const LAKE = { x: 500, z: 20, rx: 760, rz: 560 } as const;
-const ISLAND = { x: 560, z: 40, r: 255 } as const;
+/** El lago ocupa el centro y el este del mundo: unos 1,7 km de ancho por 1,6 km de fondo. */
+export const LAKE = { x: 420, z: 20, rx: 850, rz: 780 } as const;
+/** La isla, en medio del lago: unos 800 m de diámetro y casi toda cubierta de bosque. */
+export const ISLAND = { x: 560, z: 40, r: 400 } as const;
 export type Zone = "cristal" | "setas" | "flores" | "agua" | "noche";
 export const ZONES: readonly Zone[] = ["cristal", "setas", "flores", "agua", "noche"];
 const ZONE_LOOK: Record<Zone, { trunk: string; crown: string; ground: string }> = {
@@ -63,8 +65,10 @@ export function heightAt(seed: number, x: number, z: number): number {
   h += (fbm(seed ^ 0x5bd1, x / 70, z / 70, 2) - 0.5) * 1.4;
   const vd = Math.hypot(x - VIEWPOINT.x, z - VIEWPOINT.z);
   h += VIEWPOINT.h * Math.exp(-(vd * vd) / (VIEWPOINT.r * VIEWPOINT.r));
-  h -= ss(1.12, 0.5, lakeMask(seed, x, z)) * 16;
-  h += ss(1.25, 0.2, islandMask(seed, x, z)) * 15;
+  // El fondo del lago: hondo en todo el óvalo hasta el borde y sube suave en la orilla.
+  h -= ss(1.06, 0.86, lakeMask(seed, x, z)) * 26;
+  // La isla: una meseta de 20 m sobre el agua, con playa suave alrededor.
+  h += ss(1.3, 0.72, islandMask(seed, x, z)) * 40;
   const edge = Math.max(Math.abs(x), Math.abs(z)) + (fbm(seed + 311, x / 400, z / 400, 3) - 0.5) * 260;
   h += ss(1380, 1960, edge) * (70 + fbm(seed + 433, x / 180, z / 180, 3) * 110);
   return h;
@@ -83,7 +87,7 @@ export function surfaceAt(seed: number, x: number, z: number): Surface {
   if (h < 0.75) return "arena";
   if (h > 96) return "nieve";
   if (h > 46) return "monte";
-  if (islandMask(seed, x, z) < 0.66) return "bosque";
+  if (islandMask(seed, x, z) < 0.96) return "bosque";
   return "prado";
 }
 /** Zona del bosque mágico según el rumbo desde el centro de la isla. */
@@ -106,8 +110,8 @@ export interface Dock { x: number; z: number; length: number; width: number; box
 const docks = new Map<number, Dock>();
 export function dockOf(seed: number): Dock {
   const saved = docks.get(seed); if (saved) return saved;
-  let shore = -150;
-  for (let x = -330; x < 60; x++) if (heightAt(seed, x, 20) < 0) { shore = x; break; }
+  let shore = Math.round(LAKE.x - LAKE.rx);
+  for (let x = Math.round(LAKE.x - LAKE.rx - 150); x < LAKE.x; x++) if (heightAt(seed, x, 20) < 0) { shore = x; break; }
   // La orilla oeste del lago: la tierra queda al oeste y el agua al este, así que el muelle entra hacia el este.
   const dock: Dock = { x: shore + 6, z: 20, length: 30, width: 4.4, box: { x: shore + 19, z: 20, ry: 90 } };
   docks.set(seed, dock); return dock;
@@ -237,8 +241,8 @@ const PATH_ZONES: readonly Zone[] = ["cristal", "setas", "flores"];
 const pathCache = new Map<number, ColorPath[]>();
 /** Dónde se baja del barco en la isla: la primera tierra firme de la orilla oeste. */
 export function islandLanding(seed: number): { x: number; z: number } {
-  for (let x = 280; x < 460; x += 2) if (heightAt(seed, x, 40) > 0.6) return { x, z: 40 };
-  return { x: 410, z: 40 };
+  for (let x = ISLAND.x - ISLAND.r - 80; x < ISLAND.x; x += 2) if (heightAt(seed, x, 40) > 0.6) return { x, z: 40 };
+  return { x: ISLAND.x - ISLAND.r, z: 40 };
 }
 export function pathsOf(seed: number): ColorPath[] {
   const saved = pathCache.get(seed); if (saved) return saved;
@@ -247,11 +251,11 @@ export function pathsOf(seed: number): ColorPath[] {
     // El final del camino: lo más lejos de la orilla que se pueda pisar dentro de esa zona.
     let best = { x: ISLAND.x + Math.cos((k + 0.5) * 1.2566) * 90, z: ISLAND.z + Math.sin((k + 0.5) * 1.2566) * 90 };
     let far = -1;
-    for (let a = 0; a < 360; a += 4) { const rad = (a * Math.PI) / 180; for (const rr of [130, 115, 100, 85, 70]) { const x = ISLAND.x + Math.cos(rad) * rr, z = ISLAND.z + Math.sin(rad) * rr; if (zoneAt(seed, x, z) !== zone || heightAt(seed, x, z) < 1.2 || surfaceAt(seed, x, z) !== "bosque") continue; const d = Math.hypot(x - landing.x, z - landing.z); if (d > far) { best = { x, z }; far = d; } } }
+    for (let a = 0; a < 360; a += 4) { const rad = (a * Math.PI) / 180; for (const rr of [344, 312, 280, 248, 216, 184, 152, 120, 88]) { const x = ISLAND.x + Math.cos(rad) * rr, z = ISLAND.z + Math.sin(rad) * rr; if (zoneAt(seed, x, z) !== zone || heightAt(seed, x, z) < 1.2 || surfaceAt(seed, x, z) !== "bosque") continue; const d = Math.hypot(x - landing.x, z - landing.z); if (d > far) { best = { x, z }; far = d; } } }
     const p0 = { x: landing.x + 2, z: landing.z + (k === 1 ? 0 : k === 0 ? 5 : -5) }, p2 = best, mx = (p0.x + p2.x) / 2, mz = (p0.z + p2.z) / 2, dx = p2.x - p0.x, dz = p2.z - p0.z, d = Math.hypot(dx, dz) || 1, bend = (k - 1) * 30;
     const p1 = { x: mx - (dz / d) * bend + (ISLAND.x - mx) * 0.12, z: mz + (dx / d) * bend + (ISLAND.z - mz) * 0.12 };
     const color = PATH_COLORS[k]!, tiles: PathTile[] = [];
-    let next = 2.5, run = 0, last = { x: p0.x, z: p0.z }, id = k * 200;
+    let next = 2.5, run = 0, last = { x: p0.x, z: p0.z }, id = k * 1000;
     for (let i = 1; i <= 600; i++) {
       const t = i / 600, u = 1 - t, x = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, z = u * u * p0.z + 2 * u * t * p1.z + t * t * p2.z;
       run += Math.hypot(x - last.x, z - last.z); last = { x, z };

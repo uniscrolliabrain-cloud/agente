@@ -107,7 +107,7 @@ export class CognitionV2Runtime {
       const [row] = await db.rawQuery<{thread_id:string}>(`SELECT event->'payload'->>'threadId' AS thread_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'actorId'=$3`,[identity.tenantId,eventId,identity.actorId]);
       if (!row?.thread_id) return null;
       const event = await this.humanTurns.resolve(fresh,row.thread_id,eventId);
-      if (!event || event.payload.identity.policyRevision !== fresh.policyRevision) return null;
+      if (!event) return null;
       return event.payload.text;
     });
     this.context = new ContextServingFacade(new CognitiveProjectionStore(db), { authorize: async (identity, record) => {
@@ -147,9 +147,8 @@ export class CognitionV2Runtime {
     this.verifyHumanOrigin = async (identity, origin) => {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       if (!human || human.payload.runId !== origin.runId) return false;
-      // Slow must not resume a persona-bound turn after the approved profile
-      // or activation revision changes, even when the human still belongs to
-      // the same company. An old human journal event is not authorization.
+      // PERFIL_REPUBLICADO_V1 - what was said with a professional lasts while this person may still talk to them.
+      // A new name or a republished profile does not erase it; switching them off or withdrawing access does, at once.
       const key = digest([identity.tenantId,identity.actorId,origin.threadId,origin.runId]);
       const [run] = await db.rawQuery<{persona_id:string|null;persona_digest:string|null}>(
         `SELECT persona_id,persona_digest FROM cognition_v2_chat_runs
@@ -164,10 +163,10 @@ export class CognitionV2Runtime {
           await this.reconcilePersonaActivation?.(identity.tenantId);
           const profile=authorizedConversationProfile(registry,identity,personaId);
           if(!profile) return null;
-          const professionalContext=await readPublishedActorProfessionalContext(db,registry,identity,personaId);
+          await readPublishedActorProfessionalContext(db,registry,identity,personaId);
           await this.context.assertAuthorized(identity);
-          return digest({profile,professionalContext});
-        })===run.persona_digest;
+          return true;
+        })===true;
       } catch { return false; }
     };
     this.slow.verifyOrigin=this.verifyHumanOrigin;
@@ -182,7 +181,7 @@ export class CognitionV2Runtime {
       if (!await this.verifyHumanOrigin(identity,origin) ||
           !await this.humanTurns.readReceipt(identity,row.thread_id,row.run_id,eventId)) return null;
       const human=await this.humanTurns.resolve(identity,row.thread_id,eventId);
-      return human?.payload.identity.policyRevision===identity.policyRevision ? human.payload.text : null;
+      return human ? human.payload.text : null;
     };
     // CODE_WORK_FAST_V1 - trabajos de codigo delegados, leidos de registros durables.
     this.codeWork = new CodeWorkReader(db, this.context, records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;});
@@ -555,7 +554,7 @@ export class CognitionV2Runtime {
           const [snapshot, codeWork, savedDossier, guest] = await Promise.all([prepared
             ? this.context.readSnapshot(identity, prepared.contextSnapshotId)
             // Room for documents only when the conversation leaves it; 4000 stays the floor.
-            : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000),
+            : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000,20),
             this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
             // REGALO_V1 - el encargo del fundador para quien está al otro lado, tal como esté ahora en su Agenda.
             guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId)]);

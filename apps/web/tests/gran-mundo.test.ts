@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BIG_CHUNK, BIG_CHUNKS, BIG_HALF, BIG_SEED, bigDocSchema, isBigDoc, storedWorldDocSchema, toBigDoc, worldDocSchema } from "../../../packages/domain/src/world-doc";
-import { BOUNCE_COLORS, BOUNCE_HEIGHT, bounceRadius, bounceTop, chunkIndexAt, chunkKey, chunkProps, dockOf, farCells, heightAt, islandLanding, nearPathTiles, PATH_COLORS, pathsOf, pickQuality, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, ZONES, zoneAt } from "../src/workspaces/world-studio-v1/live/worldgen";
+import { BOUNCE_COLORS, BOUNCE_HEIGHT, bounceRadius, bounceTop, chunkIndexAt, chunkKey, chunkProps, dockOf, farCells, heightAt, ISLAND, islandLanding, LAKE, nearPathTiles, PATH_COLORS, pathsOf, pickQuality, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, ZONES, zoneAt } from "../src/workspaces/world-studio-v1/live/worldgen";
 import { chunkBudget, chunksToDrop, farHideRadius, lodFor, planChunks } from "../src/workspaces/world-studio-v1/live/streaming";
 import { emptyWorld } from "../src/workspaces/world-studio-v1/live/doc";
 
@@ -35,8 +35,8 @@ test("los trozos encajan sin escalones ni grietas", () => {
 test("hay prado, lago, isla y montañas donde toca", () => {
   assert.ok(heightAt(S, SPAWN.x, SPAWN.z) > WATER_Y + 1);
   assert.equal(surfaceAt(S, SPAWN.x, SPAWN.z), "prado");
-  assert.ok(heightAt(S, 200, 20) < WATER_Y - 3, "el lago está hondo");
-  assert.equal(surfaceAt(S, 200, 20), "fondo");
+  assert.ok(heightAt(S, 0, 20) < WATER_Y - 3, "el lago está hondo");
+  assert.equal(surfaceAt(S, 0, 20), "fondo");
   assert.ok(heightAt(S, 560, 40) > WATER_Y + 1, "la isla sobresale");
   assert.equal(surfaceAt(S, 560, 40), "bosque");
   assert.ok(heightAt(S, -1980, -1980) > 60, "las montañas del borde son altas");
@@ -56,7 +56,7 @@ test("el muelle está en la orilla oeste y se llega andando desde el prado", () 
 
 test("cada trozo tiene plantas y árboles con identificador propio, sin pasarse de cantidad", () => {
   const total = new Set<string>(); let gigantes = 0, prado = 0;
-  for (const [cx, cz] of [[18, 19], [18, 20], [24, 20], [5, 20], [26, 19]] as const) {
+  for (const [cx, cz] of [[15, 20], [24, 20], [25, 20], [26, 19], [5, 20]] as const) {
     const props = chunkProps(S, cx, cz);
     assert.ok(props.length > 10 && props.length < 260, `trozo ${cx},${cz}: ${props.length}`);
     for (const p of props) { assert.ok(!total.has(p.id), p.id); total.add(p.id); if (p.kind === "gigante") { gigantes++; const alto = 44 * p.s + 4; assert.ok(alto >= 40 && alto <= 80, `gigante de ${alto} m`); } if (p.kind === "arbol" || p.kind === "pino") prado++; }
@@ -173,4 +173,47 @@ test("el bosque de setas tiene setas que rebotan con tres alturas, plantas de lu
   assert.ok(t.platform > t.trunk && t.trunk > 1);
   const rb = bounce[0]! as (typeof chunkProps extends never ? never : ReturnType<typeof chunkProps>[number]);
   assert.ok(bounceRadius(rb) > 1.5); assert.ok(bounceTop(rb) - rb.y > 1.2);
+});
+
+test("el lago es inmenso, rodea la isla y se puede navegar de orilla a orilla", () => {
+  assert.ok(LAKE.rx * 2 >= 1600 && LAKE.rz * 2 >= 1500, "el lago mide más de 1,5 km por cada lado");
+  // El agua ocupa una parte grande del mundo, no una mancha.
+  let agua = 0, total = 0;
+  for (let z = -1950; z <= 1950; z += 100) for (let x = -1950; x <= 1950; x += 100) { total++; if (heightAt(S, x, z) < WATER_Y) agua++; }
+  const km2 = (agua * 10000) / 1e6;
+  assert.ok(km2 > 1.0, `el lago ocupa ${km2.toFixed(2)} km² de ${total} celdas`);
+  // La isla está rodeada de agua honda en todas las direcciones: se puede rodear en barco.
+  for (let a = 0; a < 360; a += 45) {
+    const rad = (a * Math.PI) / 180, x = ISLAND.x + Math.cos(rad) * (ISLAND.r + 110), z = ISLAND.z + Math.sin(rad) * (ISLAND.r + 110);
+    assert.ok(heightAt(S, x, z) < -1.5, `agua al rumbo ${a}° junto a la isla (${heightAt(S, x, z).toFixed(1)} m)`);
+  }
+  // Desde la barca en el muelle hasta la playa de la isla hay camino de agua honda.
+  const d = dockOf(S), land = islandLanding(S);
+  for (let i = 0; i <= 18; i++) {
+    const t = i / 20, x = d.box.x + (land.x - d.box.x) * t, z = d.box.z + (land.z - d.box.z) * t;
+    assert.ok(heightAt(S, x, z) < -1.5, `la barca encalla en t=${t} (${heightAt(S, x, z).toFixed(1)} m)`);
+  }
+  assert.ok(heightAt(S, d.box.x, d.box.z) < -3, "la barca flota en agua honda");
+});
+
+test("la isla es grande y casi toda es bosque mágico con árboles gigantes", () => {
+  assert.ok(ISLAND.r >= 350, "la isla tiene unos 400 m de radio");
+  let bosque = 0, total = 0, secos = 0;
+  for (let x = ISLAND.x - ISLAND.r; x <= ISLAND.x + ISLAND.r; x += 20) for (let z = ISLAND.z - ISLAND.r; z <= ISLAND.z + ISLAND.r; z += 20) {
+    if (Math.hypot(x - ISLAND.x, z - ISLAND.z) > ISLAND.r * 0.92) continue;
+    total++; const s = surfaceAt(S, x, z); if (s === "bosque") bosque++; if (heightAt(S, x, z) > 0.75) secos++;
+  }
+  assert.ok(bosque / total > 0.95, `solo el ${Math.round((bosque / total) * 100)} % de la isla es bosque`);
+  assert.ok(secos / total > 0.95, "la isla está sobre el agua");
+  const km2 = (bosque * 400) / 1e6;
+  assert.ok(km2 > 0.35, `el bosque de la isla ocupa ${km2.toFixed(2)} km²`);
+  // Hay bosque de verdad: muchos árboles gigantes, setas y plantas de luz.
+  let gigantes = 0, rebote = 0, luz = 0;
+  for (let cx = 20; cx <= 30; cx++) for (let cz = 15; cz <= 25; cz++) for (const p of chunkProps(S, cx, cz)) {
+    if (Math.hypot(p.x - ISLAND.x, p.z - ISLAND.z) > ISLAND.r) continue;
+    if (p.kind === "gigante") gigantes++; else if (p.kind === "rebote") rebote++; else if (p.kind === "luz") luz++;
+  }
+  assert.ok(gigantes >= 60, `hay ${gigantes} árboles gigantes en la isla`);
+  assert.ok(rebote >= 10, `hay ${rebote} setas que rebotan en la isla`);
+  assert.ok(luz >= 10, `hay ${luz} plantas de luz en la isla`);
 });
