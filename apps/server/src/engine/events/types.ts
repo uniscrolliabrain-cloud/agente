@@ -97,6 +97,8 @@ export const SYSTEM_EVENT_TYPES = [
   "conversation.opened", "conversation.routed", "conversation.closed",
   // TRANSVERSAL_V3
   "transversal.transfer.decided", "transversal.errand.updated", "transversal.delivery.created", "transversal.human_message.sent",
+  // FICHAS_V1
+  "ficha.changed",
   // Inventory
   "stock.received", "stock.issued", "stock.transferred", "stock.adjusted", "stock.low",
   // Maintenance

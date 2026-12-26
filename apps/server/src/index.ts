@@ -3,6 +3,7 @@
 // EVENTBUS_STARTUP_V1
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
+import { avisaFaltas } from "./engine/cognition/v2/estado.ts";
 import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-composition.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
@@ -33,6 +34,8 @@ const { app, agent, bus } = await createApp(db, config, {
 const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
 const kernelTelemetry = startProcessTelemetry(process.env.AGENTE_PROCESS_ROLE === "worker" ? "task-worker" : "api");
 
+// ESTADO_INTELIGENCIA_V1 - lo encendido que no puede funcionar se dice al arrancar, no cuando alguien lo echa de menos.
+avisaFaltas();
 // C07_EMBEDDED_COGNITION_V2: opt-in development lifecycle; no process starts on import.
 const cognitionWorkerAbort = new AbortController();
 if (agent.cognitionV2 && process.env.COGNITION_V2_EMBEDDED_WORKER === "true") {
@@ -205,6 +208,9 @@ const deferred = new DeferredActions(
   const metricsConsumer = startMetricsConsumer(ownersWithConsumers);
   const auditConsumer = startAuditConsumer(ownersWithConsumers, db);
   const notificationsConsumer = startNotificationsConsumer(ownersWithConsumers, db);
+  // REACCIONES_SENCILLAS_V1 - solo proponen: ni crean trabajos ni llaman a ningún modelo.
+  const { subscribeToBus } = await import("./engine/reactions/engine.ts"), { globalSubscribers: sucesos } = await import("./engine/events/subscriber.ts");
+  const reactions = subscribeToBus(sucesos, agent.reactions);
 
   // ALERTS_WIRE_V1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â instancia AlertService, registra las alertas y arranca.
 const { AlertService, LogAlertHandler } = await import("./alerts/service.ts");
@@ -281,6 +287,7 @@ const server = serveHttp
 if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar);
 const shutdown = () => {
   alerts.stop();
+  reactions.stop();
   kernelTelemetry.stop();
   stopBackupScheduler();
   // SHUTDOWN_CLEAR_DEFERRED_V1 - el intervalo de 1 s no se paraba nunca: tras

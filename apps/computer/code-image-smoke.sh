@@ -29,6 +29,8 @@ process.stdin.on("end",()=>{
 as_terminal() { setpriv --reuid=terminal --regid=terminal --init-groups "$@"; }
 as_terminal claude --version
 as_terminal tmux -V
+as_terminal blender -b --version
+as_terminal bash -c 'cd "$(mktemp -d)" && blender -b --factory-startup --python-exit-code 1 --python-expr "import bpy; bpy.ops.export_scene.gltf(filepath=\"cubo.glb\")" >/dev/null && blender-fotos cubo.glb fotos && test "$(ls fotos/*.png | wc -l)" = 4'
 for secret in /workspace/home/.code-pmv/bridge.token "/proc/$bridge_pid/environ"; do
  if as_terminal cat "$secret" >/dev/null 2>&1; then echo "terminal user can read $secret" >&2; exit 1; fi
 done

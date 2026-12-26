@@ -266,7 +266,7 @@ export function adminRoutes(service: AgentService, users: UserService) {
     const owner = c.get("owner");
     await requireAdmin(owner);
     const status = {
-      worker: service.worker.running,
+      worker: (await service.workerStatus()).running,
       kernel: Boolean(service.kernel),
       graph: Boolean(service.graph),
       marketplace: Boolean(service.marketplace),

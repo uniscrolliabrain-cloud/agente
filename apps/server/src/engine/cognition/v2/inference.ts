@@ -23,6 +23,8 @@ export class InferenceLane {
     let dispatched = false;
     let uncertain = false;
     let providerFailed = false;
+    let running: Promise<unknown> | undefined;
+    const freeSlot = () => this.db.rawQuery(`DELETE FROM cognition_v2_lane_slots WHERE tenant=$1 AND lane=$2 AND token=$3`, [tenant, this.profile, token]);
     return circuit.call(async () => {
       const controller = new AbortController();
       const abort = () => controller.abort(signal?.reason);
@@ -51,7 +53,9 @@ export class InferenceLane {
           Promise.resolve().then(() => {
             controller.signal.throwIfAborted();
             dispatched = true;
-            return operation(controller.signal);
+            const work = operation(controller.signal);
+            running = work;
+            return work;
           }),
           new Promise<never>((_, reject) => {
             cancelled = () => reject(Error("INFERENCE_CANCELLED"));
@@ -70,10 +74,13 @@ export class InferenceLane {
         if (cancelled) controller.signal.removeEventListener("abort", cancelled);
         if (admittedDay && !uncertain) {
           await this.db.transaction(async () => {
-            await this.db.rawQuery(`DELETE FROM cognition_v2_lane_slots WHERE tenant=$1 AND lane=$2 AND token=$3`, [tenant, this.profile, token]);
+            await freeSlot();
             if (!dispatched) await this.db.rawQuery(`UPDATE cognition_v2_lane_usage SET calls=calls-1 WHERE tenant=$1 AND lane=$2 AND day=$3 AND calls>0`, [tenant, this.profile, admittedDay]);
           });
         }
+        // HUECO_LIBRE_V1 - cortada o fuera de plazo, ocupa su hueco hasta que termina de verdad, no hasta que caduca:
+        // con herramientas caduca a los tres minutos y cuatro interrupciones seguidas dejaban mudo al agente.
+        if (uncertain) void running?.catch(() => {}).then(freeSlot).catch(() => {});
       }
     }, {
       isFailure: () => providerFailed,

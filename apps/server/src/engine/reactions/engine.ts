@@ -3,6 +3,9 @@
 import type { Store } from "../../db.ts";
 import type { TenantScopedStore } from "../../db-tenant.ts";
 import type { EventBus } from "../events/index.ts";
+import type { EventSubscriberRegistry } from "../events/subscriber.ts";
+import { backgroundFailure } from "../../log.ts";
+import { simpleRules } from "./simple-rules.ts";
 import type { ExecutionRole } from "../../../../../packages/domain/src/execution-context.ts";
 import {
   reactionRuleSchema,
@@ -39,6 +42,7 @@ export class ReactionEngine {
     private readonly executor?: (
       ctx: import("../../../../../packages/domain/src/index.ts").ExecutionContext,
       actions: Array<{ kind: string; params: Record<string, unknown> }>,
+      event: { type: string; payload: Record<string, unknown> },
     ) => Promise<void>,
   ) {}
 
@@ -87,8 +91,9 @@ export class ReactionEngine {
   }
 
   // REACTION_EVAL_EXEC_V1 - evalua condition y ejecuta actions.
-  async evaluate(tenantId: string, eventType: string, payload: Record<string, unknown>): Promise<void> {
-    const list = this.rules.get(tenantId) ?? [];
+  /** `owner`: a quien se le propone; es quien provocó el suceso, así que puede ver de qué se habla. */
+  async evaluate(tenantId: string, eventType: string, payload: Record<string, unknown>, owner = tenantId): Promise<void> {
+    const own = this.rules.get(tenantId) ?? [], list = [...own, ...simpleRules(tenantId).filter((rule) => !own.some((r) => r.id === rule.id))];
     for (const rule of list) {
       if (!rule.enabled) continue;
       if (!matchesTrigger(rule.trigger, eventType, payload)) continue;
@@ -97,13 +102,13 @@ export class ReactionEngine {
       const role: ExecutionRole = "system";
       const ctx = {
         tenantId,
-        owner: tenantId,
+        owner,
         role,
         requestId: "reaction:" + rule.id,
         // KERNEL_ACTOR_PORT_V1 - el motor de reacciones actua como sistema.
         actorId: "system",
       };
-      await this.executor(ctx, rule.actions).catch(() => {});
+      await this.executor(ctx, rule.actions, { type: eventType, payload }).catch((error: unknown) => backgroundFailure("reaction " + rule.id, error));
       await this.deliverToTargets(tenantId, rule);
     }
   }
@@ -131,34 +136,15 @@ export class ReactionEngine {
     const trimmed = condition.trim();
     if (trimmed === "" || trimmed === "always") return true;
     if (trimmed === "never") return false;
-    const m = trimmed.match(/^(\\w+)\\s*==\\s*['"]?(.+?)['"]?$/);
+    const m = trimmed.match(/^(\w+)\s*==\s*['"]?(.+?)['"]?$/);
     if (!m) return false;
     return String(payload[m[1]]) === m[2];
   }
 }
-// REACTION_BUS_SUBSCRIBE_V1 - el engine escucha cada evento del bus y
-// dispara las reglas que matcheen.
-export interface EventLike {
-  type: string;
-  owner: string;
-  tenantId?: string;
-  payload?: Record<string, unknown>;
-}
-
-export async function subscribeToBus(
-  bus: { list: (owner: string, filter: Record<string, unknown>) => Promise<EventLike[]> },
-  engine: { evaluate: (tenantId: string, eventType: string, payload: Record<string, unknown>) => Promise<void> },
-  getActiveTenants: () => Promise<string[]>,
-): Promise<void> {
-  const tick = async () => {
-    const tenants = await getActiveTenants();
-    for (const tenantId of tenants) {
-      const events = await bus.list(tenantId, { limit: 200 }).catch(() => []);
-      for (const e of events) {
-        await engine.evaluate(tenantId, e.type, e.payload ?? {}).catch(() => {});
-      }
-    }
-  };
-  setInterval(() => { void tick().catch(() => {}); }, 60000);
-  void tick().catch(() => {});
+// REACTION_BUS_SUBSCRIBE_V2 - cada suceso se mira una vez, cuando ocurre. La versión anterior releía los últimos 200 cada
+// minuto y habría repetido la misma reacción sin fin; por eso nadie la arrancaba.
+export function subscribeToBus(registry: Pick<EventSubscriberRegistry, "subscribeAll">, engine: Pick<ReactionEngine, "evaluate">): { stop(): void } {
+  const handle = registry.subscribeAll((event) => event.owner && event.tenantId
+    ? engine.evaluate(event.tenantId, event.type, event.payload as Record<string, unknown>, event.owner).catch((error: unknown) => backgroundFailure("reaction " + event.type, error)) : undefined);
+  return { stop: () => handle.unsubscribe() };
 }

@@ -16,6 +16,15 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | SLOW_LLM_PROVIDER / SLOW_LLM_MODEL | Configuración Slow |
 | TRANSVERSAL_V3 / TRANSVERSAL_V3_TENANTS | Conversación transversal: `1` y lista de empresas separadas por comas. Hacen falta las dos, y la empresa debe estar ya en Cognition V2 (completo o por personas). Ausente significa apagada. Encenderla no quita nada: cuando atiende LAIA responde el chat de siempre, con sus herramientas, roles, RAG y cuotas, y además puede pasar la conversación a otro profesional. |
 | SPRINTS_RUNTIME | Qué profesionales lanzan sus sprints a su hora: vacío (apagado, por defecto), `marcos` (uno) o `todos` (los siete; Lucas no tiene plan), o lista separada por comas. El reloj es el local del proceso y debe coincidir con el del fundador (Canarias). |
+| COGNITION_V2_PERSONA_TENANTS | Empresas, separadas por comas, cuyos profesionales usan Cognition V2. LAIA sigue en su chat con las mismas notas |
+| COGNITION_V2_TENANTS | Empresas con toda la conversación en V2, también LAIA. No encender hasta que V2 tenga las herramientas que hoy solo tiene V1 |
+| COGNITION_V2_EMBEDDED_WORKER | `true` arranca en el mismo proceso el trabajo de fondo: notas, proyección, entregas y recibos. Sin él las notas se quedan en cola. No envía mensajes, no lanza sprints y espera a que haya alguien delante |
+| COGNITION_V2_LONGITUDINAL_ENABLED | `true` guarda las palabras exactas de cada persona para poder citarlas |
+| SLOW_CALLS_PER_HOUR | Notas de Slow por hora y empresa (60). Lo que pasa del tope espera a la hora siguiente, no se pierde |
+| COGNITION_V2_SLOW_ALONE_PER_DAY | Pasos de Slow al día sin nadie conectado, solo para acabar lo ya hablado (0: espera a que alguien entre). Lo decide el responsable |
+| OBSERVATION_DAILY_REPORTS / OBSERVATION_METRICS_REFRESH_MINUTES | Informes diarios (`dogfooding`, `circuito`) y minutos entre lecturas de métricas; `0` las apaga |
+| OBSERVER_LLM_ENABLED | `true` deja preguntar al Observador con un modelo. Necesita Cognition V2 completa |
+| RECORD_HISTORY_ENABLED | Solo afecta a `withWrite`, que hoy no usa ninguna escritura montada. Las fichas guardan siempre el valor de antes y el de ahora |
 | COGNITION_V2_SLOW_EXECUTORS | JSON opcional con vínculos explícitos de `tenantId`, `actorId` y `roleId` previamente provisionados. Ausente significa que Slow no puede remitir borradores a revisión. |
 | JEV_TENANTS / JEV_CALLS_PER_DAY | Empresas, separadas por comas, cuyas notas de Slow clasifica JEV, y su tope diario (500). Usa `JEV_API_KEY` (cuenta de OpenRouter); si falta, los nombres anteriores `JEV_OPENROUTER_API_KEY` y `OPENROUTER_API_KEY`. Sin clave o sin empresa clasifican las reglas locales. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings; por defecto `gemini-embedding-001` a 768 dimensiones. `text-embedding-004`, retirado por Google, se sustituye solo. |
@@ -105,3 +114,7 @@ El motor `agntia-video` y el puente de Code se publican aparte de la aplicación
 Se activa con `MAIL_DOMAIN` y `MAIL_INBOUND_SECRET`; envía con `RESEND_API_KEY`. Véase [Correo propio](CORREO.md).
 
 `MAIL_DOMAIN` también da nombre a las cuentas Agntia. Véase [Espacio](ESPACIO.md).
+
+## Ver si la inteligencia funciona
+
+Observabilidad → Informe → «Estado de la inteligencia» enseña cada pieza en verde, ámbar o rojo con su motivo. Verde exige una prueba reciente de trabajo. Al arrancar, el servidor escribe `[inteligencia] ENCENDIDO PERO NO FUNCIONA` por cada pieza encendida a la que le falta modelo, clave o proceso.

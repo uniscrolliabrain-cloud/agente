@@ -5,7 +5,8 @@ import { test, type TestContext } from "node:test";
 import { Hono } from "hono";
 import { createStore } from "../apps/server/src/db.ts";
 import { AppError } from "../apps/server/src/errors.ts";
-import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "../apps/server/src/fichas.ts";
+import { payloadSchemas } from "../apps/server/src/engine/events/schemas.ts";
+import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type FichaCambiada, type QuienEs } from "../apps/server/src/fichas.ts";
 import { aviso, cuentas, despues, hecho, impuestos, MODULO_IDS, MODULOS, pasos, proxima, sigue, type Ficha } from "../packages/domain/src/fichas.ts";
 
 const people: Record<string, { nombre: string; dirige: boolean }> = { ana: { nombre: "Ana", dirige: true }, eva: { nombre: "Eva", dirige: false }, tom: { nombre: "Tom", dirige: false } };
@@ -111,4 +112,19 @@ test("LAIA aprende cada sitio al mirarlo y no carga con todos en cada mensaje", 
   assert.ok(set.instructions.length < 2600, String(set.instructions.length)); await add("ana", "facturas", "Web", { estado: "Pendiente", datos: { tipo: "Emitida", base: 100, iva: "21 %", vence: "2020-01-01" } });
   const seen = String(await run("fichas_buscar", { donde: "facturas" })); assert.match(seen, /"Te deben":121/); assert.match(seen, /irpf \(lista/); assert.match(seen, /"total":121/); assert.match(String(await run("fichas_buscar", {})), /"donde":"facturas"/);
   const wrong = await run("ficha_crear", { donde: "redes", nombre: "X", datos: { inventado: "x" } }); assert.ok(wrong.error && wrong.como.datos.length); for (const [donde, estado] of [["facturas", "Pagada"], ["portal", "Abierto"], ["redes", "Aprobada"], ["cumplimiento", "Al día"], ["tesoreria", "Hecho"]]) assert.match((await run("ficha_crear", { donde, nombre: "X", estado })).error, /quien dirige/, donde);
+});
+
+test("cada cambio guarda el valor de antes y el de ahora, y avisa sin contar los datos", async () => {
+  const db = await createStore(), avisos: FichaCambiada[] = [], q = { id: "ana", nombre: "Ana", dirige: true }, id = crypto.randomUUID();
+  try {
+    const fichas = new Fichas(db, async (_q, cambio) => { avisos.push(cambio); });
+    const { ficha } = await fichas.crea("clientes", id, { nombre: "Sol", datos: { telefono: "+34 600 000 000" } }, q);
+    const next = await fichas.cambia("clientes", id, ficha.version, { datos: { telefono: "+34 611 111 111" } }, q);
+    assert.deepEqual(next.historial.at(-1)!.detalle, [{ dato: "telefono", antes: "+34 600 000 000", ahora: "+34 611 111 111" }]);
+    await fichas.cambia("clientes", id, 2, { nombre: "Sol" }, q);
+    const archivada = await fichas.cambia("clientes", id, 2, { archivada: true }, q); await fichas.borra("clientes", archivada.id, q);
+    assert.deepEqual(avisos.map((a) => a.que), ["creada", "cambiada", "archivada", "borrada"], "guardar sin cambiar nada no avisa");
+    assert.doesNotMatch(JSON.stringify(avisos), /600 000|611 111|Sol/);
+    for (const aviso of avisos) payloadSchemas["ficha.changed"].parse(aviso);
+  } finally { await db.close(); }
 });

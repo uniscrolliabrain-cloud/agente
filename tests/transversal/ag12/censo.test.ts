@@ -9,10 +9,10 @@ test("baseline: manual persona selection is consumed by Cognition",()=>{
   assert.match(runtime(),/authorizedConversationProfile\(/);
   assert.match(runtime(),/readPublishedActorProfessionalContext\(/);
 });
-test("baseline: history retains persona and digest isolation",()=>{
+test("history stays with its professional, whatever revision of the profile",()=>{
   const journal=read("apps/server/src/engine/cognition/v2/human-turns.ts");
   assert.match(journal,/persona_id IS NOT DISTINCT FROM/);
-  assert.match(journal,/persona_digest IS NOT DISTINCT FROM/);
+  assert.doesNotMatch(journal,/persona_digest IS NOT DISTINCT FROM/, "republishing must not erase the conversation (founder, 26-12-2026)");
 });
 test("baseline: conversation.routed has registered schema",()=>{
   assert.match(read("apps/server/src/engine/events/schemas.ts"),/"conversation\.routed"\s*:/);

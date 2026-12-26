@@ -91,3 +91,7 @@ export async function readCognitiveJourney(after:string,signal:AbortSignal){
  const {validateJourney}=await import("../workspaces/observability-v1/observability-read-model");
  return validateJourney(await request("/api/cognition-v2/journey?after="+encodeURIComponent(after),"GET",signal),after);
 }
+
+/** ESTADO_INTELIGENCIA_V1 - color y motivo de cada pieza. Sin claves ni contenido. */
+export interface IntelligencePiece{id:string;nombre:string;color:"verde"|"ambar"|"rojo";motivo:string;interruptor:string}
+export const readIntelligence=(signal:AbortSignal)=>request<{piezas:IntelligencePiece[];at:string}>("/api/observer/inteligencia","GET",signal);

@@ -51,7 +51,13 @@ Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la per
 La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, en pasos acotados y repetibles, y necesita `COGNITION_V2_EMBEDDED_WORKER=true` o un worker propio.
 
 - **Documentos.** Cada fragmento de una fuente vigente se publica en el diario como memoria de tipo `reported_fact`, con su documento y versión como evidencia. El proyector, el grafo y Atención lo tratan como a cualquier otra. Al cambiar o retirar la fuente, la lectura lo deniega en el momento y el worker lo revoca después.
-- **Selección.** Los documentos compiten entre sí por palabras de la pregunta y ocupan como mucho la mitad del contexto. No desplazan tarjetas, recibos ni memorias.
+- **Selección.** Los documentos compiten entre sí por las palabras de la pregunta y por su significado, y ocupan como mucho la mitad del contexto. No desplazan tarjetas, recibos ni memorias.
+- **Una sola búsqueda.** [`rag.ts`](../../apps/server/src/engine/rag.ts) busca en la columna `records.embedding` (índice HNSW) y por palabras y raíces, y junta las dos notas con `hybridScore`: 0,7 el significado y 0,3 las palabras. Cognition V2 usa la misma regla; el buscador solo le da una pista para ordenar y lo servido sale de sus propias memorias, con su permiso. La pista tiene 700 ms; si no llega, se busca por palabras.
+- **Reparación.** El worker completa por tandas lo que quedó a medias: vectores que faltan en la columna, trozos sin vector y trozos hechos con otro modelo o medida. Dos vectores de modelos distintos no se comparan.
+- **Trozos.** Cada trozo lleva el título de su apartado, y los de una tabla repiten su cabecera. El mismo párrafo en dos documentos gasta un sitio.
+- **Drive y editor.** Lo guardado por cada persona pasa a la memoria de sus agentes, se actualiza al cambiar y deja de servirse al ir a la papelera. Lo que otra persona comparte no se indexa.
+- **Preguntas que siguen el hilo.** «¿Y cuánto cuesta?» se busca junto con el mensaje anterior (`askedWith`).
+- **De dónde sale.** `GET /api/cognition-v2/sources` dice en qué documentos y notas se apoya cada respuesta: solo los que estaban en su contexto y ella repite. El chat lo enseña plegado.
 - **Ficha.** Una fila por profesional con historia validada, agenda del día, procedimientos y trabajo registrado. Reúne su identidad operativa y la publicada sin unir sus autorizaciones. La historia es identidad narrativa: no prueba hechos empresariales. Solo ocupa el espacio que sobra en Fast; no se corta un turno porque cambie.
 - **Mi Empresa.** El worker resume las páginas del cuaderno en una fila (`company-briefs`) y cada agente lee de ella lo que toca. Solo la recibe quien es propietario; se comprueba en cada lectura. Una pregunta sin contestar viaja como pendiente, nunca como dato.
 - **Cartera.** La ficha lleva cuántos proyectos y oportunidades hay registrados; los nombres solo entran si se pregunta por ellos. Una oportunidad guardada no es un cliente ni una conversación.
@@ -64,8 +70,13 @@ La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, e
 - **Lo que se enseña mientras piensa.** El mismo worker deja en `waiting-cards` [candidatas](../../apps/server/src/engine/views/waiting-cards.ts) sacadas por código de la agenda, el plan, los trabajos y los clientes, cada una con el registro que la justifica y su versión. Se rehacen cuando cambia algo o cada cuarto de hora, sin modelo. Slow puede ordenarlas dentro del trabajo que ya hace tras cada turno: recibe identificadores y solo se le aceptan identificadores de esa lista. Durante la espera no se llama a ningún modelo: a los 1,5 segundos la app enseña una, si el servidor confirma en ese momento que sigue siendo exacta.
 - **Presenter en vivo.** Slow sigue la conversación con [LivePresenter](../../apps/server/src/engine/cognition/v2/live-presenter.ts) mientras la persona habla, dicta o escribe (`POST /api/calls/hearing`) y, en las llamadas, también al terminar cada respuesta. Escribe lo urgente primero: cuando la persona termina, se entregan las líneas ya completas aunque falte el resto. Entra en Fast como «Entrega del Presenter», dato sin verificar, y Fast nunca lo espera. Solo llega al mismo interlocutor y si los turnos y el contexto de los que sale siguen vigentes. El borrador va al modelo de Slow, pero no se guarda: no pasa a notas ni recuerdos. Cupo propio: 600 al día por empresa.
 - **Slow.** En cada turno terminado recibe el mensaje de la persona y hasta cuatro anteriores de la misma conversación (evidencia, cada uno con su recibo), hasta tres fragmentos de documentos que tuvo delante la conversación y, como dato citado, quién contestó, qué contestó y los títulos de lo ya anotado. Lo que dijo el profesional nunca es evidencia. Los turnos se observan en el orden en que ocurrieron; un saludo o un «gracias» no gasta una llamada. Si se revoca uno de los mensajes, la nota derivada deja de servirse. En un encargo recibe además la ficha del profesional.
-- **Recuerdos de sprints.** El runtime guarda un recuerdo por profesional, sprint y día (`professional-memories`, ámbito actor) cuando termina el paso `guardar`. `origin` distingue `sprint` (ocurrió sin el fundador) de `vivido` (hubo conversación con ese profesional sobre ese sprint mientras corría; lo decide el código y no crea otra tarea). La ficha lleva los títulos y resúmenes de hoy o, si hoy aún no hay, los de la última jornada; el informe completo solo entra si la pregunta va de ese sprint o de su tema. Cada profesional lee sus recuerdos; LAIA recuerda además los resúmenes del equipo. No se indexan en la RAG común de la empresa. El agente cuenta lo que hizo el runtime como suyo, en primera persona, y nunca inventa lo que no está en el recuerdo.
-- **Orden de las notas.** Fast recibe primero las que hablan de lo preguntado, sin contar palabras vacías; Slow puede estimar relevancia y novedad, que solo ordenan. A igualdad, la más reciente.
+- **Recuerdos de sprints.** El runtime guarda un recuerdo por profesional, sprint y día (`professional-memories`, ámbito actor) cuando termina el paso `guardar`. `origin` distingue `sprint` (ocurrió sin el fundador) de `vivido` (hubo conversación con ese profesional sobre ese sprint mientras corría; lo decide el código y no crea otra tarea). La ficha lleva los títulos y resúmenes de hoy o, si hoy aún no hay, los de la última jornada, y de otros días los que mejor respondan a la pregunta; el informe completo solo entra si la pregunta va de ese sprint o de su tema. Cada profesional lee sus recuerdos; LAIA recuerda además los resúmenes del equipo. No se indexan en la RAG común de la empresa. El agente cuenta lo que hizo el runtime como suyo, en primera persona, y nunca inventa lo que no está en el recuerdo.
+- **Orden de las notas.** Fast recibe primero las que hablan de lo preguntado: sin tildes, por la raíz de la palabra y con sinónimos de negocio (valen algo menos). Una decisión pesa más que una observación; Slow puede estimar relevancia y novedad, que solo ordenan. A igualdad, la más reciente. Las frases literales de la persona se buscan igual, y la pregunta que se está contestando no cuenta como recuerdo.
+- **Una frase, un sitio.** La copia semántica y la propuesta longitudinal de una tarjeta no ocupan sitio si ya está la tarjeta. Los avisos internos de Slow («Análisis guardado») quedan en el diario y en Mentes, no en Fast.
+- **Qué corta y qué no.** Republicar un perfil, cambiar el nombre visible de un agente o el rol de una persona no borra la conversación ni lo aprendido: las notas privadas son suyas y lo que las sostiene se comprueba con los permisos de hoy. Apagar al profesional, retirar el acceso, salir de la empresa o revocar un mensaje corta al momento. Una propuesta de acción hecha con un rol anterior no se puede usar.
+- **Recordar y buscar.** Todos los agentes tienen [las mismas dos herramientas](../../apps/server/src/engine/cognition/v2/recall-tools.ts): `remember_fact` guarda en la memoria común de esa persona, apoyado en el mensaje donde lo pidió, y `buscar_en_chats` lee todas sus conversaciones, también las antiguas.
+- **Una corrección no pisa nada.** Slow ve las notas vigentes más cercanas de todos los chats y señala si lo nuevo las precisa, las discute o las sustituye. Las dos últimas abren una [duda](../../apps/server/src/engine/cognition/v2/doubts.ts): cuando la persona pregunta por ello, el agente lo pregunta una vez, con botones. Con su respuesta se publica la versión siguiente de la nota, con lo anterior como historia, y solo una queda vigente. Un agente no puede resolverla sin haberla preguntado en un turno anterior.
+- **Examen.** `tests/examen` monta una empresa inventada sobre el runtime real con modelo simulado y mira qué le llega a Fast. Va en la batería normal: un cambio que pierda un recuerdo no entra.
 
 ## Conocimiento y aprendizaje
 
@@ -110,3 +121,47 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 **Descubrimiento 4 — Semántica sin autoridad.** La propuesta separa hechos reportados, hipótesis, inferencias y hechos verificados de los ciclos de vida del conocimiento, decisiones, ejecuciones y entregas. Un receipt debe verificarse por emisor, alcance y revisión; no acredita toda afirmación asociada. Similitud no demuestra causalidad; contradicción requiere comparar sujeto, predicado, periodo, unidad y alcance. Slow propone, JEV evalúa cuando su puerto lo permite, engine valida y kernel gobierna. La aprobación semántica no certifica rendimiento, integración ni proveedor externo. El README histórico registra implementación parcial y C15 NO-GO en su propio snapshot: no extrapolar ese estado a main.
 
 **Material para capítulos posteriores:** cinco memorias y su relación con las tarjetas; ontología relacional y estados epistémicos; atención contextual y presupuesto; JEV y abstención; mecanismos de composición cognitiva. Pendiente explorar los anexos, las decisiones posteriores y la implementación vigente. El diseño cromático aprobado no debe confundirse con la futura observabilidad polimórfica ni con una física literal: la propia propuesta recomienda evaluar dinámicas adicionales separadamente.
+
+- **Conversaciones largas.** Fast lleva los últimos nueve turnos. Lo anterior lo resume el modelo lento cuando no tiene notas pendientes y hay alguien dentro ([`conversation-summary.ts`](../../apps/server/src/engine/cognition/v2/conversation-summary.ts)), como mucho 20 veces por hora. En un chat nuevo, el profesional lleva lo último que habló con esa persona. Olvidar un mensaje tira el resumen y se rehace sin él.
+
+- **La memoria, a la vista.** En Perfil → Memoria cada persona ve lo que sus agentes recuerdan de ella, lo corrige (queda la versión anterior), lo tiene a mano o lo olvida. Olvidar retira la nota y el mensaje del que salió, y con él lo derivado ([`notes.ts`](../../apps/server/src/engine/cognition/v2/notes.ts)).
+- **Plazos.** Una nota con fecha límite o de caducidad la lleva puesta al llegar al agente (`due`, `valid_until`, `horizon`).
+- **Una nota mal escrita se pide otra vez.** Si la respuesta de Slow no se puede leer, [`provider.ts`](../../apps/server/src/engine/cognition/v2/provider.ts) se la vuelve a pedir una sola vez, diciendo qué campo falla. Si tampoco vale, la cola la cierra como fallida y guarda el motivo.
+- **Leer tarde no cambia el orden.** Slow puede leer un turno con retraso. Solo se le enseñan las notas de lo dicho hasta ese turno, y lo que el agente ya apuntó de esa misma frase no abre una duda ([`context.ts`](../../apps/server/src/engine/cognition/v2/context.ts), `nearest`).
+- **Citar de más no tira la nota.** Si la clasificación cita otra frase que se le dio y en la que la nota no se apoya, se quita la cita. Una referencia que nunca se le dio sigue siendo un fallo.
+- **Decisiones, riesgos y oportunidades** pasan a la memoria semántica igual que las observaciones, como propuesta y sin autoridad ([`receipt-memory.ts`](../../apps/server/src/engine/cognition/v2/receipt-memory.ts)).
+
+## La empresa en la cabeza
+
+- **Fichas en cada respuesta.** Si se nombra un cliente, una persona de contacto o un sitio («facturas»), [`fichas-contexto.ts`](../../apps/server/src/fichas-contexto.ts) pone delante del agente lo que la ficha dice hoy, sus últimos cambios con el valor de antes y lo que cuelga de ese cliente. Se lee en el momento y con los permisos de quien habla: no hay copia.
+- **Quién manda.** La cifra de hoy es la de la ficha; el porqué, el de la conversación. Si no coinciden, el agente lo dice y pregunta.
+- **«Ponme al día».** Si preguntan qué ha pasado o qué hay pendiente, llegan los avisos y los cambios de fichas de la última semana.
+- **`todo_de`.** «Cuéntame todo de X» junta fichas, notas, documentos y chats, cada cosa con su procedencia.
+- **Las mismas herramientas para todos.** LAIA también abre fichas y archivos en su propio chat (`companyTools`).
+- **Slow** recibe lo que dicen las fichas de quien se ha nombrado, para comparar; nunca como prueba.
+
+## Examen de memoria
+
+Cuarenta preguntas fijas sobre datos inventados ([preguntas.ts](../../tests/examen/preguntas.ts)): presente, pasado, futuro, correcciones, empresa, otro agente, documentos, «no lo sé» y lo privado de otra persona.
+
+- **Parte simulada, en CI** ([examen.ts](../../tests/examen/examen.ts)): mide qué le llega al agente, con 60 notas de relleno. La nota mínima está en cada parte; un cambio que la baje no entra.
+- **Parte real, a mano** ([examen-real.ts](../../scripts/examen-real.ts)): Slow, embeddings y Fast de verdad, en una base desechable y con tope de tokens. Se repite en cada cambio de cognición.
+
+| Fecha | Simulada | Real | Fuente enseñada | Respuesta completa (mediana) | Tokens |
+|---|---|---|---|---|---|
+| 2026-12-26 (partida) | 39 de 40 | 40 de 40 | 7 de 8 | 1,6 s | 123.000 |
+
+La parte real tiene menos notas que una empresa en marcha: acertar aquí es necesario, no suficiente.
+
+## Trato y limpieza de la memoria
+
+- **Primero, lo que la persona dice** (`TRATO_V1`, `engine/spoken.ts`): la hora, la agenda y las conexiones se consultan; no abren la respuesta si nadie pregunta por ellas.
+- **Segundo intento** (`SEGUNDO_INTENTO_V1`, `v2/open-stream.ts`): si el proveedor no ha empezado a los 4 s, se pide otra vez y vale la primera que abra. Ocurre antes de leer nada, así que no repite herramientas. Los tokens de la petición descartada no salen en el recuento de uso.
+- **Hueco libre** (`HUECO_LIBRE_V1`, `v2/inference.ts`): una respuesta cortada ocupa uno de los cuatro huecos hasta que termina de verdad, no hasta que caduca.
+- **Notas vacías** (`NOTA_VACIA_V1`, `v2/slow.ts`): si Slow marca su nota como `unknown`, con relevancia de 0,3 o menos y novedad de 0,2 o menos, sin cambios ni propuestas, se guarda archivada (`expired`) con su origen. Ningún agente la lee.
+- **Estado del worker** (`WORKER_REAL_V1`): sale siempre de su latido, porque corre en otro proceso.
+- **Ideas** (`IDEAS_UTILES_V1`): los boletines no generan ideas.
+
+## Capacidades vivas
+
+`CAPACIDADES_VIVAS_V1` (`fichas-capacidades.ts`): del catálogo de los espacios solo se registran para ejecutar las que tienen una pieza real detrás, que son las fichas de la empresa. Las demás describen su espacio y ningún plan las recibe. Un agente no aprueba, paga, firma, archiva ni borra por esta vía. `tests/capacidades-vivas.test.ts` falla si se registra una capacidad que nada ejecuta.

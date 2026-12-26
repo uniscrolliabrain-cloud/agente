@@ -8,10 +8,11 @@ import { dayOf } from "../drive-v1/modelo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
 import Cuenta from "./Cuenta";
+import Memoria from "./Memoria";
 import "../piel-v1/espacio.css";
 
-type Tab = "muro" | "yo" | "equipo" | "cuenta";
-const TABS: [Tab, string][] = [["muro", "Muro"], ["yo", "Mi perfil"], ["equipo", "Personas"], ["cuenta", "Mi cuenta"]];
+type Tab = "muro" | "yo" | "memoria" | "equipo" | "cuenta";
+const TABS: [Tab, string][] = [["muro", "Muro"], ["yo", "Mi perfil"], ["memoria", "Memoria"], ["equipo", "Personas"], ["cuenta", "Mi cuenta"]];
 export function Cara({ person, size = 44 }: { person: { nombre: string; foto: string | null }; size?: number }) { return <span className="es-photo" style={{ width: size, height: size, fontSize: size * .4 }} aria-hidden="true">{person.foto ? <img src={person.foto} alt="" /> : (person.nombre.trim()[0] ?? "·").toUpperCase()}</span>; }
 
 export default function Perfil() {
@@ -20,7 +21,7 @@ export default function Perfil() {
     <Pantalla className="es-root">
       <Cabecera title={other ? "Perfil" : TABS.find(([k]) => k === tab)![1]} star onBack={() => other ? setOther(null) : bridge?.go("today")} action={null} />
       {!other && <nav className="es-tabs" aria-label="Partes de tu perfil">{TABS.map(([k, label]) => <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => setTab(k)}>{label}</button>)}</nav>}
-      {other ? <Pagina key={other} id={other} onPerson={setOther} /> : tab === "muro" ? <Muro write onPerson={setOther} /> : tab === "yo" ? <Pagina onPerson={setOther} /> : tab === "equipo" ? <Personas onPerson={setOther} /> : <div className="es-body"><Cuenta /></div>}
+      {other ? <Pagina key={other} id={other} onPerson={setOther} /> : tab === "muro" ? <Muro write onPerson={setOther} /> : tab === "yo" ? <Pagina onPerson={setOther} /> : tab === "memoria" ? <Memoria /> : tab === "equipo" ? <Personas onPerson={setOther} /> : <div className="es-body"><Cuenta /></div>}
     </Pantalla>
   );
 }
