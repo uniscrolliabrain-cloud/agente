@@ -1,18 +1,13 @@
 // SPRINT_HORA_V1 - qué sprints tocan ahora según el plan guardado y el reloj
 // de la agenda (día y hora locales del proceso, Canarias). Solo la jornada de
 // hoy; lo de días pasados no se recupera en bloque. `SPRINTS_RUNTIME` vacío no
-// hace nada; `marcos` activa a uno; `todos`, a los siete.
+// hace nada; `marcos` activa a uno; `todos`, a todos.
 import { storyDayOn } from "./professional-days.ts";
-import type { Sprint, SprintPlan } from "./professional-sprints.ts";
-import { dayOf, minutesOfTime, SPRINT_PEOPLE } from "./sprint-runtime.ts";
+import { sprintRuntimeEnabled, type Sprint, type SprintPlan } from "./professional-sprints.ts";
+import { dayOf, minutesOfTime } from "./sprint-runtime.ts";
 
-export function sprintRuntimeEnabled(env: NodeJS.ProcessEnv = process.env): Set<string> {
-  const raw = (env.SPRINTS_RUNTIME ?? "").trim();
-  if (!raw) return new Set();
-  const names = raw.split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
-  if (names.includes("todos")) return new Set(Object.keys(SPRINT_PEOPLE));
-  return new Set(names.filter((name) => name in SPRINT_PEOPLE));
-}
+export { sprintRuntimeEnabled };
+
 
 export interface DueSprint {
   tenantId: string;

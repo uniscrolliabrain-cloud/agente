@@ -11,7 +11,7 @@ import type { SOP } from "../../../packages/domain/src/sop.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
-import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
+import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, plannedOf, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { SPRINTS_KIND, type Sprint, type SprintPlan } from "./engine/agents/personas/professional-sprints.ts";
 import { agendaIdOf } from "./engine/agents/personas/sprint-proposals.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
@@ -105,7 +105,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     const from = parse(day, c.req.query("desde")), to = parse(day, c.req.query("hasta"));
     const start = Date.parse(`${from}T00:00:00Z`), end = Date.parse(`${to}T00:00:00Z`) + DAY;
     if (end <= start || end - start > 42 * DAY) throw new AppError("El periodo no es válido", 422);
-    const all = await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS });
+    const all = await plannedOf<AgendaItem>(db, owner);
     const tenantId = c.get("ctx")?.tenantId;
     const routines: AgendaRoutine[] = [];
     const available: Record<string, string> = {};

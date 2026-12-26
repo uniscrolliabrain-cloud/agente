@@ -10,7 +10,7 @@ import { AppError } from "../../../errors.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import type { ChatTool, ChatToolset } from "../../chat-tool.ts";
 import { AGENDA_KIND, NAMES, PROFESSIONALS, professionalOf, type PlannedItem, type Professional } from "./professional-brief.ts";
-import { SPRINTS_KIND, type Sprint, type SprintPlan } from "./professional-sprints.ts";
+import { SPRINTS_KIND, SPRINT_PEOPLE, sprintRuntimeEnabled, type Sprint, type SprintPlan } from "./professional-sprints.ts";
 
 export const SPRINT_PROPOSALS_KIND = "sprint-proposals";
 type Db = Store | TenantScopedStore;
@@ -155,9 +155,13 @@ export async function sprintToolset(db: Db, scope: { tenantId: string; actorId: 
   const self = professionalOf(personaId);
   if (!self) return null;
   const within = <T>(work: () => Promise<T>) => runInTenantScope(scope, work);
+  // Un plan archivado no se lee ni se cambia: nadie lo ejecutaría.
+  const live = sprintRuntimeEnabled();
+  if (self === "laia" ? !live.size : !live.has(self)) return null;
   if (!(await within(() => db.list<SprintPlan>(owner, SPRINTS_KIND))).length) return null;
   const whose = (asked?: Professional): Professional => {
     if (asked && asked !== self && self !== "laia") throw new AppError("Solo puedes ver y proponer cambios en tu propio plan", 403);
+    if (!live.has(asked ?? self)) throw new AppError(`Los sprints de ${SPRINT_PEOPLE[asked ?? self]} están archivados: ahora nadie los ejecuta`, 409);
     return asked ?? self;
   };
   const tool = <T extends z.ZodObject>(name: string, description: string, parameters: T, run: (args: z.output<T>) => Promise<unknown>): ChatTool => ({

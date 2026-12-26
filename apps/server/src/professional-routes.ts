@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
-import { AGENDA_KIND, PROFESSIONALS, STORY_KIND, occursOn, type PlannedItem, STORY_MAX, activityOf, governedId, identitiesOf, proceduresOf, talkIdOf, today, type ProfessionalStory } from "./engine/agents/personas/professional-brief.ts";
+import { PROFESSIONALS, plannedOf, STORY_KIND, occursOn, type PlannedItem, STORY_MAX, activityOf, governedId, identitiesOf, proceduresOf, talkIdOf, today, type ProfessionalStory } from "./engine/agents/personas/professional-brief.ts";
 import { DAYS_KIND, storyDayOn, type StoryDays } from "./engine/agents/personas/professional-days.ts";
 import { companyExercise } from "../../../packages/domain/src/company-exercises.ts";
 import { FOCUS, type CompanyBrief } from "./engine/agents/personas/company-brief.ts";
@@ -39,7 +39,7 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
     c.header("Cache-Control", "no-store");
     const owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId, now = new Date(), day = today(now), clock = now.getHours() * 60 + now.getMinutes();
     if (!tenantId) throw new AppError("Entra en tu empresa para ver a tu equipo", 403);
-    const [journeys, agenda] = await Promise.all([db.list<StoryDays>(owner, DAYS_KIND), db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 })]);
+    const [journeys, agenda] = await Promise.all([db.list<StoryDays>(owner, DAYS_KIND), plannedOf(db, owner)]);
     return c.json({ day, team: PROFESSIONALS.map((person) => {
       const own = journeys.find((j) => j.id === person), n = own ? storyDayOn(own.start, day) : 0;
       const plan = agenda.filter((i) => i.person === person && occursOn(i, day)).sort((a, b) => a.time.localeCompare(b.time));
@@ -70,7 +70,7 @@ export function professionalRoutes(db: Store | TenantScopedStore, registry: Pick
     if (!tenantId) throw new AppError("Entra en tu empresa para ver la ficha", 403);
     const day = today(new Date());
     const [story, chapters, procedures, work, company, agenda, memories] = await Promise.all([
-      db.get<ProfessionalStory>(owner, STORY_KIND, person), db.get<StoryDays>(owner, DAYS_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10), companyOf({ tenantId, owner }), db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 }), db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 }).catch(() => [] as SprintMemory[])]);
+      db.get<ProfessionalStory>(owner, STORY_KIND, person), db.get<StoryDays>(owner, DAYS_KIND, person), proceduresOf(db, registry, tenantId, owner, person), activityOf(db, owner, person, 10), companyOf({ tenantId, owner }), plannedOf(db, owner), db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 }).catch(() => [] as SprintMemory[])]);
     const mine = memories.filter((m) => m && m.person === person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
     const todayMemories = mine.filter((m) => m.day === day);
     const reportDay = todayMemories.length ? day : mine[0]?.day ?? day;

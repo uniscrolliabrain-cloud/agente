@@ -14,6 +14,8 @@ import { AppError } from "../apps/server/src/errors.ts";
 import { professionalRoutes } from "../apps/server/src/professional-routes.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 
+process.env.SPRINTS_RUNTIME = "todos"; // SPRINTS_ARCHIVADOS_V1 - aquí se prueban encendidos.
+
 const sprint = (id: string, time: string, title: string, more: Partial<Sprint> = {}): Sprint =>
   ({ id, day: 1, time, minutes: 50, title, objective: `Objetivo de ${title}`, sops: ["revisar-pipeline"], needs: [], produces: [], handoffs: [], missing: "", ...more });
 const scope = { tenantId: "empresa-a", actorId: "ana" };
