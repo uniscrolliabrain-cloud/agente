@@ -10,7 +10,7 @@ import type { Fichas, Quien, QuienEs } from "./fichas.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 
 interface Vista { modulo: ModuloId; ficha: Ficha }
-export interface Encontrado { directas: Vista[]; relacionadas: Vista[]; modulos: { modulo: ModuloId; fichas: Ficha[] }[]; /** Solo si preguntan qué ha pasado o qué hay pendiente. */ dia?: { cambios: object[]; avisos: string[] } }
+export interface Encontrado { directas: Vista[]; relacionadas: Vista[]; modulos: { modulo: ModuloId; fichas: Ficha[] }[]; /** Solo si preguntan qué ha pasado o qué hay pendiente. */ dia?: { cambios: object[]; avisos: string[]; esperan?: object[]; hechos?: object[]; correo?: object } }
 const BUSCA = ["contacto", "proveedor", "con", "puesto", "cargo", "persona", "responsable"];
 /** «¿Qué ha pasado hoy?», «¿qué tengo pendiente?», «ponme al día». */
 const DIA = /(?:qu[eé]|algo) (?:ha pasado|hay|tengo|tenemos|queda|falta)(?: de)? ?(?:hoy|nuevo|pendiente|urgente|esta semana)?\s*\??$|novedades|ponme al d[ií]a|al d[ií]a de|pendientes?\b|qu[eé] ha (?:pasado|cambiado)|c[oó]mo va (?:la empresa|todo|el negocio)/iu;
@@ -66,12 +66,12 @@ const INTRO = "\nLo que dicen ahora las fichas de la empresa sobre esto. Son dat
 
 /** Para el contexto del agente, de completo a breve: entra la primera que quepa. Vacío si no se habla de ninguna. */
 export function pintaFichas(e: Encontrado): string[] {
-  const dia = e.dia && (e.dia.avisos.length || e.dia.cambios.length) ? e.dia : undefined;
+  const dia = e.dia && (e.dia.avisos.length || e.dia.cambios.length || e.dia.esperan?.length || e.dia.hechos?.length || e.dia.correo) ? e.dia : undefined;
   if (!e.directas.length && !e.modulos.length && !dia) return [];
   const nombres = new Map([...e.directas, ...e.relacionadas].filter((v) => v.modulo === "clientes").map((v) => [v.ficha.id, v.ficha.nombre])), nombreDe = (id: string) => nombres.get(id);
   const version = (directas: number, cambios: number, relacionadas: number, modulos: number) => INTRO + JSON.stringify({ ...(e.directas.length ? { fichas: e.directas.slice(0, directas).map((v) => entera(v, nombreDe, cambios)) } : {}),
     ...(relacionadas && e.relacionadas.length ? { relacionadas: e.relacionadas.slice(0, relacionadas).map(corta) } : {}), ...(modulos && e.modulos.length ? { sitios: e.modulos.slice(0, modulos).map((m) => sitioEntero(m.modulo, m.fichas)) } : {}),
-    ...(dia ? { ultima_semana: { avisos: dia.avisos.slice(0, cambios * 5 || 3), cambios: dia.cambios.slice(0, cambios * 5) } } : {}) }) + "\n";
+    ...(dia ? { ultima_semana: { ...(dia.esperan?.length ? { esperan_a_la_persona: dia.esperan.slice(0, cambios * 4 || 3) } : {}), ...(dia.hechos?.length ? { trabajos: dia.hechos.slice(0, cambios * 5 || 2) } : {}), ...(dia.correo ? { correo: dia.correo } : {}), avisos: dia.avisos.slice(0, cambios * 5 || 3), cambios: dia.cambios.slice(0, cambios * 5) } } : {}) }) + "\n";
   return [version(4, 3, 8, 2), version(2, 1, 3, 1), version(1, 0, 0, e.directas.length ? 0 : 1)];
 }
 

@@ -155,3 +155,19 @@ export async function workToolset(service: Work, scope: { tenantId: string; acto
   return { tools, instructions: " Si preguntan qué está pendiente de aprobar, usa list_pending_approvals; si preguntan qué pasó un día, explain_previous_day." +
     (prepares ? " Lo que preparas con prepare_event o prepare_whatsapp no sale ni se apunta hasta que la persona lo apruebe en la app: dilo así." : "") + " " };
 }
+
+const ESTADO: Record<string, string> = { succeeded: "hecho", failed: "falló", outcome_unknown: "no se sabe si salió", waiting_input: "espera una respuesta de la persona", waiting_approval: "espera aprobación",
+  awaiting_review: "espera aprobación", denied: "la persona dijo que no", expired: "caducó sin respuesta", running: "en marcha", executing: "en marcha" };
+export interface Suceso { cuando: string; que: string; estado: string; pregunta?: string }
+/** SUCESOS_V1 - lo que ha hecho la empresa estos días y lo que espera a la persona. Lo que está en cola o se canceló no es noticia. */
+export async function sucesos(db: Pick<AgentService, "db">["db"], owner: string, now = new Date()): Promise<{ esperan: Suceso[]; hechos: Suceso[] }> {
+  const [tasks, actions] = await Promise.all([db.list<AgentTask>(owner, "tasks", { limit: 200 }), db.list<ActionProposal>(owner, "actions", { limit: 200 })]);
+  const desde = new Date(now.getTime() - 7 * 864e5).toISOString(), hoy = now.toISOString();
+  const todos = [
+    ...tasks.map((x) => ({ cuando: x.updatedAt, que: x.title, status: x.status as string, pregunta: x.status === "waiting_input" ? x.question : undefined })),
+    ...actions.map((x) => ({ cuando: x.createdAt, que: x.title, status: x.status === "awaiting_review" && x.expiresAt < hoy ? "expired" : x.status as string, pregunta: undefined })),
+  ].filter((x) => ESTADO[x.status]).sort((a, b) => b.cuando.localeCompare(a.cuando));
+  const espera = (s: string) => s.startsWith("waiting_") || s === "awaiting_review";
+  const pinta = ({ cuando, que, status, pregunta }: (typeof todos)[number]): Suceso => ({ cuando: cuando.slice(0, 16), que: que.slice(0, 160), estado: ESTADO[status]!, ...(pregunta ? { pregunta: pregunta.slice(0, 240) } : {}) });
+  return { esperan: todos.filter((x) => espera(x.status)).slice(0, 10).map(pinta), hechos: todos.filter((x) => !espera(x.status) && x.cuando > desde).slice(0, 15).map(pinta) };
+}
