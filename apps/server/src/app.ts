@@ -1975,6 +1975,13 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => {
       if (!cognitionV2.tenants.has(tenantId)) return;
       await cognitionV2.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text, agent);
+    },
+    ahead: async ({ tenantId, owner }: { tenantId: string; owner: string }, input: { threadId: string; words: string; agent?: string; state: Record<string, unknown> }) => {
+      if (!cognitionV2.tenants.has(tenantId)) return null;
+      const identity = await cognitionV2.identity(tenantId, owner, owner, "chat");
+      if (input.words) return cognitionV2.anticipate(identity, input);
+      await cognitionV2.warm(identity, input);
+      return null;
     } } : {}),
     // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
     canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),

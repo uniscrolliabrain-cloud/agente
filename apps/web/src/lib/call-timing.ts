@@ -87,6 +87,7 @@ export function stages(turn: CallTurn): Stage[] {
     server?.dispatchMs === undefined ? "" : `preparar ${seconds(server.dispatchMs)}`,
     server?.laiaMs === undefined ? "" : `preparar LAIA ${seconds(server.laiaMs)}`,
     server?.presenterMs === undefined ? "" : "con lo del Presenter",
+    server?.aheadMs === undefined ? "" : `respuesta adelantada ${seconds(server.aheadMs)} antes`,
     wait === null ? "" : `modelo ${seconds(Math.max(0, wait - (server?.laiaMs ?? 0)))}`,
   ].filter(Boolean);
   add("Esperar a que te calles", turn.silence);

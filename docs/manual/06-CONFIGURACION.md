@@ -26,6 +26,7 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | OBSERVER_LLM_ENABLED | `true` deja preguntar al Observador con un modelo. Necesita Cognition V2 completa |
 | RECORD_HISTORY_ENABLED | Solo afecta a `withWrite`, que hoy no usa ninguna escritura montada. Las fichas guardan siempre el valor de antes y el de ahora |
 | COGNITION_V2_SLOW_EXECUTORS | JSON opcional con vínculos explícitos de `tenantId`, `actorId` y `roleId` previamente provisionados. Ausente significa que Slow no puede remitir borradores a revisión. |
+| CALLS_AHEAD | Respuesta adelantada en las llamadas. Encendida si no se pone; `0` la apaga. Gasta más modelo y algo más de voz: lo que se adelanta y no se usa también cuenta. |
 | JEV_TENANTS / JEV_CALLS_PER_DAY | Empresas, separadas por comas, cuyas notas de Slow clasifica JEV, y su tope diario (500). Usa `JEV_API_KEY` (cuenta de OpenRouter); si falta, los nombres anteriores `JEV_OPENROUTER_API_KEY` y `OPENROUTER_API_KEY`. Sin clave o sin empresa clasifican las reglas locales. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings; por defecto `gemini-embedding-001` a 768 dimensiones. `text-embedding-004`, retirado por Google, se sustituye solo. |
 | COMPUTER_ENABLED / BROWSER_WORKER_URL | Servicios auxiliares |
