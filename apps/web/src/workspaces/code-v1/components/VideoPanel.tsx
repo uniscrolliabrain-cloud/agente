@@ -1,33 +1,37 @@
-// CODE_VIDEO_V1 - el panel de video: se ve el montaje, los cortes y lo que va haciendo el agente.
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Download, Film, LoaderCircle, Music, Play, Plus, Undo2, Upload, X } from "lucide-react";
-import { clock, cutStarts, downloadOutput, frameUrl, type VideoCut, type VideoJob } from "../adapters/CodeVideo";
+// CODE_VIDEO_V1 - el panel de video: reproductor instantaneo, linea de tiempo, pasos del agente y subidas.
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Check, Download, Film, FolderOpen, Image, LoaderCircle, Music, Play, RotateCcw, Subtitles, Trash2, Undo2, Upload, X } from "lucide-react";
+import { clock, cutsLength, downloadOutput, readSavedUpload, type VideoAsset, type VideoCaptionStyle, type VideoJob, type VideoOutput, type VideoPlan, type VideoSettings, type VideoState } from "../adapters/CodeVideo";
 import { HIDE_BELOW, MIN_PANEL, ownTouches, panelHeight } from "../adapters/terminal-touch";
+import { newOverlay, summaryOf } from "../adapters/video-edit";
 import type { CodeVideo } from "../hooks/useCodeVideo";
+import { useVideoReplay } from "../hooks/useVideoReplay";
+import VideoPlayer, { Slider, Swatches, type Selection } from "./VideoPlayer";
 import "../styles/code-terminal.css";
 import "../styles/code-video.css";
 
-const WITH_PICTURE = 40;
-function Cut({ project, cut, index, share, picture, onSeek }: { project: string; cut: VideoCut; index: number; share: number; picture: boolean; onSeek: () => void }) {
-  const [url, setUrl] = useState<string | null>(null);
+const DEFAULT_STYLE: VideoCaptionStyle = { template: "clean", color: "#ffffff", size: 44, position: "bottom" };
+/** Un video ya generado por el motor, tal cual ha quedado. */
+function Rendered({ output }: { output: VideoOutput }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    if (!picture) { setUrl(null); return; }
-    let gone = false;
-    void frameUrl(project, cut.asset_id, cut.start + Math.min(1, (cut.end - cut.start) / 2)).then((value) => { if (!gone) setUrl(value); });
-    return () => { gone = true; };
-  }, [project, cut.asset_id, cut.start, cut.end, picture]);
-  return <button type="button" className="agvid-cut" style={{ flexGrow: share, ...(url ? { backgroundImage: `url(${url})` } : {}) }} onClick={onSeek}
-    aria-label={`Corte ${index + 1}, ${(cut.end - cut.start).toFixed(1)} segundos`}><span>{index + 1}</span><small>{clock(cut.end - cut.start)}</small></button>;
+    const stop = new AbortController();
+    let made: string | undefined;
+    downloadOutput(output, stop.signal).then((blob) => { if (!stop.signal.aborted) setUrl(made = URL.createObjectURL(blob)); }, () => { if (!stop.signal.aborted) setUrl(null); });
+    return () => { stop.abort(); if (made) URL.revokeObjectURL(made); };
+  }, [output.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="agvid-area">{url ? <video className="agvid-rendered" src={url} controls playsInline autoPlay/> : <div className="agvid-wait">{url === null ? "No se ha podido abrir el vídeo" : <><LoaderCircle size={24} className="agvid-spin"/>Abriendo el vídeo</>}</div>}</div>;
 }
 
 export default function VideoPanel({ video, available, composer }: { video: CodeVideo; available: number; composer: number }) {
   const { project, live, busy, upload } = video;
   const [drag, setDrag] = useState<number | null>(null);
-  const [source, setSource] = useState<{ job: string; name: string; url: string } | null>(null);
-  const [chosen, setChosen] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState<VideoState | null>(null), [selection, setSelection] = useState<Selection>(null);
+  const [sheet, setSheet] = useState<"files" | "captions" | null>(null), [faithful, setFaithful] = useState(false);
+  const time = useRef(0);
   const grip = useRef<{ y: number; height: number } | null>(null), gripRef = useRef<HTMLDivElement>(null);
-  const player = useRef<HTMLVideoElement>(null), files = useRef<HTMLInputElement>(null);
+  const files = useRef<HTMLInputElement>(null);
   useEffect(() => gripRef.current ? ownTouches(gripRef.current) : undefined, []);
   const height = drag ?? panelHeight(video.ratio, available, composer);
   const settle = (value: number) => { setDrag(null); if (value < HIDE_BELOW) video.hide(); else video.resize(Math.max(MIN_PANEL, value) / available); };
@@ -35,37 +39,45 @@ export default function VideoPanel({ video, available, composer }: { video: Code
   const gripMove = (event: ReactPointerEvent) => { if (grip.current) setDrag(Math.max(40, Math.min(limit, grip.current.height + grip.current.y - event.clientY))); };
   const gripUp = (event: ReactPointerEvent) => { const from = grip.current; grip.current = null; if (from) settle(Math.min(limit, from.height + from.y - event.clientY)); };
 
+  const replay = useVideoReplay(video.pending, project?.revision ?? 0);
+  useEffect(() => { time.current = 0; setDraft(null); setSelection(null); setSheet(null); setFaithful(false); }, [video.id]);
+  /** Lo que se ve: el dedo manda sobre la animacion, y la animacion sobre el montaje guardado. */
+  const state = draft ?? replay.state, plan = state?.plan ?? project?.plan, settings = state?.settings ?? project?.settings;
+  const shown = useMemo(() => project && plan ? { ...project, plan, ...(settings ? { settings } : {}) } : null, [project, plan, settings]);
+  const cuts = plan?.segments ?? [], total = cutsLength(cuts), style = settings?.caption_style ?? DEFAULT_STYLE;
+  const canEdit = Boolean(project) && !busy && !replay.frame;
+  const touch = (next: Partial<VideoState>) => { if (plan) setDraft({ plan, ...(settings ? { settings } : {}), ...next }); };
+  const send = (next: VideoState, patch: Parameters<typeof video.edit>[0]) => { setDraft(next); void video.edit(patch, project!.revision).then(() => setDraft((current) => current === next ? null : current)); };
+  const savePlan = (next: VideoPlan) => { if (project && canEdit) send({ plan: next, ...(settings ? { settings } : {}) }, { plan: next }); };
+  const saveSettings = (patch: Partial<Omit<VideoSettings, "music">> & { music?: { asset_id: string | null } }) => {
+    if (project && plan && canEdit) send({ plan, settings: { ...settings, ...patch, music: { volume: 0.15, ducking: true, ...settings?.music, ...patch.music, asset_id: (patch.music ?? settings?.music)?.asset_id ?? null } } }, { settings: patch });
+  };
+  const placeImage = (asset: VideoAsset) => {
+    const base = draft?.plan ?? project?.plan;
+    if (!base || !project || total < 0.5) return;
+    const item = newOverlay(time.current, total, { kind: "image", asset_id: asset.id, y: 0.5, size: 40 });
+    setSheet(null); setSelection({ type: "overlay", id: item.id });
+    savePlan({ ...base, overlays: [...(base.overlays ?? []), item] });
+  };
   const done = (job: VideoJob) => job.status === "done" && job.outputs.length > 0;
-  const shown = live?.jobs.find(done), exported = live?.jobs.find((job) => done(job) && job.mode === "export");
-  const output = shown?.outputs[chosen] ?? shown?.outputs[0];
-  const jobId = shown?.id, outputName = output?.name;
-  useEffect(() => setChosen(0), [project?.id]);
-  useEffect(() => {
-    if (!output || !jobId) { setSource(null); return; }
-    const cut = new AbortController();
-    let url = "";
-    void downloadOutput(output, cut.signal).then((blob) => {
-      if (cut.signal.aborted) return;
-      url = URL.createObjectURL(blob);
-      setSource({ job: jobId, name: output.name, url });
-    }).catch(() => { if (!cut.signal.aborted) video.report("No se pudo cargar el vídeo."); });
-    return () => { cut.abort(); if (url) URL.revokeObjectURL(url); };
-    // El mismo trabajo y la misma salida son siempre el mismo archivo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobId, outputName]);
-
-  const cuts = project?.plan.segments ?? [], starts = cutStarts(cuts);
-  const total = cuts.reduce((sum, cut) => sum + cut.end - cut.start, 0);
-  const pictures = new Set(project?.assets.filter((asset) => asset.has_video).map((asset) => asset.id));
-  const stale = shown?.revision !== undefined && project !== null && shown.revision < project.revision;
-  const running = live?.jobs.find((job) => job.status === "running") ?? live?.jobs.find((job) => job.status === "queued");
+  const exported = live?.jobs.find((job) => done(job) && job.mode === "export");
+  const running = live?.jobs.find((job) => job.kind !== "materials" && job.status === "running") ?? live?.jobs.find((job) => job.kind !== "materials" && job.status === "queued");
   const failed = !running && live?.jobs[0]?.status === "error" ? live.jobs[0] : undefined;
   const last = live?.activity.at(-1);
+  const savedUpload = project ? readSavedUpload() : null;
+  const resumeNote = savedUpload && project && savedUpload.project === project.id ? `Subida a medias: elige otra vez «${savedUpload.name}» para seguir donde iba.` : "";
   const status = upload ? `Subiendo ${upload.name} · ${Math.round(upload.part * 100)} %${upload.left > 1 ? ` · quedan ${upload.left}` : ""}`
-    : running ? running.message : last?.state === "running" ? last.text + "…" : failed ? failed.message : stale ? "El montaje ha cambiado: genera otra vista previa" : "";
-  const seek = (index: number) => { const box = player.current; if (box && output?.name === "podcast" && !stale) { box.currentTime = starts[index]! + 0.01; void box.play().catch(() => undefined); } };
+    : running ? running.message : last?.state === "running" ? last.text + "…" : failed ? failed.message : "";
+  const old = Boolean(project && !video.modern), preview = live?.jobs.find((job) => done(job) && (job.mode ? job.mode === "preview" : job.kind === "preview"));
+  const watched = (old || faithful) && preview?.revision === project?.revision ? preview?.outputs[0] : old && cuts.length ? preview?.outputs[0] : undefined;
+
+  // Lo que ha hecho el agente y falta por aceptar. Con varios encargos seguidos manda el ultimo.
+  const group = replay.frame ? undefined : video.pending.at(-1)?.group, changes = video.pending.filter((change) => change.group === group);
+  const again = () => replay.again(changes);
+
+  const pick = () => files.current?.click();
   async function keep() {
-    const target = exported?.outputs[chosen] ?? exported?.outputs[0];
+    const target = exported?.outputs[0];
     if (!target || saving) return;
     setSaving(true);
     try {
@@ -75,7 +87,15 @@ export default function VideoPanel({ video, available, composer }: { video: Code
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch { video.report("No se pudo descargar el vídeo."); } finally { setSaving(false); }
   }
-  const pick = () => files.current?.click();
+  function destroy() {
+    if (!project) return;
+    if (window.confirm(`¿Borrar el montaje «${project.name}»? Se borran sus vistas previas y exportaciones. Los archivos originales no se tocan.`)) void video.remove();
+  }
+  async function undoGroup(target: string) {
+    if (await video.undoGroup(target) !== "conflict") return;
+    if (window.confirm("Después de este encargo hay otros cambios. ¿Volver a como estaba antes del encargo y perderlos también?")) await video.undoGroup(target, true);
+  }
+
   return <section className="agterm agvid" aria-label="Vídeo" style={{ height }} data-dragging={drag !== null || undefined}>
     <div ref={gripRef} className="agterm-grip" role="separator" aria-orientation="horizontal" aria-label="Cambiar el tamaño del vídeo" tabIndex={0}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((height / Math.max(1, available)) * 100)}
@@ -85,30 +105,69 @@ export default function VideoPanel({ video, available, composer }: { video: Code
     <div className="agterm-title"><Film size={16}/>
       {video.projects.length > 0 ? <select aria-label="Montaje" value={video.id ?? ""} onChange={(event) => { if (event.target.value === "new") void video.create(); else video.select(event.target.value); }}>
         {video.projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="new">+ Vídeo nuevo</option></select> : <span>Vídeo</span>}
-      {total > 0 && <span className="agvid-total">{clock(total)}</span>}</div>
-    <button type="button" className="agterm-corner" aria-label="Cerrar el panel de vídeo" onClick={video.hide}><X size={20}/></button>
-    <input ref={files} type="file" accept="video/*,audio/*" multiple hidden onChange={(event) => { const chosenFiles = Array.from(event.target.files ?? []); event.target.value = ""; if (chosenFiles.length) void video.add(chosenFiles); }}/>
-    <div className="agterm-view agvid-view">
-      <div className="agvid-stage" data-stale={stale || undefined}>
-        {source && source.job === jobId ? <video ref={player} src={source.url} controls playsInline preload="auto"/>
-          : <button type="button" className="agvid-empty" disabled={Boolean(upload)} onClick={cuts.length ? () => void video.render("preview") : pick}>
-            {busy || upload || jobId ? <LoaderCircle size={30} className="agvid-spin"/> : cuts.length ? <Play size={30}/> : <Upload size={30}/>}
-            <span>{upload ? "Subiendo tu vídeo" : busy ? "Preparando el vídeo" : jobId ? "Cargando" : cuts.length ? "Ver cómo queda" : "Sube un vídeo para empezar"}</span></button>}
-      </div>
-      {status && <p className="agvid-status" role="status" data-kind={upload || running || last?.state === "running" ? "on" : failed ? "bad" : "note"}><i/><span>{status}</span></p>}
-      {upload && <progress className="agvid-progress" max={1} value={upload.part} aria-label="Subida"/>}
-      {shown && shown.outputs.length > 1 && <div className="agvid-outputs" role="group" aria-label="Versiones">{shown.outputs.map((item, index) => <button key={item.name} type="button" aria-pressed={item === output} onClick={() => setChosen(index)}>{item.name === "podcast" ? "Completo" : `Clip ${Number(item.name.slice(5))}`}</button>)}</div>}
-      {cuts.length > 0 && project && <div className="agvid-line" role="group" aria-label={`Montaje: ${cuts.length} cortes`}>
-        {cuts.map((cut, index) => <Cut key={index} project={project.id} cut={cut} index={index} share={cut.end - cut.start} picture={index < WITH_PICTURE && pictures.has(cut.asset_id)} onSeek={() => seek(index)}/>)}</div>}
-      {project && project.assets.length > 0 && <ul className="agvid-files" aria-label="Archivos">{project.assets.map((asset, index) => <li key={asset.id}>{asset.has_video ? <Film size={14}/> : <Music size={14}/>}<b>A{index + 1}</b><span>{asset.name}</span><small>{clock(asset.duration)}</small></li>)}</ul>}
-      {live && live.activity.length > 0 && <ol className="agvid-steps" aria-label="Lo que ha hecho el agente">{live.activity.slice(-6).reverse().map((item) => <li key={item.seq} data-state={item.state}><i/>{item.text}</li>)}</ol>}
+      <span className="agvid-total" aria-label={`Duración ${clock(total)}`}>{clock(total)}</span>
+      {video.id && !old && <button type="button" className="agvid-delete" aria-label="Borrar vídeo" onClick={destroy} disabled={busy}><Trash2 size={15}/></button>}
     </div>
-    <div className="agterm-keys" role="toolbar" aria-label="Vídeo">
-      <button type="button" disabled={Boolean(upload)} onClick={pick}><Plus size={16}/>Subir</button>
-      <button type="button" disabled={!cuts.length || Boolean(running)} onClick={() => void video.render("preview")}><Play size={16}/>Ver</button>
-      <button type="button" disabled={!live?.can_undo || !project?.assets.length || busy} onClick={() => void video.undo()}><Undo2 size={16}/>Deshacer</button>
-      {exported && exported.revision === project?.revision ? <button type="button" data-main disabled={saving} onClick={() => void keep()}><Download size={16}/>{saving ? "Bajando…" : "Guardar"}</button>
-        : <button type="button" data-main disabled={!cuts.length || Boolean(running)} onClick={() => void video.render("export")}><Film size={16}/>Exportar</button>}
+    <button type="button" className="agterm-corner" aria-label="Cerrar el panel de vídeo" onClick={video.hide}><X size={20}/></button>
+    <input ref={files} type="file" accept={old ? "video/*,audio/*" : "video/*,audio/*,image/png,image/jpeg,image/webp"} multiple hidden onChange={(event) => { const chosenFiles = Array.from(event.target.files ?? []); event.target.value = ""; if (chosenFiles.length) void video.add(chosenFiles, (asset) => { if (asset.is_image) setSheet("files"); }); }}/>
+
+    <div className="agterm-view agvid-view">
+      {group && <div className="agvid-agentbar" role="group" aria-label="Cambios del agente">
+        <p><b>Agentia Code</b>{summaryOf(changes, clock)}</p>
+        <button type="button" data-main onClick={() => video.applyGroup(group)}><Check size={14}/>Aceptar</button>
+        <button type="button" disabled={busy} onClick={() => void undoGroup(group)}><Undo2 size={14}/>Deshacer</button>
+        <button type="button" aria-label="Repetir los pasos" onClick={again}><RotateCcw size={14}/></button>
+      </div>}
+      {replay.frame && <div className="agvid-agentbar" role="group" aria-label="Pasos del agente">
+        <p role="status"><b>Agentia Code · {replay.frame.step} de {replay.frame.steps}</b>{replay.frame.text}</p>
+        <button type="button" onClick={replay.toggle}>{replay.paused ? "Seguir" : "Pausa"}</button><button type="button" onClick={replay.skip}>Saltar</button>
+      </div>}
+      {video.unseen.length > 0 && !group && !replay.frame && <div className="agvid-agentbar" role="group" aria-label="Cambios que no has visto">
+        <p><b>Agentia Code</b>Cambió el montaje mientras no mirabas.</p>
+        <button type="button" data-main onClick={video.showSteps}><Play size={14}/>Ver los pasos</button><button type="button" aria-label="Descartar aviso" onClick={video.dismissSteps}><X size={14}/></button>
+      </div>}
+
+      {watched ? <><Rendered output={watched}/>{!old && <button type="button" className="agvid-back" onClick={() => setFaithful(false)}>Volver a editar</button>}</>
+        : shown && cuts.length > 0 && !old ? <VideoPlayer project={shown} canEdit={canEdit} mediaReady={video.mediaReady} frame={replay.frame} time={time} selection={selection}
+          onSelect={(next) => { setSelection(next); if (next) setSheet(null); }} onDraft={(next) => touch({ plan: next })} onSave={savePlan} onError={video.report}/>
+        : <button type="button" className="agvid-empty" disabled={Boolean(upload) || busy || Boolean(running)} onClick={cuts.length ? () => void video.render("preview") : pick}>
+          {upload || running ? <LoaderCircle size={30} className="agvid-spin"/> : cuts.length ? <Play size={30}/> : <Upload size={30}/>}
+          <span>{upload ? "Subiendo tu vídeo" : running ? "Preparando el vídeo" : cuts.length ? "Ver cómo queda" : "Sube un vídeo para empezar"}</span>
+        </button>}
+
+      {sheet === "files" && project && <div className="agvid-sheet agvid-files" role="group" aria-label="Archivos del montaje">
+        <button type="button" data-main disabled={Boolean(upload)} onClick={pick}><Upload size={15}/>Subir {old ? "vídeo o música" : "vídeo, foto o música"}</button>
+        {project.assets.map((asset, index) => { const song = settings?.music?.asset_id === asset.id; return <div key={asset.id}>
+          {asset.is_image ? <Image size={14}/> : asset.has_video ? <Film size={14}/> : <Music size={14}/>}<b>A{index + 1}</b><span>{asset.name}</span>{!asset.is_image && <small>{clock(asset.duration)}</small>}
+          {asset.is_image && <button type="button" disabled={!canEdit || total < 0.5} onClick={() => placeImage(asset)}>Poner encima</button>}
+          {!asset.is_image && !asset.has_video && !old && <button type="button" aria-pressed={song} disabled={!canEdit} onClick={() => saveSettings({ music: { asset_id: song ? null : asset.id } })}>{song ? "Quitar música" : "Usar de música"}</button>}
+        </div>; })}
+      </div>}
+      {sheet === "captions" && plan?.subtitles && <div className="agvid-sheet" role="group" aria-label="Estilo de los subtítulos">
+        {([["clean", "Limpia"], ["highlight", "Destacada"], ["word", "Palabra a palabra"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={style.template === key} disabled={!canEdit} onClick={() => saveSettings({ caption_style: { ...style, template: key } })}>{text}</button>)}
+        {([["top", "Arriba"], ["middle", "Centro"], ["bottom", "Abajo"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={style.position === key} disabled={!canEdit} onClick={() => saveSettings({ caption_style: { ...style, position: key } })}>{text}</button>)}
+        <Swatches value={style.color} disabled={!canEdit} onPick={(color) => saveSettings({ caption_style: { ...style, color } })}/>
+        <Slider label="Tamaño" value={style.size} min={24} max={96} step={1} disabled={!canEdit} onDraft={(size) => touch({ settings: { ...settings, caption_style: { ...style, size } } })} onSave={() => saveSettings({ caption_style: style })}/>
+        <button type="button" disabled={!canEdit} onClick={() => saveSettings({ subtitles: settings?.subtitles === "off" ? "original" : "off" })}>{settings?.subtitles === "off" ? "Mostrar" : "Ocultar"}</button>
+        <button type="button" disabled={!canEdit} onClick={() => void video.caption("auto")}>Volver a transcribir</button>
+      </div>}
+
+      {video.error ? <p className="agvid-status" role="alert" data-kind="bad"><i/><span>{video.error}</span></p>
+        : status ? <p className="agvid-status" role="status" data-kind={upload || running || last?.state === "running" ? "on" : "bad"}><i/><span>{status}</span>{!upload && !old && (busy || running) && <button type="button" onClick={() => void video.cancel()}>Parar</button>}</p>
+        : resumeNote ? <p className="agvid-status" data-kind="note"><i/><span>{resumeNote}</span></p>
+        : old ? <p className="agvid-status" data-kind="note"><i/><span>El motor de vídeo del servidor está sin actualizar: de momento solo se puede subir, ver y exportar.</span></p> : null}
+      {upload && <progress className="agvid-progress" max={1} value={upload.part} aria-label="Subida"/>}
+    </div>
+
+    <div className="agterm-keys agvid-keys" role="toolbar" aria-label="Vídeo">
+      <button type="button" aria-expanded={sheet === "files"} disabled={Boolean(upload)} onClick={() => { if (!project?.assets.length) { pick(); return; } setSelection(null); setSheet((value) => value === "files" ? null : "files"); }}><FolderOpen size={18}/>Archivos</button>
+      {!old && <button type="button" aria-expanded={sheet === "captions"} disabled={!cuts.length || (!plan?.subtitles?.length && !canEdit)} onClick={() => {
+        if (!plan?.subtitles?.length) { if (live?.captions_ready === false) video.report("Los subtítulos automáticos no están instalados en el servidor."); else void video.caption("auto"); return; }
+        setSelection(null); setSheet((value) => value === "captions" ? null : "captions"); }}><Subtitles size={18}/>Subtítulos</button>}
+      <button type="button" disabled={!cuts.length || Boolean(running) || busy} onClick={() => { setFaithful(true); if (preview?.revision !== project?.revision) void video.render("preview"); }}><Play size={18}/>Vista fiel</button>
+      <button type="button" disabled={!live?.can_undo || busy} onClick={() => void video.undo()}><Undo2 size={18}/>Deshacer</button>
+      {exported && exported.revision === project?.revision ? <button type="button" data-main disabled={saving} onClick={() => void keep()}><Download size={18}/>{saving ? "Bajando" : "Guardar"}</button>
+        : <button type="button" data-main disabled={!cuts.length || Boolean(running) || busy} onClick={() => void video.render("export")}><Film size={18}/>Exportar</button>}
     </div>
   </section>;
 }

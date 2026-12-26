@@ -231,7 +231,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
       {panel?.kind === "worlds" && <Sheet title="Tus mundos" onClose={() => setPanel(null)}>
         {live && <label className="ws-field"><span>Nombre de este mundo</span><input value={world.name} maxLength={40} onChange={(ev) => void act({ type: "world.rename", name: ev.target.value })} /></label>}
         <ul className="ws-list">{worlds.map((w) => <li key={w.id}><button type="button" aria-pressed={w.id === world.id} onClick={() => { patch({ worldId: w.id }); setPanel(null); void act({ type: "world.open", worldId: w.id }); }}><b>{w.name}</b>{w.id === world.id && <Check size={19} />}</button></li>)}</ul>
-        <button type="button" className="ws-soft-btn" onClick={() => { setPanel(null); void act({ type: "world.create" }, "Crear mundo"); }}><Plus size={18} />Crear mundo</button>
+        <button type="button" className="ws-soft-btn" onClick={() => { setPanel(null); void act({ type: live ? "world.createOpen" : "world.create" }, "Crear mundo"); }}><Plus size={18} />Crear mundo</button>
         {live && worlds.length > 1 && <button type="button" className="ws-soft-btn ws-danger" onClick={() => { if (!window.confirm(`¿Borrar «${world.name}»? No se puede recuperar.`)) return; setPanel(null); void act({ type: "world.delete" }); }}><Trash2 size={18} />Borrar este mundo</button>}</Sheet>}
       {panel?.kind === "entity" && entity && <Sheet title={entity.name} note={entity.role ?? "Pieza del mundo"} onClose={() => setPanel(null)}>
         <div className="ws-actions">

@@ -1,3 +1,4 @@
+import { MODULO_IDS } from "@agente/domain/fichas";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
@@ -13,10 +14,11 @@ import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { AppBridgeContext, leaveDraft } from "./lib/app-bridge";
-import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
+import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
+import { inviteToken } from "./api/auth";
 import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
@@ -126,8 +128,8 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": return view;
-    default: return "today";
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
+    default: return MODULO_IDS.find((id) => id === view) ?? "today";
   }
 }
 
@@ -324,7 +326,9 @@ function Application() {
   }} /></Suspense>;
   if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
 
-  if (!auth.isAuthenticated) {
+  // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
+  const invited = Boolean(inviteToken());
+  if (!auth.isAuthenticated || invited) {
     if (auth.personal) return (
       <div className="boot-screen">
         <div className="boot-card" role="status">
@@ -333,7 +337,7 @@ function Application() {
       </div>
     );
     // The production site opens real sign-in from both entry URLs.
-    if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    if (!invited && demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
     return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
   }
 
@@ -576,6 +580,11 @@ function Application() {
       leaveDraft(draft); setCompanyOpen(false); setView("chat");
     },
     openCompany: () => setCompanyOpen(true),
+    open: (layer: "ajustes" | "codigo" | "observabilidad") => {
+      if (layer === "ajustes") setSettingsOpen(true);
+      else if (layer === "observabilidad") setObservabilityOpen(true);
+      else { setMobileChat(false); setChatDock(false); setCodeOpen(true); }
+    },
     go: (next: AppView, id?: string) => { selectView(next); if (id) setTarget({ view: next, id }); },
     target,
     tasksRevision,
@@ -650,7 +659,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view === "correo" ? "whatsapp" : view === "hojas" ? "apps" : view}
+            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", ...MODULO_IDS].includes(view) ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
@@ -768,7 +777,7 @@ function Application() {
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
-      {observabilityOpen && (auth.personal || demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
+      {observabilityOpen && (auth.personal || demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("observability"))
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </AppBridgeContext.Provider>
