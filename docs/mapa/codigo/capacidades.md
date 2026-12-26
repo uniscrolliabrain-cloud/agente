@@ -1,13 +1,13 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Capacidades y ejecución
 
-Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. 58 archivos, 5638 líneas. [Volver al mapa](../CODIGO.md).
+Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. 58 archivos, 5625 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine/capabilities
 
 Capacidades: lo que los agentes saben hacer, y los paquetes de los repositorios hijos.
 
-- [bootstrap.ts](../../../apps/server/src/engine/capabilities/bootstrap.ts) · 224 líneas · lo usan 2 · 7 pruebas — Registra al arrancar las capacidades del sistema. Dentro: `bootstrapCapabilities`.
+- [bootstrap.ts](../../../apps/server/src/engine/capabilities/bootstrap.ts) · 211 líneas · lo usan 2 · 7 pruebas — Registra al arrancar las capacidades del sistema. Dentro: `bootstrapCapabilities`.
 - [branding-package.ts](../../../apps/server/src/engine/capabilities/branding-package.ts) · 60 líneas · lo usan 3 · 2 pruebas — Paquete de marca: genera piezas con la marca de la empresa. Dentro: `BRANDING_TOKEN_CAPABILITY`, `createBrandingCapabilityPackage`, `installBrandingPackage`, `BrandingTokenRequest`, `BrandingCompilerPort`.
 - [branding-source.ts](../../../apps/server/src/engine/capabilities/branding-source.ts) · 36 líneas · ningún archivo lo importa — Lee la marca publicada de la empresa para el paquete de marca. Dentro: `createPublishedBrandPort`, `PublishedBrandReader`.
 - [branding-vertical.ts](../../../apps/server/src/engine/capabilities/branding-vertical.ts) · 66 líneas · solo lo usan pruebas · 1 prueba — Recorrido completo de una pieza de marca, de la fuente al archivo. Dentro: `executeBrandingVertical`.
@@ -53,7 +53,7 @@ Ejecución de capacidades, con permiso y justificante, y recetas aprendidas.
 - [pattern-drafts.ts](../../../apps/server/src/engine/execution/pattern-drafts.ts) · 55 líneas · solo lo usan pruebas · 1 prueba — Borradores de recetas aprendidas. Falta quien los enseñe: ver el tema 6 del mapa. Dentro: `PatternDraftStore`.
 - [pattern-publication.ts](../../../apps/server/src/engine/execution/pattern-publication.ts) · 137 líneas · solo lo usan pruebas · 1 prueba — Publica y activa una receta aprendida, con aprobación. Solo lo usan las pruebas. Dentro: `stageApprovedPattern`, `activateApprovedPattern`, `reconcilePatternActivation`.
 - [response-edit.ts](../../../apps/server/src/engine/execution/response-edit.ts) · 81 líneas · ningún archivo lo importa — Aplica el cambio de un trozo de respuesta. Sin unir al chat: ver el tema 9 del mapa. Dentro: `responseEditExecutor`.
-- [sop-calculate.ts](../../../apps/server/src/engine/execution/sop-calculate.ts) · 315 líneas · lo usan 2 · 1 prueba — Aritmética determinista para pasos `calculate` de un SOP. Dentro: `runCalculate`.
+- [sop-calculate.ts](../../../apps/server/src/engine/execution/sop-calculate.ts) · 315 líneas · lo usa sop-executor.ts · 1 prueba — Aritmética determinista para pasos `calculate` de un SOP. Dentro: `runCalculate`.
 - [sop-fence.ts](../../../apps/server/src/engine/execution/sop-fence.ts) · 67 líneas · lo usan 3 · 2 pruebas — Dice qué pasos de un procedimiento se pueden ejecutar de forma controlada. Dentro: `sopCapabilityFence`, `assertSopFence`, `assertPatternProcedure`, `assertDirectSopStepSupported`, `isGovernedSopAdapter`.
 - [tool-executors.ts](../../../apps/server/src/engine/execution/tool-executors.ts) · 210 líneas · lo usan 10 · 10 pruebas — Qué función real ejecuta cada herramienta. Dentro: `classifyComputerReceipt`, `buildToolExecutors`, `ToolExecutor`.
 

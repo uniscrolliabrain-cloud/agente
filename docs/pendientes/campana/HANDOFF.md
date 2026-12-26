@@ -2,13 +2,13 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** comprobar el CI del PR de copias y promover solo cuando la antesala sirva el mismo SHA probado. Después, empezar la limpieza de sprints.
+**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, revisar las piezas sin consumidores.
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
 | 0. Arrancar | En `antesala` | [#243](https://github.com/uniscrolliabrain-cloud/agente/pull/243) | CI en verde y etiqueta [antes-del-cierre](https://github.com/uniscrolliabrain-cloud/agente/tree/antes-del-cierre) apuntando al `main` previo. |
-| 1. Copias de seguridad | En marcha | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). Gate del último commit y despliegue pendientes. |
-| 2. Limpieza | Sin empezar | | |
+| 1. Copias de seguridad | En `antesala` | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). CI del PR en verde. CI del SHA unido y despliegue pendientes de comprobar. |
+| 2. Limpieza | En marcha | Rama `cierre/02a-sprints` | 25 focales, 41 de arquitectura, 139 de capacidades, tipos y auditorías comprobados. CI del PR pendiente. |
 | 3. Multitenant | Sin empezar | | |
 | 4. Marca por empresa | Sin empezar | | |
 | 5. Aplicación | Sin empezar | | |
@@ -30,6 +30,8 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - `/api/health` expone el SHA de los builds hechos desde Git para acreditar la versión de antesala antes de promover.
 - La [preparación del servidor](https://github.com/uniscrolliabrain-cloud/agente/blob/campana/preparacion/docs/pendientes/campana/PREPARACION.md) documenta la recuperación real de la copia previa a la campaña.
 
+- El plan de quince días se retiró del chat, la agenda y el motor. Los informes y citas guardados se conservan. Véase [Piezas guardadas](../GUARDADO.md).
+
 ## Falta el responsable
 
 - Para pasar a `main`, comprobar `antesala/probada` y que `/api/health` de antesala devuelve el mismo SHA.
@@ -38,4 +40,5 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 
 ## No salió
 
+- La suite local del bloque 1 encontró cuatro fallos de espacio en las pruebas de archivos. El CI de GitHub dio verde en el SHA publicado.
 - La prueba PostgreSQL se ejecutó sobre un clúster temporal en memoria. El contenedor local se quedó sin espacio antes de arrancar.

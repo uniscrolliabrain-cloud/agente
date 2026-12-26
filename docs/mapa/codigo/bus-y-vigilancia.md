@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6543 líneas. [Volver al mapa](../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6544 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 
@@ -98,7 +98,7 @@ Informes, censo, consumo y auditorías que se ven en Observabilidad.
 - [runs.ts](../../../apps/server/src/engine/observation/runs.ts) · 28 líneas · lo usan 3 — Genera y guarda un informe, a mano o programado. Dentro: `RUNS_KIND`, `runsOwner`, `generateReportRun`, `ReportRun`.
 - [scheduler.ts](../../../apps/server/src/engine/observation/scheduler.ts) · 102 líneas · lo usan 2 · 1 prueba — Informes diarios automáticos por empresa. Dentro: `parseDailyReports`, `generateDailyReports`, `refreshObservationMetrics`, `startObservationMetricsRefresh`, `startObservationScheduler`.
 - [snapshots.ts](../../../apps/server/src/engine/observation/snapshots.ts) · 76 líneas · lo usan 3 · 1 prueba — La empresa compilada en el tiempo. Dentro: `SNAPSHOT_KIND`, `takeCompanySnapshot`, `listSnapshots`, `diffSnapshots`, `evolutionCensus`.
-- [sops.ts](../../../apps/server/src/engine/observation/sops.ts) · 113 líneas · lo usan 2 — Explica cada procedimiento: pasos, disparador y efectos. Dentro: `sopInventory`, `sopsMarkdown`, `SopInspection`.
+- [sops.ts](../../../apps/server/src/engine/observation/sops.ts) · 114 líneas · lo usan 2 — Explica cada procedimiento: pasos, disparador y efectos. Dentro: `sopInventory`, `sopsMarkdown`, `SopInspection`.
 - [trace.ts](../../../apps/server/src/engine/observation/trace.ts) · 117 líneas · lo usan 2 — Recorrido de un turno: todo lo que provocó un mensaje, en orden. Dentro: `recentTurns`, `turnTrace`, `sessionsInPeriod`, `TurnSummary`, `TurnTrace`.
 
 ## apps/server/src/engine/observer

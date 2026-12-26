@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.306 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 178 archivos, 21.871 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -161,11 +161,9 @@ Voz y dictado propios.
 - [backup.ts](../../../scripts/backup.ts) · 27 líneas — Hace una copia de seguridad.
 - [beta-smoke.ts](../../../scripts/beta-smoke.ts) · 38 líneas — Prueba rápida contra un servidor arrancado.
 - [beta-vertical.ts](../../../scripts/beta-vertical.ts) · 35 líneas — Recorrido de prueba contra un servidor arrancado.
-- [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 206 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
+- [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 203 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
 - [capability-pins.ts](../../../scripts/capability-pins.ts) · 37 líneas — Calcula las versiones fijadas de los paquetes.
-- [cargar-grafo.ts](../../../scripts/cargar-grafo.ts) · 134 líneas · 1 prueba — Carga el plan de sprints (CENSO-784.md y fichas COMPOSICION.md) como grafo en la ficha de cada profesional: qué necesita, de quién lo recibe, a quién lo pasa y qué falta. Dentro: `TEAM`, `parseCensus`, `parseSprints`, `linkSprints`, `leerSprints`.
 - [cargar-historias.ts](../../../scripts/cargar-historias.ts) · 74 líneas · 1 prueba — Carga la historia por jornadas de los siete profesionales desde una copia local del repositorio privado de la empresa. Dentro: `FOLDERS`, `leerHistorias`, `cargarHistorias`.
-- [cargar-sprints.ts](../../../scripts/cargar-sprints.ts) · 102 líneas · 1 prueba — Pone en la agenda del equipo los sprints diseñados: día, hora y título. Son plan, no trabajo hecho: no lanza nada, no crea tareas del motor ni concede permisos. Dentro: `SPRINT_FOLDERS`, `leerSprints`, `sprintId`, `cargarSprints`, `Sprint`.
 - [check-cognition-timeline.mjs](../../../scripts/check-cognition-timeline.mjs) · 61 líneas — Prueba en navegador la línea de análisis, con datos inventados.
 - [check-legal-site.mjs](../../../scripts/check-legal-site.mjs) · 67 líneas — Comprueba las páginas legales.
 - [classify-test-failures.mjs](../../../scripts/classify-test-failures.mjs) · 91 líneas — Separa los fallos de pruebas nuevos de los conocidos.
@@ -185,7 +183,6 @@ Voz y dictado propios.
 - [migrate-tenant-membership.ts](../../../scripts/migrate-tenant-membership.ts) · 41 líneas — Migración: unifica la pertenencia de usuarios a empresas.
 - [migrate-tenant-scope.ts](../../../scripts/migrate-tenant-scope.ts) · 28 líneas — Migración: añade la empresa al propietario de cada registro.
 - [migrate-vertical-slice-records.ts](../../../scripts/migrate-vertical-slice-records.ts) · 100 líneas — Migración de registros antiguos a la forma actual.
-- [mover-sprints.ts](../../../scripts/mover-sprints.ts) · 116 líneas · 1 prueba — Cambia el día 1 de los planes ya cargados y mueve con él la agenda y la historia. Dentro: `moverSprints`, `Moved`.
 - [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 12 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
 - [provision-acme-tenant.ts](../../../scripts/provision-acme-tenant.ts) · 197 líneas — Alta canónica del tenant `acme` (E06).
 - [provision-agntia.ts](../../../scripts/provision-agntia.ts) · 159 líneas — Alta del tenant de la agencia y de su owner.
@@ -205,7 +202,6 @@ Voz y dictado propios.
 - [seed-demo.ts](../../../scripts/seed-demo.ts) · 339 líneas — Carga una empresa de ejemplo.
 - [seed-sops-agency.ts](../../../scripts/seed-sops-agency.ts) · 87 líneas — Publica las SOPs de la agencia en un API ya arrancado.
 - [smoke-deploy.ts](../../../scripts/smoke-deploy.ts) · 165 líneas — Prueba rápida de un despliegue real.
-- [sprints-hacer.ts](../../../scripts/sprints-hacer.ts) · 80 líneas — Lanza a mano un sprint del plan.
 - [termux-control.sh](../../../scripts/termux-control.sh) · 73 líneas — Arranca y para la app en el móvil con Termux.
 - [termux-db.mjs](../../../scripts/termux-db.mjs) · 26 líneas — Consulta la base local de Termux: estado, agentes, empresas e inventario.
 - [termux-equipo.mjs](../../../scripts/termux-equipo.mjs) · 23 líneas — Publica a los profesionales en la base local de Termux.
