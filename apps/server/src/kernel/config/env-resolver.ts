@@ -109,6 +109,12 @@ export class EnvTenantConfigResolver implements TenantConfigResolver {
         apiKey: embeddingsKey,
         ...(process.env.EMBEDDINGS_LLM_BASE_URL?.trim() ? { baseUrl: process.env.EMBEDDINGS_LLM_BASE_URL.trim() } : {}), // FIX_7_BASEURL_TENANT_V1
       },
+      ...(process.env.KNOWLEDGE_RECORDING_LLM_MODEL?.trim() ? { knowledgeRecording: {
+        provider: "google" as const,
+        model: process.env.KNOWLEDGE_RECORDING_LLM_MODEL.trim(),
+        apiKey: process.env.KNOWLEDGE_RECORDING_LLM_API_KEY?.trim() ||
+          (embeddingProvider === "google" && !embeddingBase ? embeddingsKey : ""),
+      } } : {}),
       capabilities,
       quiescenceMs: numEnv("QUIESCENCE_MS", 10_000),
       fastIdleMs: numEnv("FAST_IDLE_MS", 1_000),
