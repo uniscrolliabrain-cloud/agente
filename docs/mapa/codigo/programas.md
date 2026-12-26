@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.292 líneas. [Volver al mapa](../../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.304 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -179,7 +179,7 @@ Voz y dictado propios.
 - [gate-report.ts](../../../scripts/gate-report.ts) · 488 líneas · lo usa gate-cognition-v2.ts · 2 pruebas — Todas las comprobaciones con un solo veredicto (`pnpm gate`). Dentro: `checkSteps`, `auditSteps`, `allSteps`, `extractCounters`, `tailLines`.
 - [logos-apps.py](../../../scripts/logos-apps.py) · 49 líneas — Prepara los logos de las aplicaciones: dibujo centrado sobre fondo transparente, 256 px, WebP.
 - [mapa-capacidades.ts](../../../scripts/mapa-capacidades.ts) · 91 líneas — Cuenta qué está declarado y qué se usa de verdad: datos (kinds), eventos, piezas sin importar, variables de entorno.
-- [mapa-codigo.ts](../../../scripts/mapa-codigo.ts) · 141 líneas — Escribe el mapa del código: cada carpeta y cada archivo con qué hace, su tamaño, quién lo usa y su enlace. Dentro: `headline`.
+- [mapa-codigo.ts](../../../scripts/mapa-codigo.ts) · 153 líneas — Escribe el mapa del código: cada carpeta y cada archivo con qué hace, su tamaño, quién lo usa y su enlace. Dentro: `headline`.
 - [merge-runtime-secrets.py](../../../scripts/merge-runtime-secrets.py) · 31 líneas — Añade ajustes de GitHub a los que vienen de Doppler.
 - [migrate-tenant-id.ts](../../../scripts/migrate-tenant-id.ts) · 32 líneas — Migración: rellena la empresa de cada registro.
 - [migrate-tenant-membership.ts](../../../scripts/migrate-tenant-membership.ts) · 41 líneas — Migración: unifica la pertenencia de usuarios a empresas.

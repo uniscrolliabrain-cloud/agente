@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Kernel
 
-Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6045 líneas. [Volver al mapa](../../CODIGO.md).
+Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6045 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/kernel
 

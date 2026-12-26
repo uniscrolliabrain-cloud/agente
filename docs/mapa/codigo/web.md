@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 193 archivos, 21.164 líneas. [Volver al mapa](../../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 193 archivos, 21.164 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -106,7 +106,7 @@ Datos inventados de la demostración.
 Colores, letras y movimiento de la marca.
 
 - [agntia-tokens.css](../../../apps/web/src/design-system/agntia-tokens.css) · 21 líneas · lo usa BusinessCommandStudio.tsx — Colores y medidas de la marca.
-- [brand-v4.css](../../../apps/web/src/design-system/brand-v4.css) · 243 líneas · lo usa App.tsx — Nuevo branding (Guía Maestra V4, docs/ux-estilo/). Capa final: se carga la última y solo reasigna tokens y superficies compartidas; no cambia estructura ni datos.
+- [brand-v4.css](../../../apps/web/src/design-system/brand-v4.css) · 243 líneas · lo usa App.tsx — Nuevo branding (Guía Maestra V4, docs/manual/ux-estilo/). Capa final: se carga la última y solo reasigna tokens y superficies compartidas; no cambia estructura ni datos.
 - [branding-v1.css](../../../apps/web/src/design-system/branding-v1.css) · 142 líneas · lo usa App.tsx — Pasada general ligera hacia el patron de Agntia Code: blanco con lavanda, marca de cinta en degradado, subtitulo morado y menos elementos repetidos.
 - [claro-v3.css](../../../apps/web/src/design-system/claro-v3.css) · 444 líneas · lo usan 2 · 1 prueba — Estética aprobada por el responsable (dic 2026) para el modo claro.
 - [editorial-tokens.css](../../../apps/web/src/design-system/editorial-tokens.css) · 21 líneas · lo usan 3 — Colores y medidas del estilo editorial.

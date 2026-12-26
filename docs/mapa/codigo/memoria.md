@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Memoria y mente
 
-Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 76 archivos, 11.178 líneas. [Volver al mapa](../../CODIGO.md).
+Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 76 archivos, 11.178 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 

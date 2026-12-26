@@ -4,7 +4,7 @@ Qué hay construido y no se usa hoy, para que no se pierda ni se borre por error
 
 Revisado el 26-12-2026 sobre `a33b6f0e9` (antesala). Los números salen del código con `pnpm exec tsx scripts/mapa-capacidades.ts`; volver a pasarlo antes de fiarse de ellos. No se ha mirado qué interruptores tiene puestos el servidor.
 
-Los temas, con enlaces a cada línea y cuándo están hechos, están en el [Mapa de Agntia](../MAPA.md). Al conectar una pieza, quitarla de aquí. Al dejar una a medias, añadirla. Las piezas de servidor sin importar están una a una en [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md).
+Los temas, con enlaces a cada línea y cuándo están hechos, están en el [Mapa de Agntia](../mapa/MAPA.md). Al conectar una pieza, quitarla de aquí. Al dejar una a medias, añadirla. Las piezas de servidor sin importar están una a una en [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md).
 
 ## 1. Apagado con un interruptor
 

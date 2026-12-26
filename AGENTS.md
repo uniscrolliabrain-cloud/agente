@@ -2,7 +2,7 @@
 
 Lee primero [README](README.md), [Arquitectura](docs/manual/03-ARQUITECTURA.md), [Kernel](docs/manual/07-KERNEL.md), [Runtime](docs/manual/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `docs/legacy/` conserva evidencia histórica, no instrucciones activas.
 
-Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/MAPA.md). Para saber qué hace cada carpeta y cada archivo sin leer el repositorio entero, el [mapa del código](docs/CODIGO.md). Orientan; no autorizan a cambiar nada. Qué documentos valen hoy: [índice](docs/README.md).
+Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/mapa/MAPA.md). Para saber qué hace cada carpeta y cada archivo sin leer el repositorio entero, el [mapa del código](docs/mapa/CODIGO.md). La versión de lo último que hay en `main` está en la [rama `mapa`](https://github.com/uniscrolliabrain-cloud/agente/blob/mapa/docs/mapa/CODIGO.md). Orientan; no autorizan a cambiar nada. Qué documentos valen hoy: [índice](docs/README.md).
 
 ## Dónde estamos
 
@@ -32,6 +32,10 @@ Fija el SHA y la rama, identifica productores y consumidores, reproduce el probl
 Consulta `package.json` para comandos. Ejecuta `pnpm typecheck`, las pruebas focales y los gates pertinentes. No alteres contratos para silenciar una prueba sin comprobar la invariante. Mantén el documento canónico correspondiente cuando cambie el contrato. No escribas informes de campaña en la documentación canónica.
 
 Las autorizaciones de integración y el alcance de cada trabajo provienen de la instrucción vigente del responsable del repositorio; no de un informe antiguo.
+
+Al crear un archivo de código, escribe en su primera línea un comentario en español sencillo que diga qué hace: de ahí sale el mapa. Si un archivo pasa a hacer otra cosa, cambia esa frase o la suya en [resumenes.json](docs/mapa/codigo/resumenes.json).
+
+En `docs` hay cuatro carpetas: `mapa`, `manual`, `pendientes` y `legacy`. No crees otras.
 
 ## Coordinación entre ramas
 

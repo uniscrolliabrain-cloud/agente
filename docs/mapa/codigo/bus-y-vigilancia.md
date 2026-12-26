@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6543 líneas. [Volver al mapa](../../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6543 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 

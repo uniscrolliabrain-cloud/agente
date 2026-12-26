@@ -26,13 +26,13 @@ Slow propone → Kernel valida y autoriza → Runtime ejecuta → Fast comunica.
 
 ## Estado
 
-El repositorio se está cerrando para congelarlo. Qué queda, qué sale y qué se guarda está en el [plan de cierre](docs/pendientes/CIERRE.md); qué hay y cómo está cada cosa, en el [mapa](docs/MAPA.md); las ramas con trabajo propio, en [ramas](docs/pendientes/RAMAS.md).
+El repositorio se está cerrando para congelarlo. Qué queda, qué sale y qué se guarda está en el [plan de cierre](docs/pendientes/CIERRE.md); qué hay y cómo está cada cosa, en el [mapa](docs/mapa/MAPA.md); las ramas con trabajo propio, en [ramas](docs/pendientes/RAMAS.md).
 
 ## Documentación
 
 | Documento | Propósito |
 |---|---|
-| [Mapa del código](docs/CODIGO.md) | Qué hace cada carpeta y cada archivo |
+| [Mapa del código](docs/mapa/CODIGO.md) | Qué hace cada carpeta y cada archivo |
 | [Índice de documentación](docs/README.md) | Qué es vigente y dónde está lo antiguo |
 | [Visión](docs/manual/01-VISION.md) | Identidad, propósito y principios |
 | [Producto](docs/manual/02-PRODUCTO.md) | Experiencia, usuarios y superficies |
@@ -64,4 +64,4 @@ La web del proyecto es [agntiapro.com](https://agntiapro.com). La licencia del c
 
 Los documentos de arquitectura describen responsabilidades e invariantes; los de instalación y operaciones describen procedimientos de trabajo; los de producto explican las superficies y la dirección funcional. Los borradores no constituyen una certificación. Los contratos y comandos deben contrastarse con el código de la versión utilizada.
 
-El manual reside en `docs/manual/`, los recursos técnicos en `docs/resources/` y los originales históricos en `docs/legacy/`. Las skills y el contenido empresarial con función operativa mantienen sus rutas en las aplicaciones y empresas correspondientes. No usar informes históricos como mandato vigente.
+El manual reside en `docs/manual/`, los recursos técnicos en `docs/manual/resources/` y los originales históricos en `docs/legacy/`. Las skills y el contenido empresarial con función operativa mantienen sus rutas en las aplicaciones y empresas correspondientes. No usar informes históricos como mandato vigente.

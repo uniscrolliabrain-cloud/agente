@@ -1354,7 +1354,7 @@
   "clientes": "Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.",
   ".github": "Comprobaciones y publicaciones automáticas de GitHub.",
   "ops": "Reglas de alerta e indicadores de observabilidad.",
-  "tests": "Pruebas automáticas. Lista en [pruebas](mapa/codigo/pruebas.md).",
+  "tests": "Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).",
   "infra": "Servidor propio: publicación automática, correo, voz y métricas."
  }
 }

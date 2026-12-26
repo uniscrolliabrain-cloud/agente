@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 100 archivos, 20.576 líneas. [Volver al mapa](../../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 100 archivos, 20.576 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 

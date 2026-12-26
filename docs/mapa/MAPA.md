@@ -2,7 +2,7 @@
 
 Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué se quiere, cómo está, dónde mirar y cuándo está hecho.
 
-- **No es una orden de trabajo.** No autoriza a encender, conectar, borrar ni publicar nada: lo decide el responsable. Mandan [AGENTS.md](../AGENTS.md) y el código.
+- **No es una orden de trabajo.** No autoriza a encender, conectar, borrar ni publicar nada: lo decide el responsable. Mandan [AGENTS.md](../../AGENTS.md) y el código.
 - **Los enlaces van fijados** al commit [`a33b6f0e9`](https://github.com/uniscrolliabrain-cloud/agente/tree/a33b6f0e96af85fb079904fc21a17d84df312006) (antesala, 26-12-2026). La línea no se mueve, pero el código sí: abre también el archivo actual por su ruta antes de cambiar nada.
 - **Qué hace cada archivo** está en el [mapa del código](CODIGO.md).
 - **Los temas salen** del plan del fundador y de lo que está a medias. El orden es el del plan.
@@ -70,7 +70,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 **Qué quiero:** poder tener varios clientes sin que se mezclen sus datos.
 
-**Estado:** construido y con pruebas. Dentro del programa separa por prefijo de empresa; en Postgres hay una segunda barrera (RLS) que solo actúa con `MULTI_TENANT_SHARED=true`, y sus pruebas se saltan si no hay un Postgres de usar y tirar. El fundador ha decidido tener las dos: instalaciones compartidas y autónomas con el mismo código. Los pasos están en [PLATAFORMA](pendientes/PLATAFORMA.md).
+**Estado:** construido y con pruebas. Dentro del programa separa por prefijo de empresa; en Postgres hay una segunda barrera (RLS) que solo actúa con `MULTI_TENANT_SHARED=true`, y sus pruebas se saltan si no hay un Postgres de usar y tirar. El fundador ha decidido tener las dos: instalaciones compartidas y autónomas con el mismo código. Los pasos están en [PLATAFORMA](../pendientes/PLATAFORMA.md).
 
 **Dónde mirar:**
 
@@ -99,7 +99,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 ## 4. Sprints por el runtime
 
-> **Aparcado.** El plan de 15 días sale y se guarda; el mecanismo queda apuntado hasta que haya datos reales con los que trabajar: [plan de cierre](pendientes/CIERRE.md#3-sprints-de-15-días).
+> **Aparcado.** El plan de 15 días sale y se guarda; el mecanismo queda apuntado hasta que haya datos reales con los que trabajar: [plan de cierre](../pendientes/CIERRE.md#3-sprints-de-15-días).
 
 **Qué quiero:** que los sprints se hagan a su hora por el servidor, empezando por Marcos.
 
@@ -300,18 +300,18 @@ Cada pieza del programa con su enlace: procedimientos, fichas, capacidades, tipo
 
 | Zona | Piezas |
 |---|---:|
-| [Trabajo y permisos](mapa/trabajo-y-permisos.md) | 240 |
-| [Tu empresa](mapa/tu-empresa.md) | 146 |
-| [Memoria y mente](mapa/memoria-y-mente.md) | 137 |
-| [Agentes](mapa/agentes.md) | 78 |
-| [Chat y llamadas](mapa/chat-y-llamadas.md) | 83 |
-| [Correo y WhatsApp](mapa/correo-y-whatsapp.md) | 91 |
-| [Documentos](mapa/documentos.md) | 67 |
-| [Cuentas y empresas](mapa/cuentas-y-empresas.md) | 164 |
-| [Agntia Code](mapa/agntia-code.md) | 87 |
-| [Vigilancia](mapa/vigilancia.md) | 96 |
-| [Conexiones de fuera](mapa/conexiones-de-fuera.md) | 40 |
-| [Gaming](mapa/gaming.md) | 16 |
+| [Trabajo y permisos](trabajo-y-permisos.md) | 240 |
+| [Tu empresa](tu-empresa.md) | 146 |
+| [Memoria y mente](memoria-y-mente.md) | 137 |
+| [Agentes](agentes.md) | 78 |
+| [Chat y llamadas](chat-y-llamadas.md) | 83 |
+| [Correo y WhatsApp](correo-y-whatsapp.md) | 91 |
+| [Documentos](documentos.md) | 67 |
+| [Cuentas y empresas](cuentas-y-empresas.md) | 164 |
+| [Agntia Code](agntia-code.md) | 87 |
+| [Vigilancia](vigilancia.md) | 96 |
+| [Conexiones de fuera](conexiones-de-fuera.md) | 40 |
+| [Gaming](gaming.md) | 16 |
 
 Aparte, 322 piezas de los 34 espacios reservados.
 
@@ -328,9 +328,9 @@ Aparte, 322 piezas de los 34 espacios reservados.
 
 ## Otros documentos
 
-- [Plan de cierre](pendientes/CIERRE.md): qué se queda, qué sale y qué se guarda antes de congelar.
-- [Ramas](pendientes/RAMAS.md): qué guarda cada una.
-- [Lista de lo pendiente](pendientes/LISTA.md): ideas y tareas, por orden.
-- [Mapa de capacidades sin conectar](pendientes/MAPA-CAPACIDADES.md): lo construido que no se usa, los interruptores apagados y las normas para crear algo nuevo.
-- [Piezas sueltas](pendientes/PIEZAS-SUELTAS.md): archivos que nadie importa, uno a uno.
-- [Manual](manual/03-ARQUITECTURA.md): cómo funciona cada parte.
+- [Plan de cierre](../pendientes/CIERRE.md): qué se queda, qué sale y qué se guarda antes de congelar.
+- [Ramas](../pendientes/RAMAS.md): qué guarda cada una.
+- [Lista de lo pendiente](../pendientes/LISTA.md): ideas y tareas, por orden.
+- [Mapa de capacidades sin conectar](../pendientes/MAPA-CAPACIDADES.md): lo construido que no se usa, los interruptores apagados y las normas para crear algo nuevo.
+- [Piezas sueltas](../pendientes/PIEZAS-SUELTAS.md): archivos que nadie importa, uno a uno.
+- [Manual](../manual/03-ARQUITECTURA.md): cómo funciona cada parte.

@@ -24,7 +24,7 @@ Hecha en el PR #243: lo antiguo a `legacy/`, enlaces corregidos y un solo sitio 
 
 ### 2. Guardar antes de sacar
 
-- [ ] Hacer una copia de la base de datos y comprobar que se recupera. Hoy hay un fallo conocido: [tema 1 del mapa](../MAPA.md#1-copias-de-seguridad-que-se-puedan-recuperar).
+- [ ] Hacer una copia de la base de datos y comprobar que se recupera. Hoy hay un fallo conocido: [tema 1 del mapa](../mapa/MAPA.md#1-copias-de-seguridad-que-se-puedan-recuperar).
 - [ ] Etiquetar el commit de `main` anterior a la limpieza, para volver a él entero.
 - [ ] Guardar en un repositorio privado los planes de los sprints y sus informes, que viven en la base de datos.
 

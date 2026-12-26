@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 80 archivos, 11.745 líneas. [Volver al mapa](../../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 80 archivos, 11.745 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 

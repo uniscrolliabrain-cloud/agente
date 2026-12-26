@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { delta, git, lines, previous, read, table, writeReport } from "./lib/common.ts";
 
-const LIVE = lines(git("ls-files", "docs/manual", "docs/operaciones", "docs/resources", "infra", "README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md"))
+const LIVE = lines(git("ls-files", "docs/manual", "docs/operaciones", "docs/manual/resources", "infra", "README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md"))
   .filter((f) => f.endsWith(".md"));
 type Issue = { doc: string; ref: string; kind: "ruta" | "enlace" };
 const issues: Issue[] = [];

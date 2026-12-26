@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 113 archivos, 11.244 líneas. [Volver al mapa](../../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 113 archivos, 11.244 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 

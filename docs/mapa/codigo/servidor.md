@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 107 archivos, 22.946 líneas. [Volver al mapa](../../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 107 archivos, 22.946 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 

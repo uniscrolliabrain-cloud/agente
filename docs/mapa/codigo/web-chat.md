@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 142 archivos, 19.964 líneas. [Volver al mapa](../../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 142 archivos, 19.964 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 

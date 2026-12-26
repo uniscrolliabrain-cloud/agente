@@ -63,6 +63,7 @@ Cómo comprobar una antes de borrarla: `git merge-base --is-ancestor origin/<ram
 |---|---|
 | [`jardineria`](https://github.com/uniscrolliabrain-cloud/agente/tree/jardineria/docs/jardineria) | Inventario y prioridades de limpieza. |
 | [`observatorio`](https://github.com/uniscrolliabrain-cloud/agente/tree/observatorio/informes) | Informe automático diario del estado del repositorio. |
+| `mapa` | El [mapa del código](../mapa/CODIGO.md) rehecho automáticamente. Nace la primera vez que se una a `main` este cambio. |
 | [`campaign/observabilidad-v2`](https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/observabilidad-v2/docs/campaigns/observabilidad-v2) | Segunda versión de la observabilidad, recién empezada. |
 | [`audit/recuperacion-patrimonial-dogfooding`](https://github.com/uniscrolliabrain-cloud/agente/tree/audit/recuperacion-patrimonial-dogfooding/docs/audit/recuperacion-patrimonial) | Censo de todas las ramas con trabajo no incorporado. |
 | [`docs/legacy-curation-20261216`](https://github.com/uniscrolliabrain-cloud/agente/tree/docs/legacy-curation-20261216/docs/legacy/curation) | Selección del archivo histórico, con índices. |

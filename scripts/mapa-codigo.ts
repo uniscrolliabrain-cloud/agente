@@ -2,14 +2,15 @@
 // quién lo usa y su enlace. El resumen sale del comentario inicial del archivo o, si no lo tiene o no
 // se entiende, de docs/mapa/codigo/resumenes.json. Solo lee el código y escribe en docs.
 //
-//   pnpm exec tsx scripts/mapa-codigo.ts            rehace docs/CODIGO.md y docs/mapa/codigo/
+//   pnpm exec tsx scripts/mapa-codigo.ts            rehace docs/mapa/CODIGO.md y docs/mapa/codigo/
+//   pnpm exec tsx scripts/mapa-codigo.ts --repasar  no escribe: lista los resúmenes que conviene leer
 //   pnpm exec tsx scripts/mapa-codigo.ts --revisar  no escribe: dice si está al día y qué no tiene resumen
 import ts from "typescript";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, normalize, relative } from "node:path";
 
-const OUT = "docs/mapa/codigo", INDEX = "docs/CODIGO.md";
+const OUT = "docs/mapa/codigo", INDEX = "docs/mapa/CODIGO.md";
 const data = JSON.parse(readFileSync(`${OUT}/resumenes.json`, "utf8")) as { zonas: { id: string; titulo: string; resumen: string; rutas: string[] }[]; carpetas: Record<string, string>; archivos: Record<string, string>; otras: Record<string, string> };
 const all = execFileSync("git", ["-c", "core.quotepath=off", "ls-files"], { encoding: "utf8", maxBuffer: 1 << 26 }).split("\n").filter(Boolean);
 const known = new Set(all);
@@ -74,6 +75,17 @@ const plain = listed.filter((f) => !SPACE.test(f) || f.startsWith("packages/work
 const missing = plain.filter((f) => !summary(f)), noZone = plain.filter((f) => !zoneOf(f)), stale = [...Object.keys(data.archivos).filter((f) => !known.has(f)), ...Object.keys(data.carpetas).filter((d) => !all.some((f) => f.startsWith(d + "/")))];
 
 
+// Frases escritas aparte cuyo archivo ha cambiado al menos un tercio desde que se revisaron.
+if (process.argv.includes("--repasar")) {
+  const git = (...a: string[]) => execFileSync("git", ["-c", "core.quotepath=off", ...a], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const since = git("log", "-1", "--format=%H", "--", `${OUT}/resumenes.json`).trim();
+  const changed = (since ? git("diff", "--numstat", "--no-renames", since, "HEAD") : "").split("\n").map((l) => l.split("\t"))
+    .filter(([a, b, f]) => f && data.archivos[f] && text.has(f) && Math.max(Number(a), Number(b)) * 3 >= lines(f)).map(([, , f]) => f!);
+  const list = (title: string, fs: string[]) => [`## ${title}`, "", ...(fs.length ? fs.map((f) => `- [${f}](${relative(OUT, f)})`) : ["Ninguno."]), ""];
+  console.log(["# Resúmenes por repasar", "", ...list("Archivos sin resumen", missing), ...list("Archivos que han cambiado mucho desde que se escribió su resumen", changed), ...list("Resúmenes de algo que ya no existe", stale).map((l) => l.replace(/^- \[(.*?)\].*$/, "- `$1`"))].join("\n"));
+  process.exit(0);
+}
+
 // ---------- Escritura ----------
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("es-ES")} ${n === 1 ? one : many}`;
 const link = (from: string, f: string, label = basename(f)) => `[${label}](${relative(dirname(from), f).split("/").map(encodeURIComponent).join("/").replaceAll("%40", "@")})`;
@@ -103,11 +115,11 @@ for (const z of data.zonas) {
     return ["## Espacios reservados", "", "Todos tienen la misma forma: `contract.ts` dice qué ofrece, `application/` tiene órdenes, consultas y vistas, `domain/` los datos y `events/` los avisos. Los tres `acme-` son de la empresa de ejemplo.", "",
       ...[...m].sort(([a], [b]) => (a < b ? -1 : 1)).map(([s, fs]) => { const c = `packages/workspaces/${s}/src/contract.ts`, t = text.get(c) ?? fs.map((f) => text.get(f)!).join("\n"), at = (k: string) => new RegExp(`\\b${k}:\\s*"([^"]+)"`).exec(t)?.[1]; return `- [${s}](${relative(dirname(out), `packages/workspaces/${s}`)}) · ${count(fs.length, "archivo")} — ${at("title") ?? s}${at("reference") ? `, al estilo de ${at("reference")}` : ""}.`; }), ""].join("\n");
   })() : "";
-  files.set(out, [GENERATED, `# ${z.titulo}`, "", `${z.resumen} ${count(mine.length, "archivo")}, ${count(sum(mine), "línea")}. [Volver al mapa](../../CODIGO.md).`, "", ...body, spaces].join("\n").trimEnd() + "\n");
+  files.set(out, [GENERATED, `# ${z.titulo}`, "", `${z.resumen} ${count(mine.length, "archivo")}, ${count(sum(mine), "línea")}. [Volver al mapa](../CODIGO.md).`, "", ...body, spaces].join("\n").trimEnd() + "\n");
 }
 
 const tests = code.filter((f) => isTest(f) && /\.(test|spec)\.[mc]?[jt]sx?$/.test(f));
-files.set(`${OUT}/pruebas.md`, [GENERATED, "# Pruebas", "", `${count(tests.length, "archivo")} de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../../CODIGO.md).`, "", ...byDir(tests).map(([dir, fs]) => [`## ${dir}`, "", ...fs.map((f) => {
+files.set(`${OUT}/pruebas.md`, [GENERATED, "# Pruebas", "", `${count(tests.length, "archivo")} de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).`, "", ...byDir(tests).map(([dir, fs]) => [`## ${dir}`, "", ...fs.map((f) => {
   const found = [...text.get(f)!.matchAll(/(?:^|[^\w.])(?:test|it)\(\s*(["'`])((?:(?!\1).)+)\1/gm)].map((m) => m[2]!.replace(/\$\{[^}]*\}/g, "…").replace(/[|<>`]/g, " ").replace(/[[\]]/g, "").trim());
   const first = found[0] && found[0].length > 90 ? `${found[0].slice(0, 87).replace(/\s+\S*$/, "")}…` : found[0];
   return `- ${link(`${OUT}/pruebas.md`, f)}${found.length ? ` · ${found.length} — ${first}` : ""}`;
@@ -123,13 +135,13 @@ files.set(INDEX, [GENERATED, "# Mapa del código", "",
   "En las listas, «ningún archivo lo importa» o «solo lo usan pruebas» señala una pieza suelta: terminada o a medias, pero sin conectar a la aplicación. No significa que se pueda borrar.", "",
   "Si trabajas con el código, lee esta página y solo la zona que te toque. El resumen orienta; manda el código. Lo que no funciona de verdad está en el [mapa de capacidades](MAPA.md).", "",
   "## Zonas", "", "| Zona | Qué hay | Archivos | Líneas | Leerla |", "|---|---|---:|---:|---:|",
-  ...data.zonas.map((z) => { const m = inZone(z.id); return `| [${z.titulo}](mapa/codigo/${z.id}.md) | ${z.resumen} | ${m.length} | ${sum(m).toLocaleString("es-ES")} | ${Math.ceil(Buffer.byteLength(files.get(`${OUT}/${z.id}.md`)!) / 1024)} KB |`; }),
-  `| [Pruebas](mapa/codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | ${tests.length} | ${sum(tests).toLocaleString("es-ES")} | ${Math.ceil(Buffer.byteLength(files.get(`${OUT}/pruebas.md`)!) / 1024)} KB |`, "",
+  ...data.zonas.map((z) => { const m = inZone(z.id); return `| [${z.titulo}](codigo/${z.id}.md) | ${z.resumen} | ${m.length} | ${sum(m).toLocaleString("es-ES")} | ${Math.ceil(Buffer.byteLength(files.get(`${OUT}/${z.id}.md`)!) / 1024)} KB |`; }),
+  `| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | ${tests.length} | ${sum(tests).toLocaleString("es-ES")} | ${Math.ceil(Buffer.byteLength(files.get(`${OUT}/pruebas.md`)!) / 1024)} KB |`, "",
   "## Las piezas que más se usan", "", "Cambiar una de estas afecta a mucho código.", "", ...top.map(([f, n]) => `- ${link(INDEX, f, f)} · lo usan ${n} — ${summary(f)}`), "",
-  "## Carpetas", "", ...data.zonas.flatMap((z) => [`### ${z.titulo}`, "", ...byDir(inZone(z.id)).map(([dir, fs]) => `- [${dir}](mapa/codigo/${z.id}.md#${anchor(dir)}) · ${count(fs.length, "archivo")} — ${data.carpetas[dir] ?? summary(fs[0]!)}`), ...(z.id === "paquetes" ? [`- [packages/workspaces](mapa/codigo/paquetes.md#espacios-reservados) · ${count(spacesCount, "espacio")} — Espacios reservados, uno por carpeta y todos con la misma forma.`] : []), ""]),
-  "## Lo demás del repositorio", "", ...others.map(([d, t]) => `- [${d}](../${d}) · ${count(all.filter((f) => f.startsWith(`${d}/`)).length, "archivo")} — ${t}`), "",
-  "## Cómo se pone al día", "", "```sh", "pnpm exec tsx scripts/mapa-codigo.ts            # lo rehace entero", "pnpm exec tsx scripts/mapa-codigo.ts --revisar  # dice si está al día y qué no tiene resumen", "```", "",
-  "Tamaños, usos y enlaces se calculan automáticamente. El resumen sale del comentario inicial de cada archivo; si no lo tiene o no se entiende, de [resumenes.json](mapa/codigo/resumenes.json).", ""].join("\n"));
+  "## Carpetas", "", ...data.zonas.flatMap((z) => [`### ${z.titulo}`, "", ...byDir(inZone(z.id)).map(([dir, fs]) => `- [${dir}](codigo/${z.id}.md#${anchor(dir)}) · ${count(fs.length, "archivo")} — ${data.carpetas[dir] ?? summary(fs[0]!)}`), ...(z.id === "paquetes" ? [`- [packages/workspaces](codigo/paquetes.md#espacios-reservados) · ${count(spacesCount, "espacio")} — Espacios reservados, uno por carpeta y todos con la misma forma.`] : []), ""]),
+  "## Lo demás del repositorio", "", ...others.map(([d, t]) => `- [${d}](../../${d}) · ${count(all.filter((f) => f.startsWith(`${d}/`)).length, "archivo")} — ${t}`), "",
+  "## Cómo se pone al día", "", "Cuando algo llega a `main`, GitHub lo rehace automáticamente y lo deja en la [rama `mapa`](https://github.com/uniscrolliabrain-cloud/agente/blob/mapa/docs/mapa/CODIGO.md), con la lista de [resúmenes por repasar](https://github.com/uniscrolliabrain-cloud/agente/blob/mapa/docs/mapa/codigo/repasar.md). A mano:", "", "```sh", "pnpm exec tsx scripts/mapa-codigo.ts            # lo rehace entero", "pnpm exec tsx scripts/mapa-codigo.ts --revisar  # dice si está al día y qué no tiene resumen", "```", "",
+  "Tamaños, usos y enlaces se calculan automáticamente. El resumen sale del comentario inicial de cada archivo; si no lo tiene o no se entiende, de [resumenes.json](codigo/resumenes.json).", ""].join("\n"));
 
 const checking = process.argv.includes("--revisar"), old = [...files].filter(([f, t]) => !existsSync(f) || readFileSync(f, "utf8") !== t).map(([f]) => f);
 if (!checking) { mkdirSync(OUT, { recursive: true }); for (const [f, t] of files) writeFileSync(f, t); }

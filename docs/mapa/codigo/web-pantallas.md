@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 223 archivos, 25.512 líneas. [Volver al mapa](../../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 223 archivos, 25.512 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 

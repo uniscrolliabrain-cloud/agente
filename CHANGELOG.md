@@ -6,7 +6,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Del 19 al 26 de diciembre de 2026
 
-Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no significa que esté encendido o probado con proveedores reales: el estado de cada parte está en el [mapa](docs/MAPA.md).
+Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no significa que esté encendido o probado con proveedores reales: el estado de cada parte está en el [mapa](docs/mapa/MAPA.md).
 
 **Added**
 

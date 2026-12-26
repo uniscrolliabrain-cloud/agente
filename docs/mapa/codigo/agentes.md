@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agentes y conversación
 
-Los profesionales, sus sprints, el cambio de interlocutor y la voz. 65 archivos, 6439 líneas. [Volver al mapa](../../CODIGO.md).
+Los profesionales, sus sprints, el cambio de interlocutor y la voz. 65 archivos, 6439 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine/actors
 

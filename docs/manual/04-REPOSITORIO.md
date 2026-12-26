@@ -19,10 +19,10 @@ El manifiesto raíz identifica el proyecto `agente`. pnpm organiza los workspace
 | `infra`, `ops`, `.github` | Infraestructura y automatización |
 | `vendor` | Artefactos de dependencias fijadas |
 | `docs/manual` | Manual canónico |
-| `docs/CODIGO.md`, `docs/mapa/codigo` | Qué hace cada carpeta y cada archivo del código; se rehace con `scripts/mapa-codigo.ts` |
-| `docs/MAPA.md`, `docs/mapa` | Estado de cada tema e inventario por zonas |
+| `docs/mapa/CODIGO.md`, `docs/mapa/codigo` | Qué hace cada carpeta y cada archivo del código; se rehace con `scripts/mapa-codigo.ts` |
+| `docs/mapa/MAPA.md`, `docs/mapa` | Estado de cada tema e inventario por zonas |
 | `docs/pendientes` | Plan de cierre, tareas, ideas y ramas |
-| `docs/resources` | Recursos técnicos y fixtures de referencia |
+| `docs/manual/resources` | Recursos técnicos y fixtures de referencia |
 | `docs/legacy` | Archivo documental con rutas originales |
 
 Para extender el software, localiza primero el contrato y el punto de composición, luego el ejecutor y sus consumidores. No deduzcas que una ruta está activa por su existencia. Los archivos empresariales, las skills consumidas por el runtime y los fixtures no se consideran manuales del repositorio.
@@ -49,6 +49,6 @@ El [manifiesto raíz](../../package.json) declara Node >=22.6.0 y pnpm 11.19.0 e
 
 ## Archivo documental
 
-La reorganización inicial conserva el árbol documental de origen en `docs/legacy/`, incluidos archivos auxiliares de la antigua carpeta docs. Los recursos técnicos se agrupan en `docs/resources/`; los documentos operativos de aplicaciones y empresas conservan sus rutas cuando corresponde. Los enlaces históricos pueden referirse a rutas o commits antiguos; no deben interpretarse como documentación activa ni como garantía de que todos los enlaces relativos históricos sigan navegables.
+La reorganización inicial conserva el árbol documental de origen en `docs/legacy/`, incluidos archivos auxiliares de la antigua carpeta docs. Los recursos técnicos se agrupan en `docs/manual/resources/`; los documentos operativos de aplicaciones y empresas conservan sus rutas cuando corresponde. Los enlaces históricos pueden referirse a rutas o commits antiguos; no deben interpretarse como documentación activa ni como garantía de que todos los enlaces relativos históricos sigan navegables.
 
 Véase [Instalación](05-INSTALACION.md) y [Contribuir](../../CONTRIBUTING.md).

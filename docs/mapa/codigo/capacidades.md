@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Capacidades y ejecución
 
-Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. 58 archivos, 5638 líneas. [Volver al mapa](../../CODIGO.md).
+Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. 58 archivos, 5638 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine/capabilities
 
