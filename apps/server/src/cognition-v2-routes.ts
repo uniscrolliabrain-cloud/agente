@@ -1,3 +1,4 @@
+import { changeNote, forgetNote, listNotes } from "./engine/cognition/v2/notes.ts";
 import { turnSources } from "./engine/cognition/v2/sources.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -69,6 +70,18 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
     return c.json({hits,degraded:result.degraded||result.hits.length>max,reason:result.reason??(result.hits.length>max?"PILOT_LIMIT":null)});
   });
   // MEMORIA_QUE_MADURA_V1 - the question an agent has already put to this person, and their answer.
+  // MEMORIA_A_LA_VISTA_V1 - las notas de quien ha entrado, y de nadie más.
+  app.get("/notes", async (c) => {
+    const text = z.string().trim().max(200).default("").parse(c.req.query("texto") ?? undefined);
+    c.header("Cache-Control", "no-store");
+    return c.json({ notes: await listNotes(runtime, await identity(c), text) });
+  });
+  app.patch("/notes/:id", bodyLimit({ maxSize: 16_384 }), async (c) => {
+    const input = z.strictObject({ revision: z.number().int().positive(), text: z.string().trim().min(3).max(2000).optional(), pinned: z.boolean().optional() }).parse(await c.req.json());
+    const note = await changeNote(runtime, await identity(c), c.req.param("id"), input.revision, input);
+    return note ? c.json({ note }) : c.json({ error: "Esa nota ha cambiado. Vuelve a abrir la pantalla." }, 409);
+  });
+  app.delete("/notes/:id", async (c) => await forgetNote(runtime, await identity(c), c.req.param("id")) ? c.json({ forgotten: true }) : c.json({ error: "Esa nota ya no está." }, 404));
   // FUENTES_DE_LA_RESPUESTA_V1 - en qué se apoya cada respuesta de la conversación.
   app.get("/sources", async (c) => {
     const thread = z.string().min(1).max(200).parse(c.req.query("thread"));
