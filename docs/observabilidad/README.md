@@ -4,9 +4,9 @@ Los informes generados se consultan en la [rama observatorio](https://github.com
 
 ## Entrega 2026-12-24
 
-- [Paquete de entrega y auditoría 2026-12-24](entregas/2026-12-24/README.md): relación del trabajo de ayer y hoy, archivos tocados, catálogo de descubrimientos, preparación para auditar con Claude CLI, verificación y [`hallazgos.json`](entregas/2026-12-24/hallazgos.json).
+- [Paquete de entrega y auditoría 2026-12-24](../legacy/docs/observabilidad/entregas/2026-12-24/README.md): relación del trabajo de ayer y hoy, archivos tocados, catálogo de descubrimientos, preparación para auditar con Claude CLI, verificación y [`hallazgos.json`](../legacy/docs/observabilidad/entregas/2026-12-24/hallazgos.json).
 - API del informe de entrada: `GET /api/observation/overview?window=24h|7d|30d&format=json|md` (administrador de la empresa; salud de exportadores bajo frontera de operador). Guía en [infra/observability/README.md](../../infra/observability/README.md).
-- Diseños: [UX de observabilidad](2026-12-24-diseno-ux-observabilidad.md) y [botones de auditoría](2026-12-24-diseno-botones-auditoria.md).
+- Diseños: [UX de observabilidad](../legacy/docs/observabilidad/2026-12-24-diseno-ux-observabilidad.md) y [botones de auditoría](../legacy/docs/observabilidad/2026-12-24-diseno-botones-auditoria.md).
 
 ## Activación de producción
 

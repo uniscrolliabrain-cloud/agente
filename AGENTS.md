@@ -2,7 +2,20 @@
 
 Lee primero [README](README.md), [Arquitectura](docs/manual/03-ARQUITECTURA.md), [Kernel](docs/manual/07-KERNEL.md), [Runtime](docs/manual/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `docs/legacy/` conserva evidencia histórica, no instrucciones activas.
 
-Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/MAPA.md). Orienta; no autoriza a cambiar nada.
+Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/MAPA.md). Orienta; no autoriza a cambiar nada. Qué documentos valen hoy: [índice](docs/README.md).
+
+## Dónde estamos
+
+26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo.
+
+- Lo que se va a hacer está en el [plan de cierre](docs/pendientes/CIERRE.md). No lo empieces por tu cuenta: lo decide y lo reparte el responsable.
+- La [plataforma](docs/pendientes/PLATAFORMA.md) y las [ideas](docs/pendientes/IDEAS.md) están registradas, no encargadas.
+- Los grafos y el bus se conservan: se seguirá con ellos más adelante.
+- La voz, el teléfono y el vídeo se quedan como están. No apagar ni revertir.
+- Los agentes no trabajan ni gastan si nadie está hablando con ellos.
+- Si una ruta `docs/algo` no existe, está en `docs/legacy/docs/algo`.
+
+**Últimos días (del 19 al 26 de diciembre):** paso al servidor propio y publicación por la antesala; chat, llamadas y agenda; memoria y contexto de los agentes; correo, hojas y espacio propio; vídeo y terminal en Agntia Code; Gaming; observabilidad; y retirada de empresas antiguas y piezas sin uso. El detalle, en el [registro de cambios](CHANGELOG.md).
 
 ## Invariantes
 
@@ -50,6 +63,3 @@ Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe
 ## PostgreSQL local Termux
 
 Antes de intervenir en la base local, consultar [manual PostgreSQL Termux](docs/manual/POSTGRES-TERMUX.md). Usar el inventario real y la conexión derivada de .env; no asumir parámetros ni publicar secretos.
-
-## Campaña Task Planner (solo en esta rama)
-Si trabajas en `campaign/task-planner-20261222`, lee antes de cualquier modificación [expediente de campaña](docs/campaigns/task-planner-20261222/README.md), [reglas de coordinación](docs/campaigns/task-planner-20261222/AGENTS.md), [reparto](docs/campaigns/task-planner-20261222/REPARTO.md), [prompt](docs/campaigns/task-planner-20261222/PROMPT.md) y [seguimiento](docs/campaigns/task-planner-20261222/SEGUIMIENTO.md). Identifica tu AGn; sin asignación explícita, no escribas código ni documentos de otros agentes. La publicación remota se serializa por el coordinador. Estas instrucciones no autorizan modificar main ni ejecutar efectos externos.

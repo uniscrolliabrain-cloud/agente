@@ -1,5 +1,7 @@
 # Lista de lo pendiente
 
+> El repositorio se está cerrando: manda el [plan de cierre](CIERRE.md). Lo de aquí que no esté en él espera.
+
 Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni autoriza por sí sola a desplegar, activar empresas o cambiar secretos. Lo comprobado se miró en el código de `7a43c80ca`; lo demás viene de las auditorías y hay que confirmarlo al empezar cada punto.
 
 Lo construido que hoy no se usa, y por qué, está en el [mapa de capacidades](MAPA-CAPACIDADES.md).
@@ -48,7 +50,7 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 - [ ] **Taxonomías prestadas.** No inventar ninguna: usar los campos, estados y nombres que ya traen los programas elegidos (Odoo para clientes, ofertas y facturas; Trello o Proyectos para tareas; Canva para diseños; Buffer para publicaciones). Solo es propio lo que ellos no tienen: agentes, sprints, memorias y aprobaciones.
 - [ ] **Formación con marca propia.** No se enseña, por ahora, a llevar una empresa con agentes ni a vender servicios hechos con software: eso es la ventaja propia, y lo que se vende es el servicio. La casa de los cursos es la nuestra; Udemy es copia, escaparate y otra vía de ingresos. Cursos de pago y cursos gratis que llevan a los servicios. Partir de lo que ya haya en `agntia-formacion` (sin revisar). En Udemy: el uso de IA se declara y no aceptan cursos hechos enteros con ella.
 - [ ] Navegador en directo como un bloque más: recorrido grabado una vez y guardado como SOP; la IA que mira solo entra cuando un paso falla.
-- [ ] Las 62 SOP, las ocho conexiones de `docs/campaigns/sops-empresa/CONEXIONES-PARTE3.md`, Trello, Notion, WhatsApp y Stripe.
+- [ ] Las 62 SOP, las ocho conexiones de [CONEXIONES-PARTE3](../legacy/docs/campaigns/sops-empresa/CONEXIONES-PARTE3.md), Trello, Notion, WhatsApp y Stripe.
 - [ ] Modelos locales (Ollama).
 
 ## 4. Limpieza, cuando lo anterior funcione

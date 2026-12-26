@@ -57,4 +57,4 @@ Solo dos cosas que abrir, **un chat y una ficha**, con el ejemplo de Gonzo como 
 - Si no lo encuentra, lo dice.
 - «Vuelve» deja la pantalla como estaba.
 
-Se mide cuántas veces acierta el chat a la primera y cuánto tarda. Después se añaden hojas, vídeo y terminales, y se une al [metachat](../metachat/CONCEPTO.md) y a [ver la mente](../ver-la-mente/CONCEPTO.md).
+Se mide cuántas veces acierta el chat a la primera y cuánto tarda. Después se añaden hojas, vídeo y terminales, y se une al [metachat](METACHAT.md) y a [ver la mente](VER-LA-MENTE.md).

@@ -18,7 +18,9 @@ El manifiesto raíz identifica el proyecto `agente`. pnpm organiza los workspace
 | `tests`, `scripts` | Regresiones y utilidades operativas |
 | `infra`, `ops`, `.github` | Infraestructura y automatización |
 | `vendor` | Artefactos de dependencias fijadas |
-| `docs/manual` | Quince documentos técnicos canónicos |
+| `docs/manual` | Manual canónico |
+| `docs/MAPA.md`, `docs/mapa` | Estado de cada tema e inventario por zonas |
+| `docs/pendientes` | Plan de cierre, tareas, ideas y ramas |
 | `docs/resources` | Recursos técnicos y fixtures de referencia |
 | `docs/legacy` | Archivo documental con rutas originales |
 

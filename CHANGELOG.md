@@ -4,6 +4,42 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Del 19 al 26 de diciembre de 2026
+
+Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no significa que esté encendido o probado con proveedores reales: el estado de cada parte está en el [mapa](docs/MAPA.md).
+
+**Added**
+
+- Antesala: una copia publicada para revisar cada cambio antes de producción ([#181](https://github.com/uniscrolliabrain-cloud/agente/pull/181), [#190](https://github.com/uniscrolliabrain-cloud/agente/pull/190)).
+- Memoria de los agentes: ver, corregir, fijar y olvidar; correcciones que no pisan lo anterior; documentos buscados por significado y origen de cada respuesta ([#215](https://github.com/uniscrolliabrain-cloud/agente/pull/215), [#217](https://github.com/uniscrolliabrain-cloud/agente/pull/217), [#218](https://github.com/uniscrolliabrain-cloud/agente/pull/218), [#220](https://github.com/uniscrolliabrain-cloud/agente/pull/220), [#221](https://github.com/uniscrolliabrain-cloud/agente/pull/221), [#222](https://github.com/uniscrolliabrain-cloud/agente/pull/222)).
+- Equipo: directorio de quién hace qué, reacciones que proponen el siguiente paso y valoraciones que se recuerdan ([#226](https://github.com/uniscrolliabrain-cloud/agente/pull/226), [#228](https://github.com/uniscrolliabrain-cloud/agente/pull/228), [#230](https://github.com/uniscrolliabrain-cloud/agente/pull/230)).
+- Aplicaciones: correo, hojas de cálculo, espacio con documentos y PDF, escritorio de aplicaciones y fichas propias de clientes, compras, gastos, inventario, contratos y personal ([#193](https://github.com/uniscrolliabrain-cloud/agente/pull/193), [#194](https://github.com/uniscrolliabrain-cloud/agente/pull/194), [#195](https://github.com/uniscrolliabrain-cloud/agente/pull/195), [#197](https://github.com/uniscrolliabrain-cloud/agente/pull/197), [#202](https://github.com/uniscrolliabrain-cloud/agente/pull/202), [#204](https://github.com/uniscrolliabrain-cloud/agente/pull/204), [#208](https://github.com/uniscrolliabrain-cloud/agente/pull/208), [#209](https://github.com/uniscrolliabrain-cloud/agente/pull/209), [#211](https://github.com/uniscrolliabrain-cloud/agente/pull/211), [#212](https://github.com/uniscrolliabrain-cloud/agente/pull/212)).
+- Voz: dictado y voz propios, activación por nombre y respuesta que se prepara mientras se habla ([#198](https://github.com/uniscrolliabrain-cloud/agente/pull/198), [#206](https://github.com/uniscrolliabrain-cloud/agente/pull/206), [#219](https://github.com/uniscrolliabrain-cloud/agente/pull/219), [#237](https://github.com/uniscrolliabrain-cloud/agente/pull/237)).
+- Agntia Code: terminal, panel y editor de vídeo, y Blender ([#180](https://github.com/uniscrolliabrain-cloud/agente/pull/180), [#187](https://github.com/uniscrolliabrain-cloud/agente/pull/187), [#200](https://github.com/uniscrolliabrain-cloud/agente/pull/200), [#216](https://github.com/uniscrolliabrain-cloud/agente/pull/216), [#229](https://github.com/uniscrolliabrain-cloud/agente/pull/229), [#238](https://github.com/uniscrolliabrain-cloud/agente/pull/238)).
+- Captura de vídeo como conocimiento del equipo ([#177](https://github.com/uniscrolliabrain-cloud/agente/pull/177), [#239](https://github.com/uniscrolliabrain-cloud/agente/pull/239)).
+- Gaming en 3D y gran mundo ([#188](https://github.com/uniscrolliabrain-cloud/agente/pull/188), [#205](https://github.com/uniscrolliabrain-cloud/agente/pull/205), [#207](https://github.com/uniscrolliabrain-cloud/agente/pull/207)); espacio familiar y regalo ([#182](https://github.com/uniscrolliabrain-cloud/agente/pull/182), [#183](https://github.com/uniscrolliabrain-cloud/agente/pull/183), [#185](https://github.com/uniscrolliabrain-cloud/agente/pull/185)).
+- Web comercial servida desde el propio servidor ([#203](https://github.com/uniscrolliabrain-cloud/agente/pull/203)).
+- Observabilidad: auditoría y pantalla en sesión real ([#184](https://github.com/uniscrolliabrain-cloud/agente/pull/184), [#201](https://github.com/uniscrolliabrain-cloud/agente/pull/201)).
+- Agenda del equipo, con las ideas del fundador ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)).
+
+**Changed**
+
+- Nueva imagen de marca en la aplicación, mini aplicaciones integradas y modo oscuro ([#170](https://github.com/uniscrolliabrain-cloud/agente/pull/170), [#171](https://github.com/uniscrolliabrain-cloud/agente/pull/171)).
+- Despliegue en servidor propio, con publicación automática desde la rama y vuelta atrás si falla.
+- Sprints del runtime: apagados si `SPRINTS_RUNTIME` está vacío; los que nadie ejecuta se archivan ([#236](https://github.com/uniscrolliabrain-cloud/agente/pull/236)).
+- El trabajo de fondo no gasta modelos sin nadie delante.
+
+**Fixed**
+
+- Chat y contexto: notas de Slow que se perdían, fuentes sin coincidencia de fecha, reintento de respuestas en cola, hora local y capacidades sin dueño ([#223](https://github.com/uniscrolliabrain-cloud/agente/pull/223), [#224](https://github.com/uniscrolliabrain-cloud/agente/pull/224), [#225](https://github.com/uniscrolliabrain-cloud/agente/pull/225), [#231](https://github.com/uniscrolliabrain-cloud/agente/pull/231), [#232](https://github.com/uniscrolliabrain-cloud/agente/pull/232), [#233](https://github.com/uniscrolliabrain-cloud/agente/pull/233), [#234](https://github.com/uniscrolliabrain-cloud/agente/pull/234)).
+- Gonzo y Gaming ([#196](https://github.com/uniscrolliabrain-cloud/agente/pull/196), [#199](https://github.com/uniscrolliabrain-cloud/agente/pull/199), [#210](https://github.com/uniscrolliabrain-cloud/agente/pull/210), [#213](https://github.com/uniscrolliabrain-cloud/agente/pull/213)); recortes de vídeo ([#189](https://github.com/uniscrolliabrain-cloud/agente/pull/189)).
+
+**Removed**
+
+- Configuraciones y empresas antiguas ([#176](https://github.com/uniscrolliabrain-cloud/agente/pull/176), [#240](https://github.com/uniscrolliabrain-cloud/agente/pull/240)) y 14 piezas del servidor que nadie usaba ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)).
+
+### Antes
+
 - Consolidación del manual canónico y archivo histórico sin cambios intencionales en el código funcional.
 - Contratos de autoridad, runtime durable, paquetes de capacidades y contexto cognitivo en desarrollo. Ver los documentos temáticos para las garantías y límites de cada subsistema.
 

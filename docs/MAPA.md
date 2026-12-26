@@ -5,6 +5,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 - **No es una orden de trabajo.** No autoriza a encender, conectar, borrar ni publicar nada: lo decide el responsable. Mandan [AGENTS.md](../AGENTS.md) y el código.
 - **Los enlaces van fijados** al commit [`a33b6f0e9`](https://github.com/uniscrolliabrain-cloud/agente/tree/a33b6f0e96af85fb079904fc21a17d84df312006) (antesala, 26-12-2026). La línea no se mueve, pero el código sí: abre también el archivo actual por su ruta antes de cambiar nada.
 - **Los temas salen** del plan del fundador y de lo que está a medias. El orden es el del plan.
+- **Después de ese commit** se retiraron 14 archivos del servidor sin uso ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)). Dos salen en las zonas y ya no existen: `engine/actors/professional-profile.ts` y `engine/notifications-stream.ts`.
 - **Al cerrar un tema**, cambia su estado aquí en el mismo PR. Si hay que rehacer enlaces, fíjalos al commit nuevo.
 
 ## Índice
@@ -68,7 +69,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 **Qué quiero:** poder tener varios clientes sin que se mezclen sus datos.
 
-**Estado:** construido y con pruebas. Dentro del programa separa por prefijo de empresa; en Postgres hay una segunda barrera (RLS) que solo actúa con `MULTI_TENANT_SHARED=true`, y sus pruebas se saltan si no hay un Postgres de usar y tirar. El fundador ha decidido tener las dos: instalaciones compartidas y autónomas con el mismo código. Los pasos están en [PLATAFORMA](campaigns/pendientes/PLATAFORMA.md).
+**Estado:** construido y con pruebas. Dentro del programa separa por prefijo de empresa; en Postgres hay una segunda barrera (RLS) que solo actúa con `MULTI_TENANT_SHARED=true`, y sus pruebas se saltan si no hay un Postgres de usar y tirar. El fundador ha decidido tener las dos: instalaciones compartidas y autónomas con el mismo código. Los pasos están en [PLATAFORMA](pendientes/PLATAFORMA.md).
 
 **Dónde mirar:**
 
@@ -96,6 +97,8 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 **Hecho cuando:** sigue así. Cualquier cambio aquí lleva una prueba de que un «no», una caducidad y un contenido cambiado no ejecutan nada.
 
 ## 4. Sprints por el runtime
+
+> **Van a salir del código** y se guardan aparte: [plan de cierre](pendientes/CIERRE.md#3-sprints-de-15-días).
 
 **Qué quiero:** que los sprints se hagan a su hora por el servidor, empezando por Marcos.
 
@@ -324,7 +327,9 @@ Aparte, 322 piezas de los 34 espacios reservados.
 
 ## Otros documentos
 
-- [Lista de lo pendiente](campaigns/pendientes/LISTA.md): ideas y tareas, por orden.
-- [Mapa de capacidades sin conectar](campaigns/pendientes/MAPA-CAPACIDADES.md): lo construido que no se usa, los interruptores apagados y las normas para crear algo nuevo.
-- [Piezas sueltas](campaigns/pendientes/PIEZAS-SUELTAS.md): archivos que nadie importa, uno a uno.
+- [Plan de cierre](pendientes/CIERRE.md): qué se queda, qué sale y qué se guarda antes de congelar.
+- [Ramas](pendientes/RAMAS.md): qué guarda cada una.
+- [Lista de lo pendiente](pendientes/LISTA.md): ideas y tareas, por orden.
+- [Mapa de capacidades sin conectar](pendientes/MAPA-CAPACIDADES.md): lo construido que no se usa, los interruptores apagados y las normas para crear algo nuevo.
+- [Piezas sueltas](pendientes/PIEZAS-SUELTAS.md): archivos que nadie importa, uno a uno.
 - [Manual](manual/03-ARQUITECTURA.md): cómo funciona cada parte.

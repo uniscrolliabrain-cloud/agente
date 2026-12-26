@@ -35,7 +35,7 @@ El Kernel verifica identidad, tenant, rol, permisos, política, revisión y evid
 Fast, Slow, JEV, memoria y representación cumplen responsabilidades distintas. No toda lectura necesita inferencia, ni todo evento debe iniciar un turno. La arquitectura incluye tanto circulación asíncrona de conocimiento como interacción de baja latencia. Mantener ambas sin imponer una cadena lineal universal.
 
 ### 3.1 Convergencia de Codex y criterio de robustez
-B33 es la referencia de integración que estamos estudiando. El [informe de cierre](../legacy/docs/verification/biopsia-33.md) describe la recolección de B31/B32, montaje de Fast/JEV/Slow, admisión gobernada y recuperación. En la conversación se contrastaron los checks del commit [0e708f86](https://github.com/uniscrolliabrain-cloud/agente/commit/0e708f86) y su [CI](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49135959664): el release gate y los trabajos principales de CI finalizaron correctamente. El check web independiente falló en la verificación del dominio público, después de build y smoke provisional; no se deduce de ello una causa concreta ni un fallo del núcleo.
+B33 es la referencia de integración que estamos estudiando. El [informe de cierre](../verification/biopsia-33.md) describe la recolección de B31/B32, montaje de Fast/JEV/Slow, admisión gobernada y recuperación. En la conversación se contrastaron los checks del commit [0e708f86](https://github.com/uniscrolliabrain-cloud/agente/commit/0e708f86) y su [CI](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49135959664): el release gate y los trabajos principales de CI finalizaron correctamente. El check web independiente falló en la verificación del dominio público, después de build y smoke provisional; no se deduce de ello una causa concreta ni un fallo del núcleo.
 
 La valoración es provisional: GO condicionado para dogfooding incremental, no certificación comercial ni prueba de todos los proveedores. El informe B33 mantiene pendientes de activación, perfiles efectivos de persistencia, equivalencia de SOPs, C8/C9, circuitos diferidos y patrimonio P03. Contrastar cada uno con el objetivo inmediato, sin convertir toda evolución futura en una reparación.
 
@@ -46,7 +46,7 @@ Las verticales son ciberseguridad, IAMotion, Webstudio, Clientes, Marca, Vídeo,
 
 Un responsable de convergencia recupera los trabajos anteriores, artefactos, PRs y ramas; resuelve dependencias y colisiones en una integración conjunta. Los agentes especializados preservan entregables y dejan de producir cambios paralelos innecesarios. No crear diez arquitecturas de instalación.
 
-El mecanismo existente separa manifiesto y ejecutor, versión y origen, digest de contrato y evidencia del artefacto. API y workers deben compartir la composición. El bundle publicado y la política del tenant determinan disponibilidad efectiva. Consultar [Capacidades](../manual/11-CAPACIDADES.md), el código de capability-installations.ts, package-loader.ts y package-tools.ts, y los prompts de instalación en la rama repo-hijo.
+El mecanismo existente separa manifiesto y ejecutor, versión y origen, digest de contrato y evidencia del artefacto. API y workers deben compartir la composición. El bundle publicado y la política del tenant determinan disponibilidad efectiva. Consultar [Capacidades](../../../manual/11-CAPACIDADES.md), el código de capability-installations.ts, package-loader.ts y package-tools.ts, y los prompts de instalación en la rama repo-hijo.
 
 Para cada capacidad se registrará ID exacto, versión, origen, entrada/salida, dependencias, configuración necesaria, permisos, SOP relacionado si existe, ejemplo válido, resultado esperado y evidencia. Diferenciar declarada, instalada, disponible, autorizada, ejecutada y verificada. Un artefacto en vendor no demuestra por sí mismo el montaje ni la ejecución.
 
@@ -88,7 +88,7 @@ Una ficha de prueba puede contener: empresa, capacidad y versión, objetivo, ent
 ## 9. Observación como instrumento transversal
 Claude Code está preparando la megaapp de Observación. Su función en esta etapa es permitir estudiar lo que realmente sucede, cruzando vistas de cognición, eventos, data empresarial, permisos, runtime, capacidades, resultados y errores. El código y las evidencias del backend complementan la lectura de la interfaz.
 
-El manual describe censo, catálogo de preguntas y lentes, informes persistidos, tarjetas, métricas Prometheus/OTLP y errores Sentry. No asumir que todos los exportadores están activos. Consultar [Operaciones](../manual/14-OPERACIONES.md) y [guía de observabilidad](../../infra/observability/README.md).
+El manual describe censo, catálogo de preguntas y lentes, informes persistidos, tarjetas, métricas Prometheus/OTLP y errores Sentry. No asumir que todos los exportadores están activos. Consultar [Operaciones](../../../manual/14-OPERACIONES.md) y [guía de observabilidad](../../../../infra/observability/README.md).
 
 La observación debe conservar correlación entre intención, contexto, decisión, operación, paso, claim, resultado y acontecimiento. Permite distinguir una mala interpretación de un fallo de proveedor, una denegación legítima de un defecto de permisos, una ausencia de datos de una avería de ejecución. No confiere autoridad ni crea efectos por observarlos.
 
@@ -124,7 +124,7 @@ Tener infraestructura suficientemente estable, LAIA conectada, diez verticales c
 La dirección de largo plazo es una gramática finita para una realidad abierta: infraestructura estable, conocimiento vivo y repertorio creciente de patrones cognitivos y operativos. Primero infraestructura; después conectividad e información; a continuación experimentación, formalización y autonomía progresiva.
 
 ## Referencias y alcance
-- [Visión](../manual/01-VISION.md), [Arquitectura](../manual/03-ARQUITECTURA.md), [Kernel](../manual/07-KERNEL.md), [Runtime](../manual/08-RUNTIME.md), [Cognición](../manual/09-COGNICION.md), [Empresa](../manual/10-EMPRESA.md), [Capacidades](../manual/11-CAPACIDADES.md), [Integraciones](../manual/12-INTEGRACIONES.md), [Roadmap](../manual/15-ROADMAP.md).
-- [Informe B33](../legacy/docs/verification/biopsia-33.md) y [AGENTS.md](../../AGENTS.md).
+- [Visión](../../../manual/01-VISION.md), [Arquitectura](../../../manual/03-ARQUITECTURA.md), [Kernel](../../../manual/07-KERNEL.md), [Runtime](../../../manual/08-RUNTIME.md), [Cognición](../../../manual/09-COGNICION.md), [Empresa](../../../manual/10-EMPRESA.md), [Capacidades](../../../manual/11-CAPACIDADES.md), [Integraciones](../../../manual/12-INTEGRACIONES.md), [Roadmap](../../../manual/15-ROADMAP.md).
+- [Informe B33](../verification/biopsia-33.md) y [AGENTS.md](../../../../AGENTS.md).
 - Decisiones de dirección: conversación del fundador con GPT del 13 de diciembre de 2026. La secuencia y metáfora provienen de esa conversación; fichas de evidencia y ejemplos son propuestas de operacionalización, no resultados observados.
 - Base de edición: 2fa1748a976dd0316747de2b2b95871f785f6cd9. No se ejecutan pruebas, proveedores ni despliegues por este cambio documental.

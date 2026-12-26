@@ -3,19 +3,19 @@ Fecha: 2026-12-14. Auditoría estática de main, árbol 5c6e9cb0d05a123bac63a6e7
 
 ## 1. Alcance y fuentes
 Separar instalación del producto (infraestructura común), alta de empresa (identidad y persistencia), compilación/publicación de actores, activación y exposición HTTP. No diseñar otra ontología ni otro runtime.
-Cuatro entradas reales: [agntia](../../../clientes/agntia), [agntia-iadev](../../../clientes/agntia-iadev), [agntia-sevende](../../../clientes/agntia-sevende), [maitreya](../../../clientes/maitreya). Las cuatro tienen agency.json, team.json, sops.ts y personas/. No confundir con default, _example, _base, _template, _academia o ACME histórico. No se ha consultado la DB viva; existencia en Git no certifica alta. Maitreya declara instalación pendiente en su README, aunque fly.toml ya lo incluye en COGNITION_V2_PERSONA_TENANTS; configuración no prueba despliegue.
+Cuatro entradas reales: [agntia](../../../../../clientes/agntia), [agntia-iadev](../../../clientes/agntia-iadev), [agntia-sevende](../../../clientes/agntia-sevende), [maitreya](../../../clientes/maitreya). Las cuatro tienen agency.json, team.json, sops.ts y personas/. No confundir con default, _example, _base, _template, _academia o ACME histórico. No se ha consultado la DB viva; existencia en Git no certifica alta. Maitreya declara instalación pendiente en su README, aunque fly.toml ya lo incluye en COGNITION_V2_PERSONA_TENANTS; configuración no prueba despliegue.
 
 ## 2. Inventario de caminos
-- [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts): loadCompanyFolder valida slug=tenantId, SOPs no vacías, team, personas y referencias. Resuelve humanos desde manifiesto privado (--humans=...) o --admin=... . --plan/--dry-run salen antes de crearStore. --create-users crea usuarios de plataforma user con contraseña aleatoria. 
-- [agency-bootstrap.ts](../../../scripts/lib/agency-bootstrap.ts): bootstrapAgency ejecuta transacción, registro global, comprobación de conflicto de owner, membresía, memorias, schema común, registros iniciales y SOPs/personas. Preserva schema y registros existentes, publicaciones gobernadas; --force puede sobrescribir SOPs. El CLI normal cambia la membresía primaria del owner. No repetir sin revisar.
-- [provision-agntia.ts](../../../scripts/provision-agntia.ts): camino directo DB, identidad y membresía; puede crear admin global y cambiar primaria. No recomendar como alta genérica de clientes.
-- [admin-tenants.ts](../../../apps/server/src/admin-tenants.ts): POST /api/admin/tenants solo registro; POST /:tenantId/members incorpora usuarios existentes. Admin de plataforma requerido. Suspensión y tombstone de baja.
-- [provision-client.ts](../../../scripts/provision-client.ts): camino histórico por HTTP, y modo plan de bundle. No asumir equivalencia con bootstrap.
-- [provision-acme-tenant.ts](../../../scripts/provision-acme-tenant.ts): demo histórica, no usar credenciales sintéticas ni ejecutar sobre producción.
-- [provision-vertical-slice.ts](../../../scripts/provision-vertical-slice.ts): plan/apply/check de bundle versionado. Tiene variante existing-owner, preservación de primaria y comprobación de owner. Auditar contrato completo antes de elegirlo como instalador canónico.
-- [actors/compile.ts](../../../scripts/actors/compile.ts): compilación de actor/candidato/catálogo; no instala tenant.
-- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts): preparación local y publicación explícita con --confirmo; usa DATABASE_URL si existe, local si no. Publicar no es mera compilación.
-- [capability-installations.ts](../../../apps/server/src/capability-installations.ts): composición de instalaciones; index.ts consume pins. No inferir disponibilidad por presencia de paquete.
+- [bootstrap-agency.ts](../../../../../scripts/bootstrap-agency.ts): loadCompanyFolder valida slug=tenantId, SOPs no vacías, team, personas y referencias. Resuelve humanos desde manifiesto privado (--humans=...) o --admin=... . --plan/--dry-run salen antes de crearStore. --create-users crea usuarios de plataforma user con contraseña aleatoria. 
+- [agency-bootstrap.ts](../../../../../scripts/lib/agency-bootstrap.ts): bootstrapAgency ejecuta transacción, registro global, comprobación de conflicto de owner, membresía, memorias, schema común, registros iniciales y SOPs/personas. Preserva schema y registros existentes, publicaciones gobernadas; --force puede sobrescribir SOPs. El CLI normal cambia la membresía primaria del owner. No repetir sin revisar.
+- [provision-agntia.ts](../../../../../scripts/provision-agntia.ts): camino directo DB, identidad y membresía; puede crear admin global y cambiar primaria. No recomendar como alta genérica de clientes.
+- [admin-tenants.ts](../../../../../apps/server/src/admin-tenants.ts): POST /api/admin/tenants solo registro; POST /:tenantId/members incorpora usuarios existentes. Admin de plataforma requerido. Suspensión y tombstone de baja.
+- [provision-client.ts](../../../../../scripts/provision-client.ts): camino histórico por HTTP, y modo plan de bundle. No asumir equivalencia con bootstrap.
+- [provision-acme-tenant.ts](../../../../../scripts/provision-acme-tenant.ts): demo histórica, no usar credenciales sintéticas ni ejecutar sobre producción.
+- [provision-vertical-slice.ts](../../../../../scripts/provision-vertical-slice.ts): plan/apply/check de bundle versionado. Tiene variante existing-owner, preservación de primaria y comprobación de owner. Auditar contrato completo antes de elegirlo como instalador canónico.
+- [actors/compile.ts](../../../../../scripts/actors/compile.ts): compilación de actor/candidato/catálogo; no instala tenant.
+- [pmv-agentes.ts](../../../../../scripts/pmv-agentes.ts): preparación local y publicación explícita con --confirmo; usa DATABASE_URL si existe, local si no. Publicar no es mera compilación.
+- [capability-installations.ts](../../../../../apps/server/src/capability-installations.ts): composición de instalaciones; index.ts consume pins. No inferir disponibilidad por presencia de paquete.
 
 ## 3. Entrada mínima actual y planificación
 ```text
@@ -38,7 +38,7 @@ Secuencia propuesta: fijar SHA → preparar fuentes → plan sin escrituras → 
 
 ## 5. Identidad y aislamiento
 Registro system/tenant-membership/<tenantId>; UserService para humanos; user-tenants bajo usuario para rol de membresía; tenant-membership/default bajo usuario para primaria. No confundir rol owner del tenant con admin de plataforma. TenantScopedStore y RLS para persistencia, TenantService para resolver. OAuth verifica email, aplica OAUTH_ALLOWED_EMAILS global a cuentas nuevas y existentes; no legacy exige usuario previamente aprovisionado, primaria válida, membresía y tenant no suspendido (excluye ACME). Revisar scopeMode efectivo. Callback en oauth-login.ts deriva de PUBLIC_API_URL, escribe sesión localStorage en su origen y retorna a raíz. No demuestra retorno seguro a otro subdominio: pendiente protocolo de origen y sesión, vincular tenant solicitado con membresía y negar acceso cruzado en servidor. No confiar solo en Host o frontend. Maitreya tiene además ruta privada especial con Resend, owner/recovery autorizados y AUTH_PROVIDER=session; no generalizar ni activar.
-Fuentes: [OAuth](../../../apps/server/src/oauth-login.ts), [TenantService](../../../apps/server/src/engine/tenant.ts), [signup Maitreya](../../../apps/server/src/maitreya-signup.ts), [config](../../../apps/server/src/config.ts).
+Fuentes: [OAuth](../../../../../apps/server/src/oauth-login.ts), [TenantService](../../../../../apps/server/src/engine/tenant.ts), [signup Maitreya](../../../apps/server/src/maitreya-signup.ts), [config](../../../../../apps/server/src/config.ts).
 
 ## 6. Checklist de certificación (NOT_RUN)
 - SHA, lockfile, pnpm typecheck, pnpm verify:server-dist, tests focales.

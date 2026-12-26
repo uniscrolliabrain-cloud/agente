@@ -86,10 +86,10 @@ Hay seis entregas, una por bloque (A y B van juntas). **Cada una es un PR que de
 1. Relee el paso y los archivos que toca.
 2. Escribe la prueba, haz el cambio mínimo y pasa tipos y pruebas de la zona. Antes de cada PR, la batería completa.
 3. Commit pequeño en español y push a tu rama.
-4. Apunta en `docs/campaigns/hoja-inteligente/SEGUIMIENTO.md`: qué funciona, PASS / FAIL / NOT_RUN y dudas.
+4. Apunta en `docs/pendientes/ideas/HOJA-INTELIGENTE-SEGUIMIENTO.md`: qué funciona, PASS / FAIL / NOT_RUN y dudas.
 5. Sigue sin preguntar. Si dudas, lo más sencillo que cumpla el paso, y lo apuntas. Tras tres intentos distintos fallidos, deja el código sano, sigue y vuelve al final.
 
-Si se corta la sesión, lee `SEGUIMIENTO.md` y `git log` y continúa. **No digas que algo funciona sin haberlo ejecutado.**
+Si se corta la sesión, lee ese seguimiento y `git log` y continúa. **No digas que algo funciona sin haberlo ejecutado.**
 
 ---
 

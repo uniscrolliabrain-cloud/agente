@@ -1,6 +1,6 @@
 # Metachat: dirigir equipos de agentes como una gran cocina
 
-Borrador de concepto, abierto a cambios. **No es un encargo de programación** ni autoriza a tocar código. Va después de la [hoja inteligente](../hoja-inteligente/CAMPANA-FREEBUFF.md).
+Borrador de concepto, abierto a cambios. **No es un encargo de programación** ni autoriza a tocar código. Va después de la [hoja inteligente](HOJA-INTELIGENTE.md).
 Lo marcado como *(propuesta)* no lo ha pedido el fundador: está pendiente de que lo decida.
 
 ## La idea

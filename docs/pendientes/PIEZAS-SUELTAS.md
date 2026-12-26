@@ -8,7 +8,7 @@ Actualizado el 26-12-2026. Todo lo que sigue abierto lo está a propósito: aqu�
 |---|---|---|
 | Voz, teléfono y vídeo | En pausa, tal como están, con la respuesta adelantada encendida. En la primera prueba tardó muchos segundos y falta estudiarlo | Seguir desde ahí cuando el fundador lo pida. No apagar ni revertir |
 | Maitreya | Retirada. Copia completa y pasos en [agntia-clientes](https://github.com/uniscrolliabrain-cloud/agntia-clientes/tree/main/empresas-agente) | Seguir ese README |
-| Ideas sin empezar | [Lista del fundador](../INVENTARIO-FUNDADOR-2026-12-25.md) | No se abre ninguna hasta terminar de cerrar |
+| Ideas sin empezar | [Lista del fundador](IDEAS.md) | No se abre ninguna hasta terminar de cerrar |
 
 ## Falta un paso del responsable
 

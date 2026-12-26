@@ -20,7 +20,7 @@ Lo que quiere el fundador y cómo se podría hacer. Recogido el 26-12-2026. **No
 | ¿Qué aplicación de móvil? | Instalada en su móvil, que se actualice automáticamente y que se pueda publicar en la tienda |
 | ¿Hay un plan entre 50 y 300 €? | Da igual por ahora |
 
-**Consecuencia:** la [auditoría del multitenant](../../observabilidad/auditorias/2026-12-24-multitenant-por-instalacion.md) proponía quitar el prefijo de empresa y el código de varias empresas. Con el modelo híbrido **eso no se hace**: todo dato lleva siempre su empresa, y la autónoma es una compartida con una sola. Lo demás de la auditoría sigue sirviendo: base, usuario y copia propios por instalación autónoma.
+**Consecuencia:** la [auditoría del multitenant](../legacy/docs/observabilidad/auditorias/2026-12-24-multitenant-por-instalacion.md) proponía quitar el prefijo de empresa y el código de varias empresas. Con el modelo híbrido **eso no se hace**: todo dato lleva siempre su empresa, y la autónoma es una compartida con una sola. Lo demás de la auditoría sigue sirviendo: base, usuario y copia propios por instalación autónoma.
 
 ## 3. Cómo está hoy
 
@@ -31,7 +31,7 @@ Lo que quiere el fundador y cómo se podría hacer. Recogido el 26-12-2026. **No
 | Publicar en varias instalaciones | La base está: cada servidor mira su rama cada minuto, instala lo nuevo y vuelve atrás si falla. Ya se usa con dos, antesala y producción | `infra/servidor/publicar.sh` |
 | Tope de gasto en IA por empresa | Hecho y se comprueba antes de contestar. De fábrica es de 50 € y 1.000.000 de tokens **al día**: demasiado para un plan de 10 € al mes | `apps/server/src/engine/guardrails/service.ts` |
 | Dar de alta un cliente | Hay una orden de consola | `scripts/provision-client.ts` |
-| Mudar una empresa a otra instalación | No existe. Además de `records` hay que llevar las tablas `cognition_v2_*`, `transversal_*` y los archivos | [Anexo técnico, sección 3](../../observabilidad/auditorias/2026-12-24-multitenant-anexo-tecnico.md) |
+| Mudar una empresa a otra instalación | No existe. Además de `records` hay que llevar las tablas `cognition_v2_*`, `transversal_*` y los archivos | [Anexo técnico, sección 3](../legacy/docs/observabilidad/auditorias/2026-12-24-multitenant-anexo-tecnico.md) |
 | Marca por empresa | No existe. Unas 4.900 veces se usa ya una variable de color, y quedan unos 2.700 colores escritos a mano. «Agntia» aparece en 41 archivos de la web, aunque no siempre a la vista | `apps/web/src`, `apps/web/index.html` |
 | Aplicación instalable | No existe en la antesala. La rama `android` lleva la web copiada dentro, así que no se actualizaría con la web | `apps/android` en esa rama |
 | Cobrar los planes | No existe. Se reciben avisos de Stripe, pero no hay planes ni altas de pago | `apps/server/src/billing-routes.ts` |

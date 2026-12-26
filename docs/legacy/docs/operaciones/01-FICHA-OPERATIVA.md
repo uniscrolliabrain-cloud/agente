@@ -32,4 +32,4 @@ Observación transversal desde el primer paso; tareas independientes pueden avan
 ## Regla de cierre
 No convertir trabajo futuro en defectos. No reconstruir lo existente. No confundir instalación, disponibilidad, autorización, ejecución y verificación. Primero infraestructura, después información, luego experimentación y formalización.
 
-[Documento de dirección ampliado](02-ESTRATEGIA-OPERATIVA.md) · [Manual canónico](../manual/03-ARQUITECTURA.md).
+[Documento de dirección ampliado](02-ESTRATEGIA-OPERATIVA.md) · [Manual canónico](../../../manual/03-ARQUITECTURA.md).

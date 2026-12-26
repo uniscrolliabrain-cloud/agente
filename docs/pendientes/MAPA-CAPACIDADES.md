@@ -4,7 +4,7 @@ Qué hay construido y no se usa hoy, para que no se pierda ni se borre por error
 
 Revisado el 26-12-2026 sobre `a33b6f0e9` (antesala). Los números salen del código con `pnpm exec tsx scripts/mapa-capacidades.ts`; volver a pasarlo antes de fiarse de ellos. No se ha mirado qué interruptores tiene puestos el servidor.
 
-Los temas, con enlaces a cada línea y cuándo están hechos, están en el [Mapa de Agntia](../../MAPA.md). Al conectar una pieza, quitarla de aquí. Al dejar una a medias, añadirla. Las piezas de servidor sin importar están una a una en [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md).
+Los temas, con enlaces a cada línea y cuándo están hechos, están en el [Mapa de Agntia](../MAPA.md). Al conectar una pieza, quitarla de aquí. Al dejar una a medias, añadirla. Las piezas de servidor sin importar están una a una en [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md).
 
 ## 1. Apagado con un interruptor
 
@@ -112,7 +112,7 @@ El README enlaza las demás ramas con valor, y el archivo guarda todas las retir
 | Tipo de dato (`kind`) | Cajón donde se guarda una clase de cosa | Tiene quien lo guarda y quien lo lee |
 | Evento | Aviso de que ha pasado algo | Tiene quien lo manda y quien lo escucha |
 | Ruta | Punto donde la app pide algo al servidor | La llama una pantalla o un servicio de fuera conocido |
-| Variable | Interruptor o ajuste del servidor | Está en `.env.example` y en [Configuración](../../manual/06-CONFIGURACION.md) el mismo día |
+| Variable | Interruptor o ajuste del servidor | Está en `.env.example` y en [Configuración](../manual/06-CONFIGURACION.md) el mismo día |
 | Capacidad | Lo que un agente sabe hacer | Está en el registro y tiene quien la ejecute |
 
 1. Antes de crear, buscar si ya existe algo parecido y ampliarlo.

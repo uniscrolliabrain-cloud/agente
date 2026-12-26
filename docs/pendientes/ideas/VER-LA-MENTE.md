@@ -9,7 +9,7 @@ El entrenamiento de los agentes está en PostgreSQL y el fundador no puede ver q
 ## Diagnóstico (código leído en `antesala`, 25-12-2026)
 
 1. **La pantalla de Observabilidad estaba cerrada.** El trabajo ya estaba en `main`, pero la app exigía `VITE_CONNECTION_PILOT`, que la publicación no define: en la web publicada quedaba en `false`. Corregido en la misma rama que este documento; el acceso lo sigue decidiendo el servidor (solo administradores).
-2. **Una vez abierta, enseña cifras y no contenido.** Es una decisión de diseño: «nunca mensajes de chat, prompts ni valores de claves» ([diseño](../../observabilidad/2026-12-24-diseno-ux-observabilidad.md)). Dirá cuántas memorias hay, no qué dicen.
+2. **Una vez abierta, enseña cifras y no contenido.** Es una decisión de diseño: «nunca mensajes de chat, prompts ni valores de claves» ([diseño](../../legacy/docs/observabilidad/2026-12-24-diseno-ux-observabilidad.md)). Dirá cuántas memorias hay, no qué dicen.
 3. **No mira las fichas de los profesionales.** Su apartado «Agentes» lee `agent-roles`; las fichas, historias, planes y recuerdos viven en otros registros.
 4. **Hay una parte visible en otro sitio:** Agenda → elegir profesional → **Abrir ficha**. Enseña historia, jornadas, procedimientos, lo que sabe de Mi Empresa, informes y trabajo.
 5. **Conocimiento** sigue cerrado por un interruptor parecido. No se ha tocado: necesita su propia revisión.

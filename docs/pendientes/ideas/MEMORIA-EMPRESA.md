@@ -122,7 +122,7 @@ En dos cosas no se sigue su propuesta tal cual:
 
 ## Orden de trabajo
 
-Encaja en [LISTA](../pendientes/LISTA.md) §2 y toca parte de §5, aparcada «hasta que la medición lo pida». Los ensayos de arriba son una primera medición; el fundador decide si bastan. Cada paso es un PR a `antesala`, con interruptor y prueba.
+Encaja en [LISTA](../LISTA.md) §2 y toca parte de §5, aparcada «hasta que la medición lo pida». Los ensayos de arriba son una primera medición; el fundador decide si bastan. Cada paso es un PR a `antesala`, con interruptor y prueba.
 
 | # | Paso | Hecho cuando |
 |---|---|---|
