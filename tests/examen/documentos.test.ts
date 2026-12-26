@@ -79,10 +79,11 @@ test("cada respuesta dice de dónde sale, y no lo dice de lo que no usó ni de l
     const source = await rag.ingestSource("alicia", { sourceId: "propio:abc", sourceName: "Tarifas.pdf", kind: "upload" }, "La tarifa anual de mantenimiento son 1.650 euros con las visitas incluidas.");
     await m.runtime.preparedRag.prepareSource(identity, source, 0, 10); while (await m.runtime.projector.tick("A"));
     await m.di("¿Cuál es la tarifa anual de mantenimiento?", hilo, undefined, "La tarifa anual son 1.650 euros."); await m.di("¿Y qué tal la tarifa?", hilo, undefined, "Muy bien, gracias.");
-    const turns = await turnSources(m.runtime, identity, hilo);
+    const conFuente = async () => (await turnSources(m.runtime, identity, hilo)).filter((turn) => turn.sources.length), turns = await conFuente();
+    assert.equal((await turnSources(m.runtime, identity, hilo)).length, 2, "salen todas las respuestas, para poder valorarlas");
     assert.equal(turns.length, 1); assert.equal(turns[0]!.sources[0]!.title, "Tarifas.pdf"); assert.equal(turns[0]!.sources[0]!.drive, "abc");
     assert.deepEqual(await turnSources(m.runtime, identity, "otro"), []);
-    await rag.removeSource("alicia", "propio:abc"); assert.deepEqual(await turnSources(m.runtime, identity, hilo), []);
+    await rag.removeSource("alicia", "propio:abc"); assert.deepEqual(await conFuente(), []);
   } finally { await m.close(); }
 });
 

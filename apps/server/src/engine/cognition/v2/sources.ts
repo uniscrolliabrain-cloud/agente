@@ -3,6 +3,7 @@
 // Se lee del contexto ya guardado de cada turno, sin otro registro. Lo retirado o sin permiso hoy ya no aparece.
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { fold, stem, words } from "../../search/analyzer.ts";
+import { opinionsOf, type Opinion } from "./opinions.ts";
 import type { CognitionV2Runtime } from "./runtime.ts";
 
 export interface TurnSource { kind: "documento" | "nota"; title: string; at: string; /** El archivo de Drive, si se puede abrir. */ drive?: string }
@@ -24,7 +25,9 @@ export function answersFrom(question: string, answer: string, document: { title:
   const inside = roots(document.body), asked = roots(question), said = roots(answer);
   return [...said].some((w) => inside.has(w)) && [...new Set([...asked, ...said])].filter((w) => inside.has(w)).length >= 2;
 }
-export async function turnSources(runtime: CognitionV2Runtime, identity: CognitiveIdentity, threadId: string): Promise<{ messageId: string; sources: TurnSource[] }[]> {
+export interface TurnAnswer { messageId: string; sources: TurnSource[]; opinion?: Opinion }
+/** De cada respuesta, en qué se apoya y qué le pareció a la persona. */
+export async function turnSources(runtime: CognitionV2Runtime, identity: CognitiveIdentity, threadId: string): Promise<TurnAnswer[]> {
   await runtime.context.assertAuthorized(identity);
   const rows = await runtime.db.rawQuery<{ message_id: string; question: string | null; response: string; refs: { id: string; revision: number }[] }>(
     `SELECT e.event->'payload'->>'messageId' AS message_id,e.event->'payload'->>'text' AS question,r.response,s.data->'refs' AS refs FROM cognition_v2_chat_runs r
@@ -33,7 +36,7 @@ export async function turnSources(runtime: CognitionV2Runtime, identity: Cogniti
      WHERE r.tenant=$1 AND r.actor=$2 AND r.state='completed' AND e.event->>'owner'=$3 AND e.event->>'actorId'=$2 AND e.event->'payload'->>'threadId'=$4
      ORDER BY e.sequence DESC LIMIT 20`, [identity.tenantId, identity.actorId, identity.owner, threadId]);
   return runtime.context.singlePass(async () => {
-    const out: { messageId: string; sources: TurnSource[] }[] = [];
+    const out: TurnAnswer[] = [], opinions = await opinionsOf(runtime, identity, rows.map((row) => row.message_id));
     for (const row of rows) {
       const found = new Map<string, TurnSource>();
       for (const ref of row.refs ?? []) {
@@ -45,7 +48,8 @@ export async function turnSources(runtime: CognitionV2Runtime, identity: Cogniti
         const drive = from?.source_id.startsWith("propio:") ? from.source_id.slice(7) : undefined;
         found.set(from?.source_id ?? ref.id, { kind: document ? "documento" : "nota", title: record.title, at: record.createdAt, ...(drive ? { drive } : {}) });
       }
-      if (found.size) out.push({ messageId: row.message_id, sources: [...found.values()] });
+      const opinion = opinions.get(row.message_id);
+      out.push({ messageId: row.message_id, sources: [...found.values()], ...(opinion ? { opinion } : {}) });
     }
     return out;
   });

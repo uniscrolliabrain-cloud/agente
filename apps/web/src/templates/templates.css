@@ -10,6 +10,13 @@
 .vw-sources ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .vw-sources li { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
 .vw-sources button { background: none; border: 0; padding: 6px 0; font: inherit; color: inherit; text-decoration: underline; text-align: left; cursor: pointer; }
+.vw-thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: 0 0 6px -10px; color: var(--cv3-muted); font-size: 13px; }
+.vw-thumbs > button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+.vw-thumbs > button[aria-pressed="true"] svg { fill: currentColor; }
+.vw-thumbs form { display: flex; flex: 1 1 220px; gap: 8px; }
+.vw-thumbs input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 16px; }
+.vw-thumbs form button { height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.vw-thumbs form button:disabled { opacity: .5; }
 .vw-item { display: grid; gap: 4px; min-width: 0; padding: 12px 14px; border-radius: 16px; background: var(--vw-row); box-shadow: var(--vw-lift); }
 .vw-item strong { font-size: 15px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .vw-item span:not(.vw-chip) { color: var(--cv3-muted); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }

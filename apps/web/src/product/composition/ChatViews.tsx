@@ -1,8 +1,8 @@
 // VISTAS_CHAT_V1 - lo que enseña un profesional, dentro de la conversación y en grande.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
-import { readTurnSources, type TurnSource, type TurnSources } from "../../api/turn-sources";
+import { ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { giveOpinion, readTurnSources, type Opinion, type TurnSource, type TurnSources } from "../../api/turn-sources";
 import { useAppBridge } from "../../lib/app-bridge";
 import { readChatViews, type ChatView, type WaitingItem } from "../../api/chat-views";
 import { ChatCard, useTurnEnd } from "../../workspaces/agenda-v1/ChatCard";
@@ -60,6 +60,24 @@ function Sources({ items }: { items: readonly TurnSource[] }) {
     </details>
   );
 }
+/** PULGARES_QUE_ENSENAN_V1 - si sirvió o no. Lo que falló se escribe con sus palabras y lo recuerdan todos los agentes. */
+function Thumbs({ messageId, given }: { messageId: string; given?: Opinion }) {
+  const [own, setOwn] = useState<Opinion | undefined>(given), [asking, setAsking] = useState(false), [text, setText] = useState(given?.comment ?? ""), [says, setSays] = useState("");
+  const send = async (opinion: Opinion) => {
+    const before = own; setOwn(opinion); setSays("");
+    try { await giveOpinion(messageId, opinion); setAsking(false); setSays(opinion.comment ? "Apuntado. Lo tendremos en cuenta." : ""); }
+    catch { setOwn(before); setSays("No se ha podido guardar. Prueba otra vez."); }
+  };
+  return (
+    <div className="vw-thumbs">
+      <button type="button" aria-label="Me sirve" aria-pressed={own?.good === true} onClick={() => { setAsking(false); void send({ good: true }); }}><ThumbsUp size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label="No me sirve" aria-pressed={own?.good === false} onClick={() => { setAsking(true); if (own?.good !== false) void giveOpinion(messageId, { good: false }).then(() => setOwn({ good: false }), () => setSays("No se ha podido guardar. Prueba otra vez.")); }}><ThumbsDown size={16} aria-hidden="true" /></button>
+      {asking && <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ good: false, comment: text.trim() }); }}>
+        <input value={text} maxLength={600} onChange={(e) => setText(e.target.value)} aria-label="Qué ha fallado" placeholder="¿Qué ha fallado?" /><button type="submit" disabled={!text.trim()}>Enviar</button></form>}
+      <span role="status">{says}</span>
+    </div>
+  );
+}
 const NONE: WaitingItem[] = [];
 /** Con quién se habla, dicho como en la agenda. */
 export const talkingTo = (personaId: string | undefined, name: string | null | undefined): string =>
@@ -86,8 +104,8 @@ export function useChatViews(threadId: string | null, streaming: boolean, messag
   const after = useCallback((index: number, settled: boolean): ReactNode => {
     if (!settled) return null;
     const views = viewsAfter(list ?? [], messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
-    const sources = viewsAfter(turns, messages, index).flatMap((t) => t.sources);
-    return <>{sources.length > 0 && <Sources items={sources} />}{views}</>;
+    const answered = viewsAfter(turns, messages, index), sources = answered.flatMap((t) => t.sources), last = answered.at(-1);
+    return <>{sources.length > 0 && <Sources items={sources} />}{last && <Thumbs key={last.messageId} messageId={last.messageId} given={last.opinion} />}{views}</>;
   }, [list, turns, messages]);
   /** Cuántas había al abrir: la conversación se coloca al final una vez, con ellas ya puestas. */
   return { after, ready: list !== null, waiting: shown?.thread === threadId ? shown.waiting : NONE };
