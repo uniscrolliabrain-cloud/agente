@@ -18,6 +18,6 @@ Todo está en [catalogo.ts](../../apps/web/src/workspaces/escritorio-v1/catalogo
 
 ## Logos
 
-Un archivo por aplicación en `logos/<id>.webp`. Mientras no esté, sale un dibujo con los colores de la marca. Se preparan con `python3 scripts/logos-apps.py <carpeta>`, que recorta, reduce y avisa de los que faltan. Las esquinas las redondea la pantalla.
+Un archivo por aplicación en `logos/<id>.webp`. Solo lleva el dibujo, sin fondo: la ficha oscura y las esquinas las pone la pantalla. Mientras no esté, sale el dibujo de `catalogo.ts` con el mismo degradado. Se preparan con `python3 scripts/logos-apps.py <carpeta>`, que quita el fondo negro, centra, iguala el tamaño y avisa de los que faltan.
 
 Pruebas: `apps/web/tests/escritorio.test.ts`.

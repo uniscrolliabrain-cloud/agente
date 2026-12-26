@@ -10,18 +10,12 @@
 .pz-root .ed-app { position: relative; display: grid; justify-items: center; gap: 7px; min-width: 0; min-height: 44px; border-radius: 18px; touch-action: manipulation; -webkit-touch-callout: none; }
 .ed-app > .ed-icon { transition: transform .16s cubic-bezier(.2,.9,.3,1.3), filter .16s; } .ed-app:active > .ed-icon { transform: scale(.9); filter: brightness(.88); }
 .ed-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pz-ink); font-size: 12.5px; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
-.ed-icon { position: relative; box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--ed-ic, 60px); height: var(--ed-ic, 60px); border-radius: 24%; overflow: hidden; color: #fff; box-shadow: 0 10px 20px -12px rgba(58, 30, 84, .55), inset 0 0 0 1px rgba(255, 255, 255, .16); }
-.ed-icon > svg { width: 47%; height: 47%; } .ed-icon > img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-.ed-icon[data-tono="violeta"] { background: radial-gradient(120% 120% at 20% 0%, #b98ae6 0%, #7a3fd0 55%, #5b2aa8 100%); }
-.ed-icon[data-tono="noche"] { background: radial-gradient(120% 120% at 20% 0%, #6b4a86 0%, #3a1e54 52%, #22112f 100%); color: #f0dcc4; }
-.ed-icon[data-tono="lila"] { background: linear-gradient(160deg, #fbf8ff, #e2d4f6); color: #6a32bd; box-shadow: 0 10px 20px -12px rgba(58, 30, 84, .45), inset 0 0 0 1px rgba(122, 63, 208, .12); }
-.ed-icon[data-tono="oro"] { background: linear-gradient(155deg, #f7dfb9 0%, #e9c08e 55%, #d29a63 100%); color: #3a1e54; }
-.ed-icon[data-tono="niebla"] { background: linear-gradient(160deg, #f4f1f7, #dcd5e4); color: #7d728a; box-shadow: inset 0 0 0 1px rgba(58, 30, 84, .07); }
-[data-theme="dark"] .ed-icon[data-tono="niebla"] { background: linear-gradient(160deg, #3b3348, #272032); color: #b8aec6; }
-.ed-icon[data-logo] { background: none; }
-[data-off] > .ed-name { color: var(--pz-muted); } [data-off] > .ed-icon[data-logo] { filter: saturate(.35) opacity(.75); }
+.ed-icon { position: relative; box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--ed-ic, 60px); height: var(--ed-ic, 60px); border-radius: 24%; overflow: hidden; background: radial-gradient(130% 130% at 25% 0%, #33204a 0%, #1a1026 48%, #0b0711 100%); color: #fff; box-shadow: 0 10px 20px -12px rgba(58, 30, 84, .6), inset 0 0 0 1px rgba(208, 176, 240, .17); }
+.ed-icon > svg { width: 66%; height: 66%; } .ed-icon > img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.ed-laia > svg { width: 50%; height: 50%; } .ed-icon.ed-laia { background: radial-gradient(120% 120% at 20% 0%, #b98ae6 0%, #7a3fd0 55%, #5b2aa8 100%); }
+[data-off] > .ed-name { color: var(--pz-muted); } [data-off] > .ed-icon { filter: saturate(.35) opacity(.75); }
 .ed-folder { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 5px; padding: 8px; background: rgba(122, 63, 208, .14); box-shadow: inset 0 0 0 1px rgba(122, 63, 208, .12); } [data-theme="dark"] .ed-folder { background: rgba(255, 255, 255, .13); }
-.ed-folder > .ed-icon { width: 100%; height: auto; aspect-ratio: 1; box-shadow: none; } .ed-folder > .ed-icon > svg { width: 58%; height: 58%; }
+.ed-folder > .ed-icon { width: 100%; height: auto; aspect-ratio: 1; box-shadow: none; } .ed-folder > .ed-icon > svg { width: 68%; height: 68%; }
 /* hoy */
 .ed-today { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; min-height: 124px; margin: 0 6px 4px; padding: 16px 18px; border-radius: 28px; box-sizing: border-box; background: linear-gradient(120deg, #4b2380 0%, #7a3fd0 58%, #c08fc4 100%); color: #fff; box-shadow: 0 22px 40px -28px rgba(74, 35, 128, .9); }
 .ed-today > div:first-child { display: grid; justify-items: center; min-width: 70px; } .ed-today > div:first-child small { font-size: 13px; font-weight: 600; text-transform: capitalize; opacity: .9; } .ed-today > div:first-child b { font-size: 46px; font-weight: 800; line-height: 1.02; letter-spacing: -.05em; }
