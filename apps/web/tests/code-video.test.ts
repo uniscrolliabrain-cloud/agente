@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { ApiError } from "../src/api/client";
-import { clock, cutStarts, cutsLength, mediaUrl, readSavedUpload, sameUpload, saveUpload, uploadVideo, type UploadPort, type VideoAsset } from "../src/workspaces/code-v1/adapters/CodeVideo";
+import { captionEmoji, clock, cutStarts, cutsLength, mediaUrl, readSavedUpload, removeRange, sameUpload, saveUpload, uploadVideo, type UploadPort, type VideoAsset, type VideoPlan } from "../src/workspaces/code-v1/adapters/CodeVideo";
 
 const asset = { id: "a", name: "x.mp4", duration: 1, has_audio: true, has_video: true } satisfies VideoAsset;
 const file = () => new File([new Uint8Array(25)], "x.mp4");
@@ -98,4 +98,46 @@ test("el panel edita con el reproductor instantaneo y degrada con un motor sin a
   assert.match(panel, /motor de vídeo del servidor está sin actualizar/);
   assert.match(player, /waveBytes\(/); assert.match(player, /mediaUrl\(/); assert.match(player, /data-edge/);
   assert.match(hook, /mediaSession\(\)/); assert.match(css, /prefers-reduced-motion/);
+});
+
+test("el panel ofrece Déjalo guapo, Texto, Retocar y Exportar con la marca y los ajustes por destino", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/workspaces/code-v1/${path}`, import.meta.url), "utf8");
+  const panel = read("components/VideoPanel.tsx"), hook = read("hooks/useCodeVideo.ts"), adapter = read("adapters/CodeVideo.ts"), css = read("styles/code-video.css");
+  for (const text of ["Déjalo guapo", "Texto", "Retocar", "Exportar", "Hazlo guapo", "Dinámico", "Elegante", "Entrevista", "Anuncio", "Sin cambiar", "Quitar muletillas", "Corregir", "Textos para publicar", "Buscar cortos", "Para verlo, envío algunas imágenes a Google", "Rebote", "Palabra clave", "Guardar marca", "Emoji", "Quitar palabra", "Recuperar"]) assert.match(panel, new RegExp(text));
+  for (const text of ["Transición", "Mezcla", "Deslizar", "Sin transición"]) assert.match(read("components/VideoPlayer.tsx"), new RegExp(text));
+  assert.match(panel, /video\.polish\(/); assert.match(panel, /video\.cleanSpeech\(/); assert.match(panel, /video\.render\("export", exportFormat\)/);
+  assert.match(adapter, /readBrand/); assert.match(adapter, /saveBrand/); assert.match(adapter, /polishVideo/); assert.match(adapter, /cleanSpeechVideo/); assert.match(adapter, /createShorts/); assert.match(adapter, /readBrand/);
+  assert.match(hook, /polish:/); assert.match(hook, /v3: \(live\?\.editor \?\? 1\) >= 3/);
+  assert.match(css, /agvid-keys button\{min-height:44px\}/); assert.match(panel, /jump=\{jump\}/);
+  assert.match(read("components/VideoPlayer.tsx"), /captionEmoji\(/);
+});
+
+test("quitar un trozo desde Texto recorta los cortes y se puede recuperar", () => {
+  const plan: VideoPlan = { segments: [{ asset_id: "a", start: 0, end: 4 }, { asset_id: "b", start: 0, end: 2 }], clips: [] };
+  const left = removeRange(plan, 1, 2.5);
+  assert.equal(left.length, 3);
+  assert.equal(cutsLength(left), 4.5);
+  assert.equal(removeRange(plan, 0, 6).length, 0);
+  // El primer corte pierde su transicion al quedar delante; los tiempos siguen el contrato compartido.
+  const withMove: VideoPlan = { segments: [{ asset_id: "a", start: 1, end: 4 }, { asset_id: "b", start: 0, end: 3, transition: { type: "mix", seconds: 0.4 } }], clips: [] };
+  assert.equal(cutsLength(withMove.segments), 5.6);
+  assert.deepEqual(cutStarts(withMove.segments), [0, 2.6]);
+  const kept = removeRange(withMove, 0, 0.5);
+  assert.equal(kept[0]?.transition, null);
+  assert.equal(kept.length, 2);
+  // Emoji: las mismas palabras que el motor.
+  assert.equal(captionEmoji("Este truco funciona", true), "🎯");
+  assert.equal(captionEmoji("Este truco funciona", false), "");
+  assert.equal(captionEmoji("sin palabra clara", true), "");
+});
+
+test("el emoji del panel es el mismo que el del motor", () => {
+  const root = new URL("../../../agntia-video/", import.meta.url);
+  const exists = (() => { try { readFileSync(new URL("agntia/captions.py", root), "utf8"); return true; } catch { return false; } })();
+  if (!exists) return;
+  const py = readFileSync(new URL("agntia/captions.py", root), "utf8"), ts = readFileSync(new URL("../src/workspaces/code-v1/adapters/CodeVideo.ts", import.meta.url), "utf8");
+  const pairs = [...py.matchAll(/"(\p{L}+)": "([^"]+)"/gu)].filter((match) => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(match[2]!));
+  assert(pairs.length >= 20);
+  for (const [, word, emoji] of pairs) assert(ts.includes(word!), `falta ${word}`);
+  for (const [, word] of [...ts.matchAll(/([a-záéíóúüñ]+): "([^"]+)"/g)].filter((match) => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(match[2]!))) assert(py.includes(word!), `sobra ${word}`);
 });
