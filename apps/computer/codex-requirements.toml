@@ -1,0 +1,26 @@
+# Codex avisa igual que Claude: cuando empieza, cuando pide permiso y cuando termina. Solo informa.
+# Sin el servicio compartido: con el, los avisos de todos los terminales llegarian como si fueran del primero.
+[features]
+hooks = true
+daemon_auto_start = false
+
+[hooks]
+managed_dir = "/usr/local/bin"
+
+[[hooks.UserPromptSubmit]]
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "/usr/local/bin/code-terminal-hook"
+timeout = 5
+
+[[hooks.PermissionRequest]]
+[[hooks.PermissionRequest.hooks]]
+type = "command"
+command = "/usr/local/bin/code-terminal-hook"
+timeout = 5
+
+[[hooks.Stop]]
+[[hooks.Stop.hooks]]
+type = "command"
+command = "/usr/local/bin/code-terminal-hook"
+timeout = 5

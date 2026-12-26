@@ -2,10 +2,9 @@
 //
 // Hermano de Tu Empresa (company-v2) y Agntia Code (code-v1): se abre desde
 // Ajustes > Observabilidad y Ciberseguridad y tapa el shell mientras está
-// abierto. Es una meta-app de demostración: los 18 workspaces están descritos
-// con relleno (lorem ipsum) a propósito. Primero se valida la estructura de
-// navegación; el contenido real se sustituye cuando el runtime exponga el dump
-// de trazas.
+// abierto. Tiene 30 workspaces: en sesión real cada uno pinta RealObservability
+// y 6 están en construcción; en sesión demo todo se describe con relleno
+// (lorem ipsum) a propósito.
 //
 // Qué NO hace: no consulta el backend, no pide métricas, no ejecuta ningún
 // comando y no presenta los textos de relleno como datos medidos.
@@ -51,11 +50,13 @@ import {
   type SmartCommand,
   type SmartShortcut,
 } from "../smart-ux/smart-ux";
+import { WORKSPACE_TOTALS } from "./workspace-registry";
 import "./observability.css";
 
 type Icon = typeof Route;
 
 export type ObservabilitySectionId =
+  | "informe"
   | "panorama"
   | "agentes"
   | "informes"
@@ -96,12 +97,13 @@ type Section = {
   lead: string;
 };
 
-const GROUPS = ["Trazas", "Cognición", "Plataforma", "Seguridad"] as const;
+const GROUPS = ["Hoy", "Trazas", "Cognición", "Plataforma", "Seguridad"] as const;
 
-// 18 workspaces = 18 puntos de impresión del runtime. Los ids siguen el orden
+// 30 workspaces = puntos de impresión del runtime. Los ids siguen el orden
 // en que se leen en una traza: entrada -> contexto -> motores -> plataforma ->
 // seguridad.
 const SECTIONS: Section[] = [
+  { id: "informe", label: "Informe", icon: Activity, group: "Hoy", title: "Informe inteligente", lead: "Lo que pasa ahora, con evidencia y sin autoridad operativa. Hallazgos, estado de fuentes, conexiones y los 30 espacios de diagnóstico." },
   { id: "trazas", label: "Traza completa", icon: Route, group: "Trazas", title: "Una traza, de la entrada al recibo", lead: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aquí se imprimirá la cadena completa de un turno con una sola clave de correlación." },
   { id: "thoughts", label: "Thoughts", icon: Brain, group: "Trazas", title: "Thoughts con su atención", lead: "Sed do eiusmod tempor incididunt ut labore. Cada pensamiento mostrará rol, actor, vector de atención, aristas y procedencia." },
   { id: "contexto", label: "Contexto y snapshots", icon: Layers, group: "Trazas", title: "Qué vio el modelo, literalmente", lead: "Ut enim ad minim veniam, quis nostrud exercitation. Segmentos, tokens, marcas de agua y por qué entró o quedó fuera cada referencia." },
@@ -115,7 +117,7 @@ const SECTIONS: Section[] = [
   { id: "efectos", label: "Efectos y recibos", icon: FileCheck2, group: "Plataforma", title: "Qué se ha hecho de verdad fuera", lead: "Recibos de negocio por capacidad: confirmados, sin confirmar, pendientes o inciertos, y qué reconciliar." },
   { id: "capacidades", label: "Capacidades", icon: Layers, group: "Plataforma", title: "Qué puede hacer de verdad el runtime", lead: "Contratos registrados con riesgo, efectos y aprobación, ejecutores, y lo instalado desde los repos hijos." },
   { id: "procedimientos", label: "SOPs y workflows", icon: ClipboardCheck, group: "Cognición", title: "Qué procedimientos se ejecutan", lead: "SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron." },
-  { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, y el trabajo de Slow que generan. Tokens y coste en euros: pendiente." },
+  { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, tokens estimados, coste si hay precios definidos y el trabajo de Slow que generan." },
   { id: "fast", label: "Fast", icon: Zap, group: "Cognición", title: "El prompt que recibió Fast", lead: "Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos." },
   { id: "slow", label: "Slow", icon: Hourglass, group: "Cognición", title: "Trabajo durable, paso a paso", lead: "Sunt in culpa qui officia deserunt. Cola, fence, intentos, presupuesto de contexto y de salida, y por qué un job terminó en fallo." },
   { id: "jev", label: "JEV", icon: ScanSearch, group: "Cognición", title: "Las siete preguntas del clasificador", lead: "Mollit anim id est laborum. Respuestas con sus probabilidades, modelo reportado, uso y recibo de salida (egress)." },
@@ -181,8 +183,8 @@ function Block({ title, hint }: { title: string; hint: string }) {
 
 // SPLIT_PANE_V1 - el cuerpo de un workspace, extraído para poder pintar dos a
 // la vez sin duplicar contenido.
-function Workspace({ section, demo }: { section: Section; demo:boolean }) {
-  if(!demo)return <RealObservability key={section.id} section={section.id} title={section.title}/>;
+function Workspace({ section, demo, onNavigate }: { section: Section; demo:boolean; onNavigate:(id:string)=>void }) {
+  if(!demo)return <RealObservability key={section.id} section={section.id} title={section.title} onNavigate={onNavigate}/>;
   return (
     <>
       <article className="ob-hero">
@@ -226,7 +228,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
   const nav = useSmartNav<ObservabilitySectionId>({
     storageKey: "agntia_obs_nav_v1",
     ids: SECTION_IDS,
-    initial: "trazas",
+    initial: "informe",
     onDropOutside: (id) => setSplitId(id as ObservabilitySectionId),
     railSelector: ".ob-rail",
   });
@@ -242,6 +244,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
 
   const section = SECTIONS.find((entry) => entry.id === nav.sectionId) ?? SECTIONS[0];
   const { go, pins, isPinned, togglePin, collapsed, setCollapsed, openPalette, openShortcuts, sortSections, bindRow, orderDrag, orderAnnounce, orderOutside } = nav;
+  const navigateTo = (id: string) => { if (SECTION_IDS.includes(id as ObservabilitySectionId)) { go(id as ObservabilitySectionId); setDrawer(false); } };
 
   // Mismo contrato que los otros dos clones: la meta-app escucha en captura y
   // corta la propagación para que el shell que queda debajo no abra a la vez su
@@ -439,12 +442,12 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
           <div className="ob-progress">
             <div>
               <span>Workspaces</span>
-              <b>18 / 18</b>
+              <b>{demo ? SECTIONS.length : WORKSPACE_TOTALS.ready} / {demo ? SECTIONS.length : WORKSPACE_TOTALS.total}</b>
             </div>
             <span className="ob-track">
-              <i style={{ width: "100%" }} />
+              <i style={{ width: demo ? "100%" : `${Math.round((WORKSPACE_TOTALS.ready / WORKSPACE_TOTALS.total) * 100)}%` }} />
             </span>
-            <small>{demo?"Estructura lista · contenido lorem ipsum":"18 espacios diseñados · conexión parcial"}</small>
+            <small>{demo?"Estructura lista · contenido lorem ipsum":`${WORKSPACE_TOTALS.ready} listos · ${WORKSPACE_TOTALS.partial} parciales · ${WORKSPACE_TOTALS.noSource} sin fuente`}</small>
           </div>
           <button type="button" className="ob-back" onClick={onClose}>
             <ArrowLeft size={15} />
@@ -476,7 +479,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
               <PanelLeft size={17} />
             </button>
             <nav className="ob-crumb" aria-label="Ruta">
-              <button type="button" className="ob-crumb-root" onClick={() => go("trazas")}>
+              <button type="button" className="ob-crumb-root" onClick={() => go("informe")}>
                 Observabilidad
               </button>
               <ChevronRight size={13} />
@@ -507,7 +510,7 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
               title="Buscar workspaces y acciones (⌘K)"
             >
               <Search size={14} />
-              <span>Buscar en los 18 workspaces…</span>
+              <span>Buscar en los {SECTIONS.length} workspaces…</span>
               <kbd>⌘K</kbd>
             </button>
             <button
@@ -532,10 +535,10 @@ function ScopedObservability({ onClose }: { onClose: () => void }) {
         <div className="ob-scroll">
           <SplitPane
             label={splitSection?.title ?? ""}
-            {...(splitSection ? { side: <Workspace section={splitSection} demo={demo} /> } : {})}
+            {...(splitSection ? { side: <Workspace section={splitSection} demo={demo} onNavigate={navigateTo} /> } : {})}
             onClose={() => setSplitId(null)}
           >
-            <Workspace section={section} demo={demo} />
+            <Workspace section={section} demo={demo} onNavigate={navigateTo} />
           </SplitPane>
 
           <footer className="ob-note">

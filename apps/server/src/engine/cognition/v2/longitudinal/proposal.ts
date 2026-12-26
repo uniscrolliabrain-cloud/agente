@@ -58,11 +58,15 @@ export function validateLongitudinalProposal(raw: unknown, serverBinding: Propos
   return delta;
 }
 
-/** Bridge a completed cognitive card to a reviewable add-only delta. Revision 0
+/** Bridge a completed cognitive card to a reviewable delta: it adds, and says which earlier card it touches. Revision 0
  * explicitly means no anchor revision has been read or mutated. */
 export function candidateDeltaFromCard(scope:LongitudinalScope,skill:{id:string;version:string},body:string,
- evidence:z.infer<typeof cognitiveRefSchema>[],watermark:string):LongitudinalDelta{
- const binding={scope,expectedRevision:0,watermark,skillId:skill.id,skillVersion:skill.version,evidence,anchors:[]};
+ evidence:z.infer<typeof cognitiveRefSchema>[],watermark:string,
+ touches:readonly {to:z.infer<typeof cognitiveRefSchema>;relation:"precisa"|"discute"|"sustituye";stated:boolean}[]=[]):LongitudinalDelta{
+ const binding={scope,expectedRevision:0,watermark,skillId:skill.id,skillVersion:skill.version,evidence,
+  anchors:touches.map(({to,stated}):AnchorAnnotation=>({scope,cardRef:to,kind:"finding",authority:stated?"user_stated":"model_proposed",state:"active",sourceRefs:[to]}))};
  return validateLongitudinalProposal({expectedRevision:0,watermark,skillId:skill.id,skillVersion:skill.version,
-   proposals:[{op:"add",body,evidence}]},binding);
+   proposals:[{op:"add",body,evidence},...touches.map(({to,relation,stated})=>({
+    // What a person said is only ever disputed: they decide which one stands.
+    op:stated||relation==="discute"?"dispute" as const:relation==="precisa"?"refine" as const:"supersede" as const,target:to,body,evidence}))]},binding);
 }

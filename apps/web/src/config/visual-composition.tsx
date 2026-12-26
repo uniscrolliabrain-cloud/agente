@@ -1,3 +1,4 @@
+import { MODULO_IDS, type ModuloId } from "@agente/domain/fichas";
 import type { CanonicalCodeChatProps } from "../workspaces/code-v1/components/CanonicalCodeChat";
 import { lazy, Suspense, type ReactNode } from "react";
 import type { CompanyNotebookProps } from "../workspaces/company-v2/CompanyNotebook";
@@ -8,7 +9,8 @@ import type { AppView } from "../components/SidebarV2";
 const CommandCenterV5 = lazy(() => import("../workspaces/command-center-spatial/CommandCenterSpatial"));
 const KnowledgeWorkspace = lazy(() => import("../workspaces/knowledge-v1/KnowledgeWorkspace"));
 const DocumentsExplorer = lazy(() => import("../workspaces/documents-explorer/DocumentsExplorer"));
-const ComunicacionesWorkspace = lazy(() => import("../workspaces/comunicaciones/ComunicacionesWorkspace"));
+// COMUNICACION_V1 - correo, WhatsApp y teléfono en un solo sitio.
+const Comunicacion = lazy(() => import("../workspaces/comunicacion-v1/Comunicacion"));
 const AppsLauncher = lazy(() => import("../workspaces/apps-launcher/AppsLauncher"));
 const FormationV4 = lazy(() => import("../workspaces/formation-v4/FormationV4Workspace"));
 // TU_EMPRESA_V1 - meta-app del clon: se abre desde Ajustes y tapa el shell.
@@ -31,8 +33,19 @@ function View({ children }: { children: ReactNode }) {
 
 const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automations-v1/TasksAutomationsWorkspace"));
 
-// AGENDA_V1 - semana de los siete profesionales.
+// AGENDA_V1 - semana del equipo.
+// PANTALLAS_V1 - correo y hojas con la piel de la marca.
+const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
+const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));
+// ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
+const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
+const Perfil = lazy(() => import("../workspaces/perfil-v1/Perfil"));
+// FICHAS_V1 - una pantalla para todos los sitios donde la empresa guarda lo suyo.
+const Fichas = lazy(() => import("../workspaces/fichas-v1/Fichas"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
+
+// WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
+const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/live/WorldStudio"));
 
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
@@ -43,6 +56,7 @@ const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/Analyti
 const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/PortfolioWorkspace"));
 
 const demoViews = {
+  gaming: <View><WorldStudioWorkspace /></View>,
   "centro-mando": <View><AnalyticsWorkspace /></View>,
   projects: (
     <View>
@@ -63,6 +77,13 @@ const demoViews = {
       <DocumentsExplorer />
     </View>
   ),
+  correo: <View><ComposeWorkspace /></View>,
+  hojas: <View><SheetWorkspace /></View>,
+  drive: <View><Drive key="drive" /></View>,
+  docs: <View><Drive key="docs" only="documentos" /></View>,
+  pdf: <View><Drive key="pdf" only="pdf" /></View>,
+  perfil: <View><Perfil /></View>,
+  ...(Object.fromEntries(MODULO_IDS.map((id) => [id, <View key={id}><Fichas modulo={id} /></View>])) as Record<ModuloId, ReactNode>),
   apps: (
     <View>
       <AppsLauncher />
@@ -79,7 +100,7 @@ const demoViews = {
 export const visualComposition = {
   demoViews,
   agendaArea: (props: { onTalk: (person: string) => void }) => <View><AgendaWorkspace {...props} /></View>,
-  communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
+  communicationsArea: ({ real }: { real: boolean }) => <View><Comunicacion key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,
   codeArea: ({ onClose, live = false, recoveryScope, canonical }: { onClose: () => void; live?: boolean; canonical?:CanonicalCodeChatProps; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} canonical={canonical} /></View>,

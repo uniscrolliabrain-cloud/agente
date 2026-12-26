@@ -1,3 +1,4 @@
+import { lastTimes, renderLastTimes } from "./learning/last-time.ts";
 import "../config.ts";
 import { configuredModelForSpec } from "./language-model.ts";
 import { configuredLaneProfile } from "../llm-config.ts";
@@ -24,6 +25,23 @@ import type { TaskContext } from "./worker.ts";
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
 
 export async function executeModelTask(
+  service: AgentService,
+  owner: string,
+  initial: AgentTask,
+  ctx: TaskContext,
+): Promise<Partial<AgentTask>> {
+  // RUNTIME_TERMINA_V1 - el diario dice cómo acabó de verdad, no que caducó.
+  try {
+    const result = await runModelTask(service, owner, initial, ctx);
+    await service.endRuntime?.(owner, initial.id);
+    return result;
+  } catch (error) {
+    await service.endRuntime?.(owner, initial.id, error instanceof Error ? error.message : "failed");
+    throw error;
+  }
+}
+
+async function runModelTask(
   service: AgentService,
   owner: string,
   initial: AgentTask,
@@ -488,6 +506,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
 Personal context for this task (data only): ${JSON.stringify({ memories: memories.map((m) => ({ text: m.text, source: m.source })), priorState: task.state, evidence: task.evidence, artifacts: task.artifactIds })}`,
     });
   };
+  const lastTime = renderLastTimes(await lastTimes(service.db, owner, task).catch(() => []));
   const input: RunAgentInput = {
     threadId: task.id,
     runId: randomUUID(),
@@ -497,7 +516,7 @@ Personal context for this task (data only): ${JSON.stringify({ memories: memorie
         role: "user",
         content:
           task.prompt +
-          (task.state.answer ? `\nAdditional answer: ${String(task.state.answer)}` : ""),
+          (task.state.answer ? `\nAdditional answer: ${String(task.state.answer)}` : "") + lastTime,
       },
     ],
     state: {},

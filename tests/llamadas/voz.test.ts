@@ -99,6 +99,11 @@ test("se corta por frases y se quita lo que no se dice", () => {
   assert.deepEqual(p.rest(), ["Son 3.5 euros"]);
   assert.equal(speakable("## **Plan** 🚀\n- [Web](https://x.es) y https://y.es"), "Plan Web y el enlace");
   assert.deepEqual(phrases().add("---\n"), []);
+  // La voz arranca con el primer trozo que se sostiene solo; después, por frases enteras.
+  const quick = phrases();
+  assert.deepEqual(quick.add("El presupuesto de Norte son 1,5 mil euros, y si quieres lo"), ["El presupuesto de Norte son 1,5 mil euros,"]);
+  assert.deepEqual(quick.add(" bajamos un poco más, aunque yo esperaría a que contesten"), []);
+  assert.deepEqual(phrases().add("Sí, claro, vamos a ello"), []);
 });
 
 test("el micrófono distingue una frase de un golpe y no confunde la voz del profesional", () => {

@@ -64,7 +64,7 @@ export class ReceiptMemoryProjector {
           const record=parsed.data;
           const eligibleCard=record.kind==="card" && record.id.startsWith("slow:") &&
             record.ontology?.review==="proposed" && !record.ontology.disputed &&
-            ["observation","procedure","knowledge_gap","hypothesis"].includes(record.ontology.family??"") &&
+            ["observation","procedure","knowledge_gap","hypothesis","decision","risk","opportunity"].includes(record.ontology.family??"") &&
             record.body.length<=2000;
           const episode=record.memoryKind==="episodic";
           const procedure=record.memoryKind==="procedural";

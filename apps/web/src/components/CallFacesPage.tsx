@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { CopyTimes } from "./CallTimes";
 import { lastTimes, setShowTimes, showTimes } from "../lib/call-timing";
-import { callOptions, callsStatus, saveCallAgent, type CallAgent, type CallOptions, type CallsStatus } from "../api/calls";
+import { callOptions, callsStatus, sampleVoice, saveCallAgent, type CallAgent, type CallOptions, type CallsStatus } from "../api/calls";
 
 export default function CallFacesPage() {
   const [status, setStatus] = useState<CallsStatus | null>(null);
@@ -36,13 +36,21 @@ export default function CallFacesPage() {
     setError(null);
     try {
       const saved = await saveCallAgent(agent.key, look);
-      setStatus((before) => before && { ...before, agents: before.agents.map((item) => item.key === saved.key ? saved : item) });
+      setStatus((before) => before && { ...before, agents: before.agents.map((item) => item.key === saved.key ? saved : item), ...(before.tools ? { tools: before.tools.map((item) => item.key === saved.key ? saved : item) } : {}) });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo guardar."); }
     finally { setSaving(null); }
   };
+  const [sounding, setSounding] = useState(false);
+  /** Las propias no tienen muestra grabada: se dice una frase en el momento. */
+  const listenOwn = async (id: string) => {
+    setSounding(true); setError(null);
+    try { const url = URL.createObjectURL(await sampleVoice(id)); listen(url); sample.current!.onended = () => URL.revokeObjectURL(url); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo oír la muestra."); }
+    finally { setSounding(false); }
+  };
   const listen = (url: string) => { sample.current?.pause(); sample.current = new Audio(url); void sample.current.play().catch(() => setError("No se pudo oír la muestra.")); };
 
-  const missing = status ? [!status.voice && "ElevenLabs", !status.video && "Anam"].filter(Boolean).join(" y ") : "";
+  const missing = status ? [!status.voice && "ElevenLabs (o la voz y el dictado propios)", !status.video && "Anam o Simli"].filter(Boolean).join(" y ") : "";
   const notices = [missing && `Falta la llave de ${missing} en el servidor.`, options?.voices.error, options?.faces.error, error].filter(Boolean) as string[];
   // Lo ya elegido se ve aunque la lista no haya llegado.
   const choices = <T extends { id: string; name: string }>(items: T[] | undefined, chosen: { id: string; name: string } | null) =>
@@ -54,7 +62,7 @@ export default function CallFacesPage() {
       {notices.map((notice) => <p className="aj-message" data-ok="false" role="status" key={notice}>{notice}</p>)}
       {error && !status && <button type="button" className="aj-secondary" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>}
       {!status && !error && <p className="aj-text">Cargando…</p>}
-      {status?.agents.map((agent) => {
+      {status && [...status.agents, ...(status.tools ?? [])].map((agent) => {
         const preview = options?.voices.items.find((voice) => voice.id === agent.voice?.id)?.preview;
         const picture = options?.faces.items.find((face) => face.id === agent.face?.id)?.image ?? agent.portrait;
         return (
@@ -62,26 +70,26 @@ export default function CallFacesPage() {
             <header>
               <span className="aj-face-picture" aria-hidden="true">{picture ? <img src={picture} alt="" loading="lazy" /> : agent.name.slice(0, 1).toUpperCase()}</span>
               <div><b>{agent.name}</b><small>{agent.role}</small></div>
-              {preview && <button type="button" className="aj-icon" aria-label={`Oír la voz de ${agent.name}`} onClick={() => listen(preview)}><Volume2 size={20} aria-hidden="true" /></button>}
+              {agent.voice?.provider === "own" ? <button type="button" className="aj-icon" disabled={sounding} aria-busy={sounding} aria-label={`Oír la voz de ${agent.name}`} onClick={() => void listenOwn(agent.voice!.id)}><Volume2 size={20} aria-hidden="true" /></button> : preview && <button type="button" className="aj-icon" aria-label={`Oír la voz de ${agent.name}`} onClick={() => listen(preview)}><Volume2 size={20} aria-hidden="true" /></button>}
             </header>
             <label><span>Voz</span>
               <select value={agent.voice?.id ?? ""} disabled={saving !== null || !options?.voices.items.length} onChange={(event) => {
                 const voice = options?.voices.items.find((item) => item.id === event.target.value);
-                void save(agent, { voice: voice ? { id: voice.id, name: voice.name.slice(0, 120) } : null });
+                void save(agent, { voice: voice ? { id: voice.id, name: voice.name.slice(0, 120), ...(voice.provider ? { provider: voice.provider } : {}) } : null });
               }}>
                 <option value="">Sin elegir</option>
                 {choices(options?.voices.items, agent.voice).map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
               </select>
             </label>
-            <label><span>Cara</span>
+            {!status.tools?.includes(agent) && <label><span>Cara</span>
               <select value={agent.face?.id ?? ""} disabled={saving !== null || !options?.faces.items.length} onChange={(event) => {
                 const face = options?.faces.items.find((item) => item.id === event.target.value);
-                void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120) } : null });
+                void save(agent, { face: face ? { id: face.id, name: face.name.slice(0, 120), ...(face.provider ? { provider: face.provider } : {}) } : null });
               }}>
                 <option value="">Sin elegir</option>
                 {choices(options?.faces.items, agent.face).map((face) => <option key={face.id} value={face.id}>{face.name}</option>)}
               </select>
-            </label>
+            </label>}
           </section>
         );
       })}

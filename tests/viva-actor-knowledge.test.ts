@@ -22,10 +22,10 @@ test("professional metadata is untrusted, budgeted and never resolves a document
   assert.equal(limited.truncated,true);
   assert.ok(Buffer.byteLength(JSON.stringify(limited))<=800);
 });
-function fixture(){
-  const tenantId="tenant-a",personaId="persona-a",actorId="human-a";
+function fixture(personaId="persona-a",displayName="Actor"){
+  const tenantId="tenant-a",actorId="human-a";
   const registry=new PersonaRegistry();
-  const persona=agentPersonaSchema.parse({id:personaId,displayName:"Actor",role:"Asistente",personality:{tone:"Claro"},capabilities:{scope:"descriptive-only",domains:[]},
+  const persona=agentPersonaSchema.parse({id:personaId,displayName,role:"Asistente",personality:{tone:"Claro"},capabilities:{scope:"descriptive-only",domains:[]},
     metadata:{identityId:binding.identityId,revision:binding.revision,digest:binding.manifestDigest,enabled:false}});
   const activation={enabled:true,owners:[actorId],sopIds:[]};
   registry.register(tenantId,persona,agentStatsSchema.parse({archetype:"assistant"}),activation);
@@ -62,6 +62,15 @@ test("professional context binds approved plan and activation receipt, rejects d
   f.row.head.revision=1;
   f.row.instance.activation={enabled:false,owners:[],sopIds:[]};
   await assert.rejects(read(),/ACTOR_CONTEXT_PUBLICATION_DRIFT/);
+});
+test("quien se publicó como Lucas y se llama Gonzo puede hablar; con cualquier otro nombre cambiado, no",async()=>{
+  const f=fixture("agntia-lucas","Lucas"),read=()=>readPublishedActorProfessionalContext(f.db,f.registry,f.scope,f.personaId);
+  assert.equal(f.registry.get(f.scope.tenantId,f.personaId)?.persona.displayName,"Gonzo");
+  assert.equal((await read())?.activationRevision,1);
+  f.row.instance.persona={...f.row.instance.persona,displayName:"Gonzo"};
+  await assert.rejects(read(),/ACTOR_CONTEXT_PUBLICATION_DRIFT/);
+  const g=fixture("agntia-lucas","Lucas"); g.row.instance.persona={...g.row.instance.persona,role:"Administrador"};
+  await assert.rejects(readPublishedActorProfessionalContext(g.db,g.registry,g.scope,g.personaId),/ACTOR_CONTEXT_PUBLICATION_DRIFT/);
 });
 test("governed actor without durable source does not fall back to legacy persona",async()=>{
   const f=fixture();

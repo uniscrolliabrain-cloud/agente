@@ -43,7 +43,7 @@ function docFromHash(hash: string) {
   return { docId: doc.id, sectionId: value === doc.id ? "" : value };
 }
 
-export default function LegalV1() {
+export default function LegalV1({ home = "/" }: { home?: string }) {
   const initial = docFromHash(typeof window === "undefined" ? "" : window.location.hash);
   const [docId, setDocId] = useState<string>(initial.docId);
   const [query, setQuery] = useState("");
@@ -168,14 +168,14 @@ export default function LegalV1() {
 
       <header className="lg-header">
         <div className="lg-wrap lg-header-inner">
-          <a className="lg-brand" href="/" aria-label="AgntiaPro, volver al acceso">
+          <a className="lg-brand" href={home} aria-label="AgntiaPro, volver al inicio">
             <BrandLockup markSize={32} />
           </a>
           <nav className="lg-header-nav" aria-label="Acciones de la página">
             <button type="button" className="lg-ghost" onClick={openCookiePreferences}>
               Gestionar cookies
             </button>
-            <a className="lg-pill" href="/">
+            <a className="lg-pill" href={home}>
               Volver a AgntiaPro
               <ArrowUpRight size={15} aria-hidden="true" />
             </a>

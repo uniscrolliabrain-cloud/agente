@@ -1,5 +1,6 @@
 import { talkingTo, useChatViews } from "../product/composition/ChatViews";
 import { SprintProposals } from "../workspaces/agenda-v1/SprintProposals";
+import { MemoryDoubts } from "../workspaces/agenda-v1/MemoryDoubts";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // SIDEBAR_CHAT_V1 - el chat del agente dentro de la columna izquierda, como el
@@ -38,6 +39,8 @@ export interface DockChat {
   retry?: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
+  /** Quien atiende desde esta pantalla, aunque aún no haya respondido. */
+  who?: string | null;
 }
 
 interface Props {
@@ -136,7 +139,7 @@ export default function SidebarChat({
       {variant === "dock" && (
       <header className="side-chat-head">
         <div className="side-chat-identity">
-          <div><b>{chat.interlocutor?.name ?? "Chat"}</b></div>
+          <div><b>{chat.who ?? chat.interlocutor?.name ?? "Chat"}</b></div>
         </div>
         <div className="side-chat-actions">
           <button type="button" className="side-chat-icon" onClick={onOpenSettings} title="Ajustes" aria-label="Ajustes">
@@ -181,7 +184,7 @@ export default function SidebarChat({
       )}
       <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
-          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.interlocutor?.name ?? "LAIA"}</b></div>
+          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.who ?? chat.interlocutor?.name ?? "LAIA"}</b></div>
         ) : (
           <MessageListUX
             key={chat.threadId ?? "no-thread"}
@@ -192,7 +195,7 @@ export default function SidebarChat({
             streaming={chat.streaming}
             streamBuf={chat.streamBuf}
             tools={chat.tools}
-            afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
+            afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(undefined, chat.interlocutor?.name)} /><SprintProposals threadId={chat.threadId} streaming={chat.streaming} /></>}
             afterMessage={(index, settled) => <>{views.after(index, settled)}{hasLocalEntries && threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
             dressed={views.ready}
             meanwhile={{ cards: views.waiting, person: talkingTo(undefined, chat.interlocutor?.name) }}

@@ -17,7 +17,7 @@ export const DOMAINS: Domain[] = [
   { id: "10", agent: "AG4", title: "Global Attention Workspace y contexto", paths: p(E + "context/", E + "cognition/v2/attention.ts", E + "cognition/v2/context.ts", S + "kernel/context/") },
   { id: "11", agent: "AG4", title: "RAG, embeddings, ingesta y recuperación", paths: p(E + "rag.ts", E + "embeddings.ts", E + "cognition/v2/rag.ts", S + "rag-routes.ts", S + "files.ts", S + "document-read-routes.ts") },
   { id: "12", agent: "AG4", title: "Grafo polimórfico y propagación", paths: p(E + "cognition/v2/graph", S + "kernel/graph/", E + "business/graph.ts", E + "cognition/v2/projector.ts") },
-  { id: "13", agent: "AG5", title: "Observer, feedback y MetaHints", paths: p(E + "observer/", E + "learning/observer.ts", E + "context/meta-hints-prompt.ts") },
+  { id: "13", agent: "AG5", title: "Observer, feedback y MetaHints", paths: p(E + "observer/", E + "learning/observer.ts") },
   { id: "14", agent: "AG5", title: "Pattern Factory y aprendizaje procedimental", paths: p(E + "execution/pattern-", E + "learning.ts") },
   { id: "15", agent: "AG5", title: "Representaciones, intención y selección contextual", paths: p(E + "cognition/v2/representation-", E + "cognition/v2/professional-prompt.ts", E + "cognition/v2/prompts.ts") },
   { id: "16", agent: "AG6", title: "Compilador empresarial, C9 y BuildApplier", paths: p(E + "build-applier.ts", E + "capabilities/domain-publication.ts", E + "business/company-schema", S + "company-routes.ts") },

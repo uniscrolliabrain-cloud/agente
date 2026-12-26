@@ -1,0 +1,40 @@
+/* CORREO_V1 - «Nuevo correo». */
+.cor-root > * { width: 100%; max-width: 760px; margin-inline: auto; box-sizing: border-box; }
+.cor-root > .pz-wave { max-width: 620px; margin: 0; }
+.cor-mail { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; margin: 0 auto; padding: 0 20px; border: 0; }
+.cor-root .cor-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 7px 0; border-bottom: 1px solid var(--pz-line); box-sizing: border-box; font-size: 16px; text-align: left; }
+.cor-row > :is(label, span:first-child) { flex: none; color: var(--pz-muted); font-weight: 500; }
+.cor-from b { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.cor-from > svg { flex: none; color: var(--pz-muted); }
+.cor-people > div { position: relative; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cor-people input { flex: 1 1 24px; min-width: 24px; height: 40px; padding: 0; border: 0; background: none; color: var(--pz-ink); font: 500 16px Manrope, sans-serif; outline: none !important; }
+.cor-people small[role] { flex-basis: 100%; color: var(--pz-chip-ink); font-size: 14px; }
+.cor-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 0 4px 0 8px; border-radius: 999px; background: var(--pz-chip); box-sizing: border-box; }
+.cor-chip .pz-face { background: var(--pz-card); }
+.cor-chip b { min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cor-root .cor-chip button { flex: none; display: grid; place-items: center; width: 32px; height: 40px; color: var(--pz-muted); }
+.cor-hits { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; right: 0; display: grid; padding: 6px; border: 1px solid var(--pz-line-2); border-radius: 18px; background: var(--pz-card); box-shadow: 0 18px 40px -26px rgba(58, 30, 84, .5); }
+.cor-root .cor-hits button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 8px; text-align: left; }
+.cor-hits span:last-child { min-width: 0; display: grid; } .cor-hits small { color: var(--pz-muted); font-size: 14px; } .cor-hits b { font-weight: 600; }
+.cor-subject textarea { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--pz-ink); font: 600 16px/1.4 Manrope, sans-serif; resize: none; field-sizing: content; outline: none !important; }
+.cor-body { flex: 1 0 auto; min-height: 190px; padding: 22px 0 28px; font-size: 17px; font-weight: 450; line-height: 1.5; overflow-wrap: anywhere; outline: none !important; }
+.cor-body[data-empty]:not(:focus)::before { content: "Escribe tu correo"; color: var(--pz-muted); }
+.cor-body[data-empty]:not(:focus) > * { display: none; }
+.cor-body :is(ul, ol) { margin: 0; padding-left: 24px; list-style: disc; } .cor-body ol { list-style: decimal; } .cor-body :is(b, strong) { font-weight: 750; }
+.cor-files { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 18px; } .cor-files svg { flex: none; color: var(--pz-violet); }
+.cor-foot { position: sticky; z-index: 3; bottom: 0; padding: 6px 20px 10px; background: linear-gradient(transparent, var(--pz-bg) 14px); }
+.cor-foot .pz-note { padding: 8px 4px; }
+.cor-bar { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 14px 16px; border-radius: 20px; background: var(--pz-bar); }
+.cor-logo { grid-row: span 2; align-self: start; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--pz-card); }
+.cor-bar strong { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.cor-bar > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cor-bar .pz-second { min-height: 44px; padding: 0 14px; }
+.cor-bar[aria-busy="true"] .cor-logo svg { animation: pz-pulse .8s infinite alternate; }
+.cor-format { display: flex; gap: 8px; padding-top: 10px; }
+.cor-root .cor-format button { display: grid; place-items: center; width: 48px; height: 44px; border-radius: 14px; background: var(--pz-soft-2); }
+.cor-actions { display: flex; align-items: center; gap: 4px; padding-top: 12px; }
+.cor-root .cor-actions > button:not(.pz-main) { display: grid; place-items: center; width: 47px; height: 48px; margin-left: -2px; border-radius: 14px; }
+.cor-root .cor-actions .cor-aa { font-size: 20px; font-weight: 600; } .cor-root .cor-actions .cor-aa[aria-pressed="true"] { color: var(--pz-violet); }
+.cor-actions .pz-main { margin-left: auto; padding: 0 28px; }
+.cor-mine { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--pz-ink); font-weight: 600; } .cor-mine input { width: 130px; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--pz-line-2); border-radius: 14px; background: var(--pz-card); color: var(--pz-ink); font: 600 16px Manrope, sans-serif; box-sizing: border-box; }
+@media (prefers-reduced-motion: reduce) { .cor-logo svg { animation: none !important; } }

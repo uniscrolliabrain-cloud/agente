@@ -40,7 +40,7 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
     projection: (tenant) => runtime.projector.tick(tenant),
     slow: async (tenant) => {
       // USER_PRESENCE_V1 - las notas y los recados esperan en su cola a que vuelva la persona.
-      if (runtime.userPresence && !(await runtime.userPresence.active(tenant))) return false;
+      if (runtime.userPresence && !(await runtime.userPresence.active(tenant)) && !(await runtime.aloneBudget?.(tenant))) return false;
       // B33: preserve admitted work even when observation fails; keep health honest.
       try {
         await runtime.observeCompletedTurn(tenant);
@@ -57,6 +57,8 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
       const worked = await runtime.slow.tick(tenant, signal);
       // TRANSVERSAL_V3 - errands move with the queue that does their work.
       if (!signal.aborted) await runtime.transversal?.tick(tenant);
+      // Only when there is nothing better to do: the notes come first.
+      if (!signal.aborted && !worked) await runtime.summaries?.tick(tenant, signal);
       return worked;
     },
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),

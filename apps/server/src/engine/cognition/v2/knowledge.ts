@@ -8,7 +8,7 @@ import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Business, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
-import { SPRINTS_KIND } from "../../agents/personas/professional-sprints.ts";
+import { SPRINTS_KIND, sprintRuntimeEnabled } from "../../agents/personas/professional-sprints.ts";
 import { MEMORIES_KIND } from "../../agents/personas/professional-memories.ts";
 import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
@@ -35,7 +35,7 @@ export class KnowledgePreparation {
   private readonly settled = new Map<string, string>();
   private readonly waiting = new Map<string, string>();
   constructor(private readonly runtime: CognitionV2Runtime, private readonly records: Store | TenantScopedStore, private readonly registry: Pick<PersonaRegistry, "get">,
-    private readonly rag: Pick<RagService, "sources" | "source">, private readonly files?: { indexPending(owner: string, tenantId: string): Promise<boolean> },
+    private readonly rag: Pick<RagService, "sources" | "source"> & Partial<Pick<RagService, "repair">>, private readonly files?: { indexPending(owner: string, tenantId: string): Promise<boolean>; stamp?(owner: string): Promise<string> },
     private readonly clock = () => Date.now()) {}
 
   /** One primary-key read. Absent until the worker has prepared it. */
@@ -75,10 +75,12 @@ export class KnowledgePreparation {
     await this.waitingCards(tenantId, actorId).catch((error: unknown) => backgroundFailure("waiting cards", error));
     // USER_PRESENCE_V1 - las fichas son solo calculo; indexar documentos usa un modelo.
     if (this.runtime.userPresence && !(await this.runtime.userPresence.active(tenantId))) return false;
-    const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, await this.stamp(actorId, ["files", "rag-sources"])]);
+    const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, Math.floor(this.clock() / 3_600_000), await this.files?.stamp?.(actorId), await this.stamp(actorId, ["files", "rag-sources"])]);
     const before = await state();
     if (this.settled.get(key) === before) return false;
     if (await this.files?.indexPending(actorId, tenantId)) return true;
+    // A fragment left without its vector, or with one from another model, is completed here; every hour it is tried again.
+    if (await this.rag.repair?.(actorId)) return true;
     const rag = this.runtime.preparedRag;
     if (!rag) return false;
     for (const source of await this.rag.sources(actorId)) {
@@ -132,7 +134,7 @@ export class KnowledgePreparation {
 
   private async dossiers(tenantId: string, owner: string): Promise<void> {
     const now = new Date(this.clock());
-    const signature = digest([today(now), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
+    const signature = digest([today(now), [...sprintRuntimeEnabled()].sort(), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
       PROFESSIONALS.map((p) => identitiesOf(p).map((id) => this.registry.get(tenantId, id)?.activation?.sopIds ?? null))]);
     const last = await this.records.get<Dossier>(owner, DOSSIER_KIND, PROFESSIONALS.at(-1)!);
     if (last?.signature === signature) return;

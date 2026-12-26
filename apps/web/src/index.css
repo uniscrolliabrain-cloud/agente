@@ -3864,6 +3864,12 @@ html[data-theme="dark"] .v3-chat-reopen { background: var(--v2-bg-card); color: 
 /* DOCK_RAIL_TOGGLE_V1 - interruptor de la barra de accesos encendido. */
 .v2-rail-toggle[data-active="true"] { background: #EFE8F8; color: #6D3FD0; border-color: #DDD0F5; }
 .v2-sidebar-nav { padding: 0 8px; }
+/* MI_ESPACIO_V1 - grupo fijo de Drive, documentos, hojas, PDF y correo. */
+.v2-nav-group { padding: 2px 12px 4px; font-size: 12px; font-weight: 600; color: var(--v2-text-3); }
+.v2-nav-fixed { display: flex; flex-direction: column; gap: inherit; flex: 0 0 auto; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid var(--v2-border); }
+.alp-mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; padding: 4px 0 18px; }
+.alp-mine button { display: grid; justify-items: center; gap: 8px; min-height: 84px; padding: 14px 6px; border: 1px solid var(--v2-border); border-radius: 16px; background: var(--v2-bg-card, #fff); color: var(--v2-text); font: inherit; font-size: 13px; font-weight: 500; text-align: center; cursor: pointer; }
+.alp-mine svg { color: var(--v2-purple); }
 .v2-sidebar-recent-block { padding: 22px 8px 0; }
 
 /* plegada: solo iconos, con tooltip a la derecha */

@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { sops } from "../../clientes/agntia-iadev/sops.ts";
+import { sops } from "../empresas/agntia-iadev/sops.ts";
 import { EMPRESAS } from "./harness.ts";
 import { verificarSopEmpresarial } from "./sop-empresarial.ts";
 

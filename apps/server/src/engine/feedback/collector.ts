@@ -10,6 +10,8 @@ export interface FeedbackEntry {
   owner: string;
   goalId?: string;
   taskId?: string;
+  /** PULGARES_QUE_ENSENAN_V1 - el mensaje de la persona al que contestaba la respuesta. */ messageId?: string;
+  /** La nota que salió de su comentario. */ noteId?: string;
   rating: "useful" | "not_useful" | "neutral";
   comment?: string;
   createdAt: string;
@@ -19,12 +21,12 @@ export class FeedbackCollector {
   constructor(private readonly db: Store | TenantScopedStore) {}
 
   // FEEDBACK_COLLECTOR_RECORD_V1
-  async record(entry: Omit<FeedbackEntry, "id" | "createdAt">): Promise<FeedbackEntry> {
+  async record(entry: Omit<FeedbackEntry, "id" | "createdAt"> & { id?: string }): Promise<FeedbackEntry> {
     if (!entry.tenantId?.trim() || !entry.owner?.trim()) throw Error("FEEDBACK_SCOPE_REQUIRED");
     if (!["useful", "not_useful", "neutral"].includes(entry.rating)) throw Error("FEEDBACK_INVALID_RATING");
     const value: FeedbackEntry = {
       ...entry,
-      id: `fb-${randomUUID()}`,
+      id: entry.id ?? `fb-${randomUUID()}`,
       createdAt: new Date().toISOString(),
     };
     await this.db.put(entry.tenantId, "feedback", value);

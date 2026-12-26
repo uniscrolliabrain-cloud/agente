@@ -30,12 +30,14 @@ function baseUrl(): string {
   return (process.env.EMBEDDINGS_LLM_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, "");
 }
 
+/** RAG_MODELO_DEL_VECTOR_V1 - dos vectores solo se comparan si los hizo el mismo modelo con la misma medida. */
+export const embeddingId = () => `${modelName()}@${DIMENSIONS}`;
 export function embeddingsConfigured(): boolean {
   return Boolean(apiKey());
 }
 
 // EMBEDDINGS_API_KEY_OVERRIDE_V1 - acepta apiKey por tenant (TenantConfig.embeddings).
-export async function embed(text: string, apiKeyOverride?: string): Promise<number[] | null> {
+export async function embed(text: string, apiKeyOverride?: string, timeoutMs = 15000): Promise<number[] | null> {
   const key = apiKeyOverride?.trim() || apiKey();
   if (!key) return null;
   const trimmed = text.trim().slice(0, 10000);
@@ -52,7 +54,7 @@ export async function embed(text: string, apiKeyOverride?: string): Promise<numb
           content: { parts: [{ text: trimmed }] },
           ...(model.startsWith("gemini-embedding") ? { outputDimensionality: DIMENSIONS } : {}),
         }),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(timeoutMs),
       },
     );
     if (!res.ok) return null;

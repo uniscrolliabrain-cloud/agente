@@ -1,5 +1,7 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { tellHearing } from "../../api/calls";
 import { getSessionRevision } from "../../api/client";
+import { ahead } from "../../lib/call-listen";
 import type { ChatAttachment } from "../../types/api";
 import { adoptDraft, attachFile, type ChatDraft, clearAttachment, EMPTY_DRAFT, setDraftText, threadKey } from "./chat-draft";
 import { DraftShelf } from "./draft-shelf";
@@ -18,6 +20,9 @@ export function useChatDraft(threadId: string | null, upload: (file: File) => Pr
   const latest = useRef(upload);
   latest.current = upload;
   const setValue = useCallback((next: string | ((previous: string) => string)) => setDraftText(shelf, key, next), [key]);
+  // PRESENTER_EN_VIVO_V1 - lo que se escribe o se dicta se adelanta para ir preparando la respuesta. No se guarda.
+  const forward = useMemo(() => threadId ? ahead((text) => tellHearing(threadId, text)) : null, [threadId]);
+  useEffect(() => { if (draft.text) forward?.words(draft.text.slice(-4000)); else forward?.reset(); }, [draft.text, forward]);
   const actions = useMemo(() => ({
     clear: () => clearAttachment(shelf, key),
     pickFile: (file: File) => attachFile(shelf, key, file, latest.current),

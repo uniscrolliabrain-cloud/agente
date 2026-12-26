@@ -3,8 +3,13 @@
 // Responde a los mismos endpoints que la API real usando los fixtures en
 // memoria. Las mutaciones se aplican al store para que la UI se comporte como
 // si hablara con el backend (crear hilos, aprobar acciones, enviar borradores).
+import { demoInterlocutor } from "./interlocutor";
 import { DEMO_OWNER_ID, DEMO_TENANT_ID, DEMO_TENANT_NAME } from "./tenant";
 import { demoAgenda } from "./agenda";
+import { demoMail } from "./correo";
+import { demoSheets } from "./hojas";
+import { demoSpace } from "./espacio";
+import { demoFichas } from "./fichas";
 import { demoProfessional } from "./professionals";
 import type { ProjectBlock } from "../api/projects";
 import type { AgentTask, ChatMessage } from "../types/api";
@@ -84,6 +89,10 @@ export async function demoRequest<T>(
   const store = demoStore;
 
   if ((p === "/api/profesionales" || p.startsWith("/api/profesionales/"))) return clone(demoProfessional(method, p, body)) as T;
+  if (p === "/api/correo" || p.startsWith("/api/correo/")) return clone(demoMail(method, url, body)) as T;
+  if (p.startsWith("/api/fichas/")) return clone(demoFichas(method, p, body)) as T;
+  if (p === "/api/hojas" || p.startsWith("/api/hojas/")) return clone(demoSheets(method, p, body)) as T;
+  if (/^\/api\/(?:drive|perfil|cuenta)(?:\/|$)/.test(p)) return clone(demoSpace(method, url, body)) as T;
   if (p === "/api/agenda" || p.startsWith("/api/agenda/")) return clone(demoAgenda(method, p, body)) as T;
 
   /* ---------------------------------------------------------------- auth */
@@ -347,6 +356,8 @@ export async function demoRequest<T>(
   }
 
   /* --------------------------------------------------------------- hilos */
+  if (p === "/api/transversal/inbox") return { deliveries: [], messages: [] } as T;
+  if (p === "/api/chat-views") return { views: [], waiting: [] } as T;
   if (p === "/api/threads" && method === "GET") {
     return clone(
       [...store.threads]
@@ -363,7 +374,7 @@ export async function demoRequest<T>(
   if (threadMatch) {
     const id = decodeURIComponent(threadMatch[1]);
     const thread = ensureThread(id);
-    if (method === "GET") return clone(thread) as T;
+    if (method === "GET") return clone({ ...thread, transversalInterlocutor: demoInterlocutor(id) }) as T;
     if (method === "DELETE") {
       demoStore.threads = store.threads.filter((item) => item.id !== id);
       return clone({ ok: true }) as T;

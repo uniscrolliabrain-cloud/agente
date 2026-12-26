@@ -4,7 +4,7 @@ import { professionalRagScopeSchema, professionalRagScopeDigest, type Profession
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { CognitiveProjectionStore, digest, canonicalJson, rankingWords } from "./storage.ts";
+import { CognitiveProjectionStore, digest, canonicalJson, FAMILY_WEIGHT, searchTerms, textHits, together } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
@@ -61,10 +61,9 @@ export async function resolveTurnLocation(
 }
 
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
-export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
-  const words = rankingWords(query);
+export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind"|"ontology">>) => number {
+  const hits = textHits(searchTerms(query));
   return (record) => {
-    const content = `${record.title} ${record.body}`.normalize("NFKC").toLowerCase();
     const { relevance, urgency, novelty } = record.signals;
     // Only the explicit operation reference of a receipt-derived memory can
     // bind legacy task feedback. Never interpret arbitrary card text as a key.
@@ -80,9 +79,20 @@ export function contextScorer(query: string, feedback:Readonly<Record<string,num
       }catch{/* non-receipt memories use neutral weighting */}
     }
     return (relevance * .5 + urgency * .3 + novelty * .2 +
-      words.filter((word) => content.includes(word)).length)*multiplier;
+      (FAMILY_WEIGHT[record.ontology?.family ?? ""] ?? 0) + hits(`${record.title} ${record.body}`))*multiplier;
   };
 }
+/** UNA_FRASE_UN_SITIO_V1 - the semantic copy and the longitudinal proposal of a card repeat its words. They take its place, not another. */
+export function saidBy(record: CognitiveRecord): string {
+  const card = record.memoryKind === "semantic" && record.evidence.length === 1 && record.evidence[0]!.kind === "card" ? record.evidence[0]!.id : undefined;
+  return card ?? record.id;
+}
+/** Slow's own notice and receipt of having finished a note. They stay in the journal and in Mentes. */
+export const isWorkSignal = (record: CognitiveRecord) => record.kind === "meta_hint" || record.runtimeOutcome?.scope === "slow_cognition_job";
+const plazos = (d: NonNullable<CognitiveRecord["ontology"]>["dimensions"]) => {
+  const due = d.urgency?.deadlineAt, until = d.freshness?.validUntil, horizon = d.business_impact?.horizonAt;
+  return { ...(due ? { due: due.slice(0, 10) } : {}), ...(until ? { valid_until: until.slice(0, 10) } : {}), ...(horizon && horizon !== due ? { horizon: horizon.slice(0, 10) } : {}) };
+};
 function renderRecord(record: CognitiveRecord): string {
   return canonicalJson({
     title: record.title,
@@ -99,6 +109,8 @@ function renderRecord(record: CognitiveRecord): string {
         disputed: record.ontology.disputed,
         profile: record.ontology.profile,
       },
+      // NOTAS_CON_PLAZO_V1 - until when it holds and when it is due; whoever answers knows today's date.
+      ...plazos(record.ontology.dimensions),
     } : {}),
     ...(record.runtimeOutcome ? {
       ontology: {
@@ -177,7 +189,7 @@ export class ContextServingFacade {
       [identity.tenantId, row.projection_event_id]);
     if (!source || source.event_id !== row.projection_event_id || source.event?.id !== source.event_id ||
         source.event.tenantId !== identity.tenantId || source.sequence !== row.sequence ||
-        await this.projections.revoked(identity.tenantId, source.event_id))
+        await this.isRevoked(identity.tenantId, source.event_id))
       throw Error("PROJECTION_SOURCE_UNAVAILABLE");
     if (source.event.type === "cognition.v2.record.proposed") {
       if (digest(cognitiveRecordSchema.parse(source.event.payload.record)) !== digest(record))
@@ -222,14 +234,16 @@ export class ContextServingFacade {
       if(seen.size+visiting.size>=100)throw Error("EVIDENCE_GRAPH_BUDGET");
       visiting.add(record.id);
       const v = record.visibility;
-      if (v.policyRevision !== identity.policyRevision ||
+      // ROL_NO_OCULTA_V1 - `identity` was just checked against the living membership. A new role does not hide the
+      // person's own private notes; what they rest on (documents, parents) is checked below with today's permissions.
+      if ((v.policyRevision !== identity.policyRevision && !(v.scope === "private" && v.ownerActorId === identity.actorId)) ||
         (v.scope === "private" && v.ownerActorId !== identity.actorId) ||
         (v.allowedActorIds.length > 0 && !v.allowedActorIds.includes(identity.actorId))) throw Error("DENIED");
       if (record.lifecycle !== "active" || (record.expiresAt && Date.parse(record.expiresAt) <= this.clock()) ||
-        await this.projections.revoked(record.tenantId, record.sourceEventId) || await this.projections.revoked(record.tenantId, record.id)) throw Error("REVOKED");
+        await this.isRevoked(record.tenantId, record.sourceEventId) || await this.isRevoked(record.tenantId, record.id)) throw Error("REVOKED");
       await this.assertProjectionSource(identity, record);
       for (const evidence of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
-        if (await this.projections.revoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
+        if (await this.isRevoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
         if(evidence.kind==="event"&&evidence.id.startsWith("human:")&&record.inferenceDependencies?.some(ref=>ref.kind==="event"&&ref.id===evidence.id)){
           if(!await this.resolveInferenceEvidence(identity,evidence))throw Error("EVIDENCE_UNAVAILABLE");
         }
@@ -269,19 +283,19 @@ export class ContextServingFacade {
       const text=await this.once(digest(["human-evidence",identity,ref.id,completedTurn??null]),async()=>this.completedHumanEvidence?.(identity,ref.id,completedTurn));
       if(!text?.trim()||Buffer.byteLength(text,"utf8")>16000)return null;
       await this.assertAuthorized(identity);
-      if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+      if(await this.isRevoked(identity.tenantId,ref.id))return null;
       return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
     }
     // Derived memories must bind to a completed human receipt even without an explicit origin.
     if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
-    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    if(await this.isRevoked(identity.tenantId,ref.id))return null;
     // Never infer source completeness from the first missing segment.
     const chunks=await this.longitudinal.resolveSource?.(identity,ref.id,16);
     if(!chunks?.length)return null;
     const body=JSON.stringify(chunks);
     if(Buffer.byteLength(body,"utf8")>16000)return null;
     await this.assertAuthorized(identity);
-    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    if(await this.isRevoked(identity.tenantId,ref.id))return null;
     if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
   }
@@ -289,14 +303,27 @@ export class ContextServingFacade {
   /** SINGLE_PASS_V1 - one snapshot read checks many cards that share the same human, profile and
    * source turn. Inside that one read each of those facts is verified once; nothing survives
    * it, and the next read (there are several per turn) verifies them again. */
-  private readonly pass = new AsyncLocalStorage<Map<string, Promise<unknown>>>();
-  private singlePass<T>(work: () => Promise<T>): Promise<T> { return this.pass.getStore() ? work() : this.pass.run(new Map(), work); }
+  private readonly pass = new AsyncLocalStorage<{ known: Map<string, Promise<unknown>>; open: boolean }>();
+  /** One preparation, one read of each fact. */
+  get inPass(): boolean { return this.pass.getStore()?.open === true; }
   once<T>(key: string, work: () => Promise<T>): Promise<T> {
     const pass = this.pass.getStore();
-    if (!pass) return work();
-    let known = pass.get(key) as Promise<T> | undefined;
-    if (!known) pass.set(key, known = work());
-    return known;
+    if (!pass?.open) return work();
+    let result = pass.known.get(key) as Promise<T> | undefined;
+    if (!result) pass.known.set(key, result = work());
+    return result;
+  }
+  /** TURN_PASS_V1 - preparing an answer asks the same facts hundreds of times: each is read once until
+   * `close()`, which the turn calls before dispatch. From there on every pass reads the store again. */
+  singlePass<T>(work: (close: () => void) => Promise<T>): Promise<T> {
+    if (this.inPass) return work(() => {});
+    const pass = { known: new Map<string, Promise<unknown>>(), open: true };
+    return this.pass.run(pass, () => work(() => { pass.open = false; }));
+  }
+  /** Nothing remembered so far is used by `work`. */
+  freshPass<T>(work: () => Promise<T>): Promise<T> { return this.pass.run({ known: new Map(), open: true }, work); }
+  private isRevoked(tenant: string, source: string): Promise<boolean> {
+    return this.once(JSON.stringify(["revoked", tenant, source]), () => this.projections.revoked(tenant, source));
   }
   async resolve(identity: CognitiveIdentity, id: string, revision?: number): Promise<CognitiveRecord | null> {
     await this.assertAuthorized(identity);
@@ -308,6 +335,40 @@ export class ContextServingFacade {
     if (!row || row.data.id!==id || (revision !== undefined && row.data.revision !== revision)) return null;
     try { await this.assertAuthorized(identity, row.data); return row.data; } catch { return null; }
   }
+  /** RAG_HIBRIDA_V1 - fragments of this person's documents that mean what is asked. Set by composition; bounded in time and optional. */
+  documentMeaning?: (identity: CognitiveIdentity, query: string) => Promise<{ sourceId: string; text: string; score: number }[]>;
+  /** Notes in force of this person that talk about the same, from any conversation. For Slow: Fast has its own selection.
+   * `upTo` is the turn being read: turns may be read late, and what was said after it is not something it changes. */
+  async nearest(identity: CognitiveIdentity, text: string, limit: number, upTo?: string): Promise<CognitiveRecord[]> {
+    await this.assertAuthorized(identity);
+    const said = async (ids: string[]) => (await this.projections.db.rawQuery<{ at: string | null }>(
+      "SELECT max((event->>'emittedAt')::timestamptz)::text AS at FROM cognition_v2_events WHERE tenant=$1 AND event_id=ANY($2::text[]) AND event->>'owner'=$3", [identity.tenantId, ids, identity.actorId]))[0]?.at;
+    const turnAt = upTo ? await said([upTo]) : undefined;
+    const hits = textHits(searchTerms(text)), out: CognitiveRecord[] = [];
+    for (const r of await this.projections.latest(identity.tenantId, limit * 5, identity.actorId, { query: text, policyRevision: identity.policyRevision, now: new Date(this.clock()).toISOString(), publicOnly: true, excludeDocuments: true })) {
+      if (out.length >= limit) break;
+      if ((r.kind !== "card" && r.memoryKind !== "semantic") || isWorkSignal(r) || r.runtimeOutcome || saidBy(r) !== r.id || r.epistemic === "unknown" || hits(`${r.title} ${r.body}`) < 1) continue;
+      try { await this.assertAuthorized(identity, r); } catch { continue; /* not theirs any more */ }
+      if (turnAt) {
+        const at = await said(r.evidence.filter((ref) => ref.kind === "event" && ref.id.startsWith("human:")).map((ref) => ref.id));
+        if (Date.parse(at ?? r.createdAt) > Date.parse(turnAt)) continue;
+      }
+      out.push(r);
+    }
+    return out;
+  }
+  /** FRASE_CON_FECHA_V1 - their exact words, with the day they said them: without it "today" becomes "the other day". */
+  private async excerpt(identity: CognitiveIdentity, bound: { text: string; sourceEventId: string }): Promise<string> {
+    const said = await this.once(digest(["excerpt-day", identity.tenantId, bound.sourceEventId]), async () => (await this.projections.db.rawQuery<{ day: string | null }>(
+      "SELECT left(event->>'emittedAt',10) AS day FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, bound.sourceEventId]))[0]?.day);
+    return canonicalJson({ kind: "longitudinal_excerpt", content: bound.text, sourceEventId: bound.sourceEventId, ...(said ? { said } : {}) });
+  }
+  private async meaningOf(identity: CognitiveIdentity, query: string) {
+    if (!this.documentMeaning || !searchTerms(query).exact.length) return [];
+    // Nobody waits for a model when there are no documents to look into.
+    const [some] = await this.projections.db.rawQuery("SELECT id FROM cognition_v2_rag_refs WHERE tenant=$1 AND actor=$2 LIMIT 1", [identity.tenantId, identity.actorId]);
+    return some ? this.documentMeaning(identity, query).catch(() => []) : [];
+  }
   private async sourceGeneration(tenant: string): Promise<string> {
     const [row] = await this.projections.db.rawQuery<{ version: string }>(
       // Preparing a document in the background must not interrupt a turn that is choosing its
@@ -316,14 +377,14 @@ export class ContextServingFacade {
               (SELECT count(*) FROM cognition_v2_revocations WHERE tenant=$1)::text AS version`, [tenant]);
     return row.version;
   }
-  async getSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
+  async getSnapshot(identity: CognitiveIdentity, options: { query: string; question?: string | undefined; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
     await this.currentProfessionalScope(identity)?.assertAuthorized();
     const snapshot = await this.singlePass(() => this.selectSnapshot(identity, options));
     await this.currentProfessionalScope(identity)?.assertAuthorized();
     await this.assertAuthorized(identity);
     return snapshot;
   }
-  private async selectSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
+  private async selectSnapshot(identity: CognitiveIdentity, options: { query: string; question?: string | undefined; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
     options = contextRequestV2Schema.parse(options);
     await this.assertAuthorized(identity);
     const sourceGeneration = await this.sourceGeneration(identity.tenantId);
@@ -356,7 +417,9 @@ export class ContextServingFacade {
           if(id.length>200||narrative.some(x=>x.ref.id===id)||eligible.some(x=>x.id===id))continue;
           const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
           if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
-          const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
+          // The turn being answered is not a memory of itself, and what was said with someone no longer reachable stays with them.
+          if(this.completedHumanEvidence&&!await this.once(digest(["human-evidence",identity,bound.sourceEventId,null]),()=>this.completedHumanEvidence!(identity,bound.sourceEventId)))continue;
+          const text=await this.excerpt(identity,bound);
           const tokens=this.countTokens(text);
           if(!Number.isSafeInteger(tokens)||tokens<0||narrativeTokens+tokens>budget){narrativeTruncated=true;continue;}
           narrative.push({ref:{id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"},segment:{refId:id,text,trust:"untrusted_data",tokens}});
@@ -368,7 +431,7 @@ export class ContextServingFacade {
     // chosen first within half of the budget, appended last, reserving only what they use.
     const documents: {ref:ContextSnapshotV2["refs"][number];segment:ContextSnapshotV2["segments"][number]}[]=[];
     let documentTokens=0,documentsSkipped=false;
-    for(const r of await this.projections.documents(identity.tenantId,identity.actorId,identity.policyRevision,options.query,8)){
+    for(const r of await this.projections.documents(identity.tenantId,identity.actorId,identity.policyRevision,options.query,8,await this.meaningOf(identity,options.question??options.query))){
       const text=renderRecord(r),tokens=this.countTokens(text);
       if(documents.length>=Math.floor(options.maxRefs/2)||!Number.isSafeInteger(tokens)||tokens<0||
         documentTokens+tokens>Math.min(Math.floor(options.maxTokens/2),options.maxTokens-narrativeTokens)){documentsSkipped=true;continue;}
@@ -376,14 +439,17 @@ export class ContextServingFacade {
       documents.push({ref:{id:r.id,revision:r.revision,sourceEventId:r.sourceEventId},segment:{refId:r.id,text,trust:"untrusted_data",tokens}});
       documentTokens+=tokens;
     }
-    const selectedIds = new Set<string>();
+    const selectedIds = new Set<string>(), cards = new Set(eligible.map((r) => r.id)), alreadySaid = new Set<string>();
+    const about = textHits(searchTerms(options.query)), asked = searchTerms(options.query).exact.length > 0;
     for (const r of eligible) {
       if (refs.length >= options.maxRefs-narrative.length-documents.length) break;
-      if (selectedIds.has(r.id)) continue;
+      if (selectedIds.has(r.id) || alreadySaid.has(saidBy(r)) || (saidBy(r) !== r.id && cards.has(saidBy(r)))) continue;
+      // "An analysis was saved" says nothing to whoever answers, unless that is what they are asked about.
+      if (asked && isWorkSignal(r) && !about(r.title)) continue;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
       if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens + documentTokens > options.maxTokens) continue;
-      selectedIds.add(r.id);
+      selectedIds.add(r.id); alreadySaid.add(saidBy(r));
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
@@ -392,7 +458,7 @@ export class ContextServingFacade {
     for (const ref of refs) {
       if(ref.kind==="longitudinal"){
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
-        if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==await this.excerpt(identity,bound))throw Error("CONTEXT_CHANGED_RETRY");
       }else {
         const current = await this.resolve(identity, ref.id, ref.revision);
         if (!current || current.sourceEventId !== ref.sourceEventId ||
@@ -416,33 +482,34 @@ export class ContextServingFacade {
   /** CONTEXT_RETRY_V1 - the background worker may store a card while a turn is choosing its
    * context. That is not a failure of the turn: choose again, validating everything from
    * scratch. Bounded; a source that keeps changing still fails closed. */
-  async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
+  async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10, question?: string): Promise<ContextSnapshotV2> {
     for (let attempt = 1; ; attempt++) {
-      try { return await this.prepareOnce(identity, query, maxTokens, maxRefs); }
+      try { return await (attempt === 1 ? this.prepareOnce(identity, query, maxTokens, maxRefs, question) : this.freshPass(() => this.prepareOnce(identity, query, maxTokens, maxRefs, question))); }
       catch (error) {
         if (attempt >= 5 || !(error instanceof Error && error.message === "CONTEXT_CHANGED_RETRY")) throw error;
         await new Promise(resolve => setTimeout(resolve, 40 * attempt));
       }
     }
   }
-  private async prepareOnce(identity: CognitiveIdentity, query: string, maxTokens: number, maxRefs: number): Promise<ContextSnapshotV2> {
+  private async prepareOnce(identity: CognitiveIdentity, query: string, maxTokens: number, maxRefs: number, question?: string): Promise<ContextSnapshotV2> {
     await this.assertAuthorized(identity);
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
-    if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
+    if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs,...(question?{question}:{})});
     const generation = await this.sourceGeneration(identity.tenantId);
-    const feedbackWeights=await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
-    const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
+    const [feedbackWeights, candidates, [cursor]] = await together(this.projections.db,
+      () => new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId),
+      () => this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
       AND (data->>'professionalScopeDigest') IS NOT DISTINCT FROM $6::text
-      ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query), this.scopeDigest(identity) ?? null]);
-    const [cursor] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
+      ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query), this.scopeDigest(identity) ?? null]),
+      () => this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]));
     for (const candidate of candidates) {
       const snapshot = await this.readSnapshot(identity, candidate.id);
       if (snapshot && digest(snapshot.feedbackWeights??{})===digest(feedbackWeights) && snapshot.maxTokens === maxTokens && snapshot.maxRefs === maxRefs && snapshot.sourceGeneration === generation && snapshot.watermark === String(cursor?.sequence ?? "0") && generation === await this.sourceGeneration(identity.tenantId)) return snapshot;
     }
     // Cold start remains bounded SQL only. Slow, embeddings and external RAG
     // never run on this path; prepared sources are refreshed separately.
-    return this.getSnapshot(identity, { query, maxTokens, maxRefs });
+    return this.getSnapshot(identity, { query, maxTokens, maxRefs, ...(question ? { question } : {}) });
   }
   async readSnapshot(identity: CognitiveIdentity, id: string): Promise<ContextSnapshotV2 | null> {
     await this.currentProfessionalScope(identity)?.assertAuthorized();
@@ -473,7 +540,7 @@ export class ContextServingFacade {
       if(ref.kind==="longitudinal"){
         if(ref.revision!==1||!ref.id.startsWith("longitudinal:"))return null;
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
-        if(!bound||bound.sourceEventId!==ref.sourceEventId||segment.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))return null;
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segment.text!==await this.excerpt(identity,bound))return null;
       }else{
         if(ref.kind!==undefined)return null;
         const record = await this.resolve(identity, ref.id, ref.revision);

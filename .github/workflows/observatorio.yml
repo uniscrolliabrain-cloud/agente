@@ -49,6 +49,8 @@ jobs:
           fi
 
       - name: Gates y auditorías
+        id: gates
+        continue-on-error: true
         run: |
           npx tsx scripts/observe/run-gates.ts --out gates.json \
             "typecheck=pnpm typecheck" \
@@ -182,11 +184,6 @@ jobs:
             echo "::error::No se ha podido publicar el informe diario"
             exit 1
           fi
-      - name: Aviso de fallo del observatorio
-        if: failure()
-        run: |
-          echo "::error::Observatorio diario fallido; revisar ejecución $GITHUB_RUN_ID"
-          echo "## Observatorio fallido: no considerar el día certificado" >> "$GITHUB_STEP_SUMMARY"
       # Aviso al móvil: las señales del día van a un issue fijo (la app de GitHub notifica).
       - name: Avisar si hay señales de desvío
         continue-on-error: true
@@ -200,9 +197,21 @@ jobs:
           num=$(gh issue list -R "${{ github.repository }}" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' 2>/dev/null)
           if [ -n "$num" ]; then gh issue comment "$num" -R "${{ github.repository }}" --body "$body"
           else gh issue create -R "${{ github.repository }}" --title "$title" --body "$body"; fi
+      - name: Resultado de los gates
+        if: steps.gates.outcome != 'success'
+        run: |
+          echo "::error::Uno o más gates fallaron; revisar gates.json"
+          exit 1
+      - name: Aviso de fallo del observatorio
+        if: failure()
+        run: |
+          echo "::error::Observatorio diario fallido; revisar ejecución $GITHUB_RUN_ID"
+          echo "## Observatorio fallido: no considerar el día certificado" >> "$GITHUB_STEP_SUMMARY"
       - name: Resumen en Actions
+        if: always()
         run: cat "$OUT/00-resumen-ejecutivo.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: observatorio-${{ github.run_id }}
           path: observatorio-out

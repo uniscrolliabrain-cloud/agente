@@ -172,8 +172,7 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     async audit(tenantId, event, data) {
       const pick = (k: string) => typeof data[k] === "string" ? { [k]: data[k] as string } : {};
       await service.bus?.emit(KERNEL_OWNER, "kernel.operation.decided", { kind: "kernel", id: String(data.decisionId ?? "") },
-        { event: event as never, decisionId: String(data.decisionId ?? ""), ...pick("reason"), ...pick("reviewId"), ...pick("taskId") });
-      void tenantId;
+        { event: event as never, decisionId: String(data.decisionId ?? ""), ...pick("reason"), ...pick("reviewId"), ...pick("taskId") }, { tenantId });
     },
     now: () => new Date(),
   };

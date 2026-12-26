@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Menu, Plus, Search, Settings } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
+import KnowledgeCamera from "./KnowledgeCamera";
 
 interface Props {
   status: "ok" | "working" | "offline";
@@ -127,6 +128,7 @@ export default function TopBarV2({
           <Plus size={16} />
           <span className="v2-topbar-action-label">Nuevo chat</span>
         </button>
+        <KnowledgeCamera />
         <button type="button" className="v2-topbar-gear" onClick={onOpenSettings} aria-label="Ajustes" title="Ajustes">
           <Settings size={20} aria-hidden="true" />
         </button>

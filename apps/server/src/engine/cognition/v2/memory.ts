@@ -6,6 +6,7 @@ import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cog
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import type { SystemEvent } from "../../events/types.ts";
+import { words } from "../../search/analyzer.ts";
 import { payloadSchemas } from "../../events/schemas.ts";
 import { repeatedReportedProcedures, type ProceduralReport } from "./experience.ts";
 /** C3: runtime reports are not verified external effects or executable SOPs. */
@@ -29,7 +30,7 @@ export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedura
 export class FiveMemories {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, private readonly clock = () => Date.now()) {}
   private async propose(identity: CognitiveIdentity, memoryKind: NonNullable<CognitiveRecord["memoryKind"]>,
-    id: string, body: string, evidence: CognitiveRecord["evidence"], createdAt: string, expiresAt?: string, epistemic: CognitiveRecord["epistemic"] = "reported_fact") {
+    id: string, body: string, evidence: CognitiveRecord["evidence"], createdAt: string, expiresAt?: string, epistemic: CognitiveRecord["epistemic"] = "reported_fact", own: { title?: string; relevance?: number } = {}) {
     await this.context.assertAuthorized(identity);
     if (evidence.some((ref) => ref.tenantId !== identity.tenantId)) throw Error("EVIDENCE_TENANT_MISMATCH");
     if (await this.context.projections.revoked(identity.tenantId,id)) throw Error("MEMORY_SOURCE_REVOKED");
@@ -49,10 +50,10 @@ export class FiveMemories {
       return {id,receiptId:existing.event.id};
     }
     const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id, tenantId: identity.tenantId, revision: 1,
-      kind: "memory", memoryKind, title: `${memoryKind} memory`, body, epistemic, evidence,
+      kind: "memory", memoryKind, title: own.title ?? `${memoryKind} memory`, body, epistemic, evidence,
       sourceEventId: evidence[0].id, sourceRevision: evidence[0].revision,
       visibility: { tenantId: identity.tenantId, ownerActorId: identity.actorId, scope: "private", allowedActorIds: [], policyRevision: identity.policyRevision },
-      signals: { relevance: .5, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 }, lifecycle: "active", createdAt, ...(expiresAt ? { expiresAt } : {}) });
+      signals: { relevance: own.relevance ?? .5, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 }, lifecycle: "active", createdAt, ...(expiresAt ? { expiresAt } : {}) });
     const event: SystemEvent = { id: digest([identity.tenantId, id]), schemaVersion: "1.0", tenantId: identity.tenantId,
       owner: identity.actorId, type: "cognition.v2.record.proposed", emittedAt: createdAt,
       source: { kind: "system", id: "five-memories-v2" }, payload: { record } };
@@ -70,6 +71,15 @@ export class FiveMemories {
       ...(event.type === "sop.step_completed" ? { sopId: event.payload.sopId, stepId: event.payload.stepId, taskId: event.payload.taskId } : {}) });
     return this.propose(identity, kind, digest([eventId, kind]), body,
       [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt);
+  }
+  /** What the person asks to remember. It rests on the message where they said so: forgetting that message forgets this too. */
+  async remember(identity: CognitiveIdentity, input: { text: string; about?: string; sourceEventId: string }) {
+    const id = digest(["remembered-v1", identity.actorId, words(input.text)]);
+    const [stored] = await this.context.projections.db.rawQuery<{ event_id: string }>("SELECT event_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, digest([identity.tenantId, id])]);
+    if (stored && !await this.context.projections.revoked(identity.tenantId, id)) return { id, known: true };
+    await this.propose(identity, "semantic", id, input.text, [{ tenantId: identity.tenantId, kind: "event", id: input.sourceEventId, revision: 1 }],
+      new Date(this.clock()).toISOString(), undefined, "reported_fact", { title: input.about ?? "Pidió recordar esto", relevance: 1 });
+    return { id, known: false };
   }
   async semanticFromCard(identity: CognitiveIdentity, id: string) {
     const source = await this.context.resolve(identity, id);

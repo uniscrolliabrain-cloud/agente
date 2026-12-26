@@ -1,0 +1,50 @@
+name: Antesala
+
+# ANTESALA_V1 - a main solo se llega desde antesala. Comprueba el origen, que lo auditado sea
+# exactamente lo que quedaría en main, y deja un informe en el PR. No aprueba ni fusiona nada.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: antesala-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  control:
+    name: solo desde antesala
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: comprobar y preparar el informe
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INFORME: ${{ runner.temp }}/informe.md
+        run: |
+          git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+          node scripts/antesala/informe.mjs
+      - name: dejar el informe en el PR
+        if: always() && github.event.pull_request.head.ref == 'antesala' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          INFORME: ${{ runner.temp }}/informe.md
+        run: |
+          test -s "$INFORME" || exit 0
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- antesala-informe -->"))) | .id' | head -n 1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$INFORME" --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$INFORME" --silent
+          fi

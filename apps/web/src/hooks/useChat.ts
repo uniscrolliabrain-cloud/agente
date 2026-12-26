@@ -1,4 +1,5 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
+import type { AheadState } from "../api/calls";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
@@ -156,6 +157,11 @@ export function useChat(
   // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
+  // RESPUESTA_ADELANTADA_V1 - lo que llevará el turno. null: hay algo elegido o abierto que solo entiende el turno de verdad.
+  const aheadState = useCallback((): AheadState | null => roleId || choice || workspaceReference ? null : {
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(navigationContext ? { navigationContext: snapshotChatNavigation(navigationContext) } : {}),
+  }, [roleId, choice, workspaceReference, navigationContext]);
+
   // Lo que de verdad se pidió en el último envío: el texto visible puede ser solo el nombre elegido.
   const asked = useRef<AskedTurn | null>(null);
   const runTurn = useCallback(
@@ -194,8 +200,9 @@ export function useChat(
       let author = speaker.current ?? line?.display?.displayName;
       let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
       let interrupted = true;
-      call.current?.({ type: "start", key: (line ? speakerKey(interlocutor.current) : personaId) ?? "home" });
       const selection = line ? chosen ?? choice : null;
+      // Con alguien recién elegido (Gonzo en Gaming), la llamada no vuelve a la voz de LAIA mientras contesta.
+      call.current?.({ type: "start", key: (line ? speakerKey(selection ?? interlocutor.current) : personaId) ?? "home" });
       let localTools: ToolCall[] = [];
       let runErrorMessage: string | null = null;
       // CHAT_STREAM_THROTTLE_V1 - un setState por token re-renderizaba toda la app
@@ -462,6 +469,7 @@ export function useChat(
     // Keep the editor mounted during a run or reconciliation; the callback itself denies unsafe writes.
     editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
+    aheadState,
     cancel,
     ...(historyBlocked && !streaming ? { reopen } : {}),
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
@@ -471,6 +479,14 @@ export function useChat(
     setRoleId,
     personaId: loadedRevision.current !== revision ? undefined
       : line ? (choice ?? interlocutor.current).kind === "persona" ? ((choice ?? interlocutor.current) as { personaId: string }).personaId : undefined
+      : personaId,
+    /** La conversación activa está cargada y ya consta quién la atiende. */
+    ready: Boolean(threadId) && loadedRevision.current === revision && loadedThreadId === threadId,
+    /** Hay una respuesta en curso o guardándose. */
+    busy: streaming || saving || editing,
+    /** Quien consta que atiende, sin contar una elección aún sin enviar. */
+    confirmedPersonaId: loadedRevision.current !== revision ? undefined
+      : line ? interlocutor.current.kind === "persona" ? interlocutor.current.personaId : undefined
       : personaId,
     setPersonaId: line ? (id: string | undefined) => setChoice(id ? { kind: "persona", personaId: id } : null) : setPersonaId,
     /** TRANSVERSAL_V3 - null con la función apagada. */

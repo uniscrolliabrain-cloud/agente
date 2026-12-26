@@ -11,6 +11,15 @@ export const STARTING_VOICES: Readonly<Record<string, { id: string; name: string
   "agntia-lucas": { id: "bIHbv24MWmeRgasZH58o", name: "Will" },
 };
 
+/** ASISTENTE_VOZ_V1 - Claude y Codex no son profesionales: solo tienen voz, para leer lo que contestan en el terminal. */
+export const TOOL_SPEAKERS = [
+  { key: "claude", name: "Claude", role: "Terminal de Agntia Code", voice: { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel" } },
+  { key: "codex", name: "Codex", role: "Terminal de Agntia Code", voice: { id: "nPczCjzI2devNBz1zQrb", name: "Brian" } },
+] as const;
+
+/** SIMLI_V1 - cara de muestra de Simli, la que propone su guia. */
+export const SIMLI_RUBY = { id: "8ef039c1-06d7-4ea7-b01c-6b620c755a92", name: "Ruby · Simli" };
+
 /** Caras creadas en la cuenta de Anam de AgntiaPro. Sin su llave el identificador no sirve; las demás se eligen en Ajustes. */
 export const STARTING_FACES: Readonly<Record<string, { id: string; name: string }>> = {
   "agntia-laia": { id: "7f6ae7ad-cf1f-4aa0-b0d3-8e159ca90175", name: "Laia" },

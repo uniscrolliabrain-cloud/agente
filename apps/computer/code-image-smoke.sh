@@ -25,6 +25,16 @@ process.stdin.on("end",()=>{
  if(!health.ok || health.runReceipts!==true || health.activeSession!==null)process.exit(1);
  console.log("packaged bridge: rejects anonymous access and advertises run receipts");
 });'
+# The founder's terminals run as another user: no bridge token, no Codex workspace, no model key.
+as_terminal() { setpriv --reuid=terminal --regid=terminal --init-groups "$@"; }
+as_terminal claude --version
+as_terminal tmux -V
+as_terminal blender -b --version
+as_terminal bash -c 'cd "$(mktemp -d)" && blender -b --factory-startup --python-exit-code 1 --python-expr "import bpy; bpy.ops.export_scene.gltf(filepath=\"cubo.glb\")" >/dev/null && blender-fotos cubo.glb fotos && test "$(ls fotos/*.png | wc -l)" = 4'
+for secret in /workspace/home/.code-pmv/bridge.token "/proc/$bridge_pid/environ"; do
+ if as_terminal cat "$secret" >/dev/null 2>&1; then echo "terminal user can read $secret" >&2; exit 1; fi
+done
+echo "terminals: separate user, bridge secrets unreadable"
 kill "$bridge_pid"
 wait "$bridge_pid" || true
 /usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox codex --version'

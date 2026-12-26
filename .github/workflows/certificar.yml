@@ -55,6 +55,8 @@ jobs:
         continue-on-error: true
         run: corepack pnpm install --frozen-lockfile
       - name: Gates
+        id: gates
+        continue-on-error: true
         run: |
           T=.observatorio-tools/scripts/observe
           npx --yes tsx@4 $T/run-gates.ts --out gates.json \
@@ -106,3 +108,8 @@ jobs:
           git add -A && git commit -qm "certificación: $RAMA $stamp"
           for i in 1 2 3 4; do git push -q origin observatorio && break; git pull -q --rebase origin observatorio; done
       - run: cat "$OUT/CERTIFICADO.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Resultado de los gates
+        if: steps.gates.outcome != 'success'
+        run: |
+          echo "::error::Uno o más gates fallaron; revisar gates.json"
+          exit 1

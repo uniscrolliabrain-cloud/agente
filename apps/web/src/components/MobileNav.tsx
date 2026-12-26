@@ -14,6 +14,8 @@ interface Props {
   chatRef: Ref<HTMLButtonElement>;
   onSelectView: (view: AppView) => void;
   onToggleChat: () => void;
+  /** Quien atiende el chat desde esta pantalla. */
+  name?: string;
   /** JOYSTICK_V1 - arrastre desde el botón de LAIA: arriba, abajo, izquierda o derecha. */
   onJoystick?: (direction: JoystickDirection) => void;
 }
@@ -88,7 +90,7 @@ function useKeyboardFlag() {
   }, []);
 }
 
-export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, onSelectView, onToggleChat, onJoystick }: Props) {
+export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, onSelectView, onToggleChat, onJoystick, name = "LAIA" }: Props) {
   useKeyboardFlag();
   const joystick = useJoystick(onJoystick);
   const item = ({ id, label, icon: Icon }: (typeof ITEMS)[number]) => (
@@ -113,12 +115,12 @@ export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, 
         onClick={() => { if (!joystick.consumeGesture()) onToggleChat(); }}
         {...joystick.handlers}
         style={onJoystick ? { touchAction: "none" } : undefined}
-        aria-label={chatOpen ? "Cerrar chat con LAIA" : chatVisible ? "Escribir a LAIA" : "Hablar con LAIA"}
+        aria-label={chatOpen ? `Cerrar chat con ${name}` : chatVisible ? `Escribir a ${name}` : `Hablar con ${name}`}
         aria-expanded={chatVisible ? undefined : chatOpen}
         aria-current={chatVisible ? "page" : undefined}
       >
         <span className="mnav-orb" ref={joystick.orb}><BrandMark size={26} /></span>
-        <span>LAIA</span>
+        <span>{name}</span>
       </button>
       {ITEMS.slice(2).map(item)}
     </nav>

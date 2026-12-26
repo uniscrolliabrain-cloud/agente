@@ -7,14 +7,14 @@ import type { SystemEvent } from "../../events/types.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import type { Store } from "../../../db.ts";
 import type { ContextServingFacade } from "./context.ts";
-import { DurableEventSink, digest } from "./storage.ts";
+import { DurableEventSink, digest, together } from "./storage.ts";
 
 /** Private, authenticated request provenance in the existing durable event journal. */
 export class HumanTurnJournal {
   constructor(
     private readonly db: Store,
     private readonly sink: DurableEventSink,
-    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">,
+    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections" | "once" | "freshPass" | "singlePass">,
     private readonly longitudinal?: Pick<LongitudinalMemory, "ingest">,
   ) {}
 
@@ -102,29 +102,34 @@ export class HumanTurnJournal {
   ): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     if (!threadId || threadId.length > 200 || !eventId || eventId.length > 200)
       throw Error("HUMAN_JOURNAL_QUERY_INVALID");
+    return this.context.once(digest(["human-turn", identity, threadId, eventId]), () => this.resolveNow(identity, threadId, eventId));
+  }
+  private async resolveNow(identity: CognitiveIdentity, threadId: string, eventId: string): Promise<SystemEvent<CognitiveHumanTurnPayload> | null> {
     await this.context.assertAuthorized(identity);
-    const [row] = await this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
+    const [[row], gone] = await together(this.db, () => this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
       `SELECT e.event_id,e.event FROM cognition_v2_events e WHERE e.tenant=$1 AND e.event_id=$2
        AND e.event->>'type'='cognition.v2.turn.admitted' AND e.event->>'owner'=$3 AND e.event->>'actorId'=$4
        AND e.event->'payload'->>'threadId'=$5 AND EXISTS (
          SELECT 1 FROM cognition_v2_chat_runs runs WHERE runs.tenant=e.tenant AND runs.actor=$4 AND runs.input_event_id=e.event_id)`,
       [identity.tenantId, eventId, identity.owner, identity.actorId, threadId],
-    );
-    if (!row || (await this.context.projections.revoked(identity.tenantId, eventId))) return null;
+    ), () => this.context.projections.revoked(identity.tenantId, eventId));
+    if (!row || gone) return null;
     if (row.event.id !== row.event_id) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
     const event = this.boundEvent(identity, row.event, threadId);
     const runKey = digest([identity.tenantId, identity.actorId, threadId, event.payload.runId]);
-    const [run] = await this.db.rawQuery<{ id: string }>(
+    const [[run], , revoked] = await together(this.db, () => this.db.rawQuery<{ id: string }>(
       "SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND actor=$2 AND id=$3 AND input_event_id=$4",
-      [identity.tenantId, identity.actorId, runKey, eventId]);
-    if (!run || run.id !== runKey) return null;
-    await this.context.assertAuthorized(identity);
-    if (await this.context.projections.revoked(identity.tenantId, eventId)) return null;
+      [identity.tenantId, identity.actorId, runKey, eventId]),
+      () => this.context.assertAuthorized(identity), () => this.context.projections.revoked(identity.tenantId, eventId));
+    if (!run || run.id !== runKey || revoked) return null;
     return event;
   }
 
   /** Private response and receipt for the exact durable run. */
-  async readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+  readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+    return this.context.once(digest(["human-response", identity, threadId, runId, eventId]), () => this.readCompletedResponseNow(identity, threadId, runId, eventId));
+  }
+  private async readCompletedResponseNow(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
     const human = await this.resolve(identity, threadId, eventId);
     if (!human || human.payload.runId !== runId) return null;
     const key = digest([identity.tenantId, identity.actorId, threadId, runId]);
@@ -148,7 +153,8 @@ export class HumanTurnJournal {
   /** C04 continuity: newest completed, authorized turns from the existing journal.
    * Never trust prior messages supplied by the client or replay incomplete runs.
    * Stop at the byte budget; retain complete user/assistant pairs. */
-  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9, retainedOrigins?: {threadId:string;runId:string;inputEventId:string}[]) {
+  recentCompleted(...args: Parameters<HumanTurnJournal["recentCompletedNow"]>) { return this.context.singlePass(() => this.recentCompletedNow(...args)); }
+  private async recentCompletedNow(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9, retainedOrigins?: {threadId:string;runId:string;inputEventId:string}[]) {
     if (!threadId || threadId.length > 200 || !beforeMessageId || beforeMessageId.length > 200 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
       throw Error("HUMAN_JOURNAL_QUERY_INVALID");
     await this.context.assertAuthorized(identity);
@@ -158,14 +164,19 @@ export class HumanTurnJournal {
        WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.turn.admitted'
        AND e.event->>'owner'=$2 AND e.event->>'actorId'=$3
        AND e.event->'payload'->>'threadId'=$4 AND r.actor=$3 AND r.state='completed'
-       AND r.persona_id IS NOT DISTINCT FROM $5 AND r.persona_digest IS NOT DISTINCT FROM $6
+       AND r.persona_id IS NOT DISTINCT FROM $5
        AND NOT EXISTS (SELECT 1 FROM cognition_v2_revocations v WHERE v.tenant=e.tenant AND (v.source=e.event_id OR v.source=r.receipt_id))
-       ORDER BY e.sequence DESC LIMIT $7`,
-      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, personaDigest, limit]);
+       ORDER BY e.sequence DESC LIMIT $6`,
+      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, limit]);
     const pairs: { id: string; role: "user" | "assistant"; content: string }[][] = [];
     const origins: { threadId: string; runId: string; inputEventId: string }[] = [];
     const seen = new Set<string>();
     let bytes = 2;
+    // TURN_PASS_V1 - the turns are read together; the loop below still decides one by one.
+    await Promise.allSettled(rows.map(async (row) => {
+      const human = await this.resolve(identity, threadId, row.event_id);
+      if (human) await this.readCompletedResponse(identity, threadId, human.payload.runId, row.event_id);
+    }));
     for (const row of rows) {
       const human = await this.resolve(identity, threadId, row.event_id);
       if (!human) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
@@ -186,19 +197,20 @@ export class HumanTurnJournal {
       for (const message of pair) seen.add(message.id);
     }
     // Do not publish partial origins if any retained pair becomes unavailable.
-    for (let i = 0; i < origins.length; i++) {
+    const recheck = async (i: number) => {
       const origin = origins[i];
       const completed = await this.readCompletedResponse(identity, threadId, origin.runId, origin.inputEventId);
       const key = digest([identity.tenantId, identity.actorId, threadId, origin.runId]);
       const [scoped] = await this.db.rawQuery<{ id: string }>(
         `SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND id=$2 AND actor=$3
          AND input_event_id=$4 AND state='completed'
-         AND persona_id IS NOT DISTINCT FROM $5 AND persona_digest IS NOT DISTINCT FROM $6`,
-        [identity.tenantId, key, identity.actorId, origin.inputEventId, personaId, personaDigest]);
+         AND persona_id IS NOT DISTINCT FROM $5`,
+        [identity.tenantId, key, identity.actorId, origin.inputEventId, personaId]);
       if (!scoped || !completed || completed.receipt.id !== pairs[i][1].id ||
           completed.response !== pairs[i][1].content)
         throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
-    }
+    };
+    await this.context.freshPass(() => Promise.all(origins.map((_, i) => recheck(i))));
     await this.context.assertAuthorized(identity);
     retainedOrigins?.push(...origins);
     return pairs.reverse().flat();

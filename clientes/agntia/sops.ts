@@ -16,6 +16,7 @@ import { legalSops } from "./sops/legal.ts";
 import { entregarSops } from "./sops/entregar.ts";
 import { dineroSops } from "./sops/dinero.ts";
 import { dirigirSops } from "./sops/dirigir.ts";
+import { jugarSops } from "./sops/jugar.ts";
 
 export const agencySops: SOP[] = [
   ...captarSops,
@@ -24,6 +25,7 @@ export const agencySops: SOP[] = [
   ...entregarSops,
   ...dineroSops,
   ...dirigirSops,
+  ...jugarSops,
 ];
 
 export const sops = agencySops;

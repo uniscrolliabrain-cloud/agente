@@ -61,6 +61,20 @@ export async function readRun(id:string,signal?:AbortSignal){
   return apiFetch<ReportRun>(`/api/observation/reports/runs/${id}`,{signal});
 }
 
+// OBSERVATION_OVERVIEW_V1 - informe de entrada: hallazgos, fuentes, conexiones y espacios.
+export type OverviewState="ok"|"attention"|"degraded"|"no-data";
+export type OverviewFinding={id:string;severity:"info"|"warning"|"critical";title:string;summary:string;
+  evidence:{ref:string;metric:string;value:number|null;threshold:number|null};since:string|null;next:{workspace:string;label:string}};
+export type ObservationOverview={kind:"observation-overview";schemaVersion:1;authority:"none";generatedAt:string;tenantId:string;
+  period:{from:string;until:string};state:OverviewState;headline:string;
+  sources:{id:string;state:"ok"|"no-data"|"unavailable"|"forbidden";observedAt:string|null;ref:string}[];
+  findings:OverviewFinding[];
+  connections:{id:string;label:string;state:"configured"|"disabled"|"invalid"|"degraded"|"unknown";url:string|null;detail:string}[];
+  workspaces:{id:string;label:string;state:"ready"|"partial"|"no-source"|"error";source:string|null}[]};
+export async function readOverview(window:"24h"|"7d"|"30d",signal?:AbortSignal){
+  return apiFetch<ObservationOverview>(`/api/observation/overview?window=${window}`,{signal});
+}
+
 // OBSERVATION_TURN_TRACE_V1 - replay de un turno: todo lo que provoco, en orden.
 export type TurnSummary={inputEventId:string;at:string;owner:string;state:string|null;persona:string|null};
 export type TurnTrace={kind:"turn-trace";tenantId:string;inputEventId:string;

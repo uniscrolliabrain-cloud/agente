@@ -6,7 +6,7 @@ import type { Store } from "../../../db.ts";
 import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { activityForPersona, type AgentActivityEntry } from "./activity.ts";
 import { DAYS_KIND, renderStoryDays, type StoryDay, type StoryDays } from "./professional-days.ts";
-import { SPRINTS_KIND, renderSprints, type Sprint, type SprintPlan } from "./professional-sprints.ts";
+import { SPRINTS_KIND, archivedSprint, renderSprints, sprintRuntimeEnabled, type Sprint, type SprintPlan } from "./professional-sprints.ts";
 import { MEMORIES_KIND, renderMemories, type SprintMemory } from "./professional-memories.ts";
 import { renderCompanyBrief, type CompanyBrief } from "./company-brief.ts";
 import type { PersonaRegistry } from "./registry.ts";
@@ -41,6 +41,10 @@ export function occursOn(item: Pick<PlannedItem, "date" | "repeat">, day: string
 export const today = (now: Date) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
 type Db = Store | TenantScopedStore;
+/** La agenda que cuenta: sin los sprints archivados. */
+export async function plannedOf<T extends PlannedItem = PlannedItem>(db: Pick<Db, "list">, owner: string): Promise<T[]> {
+  return (await db.list<T>(owner, AGENDA_KIND, { limit: 2000 })).filter((i) => !archivedSprint(i));
+}
 type Registry = Pick<PersonaRegistry, "get">;
 
 export async function proceduresOf(db: Db, registry: Registry, tenantId: string, owner: string, person: Professional): Promise<SOP[]> {
@@ -86,20 +90,20 @@ function renderBusiness(b: Business, question: string): string[] {
   if (ABOUT_BUSINESS.test(question)) return [rich(b.projects.slice(0, 8), b.leads.slice(0, 5)), base + "\n"];
   return named.length ? [rich(named.slice(0, 3), []), base + "\n"] : [base + "\n"];
 }
-export const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan", lucas: "Lucas" };
+export const NAMES: Record<Professional, string> = { laia: "LAIA", marcos: "Marcos", carla: "Carla", "ana-publicista": "Ana", pedro: "Pedro", antonio: "Antonio", juan: "Juan", lucas: "Gonzo" };
 export const DOSSIER_KIND = "professional-dossiers";
 
 export async function buildDossier(db: Db, registry: Registry, scope: { tenantId: string; owner: string }, person: Professional, signature: string, now: Date, business?: Business): Promise<Dossier> {
   const { tenantId, owner } = scope, day = today(now);
   const story = await db.get<ProfessionalStory>(owner, STORY_KIND, person);
   const chapters = await db.get<StoryDays>(owner, DAYS_KIND, person);
-  const plan = await db.get<SprintPlan>(owner, SPRINTS_KIND, person);
+  const plan = sprintRuntimeEnabled().has(person) ? await db.get<SprintPlan>(owner, SPRINTS_KIND, person) : null;
   const allMemories = await db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 }).catch(() => [] as SprintMemory[]);
   const personMemories = allMemories.filter((m) => m && m.person === person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
   const teamMemories = person === "laia" ? allMemories.filter((m) => m && m.person !== person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at)) : undefined;
   const mates = chapters ? (await db.list<StoryDays>(owner, DAYS_KIND)).filter((m) => m.id !== person && m.start === chapters.start) : [];
   return { id: person, signature, day, preparedAt: now.toISOString(), story: story?.validated ?? "",
-    agenda: (await db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 }))
+    agenda: (await plannedOf(db, owner))
       .filter((i) => i.person === person && occursOn(i, day)).sort((a, b) => a.time.localeCompare(b.time)).slice(0, 12)
       .map((i) => ({ hora: i.time, tarea: i.title, minutos: i.minutes, prioridad: i.priority, marcada_hecha: i.done.includes(day) })),
     procedures: (await proceduresOf(db, registry, tenantId, owner, person)).slice(0, 12).map((s) => ({ nombre: s.name, para: s.description.slice(0, 200), activo: s.active })),
@@ -133,7 +137,7 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
   if (memories.length) out.push(memories);
   if (d.teamMemories?.length) {
     // LAIA recuerda los resúmenes de todo el equipo para dar un informe general.
-    const team = renderMemories(d.teamMemories.slice(0, 40), today(now), question, { team: true, summariesOnly: true });
+    const team = renderMemories(d.teamMemories, today(now), question, { team: true, summariesOnly: true });
     if (team.length) out.push(team);
   }
   if (d.business) { const business = renderBusiness(d.business, question); if (business.length) out.push(business); }

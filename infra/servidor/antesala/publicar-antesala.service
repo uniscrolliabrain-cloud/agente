@@ -1,0 +1,12 @@
+[Unit]
+Description=Instala en la antesala lo último de la rama antesala-lista
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PUBLICAR_ENV=/etc/agntia/publicar-antesala.env
+ExecStart=/usr/local/bin/agntia-publicar
+TimeoutStartSec=30min
+# Que compilar la antesala no frene a producción.
+Nice=10
+IOSchedulingClass=idle

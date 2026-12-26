@@ -17,6 +17,7 @@ import ChatOptions from "./ChatOptions";
 import MessageListUX from "./MessageListUX";
 import { talkingTo, useChatViews } from "../../product/composition/ChatViews";
 import { SprintProposals } from "../../workspaces/agenda-v1/SprintProposals";
+import { MemoryDoubts } from "../../workspaces/agenda-v1/MemoryDoubts";
 import CodeWorkDock from "../code-work/CodeWorkDock";
 import { useCodeWork } from "../code-work/useCodeWork";
 import { InterlocutorLine, type ChatInterlocutor } from "../../transversal/InterlocutorLine";
@@ -43,6 +44,8 @@ export interface ChatUXState {
   retry?: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
+  /** Quien atiende desde esta pantalla, aunque aún no haya respondido. */
+  who?: string | null;
 }
 
 interface Props {
@@ -100,7 +103,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       {isEmpty && (
         <header className="cux-home" data-enter="true">
           <BrandMark size={92} />
-          <h1 className="v2-hero-title cux-title">{chat.interlocutor?.name ?? "LAIA"}</h1>
+          <h1 className="v2-hero-title cux-title">{chat.who ?? chat.interlocutor?.name ?? "LAIA"}</h1>
           <p>{greetingFor(userName)}</p>
         </header>
       )}
@@ -118,7 +121,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           afterMessage={views.after}
           dressed={views.ready}
           meanwhile={{ cards: views.waiting, person: talkingTo(chat.personaId, chat.interlocutor?.name) }}
-          afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
+          afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(chat.personaId, chat.interlocutor?.name)} /><SprintProposals threadId={chat.threadId} streaming={chat.streaming} /></>}
         />
       )}
 

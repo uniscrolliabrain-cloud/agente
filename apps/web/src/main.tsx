@@ -6,6 +6,7 @@ import { dismissBoot } from "./design-system/motion-boot";
 import { keepFresh } from "./lib/fresh-version";
 import LegalV1 from "./components/legal/LegalV1";
 
+const Portal = lazy(() => import("./portal/Portal"));
 const ObserverApp = lazy(() => import("./observer/ObserverApp"));
 
 // PUBLIC_ROUTES_V1 - la página legal es pública y se sirve desde el mismo build
@@ -26,17 +27,18 @@ if (legacy) {
   window.history.replaceState(null, "", `/legal#${legacy}`);
 }
 const isLegal = rawPath === "/legal" || Boolean(legacy);
+const isPortal = rawPath === "/portal"; // la página de un cliente
 const isObserver = rawPath === "/" && new URLSearchParams(window.location.search).get("observer")==="1";
 
 // La apertura de marca es del espacio de trabajo; las páginas sueltas entran directas.
-if (isLegal || isObserver) dismissBoot({ immediate: true });
+if (isLegal || isPortal || isObserver) dismissBoot({ immediate: true });
 
 if (import.meta.env.PROD) keepFresh();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <React.Suspense fallback={<div style={{ padding: 32 }}>Preparando la aplicación…</div>}>
-      {isLegal ? <LegalV1 /> : isObserver ? <ObserverApp /> : <App />}
+      {isLegal ? <LegalV1 /> : isPortal ? <Portal /> : isObserver ? <ObserverApp /> : <App />}
     </React.Suspense>
   </React.StrictMode>
 );

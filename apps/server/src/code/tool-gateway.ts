@@ -37,7 +37,15 @@ export class ToolGateway{
  constructor(private readonly root:string){}
  private locked<T>(f:()=>Promise<T>):Promise<T>{const next=this.queue.then(f,f);this.queue=next.catch(()=>{});return next;}
  private async load():Promise<State>{
-  try{return stored.parse(JSON.parse(await readFile(join(this.root,"tools.json"),"utf8")));}
+  // RETIRED_OPERATIONS_V1 - un permiso guardado de una operacion que ya no existe se ignora:
+  // antes invalidaba el archivo entero y dejaba la pantalla "sin conectar".
+  try{
+   const raw=JSON.parse(await readFile(join(this.root,"tools.json"),"utf8"));
+   const known=(name:unknown)=>typeof name==="string"&&Object.hasOwn(operations,name);
+   if(raw?.policy&&typeof raw.policy==="object")raw.policy=Object.fromEntries(Object.entries(raw.policy).filter(([name])=>known(name)));
+   if(Array.isArray(raw?.requests))raw.requests=raw.requests.filter((item:{operation?:unknown}|null)=>!item||known(item.operation));
+   return stored.parse(raw);
+  }
   catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return {policy:Object.fromEntries(Object.keys(operations).map(k=>[k,"deny"])) as State["policy"],requests:[]};throw e;}
  }
  private async save(s:State){await mkdir(this.root,{recursive:true,mode:0o700});const tmp=join(this.root,randomUUID()+".tmp");await writeFile(tmp,JSON.stringify(s),{mode:0o600,flush:true});await rename(tmp,join(this.root,"tools.json"));}

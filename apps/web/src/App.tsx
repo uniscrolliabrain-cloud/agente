@@ -1,3 +1,4 @@
+import { MODULO_IDS } from "@agente/domain/fichas";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
@@ -13,17 +14,21 @@ import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { AppBridgeContext, leaveDraft } from "./lib/app-bridge";
-import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
+import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
+import { inviteToken } from "./api/auth";
 import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
 import {isRealSession, demoEnabled, getSession, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
+import { useStudioChat } from "./workspaces/world-studio-v1/useStudioChat";
+import { isGonzo } from "./workspaces/world-studio-v1/studio-chat";
 import { visualComposition } from "./config/visual-composition";
+import { useChoices } from "./asistente/ajustes";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
 // BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
@@ -47,7 +52,9 @@ import AppShell from "./components/AppShell";
 import ContextualPanel from "./components/ContextualPanel";
 // SIDEBAR_CHAT_V1 - chat acoplado y ajustes con cierre de sesion.
 import SidebarChat from "./components/SidebarChat";
-import { endCall, useCall } from "./lib/call";
+import { endCall, startCall, takeOpening, useCall } from "./lib/call";
+import { arrive, giftToken } from "./api/gift";
+import { GIFT_WORDS, setGiftStage, useGiftStage } from "./gift/stage";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
 import MobileNav from "./components/MobileNav";
@@ -56,7 +63,10 @@ import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
+const Asistente = lazy(() => import("./asistente/Asistente"));
 const LiveCall = lazy(() => import("./components/LiveCall"));
+const GiftEntry = lazy(() => import("./gift/GiftEntry"));
+const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
 const LiveOperationsStudio = lazy(() => import("./workspaces/business-command-studio/LiveOperationsStudio"));
 
@@ -118,12 +128,18 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": return view;
-    default: return "today";
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
+    default: return MODULO_IDS.find((id) => id === view) ?? "today";
   }
 }
 
+/** REGALO_V1 - el telón va por encima mientras debajo se abre la aplicación de siempre. */
 export default function App() {
+  const stage = useGiftStage();
+  return <><Application />{stage && <Suspense fallback={null}><GiftCurtain /></Suspense>}</>;
+}
+
+function Application() {
   const auth = useAuth();
   const visualEnabled = auth.isAuthenticated;
   useEffect(() => {
@@ -198,17 +214,6 @@ export default function App() {
   const splitArea = useRef<HTMLDivElement>(null);
   const SPLIT_MIN = 0.2;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!auth.isAuthenticated || !(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === "k") { e.preventDefault(); setPaletteOpen((v) => !v); }
-      if (k === "n") { e.preventDefault(); setView("chat"); void threads.createNew(); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [auth.isAuthenticated, threads.createNew]);
-
   // THREADS_AUTOCREATE_ONCE_V1 - la conversacion inicial solo se crea tras una
   // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
   // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
@@ -244,7 +249,60 @@ export default function App() {
   );
 
   const call = useCall();
-  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+  const assistantOn = useChoices().on;
+  const activeChat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+  // GONZO_CHAT_V1 - Gaming es la casa de Gonzo: entrar abre su chat, y si alguien te pasa con él, se abre Gaming.
+  const openStudio = () => {
+    setSplit(null); setCompanyOpen(false);
+    if (isMobile) setMobileChat(true); else setChatDock(true);
+    setView("gaming");
+  };
+  const studio = useStudioChat({
+    scope: threadSessionKey,
+    studio: view === "gaming" || split === "gaming",
+    chatVisible: view === "chat" || split === "chat",
+    threads, chat: activeChat,
+    onOpen: openStudio,
+    onClose: () => { setSplit(null); setView("chat"); },
+  });
+  const { keep: keepThread } = studio;
+  // REGALO_V1 - entrar por el enlace abre una conversación nueva con LAIA y, al terminar la animación, la llamada.
+  const [gift, setGift] = useState(giftToken);
+  const giftStage = useGiftStage(), giftThread = useRef<string | "opening" | null>(null);
+  useEffect(() => {
+    if (!giftStage) { giftThread.current = null; return; }
+    if (!auth.isAuthenticated || !threads.loaded) return;
+    if (!giftThread.current) {
+      giftThread.current = "opening"; autoCreatedThread.current = true;
+      keepThread(); setView("chat");
+      void threads.createNew("Mi regalo").then(async (thread) => {
+        if (!thread) { giftThread.current = null; setGiftStage(null); return; }
+        await arrive(thread.id).catch(() => undefined);
+        if (giftThread.current !== "opening") return;
+        giftThread.current = thread.id;
+        redrawGift((n) => n + 1);
+      });
+    } else if (giftStage === "ready" && threads.activeId === giftThread.current && activeChat.ready && !activeChat.sendDisabled) {
+      giftThread.current = null;
+      setGiftStage(null);
+      startCall("video", GIFT_WORDS);
+    }
+  });
+  const [, redrawGift] = useState(0);
+  // Si la llamada no llega a abrirse, la bienvenida sigue por escrito.
+  const hangUp = () => { const words = takeOpening(); endCall(); if (words) activeChat.send(words); };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!auth.isAuthenticated || !(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "k") { e.preventDefault(); setPaletteOpen((v) => !v); }
+      if (k === "n") { e.preventDefault(); keepThread(); setView("chat"); void threads.createNew(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [auth.isAuthenticated, threads.createNew, keepThread]);
+  const chat = { ...activeChat, who: studio.who,
+    ...(studio.who && activeChat.interlocutor ? { interlocutor: { ...activeChat.interlocutor, name: studio.who } } : {}) };
 
   // Entering an existing chat closes the alternate presentation rather than
   // leaving a latent drawer that unexpectedly reopens on the next workspace.
@@ -261,9 +319,16 @@ export default function App() {
     if (!auth.booting) dismissBoot({ immediate: !auth.isAuthenticated });
   }, [auth.booting, auth.isAuthenticated]);
 
+  if (gift) return <Suspense fallback={null}><GiftEntry token={gift} login={auth.login} onDone={(entered) => {
+    window.history.replaceState(null, "", window.location.pathname);
+    if (entered) setGiftStage("playing");
+    setGift(null);
+  }} /></Suspense>;
   if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
 
-  if (!auth.isAuthenticated) {
+  // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
+  const invited = Boolean(inviteToken());
+  if (!auth.isAuthenticated || invited) {
     if (auth.personal) return (
       <div className="boot-screen">
         <div className="boot-card" role="status">
@@ -272,11 +337,12 @@ export default function App() {
       </div>
     );
     // The production site opens real sign-in from both entry URLs.
-    if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    if (!invited && demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
     return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
   }
 
   const handleNewChat = () => {
+    keepThread();
     setView("chat");
     void threads.createNew();
   };
@@ -319,6 +385,7 @@ export default function App() {
       const list = threads.threads;
       if (list.length === 0) { handleNewChat(); return; }
       const at = list.findIndex((t) => t.id === threads.activeId);
+      keepThread();
       const next = view !== "chat" || at < 0 ? (at < 0 ? 0 : at) : (at + 1) % list.length;
       setView("chat");
       threads.select(list[next]!.id);
@@ -344,6 +411,7 @@ export default function App() {
   const openSplit = (target: { kind: "view" | "thread"; id: string }) => {
     setMobileNav(false);
     if (target.kind === "thread") {
+      keepThread();
       threads.select(target.id);
       // Con el chat ya en pantalla, la conversación se abre ahí: el mismo hilo no va dos veces.
       if (view !== "chat") setSplit("chat");
@@ -380,7 +448,7 @@ export default function App() {
       chat={chat}
       tenantLabel={contextLabel}
       onClose={() => setChatDock(false)}
-      onOpenFullChat={() => { setChatDock(false); setView("chat"); }}
+      onOpenFullChat={() => { keepThread(); setChatDock(false); setView("chat"); }}
       onOpenSettings={() => setSettingsOpen(true)}
     />
   ) : undefined;
@@ -452,7 +520,7 @@ export default function App() {
         </WorkspaceLoadBoundary>
       );
     }
-    if (current === "agenda") return visualComposition.agendaArea({ onTalk: (person) => { if (!demoSession) chat.setPersonaId(person); setView("chat"); } });
+    if (current === "agenda") return visualComposition.agendaArea({ onTalk: (person) => bridge.talk(person) });
     if (current === "whatsapp") {
       // WHATSAPP_PER_TENANT_V1 - la bandeja real es la de la empresa activa de
       // cualquier sesion real; el servidor la resuelve y autoriza por tenant.
@@ -472,7 +540,7 @@ export default function App() {
       isAdmin={auth.user?.role === "admin"}
       activeThreadId={threads.activeId}
       threads={threads.threads}
-      onSelectThread={(id) => { setView("chat"); setMobileNav(false); threads.select(id); }}
+      onSelectThread={(id) => { keepThread(); setView("chat"); setMobileNav(false); threads.select(id); }}
       onRenameThread={(id, title) => threads.rename(id, title)}
       onPatchThread={(id, patch) => threads.patch(id, patch)}
       onDeleteThread={(id) => threads.remove(id)}
@@ -495,7 +563,7 @@ export default function App() {
     />
   );
 
-  const panel = resolvedView || viewLoading || viewError ? (
+  const panel = view !== "gaming" && (resolvedView || viewLoading || viewError) ? (
     <ContextualPanel
       view={resolvedView}
       loading={viewLoading}
@@ -507,10 +575,16 @@ export default function App() {
   const bridge = {
     openTask: (id: string) => setOpenTaskId(id),
     talk: (personaId: string | null, draft = "") => {
-      if (personaId && !demoSession) chat.setPersonaId(personaId);
+      if (isGonzo(personaId)) { openStudio(); return; }
+      if (personaId) chat.setPersonaId(personaId);
       leaveDraft(draft); setCompanyOpen(false); setView("chat");
     },
     openCompany: () => setCompanyOpen(true),
+    open: (layer: "ajustes" | "codigo" | "observabilidad") => {
+      if (layer === "ajustes") setSettingsOpen(true);
+      else if (layer === "observabilidad") setObservabilityOpen(true);
+      else { setMobileChat(false); setChatDock(false); setCodeOpen(true); }
+    },
     go: (next: AppView, id?: string) => { selectView(next); if (id) setTarget({ view: next, id }); },
     target,
     tasksRevision,
@@ -585,12 +659,13 @@ export default function App() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view}
+            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", ...MODULO_IDS].includes(view) ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
             onSelectView={selectView}
             onToggleChat={toggleChat}
+            {...(studio.button ? { name: studio.button } : {})}
             onJoystick={joystick}
           />
         )}
@@ -604,13 +679,13 @@ export default function App() {
           ref={chatFabRef}
           className={`chat-fab ${chatOpen ? "open" : ""}`}
           onClick={toggleChat}
-          aria-label={chatOpen ? "Cerrar chat" : "Hablar con tu agente"}
+          aria-label={chatOpen ? "Cerrar chat" : `Hablar con ${studio.button ?? "tu agente"}`}
           aria-expanded={chatOpen}
         >
           <span className="chat-fab-mark" aria-hidden="true">
             {chatOpen ? <X size={16} /> : <MessageSquare size={16} />}
           </span>
-          <span className="chat-fab-label">{chatOpen ? "Cerrar chat" : "Chat"}</span>
+          <span className="chat-fab-label">{chatOpen ? "Cerrar chat" : studio.button ?? "Chat"}</span>
         </button>
       )}
 
@@ -622,7 +697,7 @@ export default function App() {
             setMobileChat(false);
             requestAnimationFrame(() => chatFabRef.current?.focus({ preventScroll: true }));
           }}
-          onOpenFullChat={() => { setMobileChat(false); setView("chat"); }}
+          onOpenFullChat={() => { keepThread(); setMobileChat(false); setView("chat"); }}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
@@ -631,7 +706,17 @@ export default function App() {
         <MobileSheetDiagnostics />
       )}
 
-      {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={endCall} /></Suspense>}
+      {/* ASISTENTE_VOZ_V1 - escucha en cualquier pantalla, también dentro de Agntia Code. */}
+      {assistantOn && !demoSession && auth.user && <Suspense fallback={null}><Asistente user={auth.user.id} chat={activeChat} onOpen={(screen) => {
+        setSettingsOpen(false); setCompanyOpen(false);
+        if (screen === "code") { setMobileChat(false); setChatDock(false); setCodeOpen(true); return; }
+        setCodeOpen(false);
+        if (screen === "settings") setSettingsOpen(true);
+        else if (screen === "gaming") openStudio();
+        else selectView(screen as AppView);
+      }} /></Suspense>}
+
+      {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
       <SettingsMenu
         open={settingsOpen}
@@ -643,6 +728,7 @@ export default function App() {
         }}
         tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
         demo={demoSession}
+        onOpenAgenda={() => { setCompanyOpen(false); setSplit(null); setView("agenda"); }}
         onOpenCompany={() => setCompanyOpen(true)}
         onOpenCode={() => {setMobileChat(false);setChatDock(false);setSettingsOpen(false);setCodeOpen(true);}}
         onOpenObservability={() => setObservabilityOpen(true)}
@@ -691,7 +777,7 @@ export default function App() {
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
-      {observabilityOpen && (auth.personal || demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
+      {observabilityOpen && (auth.personal || demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("observability"))
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </AppBridgeContext.Provider>

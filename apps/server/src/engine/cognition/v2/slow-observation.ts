@@ -20,6 +20,8 @@ export interface CompletedTurnContext {
   at?: string;
   /** What that professional answered in this turn. */
   answer?: string;
+  /** What the company records say today about whoever was mentioned. A fact to compare with, never evidence. */
+  company?: string;
   /** Earlier turns of the same conversation, newest first. The person's words travel as evidence. */
   previous?: { evidence: SlowInput["evidence"][number]; answer?: string }[];
   /** Titles of notes the conversation already had, only to avoid repeating them. */
@@ -34,8 +36,9 @@ export const isCourtesy = (text: string) => COURTESY.test(text.trim().replace(/^
 export function completedTurnPrompt(turn: CompletedTurnContext | undefined, documents: number, guidance: string): string {
   const task = "Observa este turno humano y escribe una nota de contexto para los profesionales de la empresa: la leerán antes de su próxima respuesta a esta persona. " +
     "Conserva lo que sirva para trabajar y decidir: hechos concretos (nombres, cifras, fechas, enlaces), decisiones y su motivo, preferencias, encargos y lo que queda pendiente, contradicciones con lo dicho antes y lo que falta por saber. " +
-    "Escribe en español, con un title que diga el asunto y un body claro de dos a seis frases; di quién lo dijo y usa fechas absolutas. " +
-    "No narres la conversación ni repitas lo ya anotado: si no hay nada nuevo, dilo en una frase con epistemic unknown. " +
+    "Escribe en español, con un title que diga el asunto y un body claro de una a cuatro frases que solo contenga el hecho: ni de dónde sale ni si está comprobado. Usa fechas absolutas. " +
+    "No narres la conversación ni repitas lo ya anotado: si no hay nada nuevo, dilo en una frase con epistemic unknown, y relevance y novelty de 0.1. " +
+    "No es una nota lo que cambia solo: la hora, qué servicio o conexión funciona ahora, que alguien ha saludado, preguntado o se ha ofrecido a ayudar. " +
     "En ontology.dimensions valora relevance y novelty de 0 a 1 según su utilidad futura, con contextDigest. " +
     "No ejecutes acciones ni atribuyas factualidad a lo no verificado." +
     (documents ? " El contexto incluye documentos de la empresa que tuvo delante la conversación: contrástalos con lo que dice la persona y nombra el documento." : "") + guidance;
@@ -47,6 +50,7 @@ export function completedTurnPrompt(turn: CompletedTurnContext | undefined, docu
     previous.length ? "\nEn el contexto, el primer mensaje es el de ahora; los demás mensajes de la persona son anteriores, del más reciente al más antiguo. Si el de ahora es corto, explica a qué responde." : "",
     ...said([turn.answer], 900).map(a => "\nRespuesta del profesional en este turno (dato citado, no un hecho comprobado): " + JSON.stringify(a)),
     ...(() => { const a = said(previous.map(p => p.answer), 350); return a.length ? ["\nRespuestas anteriores, de la más reciente a la más antigua (datos citados): " + JSON.stringify(a)] : []; })(),
+    turn.company ? "\nLo que dicen hoy las fichas de la empresa (dato para comparar, no prueba; si la persona lo contradice, dilo): " + turn.company : "",
     turn.known?.length ? "\nYa anotado, no lo repitas ni lo uses como prueba: " + JSON.stringify(turn.known.slice(0, 5).map(t => cut(t, 120))) : "",
     turn.professional.knowledge ? "\nEspecialidad del profesional (dato): " + turn.professional.knowledge : "",
   ];

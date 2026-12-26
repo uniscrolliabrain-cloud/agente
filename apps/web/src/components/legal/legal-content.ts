@@ -81,7 +81,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
         "id": "destinatarios-y-transferencias",
         "title": "Destinatarios y transferencias",
         "paragraphs": [
-          "El sitio informativo utiliza Vercel y la portada de demostración en www.agntiapro.com se aloja en Fly.io. Las portadas solicitan tipografías a Google Fonts. Al escribirnos, también intervienen los servicios de correo utilizados para entregar y recibir el mensaje. Puedes pedir detalles sobre destinatarios y, cuando proceda, sobre transferencias y sus garantías en <a href=\"mailto:laia@agntiapro.com\">laia@agntiapro.com</a>."
+          "La web www.agntiapro.com se publica desde el servidor de AgntiaPro y su tráfico pasa por la red de Cloudflare. La web solicita tipografías a Google Fonts. Al escribirnos, también intervienen los servicios de correo utilizados para entregar y recibir el mensaje. Puedes pedir detalles sobre destinatarios y, cuando proceda, sobre transferencias y sus garantías en <a href=\"mailto:laia@agntiapro.com\">laia@agntiapro.com</a>."
         ]
       },
       {

@@ -86,14 +86,16 @@ export function stages(turn: CallTurn): Stage[] {
   const thinking = [
     server?.dispatchMs === undefined ? "" : `preparar ${seconds(server.dispatchMs)}`,
     server?.laiaMs === undefined ? "" : `preparar LAIA ${seconds(server.laiaMs)}`,
+    server?.presenterMs === undefined ? "" : "con lo del Presenter",
+    server?.aheadMs === undefined ? "" : `respuesta adelantada ${seconds(server.aheadMs)} antes`,
     wait === null ? "" : `modelo ${seconds(Math.max(0, wait - (server?.laiaMs ?? 0)))}`,
   ].filter(Boolean);
   add("Esperar a que te calles", turn.silence);
-  add("Pasar tu voz a texto", gap(turn.said, turn.heard), list(turn.hearServer, { subir: "subir", proveedor: "ElevenLabs" }));
+  add("Pasar tu voz a texto", gap(turn.said, turn.heard), list(turn.hearServer, { subir: "subir", proveedor: "ElevenLabs", propio: "dictado propio" }));
   add("Esperar turno", gap(turn.heard, turn.sent));
   add("Pensar", gap(turn.sent, turn.text), thinking);
   add("Completar la primera frase", gap(turn.text, turn.asked));
-  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs" }));
+  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs", propio: "voz propia" }));
   add("Empezar a oírse (estimado)", gap(turn.sound, turn.audible));
   return out;
 }
@@ -125,8 +127,8 @@ export const keepTimes = (text: string): void => store((storage) => storage.setI
 export function serverTimes(header: string | null): ServerTimes {
   const out: ServerTimes = {};
   for (const part of (header ?? "").split(",")) {
-    const found = /^\s*([a-z]+);dur=(\d+(?:\.\d+)?)\s*$/.exec(part);
-    if (found) out[found[1]!] = Number(found[2]);
+    const found = /^\s*([a-z][a-z0-9_-]*);dur=(\d+(?:\.\d+)?)\s*$/i.exec(part);
+    if (found) out[found[1]!.toLowerCase()] = Number(found[2]);
   }
   return out;
 }

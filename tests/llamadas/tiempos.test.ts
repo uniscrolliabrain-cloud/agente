@@ -51,5 +51,6 @@ test("el silencio esperado es el del micrófono, y del servidor solo se aceptan 
   assert.ok(gate.waited >= 700 && gate.waited < 800);
   assert.deepEqual(parseCallTiming({ dispatchMs: 12.4, totalMs: "9", texto: "hola", firstTokenMs: -1 }), { dispatchMs: 12 });
   assert.deepEqual(serverTimes("subir;dur=12.5, proveedor;dur=400, otro"), { subir: 12.5, proveedor: 400 });
+  assert.deepEqual(serverTimes("Subir;dur=12.5, x-y;dur=7, mal;dur=-1, vacio;dur=abc"), { subir: 12.5, "x-y": 7 }, "acepta mayúsculas y guiones sin inventar valores");
   assert.deepEqual(serverTimes(null), {});
 });

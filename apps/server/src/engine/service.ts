@@ -140,7 +140,11 @@ import type { EventBus } from "./events/index.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
 import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
-import { OperationExecutor } from "./authority/operations.ts";
+import { OperationExecutor, operationStateSchema } from "./authority/operations.ts";
+import { KERNEL_OWNER } from "./authority/gate.ts";
+import { triggerSchema } from "../../../../packages/domain/src/kernel-contracts.ts";
+import { KNOWLEDGE_RECORDING_CAPABILITY, KNOWLEDGE_RECORDING_EVENT, KNOWLEDGE_RECORDING_TRIGGER, knowledgeRecordingCapability, knowledgeRecordingExecutor } from "./knowledge-recording-runtime.ts";
+import { recordingText } from "./knowledge-capture.ts";
 
 // EVENTBUS_TASK_EMIT_V1
 // EVENTBUS_MONITOR_EMIT_V1
@@ -171,6 +175,11 @@ export interface BusinessOsServices {
   workspaceDispatcher?: import("./workspaces/dispatcher.ts").WorkspaceDispatcher;
 }
 
+/** Correo en masa: lo dice quien lo manda o el pie para darse de baja. */
+export const isBulkMail = (sender: string, body: string): boolean =>
+  /\b(?:no-?reply|newsletter|notifications?|mailer|marketing)\b/i.test(sender) ||
+  /unsubscribe|view (?:this email )?in (?:your )?browser|manage (?:your )?(?:preferences|subscription)|darte de baja|darse de baja|cancelar (?:la |tu )?suscripci[oó]n|ver en (?:el|tu) navegador/i.test(body);
+
 export class AgentService {
   readonly worker: TaskWorker;
   readonly business: BusinessDataService;
@@ -190,6 +199,8 @@ export class AgentService {
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
   /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
   authorizeViews?: import("./views/chat-views.ts").AuthorizeRead;
+  /** CORREO_V1 - nulo si la instalación no tiene correo propio. */
+  mail: import("../mail/service.ts").MailService | null = null;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se
@@ -214,6 +225,10 @@ export class AgentService {
   readonly kernel?: Kernel;
   // COGNITION_CARD_PUBLIC_V1 - el chat consume tarjetas del slow.
   cognitionV2?: import("./cognition/v2/runtime.ts").CognitionV2Runtime;
+  /** RECUERDO_COMPARTIDO_V1 - buscar en los chats y guardar un recuerdo que lean todos. */
+  recallTools?: (scope: { tenantId: string; actorId: string }, owner: string, threadId: string, signal: AbortSignal, messageId?: string) => Promise<import("./chat-tool.ts").ChatToolset | null>;
+  /** EMPRESA_EN_LA_CABEZA_V1 - fichas, archivos y «todo de X», iguales para LAIA y para los demás. */
+  companyTools?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId?: string) => Promise<import("./chat-tool.ts").ChatToolset[]>;
   readonly cards?: CognitionCardStore;
   // ENGINE_TENANT_V1 - punto unico de resolucion de tenant.
   readonly tenantService?: TenantService;
@@ -255,6 +270,8 @@ export class AgentService {
   readonly handoff: HandoffService;
   // REACTION_ENGINE_V1 - reacciona a eventos.
   readonly reactions: ReactionEngine;
+  /** Cómo se llama una ficha, si esa persona puede verla. */
+  nameOfRecord?: (who: { tenantId: string; owner: string }, modulo: string, id: string) => Promise<string | undefined>;
   // LEARNING_OBSERVER_V1 - observa cada ejecucion.
   readonly learningObserver: LearningObserver;
   // EXECUTOR_WIRE_V1 - ejecuta planes.
@@ -302,6 +319,7 @@ export class AgentService {
     this.feedback = new FeedbackCollector(db);
     this.capabilities = new CapabilityRegistry();
     bootstrapCapabilities(this.capabilities);
+    this.capabilities.register(knowledgeRecordingCapability);
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
     const capabilityMode = this.capabilityMode = capabilityScopeMode();
@@ -341,7 +359,8 @@ export class AgentService {
           const list=capabilityMode==="legacy"?await this.capabilities.list(filter):
             (await this.tenantCapabilities.resolveBundle(scope!.tenantId,true)).capabilities.filter(c=>
               (!filter?.kind||c.kind===filter.kind)&&(!filter?.tag||c.tags.includes(filter.tag))&&(!filter?.risk||c.risk===filter.risk));
-          return list.map((c) => ({ id: c.id, kind: c.kind }));
+          // CAPACIDADES_VIVAS_V1 - al planificar solo se ofrece lo que se puede ejecutar.
+          return list.filter((c) => this.toolExecutors.has(c.id)).map((c) => ({ id: c.id, kind: c.kind, ...(c.description && c.description !== c.id ? { description: c.description } : {}) }));
         },
       },
       planner: {
@@ -364,13 +383,45 @@ export class AgentService {
     });
     this.handoff = new HandoffService(db);
     // SERVICE_REACTIONS_EXEC_V1 - el engine recibe el service para ejecutar actions.
-    this.reactions = new ReactionEngine(db, this.bus, (ctx, actions) =>
-      executeReactionActions(this, this.handoff, ctx, actions),
+    this.reactions = new ReactionEngine(db, this.bus, (ctx, actions, event) =>
+      executeReactionActions(this, this.handoff, ctx, actions, event),
     );
     this.learningObserver = new LearningObserver(db);
     // EXECUTOR_WIRE_V1 - el runner ejecuta capabilities del registry.
     // SERVICE_TOOL_EXECUTORS_V1 - executors reales.
     const toolExecutors = buildToolExecutors(this);
+    toolExecutors.set(KNOWLEDGE_RECORDING_CAPABILITY, knowledgeRecordingExecutor({
+      files: this.files,
+      profile: async tenantId => (await this.tenantConfigForTenant(tenantId))?.knowledgeRecording,
+      publish: async (identity, input, value) => {
+        const file = await this.files.get(identity.owner, input.fileId);
+        const title = (await this.db.get<{ title: string }>(identity.owner, "media-items", input.fileId))?.title ?? file.name;
+        const text = recordingText(title, value), source = { sourceId: input.fileId, sourceName: title, kind: "upload" as const };
+        if (text) await this.rag.ingestSource(identity.owner, source, text);
+        else await this.rag.recordSourceFailure(identity.owner, source, "Sin texto legible");
+      },
+      verifyOperation: async (identity, input) => {
+        const task = await this.db.get<AgentTask>(identity.owner, "tasks", identity.taskId!);
+        if (!task || task.kind !== "operation" || task.tenantId !== identity.tenantId ||
+          task.assignedBy !== identity.actorId || task.assignedTo !== identity.roleId) return false;
+        const operation = operationStateSchema.safeParse(task.state.operation);
+        if (!operation.success || operation.data.procedure.steps.length !== 1 ||
+          operation.data.procedure.steps[0]?.capabilityId !== KNOWLEDGE_RECORDING_CAPABILITY ||
+          canonicalDigest(operation.data.input) !== canonicalDigest(input)) return false;
+        const decision = await this.db.get<{status: string; taskId?: string; tenantId: string; owner: string; roleId?: string;
+          proposerKind?: string; target?: {id: string; digest: string}}>(KERNEL_OWNER, "operation-decisions", operation.data.decisionId);
+        if (!decision || decision.status !== "accepted" || decision.proposerKind !== "system" || decision.taskId !== task.id ||
+          decision.tenantId !== identity.tenantId || decision.owner !== identity.owner || decision.roleId !== identity.roleId ||
+          decision.target?.id !== KNOWLEDGE_RECORDING_CAPABILITY ||
+          decision.target.digest !== operation.data.digests[KNOWLEDGE_RECORDING_CAPABILITY]) return false;
+        const trigger = triggerSchema.safeParse(await this.db.get(KERNEL_OWNER, "triggers", KNOWLEDGE_RECORDING_TRIGGER));
+        return Boolean(trigger.success && trigger.data.active && trigger.data.id === KNOWLEDGE_RECORDING_TRIGGER &&
+          trigger.data.tenantId === identity.tenantId && trigger.data.principal === identity.owner &&
+          trigger.data.executorRoleId === identity.roleId && trigger.data.source.kind === "event" &&
+          trigger.data.source.type === KNOWLEDGE_RECORDING_EVENT && trigger.data.target.kind === "capability" &&
+          trigger.data.target.capabilityId === KNOWLEDGE_RECORDING_CAPABILITY && trigger.data.target.contractDigest === decision.target.digest);
+      },
+    }));
     this.toolExecutors = toolExecutors;
     // SERVICE_CAPABILITY_RUNNER_WIRE_V1 - inyecta governance + getAgentRole en CapabilityRunner.
     // SERVICE_CAPABILITY_RUNNER_PROFILE_V1 - el perfil se elige de forma
@@ -1180,7 +1231,8 @@ export class AgentService {
       metaHints,
       health: {
         google,
-        worker: this.worker.running,
+        // WORKER_REAL_V1 - el worker corre en otro proceso: vale su latido, no lo que haga este.
+        worker: (await this.workerStatus()).running,
       },
     };
     // SYSTEM_CONTEXT_CACHE_V1 - guardamos en cache antes de devolver.
@@ -2026,19 +2078,24 @@ export class AgentService {
           { status: "new" },
           { status: "dismissed" },
         );
+    // IDEAS_UTILES_V1 - un boletín no es alguien que quiera quedar contigo. Las que ya salieron de uno se retiran.
+    const bulk = new Set(w.mail.filter((m) => isBulkMail(m.sender, m.body)).map((m) => m.id));
+    for (const { data: idea } of ideaPage)
+      if (idea.status === "new" && typeof idea.input.messageId === "string" && bulk.has(idea.input.messageId))
+        await this.db.compareAndSwap(owner, "ideas", idea.id, { status: "new" }, { status: "dismissed" });
     for (const mail of w.mail
       .filter(
         (m) =>
-          !obsolete("document", m.id) &&
+          !bulk.has(m.id) && !obsolete("document", m.id) &&
           m.attachments.length &&
-          /form|permission|complete|fill|sign/i.test(`${m.subject} ${m.body}`),
+          /\b(?:forms?|permission|complete|fill|sign|formulario|rellen\p{L}*|firm(?:a|ar|es|e)|autorizaci[oó]n)\b/iu.test(`${m.subject} ${m.body}`),
       )
       .slice(0, 5)) {
       const id = hash(`document:${mail.id}:${mail.body}`);
       const idea: Idea = {
         id,
-        title: `I can help with ${mail.subject}`,
-        reason: `${mail.sender} sent a document that may need your attention. I can prepare it and a reply for your review.`,
+        title: `Preparar el documento de «${mail.subject}»`,
+        reason: `${mail.sender} ha enviado un documento que parece esperar algo de ti. Puedo dejarlo preparado, con una respuesta, para que lo revises.`,
         evidence: [this.mailEvidence(mail)],
 prompt: `Help complete the PDF from and prepare a reply for review.`,
         kind: "document",
@@ -2051,14 +2108,14 @@ prompt: `Help complete the PDF from and prepare a reply for review.`,
     for (const mail of w.mail
       .filter(
         (m) =>
-          !obsolete("agent", m.id) &&
-          /coffee|meet|available|schedule/i.test(`${m.subject} ${m.body}`),
+          !bulk.has(m.id) && !obsolete("agent", m.id) &&
+          /\b(?:coffee|meet(?:ing)?|available|schedule|quedar|quedamos|vernos|reuni[oó]n|reunirnos|disponibilidad|un caf[eé])\b/iu.test(`${m.subject} ${m.body}`),
       )
       .slice(0, 5)) {
       await this.db.insertIfAbsent(owner, "ideas", {
         id: hash(`coordination:${mail.id}`),
-        title: `I can help coordinate ${mail.subject}`,
-        reason: `${mail.sender} mentioned getting together. I can check your calendar and prepare a response for review.`,
+        title: `Buscar hueco para «${mail.subject}»`,
+        reason: `${mail.sender} propone verse. Puedo mirar tu calendario y dejar una respuesta preparada para que la revises.`,
         evidence: [this.mailEvidence(mail)],
 prompt: `Review the email, check my calendar, and propose a next step. Ask me about missing preferences before preparing a reply.`,
         kind: "agent",
@@ -2072,8 +2129,8 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         const id = hash(`goal:${goal.id}:${goal.description}`);
         await this.db.insertIfAbsent(owner, "ideas", {
           id,
-          title: `Let's make a plan for ${goal.title}`,
-          reason: "This goal has no milestones yet. A concrete plan will give it a next step.",
+          title: `Hacer un plan para «${goal.title}»`,
+          reason: "Este objetivo aún no tiene pasos. Con un plan concreto sabrás cuál es el siguiente.",
           evidence: [{ id: goal.id, kind: "user", title: goal.title, excerpt: goal.description }],
           prompt: `Create an actionable plan for ${goal.title}. ${goal.description}`,
           kind: "plan",
@@ -2523,6 +2580,11 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
   async completeRuntime(runtimeId: string, durationMs: number): Promise<void> {
     if (!this.runtime) return;
     await this.runtime.complete(runtimeId, durationMs);
+  }
+
+  /** Al acabar el trabajo. Sin `error`, terminó bien; sin esto, la limpieza lo daría por caducado. Nunca rompe a quien llama. */
+  async endRuntime(owner: string, correlationId: string, error?: string): Promise<void> {
+    await this.runtime?.end(owner, correlationId, error).catch(() => undefined);
   }
 
   async failRuntime(runtimeId: string, error: string): Promise<void> {

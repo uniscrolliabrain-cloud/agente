@@ -1,0 +1,29 @@
+/* CODE_TERMINALS_V1 - panel del terminal, dentro de Agentia Code. */
+.agterm{position:relative;flex:none;display:flex;flex-direction:column;min-height:0;background:#17111f;color:#efe9f6;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #21182c1f;padding-bottom:env(safe-area-inset-bottom)}
+.agterm-grip{position:absolute;z-index:4;left:50%;top:-22px;width:min(60%,260px);height:44px;transform:translateX(-50%);display:grid;place-items:center;touch-action:none;cursor:ns-resize;outline-offset:-6px}
+.agterm-grip i{width:44px;height:5px;margin-top:14px;border-radius:9px;background:#a996c4}
+.agterm[data-dragging] .agterm-grip i{background:#e4d6fb}
+.agterm-title{flex:none;display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 66px 0 14px;font-size:12px;color:#bcaed0}
+.agterm-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agterm-dots{display:flex;gap:5px;flex:none}.agterm-dots i{width:6px;height:6px;border-radius:50%;background:#5b4b70}.agterm-dots i[data-on]{background:#c9b2f2}
+.agterm-view{position:relative;flex:1;min-height:0;overflow:hidden}
+.agterm-slide{position:absolute;inset:0;background:#17111f;transition:transform .2s ease}.agterm-slide[data-moving]{transition:none}
+.agterm-peek{position:absolute;inset-block:0;margin:0;display:flex;align-items:center;padding:0 18px;font-size:14px;color:#c9b2f2}.agterm-peek[data-side=left]{left:0}.agterm-peek[data-side=right]{right:0}
+.agterm-screen,.agterm-host{position:absolute;inset:0}
+.agterm-host{padding:3px 6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.agterm-host[data-online=false]{opacity:.55}
+.agterm-host .xterm{height:100%}.agterm-host .xterm .xterm-viewport,.agterm-host .xterm .xterm-scrollable-element{background:transparent!important}
+.agcode-shell .agterm-field{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;padding:0;border:0;resize:none;font-size:16px;pointer-events:none}
+.agterm-status,.agterm-toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:14px;background:#2f2440;font-size:12px;white-space:nowrap;pointer-events:none}
+.agcode-shell .agterm button{min-height:44px;color:#efe9f6}
+.agcode-shell .agterm-corner{position:absolute;right:10px;top:3px;z-index:3;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#3a2c50e6;box-shadow:0 2px 10px #0006;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+.agcode-shell .agterm-corner[data-adding]{background:#7950c7}
+.agcode-shell .agterm-handle{position:absolute;z-index:3;width:44px;height:44px;margin:-8px 0 0 -22px;touch-action:none;display:grid;place-items:start center}
+.agterm-handle::before{content:"";width:16px;height:16px;margin-top:8px;border-radius:50%;background:#c9b2f2}.agterm-handle[data-which=start]::before{border-top-right-radius:0;translate:-8px 0}.agterm-handle[data-which=end]::before{border-top-left-radius:0;translate:8px 0}
+.agterm-menu{position:absolute;z-index:4;left:50%;transform:translateX(-50%);display:flex;border-radius:14px;background:#fff;box-shadow:0 6px 24px #0007;overflow:hidden}
+.agcode-shell .agterm-menu button{padding:0 14px;color:#28112e;font-size:14px;white-space:nowrap;border-radius:0}.agterm-menu button+button{border-left:1px solid #eee9f2!important}
+.agterm-confirm,.agterm-manual{position:absolute;z-index:5;inset:auto 10px 10px;padding:12px 14px;border-radius:16px;background:#fff;color:#28112e;box-shadow:0 6px 28px #0008;font-size:14px;text-align:right}
+.agterm-confirm p{margin:0 0 6px;text-align:left}.agterm-manual label{display:grid;gap:6px;text-align:left}.agterm-manual textarea{border:1px solid #e0d6ea;border-radius:10px;padding:8px;font-size:16px;resize:none}
+.agcode-shell .agterm-confirm button,.agcode-shell .agterm-manual button{padding:0 14px;color:#54249b;font-weight:650}.agcode-shell .agterm-confirm button[data-danger]{color:#a3213b}
+.agterm-keys{flex:none;display:flex;gap:4px;padding:4px 6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+.agcode-shell .agterm-keys button{flex:1 0 auto;min-width:40px;padding:0 9px;font-size:13px;background:#2a2036;border-radius:10px}.agcode-shell .agterm-keys button[aria-pressed=true]{background:#7950c7}

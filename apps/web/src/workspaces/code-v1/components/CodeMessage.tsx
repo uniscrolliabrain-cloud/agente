@@ -39,7 +39,10 @@ function AssistantText({text,live}:{text:string;live:boolean}){
  },[text,shown,live]);
  return <MessageMarkdown text={shown}/>;
 }
+const NOTICE="[Aviso del terminal] ";
 export function CodeMessage({message,onDecision}:{message:CodeMessageData;onDecision?:(id:string,approve:boolean)=>Promise<void>}){
+ // Lo escribe el Computer cuando Claude acaba o pregunta, no el fundador.
+ if(message.role==="user"&&message.text.startsWith(NOTICE))return <p className="agcode-notice">{message.text.slice(NOTICE.length).split("\n")[0]}</p>;
  return <article className={message.role==="user"?"agcode-message":"agcode-assistant"} data-live={message.live||undefined}>{message.role==="user"?message.text:<AssistantText text={message.text} live={!!message.live}/>}
  {message.attachments?.map(a=><div key={a.id} className="agcode-row agcode-attachment"><Paperclip size={15}/><span title={a.metadata?.mimeType}>{a.metadata?.name??("Archivo adjunto · "+a.id)}{a.metadata&&" · "+Math.ceil(a.metadata.size/1024)+" KB"}</span></div>)}
  {message.approvals?.map(a=><ApprovalCard key={a.id} request={a} {...(onDecision?{onDecision}:{})}/>)}</article>;

@@ -32,6 +32,21 @@ export function loginWithCredentials(email: string, password: string): Promise<L
   });
 }
 
+/** CUENTA_V1 - dirección @ del dominio y contraseña propias. */
+export const loginWithAgntia = (direccion: string, clave: string) => startLogin("/api/auth/agntia/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ direccion, clave }) });
+/** La clave del enlace va detrás de #: no viaja al servidor ni queda en sus registros. */
+export const inviteToken = () => new URLSearchParams(window.location.hash.slice(1)).get("estrenar") ?? "";
+export async function readInvitation(token: string): Promise<{ direccion: string; nombre: string }> {
+  const res = await fetch("/api/auth/agntia/enlace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }), body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof body?.error === "string" ? body.error : "No se ha podido comprobar el enlace");
+  return body;
+}
+export async function acceptInvitation(token: string, clave: string): Promise<LoginResponse> {
+  const done = await startLogin("/api/auth/agntia/estrenar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, clave }) });
+  window.history.replaceState(null, "", window.location.pathname);
+  return done;
+}
+
 export function isPersonalEntry(): boolean {
   return isPersonalBrowser() && new URLSearchParams(window.location.search).get("personal") === "1";
 }

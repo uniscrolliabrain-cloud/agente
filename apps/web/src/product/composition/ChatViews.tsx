@@ -1,7 +1,9 @@
 // VISTAS_CHAT_V1 - lo que enseña un profesional, dentro de la conversación y en grande.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { giveOpinion, readTurnSources, type Opinion, type TurnSource, type TurnSources } from "../../api/turn-sources";
+import { useAppBridge } from "../../lib/app-bridge";
 import { readChatViews, type ChatView, type WaitingItem } from "../../api/chat-views";
 import { ChatCard, useTurnEnd } from "../../workspaces/agenda-v1/ChatCard";
 import { Face } from "../../workspaces/agenda-v1/Task";
@@ -47,18 +49,50 @@ function Settled({ now, children }: { now: boolean; children: ReactNode }) {
   return shown ? children : null;
 }
 
+/** FUENTES_DE_LA_RESPUESTA_V1 - plegado: en qué se apoya la respuesta, y el archivo se abre al tocarlo. */
+function Sources({ items }: { items: readonly TurnSource[] }) {
+  const bridge = useAppBridge();
+  return (
+    <details className="vw-sources">
+      <summary>{items.length === 1 ? "De dónde sale" : `De dónde sale (${items.length})`}</summary>
+      <ul>{items.map((s, i) => <li key={i}>{s.drive && bridge ? <button type="button" onClick={() => bridge.go("drive", s.drive)}>{s.title}</button> : <span>{s.title}</span>}
+        <small>{s.kind === "nota" ? "Nota" : "Documento"} del {new Date(s.at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</small></li>)}</ul>
+    </details>
+  );
+}
+/** PULGARES_QUE_ENSENAN_V1 - si sirvió o no. Lo que falló se escribe con sus palabras y lo recuerdan todos los agentes. */
+function Thumbs({ messageId, given }: { messageId: string; given?: Opinion }) {
+  const [own, setOwn] = useState<Opinion | undefined>(given), [asking, setAsking] = useState(false), [text, setText] = useState(given?.comment ?? ""), [says, setSays] = useState("");
+  const send = async (opinion: Opinion) => {
+    const before = own; setOwn(opinion); setSays("");
+    try { await giveOpinion(messageId, opinion); setAsking(false); setSays(opinion.comment ? "Apuntado. Lo tendremos en cuenta." : ""); }
+    catch { setOwn(before); setSays("No se ha podido guardar. Prueba otra vez."); }
+  };
+  return (
+    <div className="vw-thumbs">
+      <button type="button" aria-label="Me sirve" aria-pressed={own?.good === true} onClick={() => { setAsking(false); void send({ good: true }); }}><ThumbsUp size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label="No me sirve" aria-pressed={own?.good === false} onClick={() => { setAsking(true); if (own?.good !== false) void giveOpinion(messageId, { good: false }).then(() => setOwn({ good: false }), () => setSays("No se ha podido guardar. Prueba otra vez.")); }}><ThumbsDown size={16} aria-hidden="true" /></button>
+      {asking && <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ good: false, comment: text.trim() }); }}>
+        <input value={text} maxLength={600} onChange={(e) => setText(e.target.value)} aria-label="Qué ha fallado" placeholder="¿Qué ha fallado?" /><button type="submit" disabled={!text.trim()}>Enviar</button></form>}
+      <span role="status">{says}</span>
+    </div>
+  );
+}
 const NONE: WaitingItem[] = [];
 /** Con quién se habla, dicho como en la agenda. */
 export const talkingTo = (personaId: string | undefined, name: string | null | undefined): string =>
   (personaId && professionalOf(personaId)?.id) || PEOPLE.find((p) => p.name.toLowerCase() === name?.toLowerCase())?.id || "laia";
+const NO_TURNS: TurnSources[] = [];
 /** Se lee al abrir la conversación y cada vez que el profesional termina de hablar. */
 export function useChatViews(threadId: string | null, streaming: boolean, messages: readonly { id: string; role: string }[]) {
   const [shown, setShown] = useState<{ thread: string; list: ChatView[]; waiting: WaitingItem[] } | null>(null);
+  const [from, setFrom] = useState<{ thread: string; turns: TurnSources[] } | null>(null);
   const opening = useRef(new Set<string>()), first = useRef<string | null>(null);
   useTurnEnd(streaming, useCallback((signal: AbortSignal) => {
     if (!threadId) return;
     // Sin respuesta no se estorba a la conversación: se conserva lo que había.
     const read = () => readChatViews(threadId, signal);
+    void readTurnSources(threadId, signal).then(({ turns }) => { if (!signal.aborted) setFrom({ thread: threadId, turns }); }, () => undefined);
     void read().catch(async () => { await new Promise((go) => setTimeout(go, 1500)); signal.throwIfAborted(); return read(); }).then(({ views, waiting = [] }) => {
       if (signal.aborted) return;
       if (first.current !== threadId) { first.current = threadId; opening.current = new Set(views.map((v) => v.id)); }
@@ -66,10 +100,13 @@ export function useChatViews(threadId: string | null, streaming: boolean, messag
     }, () => undefined);
   }, [threadId]));
   const list = shown?.thread === threadId ? shown.list : null;
+  const turns = from?.thread === threadId ? from.turns : NO_TURNS;
   const after = useCallback((index: number, settled: boolean): ReactNode => {
-    if (!list?.length || !settled) return null;
-    return viewsAfter(list, messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
-  }, [list, messages]);
+    if (!settled) return null;
+    const views = viewsAfter(list ?? [], messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
+    const answered = viewsAfter(turns, messages, index), sources = answered.flatMap((t) => t.sources), last = answered.at(-1);
+    return <>{sources.length > 0 && <Sources items={sources} />}{last && <Thumbs key={last.messageId} messageId={last.messageId} given={last.opinion} />}{views}</>;
+  }, [list, turns, messages]);
   /** Cuántas había al abrir: la conversación se coloca al final una vez, con ellas ya puestas. */
   return { after, ready: list !== null, waiting: shown?.thread === threadId ? shown.waiting : NONE };
 }

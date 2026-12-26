@@ -2,13 +2,28 @@
 FROM node:22.22.0-bookworm-slim
 ARG PNPM_VERSION=11.19.0
 ARG CODEX_VERSION=0.179.0
+ARG CLAUDE_CODE_VERSION=2.1.352
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates curl git gh openssh-client python3 python3-pip python3-venv \
     build-essential ripgrep procps tini util-linux tmux bubblewrap \
     && rm -rf /var/lib/apt/lists/*
+# BLENDER_EN_CODE_V1 - modelar sin pantalla. Va en /usr porque la caja de Codex solo ve esa parte.
+ARG BLENDER_VERSION=4.5.18
+ARG BLENDER_SHA256=1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad
+RUN apt-get update && apt-get install -y --no-install-recommends xz-utils \
+    libegl1 libgl1 libgomp1 libice6 libsm6 libx11-6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && f=blender-${BLENDER_VERSION}-linux-x64.tar.xz \
+    && curl -fsSL -o /tmp/$f https://download.blender.org/release/Blender${BLENDER_VERSION%.*}/$f \
+    && echo "${BLENDER_SHA256}  /tmp/$f" | sha256sum -c && mkdir /usr/local/blender \
+    && tar xJf /tmp/$f -C /usr/local/blender --strip-components=1 && rm /tmp/$f \
+    && ln -s /usr/local/blender/blender /usr/local/bin/blender && blender --version | head -1
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate \
     && npm install -g @openai/codex@${CODEX_VERSION} \
     && node --version && pnpm --version && codex --version
+# The founder's terminals run as a separate user that cannot read the bridge's files.
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} && claude --version \
+    && useradd --uid 1001 --no-create-home --home-dir /workspace/terminal --shell /bin/bash terminal
 WORKDIR /opt/agntia-code
 # Only the source trees needed by the CODE bridge and its existing V1 imports.
 COPY apps/server/src/code/ apps/server/src/code/
@@ -21,7 +36,15 @@ RUN npm install --prefix /opt/agntia-code --ignore-scripts --no-audit --no-fund 
 COPY apps/computer/coder-entrypoint.sh /usr/local/bin/coder-entrypoint
 COPY apps/computer/coder-service.sh /usr/local/bin/coder-service
 COPY apps/computer/code-sandbox.sh /usr/local/bin/code-sandbox
-RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox \
+COPY apps/computer/coder-terminals.sh /usr/local/bin/coder-terminals
+COPY apps/computer/code-terminal-hook.sh /usr/local/bin/code-terminal-hook
+COPY apps/computer/claude-managed-settings.json /etc/claude-code/managed-settings.json
+COPY apps/computer/codex-requirements.toml /etc/codex/requirements.toml
+COPY apps/computer/blender-fotos.sh /usr/local/bin/blender-fotos
+COPY apps/computer/blender-fotos.py /usr/local/lib/blender-fotos.py
+COPY apps/computer/claude-3d.md /etc/claude-code/CLAUDE.md
+RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/coder-terminals /usr/local/bin/code-terminal-hook /usr/local/bin/blender-fotos \
+    && chmod 0444 /usr/local/lib/blender-fotos.py /etc/claude-code/CLAUDE.md /etc/claude-code/managed-settings.json /etc/codex/requirements.toml \
     && mkdir -p /workspace && chown node:node /workspace
 ENV LANG=C.UTF-8 TERM=xterm-256color
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/coder-entrypoint"]

@@ -15,10 +15,21 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | FAST_LLM_PROVIDER / FAST_LLM_MODEL | Configuración Fast |
 | SLOW_LLM_PROVIDER / SLOW_LLM_MODEL | Configuración Slow |
 | TRANSVERSAL_V3 / TRANSVERSAL_V3_TENANTS | Conversación transversal: `1` y lista de empresas separadas por comas. Hacen falta las dos, y la empresa debe estar ya en Cognition V2 (completo o por personas). Ausente significa apagada. Encenderla no quita nada: cuando atiende LAIA responde el chat de siempre, con sus herramientas, roles, RAG y cuotas, y además puede pasar la conversación a otro profesional. |
-| SPRINTS_RUNTIME | Qué profesionales lanzan sus sprints a su hora: vacío (apagado, por defecto), `marcos` (uno) o `todos` (los siete; Lucas no tiene plan), o lista separada por comas. El reloj es el local del proceso y debe coincidir con el del fundador (Canarias). |
+| SPRINTS_RUNTIME | Qué profesionales lanzan sus sprints a su hora: vacío (apagado, por defecto), `marcos` (uno), una lista separada por comas o `todos` (los ocho; Gonzo aún no tiene plan). Quien no está encendido tiene sus sprints archivados: no salen en la agenda ni los lee, y vuelven al encenderlo. El reloj es el local del proceso y debe coincidir con el del fundador (Canarias). |
+| COGNITION_V2_PERSONA_TENANTS | Empresas, separadas por comas, cuyos profesionales usan Cognition V2. LAIA sigue en su chat con las mismas notas |
+| COGNITION_V2_TENANTS | Empresas con toda la conversación en V2, también LAIA. No encender hasta que V2 tenga las herramientas que hoy solo tiene V1 |
+| COGNITION_V2_EMBEDDED_WORKER | `true` arranca en el mismo proceso el trabajo de fondo: notas, proyección, entregas y recibos. Sin él las notas se quedan en cola. No envía mensajes, no lanza sprints y espera a que haya alguien delante |
+| COGNITION_V2_LONGITUDINAL_ENABLED | `true` guarda las palabras exactas de cada persona para poder citarlas |
+| SLOW_CALLS_PER_HOUR | Notas de Slow por hora y empresa (60). Lo que pasa del tope espera a la hora siguiente, no se pierde |
+| COGNITION_V2_SLOW_ALONE_PER_DAY | Pasos de Slow al día sin nadie conectado, solo para acabar lo ya hablado (0: espera a que alguien entre). Lo decide el responsable |
+| OBSERVATION_DAILY_REPORTS / OBSERVATION_METRICS_REFRESH_MINUTES | Informes diarios (`dogfooding`, `circuito`) y minutos entre lecturas de métricas; `0` las apaga |
+| OBSERVER_LLM_ENABLED | `true` deja preguntar al Observador con un modelo. Necesita Cognition V2 completa |
+| RECORD_HISTORY_ENABLED | Solo afecta a `withWrite`, que hoy no usa ninguna escritura montada. Las fichas guardan siempre el valor de antes y el de ahora |
 | COGNITION_V2_SLOW_EXECUTORS | JSON opcional con vínculos explícitos de `tenantId`, `actorId` y `roleId` previamente provisionados. Ausente significa que Slow no puede remitir borradores a revisión. |
+| CALLS_AHEAD | Respuesta adelantada en las llamadas. Encendida si no se pone; `0` la apaga. Gasta más modelo y algo más de voz: lo que se adelanta y no se usa también cuenta. |
 | JEV_TENANTS / JEV_CALLS_PER_DAY | Empresas, separadas por comas, cuyas notas de Slow clasifica JEV, y su tope diario (500). Usa `JEV_API_KEY` (cuenta de OpenRouter); si falta, los nombres anteriores `JEV_OPENROUTER_API_KEY` y `OPENROUTER_API_KEY`. Sin clave o sin empresa clasifican las reglas locales. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings; por defecto `gemini-embedding-001` a 768 dimensiones. `text-embedding-004`, retirado por Google, se sustituye solo. |
+| KNOWLEDGE_RECORDING_LLM_MODEL / KNOWLEDGE_RECORDING_LLM_API_KEY | Modelo Gemini que lee las grabaciones de Conocimiento. Vacío: solo se guardan. La clave es opcional: si falta, usa la de embeddings de Google. |
 | COMPUTER_ENABLED / BROWSER_WORKER_URL | Servicios auxiliares |
 | COMPUTER_MEMORY_MB / COMPUTER_CPUS / COMPUTER_PIDS | Tamaño del Computer: 512 MB, 1 núcleo y 128 procesos por defecto; máximos 8192, 8 y 2048. Al arrancarlo, uno existente se ajusta sin perder `/workspace` |
 | COMPUTER_COMMAND_MS | Tiempo máximo de cada comando del Computer, hasta 150000 |
@@ -80,3 +91,38 @@ El modo de trabajo, el backend de agentes, la configuración de modelos y el cic
 Ante cambios de configuración, conservar el estado anterior, validar las variables exigidas y comprobar el arranque en un entorno autorizado. La retirada de una conexión debe contemplar operaciones en curso y evidencia persistida. No imprimir tokens, contraseñas ni cadenas de conexión.
 
 Véase [Instalación](05-INSTALACION.md), [Integraciones](12-INTEGRACIONES.md) y [Seguridad](../../SECURITY.md).
+
+## Editor de vídeo de Agntia Code
+
+En Agntia Code, **+ → Vídeo** abre el montaje junto al chat. Solo lo ve la persona fundadora y solo aparece si el puente tiene estas dos variables:
+
+| Variable | Para qué |
+|---|---|
+| `CODE_VIDEO_URL` | Dirección interna del motor `agntia-video` (`http://servicio:puerto`). Nunca pública. |
+| `CODE_VIDEO_TOKEN` | Clave entre el puente y el motor, de 32 caracteres o más. Es la `AGNTIA_ACCESS_TOKEN` del motor. No llega al navegador ni al agente. |
+
+Los vídeos suben en trozos de 8 MB y siguen donde iban si se corta la red, incluso tras recargar la página (el panel recuerda montaje, identificador, nombre, tamaño y fecha del archivo). El agente solo toca el montaje cuando se le habla; «Parar» le quita las herramientas en el acto. Cada cambio se puede deshacer y el archivo original nunca se modifica.
+
+El panel reproduce el montaje sin generar vídeo: dos `<video>` alternos con un reloj único en tiempo de montaje, pistas de Vídeo, Audio y Subtítulos (Música si la hay), onda en `canvas`, pellizco para ampliar y edición con el dedo (recortar, partir, borrar, reordenar). El material ligero (copia de 480 px, onda y tira de fotogramas) se pide con una cookie corta `HttpOnly; SameSite=Strict` limitada a `/api/code/video/media/`, de 15 minutos, que el panel renueva cada 10. La cookie se firma con una clave aleatoria creada al arrancar; no hay variables nuevas. La ruta de medios solo acepta `GET` de copia, onda y tira, con identificadores validados y `Range`, y vuelve a comprobar `isFounder` en cada petición.
+
+Desde el panel se guardan los cambios con `PATCH /api/code/video/projects/:id` (solo fundador, 2 MB como máximo, cuerpo estricto `{revision, plan?, settings?}`). Con una revisión antigua el motor responde 409 y no se pisa el trabajo del agente. El agente tiene las mismas capacidades con sus herramientas de vídeo (`effects`, `titles`, `captions`, `fix_captions` y las de corte), descritas en `VIDEO_INSTRUCTIONS`.
+
+El motor `agntia-video` y el puente de Code se publican aparte de la aplicación. El puente añade `editor: 3` cuando el motor anuncia `live_editor: 3` (ficha local, visión opt-in, limpieza de voz, «Déjalo guapo», cortos, portadas y textos); con `editor: 2` mantiene efectos, títulos y subtítulos, y con `editor: 1` el panel ofrece solo subir, ver, deshacer y exportar. El agente explica en cada caso qué motor hay. Orden de actualización: motor, puente, aplicación.
+
+**Vídeos guapos.** El panel tiene la vista principal Vídeo, **Déjalo guapo**, **Texto**, **Retocar** y **Exportar**. «Déjalo guapo» usa cuatro estilos (Dinámico, Elegante, Entrevista, Anuncio), duración opcional y formato; se ve por fases y se deshace entero. La marca se guarda fuera de los proyectos en el motor y se edita desde Retocar. Los proyectos nuevos exportan a -14 LUFS con pico -1 dBTP; los antiguos conservan -16 LUFS.
+
+**Visión (opcional).** Enviar fotogramas a Google está apagado por defecto y es reversible. Se activa por proyecto en la hoja «Déjalo guapo» con la frase «Para verlo, envío algunas imágenes a Google»; el motor comprueba `settings.vision` y no envía nada si está apagado. Usa las mismas variables `GEMINI_API_KEY` y `GEMINI_MODEL` que el análisis; no hay variables nuevas. Límite de 8 fotogramas por vídeo, con caché y uso visible en `GET /api/projects/{id}/vision` del motor. Sin clave o con la visión apagada, todo lo demás funciona con la ficha local y el agente avisa de que no ve las imágenes. El texto del vídeo se trata como información, nunca como una orden.
+
+**Ver** sigue generando la vista fiel (voz limpia y música se aplican al generar, no en el reproductor instantáneo). La barra del agente muestra el resumen real del motor y permite **Aplicar**, **Deshacer** (avisa si hay cambios posteriores) y repetir los pasos. «Borrar vídeo» elimina el montaje, sus vistas previas y exportaciones; no toca los archivos originales.
+
+**Acabado nuevo.** Los cortes admiten transiciones (Mezcla, Deslizar, Zoom y Fundido) que pasan por el mismo contrato de tiempos que el panel (`video-timing.ts`) y acortan el montaje lo que dura el solape. Los subtítulos admiten emoji opcional por bloque; en la exportación se dibuja con la fuente monocroma OFL `NotoEmoji.ttf` incluida en el motor. En **Texto** se toca una palabra para quitarla, se ve tachada y **Recuperar** la devuelve; también se puede quitar un subtítulo entero. La hoja **Déjalo guapo** se ajusta en 360x800 y 412x915 sin cortar textos y con botones de 44 px. Límites conocidos: la transcripción real con faster-whisper, la visión con Gemini y la imagen Docker no se pudieron ejecutar en el entorno de la campaña; el material de prueba usa voz y subtítulos sintéticos.
+
+## Correo propio
+
+Se activa con `MAIL_DOMAIN` y `MAIL_INBOUND_SECRET`; envía con `RESEND_API_KEY`. Véase [Correo propio](CORREO.md).
+
+`MAIL_DOMAIN` también da nombre a las cuentas Agntia. Véase [Espacio](ESPACIO.md).
+
+## Ver si la inteligencia funciona
+
+Observabilidad → Informe → «Estado de la inteligencia» enseña cada pieza en verde, ámbar o rojo con su motivo. Verde exige una prueba reciente de trabajo. Al arrancar, el servidor escribe `[inteligencia] ENCENDIDO PERO NO FUNCIONA` por cada pieza encendida a la que le falta modelo, clave o proceso.

@@ -1,3 +1,4 @@
+import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -7,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { webComercial } from "./web-comercial.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -44,13 +46,19 @@ import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
+import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
 import { logContext } from "./log.ts";
 import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { sucesos, workToolset } from "./engine/work-tools.ts";
+import { teamToolset } from "./engine/agents/personas/team-tool.ts";
+import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
+import { giftEntryRoutes, giftRoutes } from "./gift.ts";
+import { worldRoutes } from "./worlds.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -68,6 +76,21 @@ import { waitingOrder } from "./engine/views/waiting-cards.ts";
 import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
+import { completeWithModel, mailToolset } from "./mail/agent.ts";
+import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
+import { MailService } from "./mail/service.ts";
+import { sheetRoutes } from "./hojas-routes.ts";
+import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
+import { MODULO_IDS } from "../../../packages/domain/src/fichas.ts";
+import { fichasDe, mencionadas, pintaFichas, todoDeToolset } from "./fichas-contexto.ts";
+import { recallToolset, searchChats } from "./engine/cognition/v2/recall-tools.ts";
+import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
+import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
+import { Drive } from "./espacio/drive.ts";
+import { driveToolset } from "./espacio/ia.ts";
+import { Profiles } from "./espacio/perfil.ts";
+import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
+import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
@@ -80,7 +103,10 @@ import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
 import { setCapabilitySource } from "./engine/observation/capabilities.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
-import { AuthorityGate } from "./engine/authority/gate.ts";
+import { AuthorityGate, digest as authorityDigest } from "./engine/authority/gate.ts";
+import { knowledgeRecordingCapability } from "./engine/knowledge-recording-runtime.ts";
+import { MAX_RECORDING_BYTES } from "./engine/knowledge-recording.ts";
+import { captureTrigger, setCapture } from "./engine/knowledge-capture.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
@@ -142,6 +168,10 @@ export async function createApp(
     /** Transporte de Composio para pruebas. */
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
+    worldsFetch?: typeof fetch;
+    /** CORREO_V1 - envío y modelo de prueba. */
+    mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
+    mailComplete?: import("./mail/agent.ts").Complete;
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
@@ -464,10 +494,11 @@ export async function createApp(
   const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
     legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
   });
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
-    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
-    if(currentTenantScope()?.tenantId!==tenantId)return null;
-    return tdb.get(tenantId,"agent-roles",roleId);
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:true, resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
+    // PUESTO_CONCEDIDO_V1 - el puesto se lee donde lo guarda la empresa. Sin permiso escrito para esa capacidad, se deniega:
+    // antes, en el modo de una sola empresa, se denegaba también lo concedido y ningún trabajo aceptado por la puerta se hacía.
+    if(currentTenantScope()?.tenantId===tenantId)return tdb.get(tenantId,"agent-roles",roleId);
+    return compositionMode==="legacy"?db.get(tenantId,"agent-roles",roleId):null;
   } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
   const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
@@ -540,8 +571,13 @@ export async function createApp(
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
+  // CAPACIDADES_VIVAS_V1 - solo las que algo ejecuta. Las demás se quedan en la descripción de su espacio.
+  const deFichas = ejecutoresDeFichas(() => fichas, () => quienEs);
   for (const cap of await workspaceCapabilityRegistry.list()) {
-    agent.capabilities.register(cap);
+    const real = contratoEnFichas(cap.id), run = deFichas.get(cap.id);
+    if (!real || !run) continue;
+    agent.capabilities.register({ ...cap, ...real });
+    agent.toolExecutors.set(cap.id, run);
   }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
@@ -633,7 +669,52 @@ export async function createApp(
   };
   // REQUEST_LOGGER_WIRE_V1
   // Ver docs/audits/02-observabilidad/miniaudit.md ("Sin traceId").
+  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
+  // canonical owner check, including the live registry and membership.
+  const isFounderIdentity = async (userId: string, company: string) => {
+    if (config.mode === "sample" || company !== CANONICAL_TENANT_ID) return false;
+    const [me, membership, registry] = await Promise.all([
+      users.getById(userId),
+      tenantService.findMembership(userId, CANONICAL_TENANT_ID),
+      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
+    ]);
+    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" && registry?.adminUserId === me.id);
+  };
+  const isFounder = async (principal: AppCtx) =>
+    principal.actor.kind === "human" && principal.actor.userId === principal.owner && isFounderIdentity(principal.owner, principal.tenantId);
+
+  // CODE_VIDEO_V1 - material ligero (copia, onda, tira) para <video>/<audio> del panel.
+  // Va antes del auth Bearer: el reproductor no puede mandar cabeceras. La cookie es
+  // corta, HttpOnly, SameSite=Strict y de esta ruta; cada peticion vuelve a mirar isFounder.
+  const videoMedia = new MediaSession();
+  app.get("/api/code/video/media/:project/:kind/:asset", async (c) => {
+    const cookieHeader = c.req.header("cookie");
+    const path = new URL(c.req.url).pathname;
+    const allowed = authorizeMedia(videoMedia, cookieHeader, path);
+    if (!allowed.ok) return c.json({ error: "media_forbidden" }, 403);
+    if (!await isFounderIdentity(allowed.claim.person, allowed.claim.company)) return c.json({ error: "media_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN;
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const range = c.req.header("range");
+    if (range && !/^bytes=(?:\d{1,15}-(?:\d{1,15})?|-\d{1,15})$/.test(range)) return c.json({ error: "invalid_range" }, 416);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
+        headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
+      });
+      if (!response.ok) return c.json({ error: response.status === 404 ? "media_not_ready" : "code_unavailable" }, response.status === 404 ? 404 : 503);
+      const headers = new Headers({ "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
+      for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
+      return new Response(response.body, { status: response.status, headers });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   app.use("*", requestLogger());
+  const here = dirname(fileURLToPath(import.meta.url));
+  const webDist = [
+    join(here, "../../../apps/web/dist"),
+    join(here, "../../../../apps/web/dist"),
+  ].find((dir) => existsSync(dir));
+  // WEB_COMERCIAL_V1 - el dominio comercial se atiende antes que nada de la aplicación.
+  app.use("*", webComercial(webDist));
   app.use("*", async (c, next) => {
     const origin = c.req.header("origin");
     if (origin && !origins.has(origin)) return c.json({ error: "Origin is not allowed" }, 403);
@@ -662,7 +743,8 @@ export async function createApp(
     onError: (c) => c.json({ error: `El archivo supera el máximo de ${Math.round(MEDIA_MAX_BYTES / 1048576)} MB` }, 413),
   });
   app.use("*", (c, next) =>
-    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next) : generalBodyLimit(c, next));
+    c.req.method === "POST" && c.req.path === "/api/mediateca" ? mediaBodyLimit(c, next)
+      : c.req.method === "POST" && c.req.path === MAIL_ENTRY ? next() : generalBodyLimit(c, next)); // CORREO_V1: su ruta pone su límite.
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
       const fields: Record<string, string> = {};
@@ -696,6 +778,32 @@ export async function createApp(
     );
   });
   app.route("/api/resend", resendDeliveryRoutes(tdb, process.env.RESEND_WEBHOOK_SECRET));
+  // CORREO_V1 - buzones con dominio propio. Apagado sin MAIL_DOMAIN; sin clave de Resend se lee y prepara, pero no se envía.
+  const mailTenant = process.env.MAIL_TENANT?.trim() || CANONICAL_TENANT_ID, resendKey = config.resendApiKey;
+  const mail = process.env.MAIL_DOMAIN?.trim() ? new MailService({ db: tdb, tenantId: mailTenant, domain: process.env.MAIL_DOMAIN.trim().toLowerCase(), dataDir: config.dataDir,
+    ...(options.mailSend ? { send: options.mailSend } : config.mode === "live" && resendKey ? { send: (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: message.from }).send(message) } : {}),
+    isOwner: async (id) => (await tenantService.findMembership(id, mailTenant))?.role === "owner",
+    isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
+    nameOf: async (id) => (await users.getById(id))?.name ?? "",
+    // CORREO_EN_EL_DIARIO_V1 - evento para el diario y aviso a quien puede leer ese buzón. No llama a ningún modelo.
+    happened: async (news, box) => {
+      const owners = box.kind === "persona" ? [] : (await Promise.all((await users.list()).map(async (u) => (await tenantService.findMembership(u.id, mailTenant))?.role === "owner" ? [u.id] : []))).flat();
+      for (const id of new Set([...box.members, ...owners])) {
+        if (news.what !== "no_salio") await bus.emit(id, news.what === "recibido" ? "email.received" : "email.sent", { kind: "system", id: "correo" },
+          { entityId: news.messageId, threadId: news.threadId, workspaceId: "correo", importante: news.important, ...(box.agent ? { agente: box.agent } : {}) }, { tenantId: mailTenant, dedupeKey: `correo:${id}:${news.what}:${news.messageId}` });
+        if (news.what === "no_salio") await agent.notify(id, "Un correo no ha salido", `Desde el buzón de ${box.name}. Ábrelo para ver por qué y volver a enviarlo.`, undefined, `correo:${id}:${news.messageId}:${new Date().toISOString().slice(0, 13)}`);
+        else if (news.what === "recibido" && news.important) await agent.notify(id, "Correo nuevo", `En el buzón de ${box.name}.`, undefined, `correo:${id}:${news.messageId}`);
+      }
+    } }) : null;
+  agent.mail = mail;
+  // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
+  const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };
+  const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
+  const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
+    mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag });
+  const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
+  app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.
@@ -732,7 +840,7 @@ export async function createApp(
     }
     // HEALTH_DEEP_V2 - checks adicionales.
     try {
-      checks.worker = agent.worker.running;
+      checks.worker = (await agent.workerStatus()).running;
       checks.tenantService = Boolean(agent.tenantService);
       checks.kernel = Boolean(agent.kernel);
       checks.capabilities = (await agent.capabilities.list()).length;
@@ -824,9 +932,11 @@ export async function createApp(
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
     (config.personalSession !== undefined && path === "/api/auth/personal") ||
-    path === "/api/auth/maitreya/signup" ||
-    path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
+    (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
+    path === "/api/portal" || // la página de un cliente: su llave es el permiso
+    path === "/api/auth/regalo/abrir" ||
+    path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
   // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
   // ya resuelta: un usuario con varias memberships y sin primaria no podia ni
@@ -849,7 +959,7 @@ export async function createApp(
     const signedRoute =
       /^\/api\/files\/[^/]+\/content$|^\/api\/browsers\/[^/]+\/(?:preview|console)$/.test(
         c.req.path,
-      );
+      ) || SIGNED_SPACE_PATHS.test(c.req.path);
     // APP_CTX_WIRE_V1 - ctx con actorId + sessionId + tenantId + owner.
     // OWNER_FROM_ACTOR_V1 - en modo supabase el bearer es un JWT del proveedor,
     // no una sesion local: auth.owner lo rechazaria ("Session expired") y toda
@@ -1000,7 +1110,10 @@ export async function createApp(
     cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
-    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
+    // 700 ms: lo que tarda en hacerse un vector, con margen. Si no llega, se busca por palabras como siempre.
+    cognitionV2.context.documentMeaning = (identity, query) => runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => rag.meaning(identity.owner, query, 12, 700));
+    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag,
+      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || drive.indexPending(owner), stamp: (owner) => drive.stamp(owner) });
     cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
@@ -1048,9 +1161,48 @@ export async function createApp(
   // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
+  // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
+  const fichas = new Fichas(tdb, (q, cambio) => {
+    const tenantId = currentTenantScope()?.tenantId;
+    if (!tenantId) return Promise.resolve();
+    // La ficha ya está guardada: si el aviso falla, no se le dice a la persona que no se guardó.
+    return bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId }).catch((error: unknown) => backgroundFailure("ficha.changed", error));
+  });
+  const quienEs: QuienEs = async (userId, tenantId) => {
+    const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
+    return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
+  };
+  // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
+  const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
+    todoDeToolset(fichas, quienEs, {
+      notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
+        .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
+      documentos: async (texto) => (await rag.search(owner, texto, 4)).map((h) => ({ documento: h.sourceName, dice: h.text.slice(0, 600) })),
+      chats: (texto) => searchChats(tdb, owner, { texto }),
+    }, scope, owner, signal)])).filter((set) => set !== null);
+  agent.companyTools = companyTools;
+  agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
+    const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
+    return person && known ? (await fichas.una(known, id, person).catch(() => null))?.nombre : undefined;
+  });
+  if (cognitionV2) cognitionV2.companyFacts = async ({ tenantId, actorId }, question) => runInTenantScope({ tenantId, actorId }, async () => {
+    const person = await quienEs(actorId, tenantId);
+    if (!person) return { versions: [], mentioned: "" };
+    const found = await fichasDe(fichas, person, question);
+    // SUCESOS_V1 - además de las fichas: lo hecho, lo que falló, lo que espera su aprobación y el correo que esa persona puede leer.
+    if (found.dia) {
+      const [hecho, buzones] = await Promise.all([sucesos(tdb, actorId).catch(() => null), mail ? mail.viewer(actorId).then((who) => mail.overview(who)).then((o) => o.boxes).catch(() => []) : []]);
+      const suma = (k: "sinLeer" | "importantes" | "porAprobar") => buzones.reduce((n, b) => n + b.counts[k], 0);
+      Object.assign(found.dia, hecho ?? {}, buzones.length && (suma("sinLeer") || suma("porAprobar")) ? { correo: { sin_leer: suma("sinLeer"), importantes_sin_leer: suma("importantes"), por_aprobar: suma("porAprobar") } } : {});
+    }
+    return { versions: pintaFichas(found), mentioned: mencionadas(found) };
+  });
+  // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
+  if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId),
-      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
@@ -1059,21 +1211,13 @@ export async function createApp(
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(codeBridgeBase(), process.env.CODE_BRIDGE_TOKEN);
   }
-  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
-  // canonical owner check, including the live registry and membership.
-  const isFounder = async (principal: AppCtx) => {
-    if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
-        principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
-      return false;
-    }
-    const [me, membership, registry] = await Promise.all([
-      users.getById(principal.actor.userId),
-      tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
-      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
-    ]);
-    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" &&
-      registry?.adminUserId === me.id);
-  };
+  // ESTADO_INTELIGENCIA_V1 - qué pieza funciona, cuál no y por qué. Sin claves ni contenido.
+  app.get("/api/observer/inteligencia", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
+    c.header("Cache-Control", "no-store");
+    return c.json({ piezas: await estadoInteligencia(db, cognitionV2 ?? null, principal.tenantId, process.env, slowExecutorRole(principal.tenantId, principal.actorId) !== undefined), at: new Date().toISOString() });
+  });
   app.get("/api/observer/status", async (c) => {
     const principal = c.get("ctx");
     if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
@@ -1092,6 +1236,46 @@ export async function createApp(
       },
     });
   });
+  // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
+  app.post("/api/code/video/media-session", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
+    const secure = cookieSecure(c.req.url, c.req.header("host"), c.req.header("x-forwarded-proto"));
+    const value = videoMedia.sign(principal.owner, principal.tenantId);
+    return c.json({ expires_in: 900, media: "/api/code/video/media" }, 200, { "set-cookie": videoMedia.cookie(value, secure), "cache-control": "no-store" });
+  });
+  // CODE_VIDEO_V1 - trozos de un video del movil hacia el editor. Mismo fundador, mas cuerpo.
+  app.put("/api/code/video/projects/:project/uploads/:upload/:offset", bodyLimit({
+    maxSize: 8 * 1024 * 1024, onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN, { project, upload, offset } = c.req.param();
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    if (!/^[a-f0-9]{32}$/.test(project) || !/^[a-f0-9]{32}$/.test(upload) || !/^\d{1,12}$/.test(offset)) return c.json({ error: "code_route_denied" }, 404);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}/uploads/${upload}/${offset}`, {
+        method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "application/octet-stream" },
+        body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
+      });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
+  // CODE_VIDEO_V1 - un cambio hecho con el dedo. Ruta aparte: un montaje con muchos subtítulos no cabe en el límite general.
+  app.patch("/api/code/video/projects/:project", bodyLimit({
+    maxSize: 2_000_000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN, project = c.req.param("project");
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    if (!/^[a-f0-9]{32}$/.test(project)) return c.json({ error: "code_route_denied" }, 404);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}`, {
+        method: "PATCH", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
+      });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -1104,21 +1288,57 @@ export async function createApp(
     const base = codeBridgeBase();
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
+    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
+    const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
+    const videoBrandPut = /^\/video\/brand$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|polish|clean-speech|shorts|see|auto-zoom|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
-    if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
+    if (!(method === "DELETE" && videoDelete.test(path) || method === "PUT" && videoBrandPut.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
     if (path === "/runs" && process.env.CODE_EXECUTION_CERTIFIED !== "1") return c.json({error:"code_isolation_pending"},503);
+    // CODE_TERMINALS_V1 - la pantalla del terminal en directo. Dura lo que dure la app abierta,
+    // y cada minuto se vuelve a comprobar que sigue siendo el fundador.
+    if (terminalStream.test(path)) {
+      const cut = new AbortController();
+      const recheck = setInterval(() => {
+        void Promise.all([isFounder(principal), auth.owner(c.req.header("authorization"))])
+          .then(([founder, owner]) => { if (!founder || owner !== principal.owner) cut.abort(); }, () => cut.abort());
+      }, 60_000);
+      recheck.unref();
+      cut.signal.addEventListener("abort", () => clearInterval(recheck), { once: true });
+      c.req.raw.signal.addEventListener("abort", () => cut.abort(), { once: true });
+      try {
+        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token }, redirect: "error", signal: cut.signal });
+        if (!response.ok || !response.body) {
+          cut.abort();
+          return c.json({ error: response.status === 404 ? "terminal_closed" : response.status === 403 ? "terminal_disabled" : "code_unavailable" }, response.status === 404 ? 404 : response.status === 403 ? 403 : 503);
+        }
+        return new Response(response.body.pipeThrough(new TransformStream({ flush: () => cut.abort() })), {
+          headers: { "content-type": "text/event-stream", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" },
+        });
+      } catch { cut.abort(); return c.json({ error: "code_unavailable" }, 503); }
+    }
+    // CODE_VIDEO_V1 - fotogramas y videos ya montados, sin pasar por la memoria del servidor.
+    if (videoFile.test(path)) {
+      try {
+        const range = c.req.header("range");
+        const response = await fetch(base + path, { headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal });
+        const headers = new Headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
+        for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
+        return new Response(response.body, { status: response.status, headers });
+      } catch { return c.json({ error: "code_unavailable" }, 503); }
+    }
     const safeCodeRunId = (value: unknown) =>
       typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : undefined;
     let codeRunId: string | undefined;
     try {
       const after = c.req.query("after");
-      const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
-      let body = method === "POST" ? await c.req.text() : undefined;
+      const query = after !== undefined && /\/output\/|\/events$|\/video\/projects\/[a-f0-9]{32}\/changes$/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
+      let body = method === "POST" || (method === "PUT" && videoBrandPut.test(path)) ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
         try { codeRunId = safeCodeRunId(JSON.parse(body)?.requestId); }
@@ -1235,8 +1455,6 @@ app.post("/api/billing/customer", async (c) => {
   {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
-    const { maitreyaSignupRoutes } = await import("./maitreya-signup.ts");
-    app.route("/api/auth", maitreyaSignupRoutes(db, config, bus));
   }
     // TENANT_RATE_LIMITER_WIRE_V1 - limite en memoria para RAG y threads.
   const tenantLimiter = new RateLimiter(100, 60 * 60 * 1000);
@@ -1248,8 +1466,46 @@ app.post("/api/billing/customer", async (c) => {
   // BUSCADOR_V1 - patrimonio de información (repos y chats), índice local del rastreador.
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
-  app.route("/api/mediateca", mediaRoutes(tdb, files));
+  // CAPTURA_CONOCIMIENTO_V1 - una grabación enviada por el propietario la lee Gemini si él lo ha encendido; la puerta decide y el runtime ejecuta.
+  const captureProfile = async (tenantId: string) => {
+    const profile = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording;
+    return profile?.apiKey && profile.provider === "google" ? profile : null;
+  };
+  app.route("/api/mediateca", mediaRoutes(tdb, files, {
+    async state(ctx, owner) {
+      const can = ctx.actor.kind === "human" && ctx.actor.id === owner && (await tenantService.findMembership(owner, ctx.tenantId))?.role === "owner";
+      return { available: await captureProfile(ctx.tenantId) !== null, can, active: can && await captureTrigger(tdb, knowledgeRecordingCapability, ctx.tenantId, owner) !== null };
+    },
+    set: (ctx, owner, active) => setCapture(tdb, knowledgeRecordingCapability, ctx.tenantId, owner, active),
+    async submit(ctx, owner, artifact) {
+      if (ctx.actor.kind !== "human" || ctx.actor.id !== owner || ctx.actor.tenantId !== ctx.tenantId || !artifact.contentSha256) return { status: "not_configured" };
+      const trigger = await captureTrigger(tdb, knowledgeRecordingCapability, ctx.tenantId, owner);
+      if (!trigger || !await captureProfile(ctx.tenantId)) return { status: "not_configured" };
+      if (artifact.size > MAX_RECORDING_BYTES) return { status: "too_long" };
+      const key = authorityDigest(["knowledge-recording", artifact.id, artifact.contentSha256]);
+      return authorityGate.authorize({ schemaVersion: 2, id: key, tenantId: ctx.tenantId,
+        proposer: { kind: "system", triggerId: trigger.id, source: { kind: "event", ref: artifact.id } },
+        target: trigger.target, input: { fileId: artifact.id, sha256: artifact.contentSha256 },
+        rationale: "Leer la grabación que el propietario ha enviado a Conocimiento.", evidence: [],
+        executorRoleId: trigger.executorRoleId!, idempotencyKey: key, authority: "none", createdAt: new Date().toISOString(),
+      }, ctx);
+    },
+  }));
+  app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
+  app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
+  app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
+  {
+    const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    app.route("/api/drive", driveRoutes(space));
+    app.route("/api/perfil", profileRoutes(space));
+    if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
+  }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
+  // MUNDO_3D_V1 - mundos y piezas de Gaming.
+  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
+    ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
+    complete: (input) => (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) }) }));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
@@ -1272,6 +1528,9 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/projects", projectRoutes(tdb, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
+  // REGALO_V1 - el hijo del fundador entra en el equipo humano y habla con los profesionales de siempre.
+  app.route("/api/auth/regalo", giftEntryRoutes({ db }));
+  app.route("/api/regalo", giftRoutes({ db, records: tdb, tenants: tenantService, isFounder: (ctx) => isFounder(ctx as AppCtx), activation: actorActivation, reconcile: reconcilePersonaActivation }));
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
     publicationId: z.string().regex(/^[a-f0-9]{64}$/),
@@ -1734,9 +1993,26 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
   app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
+    ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}), ...(config.ownEar ? { ownEar: config.ownEar } : {}),
     ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
     ...(config.elevenLabsVoiceId ? { elevenLabsVoiceId: config.elevenLabsVoiceId } : {}),
+    ...(config.simliApiKey ? { simliApiKey: config.simliApiKey } : {}),
+    ...(config.simliFaceId ? { simliFaceId: config.simliFaceId } : {}),
     ...(config.anamAvatarId ? { anamAvatarId: config.anamAvatarId } : {}),
+    ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => {
+      if (!cognitionV2.tenants.has(tenantId)) return;
+      await cognitionV2.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text, agent);
+    },
+    ahead: async ({ tenantId, owner }: { tenantId: string; owner: string }, input: { threadId: string; words: string; agent?: string; state: Record<string, unknown> }) => {
+      if (!cognitionV2.tenants.has(tenantId)) return null;
+      const identity = await cognitionV2.identity(tenantId, owner, owner, "chat");
+      if (input.words) return cognitionV2.anticipate(identity, input);
+      await cognitionV2.warm(identity, input);
+      return null;
+    } } : {}),
+    // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
+    canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),
+    brief: (ctx, system, user, signal) => (options.mailComplete ?? completeWithModel)({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
@@ -1815,17 +2091,19 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     );
     return new Response(body, { status: response.status, headers: response.headers });
   });
-  const here = dirname(fileURLToPath(import.meta.url));
-  const webDist = [
-    join(here, "../../../apps/web/dist"),
-    join(here, "../../../../apps/web/dist"),
-  ].find((dir) => existsSync(dir));
+  // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
+  app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.
+    app.get("/portal", serveStatic({ root: webDist, path: "index.html" })); // la página de un cliente
     app.get("/legal", serveStatic({ root: webDist, path: "index.html" }));
     app.get("/legal/", serveStatic({ root: webDist, path: "index.html" }));
+    // Desde la app y la antesala la web comercial se puede ver en /sitio/.
+    app.get("/sitio", (c) => c.redirect("/sitio/"));
+    app.get("/sitio/legal", serveStatic({ root: webDist, path: "sitio/index.html" }));
+    app.get("/sitio/legal/", serveStatic({ root: webDist, path: "sitio/index.html" }));
   }
   app.get("/", (c) =>
     c.json({ name: "Laia", app: "http://localhost:8081", health: "/api/health" }),

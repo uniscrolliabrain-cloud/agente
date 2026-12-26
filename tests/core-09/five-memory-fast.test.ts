@@ -69,7 +69,9 @@ test("C03: five existing memory producers reach the exact Fast envelope, with re
   assert.ok(snapshot);assert.ok(envelope);
   assert.equal(envelope.text,sent[0]);
   assert.equal(envelope.digest,digest({text:envelope.text,messages:envelope.messages}));
-  for(const id of ids){
+  // One sentence, one place: the card stands for its own semantic copy (founder, 26-12-2026).
+  assert.ok(!snapshot.refs.some(r=>r.id===semantic.id));
+  for(const id of ids.map(id=>id===semantic.id?card.id:id)){
    const ref=snapshot.refs.find(r=>r.id===id);
    const segment=snapshot.segments.find(s=>s.refId===id);
    assert.ok(ref,id);assert.ok(segment,id);

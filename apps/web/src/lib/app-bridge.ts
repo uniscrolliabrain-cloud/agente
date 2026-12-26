@@ -8,6 +8,8 @@ export interface AppBridge {
   /** `personaId` viene del servidor, que decide con quién se puede hablar. */
   talk(personaId: string | null, draft?: string): void;
   openCompany(): void;
+  /** Abre algo que va por encima de la pantalla. */
+  open(layer: "ajustes" | "codigo" | "observabilidad"): void;
   /** Lleva a una pantalla y, si se indica, deja abierto ese proyecto o documento. */
   go(view: AppView, id?: string): void;
   target: { view: AppView; id: string } | null;

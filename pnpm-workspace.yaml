@@ -6,6 +6,7 @@ allowBuilds:
   '@biomejs/biome': false
   '@scarf/scarf': false
   esbuild: false
+  protobufjs: false
 
 overrides:
   '@agntia-branding/adapters': file:vendor/dogfooding-02/agntia-branding-adapters-0.1.0.tgz

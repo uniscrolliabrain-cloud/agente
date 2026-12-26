@@ -6,7 +6,8 @@
 const originalFetch = window.fetch.bind(window);
 const allowManifest = (url: string): boolean => {
   const target = new URL(url, window.location.href);
-  return target.origin === window.location.origin && target.pathname === "/version.json";
+  // Las piezas 3D son archivos compilados de esta misma página: ni API ni datos.
+  return target.origin === window.location.origin && (target.pathname === "/version.json" || /\/assets\/[\w.-]+\.glb$/.test(target.pathname));
 };
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;

@@ -109,6 +109,12 @@ export class AgentRuntimeManager {
     this.active.delete(runtimeId);
   }
 
+  /** RUNTIME_TERMINA_V1 - quien abrió el trabajo solo conoce su correlación: con ella se cierra lo que siga abierto. */
+  async end(owner: string, correlationId: string, error?: string): Promise<void> {
+    const open = [...this.active.values()].filter((r) => r.owner === owner && r.correlationId === correlationId);
+    for (const r of open) await (error === undefined ? this.complete(r.runtimeId, Math.max(0, Date.now() - Date.parse(r.createdAt))) : this.fail(r.runtimeId, error));
+  }
+
   // RUNTIME_CHECKPOINT_WIRE_V1 - el cierre de un runtime deja checkpoint
   // persistido; antes solo viajaba el evento y se perdia el estado final.
   private async persistCheckpoint(

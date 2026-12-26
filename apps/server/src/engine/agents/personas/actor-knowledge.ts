@@ -1,3 +1,4 @@
+import { withWorkName } from "./work-name.ts";
 import { z } from "zod";
 import { digest } from "../../cognition/v2/storage.ts";
 import { canonical, sha256 } from "../../../../../../packages/domain/src/actors/compiler.ts";
@@ -89,7 +90,7 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
     binding.publicationId!==expectedId||pub.id!==expectedId||pub.tenantId!==scope.tenantId||
     pub.manifestDigest!==binding.manifestDigest||pub.instanceId!==scope.tenantId+":"+personaId||
     instance.id!==pub.instanceId||instance.tenantId!==scope.tenantId||instance.personaId!==personaId||
-    instancePersonaCanonical!==canonical(entry.persona)||activationCanonical!==canonical(entry.activation)||
+    canonical(withWorkName(instance.persona))!==canonical(entry.persona)||activationCanonical!==canonical(entry.activation)||
     !instance.activation.enabled||!instance.activation.owners.includes(scope.actorId)||
     staged.id!==pub.id||staged.tenantId!==scope.tenantId||plan.tenantId!==scope.tenantId||
     plan.identityId!==binding.identityId||plan.revision!==binding.revision||plan.digest!==binding.manifestDigest||

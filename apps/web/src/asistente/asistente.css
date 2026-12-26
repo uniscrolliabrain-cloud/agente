@@ -1,0 +1,45 @@
+/* ASISTENTE_VOZ_V1 */
+.asv-title { margin: 8px 6px -4px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.asv-set { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; cursor: pointer; }
+.asv-set b { flex: 1; font-size: 16px; font-weight: 600; }
+.asv-set small { display: block; margin-top: 1px; font-size: 14px; font-weight: 450; line-height: 1.4; color: var(--aj-soft); }
+.asv-main b { font-size: 18px; font-weight: 700; }
+.aj .asv-set input { appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--aj-soft) 38%, transparent); transition: background .18s; cursor: pointer; }
+.aj .asv-set input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #0003; transition: transform .18s; }
+.aj .asv-set input:checked { background: var(--aj-deep); }
+.aj .asv-set input:checked::after { transform: translateX(20px); }
+.aj .asv-set input:disabled { opacity: .45; cursor: default; }
+.asv-names { display: flex; flex-wrap: wrap; gap: 8px; }
+.aj .asv-names button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--aj-fill); color: var(--aj-soft); font-size: 15px; font-weight: 600; text-decoration: line-through; }
+.aj .asv-names button[aria-pressed="true"] { background: var(--aj-deep); color: #fff; text-decoration: none; }
+.asv-actions { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 10px 8px; }
+.asv-says { display: grid; gap: 6px; margin: 0; padding: 14px 18px; list-style: none; border-radius: 20px; background: var(--aj-fill); font-size: 16px; }
+.asv-reading { margin: 0; padding: 18px 20px; border-radius: 20px; background: var(--aj-fill); font-size: 19px; line-height: 1.55; }
+.asv-bar { flex: none; height: 10px; border-radius: 5px; overflow: hidden; background: var(--aj-fill); }
+.asv-bar i { display: block; height: 100%; border-radius: 5px; background: var(--aj-deep); transition: width .4s linear; }
+
+.asv-dot, .asv-card { --asv-ink: #28112e; --asv-soft: #655a70; --asv-paper: #fff; --asv-deep: var(--themed-deep, #5a359e); position: fixed; z-index: 1090; box-sizing: border-box; font-family: Manrope, system-ui, sans-serif; color: var(--asv-ink); }
+html[data-theme="dark"] :is(.asv-dot, .asv-card) { --asv-ink: #f4f4f5; --asv-soft: #b9b2c3; --asv-paper: #26222e; --asv-deep: #a98be6; }
+/* Solo avisa de que está encendido: no tapa ni se puede pulsar. */
+.asv-dot { top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 16px; background: var(--asv-paper); box-shadow: 0 4px 18px -6px #28112e55; font-size: 12px; font-weight: 600; pointer-events: none; }
+.asv-dot svg { color: var(--asv-deep); }
+.asv-dot[data-state="on"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.asv-dot[data-state="on"] { padding: 6px; }
+.asv-card { left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: 440px; max-height: 60dvh; margin: 0 auto; padding: 16px 18px 18px; overflow-y: auto; border-radius: 26px; background: var(--asv-paper); box-shadow: 0 24px 60px -18px #28112e80, 0 0 0 1px #3a1e5410; animation: asv-in .22s cubic-bezier(.22, 1, .36, 1); }
+.asv-card header { display: flex; align-items: center; gap: 10px; }
+.asv-card strong { font-size: 18px; letter-spacing: -.02em; }
+.asv-card header span { flex: 1; font-size: 15px; color: var(--asv-soft); }
+.asv-card header button { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.asv-card p { margin: 10px 0 0; overflow-wrap: anywhere; }
+.asv-asked { font-size: 15px; color: var(--asv-soft); }
+.asv-answer { font-size: 18px; line-height: 1.45; }
+.asv-go { width: 100%; min-height: 50px; margin-top: 14px; border: 0; border-radius: 25px; background: var(--themed-deep, #5a359e); color: #fff; font: 700 16px Manrope, system-ui, sans-serif; cursor: pointer; }
+.asv-wave { display: flex; align-items: center; gap: 3px; height: 24px; }
+.asv-wave b { width: 4px; height: 8px; border-radius: 2px; background: var(--asv-deep); }
+.asv-card:is([data-phase="called"], [data-phase="listening"], [data-phase="answering"]) .asv-wave b { animation: asv-beat .9s ease-in-out infinite alternate; }
+.asv-card[data-phase="thinking"] .asv-wave b { animation: asv-think 1.2s ease-in-out infinite; }
+.asv-wave b:nth-child(2) { animation-delay: .15s !important; } .asv-wave b:nth-child(3) { animation-delay: .3s !important; } .asv-wave b:nth-child(4) { animation-delay: .45s !important; }
+@keyframes asv-beat { to { height: 22px; } }
+@keyframes asv-think { 50% { opacity: .25; } }
+@keyframes asv-in { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .asv-card, .asv-wave b { animation: none !important; } }

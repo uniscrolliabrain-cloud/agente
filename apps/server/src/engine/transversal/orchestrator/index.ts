@@ -8,7 +8,7 @@ import type { ConversationalIntent, InterlocutorCandidate, InterlocutorPresentat
 
 const same = (a: InterlocutorRef, b: InterlocutorRef) => digest(a) === digest(b);
 const clip = (text: string, max: number) => { const p = Array.from(text); return p.length <= max ? text : p.slice(0, max - 1).join("") + "…"; };
-const BRIDGE_BYTES = 9000;
+export const BRIDGE_BYTES = 9000;
 /** Los mismos topes que los contratos de encargo y de mensaje; aquí se explican antes de llegar a ellos. */
 const ERRAND_CHARS = 2000, HUMAN_MESSAGE_CHARS = 4000;
 const ERRAND_STATE: Record<string, string> = {
@@ -177,7 +177,7 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
             else {
               const available = entries.filter(e => e.ref.kind === "persona").slice(0, 8).map(describe).join(", ");
               refuse("TARGET_NOT_FOUND", "No encuentro a esa persona.");
-              fact(`No existe nadie disponible llamado «${clip(missing ?? "", 120)}». No se ha cambiado de interlocutor. Puede hablar con: ${available || "nadie más por ahora"}.`);
+              fact(`No existe nadie disponible llamado «${clip(missing ?? "", 120)}» en este chat; puede que esté en el equipo y todavía no esté encendido. No se ha cambiado de interlocutor. Di que ahora no se puede poner, sin hablar de autorizaciones ni asegurar que no existe, y ofrece seguir tú. Puede hablar con: ${available || "nadie más por ahora"}.`);
             }
           }
 

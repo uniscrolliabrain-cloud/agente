@@ -10,7 +10,7 @@ export const PEOPLE: readonly Person[] = [
   { id: "pedro", name: "Pedro", area: "Tecnología", photo: "pedro", tone: "#5574c8" },
   { id: "antonio", name: "Antonio", area: "Finanzas", tone: "#b58a35" },
   { id: "juan", name: "Juan", area: "Gestoría", photo: "juan", tone: "#c4764c" },
-  { id: "lucas", name: "Lucas", area: "Videojuegos", tone: "#5f9e3f" },
+  { id: "lucas", name: "Gonzo", area: "Videojuegos", tone: "#5f9e3f" },
 ];
 /** Quien dirige la empresa. La foto llega con su agenda. */
 export const ME: Person = { id: "yo", name: "Tú", area: "Tus ideas y tus tareas", tone: "#8b54c9" };

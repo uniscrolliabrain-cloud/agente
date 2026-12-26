@@ -17,11 +17,11 @@ import { EMPTY_WORKSPACE_STATE, type WorkspaceActivity } from "./workspaces/Work
 import { WORKSPACES_BY_ID, type DemoRecord } from "./workspaces/scenarios";
 import "./launcher.css";
 import { isSyntheticWorkspace, getSessionRevision, subscribeToSessionChanges } from "../../api/client";
-import { LiveAppsLauncher } from "./LiveAppsLauncher";
+import Escritorio from "../escritorio-v1/Escritorio";
 
 export default function AppsLauncher() {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
-  return isSyntheticWorkspace() ? <DemoAppsLauncher key={revision} /> : <LiveAppsLauncher key={revision} />;
+  return isSyntheticWorkspace() ? <DemoAppsLauncher key={revision} /> : <Escritorio key={revision} />;
 }
 
 function DemoAppsLauncher() {

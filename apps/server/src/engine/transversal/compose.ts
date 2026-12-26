@@ -23,6 +23,7 @@ import { digest } from "../cognition/v2/storage.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import type { InterlocutorDirectory, TransversalClock, TransversalEventSink, TransversalOrchestrator, TransversalPorts } from "./ports.ts";
 import { createInterlocutorDirectory, normalizeMention } from "./directory/index.ts";
+import { formerNames } from "../agents/personas/work-name.ts";
 import { prepareMemberSnapshot } from "./directory/members.ts";
 import { intentClassifier } from "./intent/index.ts";
 import { createTransferAuthority } from "./authority/index.ts";
@@ -36,7 +37,7 @@ import { DeterministicInterlocutorPresenter } from "./presenter/index.ts";
 import { ErrandStorage, TransversalErrandService, ensureSchema as ensureErrands } from "./errands/index.ts";
 import { SqlDeliveryInbox, ensureSchema as ensureDeliveries } from "./deliveries/index.ts";
 import { DurableHumanChannel, ensureSchema as ensureHumans } from "./humans/index.ts";
-import { createTransversalOrchestrator } from "./orchestrator/index.ts";
+import { BRIDGE_BYTES, createTransversalOrchestrator } from "./orchestrator/index.ts";
 
 export function transversalTenants(env: NodeJS.ProcessEnv): Set<string> {
   if (env[TRANSVERSAL_FLAGS.master] !== "1") return new Set();
@@ -117,6 +118,11 @@ export class TransversalRuntime {
     if (!this.enabledFor(identity.tenantId)) throw Error("TRANSVERSAL_DISABLED");
     return this.orchestrator.orchestrateTurn(identity, turn);
   }
+  /** What was said with others on this thread, exactly as a turn would carry it. Reads only. */
+  async bridge(identity: CognitiveIdentity, threadId: string): Promise<string> {
+    const receipt = (await this.ports.threads.read(identity, threadId)).lastReceiptId ? (await this.ports.threads.history(identity, threadId, 1))[0] : undefined;
+    return receipt ? "\n" + this.ports.bridge.render(await this.ports.bridge.build(identity, { threadId, receipt, budgetBytes: BRIDGE_BYTES })) : "";
+  }
   /** Is the thread with LAIA (or nobody in particular)? */
   async isHome(identity: CognitiveIdentity, threadId: string): Promise<boolean> {
     const state = await this.ports.threads.read(identity, threadId);
@@ -160,6 +166,7 @@ export class TransversalRuntime {
     // Active members of the same company see each other by name and role, as in the team view.
     const members = await prepareMemberSnapshot(identity, this.d.users, this.d.memberships, () => true);
     return createInterlocutorDirectory({ registry, members,
+      aliases: (_scope, personaId) => formerNames(personaId),
       // Same rule as the chat selector: only governed, published identities.
       selectable: (scope, personaId) => typeof registry.get(scope.tenantId, personaId)?.persona.metadata.identityId === "string",
       publicAvatar: (scope, personaId) => { const avatar = registry.get(scope.tenantId, personaId)?.persona.avatar as { url?: string } | undefined; return avatar?.url ?? null; } });

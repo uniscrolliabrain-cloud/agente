@@ -107,6 +107,7 @@ const minimalPayload: Record<string, Record<string, unknown>> = {
     kind: "insight",
     confidence: 0.8,
   },
+  "ficha.changed": { modulo: "gastos", fichaId: "f1", version: 1, que: "creada", datos: [], estado: "" },
   "cognition.card.injected": { cardIds: ["card-1"], threadId: "thread-1" },
   // CODE_RUN_GOVERNED_V1 - progreso de un run de codigo gobernado.
   "code.run.progress": { runId: "r1", state: "running", events: 1, last: "Test en rojo" },
