@@ -9,6 +9,7 @@ import { lastHumanText } from "../../agents/personas/professional-days.ts";
 import { readRepresentationReceipts } from "./representation-receipts.ts";
 import { modelosDeAgente } from "../../../modelos.ts";
 import { configuredLaneProfile, type LaneProfile } from "../../../llm-config.ts";
+import { MemoryDoubts } from "./doubts.ts";
 import { CodeWorkReader, renderCodeWork } from "./code-work.ts";
 import { summarizeBusinessTurn, BusinessReceiptReader } from "./business-receipts.ts";
 import { TurnEvidenceReader } from "./turn-evidence.ts";
@@ -85,6 +86,8 @@ export class CognitionV2Runtime {
   readonly receiptMemories: ReceiptMemoryProjector;
   readonly longitudinal?: LongitudinalMemory;
   readonly attention: GlobalAttentionWorkspace;
+  /** MEMORIA_QUE_MADURA_V1 - two notes that disagree wait for the person. */
+  readonly doubts: MemoryDoubts;
   /** A17: supplied only by trusted composition with target+surface PDP.
    * Absence deliberately leaves the representation endpoint fail-closed. */
   representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
@@ -177,6 +180,8 @@ export class CognitionV2Runtime {
       } catch { return false; }
     };
     this.slow.verifyOrigin=this.verifyHumanOrigin;
+    this.doubts = new MemoryDoubts(db, this.context, this.sink);
+    this.slow.doubts = this.doubts;
     this.slowObservation = new SlowObservationBridge(this.context, this.slow);
     this.context.completedHumanEvidence = async (identity, eventId, expected) => {
       const [row] = await db.rawQuery<{thread_id:string;run_id:string}>(
@@ -493,9 +498,10 @@ export class CognitionV2Runtime {
       const messages = [...history, { id: randomUUID(), role: "user" as const, content: words }];
       const compose = async (): Promise<AheadPrompt | null> => {
         const [snapshot, navigation] = await Promise.all([
-          this.context.prepared(identity, professionalContextQuery(words, professional?.context?.topics ?? []), Buffer.byteLength(JSON.stringify(messages), "utf8") < 12000 ? 8000 : 4000),
+          this.context.prepared(identity, professionalContextQuery(words, professional?.context?.topics ?? []), Buffer.byteLength(JSON.stringify(messages), "utf8") < 12000 ? 8000 : 4000, 20),
           prepareFastTransversalPrompt(this.context, identity, state, words, this.turnPromptPorts, 8000)]);
-        if (!snapshot) return null;
+        // Settling a doubt about what is remembered needs a tool: the usual path asks it.
+        if (!snapshot || (await this.doubts.about(identity, snapshot.refs, words)).length) return null;
         const own = this.fastBase(identity, found ? renderConversationProfile(found.profile) : "Eres LAIA. Conversa en español.", state, professional, AHEAD_RULES, snapshot) + renderCodeWork(codeWork) + guest.text;
         const assembled = assembleFastPromptWithinBudget(own, messages, [bridge, this.businessText(business), navigation?.text ?? ""]);
         const dossier = savedDossier && !guest.asGuest ? renderDossier(savedDossier, new Date(), words) : [];
@@ -685,7 +691,7 @@ export class CognitionV2Runtime {
             const [snapshot, codeWork, savedDossier, guest] = await Promise.all([prepared
               ? this.context.readSnapshot(identity, prepared.contextSnapshotId)
               // Room for documents only when the conversation leaves it; 4000 stays the floor.
-              : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000),
+              : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8") < 12000 ? 8000 : 4000, 20),
               this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
               // REGALO_V1 - el encargo del fundador para quien está al otro lado, tal como esté ahora en su Agenda.
               guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId)]);
@@ -795,6 +801,7 @@ export class CognitionV2Runtime {
           const deliveries = await this.ledger.reserveRendered(identity, snapshot.id, selected.filter(ref =>
             kinds.some(k => k.id === ref.id && Number(k.revision) === ref.revision && (k.kind === "card" || k.kind === "meta_hint"))), key, speaker ? 60000 : 30000);
           const codeWorkText = renderCodeWork(codeWork);
+          const doubts = turn?.reply || prepared ? [] : await this.doubts.about(identity, snapshot.refs, humanText), doubtsText = this.doubts.render(doubts, request.threadId);
           const profileText = profile ? renderConversationProfile(profile) : "Eres LAIA. Conversa en español.";
           const transversalText = turn ? this.transversal!.render(turn) : undefined;
           // LAIA keeps the whole chat of the company. A V2-only company has no other chat: Fast speaks.
@@ -811,7 +818,7 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback or role override is on this
           // path. Its only tools are chatTools (readings and GitHub). Other business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const assembled = assembleFastPromptWithinBudget(basePromptText + guest.text, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
+          const assembled = assembleFastPromptWithinBudget(basePromptText + guest.text, request.messages, [doubtsText, transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
           // When LAIA's own chat speaks, it adds hers with its tools.
           const dossier = speaks ? null : ownDossier;
           // The delivery goes before the dossier: it is already chosen for this moment. It never waits for Slow.
@@ -948,6 +955,7 @@ export class CognitionV2Runtime {
             origins: [...retainedOrigins.slice(0, 3), { threadId: request.threadId, runId: request.runId, inputEventId }],
             messages: [...promptMessages, { role: "assistant" as const, content: response }],
             context: reply?.basis!.context ?? guest.text + snapshot.segments.map((s) => s.text).join("\n") + (dossier ? renderDossier(dossier, new Date(), humanText).map((versions) => versions[0] ?? "").join("\n") : "") }, isCall(request.state));
+          if (!reply && doubtsText && promptText.includes(doubtsText)) await this.doubts.markShown(identity, doubts, request.threadId, inputEventId).catch((error: unknown) => backgroundFailure("dudas de memoria", error));
           prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.

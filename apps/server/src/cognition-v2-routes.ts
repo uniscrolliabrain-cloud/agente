@@ -67,6 +67,17 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
     c.header("Cache-Control","no-store");
     return c.json({hits,degraded:result.degraded||result.hits.length>max,reason:result.reason??(result.hits.length>max?"PILOT_LIMIT":null)});
   });
+  // MEMORIA_QUE_MADURA_V1 - the question an agent has already put to this person, and their answer.
+  app.get("/doubts", async (c) => {
+    const actor = await identity(c), thread = z.string().min(1).max(200).parse(c.req.query("conversacion"));
+    c.header("Cache-Control", "no-store");
+    return c.json({ doubts: (await runtime.doubts.list(actor)).filter((d) => d.shown?.[thread]).slice(0, 2).map(({ id, before, since, now, at }) => ({ id, before, since, now, at })) });
+  });
+  app.post("/doubts/:id", async (c) => {
+    const actor = await identity(c), { keeps } = z.strictObject({ keeps: z.enum(["new", "old"]) }).parse(await c.req.json());
+    const result = await runtime.doubts.resolve(actor, c.req.param("id"), keeps);
+    return result ? c.json(result) : c.json({ error: "Ya no hace falta: esta duda está resuelta." }, 409);
+  });
   app.post("/attention", async (c) => {
     const input = contextRequestV2Schema.parse(await c.req.json());
     return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens, input.maxRefs));
