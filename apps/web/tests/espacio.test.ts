@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getSchema } from "@tiptap/react";
 import type { DriveItem, DriveList } from "../src/api/espacio";
+import { MI_ESPACIO } from "../src/components/mi-espacio";
 import { demoSpace } from "../src/demo/espacio";
 import { isSpaceConnected } from "../src/lib/connected-spaces";
 import { extensions, tidy, webLink } from "../src/workspaces/drive-v1/editor";
@@ -25,7 +26,9 @@ test("el editor y el servidor entienden el mismo documento", () => {
 });
 test("las pantallas nuevas están conectadas y la demo no llama a la red", () => {
   assert.ok(isSpaceConnected("drive") && isSpaceConnected("perfil"));
+  assert.deepEqual(MI_ESPACIO.map((x) => x.id), ["drive", "docs", "hojas", "pdf", "correo"]); for (const { id, label } of MI_ESPACIO) assert.ok(isSpaceConnected(id), label);
   const at = (path: string) => new URL(path, "http://demo.local"), list = demoSpace("GET", at("/api/drive"), {}) as DriveList; assert.equal(list.items.length, 3);
+  const only = (vista: string) => (demoSpace("GET", at(`/api/drive?vista=${vista}`), {}) as DriveList).items.map((n) => n.name); assert.deepEqual(only("documentos"), ["Propuesta para Clínica Ruiz"], "aunque esté dentro de una carpeta"); assert.deepEqual(only("pdf"), ["Factura marzo.pdf"]);
   const made = demoSpace("POST", at("/api/drive/documentos"), { nombre: "Nuevo", carpeta: null }) as DriveItem; assert.equal((demoSpace("PUT", at(`/api/drive/${made.id}/documento`), { doc: { type: "doc", content: [] } }) as { versionDoc: number }).versionDoc, 2);
   demoSpace("PATCH", at(`/api/drive/${made.id}`), { papelera: true }); assert.equal((demoSpace("GET", at("/api/drive?vista=papelera"), {}) as DriveList).items[0]!.id, made.id);
   assert.throws(() => demoSpace("POST", at("/api/drive/pedir"), {}), /demo/);

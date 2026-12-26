@@ -23,7 +23,8 @@ export function LiveRenderer(props: RendererProps) {
         select: (id) => now.current.onSelect(id), camera: (c) => now.current.onCamera(c), problem: (t) => host.current.onProblem(t), drive: (on) => host.current.onDrive(on),
         said: (id, text) => { const p = store.piece(id); setSaid((v) => ({ id, text, who: p?.who?.name || p?.name || "", n: (v?.n ?? 0) + 1 })); },
         frame: () => {
-          const w = canvas.current!.clientWidth;
+          if (!canvas.current) return; // la pantalla ya se ha ido
+          const w = canvas.current.clientWidth;
           for (const el of over.current?.children ?? []) { const tag = el as HTMLElement, at = made?.above(tag.dataset.id!); tag.style.display = at && !at.behind ? "" : "none"; if (at) { tag.style.left = `${Math.min(w - 60, Math.max(60, at.x))}px`; tag.style.top = `${Math.max(62, at.y)}px`; } }
           const b = bubble.current, at = b && wordRef.current ? made?.above(wordRef.current.id) : null;
           if (b && at) { const x = Math.min(w - 118, Math.max(118, at.x)); b.style.left = `${x}px`; b.style.top = `${Math.max(90, at.y - 6)}px`; b.style.setProperty("--tip", `${at.x - x}px`); }

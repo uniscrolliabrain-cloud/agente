@@ -1,4 +1,5 @@
 // ASISTENTE_VOZ_V1 - a quién se llama y qué se le pide. Solo texto: ni micrófono ni pantalla.
+import { MODULO_IDS, MODULOS } from "../../../../packages/domain/src/fichas.ts";
 export type WakeName = "laia" | "marcos" | "carla" | "ana" | "pedro" | "antonio" | "juan" | "gonzo" | "claude" | "codex";
 export const TOOLS = ["claude", "codex"] as const;
 export type ToolName = (typeof TOOLS)[number];
@@ -72,7 +73,10 @@ const SCREENS: readonly [RegExp, string, string][] = [
   [/^(?:hoy|inicio|portada|pantalla de inicio)$/, "today", "Hoy"], [/^(?:agenda|calendario)$/, "agenda", "la agenda"],
   [/^(?:correo|correos|correo nuevo|nuevo correo|email)$/, "correo", "el correo"], [/^(?:hojas|hoja|hojas de calculo|hoja de calculo|excel)$/, "hojas", "las hojas de cálculo"],
   [/^(?:drive|draiv|archivos|mis archivos|carpetas)$/, "drive", "Drive"], [/^(?:perfil|muro|cuenta)$/, "perfil", "tu perfil"],
-  [/^(?:tareas)$/, "tasks", "las tareas"], [/^(?:documentos)$/, "documents", "los documentos"], [/^(?:proyectos)$/, "projects", "los proyectos"],
+  [/^(?:clientes|mis clientes)$/, "clientes", "los clientes"], [/^(?:compras|proveedores)$/, "compras", "las compras"], [/^(?:gastos|mis gastos)$/, "gastos", "los gastos"],
+  [/^(?:inventario|almacen|existencias)$/, "inventario", "el inventario"], [/^(?:contratos)$/, "contratos", "los contratos"], [/^(?:personal|plantilla)$/, "personal", "el personal"],
+  [/^(?:tareas)$/, "tasks", "las tareas"], [/^(?:documentos|documento|docs|mis documentos)$/, "docs", "tus documentos"], [/^(?:pdf|pdfs|mis pdf)$/, "pdf", "tus PDF"], [/^(?:archivos de la empresa)$/, "documents", "los archivos de la empresa"], [/^(?:proyectos)$/, "projects", "los proyectos"],
+  ...MODULO_IDS.filter((id) => !["clientes", "compras", "gastos", "inventario", "contratos", "personal"].includes(id)).map((id): [RegExp, string, string] => [new RegExp(`^${plain(MODULOS[id].nombre)}$`), id, MODULOS[id].nombre]),
   [/^(?:chat|conversacion)$/, "chat", "el chat"], [/^(?:gaming|juego|juegos|videojuegos)$/, "gaming", "Gaming"], [/^(?:equipo)$/, "team", "el equipo"],
   [/^(?:whatsapp|wasap)$/, "whatsapp", "WhatsApp"], [/^(?:aplicaciones|apps)$/, "apps", "las aplicaciones"], [/^(?:formacion|cursos)$/, "formation", "la formación"],
   [/^(?:memoria)$/, "memory", "la memoria"], [/^(?:ajustes|configuracion)$/, "settings", "los ajustes"], [/^(?:codigo|terminal|agntia code|agencia code)$/, "code", "Agntia Code"],

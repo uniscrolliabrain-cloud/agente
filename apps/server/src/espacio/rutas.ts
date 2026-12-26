@@ -33,7 +33,7 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address }:
   const seen = (c: Context<Env>, n: Access["node"]) => drive.seen({ owner: me(c), node: n, mio: true, editar: true });
 
   app.get("/", async (c) => {
-    const q = z.object({ carpeta: z.uuid().optional(), vista: z.enum(["carpeta", "recientes", "destacados", "papelera", "compartidos"]).default("carpeta"), buscar: z.string().trim().max(200).optional(), de: z.string().max(200).optional() }).safeParse(c.req.query());
+    const q = z.object({ carpeta: z.uuid().optional(), vista: z.enum(["carpeta", "recientes", "destacados", "papelera", "compartidos", "documentos", "pdf"]).default("carpeta"), buscar: z.string().trim().max(200).optional(), de: z.string().max(200).optional() }).safeParse(c.req.query());
     if (!q.success) throw new AppError("Datos no válidos", 422);
     const [found, espacio] = await Promise.all([drive.list(me(c), { carpeta: q.data.carpeta ?? null, vista: q.data.vista, ...(q.data.buscar ? { buscar: q.data.buscar } : {}), ...(q.data.de ? { de: q.data.de } : {}) }), drive.usage(me(c))]);
     return c.json({ ...found, espacio });

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { type StoredWorld, type WorldSummary, worldDocSchema } from "../../../packages/domain/src/world-doc.ts";
+import { type StoredWorld, type WorldSummary, storedWorldDocSchema } from "../../../packages/domain/src/world-doc.ts";
 import type { Store } from "./db.ts";
 import { withTenantRls } from "./db-rls.ts";
 import { AppError } from "./errors.ts";
@@ -51,7 +51,7 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     return c.json({ worlds: all.filter((w) => w.owner === owner || w.shared).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((w) => summary(w, owner)) });
   });
   app.post("/", async (c) => {
-    const owner = c.get("owner"), { tenantId } = c.get("ctx"), doc = worldDocSchema.parse(await c.req.json());
+    const owner = c.get("owner"), { tenantId } = c.get("ctx"), doc = storedWorldDocSchema.parse(await c.req.json());
     const world: StoredWorld = { id: randomUUID(), owner, shared: false, version: 1, updatedAt: new Date().toISOString(), doc };
     await inCompany(tenantId, async () => {
       const own = (await db.list<StoredWorld>(key(tenantId), KIND, { limit: 1000 })).filter((w) => w.owner === owner);
@@ -75,7 +75,7 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     return saved;
   });
   app.put("/:id", async (c) => {
-    const owner = c.get("owner"), input = z.strictObject({ version: z.number().int().positive(), doc: worldDocSchema }).parse(await c.req.json());
+    const owner = c.get("owner"), input = z.strictObject({ version: z.number().int().positive(), doc: storedWorldDocSchema }).parse(await c.req.json());
     return c.json(summary(await change(c.get("ctx").tenantId, worldId.parse(c.req.param("id")), input.version, (w) => { seen(w, owner); return { doc: input.doc }; }), owner));
   });
   app.post("/:id/compartir", async (c) => {

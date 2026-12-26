@@ -39,3 +39,17 @@ test("las piezas salen del World Computer y nada más", async () => {
   } finally { await db.close(); }
   const down = await setup((async () => { throw new Error("apagado"); }) as typeof fetch); try { assert.equal((await down.app.request("/piezas")).status, 503); } finally { await down.db.close(); }
 });
+
+test("un mundo del gran mundo (versión 2) se guarda con su semilla y lo que cambia, y sigue protegido igual", async () => {
+  const { db, call } = await setup();
+  try {
+    const big = { v: 2, name: "El gran mundo del lago", seed: 20261225, settings: { hour: 11, weather: "Sol", light: 70, gravity: 50, players: 8, snap: true, names: false }, built: [], cut: ["20,19,4"] };
+    const made = await call("POST", "/", big); assert.equal(made.status, 201); const id = String(made.data.id);
+    const got = await call("GET", `/${id}`); assert.deepEqual(got.data.doc, big);
+    const next = { ...big, cut: ["20,19,4", "18,19,7"] };
+    assert.equal((await call("PUT", `/${id}`, { version: 1, doc: next })).status, 200);
+    assert.equal((await call("PUT", `/${id}`, { version: 1, doc: big })).status, 409, "no se pisa lo que hizo el otro");
+    assert.equal((await call("PUT", `/${id}`, { version: 2, doc: { ...big, seed: -3 } })).status, 422, "la semilla no puede ser negativa");
+    assert.equal((await call("POST", "/", { ...big, nada: 1 })).status, 422);
+  } finally { await db.close(); }
+});

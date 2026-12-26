@@ -88,7 +88,7 @@ export class Drive {
     if (need === "editar" && !edit) throw new AppError("Puedes verlo, pero no cambiarlo", 403);
     return { owner, node, mio: false, editar: edit };
   }
-  async list(who: string, q: { carpeta: string | null; vista: "carpeta" | "recientes" | "destacados" | "papelera" | "compartidos"; buscar?: string; de?: string }) {
+  async list(who: string, q: { carpeta: string | null; vista: "carpeta" | "recientes" | "destacados" | "papelera" | "compartidos" | "documentos" | "pdf"; buscar?: string; de?: string }) {
     if (q.vista === "compartidos" && !q.buscar) return { camino: [], items: await this.sharedWith(who) };
     const owner = q.de ?? who;
     let editar = owner === who;
@@ -101,6 +101,8 @@ export class Drive {
         .sort((a, b) => Number(words.every((w) => fold(b.name).includes(w))) - Number(words.every((w) => fold(a.name).includes(w))) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 100);
     } else if (q.vista === "papelera") items = all.filter((n) => n.trashedAt).sort((a, b) => b.trashedAt!.localeCompare(a.trashedAt!));
     else if (q.vista === "recientes") items = all.filter((n) => n.kind !== "carpeta" && live(n)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 50);
+    // Todos los documentos o todos los PDF, estén en la carpeta que estén.
+    else if (q.vista === "documentos" || q.vista === "pdf") items = all.filter((n) => (q.vista === "pdf" ? n.kind === "archivo" && n.mime === "application/pdf" : n.kind === "documento") && live(n)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     else if (q.vista === "destacados") items = all.filter((n) => n.starred && live(n));
     else { if (q.carpeta && map.get(q.carpeta)?.kind !== "carpeta") throw new AppError("Esa carpeta ya no está", 404); items = all.filter((n) => n.parent === q.carpeta && !n.trashedAt); }
     if (!q.buscar && (q.vista === "carpeta" || q.vista === "destacados")) items.sort((a, b) => Number(b.kind === "carpeta") - Number(a.kind === "carpeta") || a.name.localeCompare(b.name, "es", { numeric: true }));

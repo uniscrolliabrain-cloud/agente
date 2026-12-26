@@ -6,6 +6,7 @@
 // dentro del componente. Un espacio entra aqui cuando su capa de datos lee de
 // la API real de la empresa activa y esta probada con dos empresas.
 import type { AppView } from "../components/SidebarV2";
+import { MODULO_IDS, MODULOS, type ModuloId } from "@agente/domain/fichas";
 
 const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "today", // Centro de mando: /api/company y /api/actions.
@@ -21,7 +22,10 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "correo", // /api/correo: buzones de la empresa; apagado, lo dice (CORREO_V1).
   "hojas", // /api/hojas: hojas guardadas de la empresa (HOJAS_V1).
   "drive", // /api/drive: archivos privados de cada persona (ESPACIO_V1).
+  "docs", // los documentos de /api/drive, estén en la carpeta que estén (MI_ESPACIO_V1).
+  "pdf", // los PDF de /api/drive (MI_ESPACIO_V1).
   "perfil", // /api/perfil y /api/cuenta: su página, el muro y su acceso (ESPACIO_V1).
+  ...MODULO_IDS, // /api/fichas (FICHAS_V1).
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
@@ -53,9 +57,12 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   correo: "Correo",
   hojas: "Hojas de cálculo",
   drive: "Drive",
+  docs: "Documentos",
+  pdf: "PDF",
   perfil: "Perfil y cuenta",
+  ...(Object.fromEntries(MODULO_IDS.map((id) => [id, MODULOS[id].nombre])) as Record<ModuloId, string>),
   whatsapp: "Comunicación",
-  documents: "Documentos",
+  documents: "Archivos de la empresa",
   memory: "Conocimiento",
   projects: "Cartera",
   "control-center": "Centro de control",

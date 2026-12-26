@@ -34,7 +34,7 @@ export function demoSpace(method: string, url: URL, body: Record<string, unknown
   if (!id) {
     const view = q.get("vista") ?? "carpeta", at = q.get("carpeta"), find = q.get("buscar")?.toLowerCase(), path: { id: string; name: string }[] = [];
     for (let f = all.find((n) => n.id === at); f; f = all.find((n) => n.id === f!.parent)) path.unshift({ id: f.id, name: f.name });
-    const items = find ? all.filter((n) => !hidden(n) && n.name.toLowerCase().includes(find)) : view === "papelera" ? all.filter((n) => n.trashedAt) : view === "compartidos" ? [] : view === "recientes" ? all.filter((n) => n.kind !== "carpeta" && !hidden(n)) : view === "destacados" ? all.filter((n) => n.starred && !hidden(n)) : all.filter((n) => n.parent === at && !n.trashedAt);
+    const items = find ? all.filter((n) => !hidden(n) && n.name.toLowerCase().includes(find)) : view === "papelera" ? all.filter((n) => n.trashedAt) : view === "compartidos" ? [] : view === "recientes" ? all.filter((n) => n.kind !== "carpeta" && !hidden(n)) : view === "documentos" ? all.filter((n) => n.kind === "documento" && !hidden(n)) : view === "pdf" ? all.filter((n) => n.mime === "application/pdf" && !hidden(n)) : view === "destacados" ? all.filter((n) => n.starred && !hidden(n)) : all.filter((n) => n.parent === at && !n.trashedAt);
     return { camino: find ? [] : path, items, espacio: { usado: all.reduce((s, n) => s + n.size, 0), total: 5 * GB } };
   }
   if (id === "carpetas") return add(item("carpeta", String(body.nombre), { parent }));

@@ -1,0 +1,41 @@
+[Unit]
+Description=AgntiaPro: dictado propio (Nemotron)
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+User=agntia-oido
+Group=agntia-oido
+WorkingDirectory=/opt/agntia-oido
+EnvironmentFile=/etc/agntia/oido.env
+Environment=HF_HUB_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp
+ExecStart=/opt/agntia-oido/venv/bin/python /opt/agntia-oido/oido.py
+Restart=always
+RestartSec=3
+# La app va primero: ante la duda, esto espera.
+CPUQuota=300%
+CPUWeight=30
+Nice=5
+MemoryMax=2G
+MemorySwapMax=0
+TasksMax=128
+# Sin internet, sin permisos y sin ver el resto del servidor.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_UNIX
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+InaccessiblePaths=-/srv/antesala -/etc/agntia -/var/lib/agntia
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,4 @@
+import { MODULO_IDS, type ModuloId } from "@agente/domain/fichas";
 import type { CanonicalCodeChatProps } from "../workspaces/code-v1/components/CanonicalCodeChat";
 import { lazy, Suspense, type ReactNode } from "react";
 import type { CompanyNotebookProps } from "../workspaces/company-v2/CompanyNotebook";
@@ -39,6 +40,8 @@ const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"
 // ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
 const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
 const Perfil = lazy(() => import("../workspaces/perfil-v1/Perfil"));
+// FICHAS_V1 - una pantalla para todos los sitios donde la empresa guarda lo suyo.
+const Fichas = lazy(() => import("../workspaces/fichas-v1/Fichas"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
 
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
@@ -76,8 +79,11 @@ const demoViews = {
   ),
   correo: <View><ComposeWorkspace /></View>,
   hojas: <View><SheetWorkspace /></View>,
-  drive: <View><Drive /></View>,
+  drive: <View><Drive key="drive" /></View>,
+  docs: <View><Drive key="docs" only="documentos" /></View>,
+  pdf: <View><Drive key="pdf" only="pdf" /></View>,
   perfil: <View><Perfil /></View>,
+  ...(Object.fromEntries(MODULO_IDS.map((id) => [id, <View key={id}><Fichas modulo={id} /></View>])) as Record<ModuloId, ReactNode>),
   apps: (
     <View>
       <AppsLauncher />

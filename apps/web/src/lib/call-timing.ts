@@ -90,11 +90,11 @@ export function stages(turn: CallTurn): Stage[] {
     wait === null ? "" : `modelo ${seconds(Math.max(0, wait - (server?.laiaMs ?? 0)))}`,
   ].filter(Boolean);
   add("Esperar a que te calles", turn.silence);
-  add("Pasar tu voz a texto", gap(turn.said, turn.heard), list(turn.hearServer, { subir: "subir", proveedor: "ElevenLabs" }));
+  add("Pasar tu voz a texto", gap(turn.said, turn.heard), list(turn.hearServer, { subir: "subir", proveedor: "ElevenLabs", propio: "dictado propio" }));
   add("Esperar turno", gap(turn.heard, turn.sent));
   add("Pensar", gap(turn.sent, turn.text), thinking);
   add("Completar la primera frase", gap(turn.text, turn.asked));
-  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs" }));
+  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs", propio: "voz propia" }));
   add("Empezar a oírse (estimado)", gap(turn.sound, turn.audible));
   return out;
 }

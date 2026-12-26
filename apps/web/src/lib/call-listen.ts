@@ -1,4 +1,5 @@
-// ESCUCHA_EN_VIVO_V1 - pasa la voz a texto mientras la persona habla, con ElevenLabs Scribe en tiempo real.
+// ESCUCHA_EN_VIVO_V1 - pasa la voz a texto mientras la persona habla, con el dictado propio o con ElevenLabs Scribe
+// en tiempo real, que hablan el mismo protocolo.
 //
 // El micrófono sigue decidiendo cuándo empieza y termina una frase. Si esta vía falla o tarda,
 // `finish` devuelve null y la llamada envía el audio entero, como siempre: no se pierde lo dicho.
@@ -22,13 +23,16 @@ export class LiveEar {
   private opening = false;
   private closed = false;
   private failures = 0;
+  private spare = false;
+  private mine = false;
   private rate = 0;
   /** Lo que aún no ha salido porque se está conectando. */
   private held: { audio: string; commit: boolean }[] = [];
   /** Una por frase cerrada, en orden. */
   private waiting: ((text: string | null) => void)[] = [];
   constructor(private readonly ports: {
-    token(): Promise<string>;
+    /** El pase. Con `own` se escucha en este servidor; con `spare` se pide el de ElevenLabs, porque el propio ha fallado. */
+    token(spare: boolean): Promise<string | { token: string; provider?: "own" }>;
     onWords(text: string): void;
     connect?(url: string): Socket;
     late?: number;
@@ -38,11 +42,13 @@ export class LiveEar {
   open(rate: number): void {
     if (this.closed || this.opening || this.socket || this.failures >= 2 || !RATES.includes(rate)) return;
     this.rate = rate; this.opening = true;
-    void this.ports.token().then((token) => {
+    void this.ports.token(this.spare).then((pass) => {
+      const { token, provider } = typeof pass === "string" ? { token: pass, provider: undefined } : pass;
       this.opening = false;
       if (this.closed) return;
+      this.mine = provider === "own";
       const query = new URLSearchParams({ model_id: "scribe_v2_realtime", token, audio_format: `pcm_${rate}`, commit_strategy: "manual", language_code: "es" });
-      const url = `wss://api.elevenlabs.io/v1/speech-to-text/realtime?${query}`;
+      const url = this.mine ? `${location.origin.replace(/^http/, "ws")}/api/calls/ear/live?token=${encodeURIComponent(token)}` : `wss://api.elevenlabs.io/v1/speech-to-text/realtime?${query}`;
       const socket = this.socket = this.ports.connect?.(url) ?? new WebSocket(url) as Socket;
       socket.onmessage = ({ data }) => { if (socket === this.socket) this.receive(String(data)); };
       socket.onclose = socket.onerror = () => { if (socket === this.socket) this.lose(); };
@@ -86,10 +92,13 @@ export class LiveEar {
   }
   /** Se vuelve a conectar al empezar la frase siguiente; tras dos fallos seguidos, deja de intentarlo. */
   private lose(quiet = false): void {
-    const { socket, waiting } = this;
+    const { socket, waiting, ready } = this;
     this.socket = null; this.ready = false; this.held = []; this.waiting = [];
     // Un cierre por estar callado no es un fallo.
-    if (!quiet && (!socket || waiting.length)) this.failures += 1;
+    if (!quiet && (!socket || (this.mine && !ready) || waiting.length)) {
+      // El primer fallo del dictado propio no cuenta: se sigue con el de repuesto.
+      if (this.mine && !this.spare) this.spare = true; else this.failures += 1;
+    }
     if (socket) { socket.onmessage = socket.onclose = socket.onerror = null; try { socket.close(); } catch { /* ya estaba cerrada */ } }
     for (const settle of waiting) settle(null);
   }

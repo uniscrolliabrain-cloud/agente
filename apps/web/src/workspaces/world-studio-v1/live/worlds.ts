@@ -2,13 +2,13 @@
 import { apiFetch, isDemoSession } from "../../../api/client";
 import { readGift } from "../../../api/gift";
 import type { Family } from "./doc";
-import type { WorldDoc, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
+import type { AnyWorldDoc, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 
 export interface Worlds {
   list(): Promise<WorldSummary[]>;
-  open(id: string): Promise<WorldSummary & { doc: WorldDoc }>;
-  create(doc: WorldDoc): Promise<WorldSummary>;
-  save(id: string, version: number, doc: WorldDoc): Promise<WorldSummary>;
+  open(id: string): Promise<WorldSummary & { doc: AnyWorldDoc }>;
+  create(doc: AnyWorldDoc): Promise<WorldSummary>;
+  save(id: string, version: number, doc: AnyWorldDoc): Promise<WorldSummary>;
   share(id: string, version: number, shared: boolean): Promise<WorldSummary>;
   remove(id: string): Promise<void>;
 }
@@ -22,7 +22,7 @@ const server: Worlds = {
   remove: async (id) => { await apiFetch(one(id), { method: "DELETE" }); },
 };
 const KEY = "agntia.mundos.v1";
-type Kept = WorldSummary & { doc: WorldDoc };
+type Kept = WorldSummary & { doc: AnyWorldDoc };
 const read = (): Kept[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown; return Array.isArray(v) ? v as Kept[] : []; } catch { return []; } };
 const write = (all: Kept[]) => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { throw new Error("No cabe en este navegador"); } };
 const brief = ({ doc: _doc, ...rest }: Kept): WorldSummary => rest;
