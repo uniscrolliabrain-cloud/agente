@@ -32,7 +32,6 @@ import { readConfig } from "../apps/server/src/config.ts";
 import { agentPersonaSchema } from "../packages/domain/src/agent-persona.ts";
 import { sopSchema, type SOP } from "../packages/domain/src/sop.ts";
 import { bootstrapAgency, type AgencyProfile } from "./lib/agency-bootstrap.ts";
-import { SPRINT_SOP } from "../apps/server/src/engine/agents/personas/sprint-sop.ts";
 
 // TEAM_MANIFEST_V1 - quien trabaja en la empresa. Los profesionales preparan;
 // solo los humanos aprueban.
@@ -96,9 +95,7 @@ export async function loadCompanyFolder(profilePath: string): Promise<CompanyFol
   const catalog = (mod.sops ?? mod.agencySops ?? []).map((sop) => sopSchema.parse(sop));
   if (!catalog.length) throw new Error(`${dir}/sops.ts no exporta ninguna SOP`);
   const team = teamSchema.parse(JSON.parse(await readFile(resolve(dir, "team.json"), "utf8")));
-  // El procedimiento nativo de sprints entra solo en las empresas cuyo equipo lo usa.
-  const usesSprints = team.personas.some((persona) => persona.sopIds.includes(SPRINT_SOP.id));
-  const sops = !usesSprints || catalog.some((sop) => sop.id === SPRINT_SOP.id) ? catalog : [...catalog, sopSchema.parse(SPRINT_SOP)];
+  const sops = catalog;
   const known = new Set(sops.map((sop) => sop.id));
   const personas = await Promise.all(
     team.personas.map(async ({ id, sopIds }) => {

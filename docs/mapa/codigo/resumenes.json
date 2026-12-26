@@ -1335,7 +1335,6 @@
   "scripts/termux-equipo.mjs": "Publica a los profesionales en la base local de Termux.",
   "scripts/termux-personal.mjs": "Abre la app personal en el móvil.",
   "scripts/termux-sync.sh": "Pone al día la copia del móvil.",
-  "scripts/termux-welabs.sh": "Arranca WeLabs en el móvil.",
   "scripts/trans-provider-readiness.mjs": "Comprueba si los proveedores están listos, solo leyendo.",
   "scripts/trans06-truth-diagnose.ts": "Diagnóstico de dónde sale cada dato.",
   "scripts/transversal/ag12/sonda-transferencia.ts": "Prueba el cambio de interlocutor contra un servidor.",

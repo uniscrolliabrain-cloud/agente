@@ -11,6 +11,8 @@
 // fija su empresa de entrada para que no tenga que hacer `switch-tenant`.
 
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { companyBrandInput, readCompanyBrand, removeCompanyBrand, saveCompanyBrand } from "./company-brand.ts";
 import { readCompanyBrief } from "./engine/agents/personas/company-brief.ts";
 import { agntiaInitialBlocks } from "./agntia-notebook-seed.ts";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
@@ -130,6 +132,38 @@ export function companyRoutes(
     if(access.membership?.role!=="owner"||access.actorUserId!==owner||!user?.active)throw new AppError("Solo el propietario puede acceder al cuaderno",403);
     return access.actorUserId;
   };
+  app.get("/brand", async c => {
+    const ctx = c.get("ctx");
+    await requireMembership(ctx);
+    c.header("Cache-Control", "no-store");
+    return c.json(await readCompanyBrand(global, ctx.tenantId));
+  });
+
+  app.put("/brand", bodyLimit({ maxSize: 360_000 }), async c => {
+    const ctx = c.get("ctx");
+    const owner = c.get("owner");
+    await notebookAccess(ctx, owner);
+    const input = companyBrandInput.parse(await c.req.json());
+    const brand = await withTenantRls(global, ctx.tenantId, async () => {
+      await notebookAccess(ctx, owner);
+      return saveCompanyBrand(global, ctx.tenantId, input);
+    });
+    c.header("Cache-Control", "no-store");
+    return c.json(brand);
+  });
+
+  app.delete("/brand", bodyLimit({ maxSize: 1000 }), async c => {
+    const ctx = c.get("ctx");
+    const owner = c.get("owner");
+    const { expectedVersion } = companyBrandInput.pick({ expectedVersion: true }).parse(await c.req.json());
+    await withTenantRls(global, ctx.tenantId, async () => {
+      await notebookAccess(ctx, owner);
+      await removeCompanyBrand(global, ctx.tenantId, expectedVersion);
+    });
+    c.header("Cache-Control", "no-store");
+    return c.json({ ok: true });
+  });
+
   const notebookKey=(tenantId:string)=>tenantId+":"+tenantId;
   const notebookKind="company-notebook-pages";
   app.get("/notebook/:id",async c=>{

@@ -43,3 +43,29 @@ Véase [Producto](02-PRODUCTO.md), [Kernel](07-KERNEL.md) y [Capacidades](11-CAP
 ## Profesionales como perspectivas
 
 Los profesionales digitales son representaciones antropomórficas de funciones y perspectivas de una inteligencia empresarial común. Pueden tener identidad, voz, contexto y conocimiento especializado sin constituir motores de ejecución independientes. Un resultado financiero puede presentarse mediante el profesional de finanzas, LAIA, una vista o un documento: la operación y la evidencia son las mismas. Distinguir arquetipo, identidad, instancia, asignación, contexto y representación; un nombre coincidente no prueba identidad. Los humanos son participantes reales con competencias y responsabilidades, no instancias ficticias de un ejecutor.
+
+## Instalación compartida o autónoma
+
+De fábrica la aplicación es compartida. En una instalación autónoma configura
+`AGNTIA_AUTONOMOUS_TENANT` con el identificador de su empresa y utiliza una
+base y una carpeta de datos propias. La persona todavía necesita su
+pertenencia vigente. El servidor rechaza la selección de otra empresa y el
+alta pública de nuevas empresas. El selector solo se muestra si hay varias
+empresas autorizadas.
+
+Desde la configuración privada de la instalación, con la conexión de
+aprovisionamiento PostgreSQL y un propietario que ya exista, ejecuta:
+
+```bash
+pnpm provision-client --instalacion empresa-prueba --coste-diario 2
+```
+
+La identidad se toma de `ADMIN_EMAIL` o se indica con `--propietario`.
+`--nombre` permite dar el nombre inicial. La orden se puede repetir. Si
+indicas un coste, ajusta solo el límite diario de esa empresa y conserva
+sus otros topes. Si omites el coste, no cambia su cuota.
+
+El ensayo de PostgreSQL comprueba la instalación autónoma y las políticas
+RLS existentes con un rol restringido. Cognition V2 compartida sigue
+protegida por su corte de arranque hasta certificar todo el circuito
+con el rol real de aplicación.

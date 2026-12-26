@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 223 archivos, 25.512 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 222 archivos, 25.423 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -15,13 +15,12 @@ Agenda del equipo, tablero del fundador y tarjetas de sprints.
 
 - [AgendaSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaSheet.tsx) · 75 líneas · lo usa AgendaWorkspace.tsx — Hoja para crear, cambiar, cerrar o borrar una tarea. Dentro: `AgendaSheet`.
 - [AgendaWorkspace.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaWorkspace.tsx) · 244 líneas · lo usa visual-composition.tsx — La semana del equipo, uno a uno, y el tablero de quien dirige la empresa. Dentro: `newId`, `AgendaWorkspace`.
-- [ChatCard.tsx](../../../apps/web/src/workspaces/agenda-v1/ChatCard.tsx) · 35 líneas · lo usan 3 — Lo común de las tarjetas que un profesional deja en la conversación: quién, qué y cuándo se leen. Dentro: `ChatCard`, `useTurnEnd`.
+- [ChatCard.tsx](../../../apps/web/src/workspaces/agenda-v1/ChatCard.tsx) · 35 líneas · lo usan 2 — Lo común de las tarjetas que un profesional deja en la conversación: quién, qué y cuándo se leen. Dentro: `ChatCard`, `useTurnEnd`.
 - [MemoryDoubts.tsx](../../../apps/web/src/workspaces/agenda-v1/MemoryDoubts.tsx) · 45 líneas · lo usan 2 — La pregunta de memoria con botones: qué vale, lo nuevo o lo de antes. Dentro: `MemoryDoubts`.
 - [ProfessionalSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/ProfessionalSheet.tsx) · 130 líneas · lo usan 3 — Su historia, cómo trabaja y qué ha hecho de verdad. Dentro: `ProfessionalSheet`.
-- [SprintProposals.tsx](../../../apps/web/src/workspaces/agenda-v1/SprintProposals.tsx) · 89 líneas · lo usan 2 — Los cambios que propone un profesional, dentro de la conversación. La tarea es la misma pieza de la agenda: lo que se ve aquí es lo que quedará allí. Dentro: `SprintProposals`.
-- [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 36 líneas · lo usan 9 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
-- [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 220 líneas · lo usan 4 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
-- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 17 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
+- [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 36 líneas · lo usan 8 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
+- [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 220 líneas · lo usan 3 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
+- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 16 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
 - [useSheet.ts](../../../apps/web/src/workspaces/agenda-v1/useSheet.ts) · 21 líneas · lo usan 7 — Foco, Escape y tabulador de las hojas de la agenda. Dentro: `useSheet`.
 
 ## apps/web/src/workspaces/analytics-v1

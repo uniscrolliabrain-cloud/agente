@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 142 archivos, 19.964 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 142 archivos, 19.929 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -65,8 +65,8 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
 - [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 84 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
-- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 437 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
-- [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 219 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
+- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 404 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
+- [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 218 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 376 líneas · lo usa SidebarV2.tsx — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
 - [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 541 líneas · lo usan 11 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
@@ -108,7 +108,7 @@ El chat actual.
 
 - [ChatComposerUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx) · 285 líneas · lo usa ChatPanelUX.tsx — Caja de escritura del chat actual. Dentro: `ChatComposerUX`.
 - [ChatOptions.tsx](../../../apps/web/src/components/chat-ux-v2/ChatOptions.tsx) · 42 líneas · lo usa ChatPanelUX.tsx — La conversación queda limpia y nada se pierde: profesionales, rol, ideas, procedimientos y análisis siguen aquí, en un menú que se abre al pedirlo. Dentro: `ChatOptions`.
-- [ChatPanelUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx) · 153 líneas · lo usan 2 — El chat actual completo: saludo, mensajes y caja. Dentro: `ChatPanelUX`, `ChatUXState`.
+- [ChatPanelUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx) · 152 líneas · lo usan 2 — El chat actual completo: saludo, mensajes y caja. Dentro: `ChatPanelUX`, `ChatUXState`.
 - [ChatUXFrame.tsx](../../../apps/web/src/components/chat-ux-v2/ChatUXFrame.tsx) · 12 líneas · lo usan 2 — Marco del chat actual, que se adapta a su ancho. Dentro: `ChatUXFrame`.
 - [LiveInk.tsx](../../../apps/web/src/components/chat-ux-v2/LiveInk.tsx) · 77 líneas · lo usa MessageBubbleUX.tsx — Capa de pintado: enseña las palabras que decide el planificador. Dentro: `LiveInk`.
 - [Markdown.tsx](../../../apps/web/src/components/chat-ux-v2/Markdown.tsx) · 430 líneas · lo usan 2 · 3 pruebas — Render seguro de markdown basico a nodos React. No usa dangerouslySetInnerHTML ni dependencias nuevas. Dentro: `readable`, `inkBlocks`, `inkBeats`, `InkMarkdown`, `InkBlock`.

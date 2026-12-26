@@ -37,7 +37,6 @@ import { AutomationThreads } from "./automation-thread.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
 import { renderDossier } from "./agents/personas/professional-brief.ts";
 import { viewToolset } from "./views/chat-views.ts";
-import { sprintToolset } from "./agents/personas/sprint-proposals.ts";
 import { mailToolset } from "../mail/agent.ts";
 import { lastHumanText } from "./agents/personas/professional-days.ts";
 import { modelosDeAgente } from "../modelos.ts";
@@ -840,11 +839,6 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         const github = toolTenant
           ? await this.service.github?.toolset({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal)
           : null;
-        // SPRINTS_PROPUESTOS_V1 - LAIA y los demás proponen cambios del plan con la misma herramienta.
-        const sprints = toolTenant
-          ? await sprintToolset(this.service.db, { tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal,
-              (input.state as { personaId?: string } | undefined)?.personaId)
-          : null;
         // CORREO_V1 - leer y dejar correos por aprobar; enviar es siempre de una persona.
         const mail = toolTenant
           ? await mailToolset(this.service.mail, { tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, (input.state as { personaId?: string } | undefined)?.personaId)
@@ -863,7 +857,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         const company = toolTenant
           ? await this.service.companyTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, speaking) ?? []
           : [];
-        const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         // CHAT_FOTOS_V1 - si ningún modelo admite la foto, el primero contesta sin ella y lo dice.
         const sight = toolTenant
           ? await this.service.chatImages?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.messages, isCall(input.state)) ?? null
@@ -888,7 +882,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
               tools: chatTools,
-              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? "") + company.map((set) => set.instructions).join(""),
+              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? "") + company.map((set) => set.instructions).join(""),
             });
             return { run: (asked) => answering.run({ ...asked, messages: seenMessages(asked.messages, seen) as typeof asked.messages }), abortRun: () => answering.abortRun() };
           },

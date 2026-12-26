@@ -72,6 +72,8 @@ before(async () => {
   directory = await mkdtemp(join(tmpdir(), "agente-c05w-"));
   db = await createStore({ dataDir: join(directory, "db") });
   server = await createApp(db, testConfig({ dataDir: directory }));
+  // La persona que pide el trabajo está delante: sin ella, lo que usa modelos espera (user-presence.test.ts).
+  await server.agent.modelPresence!.mark("default");
 });
 
 after(async () => {

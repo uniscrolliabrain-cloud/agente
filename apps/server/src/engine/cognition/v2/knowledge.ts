@@ -8,7 +8,6 @@ import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Business, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
-import { SPRINTS_KIND, sprintRuntimeEnabled } from "../../agents/personas/professional-sprints.ts";
 import { MEMORIES_KIND } from "../../agents/personas/professional-memories.ts";
 import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
@@ -26,7 +25,7 @@ const PROJECT_STATE: Record<string, string> = { active: "en marcha", paused: "en
 const IDLE_MS = 5_000;
 /** La hora también cambia lo que toca: se vuelve a mirar cada cuarto de hora aunque no cambie nada. */
 const WAITING_MS = 15 * 60_000;
-const WORK_KINDS = [STORY_KIND, DAYS_KIND, SPRINTS_KIND, MEMORIES_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
+const WORK_KINDS = [STORY_KIND, DAYS_KIND, MEMORIES_KIND, AGENDA_KIND, "sops", "tasks", "projects"];
 interface Progress { id: string; version: string; policyRevision: string; next: number | null }
 
 export class KnowledgePreparation {
@@ -126,7 +125,7 @@ export class KnowledgePreparation {
   /** VISTAS_CHAT_V4 - lo que se podrá enseñar mientras alguien piensa. Solo código. */
   private async waitingCards(tenantId: string, owner: string): Promise<void> {
     const now = this.clock(), key = digest([tenantId, owner]);
-    const mark = digest([Math.floor(now / WAITING_MS), await this.stamp(owner, [AGENDA_KIND, SPRINTS_KIND, "tasks"]), await this.leadStamp(tenantId)]);
+    const mark = digest([Math.floor(now / WAITING_MS), await this.stamp(owner, [AGENDA_KIND, "tasks"]), await this.leadStamp(tenantId)]);
     if (this.waiting.get(key) === mark) return;
     await prepareWaitingCards(this.records, { tenantId, owner }, new Date(now));
     this.waiting.set(key, mark);
@@ -134,7 +133,7 @@ export class KnowledgePreparation {
 
   private async dossiers(tenantId: string, owner: string): Promise<void> {
     const now = new Date(this.clock());
-    const signature = digest([today(now), [...sprintRuntimeEnabled()].sort(), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
+    const signature = digest([today(now), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
       PROFESSIONALS.map((p) => identitiesOf(p).map((id) => this.registry.get(tenantId, id)?.activation?.sopIds ?? null))]);
     const last = await this.records.get<Dossier>(owner, DOSSIER_KIND, PROFESSIONALS.at(-1)!);
     if (last?.signature === signature) return;

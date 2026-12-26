@@ -50,6 +50,8 @@ test("CopilotKit model worker executes server tools and persists the confirmed o
     { docker: computerFixture().runner },
   );
   try {
+    // La persona que pide el trabajo está delante: sin ella, lo que usa modelos espera (user-presence.test.ts).
+    await server.agent.modelPresence!.mark("default");
     const task = await server.agent.createTask("owner", {
       prompt: "Make a weekend plan",
       kind: "plan",

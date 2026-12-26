@@ -1,0 +1,62 @@
+/* Aplica la marca a los tokens existentes solo cuando hay una ficha activa. */
+html[data-company-brand][data-company-brand] {
+  --themed-accent: var(--company-accent);
+  --themed-accent-dark: var(--company-accent-dark);
+  --company-highlight: var(--company-secondary);
+  --company-current-accent: var(--company-accent);
+  --accent: var(--company-accent);
+  --v2-purple: var(--company-accent);
+  --v2-purple-soft: color-mix(in srgb, var(--company-accent) 9%, #fff);
+  --v2-purple-border: color-mix(in srgb, var(--company-accent) 25%, #fff);
+}
+
+html[data-company-brand][data-company-brand][data-theme="dark"] {
+  --themed-accent: var(--company-accent-dark);
+  --company-highlight: var(--company-secondary-dark);
+  --company-current-accent: var(--company-accent-dark);
+  --accent: var(--company-accent-dark);
+  --v2-purple: var(--company-accent-dark);
+  --v2-purple-soft: color-mix(in srgb, var(--company-accent-dark) 14%, #242329);
+  --v2-purple-border: color-mix(in srgb, var(--company-accent-dark) 35%, #242329);
+}
+
+html[data-company-brand] .login-v3 {
+  --ag-violet: var(--company-accent);
+}
+
+html[data-company-brand] .lv3-company-entry {
+  color: var(--company-secondary);
+}
+
+html[data-company-brand] :is(.v2-send, .v2-need-action-btn, .cc-btn.primary) {
+  color: #fff;
+  background-color: var(--company-accent);
+}
+
+.company-brand-image {
+  display: inline-block;
+  object-fit: contain;
+  flex: none;
+}
+
+.company-brand-preview { display: flex; align-items: center; gap: 14px; padding: 16px; border: 2px solid; border-radius: 22px; }
+.company-brand-preview :is(img, i) { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: contain; }
+.company-brand-preview i { display: grid; place-items: center; color: #fff; font-size: 24px; font-style: normal; font-weight: 700; }
+.company-brand-preview div { min-width: 0; overflow-wrap: anywhere; }
+.company-brand-preview :is(b, small) { display: block; }
+.company-brand-preview b { font-size: 18px; }
+.company-brand-preview small { font-size: 14px; }
+html[data-theme="dark"] .company-brand-preview small { filter: brightness(1.5); }
+
+.company-brand-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.company-brand-color { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 12px; border-radius: 16px; background: var(--aj-fill); font-size: 14px; font-weight: 600; line-height: 1.2; }
+.company-brand-color input { flex: none; appearance: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: none; cursor: pointer; }
+.company-brand-color input::-webkit-color-swatch-wrapper { padding: 0; }
+.company-brand-color input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+
+.company-brand-file { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 16px; background: var(--aj-fill); }
+.company-brand-file > div { flex: 1; min-width: 0; }
+.company-brand-file :is(b, small) { display: block; }
+.company-brand-file small { font-size: 14px; color: var(--aj-soft); }
+.aj .company-brand-pick { flex: none; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--aj-paper); color: var(--aj-deep); }
+.company-brand-pick img { width: 100%; height: 100%; object-fit: contain; }

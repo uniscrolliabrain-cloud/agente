@@ -16,7 +16,6 @@ import ChatComposerUX from "./ChatComposerUX";
 import ChatOptions from "./ChatOptions";
 import MessageListUX from "./MessageListUX";
 import { talkingTo, useChatViews } from "../../product/composition/ChatViews";
-import { SprintProposals } from "../../workspaces/agenda-v1/SprintProposals";
 import { MemoryDoubts } from "../../workspaces/agenda-v1/MemoryDoubts";
 import CodeWorkDock from "../code-work/CodeWorkDock";
 import { useCodeWork } from "../code-work/useCodeWork";
@@ -121,7 +120,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           afterMessage={views.after}
           dressed={views.ready}
           meanwhile={{ cards: views.waiting, person: talkingTo(chat.personaId, chat.interlocutor?.name) }}
-          afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(chat.personaId, chat.interlocutor?.name)} /><SprintProposals threadId={chat.threadId} streaming={chat.streaming} /></>}
+          afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(chat.personaId, chat.interlocutor?.name)} /></>}
         />
       )}
 

@@ -61,3 +61,21 @@ La revisión encontró 39 archivos de `apps/server/src` que ningún otro importa
 | `reaction-rules`, `ontology-approval-revocations`, `domain-publications` | Vacío es correcto: valen las reglas de fábrica, no hay nada revocado y solo se usa en modo gobernado |
 | `procedures` | Falta. Lo necesita Slow para proponer un procedimiento. Depende de cargar las recetas en producción |
 | `runtime-checkpoints` | Al revés: se escribe y nadie lo lee |
+
+## Resultado del bloque 2b
+
+Se cruzaron las marcas «ningún archivo lo importa» y «solo lo usan pruebas»
+del [mapa de código](../mapa/CODIGO.md) con los consumidores, la lista protegida
+y el léxico de `campaign/maduracion-25`. Estas piezas se quedan por una razón
+concreta.
+
+| Piezas | Motivo |
+|---|---|
+| Editor de respuesta, borradores y publicación de recetas, corpus y skills profesionales | Las necesita el bloque 6 o sus contratos de lectura. |
+| Lectura de negocio, extracción narrativa, relé de seguridad y sus adaptadores | Están protegidos, sirven a la memoria o tienen contratos con los hijos. |
+| Puentes de branding, instalación, identidades, hechos empresariales y tarjetas | El código y las pruebas conservan contratos de composición. Los hijos deben participar antes de retirarlos. |
+| Entrada de demostración y listas de suscriptores | Puntos de arranque o exportación. Se conservan con el navegador y el Kernel. |
+| Visor de adjuntos antiguo | El catálogo histórico del laboratorio referencia su ruta exacta. Se conserva mientras siga ese catálogo. |
+| Controladores y contratos de lectura, edición, métricas y decisiones de la web | Tienen pruebas propias de aislamiento, estados inciertos o concurrencia. Hace falta identificar la sustitución antes de retirarlos. |
+| Voz, icono y piloto de WhatsApp, y pantalla antigua de comunicaciones | Se conservan dentro del ámbito de voz y comunicaciones reservado por el cierre. |
+| OpenBot, maquetas de Google Business y redes | Integraciones o proyectos fuera de esta campaña. |

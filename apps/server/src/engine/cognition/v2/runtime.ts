@@ -1,9 +1,7 @@
 import { guestMission } from "../../../gift.ts";
-import { renderDossier, professionalOf } from "../../agents/personas/professional-brief.ts";
-import { markVividoSprintOnChat } from "../../agents/personas/professional-memories.ts";
+import { renderDossier } from "../../agents/personas/professional-brief.ts";
 import { ANSWER_FIRST, clockText, isCall, spokenStyle } from "../../spoken.ts";
 import { CALL_TIMING_EVENT } from "../../../../../../packages/domain/src/call-timing.ts";
-import { runInTenantScope } from "../../../tenant-scope.ts";
 import { backgroundFailure } from "../../../log.ts";
 import { lastHumanText } from "../../agents/personas/professional-days.ts";
 import { readRepresentationReceipts } from "./representation-receipts.ts";
@@ -687,11 +685,6 @@ export class CognitionV2Runtime {
           };
           const profile = await resolveAuthorizedProfile();
           if (personaId && !profile) throw Error("PERSONA_CONVERSATION_DENIED");
-          if (personaId && profile) {
-            const person = professionalOf(personaId);
-            if (person) await runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId },
-              () => markVividoSprintOnChat(this.records, owner, person, humanText)).catch((error: unknown) => backgroundFailure("sprint vivido", error));
-          }
           const presentationDigest = profile ? digest(profile) : null;
           const readProfessionalContext = async () => {
             if (!personaId || !profile) return null;

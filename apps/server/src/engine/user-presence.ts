@@ -1,7 +1,7 @@
 // USER_PRESENCE_V1 - "sin ti no se gasta". Con AGENT_PAUSE_AFTER_MINUTES, el trabajo de fondo que usa
 // modelos (tareas, Slow, recados entre agentes, indexado) solo corre si una persona de la empresa ha
 // escrito o mandado algo en esos minutos. Si no, espera en su cola y sigue cuando vuelve.
-// Sin la variable no cambia nada. El chat no pasa por aqui: ahi siempre hay alguien.
+// La aplicación abre diez minutos por defecto para los carriles de modelo. El chat se atiende en directo.
 import type { Store } from "../db.ts";
 import { backgroundFailure } from "../log.ts";
 

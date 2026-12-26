@@ -33,9 +33,6 @@
     "test:computer": "tsx --test apps/computer/smoke.test.ts",
     "provision-client": "tsx scripts/provision-client.ts",
     "historias:cargar": "tsx scripts/cargar-historias.ts",
-    "sprints:cargar": "tsx scripts/cargar-sprints.ts",
-    "sprints:mover": "tsx scripts/mover-sprints.ts",
-    "grafo:cargar": "tsx scripts/cargar-grafo.ts",
     "provision:slice": "tsx scripts/provision-vertical-slice.ts",
     "pmv:agentes": "tsx scripts/pmv-agentes.ts",
     "bootstrap:agency": "tsx scripts/bootstrap-agency.ts",
@@ -78,8 +75,7 @@
     "capability:pins": "tsx scripts/capability-pins.ts",
     "webstudio:pin": "tsx scripts/webstudio-pin.ts",
     "test:capacidades": "tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-force-exit \"tests/capacidades/*.test.ts\"",
-    "test:arquitectura": "tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-force-exit \"tests/arquitectura/*.test.ts\" \"tests/contratos/*.test.ts\"",
-    "sprints:hacer": "tsx scripts/sprints-hacer.ts"
+    "test:arquitectura": "tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-force-exit \"tests/arquitectura/*.test.ts\" \"tests/contratos/*.test.ts\""
   },
   "dependencies": {
     "@ag-ui/client": "0.0.59",
