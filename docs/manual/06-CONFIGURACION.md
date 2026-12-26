@@ -21,6 +21,7 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | COGNITION_V2_EMBEDDED_WORKER | `true` arranca en el mismo proceso el trabajo de fondo: notas, proyección, entregas y recibos. Sin él las notas se quedan en cola. No envía mensajes, no lanza sprints y espera a que haya alguien delante |
 | COGNITION_V2_LONGITUDINAL_ENABLED | `true` guarda las palabras exactas de cada persona para poder citarlas |
 | SLOW_CALLS_PER_HOUR | Notas de Slow por hora y empresa (60). Lo que pasa del tope espera a la hora siguiente, no se pierde |
+| COGNITION_V2_SLOW_ALONE_PER_DAY | Pasos de Slow al día sin nadie conectado, solo para acabar lo ya hablado (0: espera a que alguien entre). Lo decide el responsable |
 | OBSERVATION_DAILY_REPORTS / OBSERVATION_METRICS_REFRESH_MINUTES | Informes diarios (`dogfooding`, `circuito`) y minutos entre lecturas de métricas; `0` las apaga |
 | OBSERVER_LLM_ENABLED | `true` deja preguntar al Observador con un modelo. Necesita Cognition V2 completa |
 | RECORD_HISTORY_ENABLED | Solo afecta a `withWrite`, que hoy no usa ninguna escritura montada. Las fichas guardan siempre el valor de antes y el de ahora |

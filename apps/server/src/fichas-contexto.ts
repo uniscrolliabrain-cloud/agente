@@ -10,21 +10,31 @@ import type { Fichas, Quien, QuienEs } from "./fichas.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 
 interface Vista { modulo: ModuloId; ficha: Ficha }
-export interface Encontrado { directas: Vista[]; relacionadas: Vista[]; modulos: { modulo: ModuloId; fichas: Ficha[] }[] }
+export interface Encontrado { directas: Vista[]; relacionadas: Vista[]; modulos: { modulo: ModuloId; fichas: Ficha[] }[]; /** Solo si preguntan qué ha pasado o qué hay pendiente. */ dia?: { cambios: object[]; avisos: string[] } }
 const BUSCA = ["contacto", "proveedor", "con", "puesto", "cargo", "persona", "responsable"];
+/** «¿Qué ha pasado hoy?», «¿qué tengo pendiente?», «ponme al día». */
+const DIA = /(?:qu[eé]|algo) (?:ha pasado|hay|tengo|tenemos|queda|falta)(?: de)? ?(?:hoy|nuevo|pendiente|urgente|esta semana)?\s*\??$|novedades|ponme al d[ií]a|al d[ií]a de|pendientes?\b|qu[eé] ha (?:pasado|cambiado)|c[oó]mo va (?:la empresa|todo|el negocio)/iu;
 const cliente = (f: Ficha) => (typeof f.datos.cliente === "string" ? f.datos.cliente : null);
 
 /** De qué fichas habla el texto. Un nombre que comparten muchas no señala a ninguna. */
 export async function fichasDe(fichas: Fichas, q: Quien, texto: string): Promise<Encontrado> {
   const asked = new Set(terms(texto).filter((w) => w.length > 2 && !/^\d+$/.test(w))), out: Encontrado = { directas: [], relacionadas: [], modulos: [] };
-  if (!asked.size) return out;
+  // «Factura», «cliente» o «gastos» nombran un sitio, no una ficha.
+  const sitio = (m: ModuloId) => new Set([...terms(MODULOS[m].nombre), ...terms(MODULOS[m].uno)]), genericas = new Set(MODULO_IDS.flatMap((m) => [...sitio(m)]));
+  // Si pregunta por un sitio («¿qué facturas hay pendientes?»), se contesta con ese sitio y no con todo.
+  const dia = DIA.test(texto) && ![...genericas].some((w) => asked.has(w));
+  if (!asked.size && !dia) return out;
   const todas = (await Promise.all(MODULO_IDS.filter((m) => MODULOS[m].ve !== "direccion" || q.dirige).map(async (modulo) =>
     (await fichas.lista(modulo, q)).filter((f) => !f.archivada).map((ficha) => ({ modulo, ficha }))))).flat();
+  if (dia) {
+    const desde = new Date(Date.now() - 7 * 864e5).toISOString();
+    out.dia = { avisos: todas.flatMap(({ modulo, ficha }) => { const a = aviso(modulo, ficha); return a ? [`${MODULOS[modulo].nombre} · ${ficha.nombre}: ${a}`] : []; }).slice(0, 15),
+      cambios: todas.flatMap(({ modulo, ficha }) => ficha.historial.filter((h) => h.cuando > desde).map((h) => ({ cuando: h.cuando, sitio: MODULOS[modulo].nombre, ficha: ficha.nombre, quien: h.quien, que: h.que })))
+        .sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 15).map((c) => ({ ...c, cuando: c.cuando.slice(0, 16) })) };
+  }
   const nombres = todas.map((v) => ({ v, nombre: new Set(terms(v.ficha.nombre)), otros: new Set(terms(BUSCA.map((k) => v.ficha.datos[k] ?? "").join(" "))) }));
   const en = new Map<string, number>();
   for (const { nombre } of nombres) for (const w of nombre) en.set(w, (en.get(w) ?? 0) + 1);
-  // «Factura», «cliente» o «gastos» nombran un sitio, no una ficha.
-  const sitio = (m: ModuloId) => new Set([...terms(MODULOS[m].nombre), ...terms(MODULOS[m].uno)]), genericas = new Set(MODULO_IDS.flatMap((m) => [...sitio(m)]));
   const puntos = nombres.map(({ v, nombre, otros }) => {
     const dichas = [...nombre].filter((w) => asked.has(w) && !genericas.has(w)), propias = dichas.filter((w) => en.get(w)! <= 5);
     return { v, n: propias.length ? dichas.length / Math.max(1, nombre.size) + dichas.length : [...otros].some((w) => asked.has(w) && !genericas.has(w)) ? .5 : 0 };
@@ -56,10 +66,12 @@ const INTRO = "\nLo que dicen ahora las fichas de la empresa sobre esto. Son dat
 
 /** Para el contexto del agente, de completo a breve: entra la primera que quepa. Vacío si no se habla de ninguna. */
 export function pintaFichas(e: Encontrado): string[] {
-  if (!e.directas.length && !e.modulos.length) return [];
+  const dia = e.dia && (e.dia.avisos.length || e.dia.cambios.length) ? e.dia : undefined;
+  if (!e.directas.length && !e.modulos.length && !dia) return [];
   const nombres = new Map([...e.directas, ...e.relacionadas].filter((v) => v.modulo === "clientes").map((v) => [v.ficha.id, v.ficha.nombre])), nombreDe = (id: string) => nombres.get(id);
   const version = (directas: number, cambios: number, relacionadas: number, modulos: number) => INTRO + JSON.stringify({ ...(e.directas.length ? { fichas: e.directas.slice(0, directas).map((v) => entera(v, nombreDe, cambios)) } : {}),
-    ...(relacionadas && e.relacionadas.length ? { relacionadas: e.relacionadas.slice(0, relacionadas).map(corta) } : {}), ...(modulos && e.modulos.length ? { sitios: e.modulos.slice(0, modulos).map((m) => sitioEntero(m.modulo, m.fichas)) } : {}) }) + "\n";
+    ...(relacionadas && e.relacionadas.length ? { relacionadas: e.relacionadas.slice(0, relacionadas).map(corta) } : {}), ...(modulos && e.modulos.length ? { sitios: e.modulos.slice(0, modulos).map((m) => sitioEntero(m.modulo, m.fichas)) } : {}),
+    ...(dia ? { ultima_semana: { avisos: dia.avisos.slice(0, cambios * 5 || 3), cambios: dia.cambios.slice(0, cambios * 5) } } : {}) }) + "\n";
   return [version(4, 3, 8, 2), version(2, 1, 3, 1), version(1, 0, 0, e.directas.length ? 0 : 1)];
 }
 
