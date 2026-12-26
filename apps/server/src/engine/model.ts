@@ -29,6 +29,23 @@ export async function executeModelTask(
   initial: AgentTask,
   ctx: TaskContext,
 ): Promise<Partial<AgentTask>> {
+  // RUNTIME_TERMINA_V1 - el diario dice cómo acabó de verdad, no que caducó.
+  try {
+    const result = await runModelTask(service, owner, initial, ctx);
+    await service.endRuntime?.(owner, initial.id);
+    return result;
+  } catch (error) {
+    await service.endRuntime?.(owner, initial.id, error instanceof Error ? error.message : "failed");
+    throw error;
+  }
+}
+
+async function runModelTask(
+  service: AgentService,
+  owner: string,
+  initial: AgentTask,
+  ctx: TaskContext,
+): Promise<Partial<AgentTask>> {
   const config = service.config;
 
   // KERNEL_TASK_OPEN_V2 - si hay kernel, abrimos turno de tarea y escribimos

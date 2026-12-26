@@ -2531,6 +2531,11 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     await this.runtime.complete(runtimeId, durationMs);
   }
 
+  /** Al acabar el trabajo. Sin `error`, terminó bien; sin esto, la limpieza lo daría por caducado. Nunca rompe a quien llama. */
+  async endRuntime(owner: string, correlationId: string, error?: string): Promise<void> {
+    await this.runtime?.end(owner, correlationId, error).catch(() => undefined);
+  }
+
   async failRuntime(runtimeId: string, error: string): Promise<void> {
     if (!this.runtime) return;
     await this.runtime.fail(runtimeId, error);

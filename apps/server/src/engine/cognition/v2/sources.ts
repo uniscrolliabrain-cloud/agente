@@ -7,11 +7,13 @@ import type { CognitionV2Runtime } from "./runtime.ts";
 
 export interface TurnSource { kind: "documento" | "nota"; title: string; at: string; /** El archivo de Drive, si se puede abrir. */ drive?: string }
 const numbers = (text: string) => new Set(fold(text).match(/\d[\d.,]*\d/g) ?? []);
-const roots = (text: string) => new Set(words(text).filter((w) => w.length > 3 && !/^\d+$/.test(w)).map(stem));
-/** Tres palabras propias, una cifra larga que no sea un año, o una corta con una palabra: menos que eso es coincidencia. */
+const MONTHS = new Set("enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre".split(" "));
+const roots = (text: string) => new Set(words(text).filter((w) => w.length > 3 && !/^\d+$/.test(w) && !MONTHS.has(w)).map(stem));
+/** Tres palabras propias, una cifra larga, o una corta con una palabra. Los meses y los años no cuentan: casi todas las notas llevan su fecha. */
 export function restsOn(answer: string, source: string): boolean {
-  const said = roots(answer), shared = [...roots(source)].filter((w) => said.has(w)).length, figures = numbers(answer), same = [...numbers(source)].filter((n) => figures.has(n));
-  return shared >= 3 || same.some((n) => n.replace(/\D/g, "").length >= 3 && !/^(?:19|20)\d\d$/.test(n)) || (shared >= 1 && same.length > 0);
+  const said = roots(answer), shared = [...roots(source)].filter((w) => said.has(w)).length, figures = numbers(answer);
+  const same = [...numbers(source)].filter((n) => figures.has(n) && !/^(?:19|20)\d\d$/.test(n));
+  return shared >= 3 || same.some((n) => n.replace(/\D/g, "").length >= 3) || (shared >= 1 && same.length > 0);
 }
 
 export async function turnSources(runtime: CognitionV2Runtime, identity: CognitiveIdentity, threadId: string): Promise<{ messageId: string; sources: TurnSource[] }[]> {
