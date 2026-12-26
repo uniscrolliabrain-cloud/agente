@@ -99,3 +99,13 @@ test("el panel edita con el reproductor instantaneo y degrada con un motor sin a
   assert.match(player, /waveBytes\(/); assert.match(player, /mediaUrl\(/); assert.match(player, /data-edge/);
   assert.match(hook, /mediaSession\(\)/); assert.match(css, /prefers-reduced-motion/);
 });
+
+test("el panel ofrece Déjalo guapo, Texto, Retocar y Exportar con la marca y los ajustes por destino", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/workspaces/code-v1/${path}`, import.meta.url), "utf8");
+  const panel = read("components/VideoPanel.tsx"), hook = read("hooks/useCodeVideo.ts"), adapter = read("adapters/CodeVideo.ts"), css = read("styles/code-video.css");
+  for (const text of ["Déjalo guapo", "Texto", "Retocar", "Exportar", "Hazlo guapo", "Dinámico", "Elegante", "Entrevista", "Anuncio", "Sin cambiar", "Quitar muletillas", "Corregir", "Textos para publicar", "Buscar cortos", "Para verlo, envío algunas imágenes a Google", "Rebote", "Palabra clave", "Guardar marca"]) assert.match(panel, new RegExp(text));
+  assert.match(panel, /video\.polish\(/); assert.match(panel, /video\.cleanSpeech\(/); assert.match(panel, /video\.render\("export", exportFormat\)/);
+  assert.match(adapter, /readBrand/); assert.match(adapter, /saveBrand/); assert.match(adapter, /polishVideo/); assert.match(adapter, /cleanSpeechVideo/); assert.match(adapter, /createShorts/); assert.match(adapter, /readBrand/);
+  assert.match(hook, /polish:/); assert.match(hook, /v3: \(live\?\.editor \?\? 1\) >= 3/);
+  assert.match(css, /agvid-keys button\{min-height:44px\}/); assert.match(panel, /jump=\{jump\}/);
+});

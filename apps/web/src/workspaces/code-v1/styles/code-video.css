@@ -82,3 +82,12 @@
 .agcode-shell .agvid .agvid-keys button[aria-expanded=true]{background:#4a3570}
 .agcode-shell .agvid .agvid-keys button[data-main]{background:#7950c7}
 @media (prefers-reduced-motion:reduce){.agvid-spin,.agvid-status i,.agvid-region{animation:none!important}}
+
+.agcode-shell .agvid-keys button{min-height:44px}
+.agvid-hint{margin:0;font-size:12px;line-height:1.35;color:#cdbce6}
+.agvid-texts{max-height:230px;overflow-y:auto;touch-action:pan-y;flex-wrap:wrap}
+.agvid-textrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
+.agcode-shell .agvid .agvid-word{flex:1;min-height:44px;justify-content:flex-start;text-align:left;background:#221833;font-size:13px;white-space:normal}
+.agcode-shell .agvid .agvid-textrow>button{min-height:44px}
+.agvid-sheet pre.agvid-hint{white-space:pre-wrap;margin:0;flex:1}
+@media (prefers-reduced-motion: reduce){.agvid-sheet{transition:none}}

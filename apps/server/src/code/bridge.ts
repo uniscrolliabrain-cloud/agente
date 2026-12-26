@@ -402,8 +402,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     return new Response(response.body,{status:response.status,headers:{"content-type":response.headers.get("content-type")??"application/json","cache-control":"no-store, no-transform"}});
   });
   // CODE_VIDEO_V1 - el panel de Video del fundador. Lista cerrada de rutas hacia el motor.
-  const videoRead=/^\/projects\/[a-f0-9]{32}\/(?:uploads\/[a-f0-9]{32}|changes|assets\/[a-f0-9]{32}\/(?:frames\/\d{1,5}(?:\.\d)?|preview\/(?:proxy|wave|strip|image))|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
-  const videoWrite=/^\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))$/;
+  const videoRead=/^(?:\/styles|\/brand(?:\/logo)?|\/projects\/[a-f0-9]{32}\/(?:uploads\/[a-f0-9]{32}|changes|vision|texts|shorts|covers|covers\/[0-2]\.png|assets\/[a-f0-9]{32}\/(?:film|frames\/\d{1,5}(?:\.\d)?|preview\/(?:proxy|wave|strip|image))|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass)))$/;
+  const videoWrite=/^(?:\/brand\/logo|\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|see|clean-speech|auto-zoom|polish|shorts|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply)|assets\/[a-f0-9]{32}\/film))$/;
   app.get("/video",async c=>{
     if(!video)return c.json({enabled:false,projects:[]});
     const response=await video.engine("/projects");
@@ -420,8 +420,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if(!VIDEO_ID.test(project))return c.json({error:"not_found"},404);
     const response=await video.engine(`/projects/${project}/live`);
     // editor 1: el motor del servidor es anterior al editor en directo y el panel enseña solo lo que ese motor sabe hacer.
-    const live=response.ok?await response.json() as {captions_ready?:boolean}:null;
-    return live?c.json({...live,...video.state(project),editor:live.captions_ready===undefined?1:2}):c.json({error:response.status===404?"not_found":"video_unavailable"},response.status===404?404:503);
+    const live=response.ok?await response.json() as {captions_ready?:boolean;live_editor?:number}:null;
+    return live?c.json({...live,...video.state(project),editor:live.live_editor===3?3:live.captions_ready===undefined?1:2}):c.json({error:response.status===404?"not_found":"video_unavailable"},response.status===404?404:503);
   });
   // Editar con el dedo: solo el montaje y los ajustes, con la revision de la que partia.
   app.patch("/video/projects/:project",bodyLimit({maxSize:2_000_000,onError:c=>c.json({error:"body_too_large"},413)}),async c=>{
@@ -442,6 +442,21 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if(response.ok)return c.json(await response.json());
     const value=await response.json().catch(()=>({})) as {detail?:unknown};
     return c.json({error:response.status===404?"not_found":response.status===400?"video_busy":"video_unavailable",...(typeof value.detail==="string"?{detail:value.detail.slice(0,300)}:{})},response.status===404?404:response.status===400?400:503);
+  });
+  app.put("/video/brand",bodyLimit({maxSize:200_000,onError:c=>c.json({error:"body_too_large"},413)}),async c=>{
+    if(!video)return c.json({error:"video_disabled"},403);
+    const body=z.looseObject({name:z.string().max(80).optional(),role:z.string().max(200).optional(),colors:z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(4).optional(),style:z.enum(["dynamic","elegant","interview","ad"]).optional(),intro:z.string().max(200).optional(),outro:z.string().max(200).optional()}).parse(await c.req.json());
+    const response=await video.engine("/brand",{method:"PUT",type:"application/json",body:JSON.stringify(body)});
+    const value=await response.json().catch(()=>({})) as {detail?:unknown};
+    return response.ok?c.json(value):c.json({error:"video_rejected",...(typeof value.detail==="string"?{detail:value.detail.slice(0,300)}:{})},422);
+  });
+  app.post("/video/brand/logo",bodyLimit({maxSize:6*1024*1024,onError:c=>c.json({error:"body_too_large"},413)}),async c=>{
+    if(!video)return c.json({error:"video_disabled"},403);
+    const type=c.req.header("content-type")??"";
+    if(!/^multipart\/form-data;/.test(type))return c.json({error:"video_rejected"},422);
+    const response=await video.engine("/brand/logo",{method:"POST",type,body:await c.req.arrayBuffer()});
+    const value=await response.json().catch(()=>({})) as {detail?:unknown};
+    return response.ok?c.json(value):c.json({error:"video_rejected",...(typeof value.detail==="string"?{detail:value.detail.slice(0,300)}:{})},422);
   });
   app.on(["GET","POST"],"/video/*",async c=>{
     const path=c.req.path.slice("/video".length),get=c.req.method==="GET";

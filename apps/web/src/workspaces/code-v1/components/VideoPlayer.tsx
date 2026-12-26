@@ -22,10 +22,12 @@ export function Slider({ label, value, min, max, step, disabled, onDraft, onSave
 export interface VideoPlayerProps {
   project: VideoProject; canEdit: boolean; mediaReady: boolean; frame: ReplayFrame | null; time: MutableRefObject<number>;
   selection: Selection; onSelect: (selection: Selection) => void;
+  /** Peticion de salto: al cambiar `seq`, el cabezal va a `at` (pestaña Texto). */
+  jump?: { at: number; seq: number } | null;
   /** Cambio a medias (dedo todavia en la pantalla): se ve ya, no se guarda. */
   onDraft: (plan: VideoPlan) => void; onSave: (plan: VideoPlan) => void; onError: (message: string) => void;
 }
-export default function VideoPlayer({ project, canEdit, mediaReady, frame, time, selection, onSelect, onDraft, onSave, onError }: VideoPlayerProps) {
+export default function VideoPlayer({ project, canEdit, mediaReady, frame, time, selection, onSelect, jump, onDraft, onSave, onError }: VideoPlayerProps) {
   const { plan, settings = {} } = project, cuts = plan.segments, overlays = plan.overlays ?? [];
   const starts = useMemo(() => cutStarts(cuts), [cuts]), total = useMemo(() => cutsLength(cuts), [cuts]);
   const cues = useMemo(() => projectSubtitles(plan, plan.subtitles ?? []), [plan]);
@@ -171,6 +173,7 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
     state.raf = requestAnimationFrame(tick);
   };
   const seekTo = (at: number) => { pause(); seek(at); };
+  useEffect(() => { if (jump) seekTo(jump.at); }, [jump?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Montaje nuevo, copia lista o sesion renovada: se recoloca sin perder el punto.
   const shape = useMemo(() => JSON.stringify(cuts.map((cut) => [cut.asset_id, cut.start, cut.end, cut.speed, cut.audio_id, cut.audio_start])), [cuts]);
