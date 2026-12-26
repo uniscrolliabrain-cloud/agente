@@ -59,6 +59,9 @@ import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
+import { createElia, eliaRoutes } from "./elia.ts";
+import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
+import { esGratis, Motores, motoresRoutes } from "./motores.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -169,6 +172,7 @@ export async function createApp(
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
+    eliaFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
     mailComplete?: import("./mail/agent.ts").Complete;
@@ -1161,6 +1165,14 @@ export async function createApp(
     agent.cognitionV2 = cognitionV2;
   }
   agent.github = github;
+  // MOTORES_V1 - quien está en pausa no ayuda. Con el correo no se usan los gratis: el de Google puede aprender de lo que lee.
+  const motores = new Motores(db);
+  agent.motores = motores;
+  const completa: typeof completeWithModel = async (input) => {
+    const { enPausa, perfiles } = await motores.de(input.tenantId, input.agent), chosen = perfiles?.[0];
+    if (enPausa) throw new AppError(enPausa, 409);
+    return (options.mailComplete ?? completeWithModel)({ ...input, ...(chosen?.provider === "openrouter" && !esGratis(chosen.model) ? { elegido: chosen.model } : {}) });
+  };
   // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
@@ -1494,12 +1506,12 @@ app.post("/api/billing/customer", async (c) => {
       }, ctx);
     },
   }));
-  app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
+  app.route("/api/correo", mailRoutes(mail, completa));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
   {
-    const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
@@ -1509,6 +1521,10 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
     complete: (input) => (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) }) }));
+  // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
+  const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
+  app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));
+  app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
@@ -2015,7 +2031,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     } } : {}),
     // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
     canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),
-    brief: (ctx, system, user, signal) => (options.mailComplete ?? completeWithModel)({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
+    brief: (ctx, system, user, signal) => completa({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
