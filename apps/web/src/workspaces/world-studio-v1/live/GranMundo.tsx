@@ -196,12 +196,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       const eng = engineRef.current, canvasEl = canvas.current;
       if (eng && canvasEl) {
         const w = root.current?.clientWidth ?? canvasEl.clientWidth;
+        // Nunca sobre el menú ni fuera de la pantalla: se mide lo que ocupa cada bocadillo.
+        const over = root.current?.querySelector<HTMLElement>(".gm-menu"), free = over ? over.offsetTop + over.offsetHeight : 60;
         for (const b of bubblesRef.current) {
           const node = bubbleEls.current.get(b.key); if (!node) continue;
           const at = eng.above(b.kind, b.id);
           if (!at || at.behind) { node.style.display = "none"; continue; }
-          const x = Math.min(Math.max(112, w - 112), Math.max(112, at.x));
-          node.style.display = ""; node.style.left = `${x}px`; node.style.top = `${Math.max(92, at.y)}px`;
+          node.style.display = ""; const half = node.offsetWidth / 2 + 8, x = Math.min(Math.max(half, w - half), Math.max(half, at.x));
+          node.style.left = `${x}px`; node.style.top = `${Math.max(free + 10 + node.offsetHeight, at.y)}px`;
           node.style.setProperty("--tip", `${at.x - x}px`);
         }
       }
