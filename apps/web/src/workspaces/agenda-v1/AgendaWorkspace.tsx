@@ -161,8 +161,8 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
 
           {data && tab === "tablero" && Boolean(data.me?.ideas) && (
             <section className="ag-empty">
-              <h2>Tienes {data.me!.ideas} ideas preparadas</h2>
-              <p>Todo lo que hemos hablado, en fichas con su descripción. Después las cambias, las mueves o las borras.</p>
+              <h2>Tienes {data.me!.ideas} ideas nuevas para tu tablero</h2>
+              <p>En fichas con su descripción. Lo que ya tienes no se toca; después las cambias, las mueves o las borras.</p>
               <button type="button" className="ag-main" disabled={busy !== null} onClick={() => void fill()}>{busy === "ideas" ? "Poniéndolas…" : "Poner mis ideas"}</button>
             </section>
           )}

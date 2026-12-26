@@ -2,6 +2,8 @@
 
 **Lista validada por el fundador el 25-12-2026.** Es la referencia: los demás documentos la desarrollan y, si algo no coincide, manda esta lista. No es un encargo ni autoriza cambios.
 
+El fundador las navega en su agenda, que las lee de `clientes/agntia/fundador.json`. Una idea nueva se apunta en los dos sitios, allí con un `batch` mayor que el último.
+
 ## Filosofía
 1. **Trabajo en equipo entre persona e IA:** lo haces tú, lo hace la IA y tú lo ves, o lo hacéis juntos.
 2. Todo se maneja a mano, por chat o por voz.
@@ -115,6 +117,11 @@
 83. **Buscar lo que se hace varias veces** y unificarlo: más minimalista y con menos cálculo.
 84. **Formación empieza siendo eso mismo:** tutoriales con la IA de cómo se usa esta web. Va unida a la 81.
 85. **Aprender la web es formar a la empresa.** Sirve para el personal que ya hay y para quien quiere crecer y organizarse con agentes y departamentos. Al usarla se hacen más profesionales y se ponen al día en IA, tecnología y datos.
+86. **Cada empresa con su marca, misma aplicación.** Logo, colores, nombre, agentes y documentos cambian según la empresa; el funcionamiento es idéntico. Ejemplo: una ONG como la Cruz Roja.
+87. **Instalaciones híbridas.** Unas compartidas entre muchas empresas y otras autónomas, de una sola, con el mismo código.
+88. **La escalera de planes.** De 10 a 50 € al mes, tipo ChatGPT, con un simulador que enseña a crear empresas sin lanzarlas. Al lanzar de verdad, 300–500 € al mes con automatización, un bot que atiende el teléfono y agenda citas, instalación autónoma y marca propia.
+89. **Juega a crear tu empresa.** El plan barato es un juego en Gaming: misiones, escenas tipo Duolingo y mundo tipo Roblox. Va unida a la 81 y la 84.
+90. **Desarrollar una sola vez** y que se actualicen a la vez la web, la aplicación y todas las instalaciones.
 
 ---
 
@@ -132,7 +139,7 @@ Esto no forma parte de la lista validada: es el estado, y cambia.
 | 27 | Rama `feat/video-en-directo` | Lo hace FreeBuff |
 | 28–30, 33 | `antesala` | Primera versión; correo real sin probar |
 | 8–12 | [Operaciones](../manual/14-OPERACIONES.md#antesala) | Funcionando. La antesala usa claves reales sobre una **copia** de los datos |
-| 81–85 | — | Ideas; sin empezar |
+| 81–90 | — | Ideas; sin empezar |
 | 20–26, 31, 32 | — | Sin empezar como campaña |
 
 ## Pendiente
