@@ -11,6 +11,7 @@ import { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runti
 import { installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
+import { Motores } from "../apps/server/src/motores.ts";
 import { PersonaRegistry } from "../apps/server/src/engine/agents/personas/registry.ts";
 import { agentPersonaSchema, agentStatsSchema } from "../packages/domain/src/agent-persona.ts";
 const collect = (events: Observable<BaseEvent>) => new Promise<BaseEvent[]>((resolve, reject) => {
@@ -156,4 +157,31 @@ test("a renamed professional keeps what was said with them; switched off, it is 
     registry.register("A",persona,stats,{enabled:false,owners:[],sopIds:[]});
     assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
   }finally{await db.close();}
+});
+
+test("MOTORES_V1: a paused professional answers without calling any model, and comes back with the chosen one", async () => {
+  const db = await createStore();
+  try {
+    await installCognitionV2(db);
+    const memberships = new TenantService(db, testConfig());
+    await memberships.addMembership("alice", "A", "member");
+    await db.put("system", "users", { id: "alice", data: { active: true } });
+    const registry = new PersonaRegistry(), asked: (string | undefined)[] = [];
+    registry.register("A", agentPersonaSchema.parse({ id: "pedro", displayName: "Pedro", role: "Tecnología", personality: { tone: "Claro" }, capabilities: { scope: "descriptive-only", domains: [] } }),
+      agentStatsSchema.parse({ archetype: "assistant" }), { enabled: true, owners: ["alice"], sopIds: [] });
+    const runtime = new CognitionV2Runtime(db, db, new Set(["A"]), memberships, { stream: async (_request, _prompt, _lane, _signal, emit, _usage, models) => {
+      asked.push(models?.[0]?.model);
+      emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "response", delta: "Hola" });
+      return "Hola";
+    } });
+    runtime.personaRegistry = registry;
+    const motores = new Motores(db);
+    const say = async () => { const events = await collect(runInTenantScope({ tenantId: "A", actorId: "alice" }, () => runtime.chat("alice", { ...input(), state: { personaId: "pedro" } })));
+      return { end: events.at(-1)?.type, text: events.map((e) => e.type === EventType.TEXT_MESSAGE_CONTENT ? (e as { delta?: string }).delta : "").join("") }; };
+    await motores.pon("A", "pedro", { encendido: false, modelo: "casa/salamandra" });
+    const paused = await say();
+    assert.equal(paused.end, EventType.RUN_FINISHED); assert.match(paused.text, /^Pedro está en pausa/); assert.deepEqual(asked, []);
+    await motores.pon("A", "pedro", { encendido: true });
+    assert.deepEqual(await say(), { end: EventType.RUN_FINISHED, text: "Hola" }); assert.deepEqual(asked, ["salamandra"]);
+  } finally { await db.close(); }
 });

@@ -4,7 +4,7 @@ export const META_BASE_URL = "https://api.meta.ai/v1";
 export const DEFAULT_FAST_MODEL = "muse-spark-1.3-contributor";
 export const DEFAULT_SLOW_MODEL = "deepseek/deepseek-v3.2";
 export interface LaneProfile {
-  provider: "google" | "anthropic" | "openai" | "openrouter" | "meta";
+  provider: "google" | "anthropic" | "openai" | "openrouter" | "meta" | "ollama";
   model: string;
   apiKey: string;
   baseUrl?: string;

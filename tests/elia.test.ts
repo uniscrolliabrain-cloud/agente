@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Hono } from "hono";
 import { createStore } from "../apps/server/src/db.ts";
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
+import { Motores } from "../apps/server/src/motores.ts";
 import { createElia, eliaRoutes, FIJO, guion, loQueCuenta, NO_LO_SE, pegada, type Linea } from "../apps/server/src/elia.ts";
 import { esSecreto, limpia, RESPUESTAS, revisa, seSale } from "../apps/server/src/elia-cuidado.ts";
 import { FICHAS_ELIA, IDENTIDAD, VIVENCIAS } from "../apps/server/src/elia-ficha.ts";
@@ -52,8 +54,9 @@ test("Elia: peligro, límites y claves no dependen del modelo", () => {
 test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", async (t) => {
   const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
   let asked: { messages: { content: string }[] }[] = [], says = "Hola. Te guardo la silla.", down = false; const outside: { model: string; messages: { content: string }[] }[] = [];
-  const elia = createElia({ db, memory: new MemoryService(db, {} as never), nameOf: async () => "Ana", dirige: async (who) => who === "ana", key: () => "llave", fetch: (async (url: string, init?: RequestInit) => { if (String(url).includes("openrouter.ai")) { outside.push(JSON.parse(String(init!.body))); return Response.json({ choices: [{ message: { content: "En Drive, y de ahí a quien tú quieras." } }] }); } if (down) throw Error("apagado"); if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "salamandra:latest" }] }); asked.push(JSON.parse(String(init!.body))); return Response.json({ message: { content: says } }); }) as typeof fetch });
-  const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>(); app.use(async (c, next) => { c.set("owner", c.req.header("x-quien")!); c.set("ctx", { tenantId: "t" }); await next(); }); app.route("/", eliaRoutes(elia));
+  const conLlave = { FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "autor/x", FAST_LLM_API_KEY: "llave" };
+  const elia = createElia({ db, memory: new MemoryService(db, {} as never), nameOf: async () => "Ana", dirige: async (who) => who === "ana", motores: new Motores(db, conLlave), env: conLlave, fetch: (async (url: string, init?: RequestInit) => { if (String(url).includes("openrouter.ai")) { outside.push(JSON.parse(String(init!.body))); return Response.json({ choices: [{ message: { content: "En Drive, y de ahí a quien tú quieras." } }] }); } if (down) throw Error("apagado"); if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "salamandra:latest" }] }); asked.push(JSON.parse(String(init!.body))); return Response.json({ message: { content: says } }); }) as typeof fetch });
+  const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>(); app.use(async (c, next) => { c.set("owner", c.req.header("x-quien")!); c.set("ctx", { tenantId: "t" }); await runInTenantScope({ tenantId: "t", actorId: c.req.header("x-quien")! }, next); }); app.route("/", eliaRoutes(elia));
   app.onError((e, c) => c.json({ error: e.message }, (e instanceof AppError ? e.status : 500) as 500));
   const call = async (who: string, method: string, path: string, body?: unknown) => { const r = await app.request(path, { method, headers: { "x-quien": who, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, json: await r.json() as any }; };
   const tell = (who: string, texto: string) => call(who, "POST", "/", { texto });

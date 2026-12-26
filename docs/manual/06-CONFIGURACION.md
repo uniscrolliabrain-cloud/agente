@@ -50,6 +50,13 @@ El modelo con el que conversa cada agente se decide en un único sitio: la tabla
 
 La tabla se aplica al chat V1 y a las conversaciones de Cognition V2. No la usan las tareas (Slow) ni Agntia Code. Usa la clave OpenRouter de los carriles (`FAST_LLM_API_KEY` o `SLOW_LLM_API_KEY` con proveedor `openrouter`); sin ella, la tabla no se aplica y nunca toma la clave de JEV ni la de otro proveedor. El id de persona enviado por el navegador solo selecciona modelo si la persona existe en el registro de esa empresa. Una tabla mal escrita se rechaza al responder, en lugar de elegir otro modelo. Cambiar la tabla requiere un despliegue.
 
+Por encima de la tabla está lo que elige quien dirige en «Ajustes › Modelos» ([motores.ts](../../apps/server/src/motores.ts)), sin despliegue y para toda su empresa:
+
+- Un modelo por agente, por Elia y por Slow (notas y resúmenes de Cognition V2; las tareas siguen con su carril). Si falla antes de escribir, contesta la tabla de siempre.
+- `casa/…` es el modelo de Ollama de esta máquina: conversa sin herramientas ni datos de la empresa, con un texto recortado. No sirve para Slow.
+- `gratis/…` es Gemini con `GEMINI_ELIA`, y nunca con otra llave de Google. Los `:free` son de OpenRouter. Cuando uno gratis se agota se prueban otros dos antes de pagar. El proveedor puede aprender de lo que lee, así que el correo no los usa.
+- Un agente en pausa no conversa ni ayuda con el correo. LAIA, Elia y Slow no se pausan aquí. La pausa no cambia sus permisos ni su activación.
+
 ## Entornos
 
 Separar desarrollo, pruebas aisladas y producción. Utilizar credenciales de menor privilegio, configuración específica por servicio y rotación autorizada. Mantener secretos fuera de logs, prompts y artefactos. `pnpm secrets:check` y `pnpm infra:readiness` ayudan a comprobar el entorno; revisar sus contratos antes de usar sondas de red. `pnpm connections:probe` puede contactar proveedores: requiere autorización y cuenta adecuada.

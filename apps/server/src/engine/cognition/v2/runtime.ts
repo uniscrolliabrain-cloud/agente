@@ -7,7 +7,7 @@ import { runInTenantScope } from "../../../tenant-scope.ts";
 import { backgroundFailure } from "../../../log.ts";
 import { lastHumanText } from "../../agents/personas/professional-days.ts";
 import { readRepresentationReceipts } from "./representation-receipts.ts";
-import { modelosDeAgente } from "../../../modelos.ts";
+import { Motores } from "../../../motores.ts";
 import { configuredLaneProfile, type LaneProfile } from "../../../llm-config.ts";
 import { MemoryDoubts } from "./doubts.ts";
 import { CodeWorkReader, renderCodeWork } from "./code-work.ts";
@@ -159,7 +159,7 @@ export class CognitionV2Runtime {
     });
     this.projector = new CognitiveProjector(this.context.projections);
     this.kernelReceipts = new KernelReceiptProjector(db, records, tenants);
-    this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? observeProviderCall(db, {tenantId:input.identity.tenantId,lane:"slow",persona:null,correlation:input.origin?.inputEventId??null}, onUsage => provider.infer!(input, signal, onUsage)) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
+    this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? observeProviderCall(db, {tenantId:input.identity.tenantId,lane:"slow",persona:null,correlation:input.origin?.inputEventId??null}, async onUsage => provider.infer!(input, signal, onUsage, await this.slowModels(input.identity.tenantId))) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
     this.verifyHumanOrigin = async (identity, origin) => {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       if (!human || human.payload.runId !== origin.runId) return false;
@@ -210,13 +210,13 @@ export class CognitionV2Runtime {
       await this.context.assertAuthorized(identity);
       return result;
     });
+    this.motores = new Motores(db);
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
     // One short text from the slow model, told as it arrives.
     const say = (identity: CognitiveIdentity, prompt: string, said: string, signal: AbortSignal, onText: (text: string) => void = () => {}) => {
-      const slow = configuredLaneProfile("slow");
-      return observeProviderCall(db, { tenantId: identity.tenantId, lane: "slow", persona: null, correlation: null }, onUsage => this.provider.stream(
+      return observeProviderCall(db, { tenantId: identity.tenantId, lane: "slow", persona: null, correlation: null }, async onUsage => this.provider.stream(
         { threadId: "presenter", runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: said }], state: {}, tools: [], context: [], forwardedProps: {} },
-        prompt, "slow", signal, (event) => { if (event.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in event && typeof event.delta === "string") onText(event.delta); }, onUsage, slow ? [{ ...slow, quick: true }] : undefined));
+        prompt, "slow", signal, (event) => { if (event.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in event && typeof event.delta === "string") onText(event.delta); }, onUsage, (await this.slowModels(identity.tenantId))?.map((slow) => ({ ...slow, quick: true as const }))));
     };
     this.presenter = new LivePresenter(this.context, this.humanTurns, say);
     this.summaries = new ConversationSummaries(db, this.humanTurns, async (tenant, actor) => {
@@ -552,10 +552,13 @@ export class CognitionV2Runtime {
       reply.basis = composed;
       await this.aheadLane.run(identity.tenantId, async (signal) => {
         await this.context.freshPass(async () => { await this.context.assertAuthorized(identity); });
+        const models = await this.fastModels(identity.tenantId, composed.personaId ?? undefined, true);
+        // El de casa va de uno en uno: adelantarse solo haría esperar a la respuesta de verdad.
+        if (models?.[0]?.provider === "ollama") throw Error("NOT_AHEAD");
         return observeProviderCall(this.db, { tenantId: identity.tenantId, lane: "fast", persona: composed.personaId, correlation: null }, onUsage => this.provider.stream(
           { threadId, runId: randomUUID(), messages: composed.messages, state: {}, tools: [], context: [], forwardedProps: {} }, composed.prompt, "fast", signal,
           event => { const shown = publicProviderEvent(event); if (shown?.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in shown && typeof shown.delta === "string") reply.push(shown.delta); },
-          onUsage, this.fastModels(identity.tenantId, composed.personaId ?? undefined, true)));
+          onUsage, models));
       }, reply.signal);
       reply.finish();
     })().catch(() => reply.fail());
@@ -563,6 +566,8 @@ export class CognitionV2Runtime {
   }
   /** Tenants whose whole chat is served by V2. Unset means every runtime tenant. */
   fullTenants?: ReadonlySet<string>;
+  /** MOTORES_V1 - el modelo elegido para cada agente y si está en pausa. */
+  private readonly motores: Motores;
   enabledForRequest(): boolean { return (this.fullTenants ?? this.tenants).has(currentTenantScope()?.tenantId ?? ""); }
   /** COGNITION_V2_PERSONA_TENANTS_V1 - routing only: true for a governed persona
    * (published identity) of a runtime tenant. chat() still authorizes activation,
@@ -581,11 +586,16 @@ export class CognitionV2Runtime {
   }
   /** Forward the existing chat inside this turn's envelope: its own start and finish are ours. */
   /** LLAMADA_RAPIDA_V1 - los mismos modelos; en una llamada, pensando lo justo. */
-  private fastModels(tenantId: string, personaId: string | undefined, call: boolean): LaneProfile[] | undefined {
-    const models = modelosDeAgente(tenantId, personaId);
+  private async fastModels(tenantId: string, personaId: string | undefined, call: boolean): Promise<LaneProfile[] | undefined> {
+    const models = (await this.motores.de(tenantId, personaId)).perfiles;
     if (!call) return models;
     const lane = models ? undefined : configuredLaneProfile("fast");
     return (models ?? (lane ? [lane] : undefined))?.map((profile) => ({ ...profile, quick: true as const }));
+  }
+  /** Lo elegido para Slow en Ajustes › Modelos y, detrás, su carril de siempre. */
+  private async slowModels(tenantId: string): Promise<LaneProfile[] | undefined> {
+    const chosen = await this.motores.slow(tenantId), lane = configuredLaneProfile("slow");
+    return chosen.length || lane ? [...chosen, ...(lane ? [lane] : [])] : undefined;
   }
   private listen(events: Observable<BaseEvent>, signal: AbortSignal, next: (event: BaseEvent) => void): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -886,6 +896,8 @@ export class CognitionV2Runtime {
           // From here on nothing is remembered: whoever lost access while this was prepared hears nothing.
           preparedAll();
           let streamedResponse = "";
+          const own = speaks ? undefined : await this.fastModels(identity.tenantId, personaId, isCall(request.state));
+          const said = turn?.reply || (!speaks && personaId ? (await this.motores.de(identity.tenantId, personaId)).enPausa : undefined);
           const response = speaks ? await (async () => {
             await assertTurnContextCurrent();
             timing.dispatchMs = Date.now() - turnStartedAt;
@@ -897,7 +909,7 @@ export class CognitionV2Runtime {
               subscriber.next(event);
             });
             return streamedResponse;
-          })() : await (toolset ? this.fastWithTools : this.fast).run(identity.tenantId, async (signal) => {
+          })() : await (toolset || own?.[0]?.provider === "ollama" ? this.fastWithTools : this.fast).run(identity.tenantId, async (signal) => {
             await this.context.singlePass(async () => {
               await assertTurnContextCurrent();
               if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
@@ -909,15 +921,15 @@ export class CognitionV2Runtime {
             let pendingDelivery = Promise.resolve();
             let deliveryFailed = false;
             let deliveryError: unknown;
-            // The system asks which person was meant; no model speaks, and the turn keeps its receipt.
-            if (turn?.reply) {
+            // The system asks which person was meant; or says who is paused; no model speaks, and the turn keeps its receipt.
+            if (said) {
               await assertPersonaRecent();
               const messageId = randomUUID();
               subscriber.next({ type: EventType.TEXT_MESSAGE_START, messageId, role: "assistant" } as BaseEvent);
-              streamedResponse = turn.reply;
-              subscriber.next({ type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: turn.reply } as BaseEvent);
+              streamedResponse = said;
+              subscriber.next({ type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: said } as BaseEvent);
               subscriber.next({ type: EventType.TEXT_MESSAGE_END, messageId } as BaseEvent);
-              return turn.reply;
+              return said;
             }
             if (reply) {
               const messageId = randomUUID();
@@ -960,7 +972,7 @@ export class CognitionV2Runtime {
                 deliveryFailed = true;
                 deliveryError = error;
               });
-            },onUsage,this.fastModels(identity.tenantId, personaId, isCall(request.state)), toolset?.tools)).finally(() => pendingDelivery);
+            },onUsage,own, toolset?.tools)).finally(() => pendingDelivery);
             if (deliveryFailed) throw deliveryError;
             return result;
           }, controller.signal);
