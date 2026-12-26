@@ -113,6 +113,7 @@
 81. **La empresa que nace como tutorial.** Una empresa nueva arranca con todos los sitios llenos de explicaciones, como un tutorial interactivo con IA: cada uno dice qué hacer para rellenarlo con tu empresa y digitalizarte. Es un curso que, al hacerlo, se convierte en tu empresa. Así empieza cualquier empresa nueva.
 82. **La segunda empresa** en entrar será otra del fundador, distinta de Agntia, usando la app entera.
 83. **Buscar lo que se hace varias veces** y unificarlo: más minimalista y con menos cálculo.
+84. **Formación empieza siendo eso mismo:** tutoriales con la IA de cómo se usa esta web. Va unida a la 81.
 
 ---
 
@@ -130,7 +131,7 @@ Esto no forma parte de la lista validada: es el estado, y cambia.
 | 27 | Rama `feat/video-en-directo` | Lo hace FreeBuff |
 | 28–30, 33 | `antesala` | Primera versión; correo real sin probar |
 | 8–12 | [Operaciones](../manual/14-OPERACIONES.md#antesala) | Funcionando. La antesala usa claves reales sobre una **copia** de los datos |
-| 81–83 | — | Ideas; sin empezar |
+| 81–84 | — | Ideas; sin empezar |
 | 20–26, 31, 32 | — | Sin empezar como campaña |
 
 ## Pendiente
