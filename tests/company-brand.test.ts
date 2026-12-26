@@ -46,5 +46,13 @@ test("cada empresa lee su marca y solo el propietario puede cambiarla", async t 
   assert.equal((await harness.server.app.request(address, {
     method: "PUT", headers: auth, body: JSON.stringify({ ...draft, expectedVersion: 1 }),
   })).status, 403);
+  // Quitarla devuelve la marca de AgntiaPro, solo a su empresa y solo si la quita el propietario.
+  const quita = (expectedVersion: number) => ({ method: "DELETE" as const, body: { expectedVersion } });
+  assert.equal((await harness.server.app.request(address, { method: "DELETE", headers: auth, body: JSON.stringify({ expectedVersion: 1 }) })).status, 403);
+  assert.equal((await harness.pedir("a", address, quita(9))).status, 409);
+  assert.equal((await harness.pedir("a", address, quita(1))).status, 200);
+  assert.equal(await harness.json("a", address), null);
+  assert.equal((await harness.json<{ name: string }>("b", address)).name, "Empresa Beta");
+  assert.equal((await harness.json<{ version: number }>("a", address, { method: "PUT", body: draft })).version, 1);
   assert.equal(await (await harness.server.app.request("/api/app-brand")).json(), null);
 });

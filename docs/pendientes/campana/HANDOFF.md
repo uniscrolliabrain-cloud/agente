@@ -47,6 +47,9 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - En local pasaron los tipos de servidor, worker y web, los builds de app y sitio, 41 pruebas de arquitectura, 139 de capacidades, 14 focales y las siete auditorías de CI. Las capturas usan Chromium y respuestas de ensayo con la cabecera de empresa. No se usaron modelos de pago ni se enviaron mensajes.
 - El despliegue de vista previa del proyecto antiguo de Vercel UI Lab marcó error al retirar su carpeta. No se cambiaron sus ajustes. El estado del CI y de la integración se comprueba en el PR.
 
+- La pausa de diez minutos de fábrica hacía esperar a cinco pruebas que encolan sin nadie delante (`c05-agent-disable-worker`, `model-worker`, `workflows`). Ahora marcan presencia antes; sus comprobaciones no cambian.
+- La pantalla de marca se rehízo con el diseño de Ajustes: vista previa, imágenes de cualquier tipo que se achican en el navegador y vuelta a la marca de AgntiaPro (`DELETE /api/company/brand`).
+
 ## Falta el responsable
 
 - El servidor necesita configurar `AGNTIA_AUTONOMOUS_TENANT` con el identificador de la empresa de ensayo solo después de certificar el bloque 3.

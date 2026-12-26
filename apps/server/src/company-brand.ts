@@ -49,3 +49,13 @@ export async function saveCompanyBrand(db: Store, tenantId: string, input: Brand
   if (!saved) throw new AppError("La marca cambió en otro sitio. Vuelve a abrir Ajustes.", 409);
   return brand;
 }
+
+/** Sin ficha vuelve la marca de AgntiaPro. Quien la quita ve antes la última versión. */
+export async function removeCompanyBrand(db: Store, tenantId: string, expectedVersion: number): Promise<void> {
+  await withTenantRls(db, tenantId, async () => {
+    const row = await db.get<CompanyBrand>(keyOf(tenantId), KIND, ID);
+    if (!row) return;
+    if (row.version !== expectedVersion) throw new AppError("La marca cambió en otro sitio. Vuelve a abrir Ajustes.", 409);
+    await db.remove(keyOf(tenantId), KIND, ID);
+  });
+}

@@ -49,7 +49,11 @@ try {
         assert.equal(await page.getByLabel("Color principal").inputValue(), sample.primary);
         assert.equal(await page.getByLabel("Color secundario").inputValue(), sample.secondary);
         assert.equal(await page.locator("html").getAttribute("data-theme") === "dark", theme === "dark");
+        assert.equal(await page.getByRole("button", { name: "Volver a la marca de AgntiaPro" }).count(), 1);
+        assert.ok(await page.locator(".settings-menu .aj-body").evaluate(node => node.scrollWidth <= node.clientWidth), "la pantalla no se sale por los lados");
         assert.deepEqual(errors, []);
+        // La cortina de entrada tapa la pantalla mientras se desvanece.
+        await page.locator("#mo-boot").waitFor({ state: "hidden", timeout: 10_000 });
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: join(output, `${sample.id}-${device}-${theme}.png`), animations: "disabled" });
         await page.close();
