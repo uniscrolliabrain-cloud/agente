@@ -73,7 +73,6 @@ import { byteRange, mediaRoutes } from "./media-routes.ts";
 import { chatViewsRoutes } from "./routes/chat-views.ts";
 import { viewToolset, type AuthorizeRead } from "./engine/views/chat-views.ts";
 import { waitingOrder } from "./engine/views/waiting-cards.ts";
-import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { completeWithModel, mailToolset } from "./mail/agent.ts";
@@ -1201,7 +1200,7 @@ export async function createApp(
   // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
   if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };

@@ -12,8 +12,6 @@ import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, plannedOf, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
-import { SPRINTS_KIND, type Sprint, type SprintPlan } from "./engine/agents/personas/professional-sprints.ts";
-import { agendaIdOf } from "./engine/agents/personas/sprint-proposals.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
 import { AppError } from "./errors.ts";
 
@@ -51,11 +49,6 @@ const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
 
 function needsDay(i: Pick<AgendaItem, "person" | "date" | "repeat">): void {
   if (!i.date && (i.person !== ME || i.repeat !== "no")) throw new AppError("Elige el día", 422);
-}
-
-/** Lo que se consigue con un sprint, tal como está en el plan guardado. */
-function aboutSprint(s: Sprint): string {
-  return [s.objective, s.needs.length ? `Necesita: ${s.needs.map((n) => `${n.what}, de ${n.from}`).join("; ")}.` : "", s.produces.length ? `Entrega: ${s.produces.join("; ")}.` : "", s.missing ? `Falta: ${s.missing}` : ""].filter(Boolean).join("\n");
 }
 
 const boardSchema = z.strictObject({ photo: z.string().regex(/^[a-z0-9-]+$/).optional(), ideas: z.array(z.strictObject({
@@ -134,11 +127,9 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
       // Un día de margen a cada lado: el navegador coloca cada hora en su día local.
       routines.push(...routinesBetween(person, sops, start - DAY, end + DAY));
     }
-    const about = new Map<string, string>();
-    if (tenantId) for (const plan of await db.list<SprintPlan>(owner, SPRINTS_KIND)) for (const s of plan.sprints) about.set(agendaIdOf(tenantId, s.id), aboutSprint(s));
     const board = tenantId ? await boardOf({ tenantId, owner }) : null;
     return c.json({
-      items: all.filter((i) => relevant(i, from, to)).map((i) => (about.get(i.id) ? { ...i, about: about.get(i.id) } : i)), routines, available,
+      items: all.filter((i) => relevant(i, from, to)), routines, available,
       ...(board ? { me: { photo: board.photo, ideas: newIdeas(board, tenantId!, owner, all).length } } : {}),
     });
   });

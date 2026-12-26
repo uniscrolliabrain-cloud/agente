@@ -1,11 +1,4 @@
-// RECUERDOS_PROFESIONALES_V1 - lo que el runtime hizo en un sprint queda como
-// recuerdo del profesional. El agente no participa en la ejecución: lo cuenta
-// en primera persona cuando el fundador le pregunta. `origin` deja sitio a
-// `vivido` (se siguió en el chat mientras corría), sin construir todavía otra
-// fuente.
-import type { Store } from "../../../db.ts";
-import type { TenantScopedStore } from "../../../db-tenant.ts";
-import type { SprintReport } from "./sprint-report.ts";
+// Presenta en la ficha los recuerdos históricos de cada profesional.
 
 export const MEMORIES_KIND = "professional-memories";
 
@@ -26,75 +19,6 @@ export interface SprintMemory {
   /** Copia del informe completo para contarlo cuando la pregunta va de ese sprint. */
   entregables?: { nombre: string; contenido: string }[];
   hallazgos?: string[];
-}
-
-type Db = Pick<Store, "get" | "put" | "list"> | Pick<TenantScopedStore, "get" | "put" | "list">;
-
-export const sprintMemoryId = (person: string, sprintId: string, day: string) => `${person}:${sprintId}:${day}`;
-
-/** Guardar dos veces el mismo recuerdo no lo duplica ni pisa el primero. */
-export async function saveSprintMemory(db: Db, owner: string, memory: SprintMemory): Promise<{ memory: SprintMemory; created: boolean }> {
-  const existing = await db.get<SprintMemory>(owner, MEMORIES_KIND, memory.id);
-  if (existing) return { memory: existing, created: false };
-  await db.put(owner, MEMORIES_KIND, memory);
-  return { memory, created: true };
-}
-
-export async function listSprintMemories(db: Db, owner: string, person?: string): Promise<SprintMemory[]> {
-  const all = await db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 });
-  return all
-    .filter((m) => m && (!person || m.person === person))
-    .sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
-}
-
-/** SPRINT_VIVIDO_V1 - si el fundador habla con ese profesional de un sprint que está
- * corriendo, el recuerdo de ese sprint será `vivido`. La marca va en su propia ficha: el
- * estado de la tarea es del worker que la está ejecutando y escribir en él le borraría pasos. */
-export const VIVIDO_KIND = "sprint-vivido";
-const SPRINT_ID = /(?<![\p{L}\p{N}])\p{L}{1,3}-\d{1,2}-\d{1,2}(?!\d)/u;
-const plainOf = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-export async function markVividoSprintOnChat(
-  db: Pick<Store, "list" | "insertIfAbsent"> | Pick<TenantScopedStore, "list" | "insertIfAbsent">,
-  owner: string, person: string, text: string,
-): Promise<number> {
-  // La mayoría de los mensajes no hablan de sprints: no se mira la base en cada turno.
-  if (!SPRINT_ID.test(text) && !/sprint/i.test(text)) return 0;
-  const plain = plainOf(text);
-  const tasks = await db.list<{ status: string; title?: string; state?: { sprint?: { person?: string; sprintId?: string; day?: string } } }>(owner, "tasks", { limit: 500 });
-  let marked = 0;
-  for (const task of tasks) {
-    if (task.status !== "queued" && task.status !== "running") continue;
-    const sprint = task.state?.sprint;
-    if (!sprint?.sprintId || !sprint.day || sprint.person !== person) continue;
-    const title = plainOf(task.title ?? "").split(":").at(-1)!.trim();
-    if (!plain.includes(sprint.sprintId.toLowerCase()) && !(title && plain.includes(title))) continue;
-    if (await db.insertIfAbsent(owner, VIVIDO_KIND, { id: sprintMemoryId(person, sprint.sprintId, sprint.day) })) marked += 1;
-  }
-  return marked;
-}
-
-export function memoryFromReport(input: {
-  person: string; sprintId: string; day: string; title: string; origin?: "sprint" | "vivido";
-  artifactId: string; taskId: string; reviewed: boolean; report: SprintReport; at?: string;
-}): SprintMemory {
-  return {
-    id: sprintMemoryId(input.person, input.sprintId, input.day),
-    person: input.person,
-    sprintId: input.sprintId,
-    origin: input.origin ?? "sprint",
-    day: input.day,
-    at: input.at ?? new Date().toISOString(),
-    title: input.title.slice(0, 160),
-    summary: input.report.resumen,
-    proposals: input.report.propuestas,
-    missing: input.report.falta,
-    artifactId: input.artifactId,
-    taskId: input.taskId,
-    reviewed: input.reviewed,
-    entregables: input.report.entregables,
-    hallazgos: input.report.hallazgos,
-  };
 }
 
 const SIGNIFICANT = /\p{L}{4,}/gu;
