@@ -2,8 +2,8 @@
 // las comunes de academia, la revision de proyectos con el stack Coder y el
 // plan diario del challenge de 30 dias (40 conceptos por dia del curriculo).
 
-import { sopSchema, type SOP } from "../../packages/domain/src/sop.ts";
-import { academySops } from "../_academia/sops-academia.ts";
+import { sopSchema, type SOP } from "../../../packages/domain/src/sop.ts";
+import { academySops } from "../../../clientes/_academia/sops-academia.ts";
 
 const reviewProject = sopSchema.parse({
   id: "revisar-proyecto-alumno",
