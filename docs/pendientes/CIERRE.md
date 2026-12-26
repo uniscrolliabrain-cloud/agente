@@ -1,6 +1,6 @@
 # Plan de cierre del repositorio
 
-26 de diciembre de 2026. Recoge lo que quiere el fundador. **No es una orden de trabajo:** el código y las ramas los toca él, con quien elija y cuando lo decida.
+26 de diciembre de 2026. Recoge lo que quiere el fundador. Aquí está el porqué. El encargo, con lo que se hace y en qué orden, es la [campaña de cierre](campana/README.md); si algo no coincide, manda la campaña.
 
 ## Qué quiere
 

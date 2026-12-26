@@ -8,7 +8,7 @@ Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agn
 
 26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo.
 
-- Lo que se va a hacer está en el [plan de cierre](docs/pendientes/CIERRE.md). No lo empieces por tu cuenta: lo decide y lo reparte el responsable.
+- El cierre está encargado a Codex en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.
 - La [plataforma](docs/pendientes/PLATAFORMA.md) y las [ideas](docs/pendientes/IDEAS.md) están registradas, no encargadas.
 - Los grafos y el bus se conservan: se seguirá con ellos más adelante.
 - La voz, el teléfono y el vídeo se quedan como están. No apagar ni revertir.
@@ -47,7 +47,7 @@ La antesala está activa: todo cambio pasa por ella antes de llegar a producció
 
 1. Sal de `antesala` actualizada y abre el PR **hacia `antesala`, nunca hacia `main`**. No hagas push directo a ninguna de las dos.
 2. Al entrar, la CI repite las pruebas, marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
-3. Solo el responsable decide el PR `antesala` → `main`. Se une con merge commit, sin squash. Entrar en `main` publica en producción.
+3. Solo el responsable decide el PR `antesala` → `main`. Mientras dure la [campaña de cierre](docs/pendientes/campana/README.md), ha autorizado a quien la lleva a unirlo con las condiciones que allí se dicen. Se une con merge commit, sin squash. Entrar en `main` publica en producción.
 4. Un cambio rechazado se revierte en `antesala`.
 
 No escribas en `produccion` ni en `antesala-lista`: las adelanta la CI. No fuerces, borres ni desprotejas estas ramas, ni desactives pruebas para poder pasar. Tampoco uses la cuenta del responsable para aprobar en su nombre.

@@ -310,7 +310,7 @@ Cambiar una de estas afecta a mucho código.
 ## Lo demás del repositorio
 
 - [apps/ui-lab](../../apps/ui-lab) · 1362 archivos — Laboratorio de diseño: maquetas y pruebas de pantallas. La aplicación no lo usa. Es lo que más ocupa del repositorio.
-- [docs](../../docs) · 5021 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
+- [docs](../../docs) · 5024 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 326 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 31 archivos — Comprobaciones y publicaciones automáticas de GitHub.

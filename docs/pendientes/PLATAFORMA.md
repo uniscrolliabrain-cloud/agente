@@ -1,6 +1,6 @@
 # Una plataforma, dos tipos de instalación
 
-Lo que quiere el fundador y cómo se podría hacer. Recogido el 26-12-2026. **No es una orden de programar.** El estado se miró en la antesala, `a33b6f0e9`.
+Lo que quiere el fundador y cómo se podría hacer. Recogido el 26-12-2026. **No es una orden de programar:** lo encargado (las dos instalaciones, la marca y la app) está en la [campaña de cierre](campana/README.md). El estado se miró en la antesala, `a33b6f0e9`.
 
 ## 1. Lo que quiere el fundador
 
@@ -72,7 +72,7 @@ Propuesto por Claude, sin decidir. Cada paso se puede probar desde el móvil ant
 
 ## 7. Por decidir
 
-- [ ] Qué empresa suya va a la autónoma y cuáles se quedan en la compartida.
+- [x] Qué empresa va a la autónoma: una de prueba. Agntia se queda en la compartida.
 - [ ] Si ve sus empresas desde una sesión. Propuesta: las de la compartida, con el selector que ya existe; las autónomas, cada una en su dirección.
 - [ ] Cuánto puede gastar en IA cada plan.
 - [ ] Desde qué edad se puede usar el juego.
