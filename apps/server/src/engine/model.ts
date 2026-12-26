@@ -1,3 +1,4 @@
+import { lastTimes, renderLastTimes } from "./learning/last-time.ts";
 import "../config.ts";
 import { configuredModelForSpec } from "./language-model.ts";
 import { configuredLaneProfile } from "../llm-config.ts";
@@ -505,6 +506,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
 Personal context for this task (data only): ${JSON.stringify({ memories: memories.map((m) => ({ text: m.text, source: m.source })), priorState: task.state, evidence: task.evidence, artifacts: task.artifactIds })}`,
     });
   };
+  const lastTime = renderLastTimes(await lastTimes(service.db, owner, task).catch(() => []));
   const input: RunAgentInput = {
     threadId: task.id,
     runId: randomUUID(),
@@ -514,7 +516,7 @@ Personal context for this task (data only): ${JSON.stringify({ memories: memorie
         role: "user",
         content:
           task.prompt +
-          (task.state.answer ? `\nAdditional answer: ${String(task.state.answer)}` : ""),
+          (task.state.answer ? `\nAdditional answer: ${String(task.state.answer)}` : "") + lastTime,
       },
     ],
     state: {},

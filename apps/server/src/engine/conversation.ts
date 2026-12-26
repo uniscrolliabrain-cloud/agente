@@ -29,6 +29,7 @@ import type { Config } from "../config.ts";
 import { envApiKeyFor, modelChain, normalizeModelSpec, runWithModelFallback } from "./model-chain.ts";
 import { LEAD_INVESTIGATION_SOP, leadInvestigationInputSchema } from "./worker.ts";
 import type { AgentService } from "./service.ts";
+import { lastTimes } from "./learning/last-time.ts";
 import { workTools } from "./work-tools.ts";
 import { readingTools } from "./reading-tools.ts";
 import { AutomationThreads } from "./automation-thread.ts";
@@ -397,11 +398,14 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           }
           // CHAT_TASK_THREAD_V1 - la tarea durable vuelve al hilo que la pidio;
           // sin esto, la tarjeta del slow nace en un hilo que el chat no lee.
-          return this.service.createTask(
+          const before = await lastTimes(this.service.db, this.owner, args).catch(() => []);
+          const task = await this.service.createTask(
             this.owner,
             { ...args, input: { ...args.input, threadId: input.threadId } },
             key("task", args),
           );
+          // LA_ULTIMA_VEZ_V1 - si ya falló, se dice al encargarlo y no después.
+          return before.some((t) => t.fallo) ? { ...task, otras_veces: before } : task;
         },
       }),
       defineTool({
