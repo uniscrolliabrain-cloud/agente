@@ -2,6 +2,8 @@
 
 Lista viva: se tacha al terminar y se añade lo que salga. No es un encargo ni autoriza por sí sola a desplegar, activar empresas o cambiar secretos. Lo comprobado se miró en el código de `7a43c80ca`; lo demás viene de las auditorías y hay que confirmarlo al empezar cada punto.
 
+Lo construido que hoy no se usa, y por qué, está en el [mapa de capacidades](MAPA-CAPACIDADES.md).
+
 ## 1. En marcha
 
 - [ ] Sprints del runtime: encender solo un profesional, leer sus informes unos días y decidir si se encienden los demás.
