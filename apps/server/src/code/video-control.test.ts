@@ -311,3 +311,12 @@ it("el puente deja pasar las rutas nuevas del editor y la marca", async (t) => {
   assert.equal((await ask("/video/brand", { method: "PUT", body: '{"name":"Marca"}' })).status, 200);
   assert.equal((await ask(`/video/projects/${P}/../x/see`, { method: "POST", body: "{}" })).status, 404);
 });
+
+it("con una transición, el agente corta donde el fundador lo ve", async () => {
+  const { video, project } = engine(false, false, true), { use } = caller(video);
+  project.plan = { segments: [{ asset_id: A, start: 0, end: 4 }, { asset_id: A, start: 10, end: 14, transition: { type: "mix", seconds: 1 } }], clips: [], captions: null };
+  const look = await use("look");
+  assert.match(look.text, /dura 7 s/); assert.match(look.text, /2\. A1 10-14 \(montaje 3-7\)/);
+  assert.equal((await use("trim", { action: "keep", from: 0, to: 6 })).failed, false);
+  assert.deepEqual(project.plan.segments.map((cut) => [cut.start, cut.end]), [[0, 4], [10, 13]]);
+});

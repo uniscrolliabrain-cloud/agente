@@ -99,3 +99,4 @@
 .agcode-shell .agvid .agvid-textrow>button{min-height:44px}
 .agvid-sheet pre.agvid-hint{white-space:pre-wrap;margin:0;flex:1}
 @media (prefers-reduced-motion: reduce){.agvid-sheet{transition:none}}
+.agvid-covers a{display:flex;flex:1 1 90px;max-width:160px;flex-direction:column;gap:4px;color:#e4d6fb;font-size:12px;text-decoration:none}.agvid-covers img{width:100%;border-radius:8px}.agvid-covers a span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}

@@ -2,7 +2,7 @@
 // El motor es otro contenedor (repositorio agntia-video) y solo el puente tiene su clave.
 import { z } from "zod";
 import { redactSecrets } from "./terminal-control.ts";
-import { cutSegment, planLength, segmentLength } from "./video-timing.ts";
+import { cutSegment, planLength, segmentLength, segmentStarts } from "./video-timing.ts";
 
 export const VIDEO_ID = /^[a-f0-9]{32}$/;
 /** Limite de Cloudflare y del motor: los videos del movil suben en trozos. */
@@ -188,10 +188,9 @@ export class VideoControl {
   private summary({ project: item, jobs }: Live) {
     const ref = new Map(item.assets.map((asset, index) => [asset.id, `A${index + 1}`]));
     const files = item.assets.map((asset) => `${ref.get(asset.id)} «${clean(asset.name)}» ${round(asset.duration)} s, ${asset.is_image ? `imagen ${asset.width}x${asset.height}` : asset.has_video ? `video${asset.width ? ` ${asset.width}x${asset.height}` : ""}` : "solo sonido"}${asset.has_audio ? "" : ", sin sonido"}`);
-    let at = 0;
+    const starts = segmentStarts(item.plan);
     const cuts = item.plan.segments.map((cut, index) => {
-      const from = at;
-      at += segmentLength(cut);
+      const from = starts[index]!, at = from + segmentLength(cut);
       const look = [cut.speed && cut.speed !== 1 ? `velocidad ${round(cut.speed)}` : "", cut.transition ? `transicion ${cut.transition.type} de ${round(cut.transition.seconds)} s` : "", cut.zoom ? `zoom de ${round(cut.zoom.start)} a ${round(cut.zoom.end)}` : "",
         cut.color ? `brillo ${round(cut.color.brightness)}, contraste ${round(cut.color.contrast)}, saturacion ${round(cut.color.saturation)}` : "",
         cut.fade_in ? `fundido al empezar ${round(cut.fade_in)} s` : "", cut.fade_out ? `fundido al acabar ${round(cut.fade_out)} s` : ""].filter(Boolean).join(", ");
@@ -353,9 +352,10 @@ export class VideoControl {
       const { action, from, to } = args as z.infer<typeof toolArgs.trim>, total = length(plan);
       if (to <= from || from >= total || (action === "keep" && to > total + 0.04)) throw new VideoRefusal(`Ese trozo no existe: el montaje dura ${round(total)} s.`);
       const wanted = action === "keep" ? [[from, to]] : [[0, from], [to, total]];
-      let at = 0;
-      const segments = plan.segments.flatMap((cut) => {
-        const begin = at, end = at += segmentLength(cut);
+      // Con una transicion dos cortes se solapan: el segundo empieza antes de que acabe el primero.
+      const starts = segmentStarts(plan);
+      const segments = plan.segments.flatMap((cut, index) => {
+        const begin = starts[index]!, end = begin + segmentLength(cut);
         return wanted.flatMap(([left, right]) => {
           const a = Math.max(begin, left!), b = Math.min(end, right!);
           return b - a < 0.04 ? [] : [cutSegment(cut, a - begin, b - begin)];

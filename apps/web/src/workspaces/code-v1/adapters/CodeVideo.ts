@@ -60,6 +60,12 @@ export const proposeShorts = (id: string, count?: number) => call<{ shorts: { st
 export const createShorts = (id: string, picks: { start: number; end: number; title?: string; text?: string }[]) =>
   call<{ projects: { id: string; name: string; seconds: number }[] }>(`/projects/${id}/shorts`, { picks });
 export const readCovers = (id: string) => call<{ covers: { index: number; time: number; title: string; brand: string; face: boolean }[]; note: string }>(`/projects/${id}/covers`);
+export type ShortPick = { start: number; end: number; title: string; text: string };
+export async function coverImage(id: string, index: number, signal?: AbortSignal) {
+  const response = await raw(`/projects/${id}/covers/${index}.png`, signal ? { signal } : {});
+  if (!response.ok) throw new ApiError(response.status, "video");
+  return response.blob();
+}
 export const readVision = (id: string) => call<{ vision: boolean; available: boolean; usage: { calls: number; frames: number; cached: number; last: string | null } }>(`/projects/${id}/vision`);
 export const undoVideo = (id: string) => call(`/projects/${id}/undo`, {});
 export const deleteVideo = (id: string) => call<{ deleted: boolean; id: string }>(`/projects/${id}`, undefined, "DELETE");

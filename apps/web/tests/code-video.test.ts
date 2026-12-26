@@ -141,3 +141,11 @@ test("el emoji del panel es el mismo que el del motor", () => {
   for (const [, word, emoji] of pairs) assert(ts.includes(word!), `falta ${word}`);
   for (const [, word] of [...ts.matchAll(/([a-záéíóúüñ]+): "([^"]+)"/g)].filter((match) => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(match[2]!))) assert(py.includes(word!), `sobra ${word}`);
 });
+
+test("con el motor nuevo el panel sigue leyendo los pasos del agente, crea cortos y enseña portadas", () => {
+  const read = (path: string) => readFileSync(new URL(`../src/workspaces/code-v1/${path}`, import.meta.url), "utf8");
+  const panel = read("components/VideoPanel.tsx"), hook = read("hooks/useCodeVideo.ts");
+  assert.doesNotMatch(hook, /editor === 2/, "un motor más nuevo no puede apagar los pasos");
+  assert.match(panel, /video\.shorts\(picks\)/); assert.match(panel, /coverImage\(id, cover\.index\)/);
+  assert.match(panel, /\{canSee && <label/, "sin clave en el motor no se ofrece enviar imágenes");
+});

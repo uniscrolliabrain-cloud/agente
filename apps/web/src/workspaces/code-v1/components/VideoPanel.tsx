@@ -1,7 +1,7 @@
 // CODE_VIDEO_V1 - el panel de video: reproductor instantaneo, linea de tiempo, pasos del agente y subidas.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Check, Download, Film, FolderOpen, Image, LoaderCircle, Music, Play, RotateCcw, SlidersHorizontal, Sparkles, Subtitles, Trash2, Type, Undo2, Upload, X } from "lucide-react";
-import { clock, cutsLength, downloadOutput, proposeShorts, readBrand, readSavedUpload, readTexts, removeRange, saveBrand, type Brand, type VideoAsset, type VideoCaptionStyle, type VideoJob, type VideoOutput, type VideoPlan, type VideoSettings, type VideoState } from "../adapters/CodeVideo";
+import { clock, cutsLength, downloadOutput, coverImage, proposeShorts, readBrand, readCovers, readSavedUpload, readTexts, readVision, removeRange, saveBrand, type Brand, type ShortPick, type VideoAsset, type VideoCaptionStyle, type VideoJob, type VideoOutput, type VideoPlan, type VideoSettings, type VideoState } from "../adapters/CodeVideo";
 import { projectSubtitles } from "../adapters/video-timing";
 import { HIDE_BELOW, MIN_PANEL, ownTouches, panelHeight } from "../adapters/terminal-touch";
 import { newOverlay, summaryOf } from "../adapters/video-edit";
@@ -32,7 +32,8 @@ export default function VideoPanel({ video, available, composer }: { video: Code
   const [sheet, setSheet] = useState<"files" | "captions" | "guapo" | "text" | "export" | "retouch" | null>(null), [faithful, setFaithful] = useState(false);
   const [polishStyle, setPolishStyle] = useState<"dynamic" | "elegant" | "interview" | "ad">("dynamic"), [wanted, setWanted] = useState<0 | 30 | 60 | 90>(0);
   const [format, setFormat] = useState<"auto" | "horizontal" | "vertical">("auto"), [exportFormat, setExportFormat] = useState<"horizontal" | "vertical" | "square" | undefined>(undefined);
-  const [jump, setJump] = useState<{ at: number; seq: number } | null>(null), [textResult, setTextResult] = useState<{ title: string; description: string; tags: string[]; note: string } | null>(null), [shortsText, setShortsText] = useState<string | null>(null);
+  const [jump, setJump] = useState<{ at: number; seq: number } | null>(null), [textResult, setTextResult] = useState<{ title: string; description: string; tags: string[]; note: string } | null>(null), [shorts, setShorts] = useState<{ note: string; items: (ShortPick & { on: boolean })[] } | null>(null);
+  const [covers, setCovers] = useState<{ note: string; items: { title: string; url: string }[] } | null>(null), [canSee, setCanSee] = useState(false);
   const [brand, setBrand] = useState<Brand | null>(null);
   const [cutAway, setCutAway] = useState<{ text: string; at: number } | null>(null), [selectedWord, setSelectedWord] = useState<{ sub: string; text: string; start: number; end: number } | null>(null);
   const time = useRef(0);
@@ -46,7 +47,10 @@ export default function VideoPanel({ video, available, composer }: { video: Code
   const gripUp = (event: ReactPointerEvent) => { const from = grip.current; grip.current = null; if (from) settle(Math.min(limit, from.height + from.y - event.clientY)); };
 
   const replay = useVideoReplay(video.pending, project?.revision ?? 0);
-  useEffect(() => { time.current = 0; setDraft(null); setSelection(null); setSheet(null); setFaithful(false); setJump(null); setTextResult(null); setShortsText(null); setCutAway(null); setSelectedWord(null); void readBrand().then((value) => setBrand(value.brand), () => undefined); }, [video.id]);
+  useEffect(() => { time.current = 0; setDraft(null); setSelection(null); setSheet(null); setFaithful(false); setJump(null); setTextResult(null); setShorts(null); setCovers(null); setCanSee(false); setCutAway(null); setSelectedWord(null); void readBrand().then((value) => setBrand(value.brand), () => undefined); }, [video.id]);
+  // La casilla de enviar imágenes solo sale si el motor puede usarla.
+  useEffect(() => { if (!video.id || !video.v3) return; let gone = false; void readVision(video.id).then((value) => { if (!gone) setCanSee(value.available); }, () => undefined); return () => { gone = true; }; }, [video.id, video.v3]);
+  useEffect(() => () => { for (const item of covers?.items ?? []) URL.revokeObjectURL(item.url); }, [covers]);
   /** Lo que se ve: el dedo manda sobre la animacion, y la animacion sobre el montaje guardado. */
   const state = draft ?? replay.state, plan = state?.plan ?? project?.plan, settings = state?.settings ?? project?.settings;
   const shown = useMemo(() => project && plan ? { ...project, plan, ...(settings ? { settings } : {}) } : null, [project, plan, settings]);
@@ -82,6 +86,17 @@ export default function VideoPanel({ video, available, composer }: { video: Code
   const again = () => replay.again(changes);
 
   const pick = () => files.current?.click();
+  /** El montaje que se ve ahora: una respuesta que llega tarde no se pinta en otro. */
+  const shownId = useRef(video.id); shownId.current = video.id;
+  const findCovers = async (id: string) => {
+    const made: { title: string; url: string }[] = [];
+    try {
+      const found = await readCovers(id);
+      for (const cover of found.covers) made.push({ title: cover.title, url: URL.createObjectURL(await coverImage(id, cover.index)) });
+      if (shownId.current === id) { setCovers({ note: found.note, items: made }); return; }
+    } catch { video.report("No se pudieron preparar las portadas."); }
+    for (const item of made) URL.revokeObjectURL(item.url);
+  };
   async function keep() {
     const target = exported?.outputs[0];
     if (!target || saving) return;
@@ -167,7 +182,7 @@ export default function VideoPanel({ video, available, composer }: { video: Code
         {([30, 60, 90] as const).map((value) => <button key={value} type="button" aria-pressed={wanted === value} disabled={!canEdit} onClick={() => setWanted(value)}>{value} s</button>)}
         <p className="agvid-hint">Formato</p>
         {([["auto", "Como está"], ["vertical", "Vertical"], ["horizontal", "Horizontal"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={format === key} disabled={!canEdit} onClick={() => setFormat(key)}>{text}</button>)}
-        <label className="agvid-hint"><input type="checkbox" checked={Boolean(settings?.vision)} disabled={!canEdit} onChange={(event) => saveSettings({ vision: event.target.checked })}/> Para verlo, envío algunas imágenes a Google</label>
+        {canSee && <label className="agvid-hint"><input type="checkbox" checked={Boolean(settings?.vision)} disabled={!canEdit} onChange={(event) => saveSettings({ vision: event.target.checked })}/> Para verlo, envío algunas imágenes a Google</label>}
         <button type="button" data-main disabled={!canEdit || busy || !cuts.length} onClick={() => { setSheet(null); void video.polish(polishStyle, wanted || undefined, format === "auto" ? undefined : format); }}><Sparkles size={15}/>Hazlo guapo</button>
       </div>}
       {sheet === "retouch" && <div className="agvid-sheet" role="group" aria-label="Retocar">
@@ -181,6 +196,7 @@ export default function VideoPanel({ video, available, composer }: { video: Code
           <input className="agvid-text" aria-label="Nombre de la marca" placeholder="Nombre" value={brand.name} onChange={(event) => setBrand({ ...brand, name: event.target.value })}/>
           <input className="agvid-text" aria-label="Cargo" placeholder="Cargo" value={brand.role ?? ""} onChange={(event) => setBrand({ ...brand, role: event.target.value })}/>
           <input className="agvid-text" aria-label="Colores" placeholder="#ffd166, #ffffff" value={brand.colors.join(", ")} onChange={(event) => setBrand({ ...brand, colors: event.target.value.split(",").map((item) => item.trim()).filter(Boolean) })}/>
+          <input className="agvid-text" aria-label="Frase de entrada" placeholder="Frase de entrada" maxLength={60} value={brand.intro ?? ""} onChange={(event) => setBrand({ ...brand, intro: event.target.value })}/>
           <button type="button" disabled={!canEdit} onClick={() => { void saveBrand(brand).then(() => video.report("Marca guardada."), () => video.report("No se pudo guardar la marca.")); }}>Guardar marca</button>
         </div>}
       </div>}
@@ -206,16 +222,24 @@ export default function VideoPanel({ video, available, composer }: { video: Code
         {([["vertical", "Vertical"], ["horizontal", "Horizontal"], ["square", "Cuadrado"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={exportFormat === key} disabled={Boolean(running) || busy} onClick={() => setExportFormat(key)}>{text}</button>)}
         <button type="button" data-main disabled={!cuts.length || Boolean(running) || busy} onClick={() => { setSheet(null); void video.render("export", exportFormat); }}><Film size={15}/>Exportar ahora</button>
         <button type="button" disabled={busy} onClick={() => { void readTexts(project.id).then(setTextResult, () => video.report("No se pudo preparar el texto.")); }}>Textos para publicar</button>
-        <button type="button" disabled={busy} onClick={() => { void proposeShorts(project.id).then((result) => setShortsText(result.shorts.map((item, index) => `${index + 1}. ${clock(item.start)}–${clock(item.end)} · ${item.title}`).join("\n") + (result.note ? "\n" + result.note : "")), () => video.report("Para buscar cortos hace falta transcripción.")); }}>Buscar cortos</button>
+        {video.v3 && <button type="button" disabled={busy} onClick={() => { const id = project.id; void proposeShorts(id).then((result) => { if (shownId.current === id) setShorts({ note: result.note, items: result.shorts.map((item) => ({ start: item.start, end: item.end, title: item.title, text: item.text, on: true })) }); }, () => video.report("Para buscar cortos hace falta transcripción.")); }}>Buscar cortos</button>}
+        {video.v3 && <button type="button" disabled={busy || !cuts.length} onClick={() => void findCovers(project.id)}><Image size={15}/>Portadas</button>}
       </div>}
       {textResult && <div className="agvid-sheet" role="group" aria-label="Textos para publicar">
         <b>{textResult.title}</b><span>{textResult.description}</span><span>{textResult.tags.join(" ")}</span>
         <button type="button" disabled={!navigator.clipboard} onClick={() => void navigator.clipboard?.writeText(`${textResult.title}\n\n${textResult.description}\n\n${textResult.tags.join(" ")}`).catch(() => video.report("No se pudo copiar."))}>Copiar</button>
         <button type="button" aria-label="Cerrar textos" onClick={() => setTextResult(null)}><X size={14}/></button>
       </div>}
-      {shortsText !== null && <div className="agvid-sheet" role="group" aria-label="Cortos propuestos">
-        <pre className="agvid-hint">{shortsText || "Sin cortos claros."}</pre>
-        <button type="button" aria-label="Cerrar cortos" onClick={() => setShortsText(null)}><X size={14}/></button>
+      {shorts && <div className="agvid-sheet" role="group" aria-label="Cortos propuestos">
+        {shorts.items.map((item, index) => <button key={index} type="button" aria-pressed={item.on} onClick={() => setShorts({ ...shorts, items: shorts.items.map((old, at) => at === index ? { ...old, on: !old.on } : old) })}>{item.on && <Check size={14}/>}{clock(item.start)}–{clock(item.end)} · {item.title}</button>)}
+        <p className="agvid-hint">{shorts.items.length ? shorts.note || "Cada corto marcado será un montaje nuevo. Este no cambia." : "Sin cortos claros."}</p>
+        {shorts.items.length > 0 && <button type="button" data-main disabled={!canEdit || busy || !shorts.items.some((item) => item.on)} onClick={() => { const picks = shorts.items.filter((item) => item.on).map(({ on: _on, ...item }) => item); setShorts(null); setSheet(null); void video.shorts(picks); }}>Crear cortos</button>}
+        <button type="button" aria-label="Cerrar cortos" onClick={() => setShorts(null)}><X size={14}/></button>
+      </div>}
+      {covers && <div className="agvid-sheet agvid-covers" role="group" aria-label="Portadas propuestas">
+        {covers.items.map((item, index) => <a key={item.url} href={item.url} download={`portada-${index + 1}.png`}><img src={item.url} alt={`Portada: ${item.title}`}/><span><Download size={14}/>Guardar</span></a>)}
+        <p className="agvid-hint">{covers.note}</p>
+        <button type="button" aria-label="Cerrar portadas" onClick={() => setCovers(null)}><X size={14}/></button>
       </div>}
       {video.error ? <p className="agvid-status" role="alert" data-kind="bad"><i/><span>{video.error}</span></p>
         : status ? <p className="agvid-status" role="status" data-kind={upload || running || last?.state === "running" ? "on" : "bad"}><i/><span>{status}</span>{!upload && !old && (busy || running) && <button type="button" onClick={() => void video.cancel()}>Parar</button>}</p>
