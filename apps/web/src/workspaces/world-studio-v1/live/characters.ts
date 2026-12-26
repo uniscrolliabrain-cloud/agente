@@ -16,6 +16,15 @@ export const MCP_CAPABILITIES: readonly Capability[] = [
 ];
 export const capability = (id: string): Capability | undefined => MCP_CAPABILITIES.find((c) => c.id === id);
 
+/** MASTERMIND_V1 - el entrenamiento de Gonzo: cómo se usa el mastermind del gran mundo. */
+export const MASTERMIND_TRAINING: readonly string[] = [
+  "Habla con Luna (prado), Nico (muelle) o Vera (isla). A menos de 16 m se despiertan y contestan con su IA; si estás lejos no gastan modelo.",
+  "Cada personaje tiene su memoria de las últimas frases, su conocimiento (RAG) y solo las capacidades MCP que lleva: pista, música, bailar, orientar y brillar.",
+  "Modo autónomo: los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo, sin que se lo pidas.",
+  "Modo humano: tú eliges al personaje cercano, le das una orden escrita o pulsas una de sus capacidades y lo maneja el mastermind.",
+  "Para crear uno, entra en Construir, pon un Personaje MCP delante de ti y personaliza su papel, su conocimiento, sus capacidades y su voz.",
+];
+
 export interface WorldCharacter {
   id: string; name: string; role: string; x: number; z: number; who: CharacterDraft;
   brain: "ia" | "script"; mcp?: CharacterMcp; default?: boolean;
@@ -181,14 +190,28 @@ export interface MastermindOptions {
   onAction(char: WorldCharacter, cap: string): void;
   /** Radio donde los personajes «se despiertan» y empiezan a saludar. */
   radius?: number;
+  /** Cada cuántos milisegundos puede actuar un personaje por su cuenta en modo autónomo. */
+  autoGap?: number;
 }
+/** MASTERMIND_V1 - lo que hace un personaje por su cuenta en modo autónomo. */
+export interface AutonomousAct { char: WorldCharacter; cap: string; line: string }
+const AUTO_LINES: Record<string, string> = {
+  pista: "¿Buscas algo? Te doy una pista.",
+  musica: "Voy a cambiar la música del mundo.",
+  baile: "¡Me apetece bailar un rato!",
+  faro: "Te oriento: mira tu brújula, te digo dónde estás.",
+  brillar: "¡Un destello de magia!",
+};
 /** Reparte el motor de IA entre los personajes que tienes cerca: cada uno con su memoria, su RAG y sus capacidades. */
 export class Mastermind {
   private chars = new Map<string, WorldCharacter>();
   private nearIds = new Set<string>();
   private memory = new Map<string, MemoryLine[]>();
   private readonly radius: number;
-  constructor(private readonly opts: MastermindOptions) { this.radius = opts.radius ?? 16; }
+  private readonly autoGap: number;
+  private lastAuto = -Infinity;
+  private autoIndex = 0;
+  constructor(private readonly opts: MastermindOptions) { this.radius = opts.radius ?? 16; this.autoGap = opts.autoGap ?? 24_000; }
 
   setCharacters(list: readonly WorldCharacter[]): void {
     const keep = new Set(list.map((c) => c.id));
@@ -222,6 +245,20 @@ export class Mastermind {
     const caps = profileOf(char).capabilities.map((c) => capability(c)?.name.toLowerCase()).filter(Boolean);
     const extra = caps.length ? ` Puedo ${caps.slice(0, 2).join(" o ")}.` : "";
     return `¡Hola, ${this.opts.playerName}! Soy ${char.name}, ${char.role.toLowerCase()}.${extra} Habla conmigo cuando quieras.`;
+  }
+  /** Modo autónomo: el personaje más cercano con capacidades hace algo por su cuenta cada `autoGap` ms. */
+  autonomous(player: { x: number; z: number }, now: number, quest?: string | null): AutonomousAct | null {
+    if (now - this.lastAuto < this.autoGap) return null;
+    const near = this.near(player).filter((x) => x.char.brain === "ia" && profileOf(x.char).capabilities.length > 0);
+    const first = near[0]; if (!first) return null;
+    const char = first.char, caps = profileOf(char).capabilities;
+    // Con una misión en marcha, la pista va primero; si no, se reparten las demás capacidades.
+    const pool = quest && caps.includes("pista") ? ["pista", ...caps.filter((c) => c !== "pista")] : caps.filter((c) => c !== "pista");
+    const usable = pool.length ? pool : caps;
+    const cap = usable[this.autoIndex % usable.length]!;
+    this.autoIndex = (this.autoIndex + 1) % usable.length;
+    this.lastAuto = now;
+    return { char, cap, line: AUTO_LINES[cap] ?? `${char.name} hace algo especial.` };
   }
   history(id: string): MemoryLine[] { return this.memory.get(id) ?? []; }
   /** Lo que se le manda al modelo o a la respuesta local, con el RAG ya buscado. */

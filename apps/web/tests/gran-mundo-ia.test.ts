@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BIG_SEED, bigDocSchema, worldQuestSchema } from "../../../packages/domain/src/world-doc";
 import { BUILD_CATALOG, buildItem, colorsOf, editBuilt, nearestBuilt, pieceFor, shapeOf } from "../src/workspaces/world-studio-v1/live/build-catalog";
-import { capability, contextForPlayer, defaultCharacters, localAnswer, Mastermind, MCP_CAPABILITIES, mergeCharacters, parseBrainReply, profileOf, retrieve, charactersFromBuilt } from "../src/workspaces/world-studio-v1/live/characters";
+import { capability, contextForPlayer, defaultCharacters, localAnswer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, parseBrainReply, profileOf, retrieve, charactersFromBuilt } from "../src/workspaces/world-studio-v1/live/characters";
 import { advance, allQuests, currentStep, customQuest, emptyProgress, questsForWorld, startQuest, stopQuest } from "../src/workspaces/world-studio-v1/live/quests";
 import { AMBIENT_THEMES, ambientFor, libraryByCategory, naturalAt, pickSound, SOUND_LIBRARY, soundFor, stepSound, soundDef } from "../src/workspaces/world-studio-v1/live/sound-rules";
 import { dockOf, islandLanding, SPAWN } from "../src/workspaces/world-studio-v1/live/worldgen";
@@ -43,6 +43,8 @@ test("el gran mundo guarda misiones y lo ya hecho, y rechaza misiones malas", ()
   assert.equal(bigDocSchema.safeParse({ ...doc, quests: [quest, quest] }).success, false, "sin misiones repetidas");
   assert.equal(bigDocSchema.safeParse({ ...doc, quests: [{ ...quest, steps: [{ id: "x", kind: "volar", text: "nada" }] }] }).success, false);
   assert.equal(bigDocSchema.parse({ ...doc, done: undefined }).done, undefined, "los mundos v2 antiguos siguen valiendo");
+  assert.equal(bigDocSchema.parse({ ...doc, settings: { ...settings, mastermind: "autonomo" } }).settings.mastermind, "autonomo", "se guarda si el mastermind es autónomo o lo lleva una persona");
+  assert.equal(bigDocSchema.safeParse({ ...doc, settings: { ...settings, mastermind: "otro" } }).success, false);
 });
 
 test("hay tres misiones de siempre: tesoro, escape y misión, con pasos válidos y respuestas claras", () => {
@@ -181,6 +183,26 @@ test("el mastermind reparte la IA: solo los de cerca hablan con su memoria y su 
   // Y una línea de otro jugador se recuerda.
   const ctx = contextForPlayer({ heading: "Prado", at: "Punto de partida", playerName: "Leo", quest: "El tesoro del lago: Coge una concha" });
   assert.ok(ctx.includes("Leo") && ctx.includes("tesoro"));
+});
+
+test("el mastermind autónomo usa las capacidades de los que están cerca y el entrenamiento es de Gonzo", async () => {
+  assert.ok(MASTERMIND_TRAINING.length >= 4);
+  assert.ok(MASTERMIND_TRAINING.every((line) => line.length > 20));
+  const chars = defaultCharacters(S);
+  const mm = new Mastermind({ playerName: "Leo", onLine: () => {}, onAction: () => {}, autoGap: 1000, model: async () => { throw new Error("en autónomo no se gasta modelo"); } });
+  mm.setCharacters(chars);
+  // Sin misión en marcha, Luna solo brilla: la pista se guarda para cuando hay misión.
+  const first = mm.autonomous(player, 5000, null);
+  assert.equal(first?.char.id, "mcp-luna"); assert.equal(first?.cap, "brillar"); assert.ok(first!.line.length > 5);
+  assert.equal(mm.autonomous(player, 5500, null), null, "antes del hueco no se repite");
+  assert.equal(mm.autonomous(player, 7000, "El tesoro del lago")?.cap, "pista", "con misión, primero la pista");
+  assert.equal(mm.autonomous(player, 8500, null)?.cap, "brillar");
+  assert.equal(mm.autonomous({ x: 1900, z: 1900 }, 99000, null), null, "sin nadie cerca no actúa");
+  // Un personaje sencillo sin capacidades no gasta turno ni modelo.
+  const simple = new Mastermind({ playerName: "Leo", onLine: () => {}, onAction: () => {}, autoGap: 0 });
+  const vecino = charactersFromBuilt([pieceFor("vecino", { x: SPAWN.x + 2, z: SPAWN.z, ry: 0 }, 0, "v-auto")!])[0]!; vecino.brain = "script";
+  simple.setCharacters([vecino]);
+  assert.equal(simple.autonomous(player, 5000, null), null);
 });
 
 test("inteligencia sonora: cada paso, cosa y sitio tiene su sonido en la librería", () => {

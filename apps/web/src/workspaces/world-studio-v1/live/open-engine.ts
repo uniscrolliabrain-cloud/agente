@@ -571,6 +571,21 @@ export class BigEngine {
     doll.root.setPosition(state.x, state.y, state.z); doll.root.setEulerAngles(0, state.ry, 0);
     this.peers.set(id, { p: state, doll });
   }
+  /** BOCADILLO_V1 - dónde cae en la pantalla la cabeza de alguien: el jugador, un personaje o el otro jugador. */
+  above(kind: "player" | "char" | "peer", id?: string): { x: number; y: number; behind: boolean } | null {
+    const cam = this.eye.camera; if (!cam) return null;
+    let x: number, y: number, z: number;
+    if (kind === "player") { x = this.player.x; y = this.player.y + (this.boat.aboard ? 0.62 : 0) + 2.15; z = this.player.z; }
+    else if (kind === "char") {
+      const c = this.characters.get(id ?? ""); if (!c) return null;
+      x = c.c.x; z = c.c.z; y = Math.max(this.walkY(c.c.x, c.c.z, heightAt(this.seed, c.c.x, c.c.z)), WATER_Y - 0.1) + 2.1;
+    } else {
+      const p = this.peers.get(id ?? ""); if (!p) return null;
+      x = p.p.x; y = p.p.y + (p.p.aboard ? 0.62 : 0) + 2.15; z = p.p.z;
+    }
+    const q = cam.worldToScreen(new pc.Vec3(x, y, z));
+    return { x: q.x, y: q.y, behind: q.z < 0 };
+  }
   /** Punto delante del jugador (hacia donde mira la cámara): ahí se pone lo que construyes. */
   frontSpot(dist = 4.5): { x: number; z: number; y: number; ry: number } {
     const yaw = this.camYaw * rad, x = clamp(this.player.x - Math.sin(yaw) * dist, -BIG_HALF + 2, BIG_HALF - 2), z = clamp(this.player.z - Math.cos(yaw) * dist, -BIG_HALF + 2, BIG_HALF - 2);

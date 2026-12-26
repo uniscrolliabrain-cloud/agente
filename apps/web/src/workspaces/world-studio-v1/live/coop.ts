@@ -5,8 +5,10 @@ import type { CharacterDraft } from "../contracts";
 
 export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft }
 export interface IaMessage { charId: string; name: string; decir: string; accion: string | null }
+/** BOCADILLO_V1 - lo que ha dicho en voz alta un jugador humano, para que el otro lo vea sobre su muñeco. */
+export interface SpeechMessage { name: string; text: string }
 export type RoomStatus = "off" | "joining" | "waiting" | "connected" | "error";
-export interface CoopHandlers { onPeer(id: string, state: PeerState | null): void; onIa(msg: IaMessage): void; onStatus(text: string, status: RoomStatus): void }
+export interface CoopHandlers { onPeer(id: string, state: PeerState | null): void; onIa(msg: IaMessage): void; onHabla?(msg: SpeechMessage, from: string): void; onStatus(text: string, status: RoomStatus): void }
 interface Signal { n: number; de: string; tipo: string; datos: unknown }
 
 /** El código de sala: 4 a 8 letras o números, en mayúsculas. */
@@ -66,6 +68,7 @@ export class CoopRoom {
     this.lastPeerAt = Date.now();
     if (m.tipo === "estado") { this.handlers.onPeer(m.de, m.datos as PeerState); return; }
     if (m.tipo === "ia") { this.handlers.onIa(m.datos as IaMessage); return; }
+    if (m.tipo === "habla") { this.handlers.onHabla?.(m.datos as SpeechMessage, m.de); return; }
     if (this.stopped || !this.code) return;
     if (m.tipo === "offer") {
       if (this.peerId && this.peerId !== m.de) return;
@@ -146,6 +149,8 @@ export class CoopRoom {
   state(state: PeerState): void { this.pendingState = state; }
   /** Lo que ha dicho un personaje con IA: lo oyen los dos jugadores. */
   sendIa(msg: IaMessage): void { void this.post("ia", msg); }
+  /** Lo que dice un jugador humano: sale en un bocadillo sobre su muñeco en el otro aparato. */
+  sendHabla(msg: SpeechMessage): void { void this.post("habla", msg); }
   setMuted(muted: boolean): void { this.muted = muted; for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !muted; }
   leave(): void {
     const was = this.peerId; this.stopped = true; this.code = ""; this.desde = 0;

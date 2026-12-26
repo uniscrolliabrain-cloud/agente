@@ -112,11 +112,12 @@ test("la sala de dos jugadores pasa recados y estados, separa empresas y caduca 
     assert.deepEqual((await call("POST", "/sala/FAMILIA", { de: "padre1", tipo: "estado", datos: { x: 1, z: 2, ry: 0 } }, "padre")).data, { n: 1 });
     assert.deepEqual((await call("POST", "/sala/FAMILIA", { de: "hijo22", tipo: "offer", datos: { type: "offer", sdp: "v=0" } }, "hijo")).data, { n: 2 });
     assert.deepEqual((await call("POST", "/sala/FAMILIA", { de: "hijo22", tipo: "ia", datos: { charId: "mcp-vera", name: "Vera", decir: "Hola", accion: null } }, "hijo")).data, { n: 3 });
+    assert.deepEqual((await call("POST", "/sala/FAMILIA", { de: "padre1", tipo: "habla", datos: { name: "Papá", text: "¡Hola, Vera!" } }, "padre")).data, { n: 4 });
     const seen = await call("GET", "/sala/FAMILIA?de=padre1&desde=0", undefined, "padre");
-    assert.equal((seen.data.mensajes as { n: number; tipo: string }[]).length, 3);
+    assert.equal((seen.data.mensajes as { n: number; tipo: string }[]).length, 4);
     assert.deepEqual((seen.data.presentes as string[]).sort(), ["hijo22", "padre1"]);
     const later = await call("GET", "/sala/FAMILIA?de=padre1&desde=2", undefined, "padre");
-    assert.deepEqual((later.data.mensajes as { n: number; tipo: string }[]).map((m) => m.tipo), ["ia"], "solo llega lo que no se había leído");
+    assert.deepEqual((later.data.mensajes as { n: number; tipo: string }[]).map((m) => m.tipo), ["ia", "habla"], "solo llega lo que no se había leído");
     assert.equal((await call("GET", "/sala/FAMILIA?de:padre1", undefined, "padre")).status, 422, "sin nombre de jugador no se entra");
     assert.deepEqual((await call("GET", "/sala/FAMILIA?de=padre1&desde=0", undefined, "padre", "otra")).data, { mensajes: [], presentes: [] }, "en otra empresa la sala ni existe");
     assert.equal((await call("POST", "/sala/ab", { de: "padre1", tipo: "estado", datos: {} })).status, 422);
@@ -144,5 +145,8 @@ test("el gran mundo guarda las misiones puestas, lo hecho y los personajes MCP c
     assert.equal((await call("POST", "/", { ...big, quests: [quest, quest] })).status, 422, "sin misiones repetidas");
     assert.equal((await call("POST", "/", { ...big, quests: [{ ...quest, steps: [{ id: "x", kind: "volar", text: "Nada" }] }] })).status, 422);
     assert.equal((await call("POST", "/", { ...big, built: [{ ...mcp, mcp: { server: "x", capabilities: ["volar"] } }] })).status, 422, "una capacidad rara no se guarda");
+    const withMode = { ...big, settings: { ...settings, mastermind: "autonomo" } };
+    assert.equal((await call("POST", "/", withMode)).status, 201, "se guarda si el mastermind es autónomo o humano");
+    assert.equal((await call("POST", "/", { ...withMode, settings: { ...settings, mastermind: "otro" } })).status, 422);
   } finally { await db.close(); }
 });

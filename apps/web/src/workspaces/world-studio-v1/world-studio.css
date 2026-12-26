@@ -308,9 +308,13 @@ html[data-agntia-visual] .shell__main:has(> .v2-content > .ws-root) { max-width:
 .gm-worlds small { color: rgba(255, 255, 255, .7); font-size: 11.5px; }
 .gm-status { font-size: 12.5px; color: #d9f2c8; }
 .gm-status[data-state="error"] { color: #ffb3a8; }
-.gm-dialogue { position: absolute; z-index: 8; left: 50%; bottom: calc(210px + env(safe-area-inset-bottom) + var(--ws-covered, 0px)); transform: translateX(-50%); width: min(460px, calc(100% - 28px)); padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .95); color: #241331; box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .7); pointer-events: none; animation: ws-up .24s cubic-bezier(.22, 1, .36, 1); }
-.gm-dialogue b { display: block; font-size: 12px; color: #6a2fc4; margin-bottom: 2px; }
-.gm-dialogue span { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+/* BOCADILLO_V1 - lo que dicen humanos y personajes sobre su cabeza, con el typewriter del chat. */
+.gm-bubble { z-index: 7; max-width: 240px; }
+.gm-bubble span { font-weight: 600; }
+.gm-bubble .stream-cursor { width: 2px; height: 1em; background: #6a2fc4; margin-left: 2px; vertical-align: text-bottom; }
+.gm-training { margin: 6px 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 12.5px; color: rgba(255, 255, 255, .86); }
+.gm-mm-controls { margin-top: 8px; }
+.gm-mm-list button[aria-pressed="true"] { background: var(--ws-gold, #ffd76a); color: #2a1a02; }
 .gm-notice { position: absolute; z-index: 8; left: 50%; top: calc(108px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(500px, calc(100% - 28px)); padding: 8px 14px; border-radius: 999px; background: rgba(30, 19, 41, .88); color: #fff; font-size: 13px; font-weight: 650; text-align: center; pointer-events: none; animation: ws-up .22s ease; }
 .gm-near { position: absolute; z-index: 6; left: 50%; bottom: calc(170px + env(safe-area-inset-bottom) + var(--ws-covered, 0px)); transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgba(30, 19, 41, .72); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 @media (max-width: 640px) { .gm-volumes label { grid-template-columns: 1fr; gap: 2px; } .gm-panel { max-height: 46vh; } }

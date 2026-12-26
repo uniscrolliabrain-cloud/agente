@@ -6,13 +6,14 @@ import type { CharacterDraft } from "../contracts";
 import { PlayControls } from "../PlayMode";
 import { useCovered } from "../useCovered";
 import { buildItem, BUILD_CATALOG, editBuilt, nearestBuilt, pieceFor } from "./build-catalog";
-import { contextForPlayer, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
+import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
 import { newId } from "./doc";
 import { BigEngine, type BigStats } from "./open-engine";
 import { advance, allQuests, currentStep, customQuest, emptyProgress, startQuest, stopQuest, type QuestEvent, type QuestProgress } from "./quests";
 import { GameAudio, TrackLibrary, type SoundSettings, type TrackInfo } from "./sound";
 import { ambientFor, AMBIENT_THEMES, libraryByCategory, type AmbientId } from "./sound-rules";
+import { SpeechBubble } from "./SpeechBubble";
 import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices, type GameVoiceInfo } from "./voices";
 import { worldsFor } from "./worlds";
 import type { Quality } from "./worldgen";
@@ -24,6 +25,8 @@ interface Props {
   onOpen?: (id: string) => void | Promise<void>; onCreate?: () => void | Promise<void>;
 }
 interface EditorState { id: string; name: string; role: string; personality: string; knowledge: string; capabilities: string[]; voice: string; brain: "ia" | "script" }
+/** BOCADILLO_V1 - lo que dice alguien en el mundo: el jugador, un personaje o el otro jugador. */
+interface Bubble { key: string; kind: "player" | "char" | "peer"; id: string; name: string; text: string }
 const DEFAULT_SOUND: SoundSettings & { ambient: "auto" | AmbientId; intelligence: boolean } = { master: 0.8, ambiente: 0.5, efectos: 0.85, voz: 0.9, ambient: "auto", intelligence: true };
 
 export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCreate }: Props) {
@@ -31,11 +34,12 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const [stats, setStats] = useState<BigStats | null>(null), [prompt, setPrompt] = useState("Saltar"), [quality, setQuality] = useState<"auto" | Quality>("auto");
   const [saving, setSaving] = useState<"guardado" | "guardando" | "error">("guardado"), [problem, setProblem] = useState<string | null>(null);
   const [mode, setMode] = useState<"jugar" | "construir">("jugar");
-  const [panel, setPanel] = useState<"construir" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | null>(null);
-  const [dialogue, setDialogue] = useState<{ name: string; text: string; n: number } | null>(null), [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
+  const [panel, setPanel] = useState<"construir" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | "mastermind" | null>(null);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]), [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
+  const [mmMode, setMmMode] = useState<"autonomo" | "humano">(doc.settings.mastermind ?? "humano"), [mmTarget, setMmTarget] = useState<string | null>(null), [mmOrder, setMmOrder] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null), [editor, setEditor] = useState<EditorState | null>(null);
   const [progress, setProgress] = useState<QuestProgress>(() => emptyProgress(doc.done ?? [])), [answer, setAnswer] = useState("");
-  const [near, setNear] = useState<{ id: string; name: string; distance: number } | null>(null), [thinking, setThinking] = useState(false);
+  const [near, setNear] = useState<{ id: string; name: string; distance: number } | null>(null), [nearList, setNearList] = useState<{ id: string; name: string; distance: number; caps: string[] }[]>([]), [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false), [heard, setHeard] = useState("");
   const [soundUi, setSoundUi] = useState({ ...DEFAULT_SOUND }), [tracks, setTracks] = useState<TrackInfo[]>([]), [playingTrack, setPlayingTrack] = useState<string | null>(null);
   const [voices, setVoices] = useState<GameVoiceInfo[]>([...FALLBACK_VOICES]);
@@ -47,7 +51,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
 
   // ───────── Datos que se guardan: solo lo que cambia (construido, quitado, misiones hechas y puestas) ─────────
   const api = useRef(worldsFor()), version = useRef(summary.version), alive = useRef(true), timer = useRef(0), chain = useRef<Promise<void>>(Promise.resolve());
-  const dataRef = useRef({ built: doc.built.slice(), cut: doc.cut.slice(), done: doc.done?.slice() ?? [], custom: doc.quests?.slice() ?? [], name: doc.name });
+  const dataRef = useRef({ built: doc.built.slice(), cut: doc.cut.slice(), done: doc.done?.slice() ?? [], custom: doc.quests?.slice() ?? [], name: doc.name, mm: doc.settings.mastermind ?? "humano" });
   const refresh = useCallback(() => setDataN((v) => v + 1), []);
   const save = useCallback(async () => {
     window.clearTimeout(timer.current);
@@ -55,7 +59,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       try {
         setSaving("guardando");
         const d = dataRef.current;
-        const next: BigDoc = { ...doc, name: d.name, built: d.built.slice(), cut: d.cut.slice(), done: d.done.slice(), quests: d.custom.slice() };
+        const next: BigDoc = { ...doc, name: d.name, settings: { ...doc.settings, mastermind: d.mm }, built: d.built.slice(), cut: d.cut.slice(), done: d.done.slice(), quests: d.custom.slice() };
         const res = await api.current.save(summary.id, version.current, next); version.current = res.version;
         if (alive.current) { setSaving("guardado"); setProblem(null); }
       } catch (e) { if (alive.current) { setSaving("error"); setProblem(e instanceof Error && e.message ? e.message : "No se ha podido guardar"); } }
@@ -70,6 +74,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const earRef = useRef<ConversationEar | null>(null), coopRef = useRef<CoopRoom | null>(null), tracksRef = useRef<TrackLibrary | null>(null);
   const headingRef = useRef("Prado"), lastStatsRef = useRef<BigStats | null>(null), charactersRef = useRef<WorldCharacter[]>([]);
   const soundChoiceRef = useRef<"auto" | AmbientId>(DEFAULT_SOUND.ambient), progressRef = useRef(progress), questsRef = useRef<ReturnType<typeof allQuests>>([]);
+  const mmModeRef = useRef<"autonomo" | "humano">(mmMode); mmModeRef.current = mmMode;
+  const capabilityRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
   const historyRef = useRef<BigPiece[][]>([]);
   const characters = useMemo(() => mergeCharacters(doc.seed, dataRef.current.built), [doc.seed, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
   const quests = useMemo(() => allQuests(doc.seed, dataRef.current.custom), [doc.seed, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,8 +92,18 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     void audio.unlock().then(() => { if (!audio.ambient && !audio.playingMusic) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); });
   }, [doc.settings.hour]);
 
+  // BOCADILLOS_V1: lo que dicen humanos y personajes sale sobre su cabeza y se escribe con el typewriter del chat.
+  const bubbleN = useRef(0), bubbleTimers = useRef(new Map<string, number>()), bubbleEls = useRef(new Map<string, HTMLDivElement>());
+  const bubblesRef = useRef<Bubble[]>([]); bubblesRef.current = bubbles;
+  const say = useCallback((kind: Bubble["kind"], id: string, name: string, text: string) => {
+    const slot = `${kind}:${id}`, body = text.trim(); if (!body) return;
+    const key = `${slot}:${++bubbleN.current}`;
+    setBubbles((list) => [...list.filter((b) => `${b.kind}:${b.id}` !== slot), { key, kind, id, name, text: body }]);
+    const old = bubbleTimers.current.get(slot); if (old) window.clearTimeout(old);
+    const timer = window.setTimeout(() => { bubbleTimers.current.delete(slot); setBubbles((list) => list.filter((b) => b.key !== key)); }, 4200 + body.length * 45);
+    bubbleTimers.current.set(slot, timer);
+  }, []);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4600); return () => clearTimeout(t); }, [notice]);
-  useEffect(() => { if (!dialogue) return; const t = setTimeout(() => setDialogue(null), 6500 + dialogue.text.length * 45); return () => clearTimeout(t); }, [dialogue]);
   useEffect(() => { if (!stats) return; applyAmbient(soundUi.ambient, stats.heading); }, [stats, soundUi.ambient, applyAmbient]);
 
   // ───────── Guardar solo lo que cambia ─────────
@@ -138,6 +154,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     void (async () => { const lib = tracksRef.current = new TrackLibrary(); setTracks(await lib.list()); })();
     return () => {
       mastermindRef.current = null; earRef.current?.stop(); earRef.current = null; coopRef.current?.leave(); coopRef.current = null;
+      for (const t of bubbleTimers.current.values()) window.clearTimeout(t); bubbleTimers.current.clear();
       audioRef.current?.close(); audioRef.current = null; voiceRef.current = null;
     };
   }, [who.name]);
@@ -152,14 +169,43 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       const mm = mastermindRef.current; if (!mm) return;
       for (const c of mm.approach(p)) {
         const line = mm.greeting(c);
-        setDialogue({ name: c.name, text: line, n: Date.now() });
+        say("char", c.id, c.name, line);
         void voiceRef.current?.speak(line, profileOf(c).voice);
       }
       const list = mm.near(p);
       setNear(list[0] ? { id: list[0].char.id, name: list[0].char.name, distance: Math.round(list[0].distance) } : null);
+      setNearList(list.map((x) => ({ id: x.char.id, name: x.char.name, distance: Math.round(x.distance), caps: profileOf(x.char).capabilities })));
+      if (mmModeRef.current === "autonomo") {
+        const cur = currentStep(progressRef.current, questsRef.current);
+        const act = mm.autonomous(p, Date.now(), cur ? cur.quest.title : null);
+        if (act) { onLineRef.current(act.char, act.line); capabilityRef.current(act.char, act.cap); }
+      }
     }, 320);
     return () => window.clearInterval(tick);
-  }, []);
+  }, [say]);
+
+  // Cada cuadro, el motor dice dónde cae la cabeza de quien habla y el bocadillo se pega ahí.
+  useEffect(() => {
+    if (!bubbles.length) return;
+    let raf = 0;
+    const loop = () => {
+      const eng = engineRef.current, canvasEl = canvas.current;
+      if (eng && canvasEl) {
+        const w = canvasEl.clientWidth;
+        for (const b of bubblesRef.current) {
+          const node = bubbleEls.current.get(b.key); if (!node) continue;
+          const at = eng.above(b.kind, b.id);
+          if (!at || at.behind) { node.style.display = "none"; continue; }
+          const x = Math.min(Math.max(112, w - 112), Math.max(112, at.x));
+          node.style.display = ""; node.style.left = `${x}px`; node.style.top = `${Math.max(92, at.y)}px`;
+          node.style.setProperty("--tip", `${at.x - x}px`);
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [bubbles.length]);
 
   // La sala: se manda dónde estás para que el otro jugador te vea moverse.
   useEffect(() => {
@@ -205,10 +251,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       audio?.play("brillo"); engineRef.current?.characterGesture(char.id, "Saludar", 3); showNotice(`✨ ${char.name} hace brillar el aire`);
     }
   };
-  const capabilityRef = useRef(runCapability); capabilityRef.current = runCapability;
+  capabilityRef.current = runCapability;
   onActionRef.current = (char, cap) => capabilityRef.current(char, cap);
   onLineRef.current = (char, text) => {
-    setDialogue({ name: char.name, text, n: Date.now() });
+    say("char", char.id, char.name, text);
     const voice = voiceRef.current; if (voice) void voice.speak(text, profileOf(char).voice);
   };
 
@@ -217,12 +263,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     const eng = engineRef.current, mm = mastermindRef.current; if (!eng || !mm) return null;
     const p = eng.playerAt(); return mm.nearest(p, 20);
   };
-  const sendText = async (text: string) => {
+  const sendText = async (text: string, target?: WorldCharacter | null) => {
     ensureAudio();
     const clean = text.trim(); if (!clean) return;
-    const char = nearestChar();
+    const char = target ?? nearestChar();
     if (!char) { showNotice("Acércate a alguien para hablar. Luna está junto al punto de partida."); return; }
     const mm = mastermindRef.current; if (!mm) return;
+    say("player", "me", who.name, clean);
+    coopRef.current?.sendHabla({ name: who.name, text: clean });
     const st = lastStatsRef.current, cur = currentStep(progressRef.current, questsRef.current);
     const ctx = contextForPlayer({ heading: st?.heading ?? "Prado", at: st?.at ?? "", playerName: who.name, quest: cur ? `${cur.quest.title}: ${cur.step.text}` : null, near: char.name });
     setThinking(true);
@@ -336,11 +384,12 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
         },
         onIa: (msg) => {
           const char = charactersRef.current.find((c) => c.id === msg.charId);
-          setDialogue({ name: msg.name, text: msg.decir, n: Date.now() });
+          say("char", msg.charId, msg.name, msg.decir);
           mastermindRef.current?.remember(msg.charId, { dice: "personaje", texto: msg.decir });
           if (msg.accion === "brillar") audioRef.current?.play("brillo");
           void voiceRef.current?.speak(msg.decir, char ? profileOf(char).voice : "lola");
         },
+        onHabla: (msg, from) => say("peer", from, msg.name, msg.text),
         onStatus: (text, status) => setRoomUi((r) => ({ ...r, text, status })),
       });
     }
@@ -350,6 +399,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const leaveRoom = () => { coopRef.current?.leave(); setRoomUi((r) => ({ ...r, joined: false, status: "off", muted: false })); setPeerHere(false); };
   const toggleMute = () => { const next = !roomUi.muted; coopRef.current?.setMuted(next); setRoomUi((r) => ({ ...r, muted: next })); };
 
+  const chooseMode = (mode: "autonomo" | "humano") => {
+    setMmMode(mode); dataRef.current.mm = mode; soonRef.current();
+    showNotice(mode === "autonomo" ? "Mastermind autónomo: los personajes actúan solos" : "Mastermind en tus manos: elige personaje y orden");
+  };
   const cycle = () => { const next = ORDER[(ORDER.indexOf(quality) + 1) % ORDER.length]!; setQuality(next); engineRef.current?.setQuality(next); };
   const onDown = (ev: Ptr<HTMLDivElement>) => { ensureAudio(); if (ev.pointerType === "mouse" && ev.button !== 0) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (pointers.current.size === 2) { const [a, b] = [...pointers.current.values()]; pinch.current = Math.hypot(a!.x - b!.x, a!.y - b!.y); } };
   const pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef(0);
@@ -360,7 +413,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   };
   const onUp = (ev: Ptr<HTMLDivElement>) => { pointers.current.delete(ev.pointerId); pinch.current = 0; };
 
-  const enterBuild = () => { setMode("construir"); setPanel("construir"); setDialogue(null); if (listening) { earRef.current?.stop(); earRef.current = null; setListening(false); } };
+  const enterBuild = () => { setMode("construir"); setPanel("construir"); setBubbles([]); if (listening) { earRef.current?.stop(); earRef.current = null; setListening(false); } };
   const leaveBuild = () => { setMode("jugar"); setPanel(null); };
   const activeQuest = currentStep(progress, quests);
   const worldsList = worlds.length ? worlds : [summary];
@@ -378,13 +431,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           <button type="button" aria-pressed={panel === "sonido"} onClick={() => { ensureAudio(); setPanel(panel === "sonido" ? null : "sonido"); }}>Sonido</button>
           <button type="button" aria-pressed={panel === "sala"} onClick={() => setPanel(panel === "sala" ? null : "sala")}>Sala</button>
           <button type="button" aria-pressed={panel === "mundos"} onClick={() => setPanel(panel === "mundos" ? null : "mundos")}>Mundos</button>
+          <button type="button" aria-pressed={panel === "mastermind"} onClick={() => setPanel(panel === "mastermind" ? null : "mastermind")}>Mastermind</button>
         </div>
         {stats && <div className="gm-where" aria-live="polite"><b>{stats.heading}</b><span>{stats.at}</span></div>}
         {saving !== "guardado" && <div className="gm-save" data-state={saving} role="status">{saving === "guardando" ? "Guardando…" : "No se ha podido guardar"}</div>}
         {problem && <div className="ws-state" role="status">{problem}</div>}
-        {dialogue && <div className="gm-dialogue" role="status" key={dialogue.n}><b>{dialogue.name}</b><span>{dialogue.text}</span></div>}
+        {bubbles.map((b) => <SpeechBubble key={b.key} name={b.name} text={b.text} elRef={(el) => { if (el) bubbleEls.current.set(b.key, el); else bubbleEls.current.delete(b.key); }} />)}
         {notice && <div className="gm-notice" role="status" key={notice.n}>{notice.text}</div>}
-        {near && mode === "jugar" && !dialogue && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
+        {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
         <span className="gm-prompt" aria-hidden="true">{prompt}</span>
 
         {panel === "misiones" && (
@@ -464,6 +518,46 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
             </div>
             <p className="gm-status" data-state={roomUi.status}>{roomUi.text}{roomUi.joined ? peerHere ? " · Tu compañero está en la sala." : " · Esperando a tu compañero…" : ""}</p>
             <p className="gm-hint">Para hablar con un personaje, pulsa el micrófono rojo del juego y acércate a Luna, Nico o Vera.</p>
+          </section>
+        )}
+
+        {panel === "mastermind" && (
+          <section className="gm-panel" aria-label="Mastermind">
+            <header><h2>Mastermind: la IA del mundo</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar">✕</button></header>
+            <p className="gm-hint">El entrenamiento es de Gonzo. Los personajes con IA usan su memoria, su conocimiento y sus capacidades MCP cuando te acercas.</p>
+            <ul className="gm-training">{MASTERMIND_TRAINING.map((line) => <li key={line}>{line}</li>)}</ul>
+            <h3>Cómo lo maneja</h3>
+            <div className="gm-row" role="group" aria-label="Modo del mastermind">
+              <button type="button" className={mmMode === "autonomo" ? "gm-main" : "gm-soft"} aria-pressed={mmMode === "autonomo"} onClick={() => chooseMode("autonomo")}>Autónomo</button>
+              <button type="button" className={mmMode === "humano" ? "gm-main" : "gm-soft"} aria-pressed={mmMode === "humano"} onClick={() => chooseMode("humano")}>Lo manejo yo</button>
+            </div>
+            <p className="gm-hint">{mmMode === "autonomo" ? "Los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo." : "Elige un personaje cercano y dale una orden escrita o pulsa una de sus capacidades."}</p>
+            {nearList.length === 0 ? <p className="gm-hint">Acércate a Luna (prado), Nico (muelle) o Vera (isla).</p> : (
+              <ul className="gm-quests gm-mm-list">
+                {nearList.map((x) => (
+                  <li key={x.id}>
+                    <div><b>{x.name}</b><small>{x.distance} m · {x.caps.length ? x.caps.map((c) => capability(c)?.name ?? c).join(", ") : "sin capacidades"}</small></div>
+                    {mmMode === "humano" && <button type="button" aria-pressed={mmTarget === x.id} onClick={() => setMmTarget(x.id)}>{mmTarget === x.id ? "Elegido" : "Elegir"}</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {mmMode === "humano" && (() => {
+              const chosen = nearList.some((n) => n.id === mmTarget) ? mmTarget : nearList[0]?.id;
+              const target = charactersRef.current.find((c) => c.id === chosen) ?? null;
+              if (!target) return null;
+              const caps = profileOf(target).capabilities;
+              return (
+                <div className="gm-mm-controls">
+                  <h3>Dirige a {target.name}</h3>
+                  {caps.length > 0 && <div className="gm-row">{caps.map((c) => <button key={c} type="button" onClick={() => { capabilityRef.current(target, c); }}>{capability(c)?.name ?? c}</button>)}</div>}
+                  <form className="gm-quest-active" onSubmit={(ev) => { ev.preventDefault(); const order = mmOrder.trim(); if (!order) return; setMmOrder(""); void sendText(order, target); }}>
+                    <input value={mmOrder} maxLength={200} aria-label={`Orden para ${target.name}`} placeholder={`Dile a ${target.name} qué hacer (p. ej. «baila»)`} onChange={(ev) => setMmOrder(ev.target.value)} />
+                    <button type="submit">Dar la orden</button>
+                  </form>
+                </div>
+              );
+            })()}
           </section>
         )}
 

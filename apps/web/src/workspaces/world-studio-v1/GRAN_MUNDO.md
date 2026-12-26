@@ -19,6 +19,7 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 12 pistas (60 MB) en IndexedDB |
 | `live/voices.ts` | Voces propias del servidor para los personajes (PCM 24 kHz) con voz del navegador de repuesto; micrófono por frase con `ConversationEar`; `characterModel` llama a `/api/mundos/personaje` |
 | `live/coop.ts` | Sala de dos jugadores: código de 4 a 8 letras, estado del muñeco, voz WebRTC P2P y lo que dice un personaje IA para los dos |
+| `live/SpeechBubble.tsx` | Bocadillo sobre la cabeza de quien habla, escrito con el mismo `useTypewriter` y `.stream-cursor` del chat |
 | `apps/server/src/game-room.ts` | Salas en memoria: recados pequeños con número creciente, presentes por TTL de 45 s, sin datos personales |
 
 Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.tsx` (botón en Tus mundos),
@@ -128,6 +129,22 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 - [x] Panel **Construir**: formulario para poner una misión (tesoro, escape o misión) en el sitio de delante, con clave opcional para el cofre y vuelta al punto de partida.
 - Parcial: las misiones de la familia son llegar y abrir cofre o volver; lo de Nico solo reconoce por nombre dicho al personaje cercano.
 
+## Fase 4. Bocadillos con typewriter y el entrenamiento del mastermind (26 dic 2026)
+
+### Bocadillos que se autoescriben
+- [x] Cuando habla un personaje con IA, un jugador humano o el otro jugador, sale un bocadillo encima de su muñeco (`SpeechBubble.tsx`, `BigEngine.above`). El texto se escribe con el mismo `useTypewriter` del chat (40–600 letras/s adaptativo, con `prefers-reduced-motion` respeta el texto entero) y su cursor parpadeante `.stream-cursor`.
+- [x] El bocadillo sigue a la cabeza cada cuadro mientras la cámara se mueve; si quien habla queda detrás de la cámara, se oculta. Un solo bocadillo por persona (el nuevo sustituye al anterior) y desaparece solo a los 4,2 s más 45 ms por letra.
+- [x] Lo que dice un jugador humano se manda a la sala (tipo `"habla"`) y el otro jugador lo ve en un bocadillo sobre su muñeco. Se quitó el recuadro fijo de diálogo (`.gm-dialogue`).
+
+### El training del mastermind es de Gonzo; autónomo o humano
+- [x] `MASTERMIND_TRAINING` (`characters.ts`) recoge el entrenamiento de Gonzo: los guías y dónde están, la proximidad de 16 m, memoria, RAG y las cinco capacidades MCP, y cómo se crea un personaje MCP en Construir.
+- [x] Nueva receta de Gonzo `usar-mastermind` en `clientes/agntia/sops/jugar.ts` (declarada en `team.json` y en `personas/lucas/actor/professional.json`; el catálogo pasa de 65 a 66 recetas). Prepara el entrenamiento y tres órdenes de ejemplo y pide elegir modo autónomo o humano.
+- [x] El servidor añade `MASTERMIND_GUIDE` al `system` de `/personaje` para que el modelo recuerde cómo reparte la IA el mastermind.
+- [x] Panel **Mastermind**: enseña el entrenamiento de Gonzo y deja elegir **Autónomo** o **Lo manejo yo**. La elección se guarda en `settings.mastermind` del documento v2 (`"autonomo" | "humano"`, opcional, compatible con los mundos antiguos).
+- [x] **Autónomo**: cada 24 s (hueco configurable con `autoGap`), el personaje con IA más cercano con capacidades hace algo por su cuenta con `Mastermind.autonomous`: si hay misión en marcha y tiene `pista`, da la pista; si no, usa la siguiente de sus capacidades que no sea pista. Habla en un bocadillo y ejecuta la capacidad. No gasta modelo.
+- [x] **Humano**: el panel lista los personajes cercanos con su distancia y sus capacidades; se elige uno, se pulsa una de sus capacidades o se le escribe una orden que pasa por el mastermind (`sendText(order, target)`), con su bocadillo del jugador y la respuesta del personaje.
+- Parcial: en modo autónomo no se pide al modelo que invente la frase; la frase de cada capacidad es fija. No probado en navegador ni en móvil real.
+
 ## Qué falta (siguiente trabajo, por orden de la lista)
 - Bloque 2: elegir estilo y lámina; traer barcos, muelles y piezas de Kenney (el `kenney_watercraft-pack.zip` ya está en Drive/Gaming); Blender en el servidor; esqueleto común y animaciones; catálogo con licencias y peso. **El barco, el muelle, el prado y la isla son de hoy geometría propia de pocas caras**, no modelos descargados.
 - Bloque 1: oclusión de lo tapado por montañas.
@@ -146,12 +163,12 @@ npx tsc --noEmit
 (cd apps/web && npx tsc --noEmit && npx vite build)
 npx tsx scripts/audits/contracts.ts
 ```
-Todas PASS (26 dic 2026): **47 pruebas** en los 5 archivos (10 nuevas de `gran-mundo-ia.test.ts`: catálogo/edición de lo construido, misiones y su avance, guías, RAG y respuesta local, cerebro y mastermind con modelo falso, sonido e inteligencia sonora; 4 nuevas de `tests/mundos.test.ts`: voces propias, `/personaje` con capacidades filtradas, sala de dos jugadores y guardado de `quests`/`done`/MCP; más las 33 que ya había).
-También PASS: `tsc --noEmit` en la raíz y en `apps/web`, `vite build` de la web y la auditoría de contratos (439 OK, 3 HARNESS, 0 huérfanos).
+Todas PASS (26 dic 2026, fases 1 a 4): 48 pruebas en los 5 archivos de mundo y server, más `company-folders.test.ts` y `sops-catalogo.test.ts` (catálogo de 66 recetas, incluida `usar-mastermind`). En `gran-mundo-ia.test.ts` (11 pruebas): catálogo/edición de lo construido, misiones y su avance, guías, RAG y respuesta local, cerebro y mastermind con modelo falso, mastermind autónomo y entrenamiento de Gonzo, sonido e inteligencia sonora; en `tests/mundos.test.ts` (7 pruebas): voces propias, `/personaje` con capacidades filtradas, sala con `"habla"`, guardado de `quests`/`done`/MCP y de `settings.mastermind`. El total medido en la fase 4 fue 30 PASS en los 4 archivos pesados (gran-mundo-ia, mundos, company-folders, sops-catalogo) y PASS en gran-mundo, world-studio y mundo-3d.
+También PASS (fase 4): `tsc --noEmit` en la raíz y en `apps/web`, `vite build` de la web y la auditoría de contratos.
 
 ## Qué se probó y qué no
 - Sí (fases 1, 2 y 3): los números del mundo (semilla, bordes, muelle, lago, isla, montañas, cosas por trozo), la lista de trozos que se piden y se sueltan, el documento v2 en el servidor (guardar, abrir, choque de versiones, rechazo de datos malos, misiones y capacidades raras), las rutas nuevas (voces, habla, personaje con capacidades filtradas, sala con separación por empresa y caducidad), las reglas puras de construir, misiones, mastermind, RAG y sonido, la compilación y el empaquetado.
 - No se pudo ver el 3D en la sesión: el navegador de pruebas de la nube no tiene WebGL. En el móvil hay que mirar que el gran mundo pinte, que se navegue con soltura y los 30 fps.
-- No probado en navegador ni en móvil real: los paneles nuevos, la voz del servidor (Pocket TTS) hablando con personajes (hace falta el motor de voz desplegado y una sesión real), la voz WebRTC entre dos aparatos con cascos (y menos entre redes distintas, sin TURN), el micrófono por frase, la música subida en IndexedDB, los sonidos WebAudio, el mastermind con el modelo real de OpenRouter y el guardado de lo construido sobre un mundo v1 convertido.
+- No probado en navegador ni en móvil real: los paneles nuevos, los bocadillos anclados sobre los muñecos (ni cómo se ven con la cámara en movimiento), la voz del servidor (Pocket TTS) hablando con personajes (hace falta el motor de voz desplegado y una sesión real), la voz WebRTC entre dos aparatos con cascos (y menos entre redes distintas, sin TURN), el micrófono por frase, la música subida en IndexedDB, los sonidos WebAudio, el mastermind con el modelo real de OpenRouter, el modo autónomo o humano en el juego y el guardado de lo construido sobre un mundo v1 convertido.
 - Sin comprobar con modelos reales: el modelo puede devolver JSON raro; se válida y se cae a texto o a la respuesta local, pero no se ha visto con el modelo de verdad.
 - No probado en un móvil real: 30 minutos seguidos, calor, ni la memoria real del teléfono.
