@@ -5,7 +5,7 @@ import { createStore } from "../apps/server/src/db.ts";
 import { languageModelForProfile, paraCasa } from "../apps/server/src/engine/language-model.ts";
 import { MOTORES, Motores, motoresRoutes, perfilDe } from "../apps/server/src/motores.ts";
 
-const env = { FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "autor/siempre", FAST_LLM_API_KEY: "or", GEMINI_ELIA: "gem" };
+const env = { FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "autor/siempre", FAST_LLM_API_KEY: "or", GEMINI_ELIA: "gem", ENVIDIA_API: "nv" };
 const ids = (p: readonly { model: string }[] | undefined) => p?.map((x) => x.model);
 
 test("Modelos: cada motor usa su llave y ninguna prestada", () => {
@@ -34,7 +34,7 @@ test("Modelos: solo quien dirige elige, y vale para su empresa", async () => {
   assert.deepEqual(ids((await motores.de("otra", "marcos")).perfiles), ["autor/siempre"]);
   // Un gratis agotado prueba otros gratis antes de pagar.
   await put("laia", { modelo: "z-ai/glm-5.3:free" });
-  assert.deepEqual(ids((await motores.de("t")).perfiles), ["z-ai/glm-5.3:free", "gemini-3.5-flash-lite", "nvidia/nemotron-3.5-lightning:free", "autor/siempre"]);
+  assert.deepEqual(ids((await motores.de("t")).perfiles), ["z-ai/glm-5.3:free", "nvidia/nemotron-3.5-super-vl-120b-a12b", "gemini-3.5-flash-lite", "autor/siempre"]);
   await put("marcos", { modelo: null }); assert.deepEqual(ids((await motores.de("t", "marcos")).perfiles), ["autor/siempre"]);
 
   await put("pedro", { encendido: false }); assert.match((await motores.de("t", "agntia-pedro")).enPausa!, /^Pedro está en pausa/);
@@ -42,8 +42,13 @@ test("Modelos: solo quien dirige elige, y vale para su empresa", async () => {
   for (const quien of ["laia", "elia", "slow"]) assert.equal((await put(quien, { encendido: false })).status, 422);
   assert.equal((await put("slow", { modelo: "casa/salamandra" })).status, 422); assert.equal((await put("nadie", {})).status, 404); assert.equal((await put("marcos", { modelo: "http://x" })).status, 422);
   await put("slow", { modelo: "deepseek/deepseek-v4.1-flash-1214" }); assert.deepEqual(ids(await motores.slow("t")), ["deepseek/deepseek-v4.1-flash-1214"]);
+  const nvidia = "nvidia-gratis/nemotron-3.5-super-vl-120b-a12b";
+  assert.deepEqual(perfilDe(nvidia, env), { provider: "openai", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", apiKey: "nv", baseUrl: "https://integrate.api.nvidia.com/v1" }); assert.equal(perfilDe(nvidia, {}), undefined);
+  assert.equal((await put("todos", { modelo: nvidia }, "eva")).status, 403); assert.equal((await put("todos", {})).status, 422); assert.equal((await put("todos", { modelo: nvidia })).status, 200);
+  assert.ok(Object.values(await motores.todo("t")).every((q) => q.modelo === nvidia)); assert.equal(Object.keys(await motores.todo("t")).length, 10);
+  await put("todos", { modelo: "casa/salamandra" }); assert.deepEqual([(await motores.todo("t")).slow!.modelo, (await motores.todo("t")).marcos!.modelo], [nvidia, "casa/salamandra"]);
   const ficha = await (await app.request("/", { headers: { "x-quien": "ana" } })).text();
-  assert.doesNotMatch(ficha, /apiKey|"or"|"gem"/); assert.equal((JSON.parse(ficha) as { quienes: { id: string; activo: boolean }[] }).quienes.find((q) => q.id === "carla")!.activo, false);
+  assert.doesNotMatch(ficha, /apiKey|"or"|"gem"|"nv"/); assert.equal((JSON.parse(ficha) as { quienes: { id: string; activo: boolean }[] }).quienes.find((q) => q.id === "carla")!.activo, false);
 });
 
 test("Modelos: a Salamandra solo le llega lo que le cabe, y nunca herramientas", async () => {
