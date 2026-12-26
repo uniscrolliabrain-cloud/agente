@@ -95,7 +95,7 @@ function Editor({ modulo, ficha, inicio, dirige, clientes, onClose, onSaved, onG
         <button type="submit" className="pz-main" disabled={busy || !name.trim() || (Boolean(ficha) && !dirty)}>{busy ? "Guardando…" : "Guardar"}</button>
       </form>
       {ficha && <><div className="pz-wrap">{(dirige || ficha.mia) && <button type="button" className="pz-second" disabled={busy} onClick={() => void run(async () => onSaved(await changeFicha(modulo, ficha, { archivada: !ficha.archivada })))}>{ficha.archivada ? <><RotateCcw size={16} /> Recuperar</> : <><Archive size={16} /> Archivar</>}</button>}{dirige && ficha.archivada && <button type="button" className="pz-second" data-danger disabled={busy} onClick={() => setAsk("borrar")}><Trash2 size={16} /> Borrar para siempre</button>}</div>
-        <details className="fi-past"><summary>Qué ha pasado</summary><ol>{[...ficha.historial].reverse().map((h, i) => <li key={i}><b>{h.que}</b><small>{h.quien} · {new Date(h.cuando).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}</small></li>)}</ol></details></>}
+        <details className="fi-past"><summary>Qué ha pasado</summary><ol>{[...ficha.historial].reverse().map((h, i) => <li key={i}><b>{h.que}</b>{h.detalle?.map((d) => { const c = m.campos.find((x) => x.id === d.dato); return c && <p key={d.dato} className="pz-quiet">{c.nombre}: {escrito(c, d.antes ?? undefined, new Map(clientes.map((x) => [x.id, x.nombre]))) || "vacío"} → {escrito(c, d.ahora ?? undefined, new Map(clientes.map((x) => [x.id, x.nombre]))) || "vacío"}</p>; })}<small>{h.quien} · {new Date(h.cuando).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}</small></li>)}</ol></details></>}
     </Hoja>
   );
 }

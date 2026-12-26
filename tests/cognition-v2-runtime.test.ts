@@ -127,7 +127,7 @@ test("Fast reconciles a persona before admission and suppresses output after rev
 });
 
 
-test("Slow origin refuses a persona-bound human turn after its profile changes", async () => {
+test("a renamed professional keeps what was said with them; switched off, it is refused", async () => {
   const db=await createStore();
   try {
     await installCognitionV2(db);
@@ -152,7 +152,7 @@ test("Slow origin refuses a persona-bound human turn after its profile changes",
     const origin={threadId:req.threadId,runId:req.runId,inputEventId:run!.input_event_id};
     assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),true);
     registry.register("A",{...persona,displayName:"Otra revisión"},stats,{enabled:true,owners:["alice"],sopIds:[]});
-    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),true,"republishing is not withdrawing (founder, 26-12-2026)");
     registry.register("A",persona,stats,{enabled:false,owners:[],sopIds:[]});
     assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
   }finally{await db.close();}

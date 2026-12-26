@@ -108,3 +108,6 @@ export function synonymsOf(term: string): string[] {
   }
   return synonymIndex.get(term) ?? [];
 }
+
+/** BUSCAR_COMO_SE_HABLA_V1 - text as it is compared: no accents, whole words, ready for " raíz" lookups. */
+export const FOLDED_SQL = (text: string) => `translate(lower(${text}),'áàäâéèëêíìïîóòöôúùüûñç','aaaaeeeeiiiioooouuuunc')`;

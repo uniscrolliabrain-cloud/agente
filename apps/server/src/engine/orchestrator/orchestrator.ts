@@ -29,8 +29,8 @@ export interface OrchestratorDeps {
       input: { roleId: string; entityId?: string; query: string; actorId?: string; sessionId?: string },
     ): Promise<Record<string, unknown>>;
   };
-  capabilities: { list(filter?: { kind?: string; tag?: string; risk?: string }): Promise<Array<{ id: string; kind: string }>> };
-  planner: { plan(input: { goal: Goal; context: Record<string, unknown>; capabilities: Array<{ id: string; kind: string }> }): Promise<import("../../../../../packages/domain/src/plan.ts").Plan> };
+  capabilities: { list(filter?: { kind?: string; tag?: string; risk?: string }): Promise<Array<{ id: string; kind: string; description?: string }>> };
+  planner: { plan(input: { goal: Goal; context: Record<string, unknown>; capabilities: Array<{ id: string; kind: string; description?: string }> }): Promise<import("../../../../../packages/domain/src/plan.ts").Plan> };
   executor: {
     execute(
       ctx: ExecutionContext,
@@ -85,6 +85,8 @@ export class BusinessOSOrchestrator {
     const capabilities = await this.deps.capabilities.list();
 
     const plan = await this.deps.planner.plan({ goal, context, capabilities });
+    // PLAN_VACIO_V1 - sin pasos no hay nada hecho: ni se ejecuta ni se da por logrado.
+    if (!plan.steps.length) return { status: "blocked", summary: `No se ha hecho nada: no ha salido ningún plan. ${plan.reason ?? ""}`.trim() };
 
     // ORCHESTRATOR_GUARDRAILS_CALL_V1 - verifica cuota antes de ejecutar.
     if (this.deps.guardrails) {

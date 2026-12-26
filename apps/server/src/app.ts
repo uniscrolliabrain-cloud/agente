@@ -1,3 +1,4 @@
+import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -52,6 +53,8 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { sucesos, workToolset } from "./engine/work-tools.ts";
+import { teamToolset } from "./engine/agents/personas/team-tool.ts";
 import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
@@ -77,6 +80,10 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
+import { MODULO_IDS } from "../../../packages/domain/src/fichas.ts";
+import { fichasDe, mencionadas, pintaFichas, todoDeToolset } from "./fichas-contexto.ts";
+import { recallToolset, searchChats } from "./engine/cognition/v2/recall-tools.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
@@ -560,8 +567,13 @@ export async function createApp(
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
+  // CAPACIDADES_VIVAS_V1 - solo las que algo ejecuta. Las demás se quedan en la descripción de su espacio.
+  const deFichas = ejecutoresDeFichas(() => fichas, () => quienEs);
   for (const cap of await workspaceCapabilityRegistry.list()) {
-    agent.capabilities.register(cap);
+    const real = contratoEnFichas(cap.id), run = deFichas.get(cap.id);
+    if (!real || !run) continue;
+    agent.capabilities.register({ ...cap, ...real });
+    agent.toolExecutors.set(cap.id, run);
   }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
@@ -768,14 +780,24 @@ export async function createApp(
     ...(options.mailSend ? { send: options.mailSend } : config.mode === "live" && resendKey ? { send: (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: message.from }).send(message) } : {}),
     isOwner: async (id) => (await tenantService.findMembership(id, mailTenant))?.role === "owner",
     isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
-    nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
+    nameOf: async (id) => (await users.getById(id))?.name ?? "",
+    // CORREO_EN_EL_DIARIO_V1 - evento para el diario y aviso a quien puede leer ese buzón. No llama a ningún modelo.
+    happened: async (news, box) => {
+      const owners = box.kind === "persona" ? [] : (await Promise.all((await users.list()).map(async (u) => (await tenantService.findMembership(u.id, mailTenant))?.role === "owner" ? [u.id] : []))).flat();
+      for (const id of new Set([...box.members, ...owners])) {
+        if (news.what !== "no_salio") await bus.emit(id, news.what === "recibido" ? "email.received" : "email.sent", { kind: "system", id: "correo" },
+          { entityId: news.messageId, threadId: news.threadId, workspaceId: "correo", importante: news.important, ...(box.agent ? { agente: box.agent } : {}) }, { tenantId: mailTenant, dedupeKey: `correo:${id}:${news.what}:${news.messageId}` });
+        if (news.what === "no_salio") await agent.notify(id, "Un correo no ha salido", `Desde el buzón de ${box.name}. Ábrelo para ver por qué y volver a enviarlo.`, undefined, `correo:${id}:${news.messageId}:${new Date().toISOString().slice(0, 13)}`);
+        else if (news.what === "recibido" && news.important) await agent.notify(id, "Correo nuevo", `En el buzón de ${box.name}.`, undefined, `correo:${id}:${news.messageId}`);
+      }
+    } }) : null;
   agent.mail = mail;
   // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
   const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };
   const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
   const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
     mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()) });
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag });
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
@@ -814,7 +836,7 @@ export async function createApp(
     }
     // HEALTH_DEEP_V2 - checks adicionales.
     try {
-      checks.worker = agent.worker.running;
+      checks.worker = (await agent.workerStatus()).running;
       checks.tenantService = Boolean(agent.tenantService);
       checks.kernel = Boolean(agent.kernel);
       checks.capabilities = (await agent.capabilities.list()).length;
@@ -1086,7 +1108,10 @@ export async function createApp(
     cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
-    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
+    // 700 ms: lo que tarda en hacerse un vector, con margen. Si no llega, se busca por palabras como siempre.
+    cognitionV2.context.documentMeaning = (identity, query) => runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => rag.meaning(identity.owner, query, 12, 700));
+    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag,
+      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || drive.indexPending(owner), stamp: (owner) => drive.stamp(owner) });
     cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
@@ -1135,14 +1160,47 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
-  const fichas = new Fichas(tdb);
+  const fichas = new Fichas(tdb, (q, cambio) => {
+    const tenantId = currentTenantScope()?.tenantId;
+    if (!tenantId) return Promise.resolve();
+    // La ficha ya está guardada: si el aviso falla, no se le dice a la persona que no se guardó.
+    return bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId }).catch((error: unknown) => backgroundFailure("ficha.changed", error));
+  });
   const quienEs: QuienEs = async (userId, tenantId) => {
     const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
     return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
   };
+  // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
+  const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
+    todoDeToolset(fichas, quienEs, {
+      notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
+        .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
+      documentos: async (texto) => (await rag.search(owner, texto, 4)).map((h) => ({ documento: h.sourceName, dice: h.text.slice(0, 600) })),
+      chats: (texto) => searchChats(tdb, owner, { texto }),
+    }, scope, owner, signal)])).filter((set) => set !== null);
+  agent.companyTools = companyTools;
+  agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
+    const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
+    return person && known ? (await fichas.una(known, id, person).catch(() => null))?.nombre : undefined;
+  });
+  if (cognitionV2) cognitionV2.companyFacts = async ({ tenantId, actorId }, question) => runInTenantScope({ tenantId, actorId }, async () => {
+    const person = await quienEs(actorId, tenantId);
+    if (!person) return { versions: [], mentioned: "" };
+    const found = await fichasDe(fichas, person, question);
+    // SUCESOS_V1 - además de las fichas: lo hecho, lo que falló, lo que espera su aprobación y el correo que esa persona puede leer.
+    if (found.dia) {
+      const [hecho, buzones] = await Promise.all([sucesos(tdb, actorId).catch(() => null), mail ? mail.viewer(actorId).then((who) => mail.overview(who)).then((o) => o.boxes).catch(() => []) : []]);
+      const suma = (k: "sinLeer" | "importantes" | "porAprobar") => buzones.reduce((n, b) => n + b.counts[k], 0);
+      Object.assign(found.dia, hecho ?? {}, buzones.length && (suma("sinLeer") || suma("porAprobar")) ? { correo: { sin_leer: suma("sinLeer"), importantes_sin_leer: suma("importantes"), por_aprobar: suma("porAprobar") } } : {});
+    }
+    return { versions: pintaFichas(found), mentioned: mencionadas(found) };
+  });
+  // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
+  if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
-      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
@@ -1151,6 +1209,13 @@ export async function createApp(
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(codeBridgeBase(), process.env.CODE_BRIDGE_TOKEN);
   }
+  // ESTADO_INTELIGENCIA_V1 - qué pieza funciona, cuál no y por qué. Sin claves ni contenido.
+  app.get("/api/observer/inteligencia", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
+    c.header("Cache-Control", "no-store");
+    return c.json({ piezas: await estadoInteligencia(db, cognitionV2 ?? null, principal.tenantId, process.env, slowExecutorRole(principal.tenantId, principal.actorId) !== undefined), at: new Date().toISOString() });
+  });
   app.get("/api/observer/status", async (c) => {
     const principal = c.get("ctx");
     if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);

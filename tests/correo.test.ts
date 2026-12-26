@@ -11,6 +11,7 @@ import { createStore } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { mailToolset } from "../apps/server/src/mail/agent.ts";
 import { fresh, parseMail, plain } from "../apps/server/src/mail/parse.ts";
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { UserService } from "../apps/server/src/users.ts";
 import { AppError, OutcomeUnknownError } from "../packages/domain/src/errors.ts";
 import type { EmailMessage } from "../packages/integrations/src/resend.ts";
@@ -42,7 +43,7 @@ async function setup(t: TestContext) {
   const enter = (raw: string, to = "hola@agntia.example", key = SECRET) => call(null, "POST", "/entrada", new TextEncoder().encode(raw), { authorization: "Bearer " + key, "x-correo-para": to });
   const mail = server.agent.mail!; let shift = 0; mail.options.now = () => Date.now() + shift;
   const draft = (user: { id: string }, box: string, extra: object) => call(user, "POST", `/${box}/borradores`, { id: randomUUID(), ...extra });
-  return { boss, eva, tom, call, enter, sent, hooks, mail, draft, wait: (ms: number) => { shift += ms; } };
+  return { boss, eva, tom, call, enter, sent, hooks, mail, draft, db: server.agent.db, bus: server.agent.bus!, wait: (ms: number) => { shift += ms; } };
 }
 
 test("correo entrante: texto, partes peligrosas y citas", async () => {
@@ -167,4 +168,17 @@ test("las hojas, dentro de la app: privadas hasta compartirlas con la empresa", 
   assert.equal((await sheet(eva, "GET", `/${id}`)).status, 404);
   assert.equal((await sheet(boss, "PATCH", `/${id}`, { version: 1, shared: true })).status, 200);
   const seen = await sheet(eva, "GET", `/${id}`); assert.deepEqual([seen.status, seen.json.mine, seen.headers.get("x-tenant-id")], [200, false, CANONICAL_TENANT_ID]);
+});
+
+test("CORREO_EN_EL_DIARIO_V1: lo recibido y lo enviado quedan en el diario, y avisa a quien puede leerlo sin contar qué dice", async (t) => {
+  const { boss, eva, tom, call, enter, hooks, mail, draft, wait, db, bus } = await setup(t), hola = "hola@agntia.example";
+  await call(boss, "POST", "/preparar", { mia: "alfonso" }); await enter(eml()); await enter(eml());
+  const diario = async (id: string) => (await bus.list(id, { limit: 500 })).filter((e) => e.type.startsWith("email."));
+  const avisos = async (id: string) => (await runInTenantScope({ tenantId: CANONICAL_TENANT_ID, actorId: id }, () => db.list<{ title: string; body: string }>(id, "notifications", { limit: 100 }))).filter((n) => /[Cc]orreo/.test(n.title));
+  const [llega, ...mas] = await diario(boss.id); assert.equal(mas.length, 0, "repetido no cuenta dos veces"); assert.equal(llega!.type, "email.received"); assert.equal(llega!.tenantId, CANONICAL_TENANT_ID);
+  assert.deepEqual((await avisos(boss.id)).map((n) => n.title), ["Correo nuevo"]); assert.doesNotMatch(JSON.stringify([llega, await avisos(boss.id)]), /clara|Presupuesto/i);
+  for (const u of [eva, tom]) assert.deepEqual([(await diario(u.id)).length, (await avisos(u.id)).length], [0, 0], "quien no puede leer el buzón no se entera");
+  const sale = async () => { const d = (await draft(boss, hola, { to: ["clara@cliente.example"], subject: "Hola", text: "Va" })).json; const r = await call(boss, "POST", `/${hola}/borradores/${d.id}/enviar`, { version: d.version }); assert.equal(r.status, 202, JSON.stringify(r.json)); wait(20_000); await mail.tick(); };
+  await sale(); assert.deepEqual((await diario(boss.id)).map((e) => e.type).sort(), ["email.received", "email.sent"]);
+  hooks.fail = new AppError("Dirección no válida", 422); await sale(); assert.ok((await avisos(boss.id)).some((n) => n.title === "Un correo no ha salido")); assert.equal((await diario(boss.id)).length, 2);
 });

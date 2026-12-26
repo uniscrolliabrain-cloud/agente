@@ -13,6 +13,8 @@
 import { createHash } from "node:crypto";
 import type { Store } from "../../../../db.ts";
 import { cognitiveRefSchema } from "../../../../../../../packages/domain/src/cognitive-reference.ts";
+import { HITS_SQL, searchTerms } from "../storage.ts";
+import { FOLDED_SQL } from "../../../search/analyzer.ts";
 import { packLongitudinalContext, type ContextPackItem } from "./pack.ts";
 import { segmentText, provenanceSegmentDigest, type ProvenanceSegment } from "./segments.ts";
 
@@ -128,7 +130,12 @@ export class LongitudinalMemory {
   private suppressionKey(identity: LongitudinalIdentity, sourceEventId: string): string {
     return "longitudinal-suppressed:" + sha256(JSON.stringify([identity.actorId, identity.owner, sourceEventId]));
   }
-  private async suppressed(identity: LongitudinalIdentity, sourceEventId: string): Promise<boolean> {
+  /** TURN_PASS_V1 - one read of each fact per preparation; the composition lends the pass of the context. Writers never use it. */
+  once: <T>(key: string, work: () => Promise<T>) => Promise<T> = (_key, work) => work();
+  private suppressed(identity: LongitudinalIdentity, sourceEventId: string): Promise<boolean> {
+    return this.once(JSON.stringify(["longitudinal-suppressed", identity.tenantId, identity.actorId, identity.owner, sourceEventId]), () => this.suppressedNow(identity, sourceEventId));
+  }
+  private async suppressedNow(identity: LongitudinalIdentity, sourceEventId: string): Promise<boolean> {
     return (await this.db.rawQuery(
       "SELECT source FROM cognition_v2_revocations WHERE tenant=$1 AND source IN ($2,$3)",
       [identity.tenantId, sourceEventId, this.suppressionKey(identity,sourceEventId)]
@@ -157,7 +164,7 @@ export class LongitudinalMemory {
     const now = new Date().toISOString();
     return this.db.transaction(async () => {
     await this.lock(identity);
-    if (await this.suppressed(identity,source.sourceEventId))
+    if (await this.suppressedNow(identity,source.sourceEventId))
       return {segments:0,created:0,sourceDigest};
     if (!this.verifySource || await this.verifySource(identity,source.sourceEventId)!==source.text)
       throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
@@ -185,7 +192,7 @@ export class LongitudinalMemory {
       if (!existing || existing.digest !== segment.digest || existing.source_digest !== sourceDigest)
         throw Error("LONGITUDINAL_SEGMENT_CONFLICT");
     }
-    if (await this.suppressed(identity,source.sourceEventId) || !this.verifySource || await this.verifySource(identity,source.sourceEventId)!==source.text)
+    if (await this.suppressedNow(identity,source.sourceEventId) || !this.verifySource || await this.verifySource(identity,source.sourceEventId)!==source.text)
       throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     return { segments: segments.length, created, sourceDigest };
     });
@@ -233,7 +240,7 @@ export class LongitudinalMemory {
     });
   }
 
-  /** Segmentos del tenant, del mas reciente al mas antiguo, filtrados por consulta. */
+  /** Segmentos de la persona: primero los que mas responden a la consulta y, a igualdad, el mas reciente. */
   async segmentsReport(identity: LongitudinalIdentity, query: LongitudinalQuery = {}): Promise<{items:ContextPackItem[];degraded:boolean}> {
     assertIdentity(identity);
     if (!this.verifySource) throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
@@ -241,6 +248,8 @@ export class LongitudinalMemory {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw Error("LONGITUDINAL_QUERY_INVALID");
     const needle = (query.query ?? "").trim().toLocaleLowerCase();
     if (needle.length > 500) throw Error("LONGITUDINAL_QUERY_INVALID");
+    // A question is not a literal phrase: any of its words finds the sentence, and the closest goes first.
+    const asked = needle ? searchTerms(needle) : { exact: [], near: [] };
     const rows = await this.db.rawQuery<{
       source_event_id: string;
       segment_index: number;
@@ -253,10 +262,11 @@ export class LongitudinalMemory {
     }>(
       `SELECT source_event_id, segment_index, text, digest, source_digest, start_offset, end_offset, created_at
        FROM cognition_v2_longitudinal_segments
-       WHERE tenant=$1 AND ($2::text = '' OR strpos(lower(text), $2::text) > 0) AND actor=$4 AND owner=$5
-       ORDER BY created_at DESC, source_event_id ASC, segment_index ASC
+       CROSS JOIN LATERAL (SELECT CASE WHEN $2::text<>'' AND strpos(lower(text), $2::text) > 0 THEN 100 ELSE 0 END + ${HITS_SQL(FOLDED_SQL("text"), "$6", "$7")} AS hits) found
+       WHERE tenant=$1 AND ($2::text = '' OR found.hits > 0) AND actor=$4 AND owner=$5
+       ORDER BY found.hits DESC, created_at DESC, source_event_id ASC, segment_index ASC
        LIMIT $3`,
-      [identity.tenantId, needle, Math.min(4001,limit*4+1), identity.actorId, identity.owner],
+      [identity.tenantId, needle, Math.min(4001,limit*4+1), identity.actorId, identity.owner, asked.exact, asked.near],
     );
     let degraded=rows.length>limit*4;
     const sources=new Map<string,{digest:string;segments:ProvenanceSegment[]}|null>();
@@ -318,7 +328,10 @@ export class LongitudinalMemory {
   }
 
   /** Exact reference lookup for snapshot replay. Only journal-verified stores can serve it. */
-  async resolveSegment(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
+  resolveSegment(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
+    return this.once(JSON.stringify(["longitudinal-segment",identity?.tenantId,identity?.actorId,identity?.owner,refId]),()=>this.resolveSegmentNow(identity,refId));
+  }
+  private async resolveSegmentNow(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
     assertIdentity(identity);
     if (!this.verifySource) return null;
     const match=/^(.+)#(0|[1-9][0-9]{0,4})$/.exec(refId);

@@ -11,6 +11,9 @@ export interface CapabilitySource {
   executors?(): string[];
   installed?(): readonly InstalledEvidenceLike[];
 }
+/** Las que no pasan por el ejecutor general: pasos propios de los SOPs y acciones que salen, ya aprobadas, por su servicio. */
+export const POR_OTRA_VIA: ReadonlySet<string> = new Set(["import_pdf", "inspect_pdf", "fill_pdf", "code_await", "calculate", "capability", "sprint_context", "sprint_model", "sprint_check", "sprint_save",
+  "run_sop", "investigar-leads", "send_email", "send_whatsapp", "create_calendar_event"]);
 let source: CapabilitySource | null = null;
 export function setCapabilitySource(s: CapabilitySource | null): void { source = s; }
 
@@ -25,13 +28,13 @@ export async function capabilityCensus() {
     requiresApproval: all.filter((c) => c.requiresApproval).length,
     withEffects: all.filter((c) => c.sideEffects.length).length,
     executors: executors.size,
-    withoutExecutor: all.filter((c) => c.kind === "tool" && executors.size && !executors.has(c.id)).map((c) => c.id).slice(0, 50),
+    withoutExecutor: all.filter((c) => executors.size && !executors.has(c.id) && !POR_OTRA_VIA.has(c.id)).map((c) => c.id).slice(0, 50),
     installationEvidenceAvailable: typeof source.installed === "function",
     installed: installed.map((e) => ({ packageName: e.packageName, nativeId: e.nativeId, version: e.version, contractDigest: e.contractDigest,
       state: e.state, manifestDigest: e.pin?.manifestDigest ?? null, artifactDigest: e.pin?.artifactDigest ?? null, origin: e.pin?.origin ?? null })),
     packages: [...new Set(installed.map((e) => `${e.packageName}@${e.version}`))],
     list: all.map((c) => ({ id: c.id, kind: c.kind, risk: String(c.risk), requiresApproval: c.requiresApproval,
-      effects: c.sideEffects.length, family: c.family ?? null, executor: executors.size ? executors.has(c.id) : null })).slice(0, 400),
+      effects: c.sideEffects.length, family: c.family ?? null, executor: executors.size ? executors.has(c.id) || POR_OTRA_VIA.has(c.id) : null })).slice(0, 400),
   };
 }
 export type CapabilityCensus = NonNullable<Awaited<ReturnType<typeof capabilityCensus>>>;

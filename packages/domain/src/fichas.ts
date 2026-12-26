@@ -109,7 +109,8 @@ export const MODULOS: Readonly<Record<ModuloId, Modulo>> = {
     campos: [c("tipo", "Tipo", "lista", ["Impuestos", "Seguro", "Licencia", "Protección de datos", "Seguridad y salud", "Otro"]), ...vueltas, c("quien", "Quién lo lleva", "texto"), c("enlace", "Dónde está el papel", "web"), notas] },
 };
 export type Valor = string | number;
-export interface Cambio { cuando: string; quien: string; que: string }
+/** `detalle`: el valor de antes y el de ahora de cada dato. Vive en la ficha: lo ve quien ve la ficha y se borra con ella. */
+export interface Cambio { cuando: string; quien: string; que: string; detalle?: { dato: string; antes: Valor | null; ahora: Valor | null }[] }
 export interface Ficha {
   id: string; nombre: string; estado: string; datos: Record<string, Valor>; archivada: boolean; mia: boolean; de: string;
   version: number; creada: string; cambiada: string; historial: Cambio[];

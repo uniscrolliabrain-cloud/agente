@@ -4,7 +4,7 @@ import type { CognitiveIdentity,CognitiveRecord } from "../../../../../../packag
 import type { ContextServingFacade } from "./context.ts";
 import { discoverRepresentations } from "../../../../../../packages/domain/src/representation-ontology.ts";
 import { semanticIdentitySchema } from "../../../../../../packages/domain/src/semantic-lexicon.ts";
-import { digest } from "./storage.ts";
+import { digest, edgeId, edgesOf } from "./storage.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { readActiveRepresentation } from "./representation-publication.ts";
 /** Bounded read projection. Relations never trigger business execution. */
@@ -16,9 +16,9 @@ export class CognitiveGraphQuery {
       "SELECT data,source_event_id,source_sequence,edge_digest FROM cognition_v2_edges WHERE tenant=$1 AND id=$2",[identity.tenantId,id]);
     if(!row||!row.source_event_id||!row.source_sequence||!row.edge_digest)return null;
     const edge=cognitiveEdgeSchema.parse(row.data);
-    if(edge.id!==id||edge.tenantId!==identity.tenantId||edge.relation!=="derived_from"||
+    if(edge.id!==id||edge.tenantId!==identity.tenantId||
       edge.from.id!==from.id||edge.from.revision!==from.revision||edge.from.kind!==from.kind||
-      id!==digest([from.id,from.revision,edge.to])||!([...from.evidence,...(from.inferenceDependencies??[])]).some(e=>digest(e)===digest(edge.to))||
+      id!==edgeId(from,edge.to,edge.relation as "derived_from")||!edgesOf(from).some(e=>e.relation===edge.relation&&digest(e.to)===digest(edge.to))||
       row.edge_digest!==digest({edge,eventId:row.source_event_id,sequence:row.source_sequence}))throw Error("GRAPH_EDGE_PROVENANCE_INVALID");
     if(await this.context.projections.revoked(identity.tenantId,row.source_event_id))return null;
     const [proof]=await db.rawQuery<{event:{id:string;tenantId:string;type:string;payload:{record:unknown}};sequence:string}>(
@@ -55,9 +55,8 @@ export class CognitiveGraphQuery {
           if (data.tenantId !== identity.tenantId || data.from.tenantId !== identity.tenantId || data.to.tenantId !== identity.tenantId || (data.from.id !== nodeId && data.to.id !== nodeId)) throw Error("GRAPH_EDGE_SCOPE_INVALID");
           if (await this.context.projections.revoked(identity.tenantId, data.id)) continue;
           if (edgeIds.has(data.id)) continue;
-          // Only the derived_from writer has a canonical proof today.
-          // Preserve other historical relations but do not claim they are verified.
-          if(data.relation!=="derived_from"){truncated=true;continue;}
+          // Hand-written attention links have no canonical proof: preserved, never claimed as verified.
+          if(data.relation==="attends_to"){truncated=true;continue;}
           const from = await this.context.resolve(identity, data.from.id, data.from.revision);
           const to = await this.context.resolve(identity, data.to.id, data.to.revision);
           if (!from || !to || from.kind !== data.from.kind || to.kind !== data.to.kind) continue;

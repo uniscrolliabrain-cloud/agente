@@ -133,7 +133,7 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
   if (memories.length) out.push(memories);
   if (d.teamMemories?.length) {
     // LAIA recuerda los resúmenes de todo el equipo para dar un informe general.
-    const team = renderMemories(d.teamMemories.slice(0, 40), today(now), question, { team: true, summariesOnly: true });
+    const team = renderMemories(d.teamMemories, today(now), question, { team: true, summariesOnly: true });
     if (team.length) out.push(team);
   }
   if (d.business) { const business = renderBusiness(d.business, question); if (business.length) out.push(business); }
