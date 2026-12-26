@@ -88,4 +88,31 @@ const probarJuego = receta({
   ],
 });
 
-export const jugarSops: SOP[] = [idearJuego, prepararPrototipo, probarJuego];
+const usarMastermind = receta({
+  id: "usar-mastermind",
+  name: "Entrenar y dirigir el mastermind del gran mundo",
+  para: "Prepara el entrenamiento para usar el mastermind del gran mundo: qué personajes tienen IA, qué capacidades MCP llevan, cómo se despiertan al acercarte y cómo manejarlo en modo autónomo o dirigido por una persona.",
+  cuando: "Cuando el fundador quiere que los personajes del gran mundo hablen, ayuden o hagan cosas con IA, o pide aprender a usar el mastermind.",
+  category: "Videojuegos",
+  assignedTo: "lucas",
+  alimentaA: [],
+  inputs: [
+    { name: "objetivo", description: "qué quieres que hagan los personajes o qué quieres aprender a usar" },
+    { name: "modo", description: "autónomo (los personajes actúan solos) o humano (una persona los dirige)", required: false },
+  ],
+  steps: [
+    { id: "contexto", title: "Recordar lo ya hablado", tool: "recall_memory", params: { query: "Mastermind gran mundo personajes MCP {{input.objetivo}}" } },
+    { id: "entrenamiento", title: "Escribir el entrenamiento y las órdenes", tool: "llm_generate", params: { instruction: instruccion({
+      papel: PAPEL,
+      tarea: "Prepara un entrenamiento corto para usar el mastermind del gran mundo y tres órdenes de ejemplo para conseguir esto: {{input.objetivo}}. Modo: {{input.modo}}.",
+      criterios: "Explica en pasos qué hace el mastermind: reparte la IA entre los personajes MCP que tienes cerca (a menos de 16 m), cada uno con su memoria, su conocimiento (RAG) y sus capacidades (pista, música, bailar, orientar, brillar). Si el modo es autónomo, los personajes deciden y actúan solos cada poco; si es humano, una persona elige al personaje y le da una orden o una capacidad. Incluye cómo crear un personaje MCP en el panel Construir y tres órdenes concretas. Aclara que lo que se dice en el mundo es conversación y no cambia reglas ni permisos.",
+      formato: "Tres apartados cortos: Cómo funciona, Entrenamiento paso a paso y Órdenes de ejemplo. Termina con DECISIÓN DEL FUNDADOR.",
+      limites: LIMITES,
+      datos: "Lo recordado: {{contexto}}",
+    }) } },
+    revision("revisar", "Revisar el entrenamiento", "entrenamiento", "Los pasos deben poder seguirse en el juego sin jerga. Las capacidades son solo las cinco del mundo. No prometas funciones que no constan.", "contexto={{contexto}}"),
+    guardar("guardar", "Mastermind del gran mundo: {{input.objetivo}}", "Entrenamiento para usar el mastermind en modo autónomo o dirigido por una persona", { entrenamiento: "{{revisar}}", objetivo: "{{input.objetivo}}", modo: "{{input.modo}}", falta: "lo que indique la línea FALTA_DATO", decision: "elegir si lo lleva el modo autónomo o lo maneja una persona" }),
+  ],
+});
+
+export const jugarSops: SOP[] = [idearJuego, prepararPrototipo, probarJuego, usarMastermind];

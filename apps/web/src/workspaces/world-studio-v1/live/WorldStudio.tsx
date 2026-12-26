@@ -1,6 +1,6 @@
 // MUNDO_3D_V1 - une el estudio con el mundo de verdad: catálogo, motor, acciones de los botones y guardado.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { BIG_SEED, isBigDoc, type BigDoc, type WorldSummary } from "../../../../../../packages/domain/src/world-doc";
+import { BIG_SEED, isBigDoc, toBigDoc, type BigDoc, type WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import { startCall } from "../../../lib/call";
 import { SETTINGS } from "../defaults";
 import type { ActionResult, PersistenceState, World, WorldAction, WorldEntity, WorldRenderer } from "../contracts";
@@ -65,7 +65,17 @@ export default function WorldStudio() {
         const { doc: found, ...rest } = await api.open(w.id); if (!alive) return;
         if (isBigDoc(found)) { if (store.doc === saved.current) setBig({ summary: rest, doc: found }); return; }
       }
-      // Todavía no hay gran mundo (primera vez o solo mundos antiguos): se crea uno y se abre.
+      // Si solo hay mundos antiguos (v1), se trae el más reciente al gran mundo: así construir y jugar es el mismo mundo.
+      for (const w of ordered) {
+        const { doc: found } = await api.open(w.id); if (!alive) return;
+        if (isBigDoc(found)) continue;
+        const next = toBigDoc(found);
+        try {
+          const saved = await api.save(w.id, w.version, next); if (!alive) return;
+          setList((l) => [saved, ...l.filter((x) => x.id !== saved.id)]); setBig({ summary: saved, doc: next }); return;
+        } catch { /* si no se puede guardar, se crea un gran mundo nuevo */ }
+      }
+      // Todavía no hay gran mundo (primera vez): se crea uno y se abre.
       if (store.doc !== saved.current) return;
       const next = makeBig(), made = await api.create(next); if (!alive) return;
       setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next });
@@ -88,7 +98,20 @@ export default function WorldStudio() {
     const made = store.add({ id, asset: part.id, name: who?.name ?? part.name, kind: part.kind, ...freeSpot(store, here.x, here.z, room), ry: 0, s: 1, ...(who ? { who } : {}) });
     return done(`${made.name}: arrástralo a su sitio`, made.id);
   };
-  const openWorld = async (id: string) => { await save().catch(() => undefined); const { doc: found, ...rest } = await api.open(id); if (isBigDoc(found)) setBig({ summary: rest, doc: found }); else show(rest, found); };
+  const openWorld = async (id: string) => {
+    await save().catch(() => undefined);
+    const { doc: found, ...rest } = await api.open(id);
+    if (isBigDoc(found)) { setBig({ summary: rest, doc: found }); return; }
+    // Un mundo v1 se trae al gran mundo y se guarda ya como v2: sus piezas se siguen construyendo donde juegas.
+    const next = toBigDoc(found);
+    try { const saved = await api.save(id, rest.version, next); setList((l) => l.map((x) => (x.id === id ? saved : x))); setBig({ summary: saved, doc: next }); }
+    catch { show(rest, found); }
+  };
+  const createBigWorld = async () => {
+    await save().catch(() => undefined);
+    const next = makeBig(list.length ? `El gran mundo ${list.length + 1}` : undefined), made = await api.create(next);
+    setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next });
+  };
   const act = async (a: WorldAction): Promise<ActionResult | void> => {
     switch (a.type) {
       case "entity.select": if (a.entityId !== GROUND) store.brush = null; return;
@@ -126,7 +149,7 @@ export default function WorldStudio() {
     }
   };
   const live = useMemo((): Live => ({ store, onReady: (e) => { engine.current = e; if (e) setState("listo"); }, onProblem: tellUser, onFail: () => setState("preview"), onDrive: setDriving }), [store, tellUser]);
-  if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo summary={big.summary} doc={big.doc} who={explorer} onExit={() => { setBig(null); void api.list().then(setList).catch(() => undefined); }} /></Suspense>;
+  if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} onOpen={openWorld} onCreate={createBigWorld} /></Suspense>;
   if (finding) return <div className="ws-root"><div className="ws-state" role="status">Preparando el mundo…</div></div>;
   // Sin 3D en este aparato se queda la vista previa de siempre.
   if (state === "preview") return <WorldStudioWorkspace />;

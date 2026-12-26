@@ -1,8 +1,12 @@
 // GRAN_MUNDO_V2 - el motor del mundo abierto: dibuja los trozos cercanos, olvida los lejanos y mueve al jugador,
 // al barco y a la cámara. Usa PlayCanvas y el muñeco de siempre: es el mismo juego, con un mundo mucho más grande.
 import * as pc from "playcanvas";
+import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft } from "../contracts";
+import { colorsOf } from "./build-catalog";
+import type { WorldCharacter } from "./characters";
 import { makeDoll, type Doll } from "./doll";
+import type { GameSoundEvent } from "./sound-rules";
 import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
 import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pickQuality, QUALITY, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
 
@@ -138,10 +142,39 @@ function emitProp(g: Geo, p: Prop, lod: Lod) {
   }
 }
 
+/** Pinta una pieza construida (o traída de un mundo v1) con la forma y colores que le tocan. Geometría propia. */
+function emitBuilt(g: Geo, p: BigPiece, baseY: number) {
+  const { color, color2, shape } = colorsOf(p), s = p.s, x = p.x, y = baseY, z = p.z, rot = p.ry * rad;
+  const at2 = (dx: number, dz: number) => [x + dx * s * Math.cos(rot) + dz * s * Math.sin(rot), z - dx * s * Math.sin(rot) + dz * s * Math.cos(rot)] as const;
+  if (shape === "casa") { box(g, x, y, z, 7 * s, 4.2 * s, 6 * s, color, rot); cone(g, x, y + 4.2 * s, z, 5.6 * s, 2.8 * s, 4, color2, rot + Math.PI / 4); return; }
+  if (shape === "cabana") { box(g, x, y, z, 5 * s, 3.2 * s, 4.4 * s, color, rot); cone(g, x, y + 3.2 * s, z, 4.1 * s, 2.4 * s, 4, color2, rot + Math.PI / 4); return; }
+  if (shape === "torre") { box(g, x, y, z, 4.2 * s, 9 * s, 4.2 * s, color, rot); cone(g, x, y + 9 * s, z, 3.4 * s, 3.4 * s, 4, color2, rot + Math.PI / 4); box(g, x, y + 6.4 * s, z, 1.2 * s, 1.4 * s, 1.2 * s, "#3a4a52", rot); return; }
+  if (shape === "castillo") {
+    box(g, x, y, z, 10 * s, 5.5 * s, 9 * s, color, rot);
+    for (const [dx, dz] of [[-4.6, -4.1], [4.6, -4.1], [-4.6, 4.1], [4.6, 4.1]] as const) {
+      const [px, pz] = at2(dx, dz); box(g, px, y, pz, 2.6 * s, 8 * s, 2.6 * s, color, rot); cone(g, px, y + 8 * s, pz, 2.1 * s, 2.4 * s, 4, color2, rot + Math.PI / 4);
+    }
+    return;
+  }
+  if (shape === "arbol") { const h = 2.8 * s; box(g, x, y, z, 0.6 * s, h, 0.6 * s, color, rot); cone(g, x, y + h - 0.2, z, 2.3 * s, 2.8 * s, 6, color2, rot); cone(g, x, y + h + 1.4 * s, z, 1.7 * s, 2.4 * s, 6, mix(color2, "#ffffff", 0.14), rot + 0.4); return; }
+  if (shape === "pino") { const h = 1.8 * s; box(g, x, y, z, 0.5 * s, h, 0.5 * s, color, rot); cone(g, x, y + h - 0.2, z, 1.8 * s, 2.8 * s, 6, color2, rot); cone(g, x, y + h + 1.7 * s, z, 1.3 * s, 2.4 * s, 6, mix(color2, "#ffffff", 0.12), rot + 0.4); return; }
+  if (shape === "roca") { blob(g, x, y + 0.7 * s, z, 1.5 * s, 1.1 * s, 1.3 * s, color); blob(g, x + 0.9 * s, y + 0.4 * s, z + 0.5 * s, 0.8 * s, 0.6 * s, 0.7 * s, color2); return; }
+  if (shape === "farol") { box(g, x, y, z, 0.22 * s, 3.2 * s, 0.22 * s, color, rot); box(g, x, y + 3.2 * s, z, 0.55 * s, 0.65 * s, 0.55 * s, color2, rot); cone(g, x, y + 3.85 * s, z, 0.52 * s, 0.5 * s, 4, color, rot); return; }
+  if (shape === "banco") { box(g, x, y + 0.45 * s, z, 2.4 * s, 0.18 * s, 0.8 * s, color, rot); box(g, x, y + 0.9 * s, z - 0.32 * s, 2.4 * s, 0.7 * s, 0.16 * s, color2, rot); return; }
+  if (shape === "valla") { box(g, x, y, z, 3.2 * s, 0.16 * s, 0.12 * s, color, rot); box(g, x, y + 0.55 * s, z, 3.2 * s, 0.16 * s, 0.12 * s, color, rot); for (const dx of [-1.5, 0, 1.5]) { const [px, pz] = at2(dx, 0); box(g, px, y, pz, 0.2 * s, 1.2 * s, 0.2 * s, color2, rot); } return; }
+  if (shape === "coche") { box(g, x, y + 0.35 * s, z, 2.1 * s, 0.75 * s, 4.2 * s, color, rot); box(g, x, y + 1.1 * s, z, 1.9 * s, 0.7 * s, 2.1 * s, mix(color, "#ffffff", 0.28), rot); box(g, x, y - 0.05 * s, z, 2.2 * s, 0.22 * s, 4.3 * s, color2, rot); return; }
+  box(g, x, y, z, 1.9 * s, 1.2 * s, 1.4 * s, color, rot); box(g, x, y + 1.2 * s, z, 2.05 * s, 0.22 * s, 1.55 * s, color2, rot);
+}
+
 // ───────── El motor ─────────
 export interface BigStats { fps: number; chunks: number; drawCalls: number; triangles: number; memoryMB: number; quality: Quality; heading: string; at: string }
-export interface BigHooks { onStats(s: BigStats): void; onPrompt(text: string): void; onCut(id: string, kind: PropKind): void }
-export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; quality?: Quality | "auto"; hooks: BigHooks }
+export interface BigHooks {
+  onStats(s: BigStats): void; onPrompt(text: string): void; onCut(id: string, kind: PropKind): void;
+  /** SONIDO_V1 - inteligencia sonora: cada paso, salto, tala o pájaro avisa de lo que suena. */ onSound?(event: GameSoundEvent): void;
+  /** MISIONES_V1 - al caer sobre una seta que rebota. */ onBounce?(color: string): void;
+}
+export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks }
+export interface PeerView { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; who: CharacterDraft }
 interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Entity; mesh: pc.Mesh; others: (pc.Mesh | pc.VertexBuffer)[]; tris: number; props: Prop[]; minY: number; maxY: number }
 
 const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
@@ -178,6 +211,15 @@ export class BigEngine {
   private readonly seed: number;
   private readonly cut: Set<string>;
   private readonly hooks: BigHooks;
+  private built: BigPiece[];
+  private builtMesh: pc.Mesh | null = null;
+  private builtEntity: pc.Entity | null = null;
+  private readonly characters = new Map<string, { c: WorldCharacter; doll: Doll }>();
+  private readonly peers = new Map<string, { p: PeerView; doll: Doll }>();
+  private readonly gestures = new Map<string, { g: string; until: number }>();
+  private stepMeters = 0;
+  private oarAt = 0;
+  private natureAt = 0;
   private qualityKey: Quality;
   private autoQuality: boolean;
   private readonly player = { x: SPAWN.x, z: SPAWN.z, y: 0, vy: 0, ry: 0, grounded: true, swim: false, walk: 0 };
@@ -204,7 +246,7 @@ export class BigEngine {
   private statsAt = 0;
   private readonly resize: ResizeObserver;
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
-    this.seed = opts.seed; this.cut = new Set(opts.cut ?? []); this.hooks = opts.hooks;
+    this.seed = opts.seed; this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
     this.autoQuality = !opts.quality || opts.quality === "auto";
     this.qualityKey = this.autoQuality ? this.guessQuality() : (opts.quality as Quality);
     const app = this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
@@ -268,6 +310,9 @@ export class BigEngine {
     this.zipMesh = zg.mesh(app.graphicsDevice); this.zipEntity = new pc.Entity("tirolina", app); this.zipEntity.addComponent("render", { meshInstances: [new pc.MeshInstance(this.zipMesh, this.mat)] }); app.root.addChild(this.zipEntity);
     this.glowEntity = new pc.Entity("luces", app); this.glowEntity.addComponent("render", { meshInstances: [] }); app.root.addChild(this.glowEntity);
 
+    // Lo construido en el gran mundo (y lo traído de un mundo v1): se dibuja en el mismo sitio donde juegas.
+    this.rebuildBuilt();
+
     // El jugador: el mismo muñeco de bloques de Personajes.
     this.doll = makeDoll(app, opts.who); app.root.addChild(this.doll.root);
     this.player.y = heightAt(this.seed, this.player.x, this.player.z);
@@ -276,7 +321,7 @@ export class BigEngine {
     this.resize = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = canvas.parentElement ?? canvas; if (w && h) { app.resizeCanvas(w, h); } }); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -395,14 +440,14 @@ export class BigEngine {
     const pl = this.player, boat = this.boat;
     if (this.ride) { this.ride = null; pl.vy = 2.4; pl.grounded = false; this.bump(8); this.updatePrompt(); return; }
     if (this.climb) { this.climb = null; pl.vy = 0; this.bump(6); this.updatePrompt(); return; }
-    if (boat.aboard) { boat.aboard = false; pl.x = boat.x; pl.z = boat.z; pl.y = Math.max(this.walkY(pl.x, pl.z), WATER_Y - 0.55); pl.vy = 0; pl.ry = boat.ry; this.bump(10); this.updatePrompt(); return; }
-    if (this.nearZip()) { this.ride = { t: 0, speed: 3 }; this.bump(10); this.updatePrompt(); return; }
+    if (boat.aboard) { boat.aboard = false; pl.x = boat.x; pl.z = boat.z; pl.y = Math.max(this.walkY(pl.x, pl.z), WATER_Y - 0.55); pl.vy = 0; pl.ry = boat.ry; this.sound({ type: "barco" }); this.bump(10); this.updatePrompt(); return; }
+    if (this.nearZip()) { this.ride = { t: 0, speed: 3 }; this.sound({ type: "tirolina" }); this.bump(10); this.updatePrompt(); return; }
     const tree = this.nearTree();
     if (tree) { this.startClimb(tree.p, tree.fromTop); return; }
-    if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) { boat.aboard = true; boat.speed = 0; this.bump(10); this.updatePrompt(); return; }
+    if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) { boat.aboard = true; boat.speed = 0; this.sound({ type: "barco" }); this.bump(10); this.updatePrompt(); return; }
     const near = this.nearProp();
-    if (near) { this.cut.add(near.p.id); this.hooks.onCut(near.p.id, near.p.kind); this.rebuildChunkAt(near.cx, near.cz); this.updatePrompt(); return; }
-    if (pl.grounded) { pl.vy = 7.8; pl.grounded = false; this.bump(8); }
+    if (near) { this.cut.add(near.p.id); this.sound({ type: "coger", kind: near.p.kind }); this.hooks.onCut(near.p.id, near.p.kind); this.rebuildChunkAt(near.cx, near.cz); this.updatePrompt(); return; }
+    if (pl.grounded) { pl.vy = 7.8; pl.grounded = false; this.sound({ type: "salto" }); this.bump(8); }
   }
   private nearProp(): { p: Prop; cx: number; cz: number } | null {
     let best: { p: Prop; cx: number; cz: number; d: number } | null = null;
@@ -442,7 +487,7 @@ export class BigEngine {
     const pl = this.player, tc = treeClimb(p);
     let a = Math.atan2(pl.x - p.x, pl.z - p.z); if (Math.hypot(pl.x - p.x, pl.z - p.z) < 0.05) a = this.camYaw * rad;
     this.climb = { p, h: fromTop ? Math.max(0.2, tc.topH - 0.5) : 0.2, a };
-    pl.vy = 0; pl.grounded = false; pl.walk = 0; this.bump(8); this.updatePrompt();
+    pl.vy = 0; pl.grounded = false; pl.walk = 0; this.sound({ type: "trepar" }); this.bump(8); this.updatePrompt();
   }
   /** Seta que lanza hacia arriba cuando caes encima. */
   private bounceAt(x: number, z: number, fromY: number, toY: number): Prop | null {
@@ -482,8 +527,70 @@ export class BigEngine {
     }
     return y;
   }
-  playerAt() { return { x: this.player.x, y: this.player.y, z: this.player.z, aboard: this.boat.aboard }; }
+  playerAt() { return { x: this.player.x, y: this.player.y, z: this.player.z, aboard: this.boat.aboard, ry: this.player.ry, walking: this.player.walk > 0.3 }; }
   boatAt() { return { ...this.boat }; }
+
+  private sound(event: GameSoundEvent) { this.hooks.onSound?.(event); }
+
+  /** Las piezas construidas: se guardan en el documento y se dibujan en el mismo mundo donde juegas. */
+  setBuilt(pieces: readonly BigPiece[]): void { this.built = pieces.slice(); this.rebuildBuilt(); }
+  private rebuildBuilt(): void {
+    if (this.builtEntity) { this.builtEntity.destroy(); this.builtEntity = null; }
+    if (this.builtMesh) { this.builtMesh.destroy(); this.builtMesh = null; }
+    const g = new Geo();
+    for (const p of this.built) {
+      if (p.kind === "personaje") continue;
+      const y = Math.max(heightAt(this.seed, p.x, p.z), WATER_Y - 0.15) + 0.02;
+      emitBuilt(g, p, y);
+    }
+    if (!g.tris) return;
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("construido", this.app), mi = new pc.MeshInstance(mesh, this.mat);
+    mi.castShadows = true; entity.addComponent("render", { meshInstances: [mi] }); this.app.root.addChild(entity);
+    this.builtMesh = mesh; this.builtEntity = entity;
+  }
+  /** Los personajes con IA y los vecinos: el mastermind manda la lista y el motor les pone su muñeco en el mundo. */
+  syncCharacters(list: readonly WorldCharacter[]): void {
+    const keep = new Set(list.map((c) => c.id));
+    for (const [id, item] of [...this.characters]) if (!keep.has(id)) { item.doll.destroy(); this.characters.delete(id); }
+    for (const c of list) {
+      const have = this.characters.get(c.id);
+      if (have) { have.c = c; continue; }
+      const doll = makeDoll(this.app, c.who); this.app.root.addChild(doll.root);
+      doll.root.setPosition(c.x, Math.max(heightAt(this.seed, c.x, c.z), WATER_Y - 0.1), c.z); doll.root.setEulerAngles(0, 180, 0);
+      this.characters.set(c.id, { c, doll });
+    }
+  }
+  /** Un gesto temporal de un personaje (bailar, saludar) pedido por una capacidad MCP. */
+  characterGesture(id: string, gesture: string, seconds = 4): void { this.gestures.set(id, { g: gesture, until: this.time + seconds }); }
+  /** El otro jugador de la sala: su muñeco con la ropa que trae y su postura al andar. */
+  setPeer(id: string, state: PeerView | null): void {
+    if (!state) { const have = this.peers.get(id); if (have) { have.doll.destroy(); this.peers.delete(id); } return; }
+    const have = this.peers.get(id);
+    if (have) { have.p = state; return; }
+    const doll = makeDoll(this.app, state.who); this.app.root.addChild(doll.root);
+    doll.root.setPosition(state.x, state.y, state.z); doll.root.setEulerAngles(0, state.ry, 0);
+    this.peers.set(id, { p: state, doll });
+  }
+  /** BOCADILLO_V1 - dónde cae en la pantalla la cabeza de alguien: el jugador, un personaje o el otro jugador. */
+  above(kind: "player" | "char" | "peer", id?: string): { x: number; y: number; behind: boolean } | null {
+    const cam = this.eye.camera; if (!cam) return null;
+    let x: number, y: number, z: number;
+    if (kind === "player") { x = this.player.x; y = this.player.y + (this.boat.aboard ? 0.62 : 0) + 2.15; z = this.player.z; }
+    else if (kind === "char") {
+      const c = this.characters.get(id ?? ""); if (!c) return null;
+      x = c.c.x; z = c.c.z; y = Math.max(this.walkY(c.c.x, c.c.z, heightAt(this.seed, c.c.x, c.c.z)), WATER_Y - 0.1) + 2.1;
+    } else {
+      const p = this.peers.get(id ?? ""); if (!p) return null;
+      x = p.p.x; y = p.p.y + (p.p.aboard ? 0.62 : 0) + 2.15; z = p.p.z;
+    }
+    const q = cam.worldToScreen(new pc.Vec3(x, y, z));
+    return { x: q.x, y: q.y, behind: q.z < 0 };
+  }
+  /** Punto delante del jugador (hacia donde mira la cámara): ahí se pone lo que construyes. */
+  frontSpot(dist = 4.5): { x: number; z: number; y: number; ry: number } {
+    const yaw = this.camYaw * rad, x = clamp(this.player.x - Math.sin(yaw) * dist, -BIG_HALF + 2, BIG_HALF - 2), z = clamp(this.player.z - Math.cos(yaw) * dist, -BIG_HALF + 2, BIG_HALF - 2);
+    return { x, z, y: heightAt(this.seed, x, z), ry: ((this.camYaw + 180) % 360 + 360) % 360 };
+  }
 
   /** La capa de luces: baldosas de los caminos y plantas del bosque de setas que se encienden al pasar. */
   private updateGlow() {
@@ -558,6 +665,7 @@ export class BigEngine {
       if (heightAt(seed, nx, nz) > -0.35) { boat.speed *= -0.25; } else { boat.x = clamp(nx, -BIG_HALF + 2, BIG_HALF - 2); boat.z = clamp(nz, -BIG_HALF + 2, BIG_HALF - 2); }
       pl.x = boat.x; pl.z = boat.z; pl.ry = boat.ry; pl.walk = 0; pl.swim = false;
       pl.y = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.1;
+      if (Math.abs(boat.speed) > 1 && this.time - this.oarAt > 0.85) { this.oarAt = this.time; this.sound({ type: "remo" }); }
     } else {
       const speed = pl.swim ? 3.4 : sprint ? 10.4 : 6.4;
       if (walk > 0.08) {
@@ -566,14 +674,20 @@ export class BigEngine {
         pl.x = clamp(pl.x + mx * speed * dt * walk, -BIG_HALF + 2, BIG_HALF - 2); pl.z = clamp(pl.z + mz * speed * dt * walk, -BIG_HALF + 2, BIG_HALF - 2);
         pl.ry = Math.atan2(mx, mz) / rad;
       }
+      this.stepMeters += speed * dt * walk;
+      if (this.stepMeters >= 2.3) {
+        this.stepMeters = 0;
+        const dk = dockOf(seed), onDock = Math.abs(pl.z - dk.z) <= dk.width / 2 && pl.x >= dk.x - dk.length / 2 && pl.x <= dk.x + dk.length / 2 && pl.y > 0.8;
+        this.sound({ type: "paso", surface: pl.swim ? "agua" : onDock ? "madera" : surfaceAt(seed, pl.x, pl.z) });
+      }
       pl.walk += ((walk > 0.08 ? walk * (pl.swim ? 0.4 : 1) : 0) - pl.walk) * Math.min(1, dt * 10);
       const beforeY = pl.y, ground = this.walkY(pl.x, pl.z, pl.y), swimY = WATER_Y - 0.55 + waveAt(pl.x, pl.z, this.time) * 0.25;
-      if (ground < swimY) { pl.swim = true; pl.y = swimY; pl.vy = 0; pl.grounded = false; }
+      if (ground < swimY) { if (!pl.swim) this.sound({ type: "agua" }); pl.swim = true; pl.y = swimY; pl.vy = 0; pl.grounded = false; }
       else {
         pl.swim = false; pl.vy -= 23 * dt; pl.y += pl.vy * dt;
         // Caer sobre una seta de rebote lanza hacia arriba: cada color, una altura.
-        if (pl.vy < 0) { const m = this.bounceAt(pl.x, pl.z, beforeY, pl.y); if (m) { pl.y = bounceTop(m); pl.vy = Math.sqrt(2 * 23 * (BOUNCE_HEIGHT[m.color] ?? 8)); pl.grounded = false; this.bump(8); } }
-        if (pl.y <= ground) { if (!pl.grounded && pl.vy < -6) this.bump(6); pl.y = ground; pl.vy = 0; pl.grounded = true; } else if (pl.vy > 0) pl.grounded = false;
+        if (pl.vy < 0) { const m = this.bounceAt(pl.x, pl.z, beforeY, pl.y); if (m) { pl.y = bounceTop(m); pl.vy = Math.sqrt(2 * 23 * (BOUNCE_HEIGHT[m.color] ?? 8)); pl.grounded = false; this.sound({ type: "rebote" }); this.hooks.onBounce?.(m.color ?? ""); this.bump(8); } }
+        if (pl.y <= ground) { if (!pl.grounded) { if (pl.vy < -6) this.bump(6); if (pl.vy < -2) this.sound({ type: "aterrizaje" }); } pl.y = ground; pl.vy = 0; pl.grounded = true; } else if (pl.vy > 0) pl.grounded = false;
       }
       // La barca queda donde la dejes, meciéndose en el agua.
       if (heightAt(seed, boat.x, boat.z) > -0.35) { const a = boat.ry * rad, bx = boat.x + Math.sin(a) * 0.6, bz = boat.z + Math.cos(a) * 0.6; if (heightAt(seed, bx, bz) > -0.5) { boat.x = bx; boat.z = bz; } }
@@ -583,6 +697,20 @@ export class BigEngine {
     this.doll.root.setPosition(pl.x, pl.y + (boat.aboard ? 0.62 : 0), pl.z); // en la barca va de pie sobre las tablas
     this.doll.root.setEulerAngles(0, pl.ry, 0);
     this.doll.pose(this.time, pl.walk, climbing ? "Trepar" : "Quieto", riding || (!pl.grounded && !pl.swim && !climbing));
+    // Personajes con IA: en su sitio, mirando a quien pasa y saludando si te acercas.
+    for (const { c, doll } of this.characters.values()) {
+      const d = Math.hypot(pl.x - c.x, pl.z - c.z);
+      doll.root.setPosition(c.x, Math.max(this.walkY(c.x, c.z, heightAt(seed, c.x, c.z)), WATER_Y - 0.1), c.z);
+      if (d < 30) doll.root.setEulerAngles(0, Math.atan2(pl.x - c.x, pl.z - c.z) / rad, 0);
+      const gesture = this.gestures.get(c.id);
+      doll.pose(this.time, 0, gesture && gesture.until > this.time ? gesture.g : d < 12 && Math.sin(this.time * 0.9) > 0.55 ? "Saludar" : "Quieto", false);
+    }
+    // El otro jugador de la sala (si la hay).
+    for (const { p, doll } of this.peers.values()) {
+      doll.root.setPosition(p.x, p.y + (p.aboard ? 0.62 : 0), p.z);
+      doll.root.setEulerAngles(0, p.ry, 0);
+      doll.pose(this.time, p.walking ? 1 : 0, "Quieto", false);
+    }
 
     const tx = pl.x, ty = pl.y + 1.5, tz = pl.z, dist = this.zoomTo ?? (this.ride ? 12 : boat.aboard ? 14 : climbing ? 8 : 9), yaw = this.camYaw * rad, pitch = this.camPitch * rad;
     let cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist, cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
@@ -594,10 +722,18 @@ export class BigEngine {
     // Los caminos de colores y las plantas de luz se encienden al pisarlos y se apagan solos detrás.
     if (!this.ride && !this.climb) {
       for (const tile of nearPathTiles(this.paths, pl.x, pl.z, 3.6)) this.trail.set(tile.id, this.time);
-      for (const c of this.chunks.values()) { if (c.lod > 0) continue; for (const p of c.props) if (p.kind === "luz" && Math.hypot(p.x - pl.x, p.z - pl.z) < 3.4) this.lit.set(p.id, this.time); }
+      for (const c of this.chunks.values()) { if (c.lod > 0) continue; for (const p of c.props) if (p.kind === "luz" && !this.lit.has(p.id) && Math.hypot(p.x - pl.x, p.z - pl.z) < 3.4) { this.lit.set(p.id, this.time); this.sound({ type: "luz" }); } }
     }
     this.updateGlow();
     if (this.time - this.promptAt > 0.25) { this.promptAt = this.time; this.updatePrompt(); }
+    // Sonidos naturales de fondo: pájaros de día, grillos de noche y agua junto al lago.
+    if (this.time - this.natureAt > 6) {
+      this.natureAt = this.time + 4 + (Math.sin(this.time * 7.3) + 1) * 4;
+      const hour = new Date().getHours();
+      if (hour >= 21 || hour < 7) this.sound({ type: "grillo" });
+      else if (heightAt(seed, pl.x, pl.z) < 2) this.sound({ type: "lago" });
+      else this.sound({ type: "pajaro" });
+    }
 
     // Cuentas de rendimiento: imágenes por segundo, trozos, dibujos y memoria.
     this.frames++;

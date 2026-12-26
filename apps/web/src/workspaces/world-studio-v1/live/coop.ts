@@ -1,0 +1,166 @@
+// COOP_V1 - dos jugadores (padre e hijo) en el mismo gran mundo: se ven, se oyen por voz y los personajes
+// con IA oyen a los dos. La voz va cifrada de un navegador a otro (WebRTC); el servidor solo pasa recados pequeños.
+import { apiFetch, isDemoSession } from "../../../api/client";
+import type { CharacterDraft } from "../contracts";
+
+export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft }
+export interface IaMessage { charId: string; name: string; decir: string; accion: string | null }
+/** BOCADILLO_V1 - lo que ha dicho en voz alta un jugador humano, para que el otro lo vea sobre su muñeco. */
+export interface SpeechMessage { name: string; text: string }
+export type RoomStatus = "off" | "joining" | "waiting" | "connected" | "error";
+export interface CoopHandlers { onPeer(id: string, state: PeerState | null): void; onIa(msg: IaMessage): void; onHabla?(msg: SpeechMessage, from: string): void; onStatus(text: string, status: RoomStatus): void }
+interface Signal { n: number; de: string; tipo: string; datos: unknown }
+
+/** El código de sala: 4 a 8 letras o números, en mayúsculas. */
+export const normalizeRoomCode = (raw: string): string => raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+
+export class CoopRoom {
+  readonly me = Math.random().toString(36).slice(2, 10);
+  private code = ""; private desde = 0; private pollTimer = 0; private polling = false;
+  private pc: RTCPeerConnection | null = null; private local: MediaStream | null = null;
+  private remote = new Map<string, HTMLAudioElement>();
+  private peerId: string | null = null; private connected = false; private lastPeerAt = 0; private offerAt = 0;
+  private muted = false; private stopped = true; private lastSent = 0; private pendingState: PeerState | null = null;
+  private pendingIce: RTCIceCandidateInit[] = [];
+  constructor(private readonly handlers: CoopHandlers) {}
+
+  get joined(): boolean { return this.code !== ""; }
+  get room(): string { return this.code; }
+  get peer(): string | null { return this.peerId; }
+  get voiceConnected(): boolean { return this.connected; }
+  get isMuted(): boolean { return this.muted; }
+
+  async join(raw: string): Promise<void> {
+    const code = normalizeRoomCode(raw);
+    if (code.length < 4) throw new Error("El código de sala tiene entre 4 y 8 letras o números.");
+    if (isDemoSession()) throw new Error("La sala de dos jugadores necesita una sesión real.");
+    this.leave(); this.stopped = false; this.code = code; this.desde = 0;
+    this.handlers.onStatus("Buscando a tu compañero…", "waiting");
+    await this.ensureMic().catch(() => undefined); // sin micrófono se ve al otro, pero no se oye
+    this.pollTimer = window.setInterval(() => void this.poll(), 420);
+    await this.poll();
+  }
+  private async post(tipo: string, datos: unknown): Promise<void> {
+    if (!this.code) return;
+    await apiFetch(`/api/mundos/sala/${this.code}`, { method: "POST", body: { de: this.me, tipo, datos } }).catch(() => undefined);
+  }
+  private async poll(): Promise<void> {
+    if (this.stopped || this.polling || !this.code) return;
+    this.polling = true;
+    try {
+      const res = await apiFetch<{ mensajes: Signal[]; presentes: string[] }>(`/api/mundos/sala/${this.code}?de=${this.me}&desde=${this.desde}`);
+      if (this.stopped || this.code === "") return;
+      for (const m of res.mensajes) { if (typeof m.n === "number" && m.n > this.desde) this.desde = m.n; await this.receive(m); }
+      if (this.stopped || this.code === "") return;
+      const others = res.presentes.filter((id) => id !== this.me);
+      if (this.peerId && Date.now() - this.lastPeerAt > 6500) this.dropPeer("waiting");
+      if (!this.peerId && others.length) {
+        const other = others[0]!;
+        if (this.me < other) void this.call(other);
+      } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > 5500) void this.call(this.peerId);
+      if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); }
+    } catch (error) {
+      if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
+    } finally { this.polling = false; }
+  }
+  private async receive(m: Signal): Promise<void> {
+    if (m.de === this.me) return;
+    this.lastPeerAt = Date.now();
+    if (m.tipo === "estado") { this.handlers.onPeer(m.de, m.datos as PeerState); return; }
+    if (m.tipo === "ia") { this.handlers.onIa(m.datos as IaMessage); return; }
+    if (m.tipo === "habla") { this.handlers.onHabla?.(m.datos as SpeechMessage, m.de); return; }
+    if (this.stopped || !this.code) return;
+    if (m.tipo === "offer") {
+      if (this.peerId && this.peerId !== m.de) return;
+      if (this.pc && this.pc.connectionState === "connected") return;
+      await this.answer(m.de, m.datos as RTCSessionDescriptionInit);
+    } else if (m.tipo === "answer") {
+      if (this.pc && this.pc.signalingState !== "stable") {
+        await this.pc.setRemoteDescription(m.datos as RTCSessionDescriptionInit).catch(() => undefined);
+        for (const c of this.pendingIce.splice(0)) await this.pc.addIceCandidate(c).catch(() => undefined);
+      }
+    } else if (m.tipo === "ice") {
+      const candidate = m.datos as RTCIceCandidateInit;
+      if (this.pc?.remoteDescription) await this.pc.addIceCandidate(candidate).catch(() => undefined); else this.pendingIce.push(candidate);
+    }
+  }
+  private async ensureMic(): Promise<void> {
+    if (this.local) return;
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este aparato no tiene micrófono.");
+    this.local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
+    for (const track of this.local.getAudioTracks()) track.enabled = !this.muted;
+  }
+  private closePcOnly(): void {
+    if (this.pc) { try { this.pc.onicecandidate = null; this.pc.ontrack = null; this.pc.onconnectionstatechange = null; this.pc.close(); } catch { /* ya cerrada */ } this.pc = null; }
+    this.connected = false;
+  }
+  private async makePc(peer: string): Promise<RTCPeerConnection> {
+    await this.ensureMic().catch(() => undefined);
+    this.closePcOnly();
+    this.peerId = peer; this.pendingIce = [];
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    if (this.local) for (const track of this.local.getTracks()) pc.addTrack(track, this.local);
+    pc.onicecandidate = (ev) => { if (ev.candidate && pc === this.pc) void this.post("ice", ev.candidate.toJSON()); };
+    pc.ontrack = (ev) => {
+      const stream = ev.streams[0]; if (!stream) return;
+      let el = this.remote.get(peer);
+      if (!el) { el = new Audio(); el.autoplay = true; this.remote.set(peer, el); }
+      el.srcObject = stream; el.volume = 1; void el.play().catch(() => undefined);
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc !== this.pc) return;
+      if (pc.connectionState === "connected") { this.connected = true; this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); }
+      else if (pc.connectionState === "failed" || pc.connectionState === "disconnected" || pc.connectionState === "closed") {
+        if (this.connected) this.handlers.onStatus("Se ha cortado la voz. Reintentando…", "waiting");
+        this.connected = false;
+      }
+    };
+    this.pc = pc; return pc;
+  }
+  private async call(peer: string): Promise<void> {
+    if (this.stopped) return;
+    this.offerAt = Date.now();
+    try {
+      const pc = await this.makePc(peer), offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      this.handlers.onStatus("Llamando a tu compañero…", "joining");
+      await this.post("offer", { type: pc.localDescription?.type, sdp: pc.localDescription?.sdp });
+    } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
+  }
+  private async answer(peer: string, offer: RTCSessionDescriptionInit): Promise<void> {
+    if (this.stopped) return;
+    try {
+      const pc = await this.makePc(peer);
+      await pc.setRemoteDescription(offer);
+      for (const c of this.pendingIce.splice(0)) await pc.addIceCandidate(c).catch(() => undefined);
+      const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+      await this.post("answer", { type: pc.localDescription?.type, sdp: pc.localDescription?.sdp });
+      this.handlers.onStatus("Conectando la voz…", "joining");
+    } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
+  }
+  private dropPeer(status: RoomStatus): void {
+    const old = this.peerId; this.closePcOnly(); this.pendingIce = [];
+    for (const el of this.remote.values()) { el.srcObject = null; }
+    this.remote.clear(); this.peerId = null;
+    if (old) this.handlers.onPeer(old, null);
+    if (!this.stopped) this.handlers.onStatus("Buscando a tu compañero…", status);
+  }
+  /** Se llama a menudo con dónde estás: se manda como mucho tres veces por segundo. */
+  state(state: PeerState): void { this.pendingState = state; }
+  /** Lo que ha dicho un personaje con IA: lo oyen los dos jugadores. */
+  sendIa(msg: IaMessage): void { void this.post("ia", msg); }
+  /** Lo que dice un jugador humano: sale en un bocadillo sobre su muñeco en el otro aparato. */
+  sendHabla(msg: SpeechMessage): void { void this.post("habla", msg); }
+  setMuted(muted: boolean): void { this.muted = muted; for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !muted; }
+  leave(): void {
+    const was = this.peerId; this.stopped = true; this.code = ""; this.desde = 0;
+    if (this.pollTimer) { window.clearInterval(this.pollTimer); this.pollTimer = 0; }
+    this.closePcOnly(); this.pendingIce = [];
+    if (this.local) { for (const track of this.local.getTracks()) track.stop(); this.local = null; }
+    for (const el of this.remote.values()) { el.srcObject = null; }
+    this.remote.clear();
+    if (was) this.handlers.onPeer(was, null);
+    this.peerId = null; this.pendingState = null; this.polling = false;
+    this.handlers.onStatus("Fuera de la sala.", "off");
+  }
+}

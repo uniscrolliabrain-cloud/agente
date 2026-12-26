@@ -25,10 +25,12 @@ export interface CharacterBrain {
   kind: BrainKind; routine: string; personality: string; story: string; goals: string;
   prompt: string; knowledge: string; memory: boolean; model: string;
 }
+/** MASTERMIND_V1 - si el personaje viene de un MCP: servidor, capacidades que puede usar y su voz. */
+export interface CharacterMcp { server: string; capabilities: string[]; voice?: string }
 export interface CharacterDraft {
   id: string; name: string; role: string; skin: string; hair: string; hairColor: string;
   top: string; topColor: string; bottomColor: string; shoeColor: string;
-  accessory: string; face: string; animation: string; /** Sin decir nada, sin barba y ojos oscuros. */ beard?: string; eyes?: string; brain: CharacterBrain;
+  accessory: string; face: string; animation: string; /** Sin decir nada, sin barba y ojos oscuros. */ beard?: string; eyes?: string; brain: CharacterBrain; mcp?: CharacterMcp;
 }
 
 export type CameraView = "orbital" | "perspectiva" | "superior" | "libre";

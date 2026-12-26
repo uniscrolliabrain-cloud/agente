@@ -1,4 +1,4 @@
-// SOP_CATALOGO_N10_V1 - prueba general de las 65 recetas de la empresa.
+// SOP_CATALOGO_N10_V1 - prueba general de las 66 recetas de la empresa.
 // Estática: ids únicos, estructura de receta buena, relevo real, referencias
 // {{...}} que existen, pasos en allowedTools, herramientas del motor v1,
 // cuentas con calculate y salidas al exterior solo como propuesta.
@@ -81,6 +81,7 @@ const MUESTRAS: Record<string, Record<string, unknown>> = {
   "idear-juego": { idea: "una isla con vecinos que se acuerdan de ti" },
   "preparar-prototipo": { juego: "La última guagua", bucle: "llegar a la guagua antes de que salga" },
   "probar-juego": { juego: "La última guagua", observado: "se rió al perderla y repitió tres veces" },
+  "usar-mastermind": { objetivo: "que los guías ayuden a encontrar el tesoro y bailen al saludar", modo: "humano" },
   "prevision-caja": { saldo_actual: 200000, entradas: [{ amount: 150000, currency: "EUR" }], salidas: [{ amount: 80000, currency: "EUR" }], moneda: "EUR" },
   "revisar-gastos": { gastos: [{ concepto: "IA", categoria: "IA", amount: 12000, currency: "EUR" }] },
   "rentabilidad-cliente": { cliente_id: "cli-1", coste_total: 30000, moneda: "EUR" },
@@ -113,10 +114,10 @@ const refsDe = (value: unknown, out: string[] = []): string[] => {
   return out;
 };
 
-test("N10: catálogo de 65 recetas con estructura, relevo, referencias y herramientas válidas", () => {
-  assert.equal(agencySops.length, 65, "el catálogo tiene 65 recetas");
+test("N10: catálogo de 66 recetas con estructura, relevo, referencias y herramientas válidas", () => {
+  assert.equal(agencySops.length, 66, "el catálogo tiene 66 recetas");
   const ids = new Set(agencySops.map((sop) => sop.id));
-  assert.equal(ids.size, 65, "los identificadores son únicos");
+  assert.equal(ids.size, 66, "los identificadores son únicos");
   for (const sop of agencySops) {
     comprobarEstructura(sop, ids, true);
     const inputs = new Set(sop.inputs.map((input) => input.name));
@@ -161,10 +162,10 @@ test("N10: catálogo de 65 recetas con estructura, relevo, referencias y herrami
       assert.ok(input.name in muestra!, `la muestra de ${sop.id} incluye el input obligatorio ${input.name}`);
     }
   }
-  assert.equal(Object.keys(MUESTRAS).length, 65);
+  assert.equal(Object.keys(MUESTRAS).length, 66);
 });
 
-test("N10: las 65 recetas corren enteras con datos de ejemplo y modelo simulado", async (t) => {
+test("N10: las 66 recetas corren enteras con datos de ejemplo y modelo simulado", async (t) => {
   // Worker de navegador simulado en el borde para read_web (no hay navegador real en tests).
   const worker = createServer(async (req, res) => {
     let body = "";
