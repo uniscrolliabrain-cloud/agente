@@ -59,6 +59,7 @@ import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
+import { createElia, eliaRoutes } from "./elia.ts";
 import { UserPresence, asksForWork } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -169,6 +170,7 @@ export async function createApp(
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
+    eliaFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
     mailComplete?: import("./mail/agent.ts").Complete;
@@ -1507,6 +1509,8 @@ app.post("/api/billing/customer", async (c) => {
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
+  // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
+  app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
