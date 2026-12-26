@@ -10,7 +10,7 @@ Los roles determinan el trabajo y permisos disponibles; las personas y perfiles 
 
 ## Implementación
 
-`packages/domain/src/company-definition.ts`, `company-schedule.ts`, `business-schema.ts`, `actor.ts`, `assignment.ts`; `apps/server/src/engine/build-applier.ts`, `actors/`, `assignments/`, `planner/`, `orchestrator/`, `agents/personas/` y `company-routes.ts`.
+`packages/domain/src/company-definition.ts`, `business-schema.ts`, `actor.ts`, `assignment.ts`; `apps/server/src/engine/build-applier.ts`, `actors/`, `assignments/`, `planner/`, `orchestrator/`, `agents/personas/` y `company-routes.ts`.
 
 ## Contratos de composición y publicación
 
