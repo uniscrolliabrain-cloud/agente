@@ -4,7 +4,7 @@
 
 AgntiaPro es una plataforma de software empresarial en la que el lenguaje natural es la interfaz, el conocimiento es persistente y el trabajo se ejecuta mediante un runtime gobernado. Su objetivo es que una misma infraestructura pueda operar empresas muy diferentes sin reescribir su núcleo para cada cliente.
 
-[AgntiaPro.com](https://agntiapro.com) · [Whitepaper técnico](docs/WHITEPAPER.md) · [Whitepaper de producto](whitepaper.md) · [Campaña de convergencia](https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/convergencia-operativa-12x4/docs/convergencia-operativa-12x4)
+[AgntiaPro.com](https://agntiapro.com) · [Whitepaper técnico](docs/WHITEPAPER.md) · [Whitepaper de producto](whitepaper.md) · [Campaña de convergencia](https://github.com/uniscrolliabrain-cloud/agente/tree/8672f8c1035067e77de76080aabbe8d4c8030fe5/docs/convergencia-operativa-12x4)
 
 `0.2.0-beta.1` · Monorepo TypeScript / Python · Desarrollo activo
 
@@ -108,7 +108,7 @@ AgntiaPro Demo sirve como dogfooding y referencia de integración. No define las
 
 El núcleo inicial es el propio fundador, con su observación y criterio. Primero compilará tres empresas propias diferentes, hará dogfooding y observará su funcionamiento real. Después diseñará un núcleo axiomático central: operadores binarios como crear/destruir y una jerarquía recursiva de aspectos cognitivos del 0 al 8, en loop, con geometría conceptual de espiral de caracola y relación con las cards cognitivas. Los axiomas, sus relaciones y transiciones quedan abiertos hasta esa experiencia. No es un requisito de las campañas actuales ni una autorización para modificar el kernel.
 
-[Nota de investigación original](https://github.com/uniscrolliabrain-cloud/agente/blob/Trans05/docs/convergencia-operativa-12x4/00-coordinacion-multiagente/Trans05/FUTURO-NUCLEO-AXIOMATICO.md).
+[Nota de investigación original](https://github.com/uniscrolliabrain-cloud/agente/blob/46529cabd8479c9e1be6da8459485137999f40f2/docs/convergencia-operativa-12x4/00-coordinacion-multiagente/Trans05/FUTURO-NUCLEO-AXIOMATICO.md).
 
 ## Etapa actual: convergencia del core
 
@@ -123,7 +123,7 @@ No es la etapa de construir nuevos agentes especializados, SOPs empresariales, d
 | Trans03 | Proveedores, puertos y adaptadores. |
 | Trans04 | Infraestructura, observabilidad y certificación. |
 
-La [campaña de convergencia 12×4](https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/convergencia-operativa-12x4/docs/convergencia-operativa-12x4) es la referencia de coordinación, pendiente de reconciliar con las aclaraciones actuales del fundador. Verificar la grafía y autorización de cada rama antes de trabajar.
+La [campaña de convergencia 12×4](https://github.com/uniscrolliabrain-cloud/agente/tree/8672f8c1035067e77de76080aabbe8d4c8030fe5/docs/convergencia-operativa-12x4) es la referencia de coordinación, pendiente de reconciliar con las aclaraciones actuales del fundador. Verificar la grafía y autorización de cada rama antes de trabajar.
 
 ## Repositorio
 

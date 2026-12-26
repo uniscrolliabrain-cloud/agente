@@ -1,7 +1,7 @@
 # Aspecto 02 — Identidad, multitenancy y aislamiento
 
 Rama `campaign/core-02-identidad`, base `campaign/core-01-kernel-autoridad` @ `63c79417` (incluye el PEP montado tras el principal y las rutas del kernel con scope).
-Fuente: [informe 02](https://github.com/uniscrolliabrain-cloud/agente/blob/audit/product-completion-20/docs/audit-product-completion-20/02.md).
+Fuente: [informe 02](https://github.com/uniscrolliabrain-cloud/agente/blob/4a902d45cc6f58dd5fecdc34c3a7902a66cb1bfe/docs/audit-product-completion-20/02.md).
 Estado: **4 patchsets aplicados (P0 A parcial, B, C, D).** P0 E (RLS completo) y P1 F/G quedan pendientes. No fusionado en `main`.
 
 ## Método

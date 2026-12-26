@@ -162,7 +162,7 @@ No construiría un sistema paralelo para lograrlo. Conectaría las representacio
 
 ### Fuentes y límites de esta revisión
 
-He leído el [estudio original](https://github.com/uniscrolliabrain-cloud/agente/blob/docs/conexion-interfaces/docs/campaigns/conexion-interfaces/00-ESTUDIO.md), las [reglas de ingeniería](https://github.com/uniscrolliabrain-cloud/agente/blob/main/AGENTS.md), la prompt que me has pasado y los commits recientes.
+He leído el [estudio original](https://github.com/uniscrolliabrain-cloud/agente/blob/440fd5b3d47421119b1d7bdbdef44c5af33e2d37/docs/campaigns/conexion-interfaces/00-ESTUDIO.md), las [reglas de ingeniería](https://github.com/uniscrolliabrain-cloud/agente/blob/main/AGENTS.md), la prompt que me has pasado y los commits recientes.
 
 Todavía no he inspeccionado individualmente todos los componentes y endpoints de los trece espacios, ni he ejecutado sus tests. Tampoco he modificado ningún archivo. La planificación propuesta distingue deliberadamente entre implementación y certificación.
 

@@ -30,7 +30,7 @@ Localiza también la documentación canónica de arquitectura, las campañas Tra
 
 La rama de trabajo actual es:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338
 
 Toda la continuación de esta campaña debe producirse en esa rama, salvo instrucción expresa del fundador.
 
@@ -42,18 +42,18 @@ Estas ramas contienen las primeras implementaciones, decisiones y contratos que 
 
 Debes entender su contenido y su evolución:
 
-1. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/01-baseline
-2. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/02-observability
-3. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/03-cognitive-evidence
-4. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/04-slow-observer
-5. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/05-fast-agents
-6. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/06-owner-compiler
-7. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/07-domains
-8. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/08-propagation
-9. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/09-sop-factory
-10. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/10-verticals
-11. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/11-served-views
-12. https://github.com/uniscrolliabrain-cloud/agente/tree/viva/12-dogfooding
+1. https://github.com/uniscrolliabrain-cloud/agente/tree/c448b5303d11f87e59a1f18ea97fb396f499f610
+2. https://github.com/uniscrolliabrain-cloud/agente/tree/0a7b6f1658b3b6beb1e01c67e7c2b7f801538b4d
+3. https://github.com/uniscrolliabrain-cloud/agente/tree/ea00f1539041fcf5d85b971687202dce147ecf95
+4. https://github.com/uniscrolliabrain-cloud/agente/tree/d5278500a3f17eec76840f8edb6344b245d4a6dd
+5. https://github.com/uniscrolliabrain-cloud/agente/tree/eb0020fee03cc07c455b3aac9da347e93aa3a975
+6. https://github.com/uniscrolliabrain-cloud/agente/tree/b7783f2a162d01932bb33cd1ac4f8357295cf835
+7. https://github.com/uniscrolliabrain-cloud/agente/tree/52be8eda84e8e6f0242ac7a6c7de4497535b55ee
+8. https://github.com/uniscrolliabrain-cloud/agente/tree/5aefc54971dd7d1b006831b3454413a0fc55a108
+9. https://github.com/uniscrolliabrain-cloud/agente/tree/89180026802b3825df927ba301f1f159ecd191b4
+10. https://github.com/uniscrolliabrain-cloud/agente/tree/889be9fdb6a4a7f04ff225d3945fa340df77d66e
+11. https://github.com/uniscrolliabrain-cloud/agente/tree/ea58504972ee36323296672853d336893a1cd25a
+12. https://github.com/uniscrolliabrain-cloud/agente/tree/1c59dd6e62dbe4b29bb03a7748762da7939222f7
 
 No debes volver a ejecutar estas doce campañas desde cero.
 
@@ -63,7 +63,7 @@ Son antecedentes de la campaña actual.
 
 Rama:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338
 
 Referencia histórica de integración:
 
@@ -87,17 +87,17 @@ El trabajo posterior a esa integración contiene numerosas implementaciones nuev
 
 Lee íntegramente:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex/docs/viva
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338/docs/viva
 
 Especialmente:
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/docs/viva/09-ENTREGA-FINAL-CODEX.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/docs/viva/09-ENTREGA-FINAL-CODEX.md
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/docs/viva/11-CIERRE-IMPLEMENTACION-REPRESENTACION.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/docs/viva/11-CIERRE-IMPLEMENTACION-REPRESENTACION.md
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/docs/viva/12-BRIEFING-CODEX-APPS-REPRESENTACION.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/docs/viva/12-BRIEFING-CODEX-APPS-REPRESENTACION.md
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/docs/viva/13-FRACTAL-CONSOLIDATION.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/docs/viva/13-FRACTAL-CONSOLIDATION.md
 
 Commit de consolidación conceptual FRACTAL:
 
@@ -111,7 +111,7 @@ Otro agente ha trabajado extensamente en la consolidación de actores, identidad
 
 Rama:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b
 
 Referencia de entrega:
 
@@ -119,25 +119,25 @@ https://github.com/uniscrolliabrain-cloud/agente/commit/b4158e9a0bb85325267cbee5
 
 Documentación principal:
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/actors-fractal-consolidation/docs/actors/MASTER-INTEGRATION-HANDOFF.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/34b7db38ddb67d9f34cca5868ed995c40857f77b/docs/actors/MASTER-INTEGRATION-HANDOFF.md
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/actors-fractal-consolidation/docs/actors/fractal/08-VIVA-HANDOFF.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/34b7db38ddb67d9f34cca5868ed995c40857f77b/docs/actors/fractal/08-VIVA-HANDOFF.md
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/actors-fractal-consolidation/docs/actors/fractal/09-CAMPAIGN-CLOSURE.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/34b7db38ddb67d9f34cca5868ed995c40857f77b/docs/actors/fractal/09-CAMPAIGN-CLOSURE.md
 
 Lee también íntegramente estos directorios:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation/docs/actors
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b/docs/actors
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation/docs/actors/fractal
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b/docs/actors/fractal
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation/docs/actors/capabilities
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b/docs/actors/capabilities
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation/packages/domain/src/actors
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b/packages/domain/src/actors
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation/scripts/actors
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b/scripts/actors
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actors-fractal-consolidation/tests/actors
+https://github.com/uniscrolliabrain-cloud/agente/tree/34b7db38ddb67d9f34cca5868ed995c40857f77b/tests/actors
 
 Esta campaña no es una simple colección de perfiles de agentes. Es una fuente estructurada para la convergencia de actores, dominios, conocimiento, capacidades, procedimientos y representación.
 
@@ -223,7 +223,7 @@ No transformar una relación profesional en una autorización operativa.
 
 Rama:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/actor-screen-data-audit
+https://github.com/uniscrolliabrain-cloud/agente/tree/298e4ece02cacb0d783e96631856c58f0e7e1dda
 
 Commit de referencia:
 
@@ -231,7 +231,7 @@ https://github.com/uniscrolliabrain-cloud/agente/commit/869d75c84fce4b5e7b2f4ee3
 
 Documento:
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/actor-screen-data-audit/docs/actor-screen-data-audit/00-SUPERVISOR-REVIEW.md
+https://github.com/uniscrolliabrain-cloud/agente/blob/298e4ece02cacb0d783e96631856c58f0e7e1dda/docs/actor-screen-data-audit/00-SUPERVISOR-REVIEW.md
 
 Lee el directorio completo y comprueba si el agente responsable ha avanzado desde ese commit.
 
@@ -340,7 +340,7 @@ Mantener:
 
 Directorio:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex/apps/server/src/engine/observability
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338/apps/server/src/engine/observability
 
 Especialmente:
 
@@ -367,7 +367,7 @@ La integración completa de Sentry y la certificación de observabilidad todaví
 
 Directorio:
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex/apps/server/src/engine/cognition/v2
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338/apps/server/src/engine/cognition/v2
 
 Localiza y estudia:
 
@@ -448,9 +448,9 @@ No sustituirlo por un logger genérico ni mezclarlo con el Slow principal.
 
 Lee:
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/scripts/provision-vertical-slice.ts
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/scripts/provision-vertical-slice.ts
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex/scripts/lib
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338/scripts/lib
 
 Especialmente:
 
@@ -494,11 +494,11 @@ Todavía hay conexiones pendientes que debes completar, no volver a diseñar.
 
 Lee:
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/packages/domain/src/semantic-lexicon.ts
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/packages/domain/src/semantic-lexicon.ts
 
-https://github.com/uniscrolliabrain-cloud/agente/blob/integration/viva-codex/packages/domain/src/representation-ontology.ts
+https://github.com/uniscrolliabrain-cloud/agente/blob/a56c04648612ffa7f64f6165dd1c63ffb0eef338/packages/domain/src/representation-ontology.ts
 
-https://github.com/uniscrolliabrain-cloud/agente/tree/integration/viva-codex/packages/domain/src
+https://github.com/uniscrolliabrain-cloud/agente/tree/a56c04648612ffa7f64f6165dd1c63ffb0eef338/packages/domain/src
 
 El léxico semántico debe permitir relacionar:
 

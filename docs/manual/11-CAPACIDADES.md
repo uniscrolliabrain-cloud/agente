@@ -44,7 +44,7 @@ API, worker de tareas y worker cognitivo resuelven `CAPABILITY_PACKAGE_PINS` con
 
 ## Capacidades hijas desde recetas v1
 
-Algunas recetas de empresa pueden mejorar su resultado con capacidades de los repositorios hijos usando un paso `capability` opcional (`required: false` y `when` sobre una referencia que aporta el fundador). El inventario de contratos, puertos y aprobaciones está en `docs/campaigns/sops-empresa/INVENTARIO.md`. Resumen operativo:
+Algunas recetas de empresa pueden mejorar su resultado con capacidades de los repositorios hijos usando un paso `capability` opcional (`required: false` y `when` sobre una referencia que aporta el fundador). El inventario de contratos, puertos y aprobaciones está en [INVENTARIO](../legacy/docs/campaigns/sops-empresa/INVENTARIO.md). Resumen operativo:
 
 | Capacidad | Hijo | ¿Aprobación? | Entrada que usa la receta |
 |---|---|---|---|

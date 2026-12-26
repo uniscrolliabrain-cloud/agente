@@ -21,7 +21,7 @@ Fast/LAIA conversa; Slow/JEV propone; kernel autoriza; SOPs ejecutan. El launche
 Prototipo ACME con feature flag; inicio y fin de jornada, selección y recuperación de HOME, permisos denegados, reinicio, offline, aislamiento tenant, revocación, accesibilidad, batería y latencia. Comparar contra APK convencional. No alterar producción. Auditar código y ramas antes de elegir paths o dependencias.
 
 ## Arquitectura complementaria
-[Diseño técnico Android](https://github.com/uniscrolliabrain-cloud/agente/blob/docs/future-android-private-beta/docs/futuro/android-private-beta/LAUNCHER-AGNTIAPRO.md).
+[Diseño técnico Android](https://github.com/uniscrolliabrain-cloud/agente/blob/d764e00b5ce2e7178ffae8ba9dcb795602aa52b5/docs/futuro/android-private-beta/LAUNCHER-AGNTIAPRO.md).
 
 
 ## Evolución del founder: tres modos, un mismo sistema (2026-11-25)

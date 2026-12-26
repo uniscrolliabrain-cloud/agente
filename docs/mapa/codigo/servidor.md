@@ -1,0 +1,146 @@
+<!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
+# Servidor y rutas
+
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 107 archivos, 22.946 líneas. [Volver al mapa](../CODIGO.md).
+
+## apps/server/src
+
+Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+
+- [acme-owner.ts](../../../apps/server/src/acme-owner.ts) · 69 líneas · lo usa viva-owner-preflight.ts — El owner del tenant demo `acme` entra con su cuenta de GitHub. Dentro: `ACME_TENANT_ID`, `ACME_DISPLAY_NAME`, `acmeOwnerGithub`, `isAcmeOwnerLogin`, `bindAcmeOwner`.
+- [actions-deferred.ts](../../../apps/server/src/actions-deferred.ts) · 219 líneas · lo usan 2 · 5 pruebas — Deshacer: una acción aprobada espera un momento y se puede cancelar. Dentro: `DeferredActions`, `StoreDeferredStore`, `MemoryDeferredStore`, `DeferredStatus`, `DeferredRecord`.
+- [actions.ts](../../../apps/server/src/actions.ts) · 1374 líneas · lo usan 3 · 18 pruebas — Acciones que esperan aprobación: proponer, decidir y ejecutar. Dentro: `ACTION_REVISION_VERSION`, `actionRevisionDigest`, `ActionService`, `ActionsStore`, `ActionDispatchIntent`.
+- [admin-clients.ts](../../../apps/server/src/admin-clients.ts) · 153 líneas · lo usa app.ts — Panel maestro de clientes. Solo admin. Lista los clientes del repo (clientes/`nombre`/) y su estado real en la DB del tenant correspondiente. Dentro: `adminClientsRoutes`.
+- [admin-routes.ts](../../../apps/server/src/admin-routes.ts) · 295 líneas · lo usa app.ts — Rutas de administración: empresas, usuarios y mantenimiento. Solo para administradores. Dentro: `adminRoutes`.
+- [admin-tenants.ts](../../../apps/server/src/admin-tenants.ts) · 346 líneas · lo usa app.ts — Panel admin de tenants: health, uso, kill switch. Dentro: `adminTenantsRoutes`.
+- [agenda-routes.ts](../../../apps/server/src/agenda-routes.ts) · 202 líneas · lo usan 4 · 3 pruebas — Agenda del equipo: lo que cada profesional digital tiene previsto. Dentro: `ME`, `founderBoard`, `ideaId`, `routinesBetween`, `agendaRoutes`.
+- [agent.ts](../../../apps/server/src/agent.ts) · 52 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `makeRuntime`.
+- [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
+- [app.ts](../../../apps/server/src/app.ts) · 2131 líneas · lo usan 6 · 71 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
+- [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
+- [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
+- [auth.ts](../../../apps/server/src/auth.ts) · 154 líneas · lo usan 5 · 10 pruebas — Sesiones con contraseña: crear, comprobar y cerrar el acceso. Dentro: `Auth`, `createAuth`.
+- [backup-tenant.ts](../../../apps/server/src/backup-tenant.ts) · 174 líneas · lo usan 2 · 1 prueba — Copia y restauración de una sola empresa. Dentro: `runTenantBackup`, `runTenantRestore`, `TenantBackupOptions`, `TenantBackupResult`, `TenantRestoreOptions`.
+- [backup.ts](../../../apps/server/src/backup.ts) · 146 líneas · lo usan 2 · 1 prueba — Copia de seguridad de los datos y de la base embebida. Con Postgres en la misma máquina se equivoca: ver el tema 1 del mapa. Dentro: `databaseMode`, `runBackup`, `BackupOptions`, `BackupResult`.
+- [billing-routes.ts](../../../apps/server/src/billing-routes.ts) · 97 líneas · lo usa app.ts — Avisos de cobro de Stripe, con la firma comprobada. Dentro: `stripeCustomerBindingSchema`, `assertStripeCustomerBinding`, `billingWebhookRoutes`, `billingRoutes`.
+- [browser-console.ts](../../../apps/server/src/browser-console.ts) · 41 líneas · lo usa browser.ts — Página para ver y manejar el navegador remoto mediante capturas; la web visitada no se ejecuta aquí. Dentro: `browserConsole`.
+- [browser.ts](../../../apps/server/src/browser.ts) · 295 líneas · lo usan 2 · 2 pruebas — Habla con el navegador aislado (`apps/worker`) y guarda sus sesiones. Dentro: `BrowserService`.
+- [business-routes.ts](../../../apps/server/src/business-routes.ts) · 161 líneas · lo usa app.ts — Rutas del grafo de la empresa: entidades, relaciones y exportación. Dentro: `businessRoutes`.
+- [call-voices.ts](../../../apps/server/src/call-voices.ts) · 28 líneas · lo usa calls.ts · 1 prueba — Voz de partida de cada profesional de AgntiaPro. Son voces publicas de ElevenLabs, una distinta por persona; lo que se elija en Ajustes manda. Dentro: `STARTING_VOICES`, `TOOL_SPEAKERS`, `SIMLI_RUBY`, `STARTING_FACES`.
+- [calls.ts](../../../apps/server/src/calls.ts) · 295 líneas · lo usa app.ts · 2 pruebas — Voz (ElevenLabs) y cara (Anam o Simli) de cada profesional en las llamadas del chat. Dentro: `callsRoutes`, `CallAgent`, `CallsDeps`.
+- [canonical-owner.ts](../../../apps/server/src/canonical-owner.ts) · 62 líneas · lo usan 4 · 8 pruebas — Une la cuenta verificada del fundador con la empresa real, `agntia`. Dentro: `CANONICAL_TENANT_ID`, `CANONICAL_TENANT_NAME`, `CANONICAL_OWNER_EMAIL`, `isCanonicalOwnerEmail`, `bindCanonicalOwner`.
+- [capability-installations.ts](../../../apps/server/src/capability-installations.ts) · 241 líneas · lo usan 5 · 11 pruebas — Decide qué paquetes de capacidades se instalan al arrancar, con su versión fijada. Dentro: `readCapabilityPackagePins`, `buildCapabilityInstallations`, `installCapabilityBatch`, `CapabilityInstallationContext`, `ChildCapabilityPorts`.
+- [chat-sop-catalog-routes.ts](../../../apps/server/src/chat-sop-catalog-routes.ts) · 28 líneas · lo usa app.ts — Lista de procedimientos visibles desde el chat. Dentro: `chatSopCatalogRoutes`.
+- [cognition-routes.ts](../../../apps/server/src/cognition-routes.ts) · 57 líneas · lo usa app.ts · 1 prueba — API de tarjetas cognitivas del owner autenticado. Dentro: `cognitionRoutes`.
+- [cognition-v2-routes.ts](../../../apps/server/src/cognition-v2-routes.ts) · 285 líneas · lo usa app.ts · 3 pruebas — Rutas de la memoria: notas, opiniones, fuentes de cada respuesta, dudas y recorrido cognitivo. Dentro: `cognitionV2Routes`.
+- [cognition-worker-entry.ts](../../../apps/server/src/cognition-worker-entry.ts) · 30 líneas · se arranca aparte — Arranque del proceso que ejecuta Slow y las proyecciones de memoria.
+- [company-routes.ts](../../../apps/server/src/company-routes.ts) · 389 líneas · lo usa app.ts — Datos del espacio «Hoy» de la empresa. Dentro: `companyRoutes`.
+- [computer-routes.ts](../../../apps/server/src/computer-routes.ts) · 77 líneas · lo usa app.ts — Rutas para usar el Computer de la empresa. Dentro: `computerRoutes`.
+- [computer-tools.ts](../../../apps/server/src/computer-tools.ts) · 136 líneas · lo usan 2 — Herramientas del Computer que puede usar un agente en el chat. Dentro: `computerInstructions`, `computerTools`.
+- [computer.ts](../../../apps/server/src/computer.ts) · 958 líneas · lo usan 5 · 4 pruebas — Computer aislado con Docker: órdenes, archivos y límites. Dentro: `computerLimits`, `computerCommandSchema`, `computerPathSchema`, `computerWriteSchema`, `dockerExecutionBackend`.
+- [config.ts](../../../apps/server/src/config.ts) · 329 líneas · lo usan 41 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
+- [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 9 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
+- [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 408 líneas · lo usan 82 · 57 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 199 · 282 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
+- [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
+- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 99 · 12 pruebas — Reexporta los errores comunes de `packages/domain`.
+- [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
+- [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.
+- [fichas-contexto.ts](../../../apps/server/src/fichas-contexto.ts) · 107 líneas · lo usa app.ts · 3 pruebas — Lo que dicen hoy las fichas de aquello que se pregunta, para que el agente ya lo tenga delante. Dentro: `fichasDe`, `pintaFichas`, `todoDeToolset`, `mencionadas`, `Encontrado`.
+- [fichas.ts](../../../apps/server/src/fichas.ts) · 238 líneas · lo usan 3 · 3 pruebas — Las fichas de la empresa: clientes, dinero, producción, personas y lo demás de `MODULOS`. Dentro: `Fichas`, `fichasRoutes`, `portalRoutes`, `fichasToolset`, `Quien`.
+- [file-text.ts](../../../apps/server/src/file-text.ts) · 56 líneas · lo usan 2 · 1 prueba — Texto de los documentos subidos (texto, Word y PDF) para que la empresa pueda consultarlos. Dentro: `MAX_TEXT`, `wordText`, `readableText`.
+- [files.ts](../../../apps/server/src/files.ts) · 359 líneas · lo usan 12 · 7 pruebas — Archivos de la empresa: subir, clasificar, leer y borrar, con su límite de tamaño. Dentro: `MEDIA_MAX_BYTES`, `categoryFromMime`, `isDocument`, `Files`.
+- [form-routes.ts](../../../apps/server/src/form-routes.ts) · 56 líneas · lo usa app.ts — Endpoints para construir y confirmar formularios. Dentro: `formRoutes`.
+- [gift.ts](../../../apps/server/src/gift.ts) · 220 líneas · lo usan 2 — La llegada de un hijo del fundador a la aplicación de siempre. Dentro: `missionsFor`, `guestMission`, `giftRoutes`, `giftEntryRoutes`, `Guest`.
+- [github.ts](../../../apps/server/src/github.ts) · 259 líneas · lo usan 2 · 2 pruebas — GitHub en el chat para todos los agentes, a traves de Composio. Dentro: `GitHubService`, `GitHubStatus`.
+- [gmb-routes.ts](../../../apps/server/src/gmb-routes.ts) · 36 líneas · lo usa app.ts — OAuth y publicacion en Google Business Profile. Dentro: `gmbRoutes`.
+- [google-auth.ts](../../../apps/server/src/google-auth.ts) · 453 líneas · lo usan 4 · 8 pruebas — Conexión con Google: permiso, renovación y cuenta de cada persona. Dentro: `GoogleAuth`, `GoogleConnection`, `GoogleAuthChecks`.
+- [hojas-routes.ts](../../../apps/server/src/hojas-routes.ts) · 59 líneas · lo usa app.ts · 1 prueba — Hojas de cálculo de la empresa. Guarda lo escrito; las fórmulas se calculan al enseñarlas. Dentro: `sheetRoutes`, `Sheet`.
+- [index.ts](../../../apps/server/src/index.ts) · 309 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
+- [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
+- [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
+- [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 9 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
+- [log.ts](../../../apps/server/src/log.ts) · 200 líneas · lo usan 42 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
+- [media-routes.ts](../../../apps/server/src/media-routes.ts) · 201 líneas · lo usa app.ts · 1 prueba — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `mediaRoutes`, `byteRange`, `MediaCollection`.
+- [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
+- [modelos.ts](../../../apps/server/src/modelos.ts) · 102 líneas · lo usan 4 · 1 prueba — El único sitio donde se decide qué modelo usa cada agente. Dentro: `MODELOS`, `modelosSchema`, `PRINCIPAL`, `SPRINT_MODELOS`, `openRouterLaneKey`.
+- [notification-prefs.ts](../../../apps/server/src/notification-prefs.ts) · 54 líneas · lo usa app.ts — Qué avisos quiere recibir cada usuario. Dentro: `notificationPrefsRoutes`.
+- [notifications-stream.ts](../../../apps/server/src/notifications-stream.ts) · 144 líneas · lo usa app.ts · 2 pruebas — Avisos en directo a la pantalla. Dentro: `notificationVisible`, `notificationsStreamRoutes`, `NotificationRow`, `NotificationViewer`.
+- [oauth-login.ts](../../../apps/server/src/oauth-login.ts) · 472 líneas · lo usa app.ts · 1 prueba — Entrar con Google o GitHub. Dentro: `accountAliases`, `oauthLoginRoutes`.
+- [own-speech.ts](../../../apps/server/src/own-speech.ts) · 112 líneas · lo usan 3 · 1 prueba — Voz y dictado hechos en este servidor (infra/servidor/voz). Dentro: `ownService`, `SPARE_VOICES`, `own`, `ownVoices`, `ownSpeech`.
+- [portfolio-routes.ts](../../../apps/server/src/portfolio-routes.ts) · 31 líneas · lo usa app.ts — Rutas de proyectos para la Cartera. Dentro: `portfolioRoutes`.
+- [professional-routes.ts](../../../apps/server/src/professional-routes.ts) · 123 líneas · lo usa app.ts · 2 pruebas — Ficha de cada profesional: su historia y su trabajo real. La historia se escribe como borrador y solo llega a la conversación cuando la persona la valida. Dentro: `professionalRoutes`.
+- [projects-routes.ts](../../../apps/server/src/projects-routes.ts) · 310 líneas · lo usa app.ts — Rutas de proyectos: crear, editar, bloques y memorias enlazadas. Dentro: `projectRoutes`.
+- [rag-routes.ts](../../../apps/server/src/rag-routes.ts) · 128 líneas · lo usa app.ts · 1 prueba — Rutas del buscador por significado: subir, buscar, reindexar y borrar fuentes. Dentro: `ragRoutes`.
+- [rate-limit.ts](../../../apps/server/src/rate-limit.ts) · 84 líneas · lo usan 12 — Limita cuántas peticiones puede hacer cada uno. Dentro: `RateLimiter`, `RateLimitResult`.
+- [resend-delivery.ts](../../../apps/server/src/resend-delivery.ts) · 85 líneas · lo usan 2 · 1 prueba — Recibe de Resend si un correo se entregó, rebotó o falló. Dentro: `bindResendDelivery`, `resendDeliveryRoutes`.
+- [resend-workspace.ts](../../../apps/server/src/resend-workspace.ts) · 88 líneas · lo usa app.ts · 1 prueba — Envía el correo por Resend con los remitentes autorizados de cada empresa. Dentro: `createResendWorkspace`.
+- [rollback.ts](../../../apps/server/src/rollback.ts) · 97 líneas · lo usan 2 — Rollback automatico cuando release:verify falla. Guarda el ultimo deploy bueno en .agente/releases/`stamp`/ y permite volver a el con un comando. Dentro: `recordGoodRelease`, `listGoodReleases`, `rollbackToRelease`, `hasRollbackRequested`, `ReleaseRecord`.
+- [search-routes.ts](../../../apps/server/src/search-routes.ts) · 26 líneas · lo usa app.ts · 1 prueba — Búsqueda en el patrimonio de información (repos y chats). Dentro: `searchRoutes`.
+- [social-routes.ts](../../../apps/server/src/social-routes.ts) · 41 líneas · lo usa app.ts — Conexión con redes sociales. Es una maqueta: ver el tema 14 del mapa. Dentro: `socialRoutes`.
+- [tenant-principal.ts](../../../apps/server/src/tenant-principal.ts) · 201 líneas · lo usan 2 · 5 pruebas — Averigua en qué empresa trabaja la persona de esta petición. Dentro: `syntheticHumanActor`, `resolveTenantPrincipal`, `PrincipalFailureCode`, `TenantPrincipal`, `PrincipalFailure`.
+- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 91 · 109 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
+- [threads-routes.ts](../../../apps/server/src/threads-routes.ts) · 392 líneas · lo usa app.ts — Rutas de las conversaciones: lista, mensajes, nombre, proyecto y borrado. Dentro: `threadRoutes`.
+- [transversal-routes.ts](../../../apps/server/src/transversal-routes.ts) · 44 líneas · lo usa app.ts — Lo que le llega a una persona aunque haya cambiado de interlocutor: resultados de encargos y mensajes de su equipo. Dentro: `transversalRoutes`.
+- [users.ts](../../../apps/server/src/users.ts) · 204 líneas · lo usan 37 · 51 pruebas — Usuarios: alta, contraseña, rol y datos de cada persona. Dentro: `userRoleSchema`, `userSetupSchema`, `userSchema`, `hashPassword`, `verifyPassword`.
+- [voice-routes.ts](../../../apps/server/src/voice-routes.ts) · 210 líneas · lo usa app.ts — Agente de telefono: estado del canal, marcar y consultar. Dentro: `voiceRoutes`.
+- [web-comercial.ts](../../../apps/server/src/web-comercial.ts) · 61 líneas · lo usa app.ts · 1 prueba — Sirve la web comercial en `www` y la aplicación en `app` desde el mismo servidor. Dentro: `WEB_ORIGIN`, `APP_ORIGIN`, `webComercial`.
+- [whatsapp-routes.ts](../../../apps/server/src/whatsapp-routes.ts) · 179 líneas · lo usa app.ts · 3 pruebas — Aprobacion y envio de WhatsApp. Dentro: `extractIncomingMessage`, `whatsappWebhookRoutes`, `whatsappRoutes`, `IncomingWhatsApp`.
+- [worker-entry.ts](../../../apps/server/src/worker-entry.ts) · 50 líneas · se arranca aparte — Arranque del proceso que ejecuta las tareas en segundo plano.
+- [workspace.ts](../../../apps/server/src/workspace.ts) · 993 líneas · lo usan 2 · 4 pruebas — Correo, calendario y archivos de Google como espacio de trabajo del agente. Dentro: `WorkspaceService`, `WorkspaceEffect`.
+- [worlds.ts](../../../apps/server/src/worlds.ts) · 95 líneas · lo usa app.ts · 1 prueba — Guarda los mundos de Gaming y trae las piezas del World Computer. Dentro: `worldRoutes`.
+
+## apps/server/src/demo
+
+Demostración sin llaves reales.
+
+- [entry.ts](../../../apps/server/src/demo/entry.ts) · 135 líneas · se arranca aparte — Arranca la demostración con un entorno separado y sin llaves reales.
+- [model.ts](../../../apps/server/src/demo/model.ts) · 242 líneas · lo usa entry.ts · 1 prueba — Modelo con guion para la demostración. Dentro: `demoModel`, `demoResponse`, `createDemoModel`.
+
+## apps/server/src/espacio
+
+Mi espacio: Drive, documentos, PDF, perfil y cuenta.
+
+- [cuenta.ts](../../../apps/server/src/espacio/cuenta.ts) · 184 líneas · lo usa app.ts · 1 prueba — La cuenta propia de cada persona: su dirección de la empresa y una contraseña. Dentro: `FRESH_MS`, `accountDomain`, `Accounts`, `PUBLIC_ACCOUNT_PATHS`, `accountEntryRoutes`.
+- [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 3 · 3 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
+- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 347 líneas · lo usan 3 · 2 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `partition`, `nodeName`, `shareSchema`, `typeOf`.
+- [ia.ts](../../../apps/server/src/espacio/ia.ts) · 138 líneas · lo usan 2 · 1 prueba — Lo que la IA puede hacer con archivos, documentos, PDF y perfil. Dentro: `writeDoc`, `stepSchema`, `stepsSchema`, `runSteps`, `planDrive`.
+- [pdf.ts](../../../apps/server/src/espacio/pdf.ts) · 30 líneas · lo usa rutas.ts · 1 prueba — Juntar, separar y rellenar. Leer y firmar se hace en la pantalla. Dentro: `pagesOf`, `joinPdfs`, `takePages`, `lookPdf`, `fillForm`.
+- [perfil.ts](../../../apps/server/src/espacio/perfil.ts) · 58 líneas · lo usan 2 — La página de cada persona y lo que publica para su equipo. Solo se ve dentro de la empresa. Dentro: `profileEdit`, `postInput`, `Profiles`, `Profile`, `Post`.
+- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 135 líneas · lo usa app.ts — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `driveRoutes`, `profileRoutes`, `SpaceDeps`.
+
+## apps/server/src/mail
+
+Correo propio: buzones, conversaciones, borradores y envío.
+
+- [agent.ts](../../../apps/server/src/mail/agent.ts) · 106 líneas · lo usan 5 · 1 prueba — La parte de los agentes: leer, resumir y dejar borradores. No existe ninguna función de envío aquí, a propósito. Dentro: `askSchema`, `completeWithModel`, `helperFor`, `ask`, `mailToolset`.
+- [parse.ts](../../../apps/server/src/mail/parse.ts) · 50 líneas · lo usan 2 · 1 prueba — De correo en bruto a mensaje. El contenido es siempre texto ajeno: aquí no se ejecuta ni se obedece nada. Dentro: `plain`, `fresh`, `parseMail`, `splitOf`, `Incoming`.
+- [routes.ts](../../../apps/server/src/mail/routes.ts) · 84 líneas · lo usa app.ts — Rutas del correo. La entrada la llama Cloudflare; el resto, personas con sesión. Dentro: `MAIL_ENTRY`, `mailEntryRoutes`, `mailRoutes`.
+- [service.ts](../../../apps/server/src/mail/service.ts) · 426 líneas · lo usan 4 — Buzones, conversaciones, borradores y envío. Todo pasa por aquí: rutas, agentes y entrada. Dentro: `UNDO_MS`, `MailService`, `MailOptions`, `MailNews`, `ThreadItem`.
+- [types.ts](../../../apps/server/src/mail/types.ts) · 74 líneas · lo usan 7 — Buzones de la empresa con dominio propio. Formas guardadas y reglas de acceso. Regla central: un agente solo puede dejar borradores «por aprobar». Dentro: `KINDS`, `COMPANY`, `partition`, `address`, `localPart`.
+
+## apps/server/src/middleware
+
+Lo que pasa antes de cada petición.
+
+- [request-logger.ts](../../../apps/server/src/middleware/request-logger.ts) · 137 líneas · lo usa app.ts · 1 prueba — Apunta cada petición con su número de seguimiento. Dentro: `requestLogger`, `RequestLoggerOptions`.
+
+## apps/server/src/routes
+
+Rutas de analítica, vistas, espacios y Observer.
+
+- [analytics.ts](../../../apps/server/src/routes/analytics.ts) · 166 líneas · lo usa app.ts · 1 prueba — Datos de la analítica de la empresa activa. Dentro: `analyticsRoutes`.
+- [chat-views.ts](../../../apps/server/src/routes/chat-views.ts) · 34 líneas · lo usa app.ts · 1 prueba — Lo que los profesionales han enseñado en una conversación, con datos de ahora. Dentro: `chatViewsRoutes`.
+- [observer.ts](../../../apps/server/src/routes/observer.ts) · 58 líneas · lo usa app.ts — Rutas del Observer de diagnóstico. Dentro: `observerRoutes`.
+- [views.ts](../../../apps/server/src/routes/views.ts) · 110 líneas · lo usa app.ts · 1 prueba — Devuelve la vista pedida, lista para pintar. Dentro: `viewsRoutes`.
+- [workspaces.ts](../../../apps/server/src/routes/workspaces.ts) · 202 líneas · lo usan 2 · 2 pruebas — Lista de espacios y sus vistas. Dentro: `findWorkspaceView`, `workspacePrincipal`, `workspacesRoutes`, `WorkspaceRouteVariables`.
+
+## apps/server/src/skills
+
+Rutas de skills y procedimientos.
+
+- [professional-skills.ts](../../../apps/server/src/skills/professional-skills.ts) · 37 líneas · solo lo usan pruebas · 1 prueba — Lee qué skills tiene instaladas un profesional. Dentro: `readProfessionalSkills`.
+- [routes.ts](../../../apps/server/src/skills/routes.ts) · 73 líneas · lo usan 2 — Rutas del catálogo de skills de la empresa. Dentro: `skillSchema`, `skillsRoutes`, `SkillsStore`.
+- [sop-routes.ts](../../../apps/server/src/skills/sop-routes.ts) · 185 líneas · lo usa app.ts · 4 pruebas — Rutas de los procedimientos: guardar, activar, ejecutar y consultar. Dentro: `sopRoutes`, `SopStore`.

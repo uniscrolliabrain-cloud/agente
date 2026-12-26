@@ -17,7 +17,7 @@ Tres empresas propias para dogfooding: agntia, agntia-iadev, agntia-sevende.
 3. [04-CONTRATOS](../04-CONTRATOS-COMPARTIDOS.md), [05-COORDINACION](../05-COORDINACION.md),
    [06-GUIAS-EJECUTOR](../06-GUIAS-EJECUTOR.md).
 4. `AGENTS.md` y `docs/agent-context/LECCIONES.md`.
-5. [Bitácora viva](https://github.com/uniscrolliabrain-cloud/agente/blob/plano/reparto-5-agentes/docs/plano/informes/BITACORA.md) (últimas 30 líneas) y tu ledger `informes/LEDGER-AGx.md`.
+5. [Bitácora viva](https://github.com/uniscrolliabrain-cloud/agente/blob/d8d664958da61808dcd87d19a698b37053e9dcbd/docs/plano/informes/BITACORA.md) (últimas 30 líneas) y tu ledger `informes/LEDGER-AGx.md`.
 
 En cada macroturno lee **solo** la ficha del aspecto (`docs/plano/aspectos/<ID>-*.md`)
 y, si es un B, su audit (`docs/plano/audits/NN.md`). No releas todo el plano.

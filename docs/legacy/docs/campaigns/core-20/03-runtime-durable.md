@@ -1,7 +1,7 @@
 # Aspecto 03 — Runtime determinista y ejecución durable
 
 Rama `campaign/core-03-runtime`, base `campaign/core-02-identidad` @ `13403aab` (encima de core-01).
-Fuente: [informe 03](https://github.com/uniscrolliabrain-cloud/agente/blob/audit/product-completion-20/docs/audit-product-completion-20/03.md).
+Fuente: [informe 03](https://github.com/uniscrolliabrain-cloud/agente/blob/4a902d45cc6f58dd5fecdc34c3a7902a66cb1bfe/docs/audit-product-completion-20/03.md).
 Estado: **4 patchsets aplicados** (P0 A parcial, P0 C parcial, P0 D parcial, P1 E parcial). No fusionado en `main`.
 
 ## Patchsets

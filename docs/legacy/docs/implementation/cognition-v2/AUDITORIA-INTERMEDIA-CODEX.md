@@ -9,7 +9,7 @@ Checkpoint UTC: 2026-11-16T13:47:34.208372+00:00. Código auditado: [640a55db01f
 ## A. Identificación y trazabilidad
 
 - Repositorio: https://github.com/uniscrolliabrain-cloud/agente.
-- Rama principal: [feat/cognition-v2-runtime-C00-C15](https://github.com/uniscrolliabrain-cloud/agente/tree/feat/cognition-v2-runtime-C00-C15).
+- Rama principal: [feat/cognition-v2-runtime-C00-C15](https://github.com/uniscrolliabrain-cloud/agente/tree/685ef3a17e77245fdb2d7b438584c237beccd91e).
 - HEAD de código auditado completo: `640a55db01fc9f934bf927dec53e97035f0455f3`. Base utilizada y main remoto: `54b8d5407a8576459448c4d059a877297d18ca7a`.
 - Referencia documental: `audit/preflight-cognition-option3-20261115` @ `1e007d75b470490fe2ca8943ed5dc91803af039a`.
 - UTC de generación: `2026-11-16T13:47:34.208372+00:00`.

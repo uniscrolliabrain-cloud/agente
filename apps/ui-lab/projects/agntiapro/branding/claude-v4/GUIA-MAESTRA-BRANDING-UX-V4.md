@@ -1,7 +1,7 @@
 # AgntiaPro: Guía Maestra de Branding y UX V4
 
 **Vigente desde el 20-12-2026.** Sustituye a la V2 y la V3 en estilo visual; esas guías se conservan como historia.
-Referencias visuales: `docs/ux-estilo/referencias/` (33 capturas y mockups aprobados por el responsable). Análisis detallado: `docs/ux-estilo/01-SISTEMA.md`.
+Referencias visuales: `docs/manual/ux-estilo/referencias/` (33 capturas y mockups aprobados por el responsable). Análisis detallado: `docs/manual/ux-estilo/01-SISTEMA.md`.
 Contexto: herramienta privada en desarrollo (dogfooding en el móvil del responsable). Prioridad: estética que guste y pantallas que funcionen, una a una y validadas por el responsable.
 
 ## 1. ADN
@@ -90,8 +90,8 @@ Mismos nombres `--ag-*` que hoy (`apps/web/src/design-system/agntia-tokens.css` 
    - Pantallas de app (permiso, presupuesto, campaña…).
    - Contenidos.
 3. **Adaptar antes que crear:** primero se reestilan las pantallas existentes; las nuevas solo se crean con datos reales o con un estado vacío honesto.
-4. Cada pantalla: `pnpm typecheck`, pruebas de la web y captura móvil comparada con su referencia. Informe breve en `docs/ux-estilo/`.
+4. Cada pantalla: `pnpm typecheck`, pruebas de la web y captura móvil comparada con su referencia. Informe breve en `docs/manual/ux-estilo/`.
 5. Agntia Code no se toca salvo petición expresa.
 
 ## 9. Precedencia
-Esta V4 > `docs/ux-estilo/01-SISTEMA.md` (detalle) > V3 y V2 (historia). Ante una duda visual, manda la referencia aprobada en `docs/ux-estilo/referencias/`.
+Esta V4 > `docs/manual/ux-estilo/01-SISTEMA.md` (detalle) > V3 y V2 (historia). Ante una duda visual, manda la referencia aprobada en `docs/manual/ux-estilo/referencias/`.
