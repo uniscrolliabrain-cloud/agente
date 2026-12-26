@@ -70,6 +70,7 @@ test("cambiar el rol de una persona no oculta lo suyo; salir de la empresa sí",
     await assert.rejects(m.runtime.context.assertAuthorized(antes), /DENIED/, "un permiso viejo ya no vale");
     const { contexto } = await m.pregunta("¿Qué presupuesto tiene Sol?");
     assert.match(contexto, /1\.480 euros[^\n]*longitudinal_excerpt/, "sus palabras");
+    assert.match(contexto, new RegExp(`1\\.480 euros[^\\n]*longitudinal_excerpt[^\\n]*"said":"${new Date().toISOString().slice(0, 10)}"`), "con el día en que lo dijo");
     assert.match(contexto, /1\.480 euros[^\n]*"epistemic":"inference"/, "sus notas");
     await m.db.put("system", "users", { id: "alicia", data: { active: false } });
     await assert.rejects(m.pregunta("¿Qué presupuesto tiene Sol?"));

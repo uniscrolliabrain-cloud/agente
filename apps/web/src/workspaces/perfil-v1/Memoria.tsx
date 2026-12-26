@@ -1,6 +1,6 @@
 // MEMORIA_A_LA_VISTA_V1 - lo que los agentes recuerdan de ti: verlo, corregirlo, tenerlo a mano y olvidarlo.
 import { useEffect, useState } from "react";
-import { Pin, PinOff } from "lucide-react";
+import { Pin, PinOff, Search } from "lucide-react";
 import { changeNote, forgetNote, readNotes, type Note } from "../../api/notes";
 import { dayOf } from "../drive-v1/modelo";
 import { Hoja } from "../piel-v1/Piel";
@@ -15,7 +15,7 @@ export default function Memoria() {
   return (
     <div className="es-body">
       <p className="pz-quiet">Esto es lo que tus agentes recuerdan de lo que has hablado con ellos. Solo lo ves tú.</p>
-      <label className="pz-field"><span>Buscar</span><input type="search" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} /></label>
+      <label className="es-search"><Search size={20} aria-hidden="true" /><input type="search" aria-label="Buscar en la memoria" placeholder="Buscar" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} /></label>
       {bad && <p className="pz-error" role="alert">{bad}</p>}
       {notes && !notes.length && <p className="pz-empty">{text ? "No recuerdan nada de eso." : "Todavía no recuerdan nada. Se irá llenando al hablar con ellos."}</p>}
       <div className="pz-list">{notes?.map((n) => <button key={n.id} type="button" onClick={() => setOpen(n)}><span><b>{n.title}</b><small>{n.text}</small></span>{n.pinned && <Pin size={16} aria-label="A mano" />}</button>)}</div>

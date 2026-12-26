@@ -21,3 +21,20 @@ test("lo que se corrige lo saben los agentes, y lo que se olvida no vuelve por n
     assert.doesNotMatch((await m.pregunta("¿Sigues ahí?", "uno")).historial, /Marta/, "ni la conversación donde se dijo");
   } finally { await m.close(); }
 });
+
+test("lo que la persona pidió recordar también se suelta, se corrige y se olvida", async () => {
+  const m = await mundo();
+  try {
+    await m.di("Apunta que el logo de Tucán es verde", "uno");
+    const yo = await m.identity(), [turno] = await m.db.rawQuery<{ id: string }>("SELECT event_id AS id FROM cognition_v2_events WHERE tenant='A' AND event->'payload'->>'text' LIKE '%Tucán%'");
+    const proyecta = async () => { while (await m.runtime.projector.tick("A")); };
+    await m.runtime.memories.remember(yo, { text: "El logo de Tucán es verde", about: "Tucán", sourceEventId: turno!.id }); await proyecta();
+    const una = async () => (await listNotes(m.runtime, yo, "Tucán")).find((n) => n.title === "Tucán")!;
+    let nota = await una(); assert.equal(nota.pinned, true);
+    nota = (await changeNote(m.runtime, yo, nota.id, nota.revision, { pinned: false }))!; await proyecta(); assert.equal((await una()).pinned, false);
+    await changeNote(m.runtime, yo, nota.id, nota.revision, { text: "El logo de Tucán es azul" }); await proyecta(); assert.match((await una()).text, /azul\nCorregido/);
+    assert.match((await m.pregunta("¿De qué color es el logo de Tucán?", "dos")).contexto, /es azul/);
+    assert.equal(await forgetNote(m.runtime, yo, nota.id), true); await proyecta();
+    assert.doesNotMatch((await m.pregunta("¿De qué color es el logo de Tucán?", "tres")).contexto, /verde|azul/);
+  } finally { await m.close(); }
+});
