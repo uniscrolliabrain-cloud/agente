@@ -116,6 +116,7 @@ test("la sala de dos jugadores pasa recados y estados, separa empresas y caduca 
     const seen = await call("GET", "/sala/FAMILIA?de=padre1&desde=0", undefined, "padre");
     assert.equal((seen.data.mensajes as { n: number; tipo: string }[]).length, 4);
     assert.deepEqual((seen.data.presentes as string[]).sort(), ["hijo22", "padre1"]);
+    assert.equal((await call("POST", "/sala/RODAJE", { de: "padre1", tipo: "rodaje", datos: { rigs: [], air: "juego" } }, "padre")).status, 200); assert.equal((await call("POST", "/sala/RODAJE", { de: "padre1", tipo: "otro", datos: {} }, "padre")).status, 422);
     const later = await call("GET", "/sala/FAMILIA?de=padre1&desde=2", undefined, "padre");
     assert.deepEqual((later.data.mensajes as { n: number; tipo: string }[]).map((m) => m.tipo), ["ia", "habla"], "solo llega lo que no se había leído");
     assert.equal((await call("GET", "/sala/FAMILIA?de:padre1", undefined, "padre")).status, 422, "sin nombre de jugador no se entra");

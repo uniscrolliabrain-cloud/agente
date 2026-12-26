@@ -126,7 +126,7 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
   /** GRAN_MUNDO_V2 - sala de dos jugadores: recados de voz (WebRTC), estado y lo que dicen los personajes. */
   app.post("/sala/:code", async (c) => {
     const code = roomCode.parse(c.req.param("code"));
-    const input = z.strictObject({ de: roomId, tipo: z.enum(["offer", "answer", "ice", "estado", "ia", "habla"]), datos: z.unknown() }).parse(await c.req.json());
+    const input = z.strictObject({ de: roomId, tipo: z.enum(["offer", "answer", "ice", "estado", "ia", "habla", "rodaje"]), datos: z.unknown() }).parse(await c.req.json());
     if (JSON.stringify(input.datos ?? null).length > 60_000) throw new AppError("Ese mensaje es demasiado grande", 413);
     return c.json({ n: rooms.post(`${c.get("ctx").tenantId}:${code}`, input.de, input.tipo, input.datos ?? null) });
   });

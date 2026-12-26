@@ -5,6 +5,8 @@ import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft } from "../contracts";
 import { colorsOf } from "./build-catalog";
 import type { WorldCharacter } from "./characters";
+import { Gear, type GearView } from "./gear";
+import { fovOf, lookOf, type ActorNow, type Ground, type Pose } from "./rodaje";
 import { makeDoll, type Doll } from "./doll";
 import type { GameSoundEvent } from "./sound-rules";
 import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
@@ -175,6 +177,8 @@ export interface BigHooks {
 }
 export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks }
 export interface PeerView { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; who: CharacterDraft }
+/** RODAJE_V1 - quien rueda decide desde fuera qué cámara se ve y, al repetir una toma, dónde está cada uno. */
+export interface FilmHook { step(dt: number, time: number, actors: ActorNow[], game: Pose, ground: Ground): { pose: Pose | null; actors: ActorNow[] | null; hold: boolean; gear: GearView[] } }
 interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Entity; mesh: pc.Mesh; others: (pc.Mesh | pc.VertexBuffer)[]; tris: number; props: Prop[]; minY: number; maxY: number }
 
 const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
@@ -208,6 +212,7 @@ export class BigEngine {
   private climb: { p: Prop; h: number; a: number } | null = null;
   private ride: { t: number; speed: number } | null = null;
   private readonly doll: Doll;
+  private readonly who: CharacterDraft;
   private readonly seed: number;
   private readonly cut: Set<string>;
   private readonly hooks: BigHooks;
@@ -217,6 +222,12 @@ export class BigEngine {
   private readonly characters = new Map<string, { c: WorldCharacter; doll: Doll }>();
   private readonly peers = new Map<string, { p: PeerView; doll: Doll }>();
   private readonly gestures = new Map<string, { g: string; until: number }>();
+  private film: FilmHook | null = null;
+  private gear: Gear | null = null;
+  private readonly extras = new Map<string, Doll>();
+  private parked: { x: number; y: number; z: number; ry: number } | null = null;
+  private held = false;
+  private shape: { aspect: number; pixels: number } | null = null;
   private stepMeters = 0;
   private oarAt = 0;
   private natureAt = 0;
@@ -314,14 +325,14 @@ export class BigEngine {
     this.rebuildBuilt();
 
     // El jugador: el mismo muñeco de bloques de Personajes.
-    this.doll = makeDoll(app, opts.who); app.root.addChild(this.doll.root);
+    this.who = opts.who; this.doll = makeDoll(app, opts.who); app.root.addChild(this.doll.root);
     this.player.y = heightAt(this.seed, this.player.x, this.player.z);
     this.applyQuality(false);
     app.on("update", this.update, this); app.start();
-    this.resize = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = canvas.parentElement ?? canvas; if (w && h) { app.resizeCanvas(w, h); } }); this.resize.observe(canvas.parentElement ?? canvas);
+    this.resize = new ResizeObserver(() => this.layout()); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -530,6 +541,51 @@ export class BigEngine {
   playerAt() { return { x: this.player.x, y: this.player.y, z: this.player.z, aboard: this.boat.aboard, ry: this.player.ry, walking: this.player.walk > 0.3 }; }
   boatAt() { return { ...this.boat }; }
 
+  // ───────── Rodaje ─────────
+  setFilm(film: FilmHook | null): void {
+    this.film = film; this.held = false;
+    if (!film) { this.gear?.destroy(); this.gear = null; this.stage(null); this.shape = null; this.layout(); this.eye.camera!.fov = 56; }
+  }
+  /** Encuadre de cine: el lienzo toma la forma pedida y, con `pixels`, una resolución fija en el lado largo (para grabar). */
+  setFrame(aspect: number, pixels = 0): void { this.shape = { aspect, pixels }; this.layout(); }
+  private layout(): void {
+    const canvas = this.app.graphicsDevice.canvas as HTMLCanvasElement, box = canvas.parentElement ?? canvas, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
+    const s = this.shape, fw = s ? Math.min(w, h * s.aspect) : w, fh = s ? fw / s.aspect : h;
+    if (s?.pixels) {
+      const even = (v: number) => Math.round(v / 2) * 2, ratio = Math.min(this.app.graphicsDevice.maxPixelRatio, devicePixelRatio || 1), long = s.pixels;
+      this.app.setCanvasResolution(pc.RESOLUTION_FIXED, even(s.aspect >= 1 ? long : long * s.aspect) / ratio, even(s.aspect >= 1 ? long / s.aspect : long) / ratio);
+    } else this.app.setCanvasResolution(pc.RESOLUTION_AUTO);
+    this.app.resizeCanvas(fw, fh);
+    canvas.style.position = s ? "absolute" : ""; canvas.style.left = s ? `${(w - fw) / 2}px` : ""; canvas.style.top = s ? `${(h - fh) / 2}px` : "";
+  }
+  get canvas(): HTMLCanvasElement { return this.app.graphicsDevice.canvas as HTMLCanvasElement; }
+  /** Una foto de lo que se ve: hay que cogerla justo después de dibujar. */
+  photo(): Promise<Blob | null> { return new Promise((resolve) => { if (this.dead) { resolve(null); return; } this.app.once("frameend", () => this.canvas.toBlob((b) => resolve(b), "image/jpeg", 0.94)); }); }
+  /** Quién hay en escena. Los nombres de los jugadores no salen: van a parar a textos para otras IA. */
+  private actors(): ActorNow[] {
+    const pl = this.player, me = this.who, out: ActorNow[] = [{ id: "yo", name: "Protagonista", look: lookOf(me), who: me, x: pl.x, y: pl.y + (this.boat.aboard ? 0.62 : 0), z: pl.z, ry: pl.ry, walk: pl.walk, air: !pl.grounded && !pl.swim && !this.climb && !this.boat.aboard }];
+    for (const [id, { p }] of this.peers) out.push({ id, name: "Compañero", look: lookOf(p.who), who: p.who, x: p.x, y: p.y + (p.aboard ? 0.62 : 0), z: p.z, ry: p.ry, walk: p.walking ? 1 : 0, air: false });
+    for (const [id, { c, doll }] of this.characters) { const at3 = doll.root.getPosition(); if (Math.hypot(at3.x - pl.x, at3.z - pl.z) < 90) out.push({ id, name: c.name, look: lookOf(c.who), who: c.who, x: at3.x, y: at3.y, z: at3.z, ry: doll.root.getEulerAngles().y, walk: 0, air: false }); }
+    return out;
+  }
+  /** Repetir una toma: cada uno va a donde estaba. Con `null` todo vuelve a su sitio. */
+  private stage(list: ActorNow[] | null): void {
+    const pl = this.player;
+    if (!list) {
+      for (const d of this.extras.values()) d.destroy(); this.extras.clear();
+      if (this.parked) { Object.assign(pl, this.parked, { vy: 0, walk: 0, grounded: true, swim: false }); this.parked = null; }
+      return;
+    }
+    if (!this.parked) { this.parked = { x: pl.x, y: pl.y, z: pl.z, ry: pl.ry }; this.climb = null; this.ride = null; this.boat.aboard = false; }
+    for (const a of list) {
+      let doll = a.id === "yo" ? this.doll : this.characters.get(a.id)?.doll ?? this.peers.get(a.id)?.doll ?? this.extras.get(a.id);
+      if (!doll && a.who) { doll = makeDoll(this.app, a.who); this.app.root.addChild(doll.root); this.extras.set(a.id, doll); }
+      if (a.id === "yo") Object.assign(pl, { x: a.x, y: a.y, z: a.z, ry: a.ry, vy: 0, walk: a.walk, grounded: true });
+      if (!doll) continue;
+      doll.root.setPosition(a.x, a.y, a.z); doll.root.setEulerAngles(0, a.ry, 0); doll.pose(this.time, a.walk, "Quieto", a.air);
+    }
+  }
+
   private sound(event: GameSoundEvent) { this.hooks.onSound?.(event); }
 
   /** Las piezas construidas: se guardan en el documento y se dibujan en el mismo mundo donde juegas. */
@@ -584,7 +640,9 @@ export class BigEngine {
       x = p.p.x; y = p.p.y + (p.p.aboard ? 0.62 : 0) + 2.15; z = p.p.z;
     }
     const q = cam.worldToScreen(new pc.Vec3(x, y, z));
-    return { x: q.x, y: q.y, behind: q.z < 0 };
+    // En Rodaje el lienzo puede ser más pequeño que la pantalla y estar centrado.
+    const el = this.canvas, inside = q.x >= 0 && q.y >= 0 && q.x <= el.clientWidth && q.y <= el.clientHeight;
+    return { x: q.x + el.offsetLeft, y: q.y + el.offsetTop, behind: q.z < 0 || (this.shape !== null && !inside) };
   }
   /** Punto delante del jugador (hacia donde mira la cámara): ahí se pone lo que construyes. */
   frontSpot(dist = 4.5): { x: number; z: number; y: number; ry: number } {
@@ -629,6 +687,7 @@ export class BigEngine {
     const kx = (this.keys.has("KeyD") || this.keys.has("ArrowRight") ? 1 : 0) - (this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? 1 : 0);
     const ky = (this.keys.has("KeyS") || this.keys.has("ArrowDown") ? 1 : 0) - (this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0);
     if (kx || ky) { jx = kx; jy = ky; }
+    if (this.held) { jx = 0; jy = 0; }
     const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
     const walk = Math.min(1, Math.hypot(jx, jy));
 
@@ -716,6 +775,18 @@ export class BigEngine {
     let cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist, cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
     const floor = heightAt(seed, cx, cz) + 1.3; if (cy < floor) cy = floor;
     this.eye.setPosition(cx, cy, cz); this.eye.lookAt(tx, ty, tz);
+    if (this.film) {
+      const aspect = this.shape?.aspect ?? 1, out = this.film.step(dt, this.time, this.actors(), { x: cx, y: cy, z: cz, tx, ty, tz, lens: 18 / Math.tan(28 * rad) / Math.max(1, aspect) }, (x, z) => heightAt(seed, x, z));
+      this.held = out.hold;
+      if (out.actors || this.parked) this.stage(out.actors);
+      (this.gear ??= new Gear(this.app)).show(out.gear, this.time);
+      if (out.pose) {
+        const p = out.pose; this.eye.setPosition(p.x, p.y, p.z); this.eye.lookAt(p.tx, p.ty, p.tz);
+        // La palanca va según lo que se ve en pantalla, aunque la cámara la lleve otro.
+        this.camYaw = Math.atan2(p.x - p.tx, p.z - p.tz) / rad;
+      }
+      this.eye.camera!.fov = out.pose ? fovOf(out.pose.lens, aspect) : 56;
+    }
 
     this.velX = (pl.x - this.lastX) / Math.max(dt, 1e-3) * 2.2; this.velZ = (pl.z - this.lastZ) / Math.max(dt, 1e-3) * 2.2; this.lastX = pl.x; this.lastZ = pl.z;
     this.syncChunks();

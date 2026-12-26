@@ -172,3 +172,27 @@ También PASS (fase 4): `tsc --noEmit` en la raíz y en `apps/web`, `vite build`
 - No probado en navegador ni en móvil real: los paneles nuevos, los bocadillos anclados sobre los muñecos (ni cómo se ven con la cámara en movimiento), la voz del servidor (Pocket TTS) hablando con personajes (hace falta el motor de voz desplegado y una sesión real), la voz WebRTC entre dos aparatos con cascos (y menos entre redes distintas, sin TURN), el micrófono por frase, la música subida en IndexedDB, los sonidos WebAudio, el mastermind con el modelo real de OpenRouter, el modo autónomo o humano en el juego y el guardado de lo construido sobre un mundo v1 convertido.
 - Sin comprobar con modelos reales: el modelo puede devolver JSON raro; se válida y se cae a texto o a la respuesta local, pero no se ha visto con el modelo de verdad.
 - No probado en un móvil real: 30 minutos seguidos, calor, ni la memoria real del teléfono.
+
+## Rodaje: el plató dentro del juego (RODAJE_V1)
+
+**Rodaje**, en el menú del juego, convierte el mundo en un plató. No es otro mundo ni guarda nada en el documento del mundo.
+
+| Archivo | Qué hace |
+|---|---|
+| `live/rodaje.ts` | Cámaras, operadores, tomas, medidas, guion y órdenes. Puro y con pruebas |
+| `live/film.ts` | Lo que pasa en cada instante. Es el `FilmHook` que consulta `open-engine.ts` |
+| `live/gear.ts` | Trípodes, grúas, carriles y operadores en 3D. No salen en la grabación |
+| `live/rodaje-salida.ts` | Grabar el lienzo, guardar tomas y crear el montaje en Vídeo |
+| `live/RodajePanel.tsx` | Los mandos. Se descarga solo al entrar |
+
+- **Seis aparatos:** trípode, grúa, carril, seguimiento, en mano y dron. Hasta seis cámaras a la vez.
+- **Quién la lleva:** tú, un operador (cumple órdenes fijas, no es una IA que decide) o el compañero de la sala. El realizador automático cambia de cámara con reglas.
+- **Órdenes dichas o escritas:** «acción», «corten», «corta a la 2», «grúa 1 sube», «cámara 3 sigue a Luna», «lente de 85». Lo que no es una orden sigue yendo a los personajes.
+- **La toma guarda movimientos además de vídeo.** Se puede repetir con otras cámaras. Máximo dos minutos y doce tomas, **solo en este aparato** (IndexedDB).
+- **Guion para generadores:** sale de medir la toma (lente, distancia, encuadre, velocidad, luz) y se parte en clips de 6 s, 8 s o hasta 30 s. Los jugadores aparecen como «Protagonista» y «Compañero», nunca con su nombre.
+- **Montar la película:** se eligen los clips generados y se suben en orden a un montaje nuevo de Vídeo.
+- **Sala:** las cámaras viajan con el recado `rodaje`, como mucho tres veces por segundo. Lo recibido se valida en `readStage`.
+
+**Falta:** pedir los clips a un generador desde la app, grabar a más calidad que la que mueve el móvil en directo, y más acciones que andar y saltar. Las voces que pone el navegador, cuando no responde el servidor de voz, no se pueden grabar.
+
+Pruebas: `npx tsx --test apps/web/tests/rodaje.test.ts`
