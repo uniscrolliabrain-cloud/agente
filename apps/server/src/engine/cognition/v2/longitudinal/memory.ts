@@ -13,7 +13,8 @@
 import { createHash } from "node:crypto";
 import type { Store } from "../../../../db.ts";
 import { cognitiveRefSchema } from "../../../../../../../packages/domain/src/cognitive-reference.ts";
-import { FOLDED_SQL, HITS_SQL, searchTerms } from "../storage.ts";
+import { HITS_SQL, searchTerms } from "../storage.ts";
+import { FOLDED_SQL } from "../../../search/analyzer.ts";
 import { packLongitudinalContext, type ContextPackItem } from "./pack.ts";
 import { segmentText, provenanceSegmentDigest, type ProvenanceSegment } from "./segments.ts";
 

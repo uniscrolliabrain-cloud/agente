@@ -1,10 +1,11 @@
 // C02_DURABLE_PROJECTIONS_V2: additive storage; source remains the existing EventBus.
+import { hybridScore } from "../../rag.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
-import { fold, synonymsOf, terms } from "../../search/analyzer.ts";
+import { fold, synonymsOf, terms, FOLDED_SQL } from "../../search/analyzer.ts";
 import { StoreSink } from "../../events/sinks/store.ts";
 import { cognitiveRecordSchema, cognitiveEdgeSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 function canonical(value: unknown): unknown {
@@ -297,13 +298,16 @@ export function rankingWords(query: string): string[] {
   const useful = words.filter(word => !EMPTY_WORDS.has(word));
   return useful.length ? useful : words;
 }
-/** BUSCAR_COMO_SE_HABLA_V1 - text as it is compared: no accents, whole words, ready for " raíz" lookups. */
-export const FOLDED_SQL = (text: string) => `translate(lower(${text}),'áàäâéèëêíìïîóòöôúùüûñç','aaaaeeeeiiiioooouuuunc')`;
 export interface SearchTerms { exact: string[]; near: string[] }
 /** Word stems of the question; `near` holds their business synonyms, as a regular expression or "" when there are none. */
 export function searchTerms(query: string): SearchTerms {
   const exact = [...new Set(terms(query))].filter(t => t.length > 2 || /\d/u.test(t)).slice(0, 24);
   return { exact, near: exact.map(t => { const same = synonymsOf(t).filter(s => s.length > 2); return same.length ? `\\m(${same.join("|")})` : ""; }) };
+}
+/** PREGUNTA_CON_HILO_V1 - "¿y cuánto cuesta?" says nothing on its own: it is looked up together with what the person said just before. */
+export function askedWith(text: string, before: string): string {
+  const follows = /^[¿¡\s]*(?:y|pero|entonces|eso|es[aeo]s?|est[aeo]s?|lo mismo)(?=[\s,?!.]|$)/iu.test(text) || searchTerms(text).exact.length <= 1;
+  return follows && before.trim() && !/^[\s\p{P}]*(?:s[ií]|no|vale|ok|gracias|hola|perfecto|genial)[\s\p{P}]*$/iu.test(text) ? `${before.slice(-1500)}\n${text}`.slice(0, 4000) : text.slice(0, 4000);
 }
 /** How many of the asked words this text has: one point each, somewhat less for a synonym. $e and $n are the two lists. */
 export const HITS_SQL = (text: string, exact: string, near: string) => `(SELECT COALESCE(sum(CASE WHEN ${text} ~ ('\\m'||w.word) THEN 1 WHEN w.near<>'' AND ${text} ~ w.near THEN 0.6 ELSE 0 END),0)::double precision FROM unnest(${exact}::text[],${near}::text[]) AS w(word,near))`;
@@ -419,19 +423,23 @@ export class CognitiveProjectionStore {
   /** PREPARED_KNOWLEDGE_V1 - document fragments compete among themselves and never crowd out the
    * cards, memories and receipts that latest() ranks. Local words only: rare ones weigh more, and
    * a fragment that shares none with the question is not a candidate. Serving still authorizes each. */
-  async documents(tenant: string, actor: string, policyRevision: string, query: string, limit: number): Promise<CognitiveRecord[]> {
+  async documents(tenant: string, actor: string, policyRevision: string, query: string, limit: number,
+    /** Fragments that mean the same as the question, found off this store. They only order: what is served comes from here, with its permission. */
+    meaning: readonly { sourceId: string; text: string; score: number }[] = []): Promise<CognitiveRecord[]> {
     const wanted = [...new Set(terms(query))].filter(t => t.length > 2 || /\d/u.test(t)).slice(0, 24);
-    if (!wanted.length) return [];
-    const rows = await this.db.rawQuery<{ id: string; hits: number[] }>(`SELECT id,hits FROM (
-      SELECT o.id,ARRAY(SELECT n::int FROM unnest($4::text[]) WITH ORDINALITY AS w(word,n)
+    if (!wanted.length && !meaning.length) return [];
+    const rows = await this.db.rawQuery<{ id: string; hits: number[]; near: number | null }>(`SELECT id,hits,near FROM (
+      SELECT o.id,(SELECT max((m->>'score')::float8) FROM jsonb_array_elements($5::jsonb) m JOIN cognition_v2_rag_refs f ON f.tenant=o.tenant AND f.id=o.data->>'sourceEventId' AND f.actor=$2
+        WHERE f.source_id=m->>'sourceId' AND o.data->>'body'=m->>'text') AS near,ARRAY(SELECT n::int FROM unnest($4::text[]) WITH ORDINALITY AS w(word,n)
         WHERE strpos(translate(lower((o.data->>'title')||' '||(o.data->>'body')),'áàäâéèëêíìïîóòöôúùüûñç','aaaaeeeeiiiioooouuuunc'),word)>0) AS hits
       FROM cognition_v2_objects o WHERE o.tenant=$1 AND o.kind='memory' AND o.id LIKE 'rag:%' AND o.data->>'lifecycle'='active'
         AND o.data->'visibility'->>'ownerActorId'=$2 AND o.data->'visibility'->>'policyRevision'=$3
         AND NOT EXISTS(SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=o.tenant AND r.source=o.id)
-    ) scored WHERE cardinality(hits)>0`, [tenant, actor, policyRevision, wanted]);
+    ) scored WHERE cardinality(hits)>0 OR near IS NOT NULL`, [tenant, actor, policyRevision, wanted, JSON.stringify(meaning.map((m) => ({ ...m, text: m.text.slice(0, 4000) })))]);
     const seen = new Map<number, number>();
     for (const row of rows) for (const hit of row.hits) seen.set(hit, (seen.get(hit) ?? 0) + 1);
-    const best = rows.map(row => ({ id: row.id, score: row.hits.reduce((sum, hit) => sum + Math.log(1 + rows.length / seen.get(hit)!), 0) }))
+    const worded = rows.map(row => ({ id: row.id, near: Number(row.near ?? 0), words: row.hits.reduce((sum, hit) => sum + Math.log(1 + rows.length / seen.get(hit)!), 0) })), most = Math.max(...worded.map(w => w.words), 1e-9);
+    const best = worded.map(w => ({ id: w.id, score: hybridScore(w.near, w.words / most) }))
       .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
     const data = best.length ? await this.db.rawQuery<{ id: string; data: unknown }>(
       `SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 AND id=ANY($2::text[]) ORDER BY id,revision DESC`, [tenant, best.map(b => b.id)]) : [];

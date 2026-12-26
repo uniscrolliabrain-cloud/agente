@@ -5,11 +5,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
 import { TenantScopedStore } from "../db-tenant.ts";
-import { words as searchWords } from "./search/analyzer.ts";
+import { FOLDED_SQL, stem, terms, words as searchWords } from "./search/analyzer.ts";
 import { AppError } from "../errors.ts";
 import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import { backgroundFailure } from "../log.ts";
-import { embed } from "./embeddings.ts";
+import { embed, embeddingId, embeddingsConfigured } from "./embeddings.ts";
 
 const CHUNK_SIZE = Number(process.env.RAG_CHUNK_SIZE ?? "900");
 const CHUNK_OVERLAP = Number(process.env.RAG_CHUNK_OVERLAP ?? "120"); // FIX_12_6_CHUNK_CONFIG_V1
@@ -32,6 +32,8 @@ export interface RagChunk {
   generation?: string;
   text: string;
   embedding: number[] | null;
+  /** Con qué modelo y medida se hizo el vector. */
+  model?: string;
   createdAt: string;
 }
 
@@ -82,24 +84,41 @@ export function chunkText(text: string, chunkSize = CHUNK_SIZE, overlap = CHUNK_
     throw Error("RAG_CHUNK_CONFIG_INVALID");
   const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
   if (!normalized) return [];
+  // RAG_POR_APARTADOS_V1 - cada trozo lleva el título de su apartado y, si es una tabla, su cabecera: suelto se sigue entendiendo.
   const chunks: string[] = [];
-  const paragraphs = normalized.split(/\n{2,}/);
-  let buffer = "";
-  const flush = () => {
-    if (buffer.trim()) chunks.push(buffer.trim());
+  let heading = "", buffer = "";
+  const room = () => Math.max(1, chunkSize - (heading ? heading.length + 2 : 0));
+  const push = (body: string) => { if (body.trim()) chunks.push((heading && !body.startsWith(heading) ? `${heading}\n\n${body.trim()}` : body.trim())); };
+  const flush = () => { push(buffer); buffer = ""; };
+  for (const para of normalized.split(/\n{2,}/)) {
+    const [first = "", ...rest] = para.split("\n");
+    const title = /^#{1,6}\s+\S/.test(first) && first.length <= Math.min(160, chunkSize / 3) ? first : undefined;
+    if (title) { flush(); heading = title; }
+    const body = title ? rest.join("\n").trim() : para;
+    if (!body) { buffer = title ?? buffer; continue; }
+    const candidate = buffer && buffer !== heading ? `${buffer}\n\n${body}` : body;
+    if (candidate.length <= room()) { buffer = candidate; continue; }
+    if (buffer !== heading) flush();
     buffer = "";
-  };
-  for (const para of paragraphs) {
-    const candidate = buffer ? buffer + "\n\n" + para : para;
-    if (candidate.length <= chunkSize) { buffer = candidate; continue; }
-    if (buffer) flush();
-    if (para.length <= chunkSize) { buffer = para; continue; }
+    if (body.length <= room()) { buffer = body; continue; }
+    const lines = body.split("\n");
+    if (lines.length > 2 && lines.every((l) => l.includes("|")) && lines.every((l) => l.length <= room() / 3)) {
+      const head = /^[\s|:-]+$/.test(lines[1]!) ? lines.slice(0, 2) : lines.slice(0, 1);
+      let part = [...head];
+      for (const line of lines.slice(head.length)) {
+        if ([...part, line].join("\n").length > room()) { push(part.join("\n")); part = [...head]; }
+        part.push(line);
+      }
+      buffer = part.join("\n");
+      continue;
+    }
     // Parrafo muy largo: cortamos por tamano con solapamiento.
     let start = 0;
-    while (start < para.length) {
-      const end = Math.min(start + chunkSize, para.length);
-      chunks.push(para.slice(start, end).trim());
-      if (end >= para.length) break;
+    const size = Math.max(overlap + 1, room());
+    while (start < body.length) {
+      const end = Math.min(start + size, body.length);
+      push(body.slice(start, end));
+      if (end >= body.length) break;
       start = end - overlap;
     }
   }
@@ -124,9 +143,11 @@ function cosine(a: number[], b: number[]): number {
  * (no mantenemos el corpus completo aqui). Suficiente como senal de keyword para
  * combinar con el coseno.
  */
+/** Cada palabra y su raíz: «devoluciones» encuentra «devolución». */
+const roots = (text: string): string[] => searchWords(text).flatMap((w) => { const r = stem(w); return r === w ? [w] : [w, r]; });
 function bm25Score(queryWords: string[], text: string): number {
   if (!queryWords.length) return 0;
-  const words = searchWords(text);
+  const words = roots(text);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -149,7 +170,7 @@ export function computeIdf(queryWords: string[], docs: string[]): Map<string, nu
   for (const q of queryWords) {
     let df = 0;
     for (const doc of docs) {
-      const words = searchWords(doc);
+      const words = roots(doc);
       if (words.includes(q)) df += 1;
     }
     // IDF suavizado: log((N + 1) / (df + 1)) + 1
@@ -164,7 +185,7 @@ export function bm25WithIdf(
   idf: Map<string, number>,
 ): number {
   if (!queryWords.length) return 0;
-  const words = searchWords(text);
+  const words = roots(text);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -182,6 +203,10 @@ export function bm25WithIdf(
   }
   return score;
 }
+/** RAG_HIBRIDA_V1 - una sola regla para juntar significado y palabras, en V1 y en Cognition V2. */
+export const hybridScore = (cosine: number, words: number) => 0.7 * cosine + 0.3 * words;
+/** Por debajo, el parecido no dice nada: medido con gemini-embedding-001, lo relacionado pasa de 0,69 y lo ajeno no llega a 0,57. */
+export const MEANING_FLOOR = 0.62;
 function keepTop(top: RagHit[], hit: RagHit, limit: number): void {
   if (top.length >= limit && hit.score <= top[top.length - 1].score) return;
   top.push(hit);
@@ -217,8 +242,19 @@ export async function embedTexts(
   return vectors;
 }
 
+let warned = false;
+const HAS_VECTOR = "COALESCE(jsonb_typeof(data->'embedding')='array',false)";
+/** The native column: only a vector of the current model and size; anything else leaves it empty. $3 is the model. */
+const NATIVE_VECTOR = `CASE WHEN data->>'model'=$3 AND jsonb_typeof(data->'embedding')='array' AND jsonb_array_length(data->'embedding')=${VECTOR_DIMENSIONS} THEN (data->>'embedding')::vector END`;
+/** A chunk that belongs to the version in force of its source, or to an upload from before sources were registered. */
+const CURRENT_CHUNK = `(EXISTS (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources'
+              AND s.id=c.data->>'sourceId' AND s.data->>'status'='indexed'
+              AND s.data->>'indexedAt'=c.data->>'createdAt'
+              AND (s.data->>'generation') IS NOT DISTINCT FROM (c.data->>'generation')
+              AND (c.data->>'chunkIndex')::integer BETWEEN 0 AND (s.data->>'chunks')::integer-1)
+              OR (c.data->>'sourceId' NOT LIKE 'drive:%' AND c.data->>'sourceId' NOT LIKE 'professional:%' AND NOT EXISTS
+                (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources' AND s.id=c.data->>'sourceId')))`;
 export class RagService {
-  private vectorReady: Promise<boolean> | null = null;
   // RAG_TENANT_STORE_V1 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â acepta Store o TenantScopedStore explÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­citamente.
   // Ver: docs/audits/07-aislamiento-multi-tenant/miniaudit.md.
   // RAG_TENANT_EMBEDDINGS_V1 - resuelve TenantConfig.embeddings.apiKey por tenant.
@@ -242,74 +278,68 @@ export class RagService {
   }
 
   /**
-   * Postgres real **y** extension pgvector instalada. PGlite nunca llega aqui: su motor no
-   * tiene la extension, y tampoco un deployment con la extension puesta en otro esquema.
-   * El resultado se cachea: la extension no aparece ni desaparece en caliente.
+   * RAG_HIBRIDA_V1 - candidatos en SQL: los más parecidos por significado (índice HNSW de la columna) y los que más palabras
+   * comparten. Sin extensión devuelve null y el llamante recorre los trozos en JS; se avisa una vez.
    */
-  private async canUseVector(): Promise<boolean> {
-    if (this.db.backend !== "postgres") return false;
-    this.vectorReady ??= this.db
-      .select<{ extversion: string }>("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
-      .then((rows) => rows.length > 0)
-      .catch(() => false);
-    return this.vectorReady;
-  }
-
-  /**
-   * Busqueda en SQL con el operador de distancia de pgvector.
-   *
-   * Los embeddings no viven en una columna `embedding`: `records` es una tabla clave/valor
-   * (`data jsonb`) que comparte motor, leases y CAS. Por eso el indice va por expresion y no
-   * por columna, y por eso este bloque no migra el esquema:
-   *
-   *   CREATE EXTENSION IF NOT EXISTS vector;
-   *   CREATE INDEX rag_chunks_embedding_ivf ON records
-   *     USING ivfflat ((data->>'embedding')::vector) WITH (lists = 100);
-   *   ANALYZE records;
-   *
-   * Sin ese indice la consulta sigue siendo correcta (el planner cae a seq-scan) y sin la
-   * extension `canUseVector()` devuelve false. Si la consulta falla por cualquier motivo
-   * se registra y el llamante vuelve al recorrido en JS: la busqueda nunca se cae.
-   */
-  private async searchVector(
-    owner: string,
-    queryVec: number[],
-    limit: number,
-    sourceId?: string,
-  ): Promise<RagHit[] | null> {
-    // Cast a vector(768) fallaria con otra dimension: mejor caer al bucle que a un error.
-    if (queryVec.length !== VECTOR_DIMENSIONS) return null;
+  private async candidates(owner: string, queryVec: number[] | null, queryWords: string[], limit: number,
+    options: { sourceIds?: readonly string[]; professionalPins?: readonly string[] }): Promise<{ chunk: RagChunk; cosineScore: number }[] | null> {
+    if (!this.db.pgvectorReady) {
+      if (this.db.backend === "postgres" && embeddingsConfigured() && !warned) { warned = true; console.warn("[rag] La base de datos no tiene la columna de vectores: se buscan los documentos recorriéndolos."); }
+      return null;
+    }
+    if (queryVec && queryVec.length !== VECTOR_DIMENSIONS) return null;
     // RAG_VECTOR_SCOPE_V1 (core-11 PS-02, A24/A25): same key as CRUD, before LIMIT.
-    const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
+    const base = [await this.physical(owner), limit, options.sourceIds ?? null, options.professionalPins ?? []];
+    const where = `c.owner=$1 AND c.kind='rag-chunks' AND ($3::text[] IS NULL OR c.data->>'sourceId'=ANY($3))
+      AND (c.data->>'sourceId' NOT LIKE 'professional:%' OR c.data->>'sourceId'=ANY($4::text[])) AND ${CURRENT_CHUNK}`;
+    const distance = `CASE WHEN c.embedding IS NULL OR c.data->>'model' IS DISTINCT FROM $6 THEN NULL ELSE c.embedding <=> $5::vector END`;
     try {
-      const rows = await this.db.select<{ data: RagChunk; distance: number }>(
-        `SELECT data, (data->>'embedding')::vector <=> $2::vector AS distance
-           FROM records c
-          WHERE c.owner = $1
-            AND c.kind = 'rag-chunks'
-            AND jsonb_typeof(data->'embedding') = 'array'
-            -- VECTOR_DIM_CHECK ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â el cast a vector(768) revienta si un chunk tiene otra
-            -- dimension (p.ej. 512 de otro modelo). Filtramos por cardinalidad antes.
-            AND jsonb_array_length(data->'embedding') = $4 -- FIX_12_11_VECTOR_DIM_V1
-            AND ($5::text IS NULL OR data->>'sourceId' = $5::text)
-            AND data->>'sourceId' NOT LIKE 'professional:%'
-            AND (EXISTS (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources'
-              AND s.id=c.data->>'sourceId' AND s.data->>'status'='indexed'
-              AND s.data->>'indexedAt'=c.data->>'createdAt'
-              AND (s.data->>'generation') IS NOT DISTINCT FROM (c.data->>'generation')
-              AND (c.data->>'chunkIndex')::integer BETWEEN 0 AND (s.data->>'chunks')::integer-1)
-              OR (c.data->>'sourceId' NOT LIKE 'drive:%' AND NOT EXISTS
-                (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources' AND s.id=c.data->>'sourceId')))
-          ORDER BY (data->>'embedding')::vector <=> $2::vector
-          LIMIT $3`,
-        [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null], // FIX_12_11_VECTOR_DIM_V1
-      );
-      // pgvector devuelve distancia coseno (0 = identico, 2 = opuesto).
-      return rows.map((row) => ({ ...row.data, score: 1 - row.distance }));
+      const vector = queryVec ? JSON.stringify(queryVec) : null, found = new Map<string, { chunk: RagChunk; cosineScore: number }>();
+      const add = (rows: { data: RagChunk; distance: number | null }[]) => { for (const r of rows) found.set(r.data.id, { chunk: r.data, cosineScore: r.distance === null ? 0 : 1 - Number(r.distance) }); };
+      if (vector) await this.db.transaction(async () => {
+        // The index knows nothing about owners: keep scanning until enough of theirs appear.
+        await this.db.rawQuery("SET LOCAL hnsw.iterative_scan = strict_order");
+        add(await this.db.rawQuery(`SELECT data - 'embedding' AS data, c.embedding <=> $5::vector AS distance FROM records c WHERE ${where} AND c.embedding IS NOT NULL AND c.data->>'model'=$6
+          ORDER BY c.embedding <=> $5::vector LIMIT $2`, [...base, vector, embeddingId()]));
+      });
+      if (queryWords.length) add(await this.db.rawQuery(`SELECT data, distance FROM (SELECT c.data - 'embedding' AS data, ${distance} AS distance,
+          (SELECT count(*) FROM unnest($7::text[]) w WHERE ${FOLDED_SQL("c.data->>'text'")} ~ ('\\m'||w)) AS hits FROM records c WHERE ${where}) x WHERE hits>0 ORDER BY hits DESC, data->>'id' LIMIT $2`, [...base, vector, embeddingId(), queryWords]));
+      return [...found.values()];
     } catch (error) {
       backgroundFailure("rag vector search", error);
       return null;
     }
+  }
+
+  private async physical(owner: string) { return this.db instanceof TenantScopedStore ? this.db.storageOwnerKey(owner) : owner; }
+
+  /**
+   * RAG_REPARA_V1 - lo que quedó a medias se completa por tandas y se puede cortar en cualquier momento: vectores que faltan en la
+   * columna, trozos que se quedaron sin vector y trozos hechos con otro modelo. Devuelve true mientras avance.
+   */
+  async repair(owner: string, batch = 20): Promise<boolean> {
+    const physical = await this.physical(owner), model = embeddingId();
+    if (this.db.pgvectorReady) {
+      const copied = await this.db.rawQuery(`UPDATE records SET embedding=${NATIVE_VECTOR} WHERE owner=$1 AND kind='rag-chunks' AND id IN (
+        SELECT id FROM records WHERE owner=$1 AND kind='rag-chunks' AND embedding IS NULL AND data->>'model'=$3 AND ${HAS_VECTOR} LIMIT $2) RETURNING id`, [physical, batch * 10, model]);
+      if (copied.length) return true;
+    }
+    if (!embeddingsConfigured()) return false;
+    const rows = await this.db.rawQuery<{ id: string; text: string; generation: string | null }>(`SELECT id,data->>'text' AS text,data->>'generation' AS generation FROM records
+      WHERE owner=$1 AND kind='rag-chunks' AND (NOT ${HAS_VECTOR} OR data->>'model' IS DISTINCT FROM $2) ORDER BY id LIMIT $3`, [physical, model, batch]);
+    if (!rows.length) return false;
+    const vectors = await embedTexts(rows.map((r) => r.text), undefined, await this.apiKeyFor(owner));
+    let done = 0;
+    for (const [i, row] of rows.entries()) {
+      const vector = vectors[i];
+      if (!vector) continue;
+      const saved = await this.db.rawQuery<{ source: string }>(`UPDATE records SET data=data||jsonb_build_object('embedding',$3::jsonb,'model',$4::text)${this.db.pgvectorReady && vector.length === VECTOR_DIMENSIONS ? ",embedding=($3::text)::vector" : ""}
+        WHERE owner=$1 AND kind='rag-chunks' AND id=$2 AND data->>'generation' IS NOT DISTINCT FROM $5 RETURNING data->>'sourceId' AS source`, [physical, row.id, JSON.stringify(vector), model, row.generation]);
+      done += saved.length;
+      if (saved[0]) await this.db.rawQuery(`UPDATE records SET data=jsonb_set(data,'{embedded}',(SELECT to_jsonb(count(*)::int) FROM records c WHERE c.owner=$1 AND c.kind='rag-chunks' AND c.data->>'sourceId'=$2 AND jsonb_typeof(c.data->'embedding')='array'))
+        WHERE owner=$1 AND kind='rag-sources' AND id=$2`, [physical, saved[0].source]);
+    }
+    return done > 0;
   }
 
   private async sourceTransaction<T>(owner:string,sourceId:string,fn:()=>Promise<T>):Promise<T>{
@@ -380,13 +410,13 @@ export class RagService {
         generation: attempt,
         text: chunks[i],
         embedding: vec,
+        ...(vec ? { model: embeddingId() } : {}),
         createdAt: now,
       };
       await this.db.put(owner, "rag-chunks", chunk);
-      // A SQL error inside a transaction poisons PostgreSQL even if caught.
-      // The JSON embedding is authoritative for searchVector; native mirror
-      // is maintained by its existing store path, not a best-effort SQL here.
     }
+    // RAG_VECTOR_NATIVO_V1 - la columna es la que tiene índice. Se escribe a la vez que el trozo y nunca queda la de una versión anterior.
+    if (this.db.pgvectorReady) await this.db.rawQuery(`UPDATE records SET embedding=${NATIVE_VECTOR} WHERE owner=$1 AND kind='rag-chunks' AND data->>'sourceId'=$2`, [await this.physical(owner), source.sourceId, embeddingId()]);
     // RAG_REINDEX_REPLACES_V1 - la revision nueva sustituye a la anterior: los
     // chunks sobrantes de una version mas larga no se quedan citandose.
     await this.pruneChunks(owner, source.sourceId, chunks.length);
@@ -540,32 +570,21 @@ export class RagService {
       return current;
     };
     // BUSCADOR_V1 - palabras Unicode sin tildes: antes \W partía "información" en dos.
-    const queryWords = searchWords(query).filter((w) => w.length > 2);
+    const queryWords = [...new Set(terms(query))].filter((w) => w.length > 2 || /\d/.test(w));
     if (!queryVec && !queryWords.length) return { hits: [], degraded };
-    // Postgres con pgvector resuelve la busqueda en SQL; si no, el recorrido de abajo.
-    // Multi-source restrictions use the existing bounded-page hybrid path
-    // until the vector query supports a source-set predicate.
-    if (queryVec && !options.sourceIds && (await this.canUseVector())) {
-      const rows = await this.searchVector(owner, queryVec, limit, options.sourceId);
-      if (rows) {
-        const hits: RagHit[] = [];
-        for (const row of rows) {
-          const cite = await citation(row);
-          if (cite) hits.push({ ...row, ...cite });
-          if (hits.length === limit) break;
-        }
-        const current=await revalidate(hits);
-        return { hits:current, degraded:degraded||current.length!==hits.length };
-      }
-    }
     // Fallback (PGlite o Postgres sin pgvector): coseno + BM25 recorriendo por keyset.
     const top: RagHit[] = [];
+    const filter = options.sourceId ? [options.sourceId] : options.sourceIds;
+    const rows = await this.candidates(owner, queryVec, queryWords, Math.max(40, limit * 8), { ...(filter ? { sourceIds: filter } : {}), ...(options.professionalPins ? { professionalPins: options.professionalPins } : {}) });
     let cursorUpdatedAt: string | undefined;
     let cursorId: string | undefined;
-    let maxBm25 = 0;
     type Candidate = { hit: RagHit; cosineScore: number; bm25: number };
     const candidates: Candidate[] = [];
-    for (;;) {
+    for (const { chunk, cosineScore } of rows ?? []) {
+      const cite = await citation(chunk);
+      if (cite) candidates.push({ hit: { ...chunk, embedding: null, score: 0, ...cite }, cosineScore, bm25: 0 });
+    }
+    while (!rows) {
       const page = await this.db.listPaged<RagChunk>(owner, "rag-chunks", {
         limit: SEARCH_PAGE_SIZE,
         cursorUpdatedAt,
@@ -580,12 +599,11 @@ export class RagService {
         const cite = await citation(chunk);
         if (!cite) continue;
         const cosineScore =
-          queryVec && Array.isArray(chunk.embedding) && chunk.embedding.length === queryVec.length
+          queryVec && Array.isArray(chunk.embedding) && chunk.embedding.length === queryVec.length && (!chunk.model || chunk.model === embeddingId())
             ? cosine(queryVec, chunk.embedding)
             : 0;
         const bm25 = queryWords.length ? bm25Score(queryWords, chunk.text) : 0;
         if (cosineScore <= 0 && bm25 <= 0) continue;
-        if (bm25 > maxBm25) maxBm25 = bm25;
         candidates.push({ hit: { ...chunk, score: 0, ...cite }, cosineScore, bm25 });
       }
       const last = page[page.length - 1];
@@ -601,11 +619,13 @@ export class RagService {
       c.bm25 = bm25WithIdf(queryWords, c.hit.text, idf);
       if (c.bm25 > maxBm25WithIdf) maxBm25WithIdf = c.bm25;
     }
+    // RAG_SIN_REPETIR_V1 - el mismo párrafo en dos documentos gasta un sitio, no dos.
+    const said = new Map<string, RagHit>();
     for (const c of candidates) {
-      const bm25Norm = maxBm25WithIdf > 0 ? c.bm25 / maxBm25WithIdf : 0;
-      const hybrid = 0.7 * c.cosineScore + 0.3 * bm25Norm;
-      keepTop(top, { ...c.hit, score: hybrid }, limit);
+      const hit = { ...c.hit, score: hybridScore(c.cosineScore, maxBm25WithIdf > 0 ? c.bm25 / maxBm25WithIdf : 0) }, key = searchWords(hit.text).join(" "), same = said.get(key);
+      if (!same || hit.score > same.score) said.set(key, hit);
     }
+    for (const hit of said.values()) keepTop(top, hit, limit);
     const current=await revalidate(top);
     return { hits: current, degraded: degraded||current.length!==top.length };
   }
@@ -628,6 +648,13 @@ export class RagService {
   async searchReport(owner: string, query: string, limit = 5, options: {sourceIds?:readonly string[]} = {}) {
     const { hits, degraded } = await this.rank(owner, query, limit, options);
     return { hits, degraded, status: hits.length > 0 ? ("ok" as const) : ("no_match" as const) };
+  }
+  /** RAG_HIBRIDA_V1 - qué trozos se parecen por significado a la pregunta. Solo una pista para ordenar: quien los sirve comprueba el permiso. */
+  async meaning(owner: string, query: string, limit: number, timeoutMs: number): Promise<{ sourceId: string; text: string; score: number }[]> {
+    if (!this.db.pgvectorReady) return [];
+    const vector = await embed(query, await this.apiKeyFor(owner), timeoutMs);
+    const rows = vector ? await this.candidates(owner, vector, [], limit, {}) : null;
+    return (rows ?? []).filter((r) => r.cosineScore >= MEANING_FLOOR).map((r) => ({ sourceId: r.chunk.sourceId, text: r.chunk.text, score: r.cosineScore }));
   }
   /** Internal retrieval seam; caller must resolve and revalidate authorized
    * publication pins. Never expose this method as a generic HTTP search. */

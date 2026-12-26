@@ -35,7 +35,7 @@ export class KnowledgePreparation {
   private readonly settled = new Map<string, string>();
   private readonly waiting = new Map<string, string>();
   constructor(private readonly runtime: CognitionV2Runtime, private readonly records: Store | TenantScopedStore, private readonly registry: Pick<PersonaRegistry, "get">,
-    private readonly rag: Pick<RagService, "sources" | "source">, private readonly files?: { indexPending(owner: string, tenantId: string): Promise<boolean> },
+    private readonly rag: Pick<RagService, "sources" | "source"> & Partial<Pick<RagService, "repair">>, private readonly files?: { indexPending(owner: string, tenantId: string): Promise<boolean>; stamp?(owner: string): Promise<string> },
     private readonly clock = () => Date.now()) {}
 
   /** One primary-key read. Absent until the worker has prepared it. */
@@ -75,10 +75,12 @@ export class KnowledgePreparation {
     await this.waitingCards(tenantId, actorId).catch((error: unknown) => backgroundFailure("waiting cards", error));
     // USER_PRESENCE_V1 - las fichas son solo calculo; indexar documentos usa un modelo.
     if (this.runtime.userPresence && !(await this.runtime.userPresence.active(tenantId))) return false;
-    const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, await this.stamp(actorId, ["files", "rag-sources"])]);
+    const key = digest([tenantId, actorId]), state = async () => digest([identity.policyRevision, Math.floor(this.clock() / 3_600_000), await this.files?.stamp?.(actorId), await this.stamp(actorId, ["files", "rag-sources"])]);
     const before = await state();
     if (this.settled.get(key) === before) return false;
     if (await this.files?.indexPending(actorId, tenantId)) return true;
+    // A fragment left without its vector, or with one from another model, is completed here; every hour it is tried again.
+    if (await this.rag.repair?.(actorId)) return true;
     const rag = this.runtime.preparedRag;
     if (!rag) return false;
     for (const source of await this.rag.sources(actorId)) {

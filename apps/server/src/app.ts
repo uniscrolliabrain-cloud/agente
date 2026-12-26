@@ -777,7 +777,7 @@ export async function createApp(
   const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
   const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
     mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()) });
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag });
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
@@ -1088,7 +1088,10 @@ export async function createApp(
     cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
-    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag, files);
+    // 700 ms: lo que tarda en hacerse un vector, con margen. Si no llega, se busca por palabras como siempre.
+    cognitionV2.context.documentMeaning = (identity, query) => runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => rag.meaning(identity.owner, query, 12, 700));
+    cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag,
+      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || drive.indexPending(owner), stamp: (owner) => drive.stamp(owner) });
     cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
