@@ -2,6 +2,8 @@
 
 **Lista validada por el fundador el 25-12-2026.** Es la referencia: los demás documentos la desarrollan y, si algo no coincide, manda esta lista. No es un encargo ni autoriza cambios.
 
+El fundador las navega en su agenda, que las lee de `clientes/agntia/fundador.json`. Una idea nueva se apunta en los dos sitios, allí con un `batch` mayor que el último.
+
 ## Filosofía
 1. **Trabajo en equipo entre persona e IA:** lo haces tú, lo hace la IA y tú lo ves, o lo hacéis juntos.
 2. Todo se maneja a mano, por chat o por voz.

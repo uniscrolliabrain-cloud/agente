@@ -59,7 +59,9 @@ function aboutSprint(s: Sprint): string {
 }
 
 const boardSchema = z.strictObject({ photo: z.string().regex(/^[a-z0-9-]+$/).optional(), ideas: z.array(z.strictObject({
-  id: z.string().regex(/^[a-z0-9-]+$/), title: fields.title, notes: z.string().trim().min(1).max(2000), priority: fields.priority, category: fields.category })) });
+  id: z.string().regex(/^[a-z0-9-]+$/), title: fields.title, notes: z.string().trim().min(1).max(2000), priority: fields.priority, category: fields.category,
+  /** Tanda en la que se añadió: las nuevas se ofrecen aunque el tablero ya tenga las de antes. */
+  batch: z.number().int().positive().default(1) })) });
 export type FounderBoard = z.infer<typeof boardSchema>;
 /** Las ideas preparadas para quien dirige una empresa: clientes/<empresa>/fundador.json. */
 export function founderBoard(tenantId: string, roots: readonly string[]): FounderBoard | null {
@@ -71,6 +73,13 @@ export function founderBoard(tenantId: string, roots: readonly string[]): Founde
 export function ideaId(tenantId: string, owner: string, id: string): string {
   const h = createHash("sha256").update(`agenda-idea-v1:${tenantId}:${owner}:${id}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/** Las que aún no se han puesto. Si de una tanda, o de otra posterior, ya hay alguna, lo que falte se borró a propósito y no vuelve. */
+function newIdeas(board: FounderBoard, tenantId: string, owner: string, items: readonly { id: string }[]): FounderBoard["ideas"] {
+  const have = new Set(items.map((i) => i.id));
+  const placed = Math.max(0, ...board.ideas.filter((i) => have.has(ideaId(tenantId, owner, i.id))).map((i) => i.batch));
+  return board.ideas.filter((i) => i.batch > placed);
 }
 
 /** Entra en el rango si puede ocurrir en él, o si quedó pendiente de antes. */
@@ -130,7 +139,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     const board = tenantId ? await boardOf({ tenantId, owner }) : null;
     return c.json({
       items: all.filter((i) => relevant(i, from, to)).map((i) => (about.get(i.id) ? { ...i, about: about.get(i.id) } : i)), routines, available,
-      ...(board ? { me: { photo: board.photo, ideas: all.some((i) => i.person === ME) ? 0 : board.ideas.length } } : {}),
+      ...(board ? { me: { photo: board.photo, ideas: newIdeas(board, tenantId!, owner, all).length } } : {}),
     });
   });
 
@@ -145,15 +154,16 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     return c.json(saved ?? await db.get<AgendaItem>(owner, KIND, input.id), saved ? 201 : 200);
   });
 
-  // Pone de una vez las ideas preparadas. Repetirlo respeta lo ya cambiado.
+  // Pone de una vez las ideas preparadas. Repetirlo respeta lo ya cambiado y lo ya borrado.
   app.post("/ideas", async (c) => {
     const owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId;
     const board = tenantId ? await boardOf({ tenantId, owner }) : null;
     if (!board) throw new AppError("No hay ideas preparadas", 404);
-    if ((await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS })).length + board.ideas.length > MAX_ITEMS) throw new AppError("La agenda está llena", 409);
+    const items = await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS }), ideas = newIdeas(board, tenantId!, owner, items);
+    if (items.length + ideas.length > MAX_ITEMS) throw new AppError("La agenda está llena", 409);
     const start = Date.now();
     let created = 0;
-    for (const [n, { id, ...idea }] of board.ideas.entries()) {
+    for (const [n, { id, batch: _batch, ...idea }] of ideas.entries()) {
       const now = new Date(start + n).toISOString(); // conserva el orden en que están escritas
       if (await db.insertIfAbsent<AgendaItem>(owner, KIND, { ...idea, id: ideaId(tenantId!, owner, id), person: ME, date: "", time: "10:00", minutes: 60, repeat: "no", done: [], version: 1, createdAt: now, updatedAt: now })) created++;
     }

@@ -238,6 +238,310 @@
    "priority": "baja",
    "category": "Agentes",
    "notes": "Una IA que coordine a todos a mi manera. Empieza proponiendo y decide sola solo en lo que ya acierta siempre. Aprende de lo que apruebo, rechazo y corrijo."
+  },
+  {
+   "id": "cerrar-repo",
+   "title": "Cerrar y ordenar lo que ya hay",
+   "notes": "Antes de empezar nada nuevo: buscar lo que se hace varias veces, unificarlo y que quede más minimalista y con menos cálculo. El mapa de lo abierto está en GitHub, en PIEZAS-SUELTAS.",
+   "priority": "alta",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "excel-inteligente",
+   "title": "Excel inteligente",
+   "notes": "La primera herramienta: lo que hace Excel, con IA dentro. Hojas y grupos de hojas que se vuelven aplicaciones, como una calculadora de presupuestos. Foto de facturas que pasa a hoja o aplicación. Mis Excel actuales, más inteligentes. Compatible con Excel y Google Calc, conectable a bases de datos como Airtable y con operaciones potentes para gestorías.",
+   "priority": "alta",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "doc-inteligente",
+   "title": "Google Doc inteligente",
+   "notes": "Distinto de Notion: se escribe conversando, dictando o a mano.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "presentaciones-gamma",
+   "title": "Presentaciones tipo Gamma",
+   "notes": "Que se vean crearse mientras se hacen.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "pdf-formatos",
+   "title": "PDF y cambio de formatos",
+   "notes": "Un PDF mejor que Acrobat Reader. Cambiar formatos pidiéndolo, en lote, rápido y viéndolo en pantalla.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "fotos-documentos",
+   "title": "Fotos que se vuelven documentos",
+   "notes": "Fotos convertidas en documentos digitales inteligentes. El archivo lleva dentro la foto original.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "diseno-canva",
+   "title": "Diseño tipo Canva",
+   "notes": "Hacer diseños dentro de la app, con un editor propio o con la API de Canva.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "video-capcut",
+   "title": "Vídeo tipo CapCut",
+   "notes": "Editar vídeo hablando con el editor, por voz o por vídeo.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "correo-superhuman",
+   "title": "Correo tipo Superhuman",
+   "notes": "Los agentes tienen correo, pero no envían sin mi permiso. También para mí, colaboradores y empleados que no manejan los agentes. Hay una primera versión; falta probarla con correo real.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "creador-juegos",
+   "title": "Creador de juegos",
+   "notes": "Tipo Roblox Studio. Hay una primera versión.",
+   "priority": "baja",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "automatizacion-potente",
+   "title": "Automatización empresarial potente",
+   "notes": "Automatizar el trabajo de una empresa entera, no tareas sueltas.",
+   "priority": "media",
+   "category": "Herramientas",
+   "batch": 2
+  },
+  {
+   "id": "tres-taxonomias",
+   "title": "Documentos, Conocimiento y Cartera",
+   "notes": "Tres taxonomías de la misma información: tres maneras de ordenarla, no tres copias.",
+   "priority": "media",
+   "category": "Empresa",
+   "batch": 2
+  },
+  {
+   "id": "hey-laia",
+   "title": "«Hey LAIA» y manejar la app por voz",
+   "notes": "Hablar a LAIA, Gonzo, Marcos o Codex y oír la respuesta. Manejar la app y cambiar de agente con la voz. Las llamadas rápidas están aparcadas: en el móvil fueron mal.",
+   "priority": "media",
+   "category": "Voz",
+   "batch": 2
+  },
+  {
+   "id": "terminal-voz",
+   "title": "Codex y Claude por voz en el terminal",
+   "notes": "Hablar con ellos dentro del terminal. Que el agente del chat maneje el terminal y yo lo vea. Pedir a LAIA que abra Agentia Code con Codex dentro.",
+   "priority": "media",
+   "category": "Voz",
+   "batch": 2
+  },
+  {
+   "id": "veinte-agentes",
+   "title": "Dar órdenes a 10 o 20 agentes a la vez",
+   "notes": "Repartir el trabajo según quién lo conoce, para ahorrar, y dar a cada uno código real como muestra.",
+   "priority": "media",
+   "category": "Agentes",
+   "batch": 2
+  },
+  {
+   "id": "avisos-push",
+   "title": "Avisos en el móvil",
+   "notes": "Notificaciones programadas por tipo, cuando un trabajo termina o da una solución. Poder trabajar con más de un móvil.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "metachat",
+   "title": "Metachat",
+   "notes": "Un chat compuesto por trozos de otros chats activos. Le digo a un agente «conviértete en metachat»: abre cinco chats, diseña la campaña, reparte ramas y los coordina. Cada proyecto con su jerarquía de chats y un agente al frente. Decide el agente o intervengo yo en cada chat, y controla todos los chats y equipos. Lo puede dirigir también LAIA o Juan.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "metachat-pantalla",
+   "title": "La pantalla del Metachat",
+   "notes": "Mitad de arriba con interfaces y avisos que aparecen según lo que pasa. Deslizar para cambiar entre chats y agentes.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "joystick",
+   "title": "Joystick en el botón de la IA",
+   "notes": "Moverse por la app como en un videojuego, con hasta ocho direcciones en un solo móvil.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "deslizar-dividir",
+   "title": "Deslizar, reordenar y dividir la pantalla",
+   "notes": "Deslizar en Gaming como en redes sociales. Reordenar chats y menús. Sacar algo del menú y partir la pantalla en dos.",
+   "priority": "baja",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "app-aprende",
+   "title": "La app aprende cómo trabajo",
+   "notes": "Me coloca lo siguiente que voy a necesitar. El sistema conoce mi forma de trabajar y hace la mayor parte del trabajo.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "foto-puerta",
+   "title": "Mi foto como puerta",
+   "notes": "Centro de control parecido a Facebook o Instagram, con mi foto. Tocarla abre mi ficha; deslizar pasa a los agentes y tocar entra en ellos. Botones que se convierten en otras cosas.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "mente-agentes",
+   "title": "Ver la mente de los agentes",
+   "notes": "Es lo que más me duele: sus procesos, memorias y fichas están encerrados en la base de datos. Primero lo principal del agente y, deslizando, más profundidad: pensamientos, historial, recuerdos y, hacia abajo, su memoria larga.",
+   "priority": "alta",
+   "category": "Agentes",
+   "batch": 2
+  },
+  {
+   "id": "presenter-interfaz",
+   "title": "La app reacciona mientras hablo",
+   "notes": "Observer y Presenter de lo que pasa en la app. El agente conversa y el sistema trabaja en paralelo. Pido un chat por voz y se abre en pequeño junto a la ficha del agente, sin tocar el móvil.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "encontrar-recuerdo",
+   "title": "Encontrar un chat por lo que recuerdo",
+   "notes": "«El muñequillo del pelo verde» encuentra a Green Goblin. Slow y JEV lo entienden mientras hablo, lo proponen al kernel y al agente le llega a la vez el contexto. También se lee la caja del chat antes de enviar.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "recetas-tipadas",
+   "title": "Recetas atómicas y tipadas",
+   "notes": "SOP con Zod, Pydantic, TypeScript y plantillas. Agentes que repiten, mejoran y se acostumbran al sistema.",
+   "priority": "media",
+   "category": "Agentes",
+   "batch": 2
+  },
+  {
+   "id": "modelo-empresa",
+   "title": "Entrenar un modelo con mi empresa",
+   "notes": "LoRA, QLoRA y fine-tuning con los procesos de la empresa.",
+   "priority": "baja",
+   "category": "Agentes",
+   "batch": 2
+  },
+  {
+   "id": "nivel-enterprise",
+   "title": "Calidad de empresa grande",
+   "notes": "En producción: excelencia, sin fallos y lo mejor que exista.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
+  },
+  {
+   "id": "mover-sprints",
+   "title": "Mover los sprints y calendarios un día",
+   "notes": "Todos los agentes a la vez. Google Calendar ya está movido; falta comprobar los de la app.",
+   "priority": "media",
+   "category": "Agentes",
+   "batch": 2
+  },
+  {
+   "id": "quitar-vercel",
+   "title": "Quitar de Vercel lo que cuesta dinero",
+   "notes": "Apagar agentiapro-ui-lab. Comprobar antes que agntiapro.com no depende de él.",
+   "priority": "media",
+   "category": "Conexiones",
+   "batch": 2
+  },
+  {
+   "id": "empresa-tutorial",
+   "title": "La empresa que nace como tutorial",
+   "notes": "Una empresa nueva arranca con todos los sitios llenos de explicaciones, como un tutorial interactivo con IA. Cada uno dice cómo rellenarlo con lo tuyo. Es un curso que, al hacerlo, se convierte en tu empresa.",
+   "priority": "media",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "segunda-empresa",
+   "title": "Mi segunda empresa dentro",
+   "notes": "Otra empresa mía, distinta de Agntia, usando la app entera. Es la prueba de que sirve para más de una.",
+   "priority": "alta",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "formacion-web",
+   "title": "Formación: aprender la web es formar a la empresa",
+   "notes": "Empieza siendo tutoriales con la IA de cómo se usa esta web. Sirve para el personal que ya hay y para quien quiere crecer y organizarse con agentes y departamentos. Al usarla se ponen al día en IA, tecnología y datos.",
+   "priority": "media",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "marca-empresa",
+   "title": "Cada empresa con su marca, misma aplicación",
+   "notes": "Logo, colores, nombre, agentes y documentos cambian; el funcionamiento es idéntico. Ejemplo: una ONG como la Cruz Roja.",
+   "priority": "media",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "instalaciones-hibridas",
+   "title": "Instalaciones compartidas y autónomas",
+   "notes": "Unas con muchas empresas dentro y otras de una sola, con el mismo código.",
+   "priority": "media",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "escalera-planes",
+   "title": "La escalera de planes",
+   "notes": "De 10 a 50 € al mes, tipo ChatGPT, con un simulador que enseña a crear empresas sin lanzarlas. Al lanzar de verdad, de 300 a 500 €: automatización, un bot que atiende el teléfono y agenda citas, instalación autónoma y marca propia.",
+   "priority": "media",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "juego-empresa",
+   "title": "Juega a crear tu empresa",
+   "notes": "El plan barato es un juego en Gaming: misiones, escenas tipo Duolingo y un mundo tipo Roblox. Va unido a la empresa que nace como tutorial.",
+   "priority": "media",
+   "category": "Negocio",
+   "batch": 2
+  },
+  {
+   "id": "desarrollar-una-vez",
+   "title": "Desarrollar una sola vez",
+   "notes": "Que la web, la aplicación del móvil y todas las instalaciones se actualicen a la vez con lo que desarrollo.",
+   "priority": "media",
+   "category": "App",
+   "batch": 2
   }
  ]
 }
