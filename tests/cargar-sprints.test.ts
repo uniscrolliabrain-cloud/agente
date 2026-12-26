@@ -30,7 +30,8 @@ test("se leen los ocho sprints de cada jornada y una jornada incompleta se recha
 
 test("cargarlos cambia lo que enseña el equipo; repetirlo respeta lo editado", { timeout: 60000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "sprints-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  const before = process.env.SPRINTS_RUNTIME;
+  t.after(() => { if (before === undefined) delete process.env.SPRINTS_RUNTIME; else process.env.SPRINTS_RUNTIME = before; return rm(root, { recursive: true, force: true }); });
   const db = await createStore({ dataDir: join(root, "db") });
   try {
     const users = new UserService(db), tenants = new TenantService(db, testConfig({ dataDir: root }));
@@ -49,6 +50,9 @@ test("cargarlos cambia lo que enseña el equipo; repetirlo respeta lo editado", 
     assert.deepEqual([(await pedro()).planned, (await pedro()).next], [0, null], "sin cargar, vacío real");
     await assert.rejects(load(local, "nadie@example.test"), /propietaria/);
     assert.deepEqual(await load(), { created: 16, moved: 0, kept: 0 });
+    delete process.env.SPRINTS_RUNTIME;
+    assert.deepEqual([(await pedro()).planned, (await pedro()).next], [0, null], "sin ejecución quedan archivados");
+    process.env.SPRINTS_RUNTIME = "todos";
     const seen = await pedro();
     assert.deepEqual([seen.planned, seen.done], [8, 0], "previsto no es hecho"); assert.match(seen.next!.title, /^Paso 1\./);
 
