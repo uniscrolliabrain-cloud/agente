@@ -1,6 +1,6 @@
 // B1_TOPBAR_V1
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Menu, Plus, Search, Settings } from "lucide-react";
+import { Feather, Check, ChevronDown, Menu, Plus, Search, Settings } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
 import KnowledgeCamera from "./KnowledgeCamera";
 
@@ -11,6 +11,8 @@ interface Props {
   onOpenPalette: () => void;
   /** Tuerca fija arriba a la derecha. */
   onOpenSettings: () => void;
+  /** ELIA_ACOMPANA_V1 - preguntar a Elia desde la pantalla en la que estás. */
+  onOpenElia?: () => void;
   /** En móvil «Nuevo chat» solo aparece dentro del chat. */
   inChat: boolean;
   /** Etiqueta corta del espacio activo (tenant). Por defecto, "MI". */
@@ -29,6 +31,7 @@ export default function TopBarV2({
   onNewChat,
   onOpenPalette,
   onOpenSettings,
+  onOpenElia,
   inChat,
   contextLabel = "MI",
   onOpenMenu,
@@ -129,6 +132,7 @@ export default function TopBarV2({
           <span className="v2-topbar-action-label">Nuevo chat</span>
         </button>
         <KnowledgeCamera />
+        {onOpenElia && <button type="button" className="v2-topbar-gear" onClick={onOpenElia} aria-label="Preguntar a Elia" title="Preguntar a Elia"><Feather size={19} aria-hidden="true" /></button>}
         <button type="button" className="v2-topbar-gear" onClick={onOpenSettings} aria-label="Ajustes" title="Ajustes">
           <Settings size={20} aria-hidden="true" />
         </button>
