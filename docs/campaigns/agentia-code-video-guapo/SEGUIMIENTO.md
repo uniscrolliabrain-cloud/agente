@@ -1,7 +1,7 @@
 # Seguimiento de la campaña «vídeos guapos»
 
 Rama `agente`: `feat/video-guapo`, sale de `origin/antesala` `196801e54`.
-Rama motor: `feat/video-guapo`, sale de `main` actualizada + PR #6 incorporado (fast-forward `11f74de`) y el trabajo de la campaña.
+Rama motor: `feat/video-guapo`, sale de `fix/subtitulos-requests` (`11f74de`, que incluye PR #6) y el trabajo de la campaña. PR del motor: https://github.com/uniscrolliabrain-cloud/agntia-video/pull/7 (hacia `main`, abierto, sin fusionar).
 No se ha tocado `main`, `antesala`, producción, claves ni datos reales. No se ha fusionado ningún PR.
 
 ## Estado por mejora
@@ -26,6 +26,7 @@ No se ha tocado `main`, `antesala`, producción, claves ni datos reales. No se h
 
 - **Navegador real**: Chromium de Playwright contra Vite en `0.0.0.0:3002` y API live en `127.0.0.1:8787` con founder local (`uniscrolliabrain@gmail.com`) y datos en `/tmp/agente-live2`; motor en `127.0.0.1:8901` con datos en `/tmp/agntia-data`. Proxy `/api/code/*` con `CODE_PROXY_ENABLED=1` y `ALLOWED_ORIGINS` con el origen del preview.
 - **Docker**: daemon rootless arrancado en `/tmp/docker2/docker.sock`, pero la construcción de la imagen falla al registrar la capa (`failed to register layer: failed to Lchown "etc/gshadow" for UID 0, GID 42`) por falta de `/etc/subuid` y de permisos; sin sudo/root no se puede corregir. Build y transcripción dentro de la imagen: **NOT_RUN**.
+- **Fuente de emoji en el repo remoto**: `NotoEmoji.ttf` (12.460 B, SHA-1 `527f216958ef020d778aacc60c4e7c07b65c1710`) viaja como 4 partes base64 `NotoEmoji.font.b64.1..4`; `agntia/__init__.py` lo reconstruye al importar el paquete si falta el binario. Comprobado: al quitar el TTF local y arrancar, se recrea con el mismo SHA-1, `EMOJI_FONT.is_file()` es verdadero y `emoji_for("Este truco funciona")` devuelve 🎯. En Docker `/app/agntia/resources/fonts` es escribible por el usuario `agntia` (`chown -R agntia:agntia /app`), así que la reconstrucción cae en el repo y `media.py` la copia al render.
 - **Correcciones reales encontradas en el recorrido**:
   - `VideoPanel.tsx`: estado `style` declarado dos veces (impedía compilar); renombrado a `polishStyle`/`setPolishStyle`.
   - `apps/server/src/app.ts`: el proxy devolvía 404 en `polish`, `texts`, `brand`, `shorts`, `covers`, `vision`, `clean-speech`, `see`, `auto-zoom`; allowlist ampliada y comprobada por HTTP real.
@@ -65,6 +66,7 @@ Rondas: la ronda 1 mostró subtítulos ausentes en el MP4 y emoji sin pintar; se
 - Agente: `node --import tsx --test apps/server/src/code/video-control.test.ts apps/server/src/code/video-timing.test.ts apps/web/tests/code-video.test.ts` → **27 tests, 27 pass** (PASS).
 - Tipos: `corepack pnpm typecheck` → **exit 0** (PASS); `corepack pnpm --filter @agente/web typecheck` → **exit 0** (PASS). El typecheck raíz no cubría `apps/web`.
 - Contrato de tiempos: `agntia-video/tests/timing-cases.json`, `apps/server/src/code/video-timing.cases.json` y `apps/web/src/workspaces/code-v1/adapters/video-timing.cases.json` son idénticos byte a byte (`cmp` PASS).
+- Rama motor remota: los 24 archivos del PR #7 están subidos; sus blobs coinciden con los locales salvo un espacio inocuo en `tests/test_guapo.py` (`replace(".", " " )` en remoto frente a `replace(".", " ")` en local; misma semántica). La fuente se verificó decodificando las 4 partes remotas: SHA-1 idéntico al TTF local.
 - Navegador real (Chromium Playwright): recorrido 360x800 y 412x915 PASS en lo enumerado arriba; resto NOT_RUN.
 - Docker build y transcripción dentro de la imagen: **NOT_RUN** (fallo de subuid, evidencia arriba).
 - Transcripción real con faster-whisper: **NOT_RUN** (sin modelo/paquete en el venv).
@@ -75,9 +77,9 @@ Rondas: la ronda 1 mostró subtítulos ausentes en el MP4 y emoji sin pintar; se
 
 ## PRs
 
-- `agente`: rama `feat/video-guapo` subida; PR abierto y sin fusionar: https://github.com/uniscrolliabrain-cloud/agente/pull/216 (hacia `antesala`).
-- `agntia-video`: rama `feat/video-guapo` y PR hacia `main` sin fusionar: ver enlace en el informe final y en la PR. Se subió con la integración de GitHub porque el entorno no tiene credenciales de push para ese repositorio; por eso el SHA de la rama remota puede no coincidir con el commit local `288d8ca`.
-- `main` y `antesala` no se tocaron.
+- `agente`: rama `feat/video-guapo`, commit `b3a525a54` (más el commit de docs de este cierre); PR abierto y sin fusionar: https://github.com/uniscrolliabrain-cloud/agente/pull/216 (hacia `antesala`).
+- `agntia-video`: rama `feat/video-guapo`, cabeza `b96887574e865128746de2525ba4b9fdff35e9aa`; PR abierto y sin fusionar: https://github.com/uniscrolliabrain-cloud/agntia-video/pull/7 (hacia `main`; 15 commits y 24 archivos, incluye los arreglos previos de `fix/subtitulos-requests`). Se subió con la integración de GitHub porque el entorno no tiene credenciales de push para ese repositorio; el commit local `288d8ca` no está en el remoto, pero todos sus archivos están subidos y verificados.
+- `main` y `antesala` no se tocaron. Ningún PR se fusionó.
 
 ## Decisión sencilla pendiente de copiar al servidor
 
