@@ -16,12 +16,12 @@ test("orchestrator devuelve achieved si verifier verifica", async () => {
         goalId: input.goal.id,
         version: 1,
         status: "draft",
-        steps: [],
+        steps: [{ id: "paso-1", title: "Hacerlo", inputs: {}, dependsOn: [], status: "pending" }],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }),
     },
-    executor: { execute: async () => ({ status: "succeeded", steps: [] }) },
+    executor: { execute: async () => ({ status: "succeeded", steps: [{ id: "paso-1", status: "succeeded" }] }) },
     verifier: {
       verify: async () => ({
         verified: true,
