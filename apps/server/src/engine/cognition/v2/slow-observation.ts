@@ -37,7 +37,8 @@ export function completedTurnPrompt(turn: CompletedTurnContext | undefined, docu
   const task = "Observa este turno humano y escribe una nota de contexto para los profesionales de la empresa: la leerán antes de su próxima respuesta a esta persona. " +
     "Conserva lo que sirva para trabajar y decidir: hechos concretos (nombres, cifras, fechas, enlaces), decisiones y su motivo, preferencias, encargos y lo que queda pendiente, contradicciones con lo dicho antes y lo que falta por saber. " +
     "Escribe en español, con un title que diga el asunto y un body claro de una a cuatro frases que solo contenga el hecho: ni de dónde sale ni si está comprobado. Usa fechas absolutas. " +
-    "No narres la conversación ni repitas lo ya anotado: si no hay nada nuevo, dilo en una frase con epistemic unknown. " +
+    "No narres la conversación ni repitas lo ya anotado: si no hay nada nuevo, dilo en una frase con epistemic unknown, y relevance y novelty de 0.1. " +
+    "No es una nota lo que cambia solo: la hora, qué servicio o conexión funciona ahora, que alguien ha saludado, preguntado o se ha ofrecido a ayudar. " +
     "En ontology.dimensions valora relevance y novelty de 0 a 1 según su utilidad futura, con contextDigest. " +
     "No ejecutes acciones ni atribuyas factualidad a lo no verificado." +
     (documents ? " El contexto incluye documentos de la empresa que tuvo delante la conversación: contrástalos con lo que dice la persona y nombra el documento." : "") + guidance;

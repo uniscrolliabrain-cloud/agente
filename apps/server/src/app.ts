@@ -830,7 +830,7 @@ export async function createApp(
     }
     // HEALTH_DEEP_V2 - checks adicionales.
     try {
-      checks.worker = agent.worker.running;
+      checks.worker = (await agent.workerStatus()).running;
       checks.tenantService = Boolean(agent.tenantService);
       checks.kernel = Boolean(agent.kernel);
       checks.capabilities = (await agent.capabilities.list()).length;

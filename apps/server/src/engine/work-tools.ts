@@ -1,5 +1,6 @@
 // HERRAMIENTAS_COMUNES_V1 - lo que un agente puede mirar o dejar preparado del trabajo de la empresa. Una sola lista para el
 // chat de LAIA y para los demás profesionales. Nada de aquí envía, invita ni ejecuta: lo preparado espera a que alguien lo apruebe.
+import { localTime } from "./spoken.ts";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { AgentTask, Idea } from "../../../../packages/domain/src/agent.ts";
@@ -94,7 +95,7 @@ export function workTools(service: Work, owner: string, signal: AbortSignal): Ch
     }),
     tool({
       name: "system_health",
-      description: "Estado del sistema: Google conectado, worker vivo. Solo lectura.",
+      description: "Comprueba ahora mismo si Google está conectado (google) y si el servicio que hace los trabajos en segundo plano está en marcha (worker). Úsala solo si preguntan si algo funciona; no te fíes de lo que recuerdes. Solo lectura.",
       parameters: z.object({}),
       execute: async () => {
         // CONV_TOOL_HEALTH_CTX_V1 - mismo renombrado.
@@ -169,7 +170,7 @@ export async function sucesos(db: Pick<AgentService, "db">["db"], owner: string,
     ...actions.map((x) => ({ cuando: x.createdAt, que: x.title, status: x.status === "awaiting_review" && x.expiresAt < hoy ? "expired" : x.status as string, pregunta: undefined })),
   ].filter((x) => ESTADO[x.status]).sort((a, b) => b.cuando.localeCompare(a.cuando));
   const espera = (s: string) => s.startsWith("waiting_") || s === "awaiting_review";
-  const pinta = ({ cuando, que, status, pregunta }: (typeof todos)[number]): Suceso => ({ cuando: cuando.slice(0, 16), que: que.slice(0, 160), estado: ESTADO[status]!, ...(pregunta ? { pregunta: pregunta.slice(0, 240) } : {}) });
+  const pinta = ({ cuando, que, status, pregunta }: (typeof todos)[number]): Suceso => ({ cuando: localTime(cuando), que: que.slice(0, 160), estado: ESTADO[status]!, ...(pregunta ? { pregunta: pregunta.slice(0, 240) } : {}) });
   return { esperan: todos.filter((x) => espera(x.status)).slice(0, 10).map(pinta), hechos: todos.filter((x) => !espera(x.status) && x.cuando > desde).slice(0, 15).map(pinta),
     // REACCIONES_SENCILLAS_V1 - lo que se propone porque algo cambió; nadie lo ha encargado todavía.
     propuestas: ideas.filter((x) => x.id.startsWith(PROPOSED) && x.status === "new" && x.createdAt > desde).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map((x) => ({ que: x.title, porque: x.reason })) };
