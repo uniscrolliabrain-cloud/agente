@@ -32,6 +32,7 @@ El repositorio se está cerrando para congelarlo. Qué queda, qué sale y qué s
 
 | Documento | Propósito |
 |---|---|
+| [Mapa del código](docs/CODIGO.md) | Qué hace cada carpeta y cada archivo |
 | [Índice de documentación](docs/README.md) | Qué es vigente y dónde está lo antiguo |
 | [Visión](docs/manual/01-VISION.md) | Identidad, propósito y principios |
 | [Producto](docs/manual/02-PRODUCTO.md) | Experiencia, usuarios y superficies |

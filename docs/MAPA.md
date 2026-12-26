@@ -4,6 +4,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 - **No es una orden de trabajo.** No autoriza a encender, conectar, borrar ni publicar nada: lo decide el responsable. Mandan [AGENTS.md](../AGENTS.md) y el código.
 - **Los enlaces van fijados** al commit [`a33b6f0e9`](https://github.com/uniscrolliabrain-cloud/agente/tree/a33b6f0e96af85fb079904fc21a17d84df312006) (antesala, 26-12-2026). La línea no se mueve, pero el código sí: abre también el archivo actual por su ruta antes de cambiar nada.
+- **Qué hace cada archivo** está en el [mapa del código](CODIGO.md).
 - **Los temas salen** del plan del fundador y de lo que está a medias. El orden es el del plan.
 - **Después de ese commit** se retiraron 14 archivos del servidor sin uso ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)). Dos salen en las zonas y ya no existen: `engine/actors/professional-profile.ts` y `engine/notifications-stream.ts`.
 - **Al cerrar un tema**, cambia su estado aquí en el mismo PR. Si hay que rehacer enlaces, fíjalos al commit nuevo.

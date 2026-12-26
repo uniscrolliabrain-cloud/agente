@@ -3,6 +3,7 @@
 | Vigente | Qué es |
 |---|---|
 | [Mapa](MAPA.md) y sus [zonas](mapa/) | Cada tema: qué se quiere, cómo está, dónde mirar y cuándo está hecho |
+| [Mapa del código](CODIGO.md) | Cada carpeta y cada archivo: qué hace, tamaño, quién lo usa y enlace |
 | [Manual](manual/03-ARQUITECTURA.md) | Cómo funciona cada parte |
 | [Plan de cierre](pendientes/CIERRE.md) | Qué se queda, qué sale y qué se guarda antes de congelar |
 | [Pendiente](pendientes/LISTA.md) | Lista de tareas |
