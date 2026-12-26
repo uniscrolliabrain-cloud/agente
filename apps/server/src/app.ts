@@ -103,7 +103,10 @@ import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
 import { setCapabilitySource } from "./engine/observation/capabilities.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
-import { AuthorityGate } from "./engine/authority/gate.ts";
+import { AuthorityGate, digest as authorityDigest } from "./engine/authority/gate.ts";
+import { knowledgeRecordingCapability } from "./engine/knowledge-recording-runtime.ts";
+import { MAX_RECORDING_BYTES } from "./engine/knowledge-recording.ts";
+import { captureTrigger, setCapture } from "./engine/knowledge-capture.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
@@ -491,10 +494,11 @@ export async function createApp(
   const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
     legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
   });
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
-    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
-    if(currentTenantScope()?.tenantId!==tenantId)return null;
-    return tdb.get(tenantId,"agent-roles",roleId);
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:true, resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
+    // PUESTO_CONCEDIDO_V1 - el puesto se lee donde lo guarda la empresa. Sin permiso escrito para esa capacidad, se deniega:
+    // antes, en el modo de una sola empresa, se denegaba también lo concedido y ningún trabajo aceptado por la puerta se hacía.
+    if(currentTenantScope()?.tenantId===tenantId)return tdb.get(tenantId,"agent-roles",roleId);
+    return compositionMode==="legacy"?db.get(tenantId,"agent-roles",roleId):null;
   } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
   const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
@@ -1465,7 +1469,31 @@ app.post("/api/billing/customer", async (c) => {
   // BUSCADOR_V1 - patrimonio de información (repos y chats), índice local del rastreador.
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
-  app.route("/api/mediateca", mediaRoutes(tdb, files));
+  // CAPTURA_CONOCIMIENTO_V1 - una grabación enviada por el propietario la lee Gemini si él lo ha encendido; la puerta decide y el runtime ejecuta.
+  const captureProfile = async (tenantId: string) => {
+    const profile = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording;
+    return profile?.apiKey && profile.provider === "google" ? profile : null;
+  };
+  app.route("/api/mediateca", mediaRoutes(tdb, files, {
+    async state(ctx, owner) {
+      const can = ctx.actor.kind === "human" && ctx.actor.id === owner && (await tenantService.findMembership(owner, ctx.tenantId))?.role === "owner";
+      return { available: await captureProfile(ctx.tenantId) !== null, can, active: can && await captureTrigger(tdb, knowledgeRecordingCapability, ctx.tenantId, owner) !== null };
+    },
+    set: (ctx, owner, active) => setCapture(tdb, knowledgeRecordingCapability, ctx.tenantId, owner, active),
+    async submit(ctx, owner, artifact) {
+      if (ctx.actor.kind !== "human" || ctx.actor.id !== owner || ctx.actor.tenantId !== ctx.tenantId || !artifact.contentSha256) return { status: "not_configured" };
+      const trigger = await captureTrigger(tdb, knowledgeRecordingCapability, ctx.tenantId, owner);
+      if (!trigger || !await captureProfile(ctx.tenantId)) return { status: "not_configured" };
+      if (artifact.size > MAX_RECORDING_BYTES) return { status: "too_long" };
+      const key = authorityDigest(["knowledge-recording", artifact.id, artifact.contentSha256]);
+      return authorityGate.authorize({ schemaVersion: 2, id: key, tenantId: ctx.tenantId,
+        proposer: { kind: "system", triggerId: trigger.id, source: { kind: "event", ref: artifact.id } },
+        target: trigger.target, input: { fileId: artifact.id, sha256: artifact.contentSha256 },
+        rationale: "Leer la grabación que el propietario ha enviado a Conocimiento.", evidence: [],
+        executorRoleId: trigger.executorRoleId!, idempotencyKey: key, authority: "none", createdAt: new Date().toISOString(),
+      }, ctx);
+    },
+  }));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1

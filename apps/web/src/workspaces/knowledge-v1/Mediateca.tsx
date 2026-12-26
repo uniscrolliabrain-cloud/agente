@@ -3,7 +3,7 @@
 // (título, colección, etiquetas, descripción) y se abre en un visor.
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { FileText, Film, Image as ImageIcon, Music, Play, Search, Upload, X } from "lucide-react";
-import { COLLECTIONS, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
+import { COLLECTIONS, READING, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
 import "./mediateca.css";
 
 type Filter = Collection | "todo";
@@ -32,11 +32,23 @@ export default function Mediateca() {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const ctrl = new AbortController();
-    listMedia(ctrl.signal)
-      .then(r => { setItems(r.items); setLoading(false); })
-      .catch(() => { if (!ctrl.signal.aborted) { setError("No he podido abrir la mediateca."); setLoading(false); } });
-    return () => ctrl.abort();
+    let ctrl = new AbortController();
+    const refresh = () => {
+      ctrl.abort();
+      ctrl = new AbortController();
+      const request = ctrl;
+      setError("");
+      setLoading(true);
+      listMedia(request.signal)
+        .then(r => { if (!request.signal.aborted) { setItems(r.items); setLoading(false); } })
+        .catch(() => { if (!request.signal.aborted) { setError("No he podido abrir la mediateca."); setLoading(false); } });
+    };
+    refresh();
+    window.addEventListener("agntia:knowledge-capture-saved", refresh);
+    return () => {
+      ctrl.abort();
+      window.removeEventListener("agntia:knowledge-capture-saved", refresh);
+    };
   }, []);
 
   const counts = useMemo(() => {
@@ -133,6 +145,7 @@ export default function Mediateca() {
             <div className="mt-meta">
               <strong>{m.title}</strong>
               <span>{labelOf(m.collection)} · {size(m.size)}</span>
+              {m.processing && <span>{READING[m.processing.status]}</span>}
               {m.readable !== undefined && <span>{m.readable ? "Tu equipo puede leerlo" : "Tu equipo no puede leerlo"}</span>}
             </div>
           </button>

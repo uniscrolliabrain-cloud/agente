@@ -88,6 +88,18 @@ Slow recibe un catálogo filtrado por Kernel cuando existe un vínculo explícit
 
 JEV necesita política explícita por empresa. La da el operador con `JEV_TENANTS`; una clave sola no lo enciende. Al evaluar evidencia del journal exige el recibo exacto de cada turno, que debe ser el de origen o uno anterior de la misma conversación. Solo sale la nota escrita por Slow, sin correos ni teléfonos. Si falla o tarda más de seis segundos, clasifican las reglas locales. El worker reconcilia las reservas expiradas como inciertas sin repetir la llamada al proveedor.
 
+## Captura de conocimiento empresarial
+
+La cámara junto a Ajustes en la barra superior abre un visor de cámara frontal con micrófono, grabación local, revisión y confirmación; si el navegador no permite grabar, ofrece captura nativa del dispositivo. El navegador puede ofrecer un selector de archivos en lugar de la cámara si no admite captura nativa. Al confirmar el guardado, se sube a `POST /api/mediateca` como vídeo con las etiquetas `sop-empresarial` y `captura-conocimiento`. La interfaz solo confirma el guardado al recibir una ficha con identificador de archivo.
+
+No hay un almacén adicional: el registro `media-items` referencia `files` mediante `fileId`; el original se guarda bajo `DATA_DIR/tenants/<empresa>/files/<fileId>.bin` con su huella SHA-256. Un procedimiento autorizado puede recuperar sus bytes con `Files.bytes` en el ámbito de la empresa y propietario. Las etiquetas son clasificación, no autoridad ni estado de procesamiento. Guardar un vídeo no lo envía a ningún sitio.
+
+**Leer la grabación (`CAPTURA_CONOCIMIENTO_V1`).** Solo el propietario puede pedirlo, con «Enviar a Juan». La primera vez, `PUT /api/mediateca/captura` escribe con su firma lo que la puerta de autoridad exige: el puesto `captura-conocimiento` (solo puede usar `extract_knowledge_recording`), la regla y el disparador `knowledge-recording-saved`, fijado al contrato vigente: si la capacidad cambia, hay que volver a encenderla. «Que Juan deje de leerlas» desactiva las tres cosas. Después: puerta → tarea del runtime → Gemini, una sola vez por grabación → texto con su minuto en el RAG de siempre (`rag.ingestSource`, con el archivo como fuente). Lo que no se entiende se marca como dudoso. Un fallo de Google no se reintenta solo.
+
+El estado que se ve (`accepted`, `ready`, `silent`, `failed`, `too_long`) se deduce de la tarea y de la fuente; no hay otro registro. Límite de lectura: 15 MB; la cámara se para sola antes, a los tres minutos aproximadamente. «Hablarlo con Juan» abre su chat con un borrador: ningún agente habla ni propone un SOP por su cuenta, y una propuesta no activa nada sin aprobación.
+
+Se enciende en el servidor con `KNOWLEDGE_RECORDING_LLM_MODEL` (Gemini con vídeo) y, si se quiere una clave aparte, `KNOWLEDGE_RECORDING_LLM_API_KEY`; sin ella usa la de embeddings de Google. Sin modelo, la cámara solo guarda.
+
 ## Organización del conocimiento
 
 El contexto de una interacción no es una copia ilimitada de la memoria. Es una selección acotada de referencias, identidad, propósito y evidencia. El diseño separa información de trabajo, experiencias, conocimiento semántico y procedimientos reutilizables; su persistencia y recuperación deben respetar los contratos de cada memoria.
