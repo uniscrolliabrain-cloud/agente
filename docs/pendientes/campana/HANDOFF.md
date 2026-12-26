@@ -2,7 +2,7 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, revisar las piezas sin consumidores.
+**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, separar el laboratorio.
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
@@ -31,6 +31,8 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - La [preparación del servidor](https://github.com/uniscrolliabrain-cloud/agente/blob/campana/preparacion/docs/pendientes/campana/PREPARACION.md) documenta la recuperación real de la copia previa a la campaña.
 
 - El plan de quince días se retiró del chat, la agenda y el motor. Los informes y citas guardados se conservan. Véase [Piezas guardadas](../GUARDADO.md).
+
+- En el bloque 2b se conservaron las piezas con contrato, uso indirecto o sustitución sin demostrar. El resultado está en [Piezas sueltas](../PIEZAS-SUELTAS.md#resultado-del-bloque-2b).
 
 ## Falta el responsable
 
