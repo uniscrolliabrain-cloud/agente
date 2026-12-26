@@ -8,7 +8,7 @@ Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](READ
 |---|---|---|---|
 | 0. Arrancar | En `antesala` | [#243](https://github.com/uniscrolliabrain-cloud/agente/pull/243) | CI en verde y etiqueta [antes-del-cierre](https://github.com/uniscrolliabrain-cloud/agente/tree/antes-del-cierre) apuntando al `main` previo. |
 | 1. Copias de seguridad | En `antesala` | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). CI del PR en verde. CI del SHA unido y despliegue pendientes de comprobar. |
-| 2. Limpieza | En marcha | Rama `cierre/02a-sprints` | 25 focales, 41 de arquitectura, 139 de capacidades, tipos y auditorías comprobados. CI del PR pendiente. |
+| 2. Limpieza | En marcha | Rama `cierre/02a-sprints` | 25 focales, 41 de arquitectura, 139 de capacidades, tipos y auditorías comprobados. El primer CI encontró un fixture del directorio que aún usaba un plan histórico. Se corrigió para probar una cita actual. CI del SHA nuevo pendiente. |
 | 3. Multitenant | Sin empezar | | |
 | 4. Marca por empresa | Sin empezar | | |
 | 5. Aplicación | Sin empezar | | |
