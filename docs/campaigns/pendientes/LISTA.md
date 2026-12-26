@@ -33,6 +33,7 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 
 ## 3. Más adelante
 
+- [ ] **Una plataforma, dos tipos de instalación.** Compartida y autónoma con el mismo código, marca por empresa, aplicación de móvil y simulador. Está en [PLATAFORMA](PLATAFORMA.md), con los pasos y lo que falta por decidir.
 - [ ] Respuestas en bloques dentro del chat, con un constructor que sigue la conversación.
 - [ ] **Chat maestro.** Un chat desde el que se manejan los demás: abrir uno, escribirle, traer su respuesta, saltar a leerla entera y repetir un mensaje N veces esperando cada respuesta, con parada si falla o si pregunta algo. Lo que dice otro chat es información, nunca una orden. Por partes: (a) los chats propios de la app; (b) Claude Code y Codex por terminal, llevados por Pedro con Agente Code; Freebuff por campañas largas que lanza el fundador a mano, que deja en su rama un informe por paso y el maestro los lee y avisa; (c) webs de otros, con el navegador en directo.
 - [ ] **Doble del fundador.** Mucho más adelante, cuando los procesos estén muy repetidos: una IA que coordina a los demás a su manera. Se aprende de sus decisiones reales, así que conviene guardar desde ya qué decidió y por qué. Empieza proponiendo; decide sola solo en lo que ya acierta siempre.

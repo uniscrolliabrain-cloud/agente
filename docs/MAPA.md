@@ -68,7 +68,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 **Qué quiero:** poder tener varios clientes sin que se mezclen sus datos.
 
-**Estado:** construido y con pruebas. Dentro del programa separa por prefijo de empresa; en Postgres hay una segunda barrera (RLS) que solo actúa con `MULTI_TENANT_SHARED=true`, y sus pruebas se saltan si no hay un Postgres de usar y tirar. Falta la decisión: una instalación por cliente (recomendada en la auditoría) o varias empresas juntas.
+**Estado:** construido y con pruebas. Dentro del programa separa por prefijo de empresa; en Postgres hay una segunda barrera (RLS) que solo actúa con `MULTI_TENANT_SHARED=true`, y sus pruebas se saltan si no hay un Postgres de usar y tirar. El fundador ha decidido tener las dos: instalaciones compartidas y autónomas con el mismo código. Los pasos están en [PLATAFORMA](campaigns/pendientes/PLATAFORMA.md).
 
 **Dónde mirar:**
 
@@ -76,9 +76,9 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 - [La segunda barrera en Postgres](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/db-rls.ts#L103-L142) · `apps/server/src/db-rls.ts:103-142`: comprueba al arrancar que la protección está puesta
 - [Pruebas de aislamiento](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/tests/tenant-isolation.test.ts#L8-L86) · `tests/tenant-isolation.test.ts:8-86`: casos ya cubiertos
 - [Prueba de RLS](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/tests/cognition-v2-rls.test.ts#L8) · `tests/cognition-v2-rls.test.ts:8`: se salta si no se le da una base de usar y tirar
-- [Auditoría y recomendación](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/docs/observabilidad/auditorias/2026-12-24-multitenant-por-instalacion.md?plain=1#L7-L15) · `docs/observabilidad/auditorias/2026-12-24-multitenant-por-instalacion.md:7-15`: el porqué de una instalación por cliente
+- [Auditoría y recomendación](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/docs/observabilidad/auditorias/2026-12-24-multitenant-por-instalacion.md?plain=1#L7-L15) · `docs/observabilidad/auditorias/2026-12-24-multitenant-por-instalacion.md:7-15`: coste y riesgos; su propuesta de quitar el prefijo de empresa ya no vale
 
-**Hecho cuando:** con dos empresas creadas en la antesala, ninguna ve clientes, chats, archivos ni recuerdos de la otra, y la decisión queda escrita aquí.
+**Hecho cuando:** con dos empresas creadas en la antesala, ninguna ve clientes, chats, archivos ni recuerdos de la otra.
 
 ## 3. Nada sale sin aprobación
 
