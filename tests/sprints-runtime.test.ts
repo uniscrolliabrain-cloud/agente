@@ -196,7 +196,7 @@ const sp = (id: string, time: string, day = 1, needs: Sprint["needs"] = []): Spr
 test("N2 horario: apagado por defecto, filtro por profesional, jornada de hoy, hora pasada y dependencias primero", () => {
   assert.equal(sprintRuntimeEnabled({ SPRINTS_RUNTIME: "" }).size, 0);
   assert.deepEqual([...sprintRuntimeEnabled({ SPRINTS_RUNTIME: "marcos" })], ["marcos"]);
-  assert.equal(sprintRuntimeEnabled({ SPRINTS_RUNTIME: "todos" }).size, 7);
+  assert.equal(sprintRuntimeEnabled({ SPRINTS_RUNTIME: "todos" }).size, 8);
   const plans = [
     { tenantId: "agntia", owner: "u1", plan: planOf("marcos", [
       sp("M-01-2", "10:00"), sp("M-01-1", "08:00", 1, []), sp("M-01-3", "12:00"),

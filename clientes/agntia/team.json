@@ -103,6 +103,15 @@
         "pedir-testimonio",
         "hacer-sprint"
       ]
+    },
+    {
+      "id": "lucas",
+      "sopIds": [
+        "idear-juego",
+        "preparar-prototipo",
+        "probar-juego",
+        "hacer-sprint"
+      ]
     }
   ]
 }

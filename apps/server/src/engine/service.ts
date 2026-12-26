@@ -140,7 +140,11 @@ import type { EventBus } from "./events/index.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
 import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
-import { OperationExecutor } from "./authority/operations.ts";
+import { OperationExecutor, operationStateSchema } from "./authority/operations.ts";
+import { KERNEL_OWNER } from "./authority/gate.ts";
+import { triggerSchema } from "../../../../packages/domain/src/kernel-contracts.ts";
+import { KNOWLEDGE_RECORDING_CAPABILITY, KNOWLEDGE_RECORDING_EVENT, KNOWLEDGE_RECORDING_TRIGGER, knowledgeRecordingCapability, knowledgeRecordingExecutor } from "./knowledge-recording-runtime.ts";
+import { recordingText } from "./knowledge-capture.ts";
 
 // EVENTBUS_TASK_EMIT_V1
 // EVENTBUS_MONITOR_EMIT_V1
@@ -315,6 +319,7 @@ export class AgentService {
     this.feedback = new FeedbackCollector(db);
     this.capabilities = new CapabilityRegistry();
     bootstrapCapabilities(this.capabilities);
+    this.capabilities.register(knowledgeRecordingCapability);
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
     const capabilityMode = this.capabilityMode = capabilityScopeMode();
@@ -385,6 +390,38 @@ export class AgentService {
     // EXECUTOR_WIRE_V1 - el runner ejecuta capabilities del registry.
     // SERVICE_TOOL_EXECUTORS_V1 - executors reales.
     const toolExecutors = buildToolExecutors(this);
+    toolExecutors.set(KNOWLEDGE_RECORDING_CAPABILITY, knowledgeRecordingExecutor({
+      files: this.files,
+      profile: async tenantId => (await this.tenantConfigForTenant(tenantId))?.knowledgeRecording,
+      publish: async (identity, input, value) => {
+        const file = await this.files.get(identity.owner, input.fileId);
+        const title = (await this.db.get<{ title: string }>(identity.owner, "media-items", input.fileId))?.title ?? file.name;
+        const text = recordingText(title, value), source = { sourceId: input.fileId, sourceName: title, kind: "upload" as const };
+        if (text) await this.rag.ingestSource(identity.owner, source, text);
+        else await this.rag.recordSourceFailure(identity.owner, source, "Sin texto legible");
+      },
+      verifyOperation: async (identity, input) => {
+        const task = await this.db.get<AgentTask>(identity.owner, "tasks", identity.taskId!);
+        if (!task || task.kind !== "operation" || task.tenantId !== identity.tenantId ||
+          task.assignedBy !== identity.actorId || task.assignedTo !== identity.roleId) return false;
+        const operation = operationStateSchema.safeParse(task.state.operation);
+        if (!operation.success || operation.data.procedure.steps.length !== 1 ||
+          operation.data.procedure.steps[0]?.capabilityId !== KNOWLEDGE_RECORDING_CAPABILITY ||
+          canonicalDigest(operation.data.input) !== canonicalDigest(input)) return false;
+        const decision = await this.db.get<{status: string; taskId?: string; tenantId: string; owner: string; roleId?: string;
+          proposerKind?: string; target?: {id: string; digest: string}}>(KERNEL_OWNER, "operation-decisions", operation.data.decisionId);
+        if (!decision || decision.status !== "accepted" || decision.proposerKind !== "system" || decision.taskId !== task.id ||
+          decision.tenantId !== identity.tenantId || decision.owner !== identity.owner || decision.roleId !== identity.roleId ||
+          decision.target?.id !== KNOWLEDGE_RECORDING_CAPABILITY ||
+          decision.target.digest !== operation.data.digests[KNOWLEDGE_RECORDING_CAPABILITY]) return false;
+        const trigger = triggerSchema.safeParse(await this.db.get(KERNEL_OWNER, "triggers", KNOWLEDGE_RECORDING_TRIGGER));
+        return Boolean(trigger.success && trigger.data.active && trigger.data.id === KNOWLEDGE_RECORDING_TRIGGER &&
+          trigger.data.tenantId === identity.tenantId && trigger.data.principal === identity.owner &&
+          trigger.data.executorRoleId === identity.roleId && trigger.data.source.kind === "event" &&
+          trigger.data.source.type === KNOWLEDGE_RECORDING_EVENT && trigger.data.target.kind === "capability" &&
+          trigger.data.target.capabilityId === KNOWLEDGE_RECORDING_CAPABILITY && trigger.data.target.contractDigest === decision.target.digest);
+      },
+    }));
     this.toolExecutors = toolExecutors;
     // SERVICE_CAPABILITY_RUNNER_WIRE_V1 - inyecta governance + getAgentRole en CapabilityRunner.
     // SERVICE_CAPABILITY_RUNNER_PROFILE_V1 - el perfil se elige de forma

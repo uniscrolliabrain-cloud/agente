@@ -103,7 +103,10 @@ import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
 import { setCapabilitySource } from "./engine/observation/capabilities.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
-import { AuthorityGate } from "./engine/authority/gate.ts";
+import { AuthorityGate, digest as authorityDigest } from "./engine/authority/gate.ts";
+import { knowledgeRecordingCapability } from "./engine/knowledge-recording-runtime.ts";
+import { MAX_RECORDING_BYTES } from "./engine/knowledge-recording.ts";
+import { captureTrigger, setCapture } from "./engine/knowledge-capture.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
@@ -491,10 +494,11 @@ export async function createApp(
   const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
     legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
   });
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
-    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
-    if(currentTenantScope()?.tenantId!==tenantId)return null;
-    return tdb.get(tenantId,"agent-roles",roleId);
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:true, resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
+    // PUESTO_CONCEDIDO_V1 - el puesto se lee donde lo guarda la empresa. Sin permiso escrito para esa capacidad, se deniega:
+    // antes, en el modo de una sola empresa, se denegaba también lo concedido y ningún trabajo aceptado por la puerta se hacía.
+    if(currentTenantScope()?.tenantId===tenantId)return tdb.get(tenantId,"agent-roles",roleId);
+    return compositionMode==="legacy"?db.get(tenantId,"agent-roles",roleId):null;
   } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
   const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
@@ -928,8 +932,6 @@ export async function createApp(
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
     (config.personalSession !== undefined && path === "/api/auth/personal") ||
-    path === "/api/auth/maitreya/signup" ||
-    path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
@@ -1287,12 +1289,13 @@ export async function createApp(
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
-    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
+    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
     const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const videoBrandPut = /^\/video\/brand$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|polish|clean-speech|shorts|see|auto-zoom|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
-    if (!(method === "DELETE" && videoDelete.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
+    if (!(method === "DELETE" && videoDelete.test(path) || method === "PUT" && videoBrandPut.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
@@ -1335,7 +1338,7 @@ export async function createApp(
     try {
       const after = c.req.query("after");
       const query = after !== undefined && /\/output\/|\/events$|\/video\/projects\/[a-f0-9]{32}\/changes$/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
-      let body = method === "POST" ? await c.req.text() : undefined;
+      let body = method === "POST" || (method === "PUT" && videoBrandPut.test(path)) ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
         try { codeRunId = safeCodeRunId(JSON.parse(body)?.requestId); }
@@ -1452,8 +1455,6 @@ app.post("/api/billing/customer", async (c) => {
   {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
-    const { maitreyaSignupRoutes } = await import("./maitreya-signup.ts");
-    app.route("/api/auth", maitreyaSignupRoutes(db, config, bus));
   }
     // TENANT_RATE_LIMITER_WIRE_V1 - limite en memoria para RAG y threads.
   const tenantLimiter = new RateLimiter(100, 60 * 60 * 1000);
@@ -1465,7 +1466,31 @@ app.post("/api/billing/customer", async (c) => {
   // BUSCADOR_V1 - patrimonio de información (repos y chats), índice local del rastreador.
   app.route("/api/buscador", searchRoutes());
   // MEDIATECA_V1 - vídeos, reels, fotos, marca, audio y documentos de Conocimiento.
-  app.route("/api/mediateca", mediaRoutes(tdb, files));
+  // CAPTURA_CONOCIMIENTO_V1 - una grabación enviada por el propietario la lee Gemini si él lo ha encendido; la puerta decide y el runtime ejecuta.
+  const captureProfile = async (tenantId: string) => {
+    const profile = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording;
+    return profile?.apiKey && profile.provider === "google" ? profile : null;
+  };
+  app.route("/api/mediateca", mediaRoutes(tdb, files, {
+    async state(ctx, owner) {
+      const can = ctx.actor.kind === "human" && ctx.actor.id === owner && (await tenantService.findMembership(owner, ctx.tenantId))?.role === "owner";
+      return { available: await captureProfile(ctx.tenantId) !== null, can, active: can && await captureTrigger(tdb, knowledgeRecordingCapability, ctx.tenantId, owner) !== null };
+    },
+    set: (ctx, owner, active) => setCapture(tdb, knowledgeRecordingCapability, ctx.tenantId, owner, active),
+    async submit(ctx, owner, artifact) {
+      if (ctx.actor.kind !== "human" || ctx.actor.id !== owner || ctx.actor.tenantId !== ctx.tenantId || !artifact.contentSha256) return { status: "not_configured" };
+      const trigger = await captureTrigger(tdb, knowledgeRecordingCapability, ctx.tenantId, owner);
+      if (!trigger || !await captureProfile(ctx.tenantId)) return { status: "not_configured" };
+      if (artifact.size > MAX_RECORDING_BYTES) return { status: "too_long" };
+      const key = authorityDigest(["knowledge-recording", artifact.id, artifact.contentSha256]);
+      return authorityGate.authorize({ schemaVersion: 2, id: key, tenantId: ctx.tenantId,
+        proposer: { kind: "system", triggerId: trigger.id, source: { kind: "event", ref: artifact.id } },
+        target: trigger.target, input: { fileId: artifact.id, sha256: artifact.contentSha256 },
+        rationale: "Leer la grabación que el propietario ha enviado a Conocimiento.", evidence: [],
+        executorRoleId: trigger.executorRoleId!, idempotencyKey: key, authority: "none", createdAt: new Date().toISOString(),
+      }, ctx);
+    },
+  }));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
@@ -1975,6 +2000,13 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     ...(cognitionV2 ? { hearing: async ({ tenantId, owner }: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => {
       if (!cognitionV2.tenants.has(tenantId)) return;
       await cognitionV2.hearing(await cognitionV2.identity(tenantId, owner, owner, "chat"), threadId, text, agent);
+    },
+    ahead: async ({ tenantId, owner }: { tenantId: string; owner: string }, input: { threadId: string; words: string; agent?: string; state: Record<string, unknown> }) => {
+      if (!cognitionV2.tenants.has(tenantId)) return null;
+      const identity = await cognitionV2.identity(tenantId, owner, owner, "chat");
+      if (input.words) return cognitionV2.anticipate(identity, input);
+      await cognitionV2.warm(identity, input);
+      return null;
     } } : {}),
     // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
     canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),

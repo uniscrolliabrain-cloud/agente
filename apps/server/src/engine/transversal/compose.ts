@@ -37,7 +37,7 @@ import { DeterministicInterlocutorPresenter } from "./presenter/index.ts";
 import { ErrandStorage, TransversalErrandService, ensureSchema as ensureErrands } from "./errands/index.ts";
 import { SqlDeliveryInbox, ensureSchema as ensureDeliveries } from "./deliveries/index.ts";
 import { DurableHumanChannel, ensureSchema as ensureHumans } from "./humans/index.ts";
-import { createTransversalOrchestrator } from "./orchestrator/index.ts";
+import { BRIDGE_BYTES, createTransversalOrchestrator } from "./orchestrator/index.ts";
 
 export function transversalTenants(env: NodeJS.ProcessEnv): Set<string> {
   if (env[TRANSVERSAL_FLAGS.master] !== "1") return new Set();
@@ -117,6 +117,11 @@ export class TransversalRuntime {
   orchestrate(identity: CognitiveIdentity, turn: Parameters<TransversalOrchestrator["orchestrateTurn"]>[1]): Promise<TurnOrchestration> {
     if (!this.enabledFor(identity.tenantId)) throw Error("TRANSVERSAL_DISABLED");
     return this.orchestrator.orchestrateTurn(identity, turn);
+  }
+  /** What was said with others on this thread, exactly as a turn would carry it. Reads only. */
+  async bridge(identity: CognitiveIdentity, threadId: string): Promise<string> {
+    const receipt = (await this.ports.threads.read(identity, threadId)).lastReceiptId ? (await this.ports.threads.history(identity, threadId, 1))[0] : undefined;
+    return receipt ? "\n" + this.ports.bridge.render(await this.ports.bridge.build(identity, { threadId, receipt, budgetBytes: BRIDGE_BYTES })) : "";
   }
   /** Is the thread with LAIA (or nobody in particular)? */
   async isHome(identity: CognitiveIdentity, threadId: string): Promise<boolean> {

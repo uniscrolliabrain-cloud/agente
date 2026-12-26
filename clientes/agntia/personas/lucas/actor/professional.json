@@ -10,6 +10,11 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "idear-juego",
+    "preparar-prototipo",
+    "probar-juego",
+    "hacer-sprint"
+  ],
   "skillRefs": []
 }
