@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { arrancar, EMPRESAS } from "./capacidades/harness.ts";
 import { publicar } from "../scripts/pmv-agentes.ts";
 import { chatSight, imageType, seenMessages, withoutSight } from "../apps/server/src/engine/chat-images.ts";
-import { toldToAgent } from "../apps/web/src/lib/chat-photo.ts";
+import { toldToAgent } from "../apps/web/src/lib/attachment-mark.ts";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const scope = { tenantId: "t", actorId: "ana" };

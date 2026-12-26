@@ -1,5 +1,5 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
-import { toldToAgent } from "../lib/chat-photo";
+import { toldToAgent } from "../lib/attachment-mark";
 import { sentText } from "../components/chat/sent-text";
 import type { AheadState } from "../api/calls";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";

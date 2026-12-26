@@ -1,6 +1,6 @@
 // Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla.
 import { uploadFile } from "../api/files";
-import type { ChatAttachment, ChatMessage } from "../types/api";
+import type { ChatAttachment } from "../types/api";
 
 const BIG = 1_500_000, SIDE = 2048;
 
@@ -27,9 +27,4 @@ export async function photoForChat(file: File): Promise<File> {
 export async function uploadForChat(file: File): Promise<ChatAttachment> {
   const uploaded = await uploadFile(await photoForChat(file));
   return { id: uploaded.id, name: uploaded.name, size: uploaded.size };
-}
-
-/** Lo que recibe el agente: el texto y qué archivo lo acompaña, también en los mensajes anteriores. */
-export function toldToAgent(text: string, attachment: ChatMessage["attachment"]): string {
-  return attachment ? `${text || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]` : text;
 }
