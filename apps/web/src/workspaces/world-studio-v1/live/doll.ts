@@ -59,11 +59,13 @@ export function makeDoll(app: pc.AppBase, who: CharacterDraft): Doll {
   return {
     root, key: dollKey(who),
     pose(t, walking, gesture, air) {
+      // "Trepar": brazos arriba y piernas como agarradas al tronco, alternando.
+      const climb = gesture === "Trepar", knot = Math.sin(t * 6) * 26;
       const swing = Math.sin(t * 9) * 38 * walking, dance = gesture === "Bailar" && !walking, wave = gesture === "Saludar" && !walking, walk = gesture === "Caminar" && !walking ? Math.sin(t * 6) * 26 : swing;
-      legs[0]!.setLocalEulerAngles(air ? -28 : walk, 0, 0); legs[1]!.setLocalEulerAngles(air ? 18 : -walk, 0, 0);
-      arms[0]!.setLocalEulerAngles(air ? -120 : dance ? -90 + Math.sin(t * 7) * 60 : -walk * 0.9, 0, air ? -20 : -4);
-      arms[1]!.setLocalEulerAngles(air ? -120 : dance ? -90 - Math.sin(t * 7) * 60 : wave ? 0 : walk * 0.9, 0, wave ? 150 + Math.sin(t * 9) * 18 : air ? 20 : 4);
-      body.setLocalPosition(0, Math.abs(Math.sin(t * 9)) * 0.05 * walking + (dance ? Math.abs(Math.sin(t * 7)) * 0.08 : 0), 0);
+      legs[0]!.setLocalEulerAngles(climb ? -24 + knot : air ? -28 : walk, 0, climb ? -8 : 0); legs[1]!.setLocalEulerAngles(climb ? -24 - knot : air ? 18 : -walk, 0, climb ? 8 : 0);
+      arms[0]!.setLocalEulerAngles(climb ? -152 + knot : air ? -120 : dance ? -90 + Math.sin(t * 7) * 60 : -walk * 0.9, 0, climb ? -10 : air ? -20 : -4);
+      arms[1]!.setLocalEulerAngles(climb ? -152 - knot : air ? -120 : dance ? -90 - Math.sin(t * 7) * 60 : wave ? 0 : walk * 0.9, 0, climb ? 10 : wave ? 150 + Math.sin(t * 9) * 18 : air ? 20 : 4);
+      body.setLocalPosition(0, Math.abs(Math.sin(t * 9)) * 0.05 * walking + (dance ? Math.abs(Math.sin(t * 7)) * 0.08 : 0) + (climb ? 0.04 : 0), 0);
       body.setLocalEulerAngles(0, dance ? Math.sin(t * 3.5) * 28 : 0, 0); head.setLocalEulerAngles(0, 0, walking ? 0 : Math.sin(t * 1.6) * 2.4);
     },
     destroy() { root.destroy(); for (const m of materials.values()) m.destroy(); look.destroy(); face?.destroy(); },

@@ -206,6 +206,8 @@ describe("Codex App Server integration", () => {
     const wrongRun = await h.post("/sessions/slow/cancel", { runId: randomUUID() });
     assert.equal(wrongRun.status, 409);
     assert.equal((await wrongRun.json()).error, "code_run_changed");
+    // El texto parcial llega despues de turn/start: cancelar antes comprobaria otra cosa.
+    await waitUntil(async () => (await h.outputText("slow", runId)).text === "parcial ");
     const cancel = await h.post("/sessions/slow/cancel", { runId });
     assert.equal(cancel.status, 200);
     assert.deepEqual(await cancel.json(), { requested: true });

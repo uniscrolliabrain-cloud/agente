@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { webComercial } from "./web-comercial.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -44,6 +45,7 @@ import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
+import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
 import { logContext } from "./log.ts";
 import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
@@ -75,6 +77,12 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
+import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
+import { Drive } from "./espacio/drive.ts";
+import { driveToolset } from "./espacio/ia.ts";
+import { Profiles } from "./espacio/perfil.ts";
+import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
 import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
@@ -645,7 +653,52 @@ export async function createApp(
   };
   // REQUEST_LOGGER_WIRE_V1
   // Ver docs/audits/02-observabilidad/miniaudit.md ("Sin traceId").
+  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
+  // canonical owner check, including the live registry and membership.
+  const isFounderIdentity = async (userId: string, company: string) => {
+    if (config.mode === "sample" || company !== CANONICAL_TENANT_ID) return false;
+    const [me, membership, registry] = await Promise.all([
+      users.getById(userId),
+      tenantService.findMembership(userId, CANONICAL_TENANT_ID),
+      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
+    ]);
+    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" && registry?.adminUserId === me.id);
+  };
+  const isFounder = async (principal: AppCtx) =>
+    principal.actor.kind === "human" && principal.actor.userId === principal.owner && isFounderIdentity(principal.owner, principal.tenantId);
+
+  // CODE_VIDEO_V1 - material ligero (copia, onda, tira) para <video>/<audio> del panel.
+  // Va antes del auth Bearer: el reproductor no puede mandar cabeceras. La cookie es
+  // corta, HttpOnly, SameSite=Strict y de esta ruta; cada peticion vuelve a mirar isFounder.
+  const videoMedia = new MediaSession();
+  app.get("/api/code/video/media/:project/:kind/:asset", async (c) => {
+    const cookieHeader = c.req.header("cookie");
+    const path = new URL(c.req.url).pathname;
+    const allowed = authorizeMedia(videoMedia, cookieHeader, path);
+    if (!allowed.ok) return c.json({ error: "media_forbidden" }, 403);
+    if (!await isFounderIdentity(allowed.claim.person, allowed.claim.company)) return c.json({ error: "media_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN;
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const range = c.req.header("range");
+    if (range && !/^bytes=(?:\d{1,15}-(?:\d{1,15})?|-\d{1,15})$/.test(range)) return c.json({ error: "invalid_range" }, 416);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
+        headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
+      });
+      if (!response.ok) return c.json({ error: response.status === 404 ? "media_not_ready" : "code_unavailable" }, response.status === 404 ? 404 : 503);
+      const headers = new Headers({ "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
+      for (const name of ["content-type", "content-length", "content-range", "accept-ranges"]) { const value = response.headers.get(name); if (value) headers.set(name, value); }
+      return new Response(response.body, { status: response.status, headers });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
   app.use("*", requestLogger());
+  const here = dirname(fileURLToPath(import.meta.url));
+  const webDist = [
+    join(here, "../../../apps/web/dist"),
+    join(here, "../../../../apps/web/dist"),
+  ].find((dir) => existsSync(dir));
+  // WEB_COMERCIAL_V1 - el dominio comercial se atiende antes que nada de la aplicación.
+  app.use("*", webComercial(webDist));
   app.use("*", async (c, next) => {
     const origin = c.req.header("origin");
     if (origin && !origins.has(origin)) return c.json({ error: "Origin is not allowed" }, 403);
@@ -717,6 +770,13 @@ export async function createApp(
     isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
     nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
   agent.mail = mail;
+  // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
+  const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };
+  const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
+  const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
+    mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()) });
+  const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
@@ -849,6 +909,8 @@ export async function createApp(
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
+    (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
+    path === "/api/portal" || // la página de un cliente: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
@@ -873,7 +935,7 @@ export async function createApp(
     const signedRoute =
       /^\/api\/files\/[^/]+\/content$|^\/api\/browsers\/[^/]+\/(?:preview|console)$/.test(
         c.req.path,
-      );
+      ) || SIGNED_SPACE_PATHS.test(c.req.path);
     // APP_CTX_WIRE_V1 - ctx con actorId + sessionId + tenantId + owner.
     // OWNER_FROM_ACTOR_V1 - en modo supabase el bearer es un JWT del proveedor,
     // no una sesion local: auth.owner lo rechazaria ("Session expired") y toda
@@ -1072,8 +1134,14 @@ export async function createApp(
   // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
+  // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
+  const fichas = new Fichas(tdb);
+  const quienEs: QuienEs = async (userId, tenantId) => {
+    const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
+    return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
+  };
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null);
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1083,21 +1151,6 @@ export async function createApp(
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(codeBridgeBase(), process.env.CODE_BRIDGE_TOKEN);
   }
-  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
-  // canonical owner check, including the live registry and membership.
-  const isFounder = async (principal: AppCtx) => {
-    if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
-        principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
-      return false;
-    }
-    const [me, membership, registry] = await Promise.all([
-      users.getById(principal.actor.userId),
-      tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
-      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
-    ]);
-    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" &&
-      registry?.adminUserId === me.id);
-  };
   app.get("/api/observer/status", async (c) => {
     const principal = c.get("ctx");
     if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
@@ -1116,6 +1169,14 @@ export async function createApp(
       },
     });
   });
+  // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
+  app.post("/api/code/video/media-session", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
+    const secure = cookieSecure(c.req.url, c.req.header("host"), c.req.header("x-forwarded-proto"));
+    const value = videoMedia.sign(principal.owner, principal.tenantId);
+    return c.json({ expires_in: 900, media: "/api/code/video/media" }, 200, { "set-cookie": videoMedia.cookie(value, secure), "cache-control": "no-store" });
+  });
   // CODE_VIDEO_V1 - trozos de un video del movil hacia el editor. Mismo fundador, mas cuerpo.
   app.put("/api/code/video/projects/:project/uploads/:upload/:offset", bodyLimit({
     maxSize: 8 * 1024 * 1024, onError: (c) => c.json({ error: "body_too_large" }, 413),
@@ -1128,6 +1189,22 @@ export async function createApp(
       const response = await fetch(`${codeBridgeBase()}/video/projects/${project}/uploads/${upload}/${offset}`, {
         method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "application/octet-stream" },
         body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
+      });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    } catch { return c.json({ error: "code_unavailable" }, 503); }
+  });
+  // CODE_VIDEO_V1 - un cambio hecho con el dedo. Ruta aparte: un montaje con muchos subtítulos no cabe en el límite general.
+  app.patch("/api/code/video/projects/:project", bodyLimit({
+    maxSize: 2_000_000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
+    const token = process.env.CODE_BRIDGE_TOKEN, project = c.req.param("project");
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    if (!/^[a-f0-9]{32}$/.test(project)) return c.json({ error: "code_route_denied" }, 404);
+    try {
+      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}`, {
+        method: "PATCH", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     } catch { return c.json({ error: "code_unavailable" }, 503); }
@@ -1145,11 +1222,12 @@ export async function createApp(
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
-    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt))$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32})?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences)|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
+    const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
-    if (!(method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path))) {
+    if (!(method === "DELETE" && videoDelete.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
       return c.json({ error: "code_route_denied" }, 404);
     }
     // Execution remains disabled until effective isolation is deployed.
@@ -1191,7 +1269,7 @@ export async function createApp(
     let codeRunId: string | undefined;
     try {
       const after = c.req.query("after");
-      const query = after !== undefined && /\/output\/|\/events$/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
+      const query = after !== undefined && /\/output\/|\/events$|\/video\/projects\/[a-f0-9]{32}\/changes$/.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
       let body = method === "POST" ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
@@ -1325,6 +1403,14 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/mediateca", mediaRoutes(tdb, files));
   app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
+  app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
+  {
+    const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    app.route("/api/drive", driveRoutes(space));
+    app.route("/api/perfil", profileRoutes(space));
+    if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
+  }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
@@ -1815,6 +1901,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
   app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
+    ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}), ...(config.ownEar ? { ownEar: config.ownEar } : {}),
     ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
     ...(config.elevenLabsVoiceId ? { elevenLabsVoiceId: config.elevenLabsVoiceId } : {}),
     ...(config.simliApiKey ? { simliApiKey: config.simliApiKey } : {}),
@@ -1905,19 +1992,19 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     );
     return new Response(body, { status: response.status, headers: response.headers });
   });
-  const here = dirname(fileURLToPath(import.meta.url));
-  const webDist = [
-    join(here, "../../../apps/web/dist"),
-    join(here, "../../../../apps/web/dist"),
-  ].find((dir) => existsSync(dir));
   // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
   app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.
+    app.get("/portal", serveStatic({ root: webDist, path: "index.html" })); // la página de un cliente
     app.get("/legal", serveStatic({ root: webDist, path: "index.html" }));
     app.get("/legal/", serveStatic({ root: webDist, path: "index.html" }));
+    // Desde la app y la antesala la web comercial se puede ver en /sitio/.
+    app.get("/sitio", (c) => c.redirect("/sitio/"));
+    app.get("/sitio/legal", serveStatic({ root: webDist, path: "sitio/index.html" }));
+    app.get("/sitio/legal/", serveStatic({ root: webDist, path: "sitio/index.html" }));
   }
   app.get("/", (c) =>
     c.json({ name: "Laia", app: "http://localhost:8081", health: "/api/health" }),

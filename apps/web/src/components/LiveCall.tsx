@@ -77,7 +77,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         const now = await callsStatus();
         if (gone()) return;
         setStatus(now);
-        if (!now.voice) throw new Error("Falta la llave de ElevenLabs en el servidor.");
+        if (!now.voice) throw new Error("Falta la llave de ElevenLabs, o la voz y el dictado propios, en el servidor.");
         if (mode === "video" && !now.video && !alone) setProblem("Falta la llave de Anam o Simli: seguimos solo con la voz.");
         const faces = mode === "video" && now.video;
         const name = (key: string) => agentFor(now.agents, key)?.name ?? "Este profesional";

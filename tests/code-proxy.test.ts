@@ -40,6 +40,7 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
     assert.equal(init?.redirect, "error");
     if (url.endsWith("/terminals/t-00000001/stream")) return new Response("data: {\"t\":\"init\"}\n\n", { headers: { "content-type": "text/event-stream" } });
     if (url.endsWith("/stream")) return Response.json({ error: "terminal_closed" }, { status: 404 });
+    if (init?.method === "PATCH") { assert.equal(url, "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789/video/projects/" + "a".repeat(32)); return Response.json({ size: String(init.body).length }); }
     if (init?.method === "PUT") return Response.json({ received: (init.body as ArrayBuffer).byteLength });
     if (url.endsWith("/podcast.mp4")) {
       assert.equal(new Headers(init?.headers).get("range"), "bytes=0-3");
@@ -98,6 +99,11 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
     assert.equal((await request(url, outsiderSession.token, { method, ...(method === "GET" ? {} : { body: "{}" }) })).status, 403, url);
   }
   assert.equal((await server.app.request(upload, { method: "PUT", body: "x" })).status, 401);
+  // Editar con el dedo: solo el fundador, y con sitio para muchos subtítulos.
+  assert.equal((await request(video, outsiderSession.token, { method: "PATCH", body: "{}" })).status, 403);
+  assert.deepEqual(await (await request(video, ownerSession.token, { method: "PATCH", body: "x".repeat(400_000) })).json(), { size: 400_000 });
+  assert.equal((await request(video, ownerSession.token, { method: "PATCH", body: "x".repeat(2_000_001) })).status, 413);
+  assert.equal((await request(video + "/plan", ownerSession.token, { method: "PATCH", body: "{}" })).status, 404);
   assert.equal((await request(video + "/chat", ownerSession.token, { method: "POST", body: "{}" })).status, 404);
   assert.equal((await request(`${video}/assets/${"b".repeat(32)}/media`, ownerSession.token)).status, 404);
   assert.equal((await request("/api/code/engine-tools/video-mcp", ownerSession.token, { method: "POST", body: "{}" })).status, 404);

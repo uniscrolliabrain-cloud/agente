@@ -6,6 +6,7 @@ import { createApp } from "./app.ts";
 import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-composition.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
+import { attachOwnEar } from "./own-speech.ts";
 import { createStore } from "./db.ts";
 import { backgroundFailure } from "./log.ts";
 
@@ -276,6 +277,8 @@ const server = serveHttp
       console.log(`Laia ${config.mode} API ready at ${config.publicUrl}`),
     )
   : null;
+// VOZ_PROPIA_V1 - el dictado en directo entra por aquí con su pase; nada más admite WebSocket.
+if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar);
 const shutdown = () => {
   alerts.stop();
   kernelTelemetry.stop();
