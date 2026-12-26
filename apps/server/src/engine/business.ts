@@ -33,6 +33,28 @@ function rejectUnsafeSql(sql: string): void {
     throw new AppError("Business query has an unbalanced quote", 422);
 }
 
+/** CONSULTA_QUE_FILTRA_V1 - rows kept for a csv/sheets source: every `params` field and every condition after `where`.
+ * A condition that cannot be read is an error: returning all the rows would look like an answer. */
+function recordFilter(q: BusinessQuery): (row: Record<string, unknown>) => boolean {
+  const plain = (value: unknown) => String(value ?? "").trim().toLowerCase();
+  const tests = Object.entries(q.params ?? {}).filter(([, value]) => value !== undefined && value !== null)
+    .map(([field, value]) => (row: Record<string, unknown>) => plain(row[field]) === plain(value));
+  const where = /\bwhere\s+([\s\S]+)$/iu.exec(q.query)?.[1];
+  for (const part of where?.split(/\s+and\s+/iu) ?? []) {
+    const [, field, op, quoted, bare] = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(=|!=|>=|<=|>|<)\s*(?:'([^']*)'|([^\s'"]+))\s*$/u.exec(part) ?? [];
+    if (!field) throw new AppError("Business query filter is not supported", 422);
+    const value = quoted ?? bare ?? "";
+    tests.push((row) => {
+      if (op === "=") return plain(row[field]) === plain(value);
+      if (op === "!=") return plain(row[field]) !== plain(value);
+      if (plain(row[field]) === "") return false;
+      const [x, y] = [Number(row[field]), Number(value)], order = Number.isNaN(x) || Number.isNaN(y) ? plain(row[field]).localeCompare(plain(value)) : x - y;
+      return op === ">" ? order > 0 : op === "<" ? order < 0 : op === ">=" ? order >= 0 : order <= 0;
+    });
+  }
+  return (row) => tests.every((test) => test(row));
+}
+
 function isPrivateIp(address: string): boolean {
   const family = isIP(address);
   if (family === 4) {
@@ -97,8 +119,9 @@ export class BusinessDataService {
     if (q.source === "api") return this.queryApi(q.query);
     if (q.source === "postgres") return this.queryPostgres(owner, q);
     if (q.source === "csv" || q.source === "sheets") {
-      const records = await this.db.list<Record<string, unknown>>(owner, "business-records");
-      return { rows: records, summary: `Local beta dataset returned ${records.length} row(s)` };
+      const keep = recordFilter(q);
+      const rows = (await this.db.list<Record<string, unknown>>(owner, "business-records")).filter(keep);
+      return { rows, summary: `Local beta dataset returned ${rows.length} row(s)` };
     }
     throw new AppError(`Unsupported business source: ${q.source}`, 422);
   }
