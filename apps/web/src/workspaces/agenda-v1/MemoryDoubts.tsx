@@ -1,8 +1,9 @@
 // MEMORIA_QUE_MADURA_V1 - la pregunta de memoria con botones: qué vale, lo nuevo o lo de antes.
 import { useCallback, useState } from "react";
 import { readMemoryDoubts, settleMemoryDoubt, type MemoryDoubt } from "../../api/memory-doubts";
+import type { PersonId } from "../../api/agenda";
 import { ChatCard, useTurnEnd } from "./ChatCard";
-import { label, type Person } from "./model";
+import { label, personOf, type Person } from "./model";
 
 const day = (iso: string) => label(iso.slice(0, 10), { day: "numeric", month: "long" });
 
@@ -27,7 +28,7 @@ function Card({ doubt, person, onSettle }: { doubt: MemoryDoubt; person: Person;
 }
 
 /** Solo lo que el agente ya ha preguntado en esta conversación. */
-export function MemoryDoubts({ threadId, streaming, person }: { threadId: string | null; streaming: boolean; person: Person }) {
+export function MemoryDoubts({ threadId, streaming, person }: { threadId: string | null; streaming: boolean; person: string }) {
   const [shown, setShown] = useState<{ thread: string; list: MemoryDoubt[] } | null>(null);
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!threadId) return;
@@ -37,7 +38,7 @@ export function MemoryDoubts({ threadId, streaming, person }: { threadId: string
   useTurnEnd(streaming, load);
   const list = shown?.thread === threadId ? shown.list : [];
   if (!list.length || streaming) return null;
-  return <div className="ag-cards">{list.map((d) => <Card key={d.id} doubt={d} person={person} onSettle={async (keeps) => {
+  return <div className="ag-cards">{list.map((d) => <Card key={d.id} doubt={d} person={personOf(person as PersonId)} onSettle={async (keeps) => {
     try { await settleMemoryDoubt(d.id, keeps); } finally { await load(); }
   }} />)}</div>;
 }
