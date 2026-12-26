@@ -52,6 +52,7 @@ import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
+import { chatSight } from "./engine/chat-images.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { sucesos, workToolset } from "./engine/work-tools.ts";
 import { teamToolset } from "./engine/agents/personas/team-tool.ts";
@@ -1215,6 +1216,9 @@ export async function createApp(
   });
   // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
   if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
+  // CHAT_FOTOS_V1 - ver las fotos del chat, igual para LAIA y para los demás.
+  agent.chatImages = (scope, owner, messages, onlyNow) => chatSight(files, scope, owner, messages, onlyNow);
+  if (cognitionV2) cognitionV2.chatImages = agent.chatImages;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
     const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));

@@ -20,6 +20,7 @@ Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no
 - Gaming en 3D y gran mundo ([#188](https://github.com/uniscrolliabrain-cloud/agente/pull/188), [#205](https://github.com/uniscrolliabrain-cloud/agente/pull/205), [#207](https://github.com/uniscrolliabrain-cloud/agente/pull/207)); espacio familiar y regalo ([#182](https://github.com/uniscrolliabrain-cloud/agente/pull/182), [#183](https://github.com/uniscrolliabrain-cloud/agente/pull/183), [#185](https://github.com/uniscrolliabrain-cloud/agente/pull/185)).
 - Web comercial servida desde el propio servidor ([#203](https://github.com/uniscrolliabrain-cloud/agente/pull/203)).
 - Observabilidad: auditoría y pantalla en sesión real ([#184](https://github.com/uniscrolliabrain-cloud/agente/pull/184), [#201](https://github.com/uniscrolliabrain-cloud/agente/pull/201)).
+- Los agentes ven las fotos que se adjuntan en el chat; si su modelo no admite fotos, lo dicen. Sin probar todavía con proveedores reales.
 - Agenda del equipo, con las ideas del fundador ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)).
 
 **Changed**

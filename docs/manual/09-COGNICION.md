@@ -46,6 +46,14 @@ Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hab
 
 Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la persona vuelve con LAIA. El clasificador externo (JEV) no está conectado a esta función.
 
+## Fotos en el chat
+
+`chat-images.ts` (`CHAT_FOTOS_V1`) entrega al modelo la foto que adjunta quien habla, tanto en el chat de LAIA como en el de los profesionales. El mensaje guardado sigue siendo texto con la marca `[Adjunto: nombre, id: …]`; la foto se lee en cada turno con los permisos de esa persona y su empresa, y no entra en el historial, la memoria ni los recibos.
+
+- **Qué se entrega:** JPG, PNG, WebP o GIF de hasta 3,7 MB, según su contenido real. Vale la del mensaje o, si no trae, la última de los dos mensajes anteriores; en una llamada, solo la del momento. La web reduce antes las fotos grandes y pasa HEIC a JPG si el dispositivo sabe abrirlo.
+- **Si el modelo no la admite:** se prueban los demás modelos del agente y, si ninguno puede, el primero contesta sin la foto y avisado de que no la ha visto. El modelo de casa (Ollama) solo recibe texto. Un proveedor que descarte la foto sin dar error no se detecta.
+- **Límites:** no cubre vídeo, documentos escaneados ni las tareas de fondo. Al pasar a otro profesional hay que volver a adjuntarla. La foto se envía al proveedor del modelo elegido y su texto se trata como dato, no como orden.
+
 ## Conocimiento preparado: documentos y ficha profesional
 
 La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, en pasos acotados y repetibles, y necesita `COGNITION_V2_EMBEDDED_WORKER=true` o un worker propio.
