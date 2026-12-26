@@ -12,6 +12,14 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `live/streaming.ts` | Qué trozos se cargan cerca, cuáles se piden antes según hacia dónde vas y cuáles se sueltan |
 | `live/open-engine.ts` | El motor del mundo abierto: trozos, niveles de detalle, copias por hardware (instancing), agua, muelle, barco, jugador, cámara, cuentas de rendimiento y calidad automática |
 | `live/GranMundo.tsx` | Pantalla: canvas, mandos de jugar, contador de imágenes por segundo, calidad a mano y guardado de lo que cambia |
+| `live/build-catalog.ts` | Catálogo propio para construir en el gran mundo (casa, cabaña, torre, castillo, árbol, pino, roca, farol, banco, valla, coche, cofre, vecino, personaje MCP), formas que se dibujan sin modelos y edición de piezas |
+| `live/characters.ts` | Personajes con IA y MCP: guías del mundo, perfil, RAG diminuto, respuesta local sin modelo, cerebro y `Mastermind` (reparte la IA entre los que tienes cerca, con memoria y capacidades) |
+| `live/quests.ts` | Misiones, escapes y búsquedas del tesoro: pasos, respuestas sin distinguir tildes, avance con lo que pasa en el mundo y misiones puestas por la familia |
+| `live/sound-rules.ts` | Librería de 26 efectos (receta de ondas, sin archivos de otros), tabla de inteligencia sonora (paso por superficie, coger, rebote, cofre, pájaro, grillo…) y temas de ambiente |
+| `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 12 pistas (60 MB) en IndexedDB |
+| `live/voices.ts` | Voces propias del servidor para los personajes (PCM 24 kHz) con voz del navegador de repuesto; micrófono por frase con `ConversationEar`; `characterModel` llama a `/api/mundos/personaje` |
+| `live/coop.ts` | Sala de dos jugadores: código de 4 a 8 letras, estado del muñeco, voz WebRTC P2P y lo que dice un personaje IA para los dos |
+| `apps/server/src/game-room.ts` | Salas en memoria: recados pequeños con número creciente, presentes por TTL de 45 s, sin datos personales |
 
 Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.tsx` (botón en Tus mundos),
 `live/WorldStudio.tsx` (abre un v2 en `GranMundo`), `live/worlds.ts` (tipos con los dos documentos),
@@ -53,7 +61,7 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 
 ## Fase 2. Primera diversión (25 dic 2026)
 
-**Un solo mundo:** al entrar en Gaming se abre el gran mundo por trozos (se crea solo si no hay ninguno). «Crear mundo» en Tus mundos crea otra partida del mismo gran mundo, con la misma semilla. Los mundos v1 siguen en Tus mundos y se abren en el estudio de siempre. Se quitó el botón aparte «Gran mundo: el lago y el bosque».
+**Un solo mundo:** al entrar en Gaming se abre el gran mundo por trozos (se crea solo si no hay ninguno). «Crear mundo» en Tus mundos crea otra partida del mismo gran mundo, con la misma semilla. Los mundos v1 se convierten al gran mundo al abrirlos y se guardan ya como v2: se construyen y se juegan en el mismo sitio. Se quitó el botón aparte «Gran mundo: el lago y el bosque».
 
 ### Trepar (bloque 3 y 8)
 - [x] Trepar árboles gigantes por el tronco: botón «Trepar» junto al tronco; arriba y abajo con la palanca o W/S; «Soltarse» para dejarse caer.
@@ -76,6 +84,50 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 - [x] Plantas de luz: se encienden al pasar a menos de 3,4 m y se apagan solas.
 - Parcial: flores que cantan, cascadas al revés y el árbol madre quedan para la isla completa.
 
+## Fase 3. Construir dentro del mundo, voces, sonido, dos jugadores, mastermind y misiones (26 dic 2026)
+
+### Construir es el mismo mundo donde juegas
+- [x] Se quitó la caída al estudio v1: al entrar en Gaming se abre siempre el gran mundo. Los mundos v1 se pasan a v2 (`toBigDoc`) al abrirlos y se guardan ya como v2.
+- [x] Panel **Construir**: 14 piezas del catálogo propio (`BUILD_CATALOG`) se ponen delante del jugador (`pieceFor`), en el mismo mundo y con el mismo render (`open-engine.ts` → `emitBuilt`, 13 formas geométricas: casa, cabaña, torre, castillo, árbol, pino, roca, farol, banco, valla, coche, caja/cofre y personaje).
+- [x] Las piezas se guardan en `built` del documento v2; se pueden elegir (la más cercana a menos de 14 m), traer delante de ti, girar de 45 en 45°, cambiar de tamaño, quitar y deshacer (20 pasos). Lo traído de mundos v1 también se dibuja en el gran mundo.
+- [x] **Vecino** y **Personaje MCP** del catálogo se crean con cerebro IA, aspecto, conocimiento y capacidades MCP (`pista`, `musica`, `baile`, `faro`, `brillar`) y se personalizan en el panel Personaje (nombre, papel, personalidad, conocimiento/RAG, capacidades, voz y cerebro IA o sencillo).
+- [x] Panel **Mundos**: cambiar de mundo, crear otro y renombrar este. Se guarda solo (construido, quitado, misiones y lo hecho).
+
+### Voces propias del servidor recicladas para personajes MCP e IA
+- [x] `GET /api/mundos/voces` devuelve las voces del motor propio (`infra/servidor/voz`, Pocket TTS) si está configurado (`ownVoice`); `POST /api/mundos/habla` devuelve el PCM a 24 kHz de una frase con una voz. Si no hay motor, lista vacía y 503, y el cliente habla con la voz del navegador.
+- [x] `GameVoice` reproduce el PCM con `loudspeaker` (mismo camino que las llamadas) y `speakable`; una frase cada vez y se para si hablas tú.
+- [x] Los guías del mundo (Luna en el prado, Nico en el muelle, Vera en la isla) y los personajes construidos tienen su voz elegida (`alba`, `marius`, `vera`…).
+
+### Dos jugadores con cascos
+- [x] Panel **Sala** con código de 4 a 8 letras (por defecto `FAMILIA`): el estado del muñeco viaja cada ~260 ms y el otro ve a tu personaje con tu ropa (`setPeer`), andar y subir al barco.
+- [x] Voz por WebRTC P2P entre los dos navegadores (oferta, respuesta, candidatos por la sala); el servidor solo pasa recados pequeños (`/api/mundos/sala/:code`, `GameRooms` en memoria, TTL 45 s, clave por empresa). Botón para silenciar tu micro.
+- [x] Lo que dice un personaje con IA se manda a la sala (`tipo: "ia"`) y el otro jugador lo oye con su voz; su frase queda en la memoria del personaje.
+- [x] El micrófono rojo del modo jugar abre el reconocimiento por frase (`ConversationEar`, `openMic` + `hear`): lo que dices se le manda al personaje más cercano. Sin sesión real (demo) avisa y se puede escribir.
+- Parcial: sin comprobar en dos aparatos reales con cascos (la prueba de la nube no tiene WebGL ni dos navegadores). El STUN es público de Google; sin TURN puede fallar entre redes distintas.
+
+### Sonido: música subida, ambiente e inteligencia sonora
+- [x] Panel **Sonido**: volúmenes de general, ambiente/música, efectos y voces; interruptor de inteligencia sonora; selector de música de ambiente (automática según sitio y hora, o prado, lago, bosque, isla, montaña, noche).
+- [x] Temas de ambiente procedurales (escala, notas suaves y sonidos naturales de la propia librería: pájaro, grillo, viento, lago, bosque).
+- [x] **Subir música**: hasta 12 pistas de 60 MB guardadas en este navegador (IndexedDB, `TrackLibrary`); se ponen en bucle al volumen de ambiente y se pueden borrar. Si el navegador no deja guardar, viven en memoria.
+- [x] **Librería de efectos** con 26 sonidos sintetizados con WebAudio desde recetas puras (`SOUND_LIBRARY`), ordenados por categoría y tocables a mano.
+- [x] **Inteligencia sonora**: el motor manda eventos semánticos (`onSound`) y `soundFor`/`stepSound`/`pickSound` eligen el sonido: paso por hierba, madera, arena, piedra o agua; salto, aterrizaje, salpicadura, remo, tala, coger seta/flor/concha, rebote, tirolina, trepar, planta de luz, burbuja; y sonidos naturales de fondo (pájaros de día, grillos de noche, lago junto al agua).
+- Parcial: los efectos usan ondas y ruido filtrado; no hay archivos de audio de terceros ni música grabada propia. La música subida se guarda por navegador, no se sincroniza entre aparatos.
+
+### Mastermind: un motor de IA que reparte los personajes MCP
+- [x] `Mastermind` (`characters.ts`) hace de cerebro: cada personaje usa el modelo del servidor con su perfil, su conocimiento y su RAG diminuto (`retrieve` por palabras y pares de palabras), su memoria de las últimas 10 frases y solo las capacidades que tiene. El modelo se llama por `/api/mundos/personaje` (`complete` con el mismo OpenRouter del correo/asistente y agente `laia`), que filtra capacidades y valida el JSON `{decir, accion}`.
+- [x] Proximidad: a menos de 16 m el personaje «se despierta», saluda con su voz y contesta con IA; a más distancia no se gasta modelo. `nearest` busca dentro de 20 m para hablarle.
+- [x] Sin modelo o sin red, `localAnswer` contesta en español siguiendo el papel y respetando las capacidades; con la demo, igual.
+- [x] Las capacidades se ejecutan en el mundo: `pista` (paso actual), `musica` (cambia el ambiente), `baile` (gesto `Bailar`), `faro` (dónde estás), `brillar` (gesto `Saludar` y destello).
+- [x] Los personajes del catálogo y los guías se pueden cambiar, mover y personalizar; lo construido pisa al guía si repite id.
+- Parcial: un solo modelo para todos (el «reparto» es por proximidad, memoria y RAG, no varios modelos a la vez); el RAG es solapamiento de tokens, sin vectores.
+
+### Misiones, escape games y búsquedas del tesoro
+- [x] Panel **Misiones** con tres misiones de siempre (`questsForWorld`): **El tesoro del lago** (llegar a la orilla, coger una concha, seguir un camino de color, abrir el cofre con la clave `15` = 3 caminos × 5 zonas), **Escapa del bosque mágico** (llegar a la isla, pisar los finales de los caminos cian y rosa, caer en una seta que rebota, responder `setas`) y **El farolero del muelle** (hablar con Nico, coger una flor, volver al muelle y contárselo a Nico).
+- [x] Avance con lo que pasa de verdad en el mundo: moverse, coger cosas, rebotar en setas, hablar con un personaje y contestar (sin distinguir mayúsculas, tildes ni espacios). Las respuestas dan pista del siguiente paso, suena el cofre o la melodía de misión cumplida y habla la voz.
+- [x] Lo hecho se guarda en `done` y las misiones puestas por la familia en `quests` del documento v2 (validado en `packages/domain/src/world-doc.ts`, servidor y cliente).
+- [x] Panel **Construir**: formulario para poner una misión (tesoro, escape o misión) en el sitio de delante, con clave opcional para el cofre y vuelta al punto de partida.
+- Parcial: las misiones de la familia son llegar y abrir cofre o volver; lo de Nico solo reconoce por nombre dicho al personaje cercano.
+
 ## Qué falta (siguiente trabajo, por orden de la lista)
 - Bloque 2: elegir estilo y lámina; traer barcos, muelles y piezas de Kenney (el `kenney_watercraft-pack.zip` ya está en Drive/Gaming); Blender en el servidor; esqueleto común y animaciones; catálogo con licencias y peso. **El barco, el muelle, el prado y la isla son de hoy geometría propia de pocas caras**, no modelos descargados.
 - Bloque 1: oclusión de lo tapado por montañas.
@@ -89,12 +141,17 @@ Todo lo nuevo (terreno, barco, muelle, árboles, flores, setas, rocas) es **geom
 
 ## Pruebas que se ejecutaron
 ```
-npx tsx --test apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts apps/web/tests/gran-mundo.test.ts tests/mundos.test.ts
+npx tsx --test apps/web/tests/gran-mundo-ia.test.ts apps/web/tests/gran-mundo.test.ts apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts tests/mundos.test.ts
+npx tsc --noEmit
+(cd apps/web && npx tsc --noEmit && npx vite build)
+npx tsx scripts/audits/contracts.ts
 ```
-Todas PASS: 33 pruebas (17 de gran mundo: 11 de la fase 1, 4 de la fase 2 y 2 nuevas del lago y la isla; 1 nueva del servidor con el documento v2).
-También PASS: `tsc --noEmit` en la raíz y en `apps/web`, y `vite build` de la web.
+Todas PASS (26 dic 2026): **47 pruebas** en los 5 archivos (10 nuevas de `gran-mundo-ia.test.ts`: catálogo/edición de lo construido, misiones y su avance, guías, RAG y respuesta local, cerebro y mastermind con modelo falso, sonido e inteligencia sonora; 4 nuevas de `tests/mundos.test.ts`: voces propias, `/personaje` con capacidades filtradas, sala de dos jugadores y guardado de `quests`/`done`/MCP; más las 33 que ya había).
+También PASS: `tsc --noEmit` en la raíz y en `apps/web`, `vite build` de la web y la auditoría de contratos (439 OK, 3 HARNESS, 0 huérfanos).
 
 ## Qué se probó y qué no
-- Sí: los números del mundo (semilla, bordes, muelle, lago, isla, montañas, cosas por trozo), la lista de trozos que se piden y se sueltan, el documento v2 en el servidor (guardar, abrir, choque de versiones, rechazo de datos malos), la compilación y el empaquetado.
+- Sí (fases 1, 2 y 3): los números del mundo (semilla, bordes, muelle, lago, isla, montañas, cosas por trozo), la lista de trozos que se piden y se sueltan, el documento v2 en el servidor (guardar, abrir, choque de versiones, rechazo de datos malos, misiones y capacidades raras), las rutas nuevas (voces, habla, personaje con capacidades filtradas, sala con separación por empresa y caducidad), las reglas puras de construir, misiones, mastermind, RAG y sonido, la compilación y el empaquetado.
 - No se pudo ver el 3D en la sesión: el navegador de pruebas de la nube no tiene WebGL. En el móvil hay que mirar que el gran mundo pinte, que se navegue con soltura y los 30 fps.
+- No probado en navegador ni en móvil real: los paneles nuevos, la voz del servidor (Pocket TTS) hablando con personajes (hace falta el motor de voz desplegado y una sesión real), la voz WebRTC entre dos aparatos con cascos (y menos entre redes distintas, sin TURN), el micrófono por frase, la música subida en IndexedDB, los sonidos WebAudio, el mastermind con el modelo real de OpenRouter y el guardado de lo construido sobre un mundo v1 convertido.
+- Sin comprobar con modelos reales: el modelo puede devolver JSON raro; se válida y se cae a texto o a la respuesta local, pero no se ha visto con el modelo de verdad.
 - No probado en un móvil real: 30 minutos seguidos, calor, ni la memoria real del teléfono.

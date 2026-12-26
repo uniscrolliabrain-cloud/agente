@@ -1503,7 +1503,9 @@ app.post("/api/billing/customer", async (c) => {
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
-  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
+  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
+    ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
+    complete: (input) => (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) }) }));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));

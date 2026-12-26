@@ -16,6 +16,8 @@ export const worldLookSchema = z.strictObject({ color: color.optional(), materia
 export const worldPersonSchema = z.strictObject({
   id: short, name: short, role: short, skin: color, hair: short, hairColor: color, top: short, topColor: color, bottomColor: color, shoeColor: color, accessory: short, face: short, animation: short, beard: short.optional(), eyes: color.optional(),
   brain: z.strictObject({ kind: z.enum(["jugador", "script", "ia"]), routine: short, personality: z.string().max(600), story: z.string().max(2000), goals: z.string().max(600), prompt: z.string().max(2000), knowledge: z.string().max(2000), memory: z.boolean(), model: short }),
+  /** MASTERMIND_V1 - el personaje viene de un MCP: qué capacidades puede usar y con qué voz habla. */
+  mcp: z.strictObject({ server: short, capabilities: z.array(short).max(12), voice: short.optional() }).optional(),
 });
 const pieceFields = {
   id: short.min(1), asset: z.string().min(1).max(160), name: short, kind: z.enum(["edificio", "personaje", "vehiculo", "naturaleza", "objeto"]),
@@ -31,7 +33,16 @@ export const worldDocSchema = z.strictObject({
   ground: z.strictObject({ look: worldLookSchema.optional(), cells: z.string().length(GROUND_N * GROUND_N).regex(/^[hcasp]+$/), heights: z.string().length((GROUND_N + 1) ** 2).regex(/^[a-z]+$/) }),
   pieces: z.array(worldPieceSchema).max(MAX_PIECES, "Este mundo ya está lleno"),
 }).refine((w) => new Set(w.pieces.map((p) => p.id)).size === w.pieces.length, { message: "Hay piezas repetidas" });
-/** Un mundo del gran mundo: semilla, piezas construidas y lo que se ha quitado del terreno. */
+/** PASO_MISION_V1 - un paso de misión, escape o búsqueda del tesoro. `lugar` se cumple al acercarse, `objeto` al coger o pisar, `hablar` al hablar con alguien, `pregunta` y `codigo` al acertar. */
+export const worldQuestStepSchema = z.strictObject({
+  id: short.min(1), text: z.string().trim().min(1).max(240), kind: z.enum(["lugar", "objeto", "hablar", "pregunta", "codigo"]),
+  x: far.optional(), z: far.optional(), radius: z.number().min(1).max(240).optional(), target: short.optional(), prompt: z.string().max(240).optional(), answer: z.string().max(120).optional(),
+});
+export const worldQuestSchema = z.strictObject({
+  id: short.min(1), title: z.string().trim().min(1).max(80), kind: z.enum(["mision", "escape", "tesoro"]), intro: z.string().max(400),
+  steps: z.array(worldQuestStepSchema).min(1).max(12), reward: z.string().max(200).optional(),
+});
+/** Un mundo del gran mundo: semilla, piezas construidas, lo que se ha quitado del terreno, misiones y lo ya hecho. */
 export const bigDocSchema = z.strictObject({
   v: z.literal(2), name: z.string().trim().min(1, "Ponle nombre").max(40), seed: z.number().int().min(0).max(2147483647),
   settings: worldSettingsSchema,
@@ -39,12 +50,19 @@ export const bigDocSchema = z.strictObject({
   cut: z.array(z.string().max(80)).max(BIG_MAX_CUT),
   /** Lo que se ha jugado: árboles cortados y objetos recogidos van en `cut`; aquí solo lo que no se puede repetir. */
   picked: z.array(z.string().max(80)).max(BIG_MAX_CUT).optional(),
-}).refine((w) => new Set(w.built.map((p) => p.id)).size === w.built.length, { message: "Hay piezas repetidas" });
+  /** Misiones puestas por la familia: misiones, escapes y búsquedas del tesoro. */
+  quests: z.array(worldQuestSchema).max(50, "Demasiadas misiones").optional(),
+  /** Misiones ya terminadas, por su identificador. */
+  done: z.array(z.string().max(80)).max(200).optional(),
+}).refine((w) => new Set(w.built.map((p) => p.id)).size === w.built.length, { message: "Hay piezas repetidas" })
+  .refine((w) => new Set((w.quests ?? []).map((q) => q.id)).size === (w.quests ?? []).length, { message: "Hay misiones repetidas" });
 export const storedWorldDocSchema = z.union([worldDocSchema, bigDocSchema]);
 export type WorldDoc = z.infer<typeof worldDocSchema>;
 export type BigDoc = z.infer<typeof bigDocSchema>;
 export type WorldPiece = z.infer<typeof worldPieceSchema>;
 export type BigPiece = z.infer<typeof bigPieceSchema>;
+export type WorldQuest = z.infer<typeof worldQuestSchema>;
+export type WorldQuestStep = z.infer<typeof worldQuestStepSchema>;
 export type AnyWorldDoc = WorldDoc | BigDoc;
 export const isBigDoc = (doc: AnyWorldDoc): doc is BigDoc => doc.v === 2;
 /** Un mundo guardado. Compartido: lo ve y lo edita cualquiera del equipo; solo quien lo creó lo borra o deja de compartirlo. */
