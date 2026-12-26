@@ -16,10 +16,18 @@ export function restsOn(answer: string, source: string): boolean {
   return shared >= 3 || same.some((n) => n.replace(/\D/g, "").length >= 3) || (shared >= 1 && same.length > 0);
 }
 
+/** Un documento que la respuesta nombra, o que contesta en dos palabras a lo que se preguntó («30 días», «Lucía»). */
+export function answersFrom(question: string, answer: string, document: { title: string; body: string }): boolean {
+  const name = fold(document.title.replace(/\.[a-z0-9]{1,5}$/iu, "")).trim();
+  if (name.length > 3 && fold(answer).includes(name)) return true;
+  if (words(answer).length > 12) return false;
+  const inside = roots(document.body), asked = roots(question), said = roots(answer);
+  return [...said].some((w) => inside.has(w)) && [...new Set([...asked, ...said])].filter((w) => inside.has(w)).length >= 2;
+}
 export async function turnSources(runtime: CognitionV2Runtime, identity: CognitiveIdentity, threadId: string): Promise<{ messageId: string; sources: TurnSource[] }[]> {
   await runtime.context.assertAuthorized(identity);
-  const rows = await runtime.db.rawQuery<{ message_id: string; response: string; refs: { id: string; revision: number }[] }>(
-    `SELECT e.event->'payload'->>'messageId' AS message_id,r.response,s.data->'refs' AS refs FROM cognition_v2_chat_runs r
+  const rows = await runtime.db.rawQuery<{ message_id: string; question: string | null; response: string; refs: { id: string; revision: number }[] }>(
+    `SELECT e.event->'payload'->>'messageId' AS message_id,e.event->'payload'->>'text' AS question,r.response,s.data->'refs' AS refs FROM cognition_v2_chat_runs r
      JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id
      JOIN cognition_v2_snapshots s ON s.tenant=r.tenant AND s.actor=r.actor AND s.id=r.snapshot_id
      WHERE r.tenant=$1 AND r.actor=$2 AND r.state='completed' AND e.event->>'owner'=$3 AND e.event->>'actorId'=$2 AND e.event->'payload'->>'threadId'=$4
@@ -32,7 +40,7 @@ export async function turnSources(runtime: CognitionV2Runtime, identity: Cogniti
         const document = ref.id.startsWith("rag:");
         if (found.size >= 4 || !(document || ref.id.startsWith("slow:")) || typeof row.response !== "string") continue;
         const record = await runtime.context.resolve(identity, ref.id, ref.revision);
-        if (!record || !restsOn(row.response, record.body)) continue;
+        if (!record || !(restsOn(row.response, record.body) || (document && answersFrom(row.question ?? "", row.response, record)))) continue;
         const [from] = document ? await runtime.db.rawQuery<{ source_id: string }>("SELECT source_id FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3", [identity.tenantId, record.sourceEventId, identity.actorId]) : [];
         const drive = from?.source_id.startsWith("propio:") ? from.source_id.slice(7) : undefined;
         found.set(from?.source_id ?? ref.id, { kind: document ? "documento" : "nota", title: record.title, at: record.createdAt, ...(drive ? { drive } : {}) });
