@@ -21,7 +21,6 @@ const BRIDGES: Bridge[] = [
   { id: "promoter-to-graph", from: "promoter", to: "graph", files: ["apps/server/src/kernel/graph/promote.ts"], marks: ["PROMOTER_WRITE_GRAPH_V1"] },
   { id: "promoter-to-audit", from: "promoter", to: "audit", files: ["apps/server/src/kernel/graph/promote.ts"], marks: ["PROMOTER_WRITE_AUDIT_V1"] },
   { id: "presenter-to-sse", from: "presenter", to: "sse", files: ["apps/server/src/kernel/observers/presenter-sse.ts"], marks: ["PRESENTER_TURN_TO_SSE_HELPER_V1"] },
-  { id: "meta-to-prompt", from: "meta", to: "prompt", files: ["apps/server/src/engine/context/meta-hints-prompt.ts"], marks: ["META_HINTS_TO_PROMPT_HELPER_V1"] },
   { id: "build-apply", from: "build", to: "registry", files: ["apps/server/src/engine/build-applier.ts"], marks: ["BUILD_SERVICE_APPLY_V1"] },
   { id: "state-changed-consumer", from: "bus", to: "state-log", files: ["apps/server/src/engine/events/consumers/state-changed.ts"], marks: ["STATE_CHANGED_CONSUMER_V1"] },
   { id: "state-denied-consumer", from: "bus", to: "state-log", files: ["apps/server/src/engine/events/consumers/state-denied.ts"], marks: ["STATE_DENIED_CONSUMER_V1"] },
