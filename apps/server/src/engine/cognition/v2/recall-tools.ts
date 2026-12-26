@@ -64,6 +64,18 @@ export async function recallToolset(runtime: CognitionV2Runtime, records: Store 
           const { known } = await runtime.memories.remember(identity, { text, ...(about ? { about } : {}), sourceEventId: source.event_id });
           return known ? { guardado: true, ya_lo_sabia: true } : { guardado: true };
         }),
+      tool("resolver_duda", "Deja en la memoria la nota que vale cuando dos no coinciden. Solo después de haberlo preguntado y de que la persona conteste con claridad cuál vale. Lo anterior se guarda como historia.",
+        z.object({ duda: z.string().min(8).max(64), vale: z.enum(["ahora", "antes"]).describe("ahora: lo nuevo. antes: lo que ya estaba") }), async ({ duda, vale }) => {
+          const identity = await runtime.identity(scope.tenantId, scope.actorId, owner, "chat"), source = await turn(identity);
+          if (!source) return { error: "No se ha podido guardar." };
+          try {
+            const result = await runtime.doubts.resolve(identity, duda, vale === "ahora" ? "new" : "old", { threadId, eventId: source.event_id });
+            return result ? { guardado: true, ...result } : { error: "Esa duda ya no está abierta." };
+          } catch (error) {
+            if (error instanceof Error && error.message === "DOUBT_NOT_ASKED") return { error: "Pregúntaselo primero y espera su respuesta. No se ha cambiado nada." };
+            throw error;
+          }
+        }),
     ],
     instructions: " Si te piden recordar algo («recuerda», «apunta», «que no se te olvide»), guárdalo con remember_fact y dilo solo cuando la herramienta conteste guardado. Si preguntan por algo ya hablado y no lo ves, búscalo con buscar_en_chats antes de decir que no lo sabes. ",
   };

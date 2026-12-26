@@ -1,0 +1,43 @@
+// MEMORIA_QUE_MADURA_V1 - la pregunta de memoria con botones: qué vale, lo nuevo o lo de antes.
+import { useCallback, useState } from "react";
+import { readMemoryDoubts, settleMemoryDoubt, type MemoryDoubt } from "../../api/memory-doubts";
+import { ChatCard, useTurnEnd } from "./ChatCard";
+import { label, type Person } from "./model";
+
+const day = (iso: string) => label(iso.slice(0, 10), { day: "numeric", month: "long" });
+
+function Card({ doubt, person, onSettle }: { doubt: MemoryDoubt; person: Person; onSettle: (keeps: "new" | "old") => Promise<void> }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const settle = async (keeps: "new" | "old") => {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { await onSettle(keeps); } catch (e) { setError(e instanceof Error && e.message ? e.message : "No se ha podido guardar. Inténtalo otra vez."); setBusy(false); }
+  };
+  return (
+    <ChatCard person={person} label="Duda de memoria" title="¿Qué vale ahora?" note="Tengo dos notas que no dicen lo mismo">
+      <p><b>Ahora, el {day(doubt.at)}:</b> {doubt.now}</p>
+      <p><b>Antes, el {day(doubt.since)}:</b> {doubt.before}</p>
+      {error && <p className="ag-notice" role="alert">{error}</p>}
+      <footer>
+        <button type="button" className="ag-main" disabled={busy} onClick={() => void settle("new")}>Vale lo de ahora</button>
+        <button type="button" className="ag-soft" disabled={busy} onClick={() => void settle("old")}>Vale lo de antes</button>
+      </footer>
+    </ChatCard>
+  );
+}
+
+/** Solo lo que el agente ya ha preguntado en esta conversación. */
+export function MemoryDoubts({ threadId, streaming, person }: { threadId: string | null; streaming: boolean; person: Person }) {
+  const [shown, setShown] = useState<{ thread: string; list: MemoryDoubt[] } | null>(null);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (!threadId) return;
+    const list = await readMemoryDoubts(threadId, signal).then((r) => r.doubts, () => null);
+    if (list && !signal?.aborted) setShown({ thread: threadId, list });
+  }, [threadId]);
+  useTurnEnd(streaming, load);
+  const list = shown?.thread === threadId ? shown.list : [];
+  if (!list.length || streaming) return null;
+  return <div className="ag-cards">{list.map((d) => <Card key={d.id} doubt={d} person={person} onSettle={async (keeps) => {
+    try { await settleMemoryDoubt(d.id, keeps); } finally { await load(); }
+  }} />)}</div>;
+}

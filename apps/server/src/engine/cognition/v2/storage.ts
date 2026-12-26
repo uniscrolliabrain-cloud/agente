@@ -315,6 +315,14 @@ export function textHits({ exact, near }: SearchTerms): (text: string) => number
 /** Between two notes that answer equally well, what was decided weighs more than what was merely observed. */
 export const FAMILY_WEIGHT: Readonly<Record<string, number>> = { decision: .4, risk: .2, opportunity: .1, procedure: .1 };
 const FAMILY_SQL = `CASE latest.data->'ontology'->>'family' ${Object.entries(FAMILY_WEIGHT).map(([family, weight]) => `WHEN '${family}' THEN ${weight}`).join(" ")} ELSE 0 END`;
+type EdgeRelation = "derived_from" | "supports" | "contradicts" | "about" | "supersedes";
+/** Every link a note states: what it comes from, what it touches and, from its second revision on, the one it replaces. */
+export const edgesOf = (record: CognitiveRecord): { to: CognitiveRecord["evidence"][number]; relation: EdgeRelation }[] => [
+  ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((to) => ({ to, relation: "derived_from" as const })), ...(record.relations ?? []),
+  ...(record.revision > 1 && (record.kind === "card" || record.kind === "memory") ? [{ to: { tenantId: record.tenantId, kind: record.kind, id: record.id, revision: record.revision - 1 }, relation: "supersedes" as const }] : []),
+];
+export const edgeId = (from: { id: string; revision: number }, to: CognitiveRecord["evidence"][number], relation: EdgeRelation) =>
+  digest(relation === "derived_from" ? [from.id, from.revision, to] : [from.id, from.revision, to, relation]);
 export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
   async apply(raw: unknown, sequence: string, projectionEventId?:string): Promise<void> {
@@ -366,14 +374,14 @@ export class CognitiveProjectionStore {
       const [stored]=await this.db.rawQuery<{data:CognitiveRecord}>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`,[record.tenantId,record.id,record.revision]);
       if(!stored||digest(stored.data)!==digest(record))throw Error("GRAPH_RECORD_BINDING_INVALID");
       if(record.kind!=="card"&&record.kind!=="memory")return;
-      for(const evidence of [...record.evidence,...(record.inferenceDependencies??[])]){
+      for(const {to:evidence,relation} of edgesOf(record)){
         // Older working-memory events used the object ID as the journal ID.
         // The projection receipt already binds that source; a graph self-edge is invalid.
         if (record.kind === "memory" && record.memoryKind === "working" &&
           record.sourceEventId === event.id && record.id === event.id &&
           evidence.kind === "event" && evidence.id === event.id && evidence.revision === 1) continue;
-        const edge=cognitiveEdgeSchema.parse({id:digest([record.id,record.revision,evidence]),tenantId:record.tenantId,
-          from:{tenantId:record.tenantId,kind:record.kind,id:record.id,revision:record.revision},to:evidence,relation:"derived_from"});
+        const edge=cognitiveEdgeSchema.parse({id:edgeId(record,evidence,relation),tenantId:record.tenantId,
+          from:{tenantId:record.tenantId,kind:record.kind,id:record.id,revision:record.revision},to:evidence,relation});
         if(await this.revoked(record.tenantId,evidence.id)||await this.revoked(record.tenantId,edge.id))continue;
         const proof=digest({edge,eventId:event.id,sequence});
         const [previous]=await this.db.rawQuery<{data:unknown;source_event_id:string|null;source_sequence:string|null;edge_digest:string|null}>(

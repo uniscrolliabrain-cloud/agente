@@ -1,5 +1,6 @@
 import { talkingTo, useChatViews } from "../product/composition/ChatViews";
 import { SprintProposals } from "../workspaces/agenda-v1/SprintProposals";
+import { MemoryDoubts } from "../workspaces/agenda-v1/MemoryDoubts";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // SIDEBAR_CHAT_V1 - el chat del agente dentro de la columna izquierda, como el
@@ -194,7 +195,7 @@ export default function SidebarChat({
             streaming={chat.streaming}
             streamBuf={chat.streamBuf}
             tools={chat.tools}
-            afterMessages={<SprintProposals threadId={chat.threadId} streaming={chat.streaming} />}
+            afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(undefined, chat.interlocutor?.name)} /><SprintProposals threadId={chat.threadId} streaming={chat.streaming} /></>}
             afterMessage={(index, settled) => <>{views.after(index, settled)}{hasLocalEntries && threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
             dressed={views.ready}
             meanwhile={{ cards: views.waiting, person: talkingTo(undefined, chat.interlocutor?.name) }}

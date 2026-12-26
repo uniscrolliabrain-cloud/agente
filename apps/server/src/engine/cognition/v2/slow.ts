@@ -23,9 +23,19 @@ const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.s
   origin: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200) }).optional(),
   skill: z.strictObject({id:z.string().min(1).max(40),version:z.literal("1.0.0"),catalogDigest:z.string().regex(/^[a-f0-9]{64}$/)}).optional(),
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
+/** SLOW_VE_LO_SABIDO_V1 - notes already in force, numbered so the model never writes an identifier. They are not evidence. */
+export interface KnownNote { n: number; title: string; body: string; noted: string }
+const KNOWN_NOTES = 8;
+const changesSchema = z.array(z.object({ note: z.number().int().positive(), relation: z.enum(["precisa", "discute", "sustituye"]) })).max(20);
+/** How soon it matters, from the date the text itself gives. Without a date there is no urgency. */
+export function urgencyOf(deadline: string | undefined, now: number): number {
+  const days = deadline ? (Date.parse(deadline) - now) / 86400000 : Number.NaN;
+  return Number.isNaN(days) || days < -1 ? 0 : days <= 1 ? 1 : days <= 7 ? .7 : days <= 30 ? .4 : .2;
+}
+const SUPPORT = { none: 0, indirect: .5, direct: .8, corroborated: 1 } as const;
 const deliberationOutputSchema = slowOutputSchema.extend({ proposals: z.array(operationDraftSchema).max(3).optional() });
 export type SlowInput = z.infer<typeof jobInput>;
-export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[] };
+export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[]; known?: KnownNote[] };
 export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal, onUsage?: import("./provider.ts").UsageObserver): Promise<unknown> }
 export interface SemanticEvaluationContext {
   identity: CognitiveIdentity; evidence: SlowInput["evidence"]; contextDigest: string; operationId?: string;
@@ -55,6 +65,8 @@ export class SlowCognitionQueue {
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
   /** VISTAS_CHAT_V4 - dentro de este mismo trabajo, Slow puede ordenar lo ya preparado para la espera. */
   waiting?: import("../../views/waiting-cards.ts").WaitingOrder;
+  /** MEMORIA_QUE_MADURA_V1 - what two notes disagree on waits here for the person. */
+  doubts?: import("./doubts.ts").MemoryDoubts;
   readonly lane: InferenceLane;
   readonly ontology: CardOntologyService;
   constructor(readonly db: Store, readonly sink: DurableEventSink, readonly context: ContextServingFacade,
@@ -298,13 +310,23 @@ export class SlowCognitionQueue {
         const capabilities = catalog?.filter(c => c.id !== "response_edit" || Boolean(this.verifyResponseEditDraft));
         const { tenantId, actorId } = job.data.identity;
         const waiting = await this.waiting?.offer({ tenantId, owner: actorId }).catch(() => []);
+        const known = job.data.origin ? await this.context.nearest(job.data.identity, preparedContext.map(c => c.body).join("\n").slice(0, 6000), KNOWN_NOTES) : [];
         signal.throwIfAborted();
         const answer = await this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
+          ...(known.length ? { known: known.map((r, i) => ({ n: i + 1, title: r.title, body: r.body.slice(0, 500), noted: r.createdAt.slice(0, 10) })) } : {}),
           ...(capabilities?.length ? { capabilities } : {}), ...(waiting && waiting.length > 1 ? { waiting } : {}) }, signal);
         // The order is a hint outside the note: it is taken apart before the note is validated and saved.
-        if (typeof answer !== "object" || answer === null || !("waiting" in answer)) return answer;
-        const { waiting: order, ...note } = answer; waitingOrder = order;
-        return note;
+        if (typeof answer !== "object" || answer === null) return answer;
+        const { waiting: order, changes, ...note } = answer as Record<string, unknown>;
+        if ("waiting" in answer) waitingOrder = order;
+        // A wrong pointer loses the link, not the note.
+        const seen = new Set<number>(), touched = (changesSchema.safeParse(changes).data ?? []).flatMap(({ note: n, relation }) => {
+          const r = known[n - 1];
+          if (!r || seen.has(n) || (r.kind !== "card" && r.kind !== "memory")) return [];
+          seen.add(n);
+          return [{ to: { tenantId, kind: r.kind, id: r.id, revision: r.revision }, relation }];
+        }).slice(0, 3);
+        return { ...note, ...(touched.length ? { changes: touched } : {}) };
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = deliberationOutputSchema.parse(raw);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
@@ -356,19 +378,23 @@ export class SlowCognitionQueue {
         if (!this.capture) throw Error("KERNEL_CAPTURE_UNCONFIGURED");
         const createdAt = new Date(this.clock()).toISOString();
         const thought = await this.capture(job.data.identity, { operationId: job.id, content: output.body, createdAt, epistemic: output.epistemic, ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}) });
+        const changes = output.changes ?? [], disputes = changes.some(c => c.relation !== "precisa");
         const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id: `slow:${job.id}`, tenantId: tenant, revision: 1,
           kind: "card", title: output.title, body: output.body, epistemic: output.epistemic, evidence: [...output.evidence, { tenantId: tenant, kind: "thought", id: thought.id, revision: 1 }],
           inferenceDependencies: job.data.evidence,
+          ...(changes.length ? { relations: changes.map(c => ({ relation: c.relation === "precisa" ? "supports" : "contradicts", to: c.to })) } : {}),
           sourceEventId: job.id, sourceRevision: 1, visibility: { tenantId: tenant, ownerActorId: job.data.identity.actorId,
             scope: "private", allowedActorIds: [], policyRevision: job.data.identity.policyRevision },
           // Its own estimate only orders the notes offered to Fast; it is not confidence nor authority.
-          signals: { relevance: ontology.dimensions.relevance ?? .5, confidence: 0, novelty: ontology.dimensions.novelty ?? .5, urgency: 0, contradiction: 0 }, classification, ontology, lifecycle: "active", createdAt: new Date(this.clock()).toISOString() });
+          signals: { relevance: ontology.dimensions.relevance ?? .5, confidence: SUPPORT[ontology.dimensions.evidence_support ?? "none"], novelty: ontology.dimensions.novelty ?? .5,
+            urgency: urgencyOf(ontology.dimensions.urgency?.deadlineAt, this.clock()), contradiction: disputes ? 1 : 0 }, classification, ontology, lifecycle: "active", createdAt: new Date(this.clock()).toISOString() });
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         const event: SystemEvent = { id: digest([job.id, "record"]), tenantId: tenant, owner: job.data.identity.actorId,
           type: "cognition.v2.record.proposed", schemaVersion: "1.0", emittedAt: record.createdAt,
           ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}),
           source: { kind: "system", id: "slow-v2" }, payload: { record } };
         payloadSchemas[event.type].parse(event.payload); await this.sink.write(event);
+        for (const change of changes) if (change.relation !== "precisa") await this.doubts?.open(job.data.identity, change.to, record);
         // Persist an additive longitudinal proposal using the existing card/journal
         // contract. No separate store, new inference or anchor mutation.
         if(job.data.skill && job.data.origin && output.body.length<=4000){
@@ -377,7 +403,8 @@ export class SlowCognitionQueue {
           const skill=job.data.skill;
           const scope={identity:job.data.identity,threadId:job.data.origin.threadId};
           const cardRef={tenantId:tenant,kind:"card" as const,id:record.id,revision:record.revision};
-          const delta=candidateDeltaFromCard(scope,skill,output.body,[cardRef],String(cursor?.sequence??"0"));
+          const delta=candidateDeltaFromCard(scope,skill,output.body,[cardRef],String(cursor?.sequence??"0"),
+            await Promise.all(changes.filter(c=>c.to.kind==="card").map(async c=>({to:c.to,relation:c.relation,stated:(await this.context.resolve(job.data.identity,c.to.id,c.to.revision))?.epistemic==="reported_fact"}))));
           const candidateBody=JSON.stringify({scope:{threadId:scope.threadId},delta,review:"proposed",authority:"none"});
           // A serialized optional delta must not invalidate an otherwise valid card.
           if(candidateBody.length<=16000){
