@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyOntologyProposal } from "../../apps/server/src/engine/cognition/chromatic/card-ontology.ts";
+import { ANSWER_FIRST } from "../../apps/server/src/engine/spoken.ts";
 import { mundo } from "./mundo.ts";
 
 test("una nota vacía se archiva con su origen y no la lee nadie; una útil, aunque dudosa, sí", async () => {
@@ -19,6 +20,6 @@ test("una nota vacía se archiva con su origen y no la lee nadie; una útil, aun
     assert.ok(filas.every((f) => Number(f.origen) > 0), "archivada, no perdida: conserva de dónde sale");
     const { contexto } = await m.pregunta("¿Qué sabes del pescado y de Faro?");
     assert.doesNotMatch(contexto, /se ofreció a ayudar/); assert.match(contexto, /entregue el jueves/);
-    assert.match(contexto, /Contesta a lo que la persona acaba de decir/);
+    assert.ok(contexto.endsWith(ANSWER_FIRST), "cómo contestar es lo último que lee"); assert.equal(contexto.split("[Cómo contestar]").length, 2);
   } finally { await m.close(); }
 });
