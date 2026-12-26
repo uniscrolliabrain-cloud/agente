@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6544 líneas. [Volver al mapa](../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6554 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 
@@ -20,7 +20,7 @@ Registro de quién hizo qué.
 
 Bus de avisos.
 
-- [bus.ts](../../../apps/server/src/engine/events/bus.ts) · 498 líneas · lo usan 7 · 9 pruebas — Bus de avisos: cada cosa que pasa se publica, se guarda y se reparte. Dentro: `globalSchemaRegistry`, `EventBus`, `CausalLink`, `EmitOptions`, `EmitResult`.
+- [bus.ts](../../../apps/server/src/engine/events/bus.ts) · 500 líneas · lo usan 7 · 9 pruebas — Bus de avisos: cada cosa que pasa se publica, se guarda y se reparte. Dentro: `globalSchemaRegistry`, `EventBus`, `CausalLink`, `EmitOptions`, `EmitResult`.
 - [index.ts](../../../apps/server/src/engine/events/index.ts) · 22 líneas · lo usan 18 · 13 pruebas — Entrada del bus: reúne lo que usa el resto del código.
 - [operational-facts.ts](../../../apps/server/src/engine/events/operational-facts.ts) · 126 líneas · solo lo usan pruebas · 2 pruebas — Cuenta trabajos y avisos reales de un periodo. Solo lo usan las pruebas. Dentro: `readOperationalFacts`, `readExecutionFacts`, `ExecutionFactQuery`, `ExecutionFactRow`.
 - [retention-purge.ts](../../../apps/server/src/engine/events/retention-purge.ts) · 41 líneas · lo usan 2 — Borra los avisos caducados. Dentro: `purgeKernelRetention`, `retentionDaysForEvent`, `PurgeReport`.
@@ -45,7 +45,7 @@ Quién escucha el bus y qué hace.
 - [audit.ts](../../../apps/server/src/engine/events/consumers/audit.ts) · 67 líneas · lo usan 2 — Escucha el bus y apunta en el registro lo que no pasa por el kernel. Dentro: `projectBusAuditObservation`, `startAuditConsumer`, `AuditConsumerHandle`.
 - [index.ts](../../../apps/server/src/engine/events/consumers/index.ts) · 7 líneas · ningún archivo lo importa — Lista de quienes escuchan el bus.
 - [metrics.ts](../../../apps/server/src/engine/events/consumers/metrics.ts) · 49 líneas · lo usan 2 — Escucha el bus y suma métricas. Dentro: `startMetricsConsumer`, `MetricsConsumerHandle`.
-- [notifications.ts](../../../apps/server/src/engine/events/consumers/notifications.ts) · 106 líneas · lo usan 3 · 1 prueba — Escucha el bus y crea los avisos que debe ver el usuario. Dentro: `projectNotificationEvent`, `recoverNotifications`, `startNotificationsConsumer`, `NotificationsConsumerHandle`.
+- [notifications.ts](../../../apps/server/src/engine/events/consumers/notifications.ts) · 114 líneas · lo usan 3 · 1 prueba — Escucha el bus y crea los avisos que debe ver el usuario. Dentro: `projectNotificationEvent`, `recoverNotifications`, `startNotificationsConsumer`, `NotificationsConsumerHandle`.
 - [state-changed.ts](../../../apps/server/src/engine/events/consumers/state-changed.ts) · 33 líneas · lo usan 2 — Escucha los cambios de estado. Dentro: `startStateChangedConsumer`.
 - [state-denied.ts](../../../apps/server/src/engine/events/consumers/state-denied.ts) · 44 líneas · lo usan 2 — Escucha los cambios de estado denegados. Dentro: `startStateDeniedConsumer`.
 - [verification-disagreement.ts](../../../apps/server/src/engine/events/consumers/verification-disagreement.ts) · 36 líneas · lo usan 2 — Escucha desacuerdos del verificador. Hoy nadie los envía. Dentro: `startVerificationDisagreementConsumer`.

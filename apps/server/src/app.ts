@@ -1,3 +1,6 @@
+// Compone el servidor HTTP y sus servicios autorizados.
+import { configuredBrowserPush } from "./browser-push.ts";
+import { androidAssetLinks, installationWebRoutes } from "./installation-web.ts";
 import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
@@ -276,8 +279,19 @@ export async function createApp(
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
   if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
+  const browserPush = config.mode === "live" && config.authProvider === "session"
+    ? configuredBrowserPush(db, async (owner, tenantId) => {
+        if (!tenantService.allowsTenant(tenantId)) return false;
+        const member = await db.withRecordsTenant("system", async () => {
+          await auth.assertActiveAccount(owner);
+          return tenantService.findMembership(owner, tenantId);
+        });
+        return Boolean(member) && !(await tenantService.tenantState(tenantId)).suspended;
+      })
+    : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
+    ...(browserPush ? { browserNotice: browserPush.schedule } : {}),
   });
   const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
   // POLICY_EARLY_V1
@@ -565,6 +579,7 @@ export async function createApp(
     { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
     // WS_ENGINE_DISPATCH_V1
   );
+  if (browserPush) agent.browserNotice = browserPush.schedule;
   const slowProposalCurrent = async (proposal: OperationProposal): Promise<boolean> => {
     const { proposer, tenantId, executorRoleId } = proposal;
     return Boolean(cognitionV2 && proposer.kind === "slow" && executorRoleId &&
@@ -892,12 +907,14 @@ export async function createApp(
       browserConfigured: Boolean(config.workerUrl && config.workerToken),
     },
   }, 200, { "Cache-Control": "no-store" }));
-  app.get("/api/app-brand", async c => {
+  const publicCompanyBrand = async () => {
     const tenantId = config.autonomousTenant;
-    c.header("Cache-Control", "no-store");
-    if (!tenantId || (await tenantService.tenantState(tenantId)).suspended) return c.json(null);
-    return c.json(await readCompanyBrand(db, tenantId));
-  });
+    if (!tenantId || (await tenantService.tenantState(tenantId)).suspended) return null;
+    return readCompanyBrand(db, tenantId);
+  };
+  app.get("/api/app-brand", async c =>
+    c.json(await publicCompanyBrand(), 200, { "Cache-Control": "no-store" }));
+  app.route("/", installationWebRoutes(publicCompanyBrand, () => androidAssetLinks(process.env.ANDROID_ASSET_LINKS_SHA256)));
   // SESSION_RATE_LIMIT
   const sessionLimiter = new RateLimiter(30, 60000);
   const sessionAddress = (c: Context) => {
@@ -1732,7 +1749,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   {
     const { notificationPrefsRoutes } = await import("./notification-prefs.ts");
     // TENANT_WIRE_NOTIFICATIONS_V1 — pasa tenantService para resolver tenantId de prefs.
-    app.route("/api/notifications", notificationPrefsRoutes(db, tenantService));
+    app.route("/api/notifications", notificationPrefsRoutes(db, tenantService, undefined, browserPush));
   }
   // APP_FORM_ROUTES_V1 - formularios asistidos.
   {

@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import BrowserPushSetting from "./BrowserPushSetting";
 import CompanyBrandSettings from "./CompanyBrandSettings";
 import CallFacesPage from "./CallFacesPage";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
@@ -176,6 +177,7 @@ function SettingsDialog({
             </div>
             <div className="aj-group">
               {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
+              {!demo && <BrowserPushSetting key={user.tenantId} />}
               {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, "Marca de empresa", () => setPage("brand"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}

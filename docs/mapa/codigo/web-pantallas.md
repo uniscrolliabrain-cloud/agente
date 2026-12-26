@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 222 archivos, 25.423 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 224 archivos, 25.553 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -20,7 +20,7 @@ Agenda del equipo, tablero del fundador y tarjetas de sprints.
 - [ProfessionalSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/ProfessionalSheet.tsx) · 130 líneas · lo usan 3 — Su historia, cómo trabaja y qué ha hecho de verdad. Dentro: `ProfessionalSheet`.
 - [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 36 líneas · lo usan 8 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
 - [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 220 líneas · lo usan 3 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
-- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 16 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
+- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 18 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
 - [useSheet.ts](../../../apps/web/src/workspaces/agenda-v1/useSheet.ts) · 21 líneas · lo usan 7 — Foco, Escape y tabulador de las hojas de la agenda. Dentro: `useSheet`.
 
 ## apps/web/src/workspaces/analytics-v1
@@ -214,7 +214,12 @@ Drive propio.
 - [LectorPdf.tsx](../../../apps/web/src/workspaces/drive-v1/LectorPdf.tsx) · 75 líneas · lo usa Drive.tsx — Leer, subrayar, escribir encima, rellenar y firmar a mano (EmbedPDF, MIT). Todo pasa en el navegador: nada sale a otras webs. Dentro: `viewerConfig`, `LectorPdf`.
 - [editor.ts](../../../apps/web/src/workspaces/drive-v1/editor.ts) · 21 líneas · lo usa Documento.tsx · 1 prueba — Qué sabe hacer el editor (Tiptap, MIT). Es lo mismo que el servidor acepta guardar. Dentro: `extensions`, `tidy`, `webLink`.
 - [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 56 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Icono`, `Compartir`, `Mover`, `Elegir`.
-- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 16 líneas · lo usan 5 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
+- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 16 líneas · lo usan 6 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
+
+## apps/web/src/workspaces/elia-v1
+
+- [Elia.tsx](../../../apps/web/src/workspaces/elia-v1/Elia.tsx) · 106 líneas · lo usa visual-composition.tsx — La charla con Elia, que vive en Agntia World. Lo que recuerda de ti se ve y se borra aquí. Dentro: `Elia`.
+- [elia.css](../../../apps/web/src/workspaces/elia-v1/elia.css) · 20 líneas · lo usa Elia.tsx — La charla con Elia. Usa los colores de piel.css.
 
 ## apps/web/src/workspaces/escritorio-v1
 
@@ -304,10 +309,10 @@ Perfil y cuenta.
 
 Aspecto común de los espacios propios.
 
-- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 8 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
-- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 52 líneas · lo usan 13 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
-- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 69 líneas · lo usan 3 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
-- [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 65 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
+- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 9 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
+- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 14 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 69 líneas · lo usan 4 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
+- [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 66 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
 
 ## apps/web/src/workspaces/smart-ux
 

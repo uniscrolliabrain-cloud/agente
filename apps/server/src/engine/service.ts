@@ -233,6 +233,15 @@ export class AgentService {
   readonly tenantService?: TenantService;
   /** USER_PRESENCE_V1 - la pone la composicion; sin ella el trabajo de fondo no espera a nadie. */
   userPresence?: import("./user-presence.ts").UserPresence;
+  browserNotice?: (notice: import("../browser-push.ts").BrowserNotice) => void;
+
+  private publishBrowserNotice(owner: string, type: string, tenantId = currentTenantScope()?.tenantId): void {
+    const notify = this.browserNotice;
+    if (!notify || !tenantId) return;
+    const publish = () => notify({ owner, tenantId, type });
+    if (!this.db.afterCommit?.(publish)) publish();
+  }
+
   modelPresence?: import("./user-presence.ts").UserPresence;
   // GUARDRAILS_V1 - limites duros por tenant.
   readonly guardrails: GuardrailService;
@@ -1653,10 +1662,8 @@ export class AgentService {
       createdAt: date(),
       read: false,
     };
-    await this.db.insertIfAbsent(owner, "notifications", {
-      ...notification,
-      assignedTo: toUserId,
-    } as AgentNotification & { assignedTo: string });
+    const inserted = await this.db.insertIfAbsent(owner, "notifications", { ...notification, assignedTo: toUserId });
+    if (inserted) this.publishBrowserNotice(toUserId, "escalate", updated.tenantId);
     return updated;
   }
   // SERVICE_TASK_TRANSITION_GUARD_V1
@@ -2222,7 +2229,8 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       createdAt: date(),
       read: false,
     };
-    await this.db.insertIfAbsent(owner, "notifications", value);
+    const inserted = await this.db.insertIfAbsent(owner, "notifications", value);
+    if (inserted) this.publishBrowserNotice(owner, "info");
   }
   mailEvidence(mail: Mail): Evidence {
     return { id: mail.id, kind: "mail", title: mail.subject, excerpt: mail.body.slice(0, 400) };

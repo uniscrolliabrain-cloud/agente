@@ -96,9 +96,18 @@ export async function loginDemo(): Promise<LoginResponse> {
   return { ...session, user: demoUser };
 }
 
+function stopBrowserNotices(): void {
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    void navigator.serviceWorker.getRegistration("/").then(async registration => {
+      await (await registration?.pushManager.getSubscription())?.unsubscribe();
+    }).catch(() => undefined);
+  }
+}
+
 export async function logoutServer(): Promise<void> {
   const pending=captureSession();
   const request=apiFetch("/api/auth/logout",{method:"POST",realAuth:true});
+  stopBrowserNotices();
   // Invalidate immediately: no private data can survive a slow logout.
   if(pending.isCurrent()){clearSession();localStorage.removeItem(USER_KEY);}
   try {
@@ -130,6 +139,7 @@ export async function switchCompany(tenantId: string): Promise<void> {
   });
   if (!result?.ok || result.tenantId !== tenantId || typeof result.token !== "string" || !result.token)
     throw new ApiError(409, "El servidor no confirmó el cambio de empresa");
+  stopBrowserNotices();
   setSession({ ...session, token: result.token, tenantId });
 }
 

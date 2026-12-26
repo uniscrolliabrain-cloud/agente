@@ -22,7 +22,7 @@ const TYPE_LABEL: Record<string, string> = {
 
 export default function NotificationsDropdown() {
   const { items, unread, markRead, markAllRead } = useNotifications(true);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => new URLSearchParams(location.search).get("avisos") === "1");
   const [filter, setFilter] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
