@@ -53,6 +53,7 @@ import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { sucesos, workToolset } from "./engine/work-tools.ts";
+import { teamToolset } from "./engine/agents/personas/team-tool.ts";
 import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
@@ -1164,7 +1165,7 @@ export async function createApp(
   };
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
