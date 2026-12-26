@@ -208,6 +208,9 @@ const deferred = new DeferredActions(
   const metricsConsumer = startMetricsConsumer(ownersWithConsumers);
   const auditConsumer = startAuditConsumer(ownersWithConsumers, db);
   const notificationsConsumer = startNotificationsConsumer(ownersWithConsumers, db);
+  // REACCIONES_SENCILLAS_V1 - solo proponen: ni crean trabajos ni llaman a ningún modelo.
+  const { subscribeToBus } = await import("./engine/reactions/engine.ts"), { globalSubscribers: sucesos } = await import("./engine/events/subscriber.ts");
+  const reactions = subscribeToBus(sucesos, agent.reactions);
 
   // ALERTS_WIRE_V1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â instancia AlertService, registra las alertas y arranca.
 const { AlertService, LogAlertHandler } = await import("./alerts/service.ts");
@@ -284,6 +287,7 @@ const server = serveHttp
 if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar);
 const shutdown = () => {
   alerts.stop();
+  reactions.stop();
   kernelTelemetry.stop();
   stopBackupScheduler();
   // SHUTDOWN_CLEAR_DEFERRED_V1 - el intervalo de 1 s no se paraba nunca: tras
