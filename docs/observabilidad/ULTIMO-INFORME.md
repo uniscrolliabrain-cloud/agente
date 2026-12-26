@@ -1,11 +1,11 @@
-# Informe diario de dirección · 2026-12-25
-Generado: 2026-12-25T11:06:57.240Z · SHA: 6448c899d1b0c9980d47595f61627576b001b16d · Run: 51772661720
+# Informe diario de dirección · 2026-12-26
+Generado: 2026-12-26T10:32:05.580Z · SHA: b2481a877ff7b8f6d90b7515d14cba3019f4a5d6 · Run: 51933290931
 
 ## 1. Estado ejecutivo
 | Ámbito | Evidencia |
 | --- | --- |
 | Gates | 12/13 |
-| Tests | TAP completo · pasan 2657 · fallan 0 |
+| Tests | TAP completo · pasan 2724 · fallan 0 |
 | Producción | INCOMPLETO · cobertura NO_DATA |
 | Repos hijos | INCOMPLETO |
 | Empresa y métodos | INCOMPLETO |
@@ -18,50 +18,42 @@ Generado: 2026-12-25T11:06:57.240Z · SHA: 6448c899d1b0c9980d47595f61627576b001b
 Son propuestas de revisión, no órdenes de ejecución ni certificaciones.
 | Prioridad | Acción | Evidencia |
 | --- | --- | --- |
-| P0 | Restaurar conexión autorizada con producción | [runtime](2026-12-25/runtime.md) |
-| P0 | Evaluar vulnerabilidades críticas | [dependencias](2026-12-25/dependencias.md) |
-| P1 | Revisar gate lint (biome) | [auditorias](2026-12-25/auditorias.md) |
-| P1 | Reconciliar archivos compartidos por campañas | [campanas](2026-12-25/campanas.md) |
-| P1 | Completar observación de repos hijos | [repos-hijos](2026-12-25/repos-hijos.md) |
-| P1 | Recuperar evidencia de consumo y recibos | [consumo-recibos](2026-12-25/consumo-recibos.md) |
-| P1 | Recuperar evolución de la empresa | [empresa-evolucion](2026-12-25/empresa-evolucion.md) |
-| P1 | Recuperar evidencia del circuito determinista | [circuito-determinista](2026-12-25/circuito-determinista.md) |
-| P1 | Verificar métricas de producción | [infra-observabilidad](2026-12-25/infra-observabilidad.md) |
+| P0 | Restaurar conexión autorizada con producción | [runtime](2026-12-26/runtime.md) |
+| P0 | Evaluar vulnerabilidades críticas | [dependencias](2026-12-26/dependencias.md) |
+| P1 | Revisar gate lint (biome) | [auditorias](2026-12-26/auditorias.md) |
+| P1 | Reconciliar archivos compartidos por campañas | [campanas](2026-12-26/campanas.md) |
+| P1 | Completar observación de repos hijos | [repos-hijos](2026-12-26/repos-hijos.md) |
+| P1 | Recuperar evidencia de consumo y recibos | [consumo-recibos](2026-12-26/consumo-recibos.md) |
+| P1 | Recuperar evolución de la empresa | [empresa-evolucion](2026-12-26/empresa-evolucion.md) |
+| P1 | Recuperar evidencia del circuito determinista | [circuito-determinista](2026-12-26/circuito-determinista.md) |
+| P1 | Verificar métricas de producción | [infra-observabilidad](2026-12-26/infra-observabilidad.md) |
 
 ## 3. Desarrollo, campañas y convergencia
-- Commits recientes en el SHA observado (últimas 24 h): 86
-- Ramas activas observadas: 3
-- Archivos en colisión: 1
+- Commits recientes en el SHA observado (últimas 24 h): 31
+- Ramas activas observadas: 5
+- Archivos en colisión: 34
 - Agentes con entregas catalogadas (histórico, no entregas de ayer): 12
 - Convergencias con pendientes: 1
 - Ramas con conflictos: 0
-- [Código](2026-12-25/codigo.md) · [Campañas](2026-12-25/campanas.md) · [Convergencias](2026-12-25/convergencias.md)
+- [Código](2026-12-26/codigo.md) · [Campañas](2026-12-26/campanas.md) · [Convergencias](2026-12-26/convergencias.md)
 
 ## 4. Empresas, agentes y negocio
-- [Circuito determinista](2026-12-25/circuito-determinista.md)
-- [Runtime](2026-12-25/runtime.md) · [Evolución](2026-12-25/empresa-evolucion.md) · [Consumo y recibos](2026-12-25/consumo-recibos.md)
+- [Circuito determinista](2026-12-26/circuito-determinista.md)
+- [Runtime](2026-12-26/runtime.md) · [Evolución](2026-12-26/empresa-evolucion.md) · [Consumo y recibos](2026-12-26/consumo-recibos.md)
 
 ## 5. Seguridad, instalaciones e infraestructura
 - Vulnerabilidades críticas: 3 · altas: 28
-- Instalación efectiva en producción de todos los hijos: NO_VERIFICADO. [Evidencia del API](2026-12-25/instalaciones-runtime.md).
+- Instalación efectiva en producción de todos los hijos: NO_VERIFICADO. [Evidencia del API](2026-12-26/instalaciones-runtime.md).
 - Recepción efectiva de Grafana, Sentry y OTLP: NO_VERIFICADO por esta vista.
-- [Dependencias](2026-12-25/dependencias.md) · [Repos hijos](2026-12-25/repos-hijos.md) · [Infraestructura](2026-12-25/infra-observabilidad.md)
+- [Dependencias](2026-12-26/dependencias.md) · [Repos hijos](2026-12-26/repos-hijos.md) · [Infraestructura](2026-12-26/infra-observabilidad.md)
 
 ## 6. Señales de desvío
-- **biopsia** · BIO-06: nuevo fichero de más de 800 líneas
-- **biopsia** · BIO-26: 14 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-27 Chat universal, voz, avatar y canales: 1 fichero(s) nuevo(s) sin importadores
-- **biopsia** · BIO-28 Superficies, workspaces y aplicaciones: 2 fichero(s) nuevo(s) sin importadores
-- **biopsia** · BIO-28: 24 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-26: 5 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28: 7 catch vacío(s) nuevo(s)
+- **arquitectura** · 1 ciclo(s) de imports nuevo(s)
 - **dependencias** · 3 críticas y 28 altas
-- **configuración** · variable nueva sin documentar: MAIL_TENANT
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_ENABLED
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_SOCKET
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_SERVER
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_CWD
-- **configuración** · variable nueva sin documentar: WORLD_ASSETS_URL
-- **api** · 69 endpoint(s) nuevos, 4 retirados
-- **campañas** · 1 archivos de código tocados por varios PR activos
+- **api** · 72 endpoint(s) nuevos, 0 retirados
+- **campañas** · 34 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING

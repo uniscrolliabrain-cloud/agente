@@ -1,19 +1,11 @@
-# Alertas del observatorio · 2026-12-25
+# Alertas del observatorio · 2026-12-26
 
-- **biopsia** · BIO-06: nuevo fichero de más de 800 líneas
-- **biopsia** · BIO-26: 14 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-27 Chat universal, voz, avatar y canales: 1 fichero(s) nuevo(s) sin importadores
-- **biopsia** · BIO-28 Superficies, workspaces y aplicaciones: 2 fichero(s) nuevo(s) sin importadores
-- **biopsia** · BIO-28: 24 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-26: 5 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28: 7 catch vacío(s) nuevo(s)
+- **arquitectura** · 1 ciclo(s) de imports nuevo(s)
 - **dependencias** · 3 críticas y 28 altas
-- **configuración** · variable nueva sin documentar: MAIL_TENANT
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_ENABLED
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_SOCKET
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_SERVER
-- **configuración** · variable nueva sin documentar: CODE_TERMINAL_CWD
-- **configuración** · variable nueva sin documentar: WORLD_ASSETS_URL
-- **api** · 69 endpoint(s) nuevos, 4 retirados
-- **campañas** · 1 archivos de código tocados por varios PR activos
+- **api** · 72 endpoint(s) nuevos, 0 retirados
+- **campañas** · 34 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
