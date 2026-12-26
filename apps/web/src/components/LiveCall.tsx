@@ -4,10 +4,11 @@
 // profesional y los mismos cambios de persona («pásame con Marcos»). Aquí solo se oye y se ve.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
-import { callsStatus, hear, openEar, openFaceToken, speech, tellHearing, type CallAgent, type CallsStatus } from "../api/calls";
+import { callsStatus, hear, openEar, openFaceToken, speech, tellHearing, thinkAhead, type AheadState, type CallAgent, type CallsStatus } from "../api/calls";
 import type { SpokenEvent } from "../hooks/useChat";
 import { openedAlone, takeOpening, type CallMode } from "../lib/call";
 import { loudspeaker, openMic, type Mic as Microphone } from "../lib/call-audio";
+import { CallAhead } from "../lib/call-ahead";
 import { ahead, LiveEar, patience } from "../lib/call-listen";
 import { CallVoice, isNod, type Speaker } from "../lib/call-voice";
 import { CallClock, keepTimes, reportText, showTimes } from "../lib/call-timing";
@@ -23,6 +24,7 @@ export interface CallChat {
   reopen?: () => void;
   send: (text: string) => boolean | void;
   listen: (listener: (event: SpokenEvent) => void) => () => void;
+  aheadState?: () => AheadState | null;
 }
 const SILENCE_MS = 180_000, LONGEST_MS = 30 * 60_000;
 const VIDEO_ID = "live-call-face";
@@ -90,6 +92,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
             const turn = times.asked();
             return speech(key, text, rate, signal, (server) => { if (turn) turn.speechServer = server; });
           },
+          onReadyVoice: () => { times.asked(); },
           sound: heardBy(loudspeaker(context, rate), rate),
           ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
             if (!agentFor(now.agents, key)?.face) throw new Error(alone ? "" : `${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
@@ -123,29 +126,38 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
         const forward = ahead(tell);
         // Al descolgar, Slow ya va leyendo la conversación: la primera frase no llega de nuevas.
         tell("");
+        /** RESPUESTA_ADELANTADA_V1 - se piensa y se le pone voz mientras habla; solo suena lo que conteste el turno. */
+        const think = async (words: string, signal: AbortSignal, onText: (delta: string) => void) => {
+          const { threadId, streaming, aheadState } = latest.current, state = aheadState?.();
+          return threadId && state && !streaming ? thinkAhead(threadId, words, calls.who, state, signal, onText) : "nada" as const;
+        };
+        const next = new CallAhead({ think, expect: (text) => calls.expect(text), forget: () => calls.forget() });
+        const warm = () => { void think("", abort.signal, () => {}).catch(() => {}); };
+        warm();
         // Lo entendido desde la última pausa: lo de antes no dice si esta frase está terminada.
-        let latestWords = "";
+        let latestWords = "", whole = "";
         const live = ear = new LiveEar({ token: openEar, onWords: (text) => {
-          latestWords = text;
+          latestWords = text; whole = "";
           // Mientras habla el profesional, puede ser su propia voz.
           if (gone() || (over && (isNod(text) || calls.isEcho(text)))) return;
-          setMine(text); forward.words(text);
+          whole = text; setMine(text); forward.words(text);
         } });
         opened = await openMic({
           onReady: (rate) => live.open(rate),
           onAudio: (chunk) => live.push(chunk),
-          onResume: () => { latestWords = ""; },
-          patience: () => patience(latestWords),
+          onResume: () => { latestWords = whole = ""; next.drop(); },
+          onPause: (silence) => next.pause(whole, silence, patience(whole) >= 1000),
+          patience: () => patience(latestWords, next.meant(whole)),
           talking: () => calls.talking,
           onStart: (before, micRate) => {
-            live.start(before, micRate); forward.reset(); latestWords = "";
+            live.start(before, micRate); forward.reset(); latestWords = whole = ""; next.reset(); warm();
             active.current = Date.now();
             setHearing("listening");
             // Puede ser un golpe, un ruido o su propia voz: baja el volumen y solo calla si de verdad le hablan.
             over = calls.talking;
             if (over) calls.hush(true);
           },
-          onDrop: () => { live.drop(); setMine(""); setHearing("no"); calls.hush(false); },
+          onDrop: () => { live.drop(); next.drop(); setMine(""); setHearing("no"); calls.hush(false); },
           onLevel: (level) => room.current?.style.setProperty("--mic", String(Math.min(1, level * 9))),
           onSaid: (audio, silence) => {
             const said = ++turn, during = over, measured = times.said(silence);

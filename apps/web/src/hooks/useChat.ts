@@ -1,4 +1,5 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
+import type { AheadState } from "../api/calls";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
@@ -155,6 +156,11 @@ export function useChat(
   // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
   // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
+
+  // RESPUESTA_ADELANTADA_V1 - lo que llevará el turno. null: hay algo elegido o abierto que solo entiende el turno de verdad.
+  const aheadState = useCallback((): AheadState | null => roleId || choice || workspaceReference ? null : {
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(navigationContext ? { navigationContext: snapshotChatNavigation(navigationContext) } : {}),
+  }, [roleId, choice, workspaceReference, navigationContext]);
 
   // Lo que de verdad se pidió en el último envío: el texto visible puede ser solo el nombre elegido.
   const asked = useRef<AskedTurn | null>(null);
@@ -463,6 +469,7 @@ export function useChat(
     // Keep the editor mounted during a run or reconciliation; the callback itself denies unsafe writes.
     editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
+    aheadState,
     cancel,
     ...(historyBlocked && !streaming ? { reopen } : {}),
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
