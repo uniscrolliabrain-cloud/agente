@@ -28,7 +28,7 @@ export const companyBrandInput = z.strictObject({
 type BrandInput = z.infer<typeof companyBrandInput>;
 export type CompanyBrand = Omit<BrandInput, "expectedVersion"> & { version: number };
 const KIND = "company-brand";
-const ID = "default";
+const ID = "brand";
 const keyOf = (tenantId: string) => `${tenantId}:${tenantId}`;
 
 export async function readCompanyBrand(db: Store, tenantId: string): Promise<CompanyBrand | null> {
