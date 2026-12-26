@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 177 archivos, 21.821 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 177 archivos, 21.846 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -186,7 +186,7 @@ Voz y dictado propios.
 - [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 12 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
 - [provision-acme-tenant.ts](../../../scripts/provision-acme-tenant.ts) · 197 líneas — Alta canónica del tenant `acme` (E06).
 - [provision-agntia.ts](../../../scripts/provision-agntia.ts) · 159 líneas — Alta del tenant de la agencia y de su owner.
-- [provision-client.ts](../../../scripts/provision-client.ts) · 183 líneas — Provisiona un cliente nuevo en un deployment ya arrancado. Uso: pnpm provision-client clientes/empresa-x.
+- [provision-client.ts](../../../scripts/provision-client.ts) · 208 líneas — Provisiona un cliente nuevo en un deployment ya arrancado. Uso: pnpm provision-client clientes/empresa-x.
 - [provision-vertical-slice.ts](../../../scripts/provision-vertical-slice.ts) · 775 líneas · lo usa pmv-agentes.ts · 5 pruebas — Instalador reanudable del vertical slice. Dentro: `PROVISION_COLLECTION`, `PROVISION_STEPS`, `readInstallation`, `planProvision`, `applyProvision`.
 - [provision-whatsapp.ts](../../../scripts/provision-whatsapp.ts) · 59 líneas — Prepara la conexión de WhatsApp de una empresa.
 - [release-check.ts](../../../scripts/release-check.ts) · 35 líneas — Comprobaciones antes de publicar.

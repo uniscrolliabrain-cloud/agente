@@ -13,6 +13,7 @@
 
 import type { Store } from "../db.ts";
 import type { Config } from "../config.ts";
+import { AppError } from "../errors.ts";
 import { withTenantRls } from "../db-rls.ts";
 
 const DEFAULT_TENANT_ID = "default";
@@ -59,6 +60,14 @@ export class TenantService {
   // TENANT_SERVICE_TTL_V1 - cache con TTL de 5 min.
   private readonly cache = new Map<string, { tenantId: string; source: TenantResolution["source"]; at: number }>();
 
+  allowsTenant(tenantId: string): boolean {
+    return !this.config.autonomousTenant || this.config.autonomousTenant === tenantId;
+  }
+
+  private assertTenant(tenantId: string): void {
+    if (!this.allowsTenant(tenantId)) throw new AppError("La instalación tiene una empresa fija.", 403);
+  }
+
   /**
    * TENANT_RESOLVE_STRICT_V1 - lectura de membership sin tragarse el fallo del
    * store. La campana 02 necesita distinguir "no es miembro" (403) de "la DB no
@@ -81,6 +90,11 @@ export class TenantService {
 
   /** Membership durable con el cache del servicio; propaga el fallo del store. */
   async resolveStrict(owner: string): Promise<TenantResolution> {
+    if (this.config.autonomousTenant) {
+      const membership = await this.findMembership(owner, this.config.autonomousTenant);
+      return membership ? { tenantId: membership.tenantId, source: "database" }
+        : { tenantId: DEFAULT_TENANT_ID, source: "default" };
+    }
     const cached = this.cache.get(owner);
     if (cached && cached.source === "database" && Date.now() - cached.at < TENANT_CACHE_TTL_MS) {
       return { tenantId: cached.tenantId, source: cached.source };
@@ -100,6 +114,7 @@ export class TenantService {
    * Cachea en el proceso: la membership no cambia en caliente.
    */
   async resolve(owner: string): Promise<TenantResolution> {
+    if (this.config.autonomousTenant) return this.resolveStrict(owner);
     const cached = this.cache.get(owner);
     if (cached && Date.now() - cached.at < TENANT_CACHE_TTL_MS) {
       return { tenantId: cached.tenantId, source: cached.source };
@@ -153,6 +168,7 @@ export class TenantService {
    * petición, no cuando expire el TTL.
    */
   async findMembership(userId: string, tenantId: string): Promise<TenantMembership | null> {
+    if (!this.allowsTenant(tenantId)) return null;
     const row = await this.db.get<TenantMembership>(userId, MEMBERSHIPS_KIND, tenantId);
     if (!row || row.id!==tenantId || row.tenantId !== tenantId || row.userId!==userId || !["owner","admin","member"].includes(row.role)) return null;
     return row;
@@ -176,6 +192,7 @@ export class TenantService {
   }
 
   async removeMembership(userId: string, tenantId: string): Promise<boolean> {
+    this.assertTenant(tenantId);
     const existing = await this.findMembership(userId, tenantId);
     if(existing)await this.db.insertIfAbsent("system","tenant-membership-mode",{id:tenantId,durable:true});
     await this.db.remove(userId, MEMBERSHIPS_KIND, tenantId);
@@ -189,6 +206,7 @@ export class TenantService {
    * exigiría conocer su owner.
    */
   async tenantState(tenantId: string): Promise<TenantState> {
+    if (!this.allowsTenant(tenantId)) return { suspended: true };
     const row = await withTenantRls(this.db, tenantId, () => this.db.get<{
       suspended?: boolean; suspendedReason?: string; deleted?: boolean;
     }>(
@@ -251,6 +269,10 @@ export class TenantService {
   }
 
   async membershipsFor(userId: string): Promise<TenantMembership[]> {
+    if (this.config.autonomousTenant) {
+      const membership = await this.findMembership(userId, this.config.autonomousTenant);
+      return membership ? [membership] : [];
+    }
     const rows = await this.db.list<TenantMembership>(userId, MEMBERSHIPS_KIND);
     return rows.filter(row=>row.userId===userId&&row.id===row.tenantId&&typeof row.tenantId==="string"&&row.tenantId.length>0&&["owner","admin","member"].includes(row.role));
   }
@@ -265,6 +287,7 @@ export class TenantService {
     tenantId: string,
     role: TenantMembership["role"] = "member",
   ): Promise<TenantMembership> {
+    this.assertTenant(tenantId);
     const existing = await this.db.get<TenantMembership>(userId, MEMBERSHIPS_KIND, tenantId);
     await this.db.insertIfAbsent("system","tenant-membership-mode",{id:tenantId,durable:true});
     if (existing) {
@@ -279,9 +302,11 @@ export class TenantService {
       role,
       createdAt: new Date().toISOString(),
     };
-    await this.db.put(userId, MEMBERSHIPS_KIND, membership);
+    const inserted = await this.db.insertIfAbsent(userId, MEMBERSHIPS_KIND, membership);
     this.invalidate(userId);
-    return membership;
+    const effective = inserted ?? await this.findMembership(userId, tenantId);
+    if (!effective) throw Error("TENANT_MEMBERSHIP_INVALID");
+    return effective;
   }
 
   /**
@@ -290,6 +315,7 @@ export class TenantService {
    * el deployment pase a multi-tenant.
    */
   async setMembership(owner: string, tenantId: string): Promise<void> {
+    this.assertTenant(tenantId);
     await this.db.put(owner, MEMBERSHIP_KIND, {
       id: MEMBERSHIP_ID,
       tenantId,

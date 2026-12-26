@@ -6,6 +6,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -52,7 +53,31 @@ async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+async function provisionInstallation(): Promise<void> {
+  const { values } = parseArgs({
+    options: { instalacion: { type: "string" }, propietario: { type: "string" },
+      nombre: { type: "string" }, "coste-diario": { type: "string" } },
+  });
+  const { readConfig } = await import("../apps/server/src/config.ts");
+  const config = readConfig();
+  const owner = values.propietario ?? process.env.ADMIN_EMAIL;
+  if (!values.instalacion || !owner || !config.databaseUrl) {
+    throw Error("Indica empresa, propietario existente y DATABASE_URL de la instalación.");
+  }
+  const { createProvisioningStore } = await import("../apps/server/src/db.ts");
+  const { provisionCompany } = await import("./lib/provision-company.ts");
+  const db = await createProvisioningStore(config.databaseUrl);
+  try {
+    const result = await provisionCompany(db, config, {
+      tenantId: values.instalacion, ownerEmail: owner, displayName: values.nombre,
+      costEurPerDay: values["coste-diario"] === undefined ? undefined : Number(values["coste-diario"]),
+    });
+    console.log(result.created ? "Empresa registrada." : "Empresa ya registrada. Operación verificada.");
+  } finally { await db.close(); }
+}
+
 async function main() {
+  if (process.argv.includes("--instalacion")) return provisionInstallation();
   const bundleIndex = process.argv.indexOf("--bundle");
   if (bundleIndex !== -1) {
     const requested = process.argv[bundleIndex + 1];

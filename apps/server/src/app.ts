@@ -206,13 +206,24 @@ export async function createApp(
   // Ver: docs/KNOWN_ISSUES.md FASE0_DEBT_FILES_TDB_V1 y
   // docs/audits/07-aislamiento-multi-tenant/miniaudit.md.
   const tenantService = new TenantService(db, config);
+  if ([...configuredTenants, ...personaTenants].some(tenantId => !tenantService.allowsTenant(tenantId))) {
+    throw new Error("La cognición debe pertenecer a la empresa de la instalación autónoma.");
+  }
   // TENANT_SCOPE_RESOLVER_V1 - si la peticion trae un tenant fijado por el JWT
   // (runInTenantScope), ese manda: el usuario puede estar en varias empresas y
   // la membership unica no alcanza para decidir donde escribir. Sin scope
   // (modo session) se resuelve como antes.
   const tdb = new TenantScopedStore(
     db,
-    async (owner) => currentTenantScope()?.tenantId ?? tenantService.tenantIdFor(owner),
+    async (owner) => {
+      const scope = currentTenantScope();
+      const tenantId = scope?.tenantId ?? await tenantService.tenantIdFor(owner);
+      const platformJournal = owner === "system" && scope?.tenantId === "system" && scope.actorId === "system";
+      if (!platformJournal && !tenantService.allowsTenant(tenantId)) {
+        throw new AppError("Empresa fuera de la instalación.", 403);
+      }
+      return tenantId;
+    },
   );
   const auth = await createAuth(db, config),
     files = new Files(tdb, config, auth),
@@ -946,6 +957,7 @@ export async function createApp(
   // el mismo resolver (previewTenantSwitch) que aplicara la peticion siguiente.
   const isTenantSelectionPath = (path: string) => path === "/api/auth/switch-tenant";
   const personalTenant = config.personalSession?.tenantId;
+  const fixedTenant = personalTenant ?? config.autonomousTenant;
   const principalMemberships = async (owner: string) => {
     if (!personalTenant) return tenantService.membershipsFor(owner);
     const membership = await tenantService.findMembership(owner, personalTenant);
@@ -970,7 +982,7 @@ export async function createApp(
     // SIGNED_LINK_TENANT_V2 - un enlace v2 fija la empresa: el resolver la exige
     // con membership vigente y empresa activa; no vale la primaria del usuario.
     const signedLink = signedRoute && c.req.query("signature") ? auth.verifySigned(new URL(c.req.url)) : undefined;
-    if (signedLink && !signedLink.tenantId && (personalTenant || !legacyFallbackAllowed()))
+    if (signedLink && !signedLink.tenantId && (fixedTenant || !legacyFallbackAllowed()))
       return c.json({ error: "Document link expired; refresh the workspace", code: "SIGNED_LINK_TENANT_REQUIRED" }, 401);
     const owner =
       signedLink
@@ -994,11 +1006,11 @@ export async function createApp(
       if (personalTenant && account?.email !== config.personalSession?.email)
         return c.json({ error: "Cuenta ajena al perfil personal" }, 403);
     }
-    if (personalTenant && (c.req.path === "/api/admin" || c.req.path.startsWith("/api/admin/"))) {
-      return c.json({ error: "Administración de plataforma fuera del perfil personal" }, 403);
+    if (fixedTenant && (c.req.path === "/api/admin" || c.req.path.startsWith("/api/admin/"))) {
+      return c.json({ error: "Administración de plataforma fuera de esta instalación" }, 403);
     }
     if (isTenantSelectionPath(c.req.path)) {
-      if (personalTenant) return c.json({ error: "La empresa del perfil personal es fija" }, 403);
+      if (fixedTenant) return c.json({ error: "La empresa de la instalación es fija" }, 403);
       await next();
       return;
     }
@@ -1016,18 +1028,21 @@ export async function createApp(
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     if(signedLink?.tenantId&&((queryTenant!==undefined&&queryTenant!==signedLink.tenantId)||(headerTenant!==undefined&&headerTenant!==signedLink.tenantId)))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
-    const requestedTenant=signedLink?.tenantId??queryTenant??headerTenant??personalTenant;
+    const explicitTenant = signedLink?.tenantId ?? queryTenant ?? headerTenant;
+    if (explicitTenant && fixedTenant && explicitTenant !== fixedTenant)
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
+    const requestedTenant = explicitTenant ?? fixedTenant;
     if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
       requestedTenant.length>100||requestedTenant.includes(":")))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: !personalTenant && legacyFallbackAllowed(),
+      legacyFallbackAllowed: !fixedTenant && legacyFallbackAllowed(),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
-      sessionTenant: personalTenant || signedLink?.tenantId
-        ? async () => personalTenant ?? signedLink?.tenantId
+      sessionTenant: fixedTenant || signedLink?.tenantId
+        ? async () => fixedTenant ?? signedLink?.tenantId
         : () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
       membershipTenant: (o) => tenantService.resolveStrict(o),
       membershipsFor: principalMemberships,
@@ -1430,7 +1445,7 @@ app.post("/api/billing/customer", async (c) => {
   // destino como eleccion de sesion: membership vigente, compat legacy,
   // suspension y 403/503 coinciden con la peticion siguiente.
   const previewTenantSwitch = (owner: string, tenantId: string) => resolveTenantPrincipal({
-    legacyFallbackAllowed: !personalTenant && legacyFallbackAllowed(),
+    legacyFallbackAllowed: !fixedTenant && legacyFallbackAllowed(),
     owner,
     sessionTenant: async () => tenantId,
     membershipTenant: (o) => tenantService.resolveStrict(o),
@@ -1443,9 +1458,9 @@ app.post("/api/billing/customer", async (c) => {
   // USER_COMPANIES_V1 - empresas del selector: mismas reglas que el resolver.
   app.route("/api/auth", authRoutes(db, users, {
     config,
-    ...(!personalTenant ? { afterLogin: ensureOwnerWorkspace } : {}),
+    ...(!fixedTenant ? { afterLogin: ensureOwnerWorkspace } : {}),
     previewTenantSwitch,
-    listCompanies: (owner) => tenantService.companiesFor(owner, personalTenant),
+    listCompanies: (owner) => tenantService.companiesFor(owner, fixedTenant),
   }, bus));
   // OAUTH_LOGIN_V1 - login con Google y GitHub. Se monta aparte de authRoutes
   // porque sus endpoints son redirects completos del navegador, no JSON.
@@ -1456,7 +1471,7 @@ app.post("/api/billing/customer", async (c) => {
     app.route("/api/auth/oauth", oauthLoginRoutes(db, users, config, tenantService));
   }
   // APP_SIGNUP_ROUTES_V1 - endpoints publicos de signup y verify.
-  {
+  if (!config.autonomousTenant) {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
   }
@@ -1503,7 +1518,10 @@ app.post("/api/billing/customer", async (c) => {
     const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/perfil", profileRoutes(space));
-    if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
+    if (config.personalSession === undefined) {
+      if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
+      app.route("/api/cuenta", accountRoutes(accounts));
+    }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.

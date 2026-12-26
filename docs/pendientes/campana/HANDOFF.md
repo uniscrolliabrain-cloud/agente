@@ -2,14 +2,14 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, verificar el bloque de limpieza completo y continuar con multitenant.
+**Siguiente paso:** completar los CI de limpieza y de empresa autónoma. La promoción de copias se queda abierta mientras se completa la campaña.
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
 | 0. Arrancar | En `antesala` | [#243](https://github.com/uniscrolliabrain-cloud/agente/pull/243) | CI en verde y etiqueta [antes-del-cierre](https://github.com/uniscrolliabrain-cloud/agente/tree/antes-del-cierre) apuntando al `main` previo. |
-| 1. Copias de seguridad | En `antesala` | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). CI del PR en verde. CI del SHA unido y despliegue pendientes de comprobar. |
+| 1. Copias de seguridad | En `antesala` | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). CI del PR en verde. Antesala sirvió el SHA `934fade60` con `antesala/probada` en verde. [Promoción #248](https://github.com/uniscrolliabrain-cloud/agente/pull/248) abierta. |
 | 2. Limpieza | En marcha | Rama `cierre/02a-sprints` | 25 focales, 41 de arquitectura, 139 de capacidades, tipos y auditorías comprobados. CI del PR pendiente. |
-| 3. Multitenant | Sin empezar | | |
+| 3. Multitenant | En marcha | Rama `cierre/03-multitenant` | 20 pruebas en PostgreSQL 17, con el modo autónomo y el rol restringido del fixture RLS. Sin certificar Cognition V2 compartida de extremo a extremo. |
 | 4. Marca por empresa | Sin empezar | | |
 | 5. Aplicación | Sin empezar | | |
 | 6. Lo casi acabado | Sin empezar | | |
@@ -40,7 +40,12 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 
 - El bloque 2e registra [qué llama a modelos](../../manual/MODELOS.md). Los caminos de fondo identificados usan diez minutos de presencia por defecto y los carriles del chat mantienen sus perfiles.
 
+- La revisión automática rechazó unir la promoción #248 antes de completar los bloques restantes. El control de origen y el health exacto habían pasado.
+
 ## Falta el responsable
+
+- El servidor necesita configurar `AGNTIA_AUTONOMOUS_TENANT` con el identificador de la empresa de ensayo solo después de certificar el bloque 3.
+- La prueba completa de Cognition V2 con RLS en el rol real de aplicación sigue pendiente. Los cortes de arranque se conservan.
 
 - Para pasar a `main`, comprobar `antesala/probada` y que `/api/health` de antesala devuelve el mismo SHA.
 - El servidor necesita `pg_dump` y `pg_restore` compatibles con su PostgreSQL si ejecuta el backup desde la app.

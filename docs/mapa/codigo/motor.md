@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 100 archivos, 20.498 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 100 archivos, 20.524 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -43,7 +43,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [task-board-read.ts](../../../apps/server/src/engine/task-board-read.ts) · 56 líneas · lo usa routes.ts · 1 prueba — Lista de tareas para el tablero, por páginas y con permiso. Dentro: `readTaskBoard`.
 - [task-plans.ts](../../../apps/server/src/engine/task-plans.ts) · 52 líneas · lo usa service.ts · 1 prueba — Pasos previstos para cada tipo de tarea. Dentro: `DEFAULT_PLANS`, `planForKind`, `TaskKind`.
 - [tenant-records.ts](../../../apps/server/src/engine/tenant-records.ts) · 297 líneas · lo usa migrate-vertical-slice-records.ts · 1 prueba — Lee y guarda registros comprobando siempre la empresa. Dentro: `RECORD_KINDS`, `scopeOfKind`, `isClassified`, `recordOwner`, `parseRecordOwner`.
-- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 356 líneas · lo usan 35 · 81 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
+- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 382 líneas · lo usan 35 · 81 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
 - [transaction.ts](../../../apps/server/src/engine/transaction.ts) · 76 líneas · lo usa service.ts — Ayudas para guardar varias cosas de una vez. Dentro: `withTransaction`, `upsertIdempotent`, `withIdempotency`.
 - [user-presence.ts](../../../apps/server/src/engine/user-presence.ts) · 61 líneas · lo usan 3 · 1 prueba — Sabe si hay alguien delante: sin nadie, no se gasta. Dentro: `asksForWork`, `pauseAfterMs`, `UserPresence`.
 - [whatsapp-inbound.ts](../../../apps/server/src/engine/whatsapp-inbound.ts) · 175 líneas · lo usa whatsapp-routes.ts · 1 prueba — Recibe mensajes de WhatsApp y los pone en cola. Dentro: `whatsappBindings`, `extractIncomingMessages`, `bindingFor`, `validateBinding`, `enqueueIncoming`.

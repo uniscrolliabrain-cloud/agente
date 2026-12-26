@@ -96,15 +96,15 @@ export function authRoutes(
 
   const issueLoginSession = async (user: User) => {
     const personal = options.config?.personalSession;
-    const tenantId = personal?.tenantId;
+    const tenantId = personal?.tenantId ?? options.config?.autonomousTenant;
     if (tenantId) {
-      if (user.email !== personal.email || !user.active)
+      if ((personal?.email && user.email !== personal.email) || !user.active)
         throw new AppError("Cuenta ajena al perfil personal", 403);
       const decision = await options.previewTenantSwitch?.(user.id, tenantId);
-      if (!decision) throw new AppError("No se pudo comprobar la empresa personal", 503);
+      if (!decision) throw new AppError("No se pudo comprobar la empresa de la instalación", 503);
       if (!decision.ok || decision.principal.tenantId !== tenantId) {
         const status = !decision.ok ? decision.status : 403;
-        throw new AppError("La cuenta personal requiere acceso como propietaria de " + tenantId, status);
+        throw new AppError("La cuenta no tiene acceso a la empresa de la instalación", status);
       }
     }
     const token = randomBytes(32).toString("base64url");
