@@ -928,8 +928,6 @@ export async function createApp(
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
     (config.personalSession !== undefined && path === "/api/auth/personal") ||
-    path === "/api/auth/maitreya/signup" ||
-    path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
@@ -1452,8 +1450,6 @@ app.post("/api/billing/customer", async (c) => {
   {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
-    const { maitreyaSignupRoutes } = await import("./maitreya-signup.ts");
-    app.route("/api/auth", maitreyaSignupRoutes(db, config, bus));
   }
     // TENANT_RATE_LIMITER_WIRE_V1 - limite en memoria para RAG y threads.
   const tenantLimiter = new RateLimiter(100, 60 * 60 * 1000);

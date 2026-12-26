@@ -510,8 +510,6 @@ function Acceso({ onLogin, onEnterDemo, error }: LoginV3Props) {
               </div>
             </div>
 
-            <p><a className="lv3-underlined" href="/api/auth/maitreya/signup">Crear nueva cuenta</a></p>
-
             {onEnterDemo && (
               <div className="lv3-demo">
                 <span>¿Solo quieres ver la interfaz?</span>
