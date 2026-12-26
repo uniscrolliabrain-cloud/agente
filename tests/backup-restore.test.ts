@@ -54,3 +54,21 @@ test("backup sobre source vacío devuelve bytes=0 sin fallar", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("PostgreSQL local sin pg_dump falla sin publicar una copia", async () => {
+  const root = await mkdtemp(join(tmpdir(), "agente-bkp-missing-"));
+  const oldPath = process.env.PATH;
+  try {
+    process.env.PATH = root;
+    const out = join(root, "backup");
+    await assert.rejects(runBackup({
+      sourceDir: root, outDir: out,
+      databaseUrl: "postgresql://fixture:fixture-only@127.0.0.1/fixture",
+    }), /BACKUP_TOOL_UNAVAILABLE:pg_dump/);
+    assert.equal(existsSync(out), false);
+  } finally {
+    if (oldPath === undefined) delete process.env.PATH;
+    else process.env.PATH = oldPath;
+    await rm(root, { recursive: true, force: true });
+  }
+});

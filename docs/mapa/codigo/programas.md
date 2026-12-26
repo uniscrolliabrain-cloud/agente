@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.304 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.306 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -157,8 +157,8 @@ Voz y dictado propios.
 
 - [admin-create.ts](../../../scripts/admin-create.ts) · 64 líneas — Crea (o repara) el primer admin sin pasar por la UI. Necesario porque los usuarios solo los crea un admin y el primer admin solo nace de ADMIN_EMAIL/ADMIN_PASSWORD.
 - [backfill-task-tenant.ts](../../../scripts/backfill-task-tenant.ts) · 29 líneas — Pone empresa a las tareas antiguas que no la tienen.
-- [backup-tenant.ts](../../../scripts/backup-tenant.ts) · 30 líneas — Copia de los archivos de una empresa.
-- [backup.ts](../../../scripts/backup.ts) · 25 líneas — Hace una copia de seguridad.
+- [backup-tenant.ts](../../../scripts/backup-tenant.ts) · 31 líneas — Copia de los archivos de una empresa.
+- [backup.ts](../../../scripts/backup.ts) · 27 líneas — Hace una copia de seguridad.
 - [beta-smoke.ts](../../../scripts/beta-smoke.ts) · 38 líneas — Prueba rápida contra un servidor arrancado.
 - [beta-vertical.ts](../../../scripts/beta-vertical.ts) · 35 líneas — Recorrido de prueba contra un servidor arrancado.
 - [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 206 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
@@ -170,7 +170,7 @@ Voz y dictado propios.
 - [check-legal-site.mjs](../../../scripts/check-legal-site.mjs) · 67 líneas — Comprueba las páginas legales.
 - [classify-test-failures.mjs](../../../scripts/classify-test-failures.mjs) · 91 líneas — Separa los fallos de pruebas nuevos de los conocidos.
 - [connections.ts](../../../scripts/connections.ts) · 236 líneas — Informe de conexiones: que falta, con que nombre, y si responde de verdad.
-- [copy-child-releases.mjs](../../../scripts/copy-child-releases.mjs) · 9 líneas — Copia los paquetes hijos a la versión compilada.
+- [copy-child-releases.mjs](../../../scripts/copy-child-releases.mjs) · 21 líneas — Copia los paquetes hijos a la versión compilada.
 - [diagnose-users.ts](../../../scripts/diagnose-users.ts) · 70 líneas — Diagnostico SOLO LECTURA de la tabla de usuarios. No escribe nada en la DB. Uso: tsx scripts/diagnose-users.ts.
 - [drop-tenant-id-column.ts](../../../scripts/drop-tenant-id-column.ts) · 23 líneas — Migración: quita una columna antigua.
 - [examen-real.ts](../../../scripts/examen-real.ts) · 58 líneas — Las cuarenta preguntas con los modelos de verdad. Se lanza a mano, nunca en CI: gasta.
@@ -195,7 +195,7 @@ Voz y dictado propios.
 - [release-check.ts](../../../scripts/release-check.ts) · 35 líneas — Comprobaciones antes de publicar.
 - [release-verify.ts](../../../scripts/release-verify.ts) · 35 líneas — Comprobaciones después de publicar.
 - [repro-cognition-delivery-reuse.ts](../../../scripts/repro-cognition-delivery-reuse.ts) · 32 líneas — Reproduce un fallo de entrega de contexto con datos inventados.
-- [restore.ts](../../../scripts/restore.ts) · 44 líneas — Devuelve una copia de archivos a su sitio, con el servidor parado.
+- [restore.ts](../../../scripts/restore.ts) · 27 líneas — Devuelve una copia de archivos a su sitio, con el servidor parado.
 - [rollback.ts](../../../scripts/rollback.ts) · 31 líneas — Lista versiones buenas y pide volver a una.
 - [run-demo.ts](../../../scripts/run-demo.ts) · 80 líneas — Arranca la demostración completa (`pnpm demo:dev`).
 - [secrets-check.ts](../../../scripts/secrets-check.ts) · 294 líneas — Comprueba qué llaves faltan, sin enseñarlas.
@@ -214,7 +214,7 @@ Voz y dictado propios.
 - [termux-welabs.sh](../../../scripts/termux-welabs.sh) · 50 líneas — Arranca WeLabs en el móvil.
 - [trans-provider-readiness.mjs](../../../scripts/trans-provider-readiness.mjs) · 779 líneas · 1 prueba — Comprueba si los proveedores están listos, solo leyendo. Dentro: `REGISTRY_NAMES`, `CAMPAIGN_ONLY`, `unregisteredNames`, `SPECS`, `inspect`.
 - [trans06-truth-diagnose.ts](../../../scripts/trans06-truth-diagnose.ts) · 163 líneas · 1 prueba — Diagnóstico de dónde sale cada dato. Dentro: `diagnose`, `render`, `DiagnosisConflict`, `Diagnosis`.
-- [verify-server-dist.mjs](../../../scripts/verify-server-dist.mjs) · 51 líneas — Prueba que la versión compilada arranca.
+- [verify-server-dist.mjs](../../../scripts/verify-server-dist.mjs) · 55 líneas — Prueba que la versión compilada arranca.
 - [verify-vertical-slice.ts](../../../scripts/verify-vertical-slice.ts) · 231 líneas — Comprueba el recorrido base de una empresa.
 - [viva-reconcile-capabilities.ts](../../../scripts/viva-reconcile-capabilities.ts) · 17 líneas — Compara las capacidades diseñadas con las registradas.
 - [viva-reconcile.ts](../../../scripts/viva-reconcile.ts) · 14 líneas — Lanza la comparación entre lo diseñado y lo que hay.
