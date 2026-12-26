@@ -98,7 +98,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 ## 4. Sprints por el runtime
 
-> **Van a salir del código** y se guardan aparte: [plan de cierre](pendientes/CIERRE.md#3-sprints-de-15-días).
+> **Aparcado.** El plan de 15 días sale y se guarda; el mecanismo queda apuntado hasta que haya datos reales con los que trabajar: [plan de cierre](pendientes/CIERRE.md#3-sprints-de-15-días).
 
 **Qué quiero:** que los sprints se hagan a su hora por el servidor, empezando por Marcos.
 

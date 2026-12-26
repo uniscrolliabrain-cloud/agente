@@ -8,14 +8,14 @@ Lo construido que hoy no se usa, y por qué, está en el [mapa de capacidades](M
 
 ## 1. En marcha
 
-- [ ] Sprints del runtime: encender solo un profesional, leer sus informes unos días y decidir si se encienden los demás.
+- [ ] ~~Sprints del runtime: encender un profesional y leer sus informes.~~ Aparcado: no había datos, clientes ni contactos con los que hacerlos. Ver [plan de cierre](CIERRE.md#3-sprints-de-15-días).
 - [ ] Probar en la app: formato de las respuestas, tarjetas en el chat, hora correcta y lo que tarda en contestar en llamada.
 - [ ] Conectar Google y GitHub; comprobar el saldo de OpenRouter.
 
 - [x] Agenda propia del fundador: tablero con estas ideas y descripción en las tareas y los sprints.
 - [ ] **De empresa simulada a empresa real (la semana que viene).** El fundador borra lo inventado; no se conserva. Cuando lo pida: enseñarle primero la lista de lo que se va y lo que se queda, y borrar también lo que salió de ahí (memorias, resúmenes, informes, índice de búsqueda y copias en Calendar). Comprobar que nada sale hacia fuera sin su aprobación y que las aprobaciones enseñan el mensaje tal cual, no código.
 
-- [ ] **Los sprints son un borrador.** El fundador los recorre uno a uno y los convierte en trabajo propio. Guardar la versión de la IA y la suya: la diferencia es lo que se aprende.
+- [ ] *(Aparcado con los sprints.)* **Los sprints son un borrador.** El fundador los recorre uno a uno y los convierte en trabajo propio. Guardar la versión de la IA y la suya: la diferencia es lo que se aprende.
 - [ ] **Contactos que ya hay (contados el 24 de diciembre).** Catálogo por sectores: 1.085 fichas, unas 590 con correo o teléfono directo; las oportunidades son hipótesis por tipo de negocio, sin comprobar. Observatorio: personas y eventos tecnológicos de la isla, con unas pocas empresas ya estudiadas. Empresas de transformación digital: 84 nombres sin contacto; las 11.000 son el objetivo, falta conseguir la lista. Siguiente: elegir un sector, comprobar 20 fichas y llamar. Ningún dato de contacto se copia a este repositorio.
 
 ## 2. Que los agentes sepan y recuerden mejor

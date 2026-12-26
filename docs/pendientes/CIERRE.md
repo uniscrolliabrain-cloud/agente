@@ -43,7 +43,11 @@ No están en un solo sitio. Hay que sacarlos de todos a la vez y con sus pruebas
 
 Las historias, las fichas y los recuerdos de los profesionales no son sprints: se quedan. Antes de sacar `professional-memories` y `professional-brief`, separar qué parte es de cada cosa.
 
-**Por decidir:** si sale solo el plan de 15 días o también el mecanismo que lo ejecuta.
+**Decidido por el fundador (26-12-2026):** el plan de 15 días sale y se guarda. El mecanismo que lo ejecuta queda apuntado para más adelante; ahora no se usa ni se sigue construyendo.
+
+**Por qué:** los sprints pedían trabajar sin nada con lo que hacerlo. No había datos, ni clientes, ni siquiera contactos, así que intentarlo no tenía sentido y salían muy raros.
+
+**Para retomarlo, primero tiene que haber** datos reales de la empresa: contactos, clientes o encargos. Los sprints se escriben a partir de ellos, no al revés, y si a uno le falta su dato, no se hace.
 
 ### 4. Lo que no se va a hacer ahora
 
