@@ -46,7 +46,7 @@ for (const source of program.getSourceFiles()) {
         // Solo el almacén: propietario primero y tipo de dato después (o barrido por tipo).
         const first = declared.parameters[0]?.name.getText() ?? "";
         const store = /^(owner|tenantId|scope|_owner|kind|ownerPrefix|tenant)$/.test(first) && /db|store|repo|tx|scoped|bus/i.test(node.expression.getText().split(".").slice(0, -1).join(".") + rel(declared.getSourceFile().fileName));
-        if (!store) return;
+        if (!store || name === "event") return; // `event` apunta pasos de una tarea, no guarda un tipo de dato
         for (const value of literals(node.arguments[i]!)) {
           const use = kindOf(value), where = `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
           (isTest(file) ? use.test : isTool(file) ? use.tool : DROP.test(name) ? use.drop : WRITE.test(name) ? use.write : /^(get|list|select|scan|count|find|read|for|each|iterate|claim|take)/i.test(name) ? use.read : use.other).add(where);
@@ -77,10 +77,10 @@ const entry = /(^apps\/server\/src\/(index|worker|worker-entry)\.ts$|^apps\/web\
 const orphan = live.filter((f) => !entry.test(f) && ![...(imports.get(f) ?? [])].some((i) => !isTest(i) && !isTool(i)));
 const K = [...kinds].filter(([, u]) => u.write.size + u.read.size + u.drop.size + u.other.size + u.tool.size > 0);
 const out = {
-  kinds: { total: K.length, soloEscrito: K.filter(([, u]) => (u.write.size || u.tool.size) && !u.read.size && !u.other.size).map(([k, u]) => ({ kind: k, donde: [...u.write, ...u.tool] })), soloLeido: K.filter(([, u]) => u.read.size && !u.write.size && !u.other.size && !u.tool.size).map(([k, u]) => ({ kind: k, donde: [...u.read] })), todos: K.map(([k]) => k).sort() },
-  eventos: { total: events.size, sinEmitir: [...events].filter(([, e]) => !e.emit.size).map(([k, e]) => ({ evento: k, citado: [...e.listen], reservado: [...e.listen].some((f) => f.startsWith("packages/workspaces/")) })), emitidos: [...events].filter(([, e]) => e.emit.size).map(([k]) => k) },
+  kinds: { total: K.length, soloEscrito: K.filter(([, u]) => (u.write.size || u.tool.size) && !u.read.size && !u.other.size).map(([k, u]) => ({ kind: k, donde: [...u.write, ...u.tool] })), soloLeido: K.filter(([, u]) => u.read.size && !u.write.size && !u.other.size && !u.tool.size).map(([k, u]) => ({ kind: k, donde: [...u.read] })), todos: K.map(([k, u]) => ({ kind: k, donde: [...new Set([...u.write, ...u.read, ...u.other, ...u.drop, ...u.tool].map((w) => w.replace(/:[^:]*$/, "")))] })).sort((a, b) => a.kind.localeCompare(b.kind)) },
+  eventos: { total: events.size, sinEmitir: [...events].filter(([, e]) => !e.emit.size).map(([k, e]) => ({ evento: k, citado: [...e.listen], reservado: [...e.listen].some((f) => f.startsWith("packages/workspaces/")) })), emitidos: [...events].filter(([, e]) => e.emit.size).map(([k, e]) => ({ evento: k, donde: [...e.emit] })) },
   piezas: { total: live.length, sinImportar: orphan.map((f) => ({ file: f, soloPruebas: !!imports.get(f)?.size })) },
-  entorno: { total: env.size, sinDocumentar: [...env].filter(([k]) => !new RegExp(`\\b${k}\\b`).test(documented)).map(([k, f]) => ({ variable: k, donde: [...f] })) },
+  entorno: { total: env.size, todas: [...env].map(([k, f]) => ({ variable: k, donde: [...f] })), sinDocumentar: [...env].filter(([k]) => !new RegExp(`\\b${k}\\b`).test(documented)).map(([k, f]) => ({ variable: k, donde: [...f] })) },
 };
 const at = process.argv.indexOf("--json");
 if (at > 0) writeFileSync(process.argv[at + 1]!, JSON.stringify(out, null, 1));

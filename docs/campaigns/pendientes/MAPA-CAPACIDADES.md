@@ -104,3 +104,18 @@ Las capacidades les llegan hoy por su rol: el servidor no lee esas listas, solo 
 | Rescate del núcleo | `campaign/rescate/core12` |
 
 El README enlaza las demás ramas con valor, y el archivo guarda todas las retiradas.
+
+## 8. Normas para que no vuelva el desorden
+
+| Palabra | Qué es | Al crear uno nuevo |
+|---|---|---|
+| Tipo de dato (`kind`) | Cajón donde se guarda una clase de cosa | Tiene quien lo guarda y quien lo lee |
+| Evento | Aviso de que ha pasado algo | Tiene quien lo manda y quien lo escucha |
+| Ruta | Punto donde la app pide algo al servidor | La llama una pantalla o un servicio de fuera conocido |
+| Variable | Interruptor o ajuste del servidor | Está en `.env.example` y en [Configuración](../../manual/06-CONFIGURACION.md) el mismo día |
+| Capacidad | Lo que un agente sabe hacer | Está en el registro y tiene quien la ejecute |
+
+1. Antes de crear, buscar si ya existe algo parecido y ampliarlo.
+2. Lo que se deje a medias se apunta en este mapa: para qué sirve y qué le falta.
+3. Nada está terminado hasta que se ha usado en la app; las pruebas en verde no bastan.
+4. Antes de entregar, pasar `pnpm exec tsx scripts/mapa-capacidades.ts` y comparar con la base: los sueltos no deben subir sin explicarlo aquí.
