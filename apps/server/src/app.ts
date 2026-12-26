@@ -772,7 +772,17 @@ export async function createApp(
     ...(options.mailSend ? { send: options.mailSend } : config.mode === "live" && resendKey ? { send: (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: message.from }).send(message) } : {}),
     isOwner: async (id) => (await tenantService.findMembership(id, mailTenant))?.role === "owner",
     isMember: async (id) => Boolean(await tenantService.findMembership(id, mailTenant)) && (await users.getById(id))?.active !== false,
-    nameOf: async (id) => (await users.getById(id))?.name ?? "" }) : null;
+    nameOf: async (id) => (await users.getById(id))?.name ?? "",
+    // CORREO_EN_EL_DIARIO_V1 - evento para el diario y aviso a quien puede leer ese buzón. No llama a ningún modelo.
+    happened: async (news, box) => {
+      const owners = box.kind === "persona" ? [] : (await Promise.all((await users.list()).map(async (u) => (await tenantService.findMembership(u.id, mailTenant))?.role === "owner" ? [u.id] : []))).flat();
+      for (const id of new Set([...box.members, ...owners])) {
+        if (news.what !== "no_salio") await bus.emit(id, news.what === "recibido" ? "email.received" : "email.sent", { kind: "system", id: "correo" },
+          { entityId: news.messageId, threadId: news.threadId, workspaceId: "correo", importante: news.important, ...(box.agent ? { agente: box.agent } : {}) }, { tenantId: mailTenant, dedupeKey: `correo:${id}:${news.what}:${news.messageId}` });
+        if (news.what === "no_salio") await agent.notify(id, "Un correo no ha salido", `Desde el buzón de ${box.name}. Ábrelo para ver por qué y volver a enviarlo.`, undefined, `correo:${id}:${news.messageId}:${new Date().toISOString().slice(0, 13)}`);
+        else if (news.what === "recibido" && news.important) await agent.notify(id, "Correo nuevo", `En el buzón de ${box.name}.`, undefined, `correo:${id}:${news.messageId}`);
+      }
+    } }) : null;
   agent.mail = mail;
   // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
   const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };

@@ -29,11 +29,19 @@ export interface MailOptions {
   send?: (message: EmailMessage) => Promise<{ id: string }>;
   isOwner: (userId: string) => Promise<boolean>; isMember: (userId: string) => Promise<boolean>; nameOf: (userId: string) => Promise<string>;
   now?: () => number;
+  /** CORREO_EN_EL_DIARIO_V1 - lo que acaba de pasar, ya guardado. Sin asunto, direcciones ni texto: quien puede leerlo lo abre. */
+  happened?: (what: MailNews, box: Box) => Promise<void>;
 }
+export interface MailNews { what: "recibido" | "enviado" | "no_salio"; messageId: string; threadId: string; important: boolean }
 export interface ThreadItem extends Omit<Thread, "refs" | "messages"> { box: string; aviso: "pospuesto" | "sin_respuesta" | null }
 
 export class MailService {
   constructor(readonly options: MailOptions) {}
+  /** El correo ya está guardado o fuera: si el aviso falla, no se deshace nada. */
+  private async tell(boxId: string, news: MailNews) {
+    const box = this.options.happened && await this.db.get<Box>(COMPANY, KINDS.box, boxId);
+    if (box) await this.options.happened!(news, box).catch((error: unknown) => backgroundFailure("correo.aviso", error));
+  }
   private get db() { return this.options.db; }
   private now() { return (this.options.now ?? Date.now)(); }
   private iso(at = this.now()) { return new Date(at).toISOString(); }
@@ -329,7 +337,7 @@ export class MailService {
     const box = await this.db.get<Box>(COMPANY, KINDS.box, o.box);
     const fail = async (error: string, version: number) => {
       await this.db.compareAndSwap(part, KINDS.draft, d.id, { version }, { state: "error", error, sendAt: null, version: version + 1, updatedAt: this.iso() });
-      await this.db.remove(COMPANY, KINDS.outbox, o.id); return false;
+      await this.db.remove(COMPANY, KINDS.outbox, o.id); await this.tell(o.box, { what: "no_salio", messageId: d.id, threadId: d.threadId ?? d.id, important: true }); return false;
     };
     // Quien aprobó tiene que seguir teniendo permiso cuando sale.
     if (d.state === "programado" && (!box || !d.approvedBy || !await this.options.isMember(d.approvedBy.id) || !canSend(box, await this.viewer(d.approvedBy.id)))) return fail("Quien lo aprobó ya no puede enviar desde este buzón", d.version);
@@ -367,6 +375,7 @@ export class MailService {
       for (const email of [...taken.to, ...taken.cc]) await tx.insertIfAbsent(part, KINDS.rule, { id: sha(email), split: "importante" as Split });
       await tx.remove(part, KINDS.draft, taken.id); await tx.remove(COMPANY, KINDS.outbox, o.id);
     });
+    await this.tell(o.box, { what: "enviado", messageId: message.id, threadId, important: false });
     return true;
   }
   private human(at: string) { return new Date(at).toLocaleString("es-ES", { timeZone: "Atlantic/Canary", dateStyle: "long", timeStyle: "short" }); }
@@ -403,10 +412,13 @@ export class MailService {
       const known = (await this.db.get<{ split: Split }>(part, KINDS.rule, sha(mail.from.email)))?.split, attachments: MailFile[] = [];
       for (const f of mail.files) attachments.push(await this.store(id, f));
       const { files: _f, bulk: _b, suspicious, unsubscribe, ...rest } = mail;
+      let news = false; const split = splitOf(mail, known);
       await this.db.transaction(async (tx) => {
         const saved = await tx.insertIfAbsent<Message>(part, KINDS.message, { ...rest, id: messageId, threadId: threadId ?? messageId, direction: "entra", bcc: [], attachments, ...(unsubscribe ? { unsubscribe } : {}) });
-        if (saved) await this.place(id, saved, { place: suspicious ? "spam" : "recibidos", split: splitOf(mail, known), followUpAt: null });
+        if (saved) await this.place(id, saved, { place: suspicious ? "spam" : "recibidos", split, followUpAt: null });
+        news = Boolean(saved) && !suspicious;
       });
+      if (news) await this.tell(id, { what: "recibido", messageId, threadId: threadId ?? messageId, important: split === "importante" });
       return { id: messageId, repeated: false };
     });
   }
