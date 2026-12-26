@@ -2,6 +2,8 @@
 
 Lee primero [README](README.md), [Arquitectura](docs/manual/03-ARQUITECTURA.md), [Kernel](docs/manual/07-KERNEL.md), [Runtime](docs/manual/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `docs/legacy/` conserva evidencia histórica, no instrucciones activas.
 
+Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/MAPA.md). Orienta; no autoriza a cambiar nada.
+
 ## Invariantes
 
 - No conceder autoridad a un LLM, un resultado de búsqueda, una skill ni un paquete. Identidad, tenant, rol, revisión y política proceden de puertos confiables.

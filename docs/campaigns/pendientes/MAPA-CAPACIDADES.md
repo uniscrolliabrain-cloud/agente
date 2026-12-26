@@ -4,7 +4,7 @@ Qué hay construido y no se usa hoy, para que no se pierda ni se borre por error
 
 Revisado el 26-12-2026 sobre `a33b6f0e9` (antesala). Los números salen del código con `pnpm exec tsx scripts/mapa-capacidades.ts`; volver a pasarlo antes de fiarse de ellos. No se ha mirado qué interruptores tiene puestos el servidor.
 
-Al conectar una pieza, quitarla de aquí. Al dejar una a medias, añadirla. Las piezas de servidor sin importar están una a una en [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md).
+Los temas, con enlaces a cada línea y cuándo están hechos, están en el [Mapa de Agntia](../../MAPA.md). Al conectar una pieza, quitarla de aquí. Al dejar una a medias, añadirla. Las piezas de servidor sin importar están una a una en [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md).
 
 ## 1. Apagado con un interruptor
 
@@ -52,8 +52,8 @@ Construido, y apagado mientras no se ponga la variable.
 
 | Pieza | Para qué serviría | Qué le falta |
 |---|---|---|
-| Aprender procedimientos (`execution/pattern-drafts`, `pattern-publication`) | Lo que sale bien varias veces se propone como receta | `learning-observations` y `learning-confirmed-successes` se guardan y nadie los lee |
-| Ejemplos para el verificador (`verifier-fewshots`) | Que juzgue mejor con casos pasados | Se guardan y nadie los usa |
+| Aprender procedimientos (`execution/pattern-drafts`, `pattern-publication`) | Lo que sale bien varias veces se propone como receta | Al quinto éxito confirmado se crea la propuesta (`procedural-learning`), pero nada la convierte en borrador ni la enseña. `learning-observations` y `learning-confirmed-successes` no sobran: evitan contar dos veces lo mismo |
+| Ejemplos para el verificador (`verifier-fewshots`) | Que juzgue mejor con casos pasados | Nadie llama a `rememberFewShot`: ni se guardan ni se usan |
 | Reanudar un agente donde se quedó (`runtime-checkpoints`) | No empezar de cero tras un corte | Se guarda y nadie lo lee |
 | Recetas para Slow (`procedures`) | Que Slow proponga un procedimiento | Nadie las carga |
 | Método confirmado de la empresa (`company-method-heads`, `company-method-revisions`) | Guardar cómo trabaja la empresa | El observatorio lo lee; quien lo escribe (`longitudinal/method-store.ts`) se quedó en `campaign/rescate/core12` |
