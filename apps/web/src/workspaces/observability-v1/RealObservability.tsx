@@ -12,6 +12,7 @@ import SopsPanel from "./SopsPanel";
 import CircuitPanel from "./CircuitPanel";
 import ContextPanel from "./ContextPanel";
 import OverviewPanel from "./OverviewPanel";
+import IntelligencePanel from "./IntelligencePanel";
 import {mergeJourney,type Phase} from "./observability-read-model";
 const emptyOrigin={threadId:"",runId:"",inputEventId:""};
 function errorText(e:unknown){return e instanceof ApiError?e.status===403?"Acceso no disponible":e.status===404?"Fuente o expediente no disponible":"Consulta fallida (HTTP "+e.status+")":"Consulta no verificable";}
@@ -44,7 +45,7 @@ export default function RealObservability({section,title,onNavigate}:{section:st
  if(!isRealSession(s.session))return <p role="status">Sesión real de empresa no resuelta.</p>;
  const navigate=onNavigate??(()=>{});
  let content;
- if(section==="informe")content=<OverviewPanel onNavigate={navigate}/>;
+ if(section==="informe")content=<><IntelligencePanel/><OverviewPanel onNavigate={navigate}/></>;
  else if(section==="contexto")content=<ContextPanel/>;
  else if(section==="entregas")content=<><PartialNote>Se muestran recibos de negocio y tarjetas desde el censo. El detalle por tarjeta (lease, fence y ack) aún no tiene fuente.</PartialNote><CensusPanel lens="efectos"/></>;
  else if(section==="egress")content=<><PartialNote>Se muestran las salidas a proveedor del JEV. Permisos, cuotas y caducidad de cada concesión aún no tienen fuente.</PartialNote><CircuitPanel mode="jev"/></>;

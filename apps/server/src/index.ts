@@ -3,6 +3,7 @@
 // EVENTBUS_STARTUP_V1
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
+import { avisaFaltas } from "./engine/cognition/v2/estado.ts";
 import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-composition.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
@@ -33,6 +34,8 @@ const { app, agent, bus } = await createApp(db, config, {
 const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
 const kernelTelemetry = startProcessTelemetry(process.env.AGENTE_PROCESS_ROLE === "worker" ? "task-worker" : "api");
 
+// ESTADO_INTELIGENCIA_V1 - lo encendido que no puede funcionar se dice al arrancar, no cuando alguien lo echa de menos.
+avisaFaltas();
 // C07_EMBEDDED_COGNITION_V2: opt-in development lifecycle; no process starts on import.
 const cognitionWorkerAbort = new AbortController();
 if (agent.cognitionV2 && process.env.COGNITION_V2_EMBEDDED_WORKER === "true") {
