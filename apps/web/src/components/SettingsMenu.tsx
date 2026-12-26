@@ -2,7 +2,7 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import CompanyBrandSettings from "./CompanyBrandSettings";
@@ -14,6 +14,7 @@ import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
 import "./SettingsMenu.css";
 
 const AsistentePage = lazy(() => import("../asistente/AsistentePage"));
+const ModelsPage = lazy(() => import("./ModelsPage"));
 const GiftSettings = lazy(() => import("../gift/GiftSettings"));
 
 interface Props {
@@ -37,8 +38,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "assistant" | "calls" | "gift" | "welabs" | "brand";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs" | "brand";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -53,6 +54,7 @@ function SettingsDialog({
   const canEditBrand = !demo && user.companies?.some(company => company.tenantId === user.tenantId && company.role === "owner");
   // Solo decide si se enseña la fila: quien autoriza es el servidor.
   const founder = !demo && user.tenantId === "agntia" && user.companies?.some((c) => c.tenantId === "agntia" && c.role === "owner") === true;
+  const directs = demo || user.companies?.some((c) => c.tenantId === user.tenantId && c.role === "owner") === true;
   const labBuild = import.meta.env.VITE_UI_LAB === "true";
   const openLab = (section: string) => {
     const query = section === "Claude" ? "?claude=1" : "?studio=1&section=" + encodeURIComponent(section);
@@ -149,6 +151,7 @@ function SettingsDialog({
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
               {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
               {row(<AudioLines size={20} aria-hidden="true" />, "Asistente", () => setPage("assistant"), listens ? "Encendido" : "Apagado")}
+              {directs && row(<Cpu size={20} aria-hidden="true" />, "Modelos", () => setPage("models"), "Agentes y Slow")}
               {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
               {founder && row(<Gift size={20} aria-hidden="true" />, "Regalo para mi hijo", () => setPage("gift"))}
               <div className="aj-row aj-row--static">
@@ -210,6 +213,7 @@ function SettingsDialog({
         {page === "brand" && canEditBrand && <CompanyBrandSettings initialName={tenantLabel} />}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
+        {page === "models" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><ModelsPage /></Suspense>}
         {page === "assistant" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><AsistentePage user={user.id} demo={demo} /></Suspense>}
         {page === "calls" && <CallFacesPage />}
         {page === "gift" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><GiftSettings {...(onOpenAgenda ? { onAgenda: leave(onOpenAgenda) } : {})} /></Suspense>}

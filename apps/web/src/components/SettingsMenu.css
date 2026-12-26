@@ -81,3 +81,24 @@ html[data-theme="dark"] .aj-field em { color: #ff9b8f; }
 .aj-times small { font-weight: 400; }
 .aj-times input { flex: none; width: 22px; height: 22px; accent-color: var(--aj-deep); }
 .aj-times-copy { min-height: 46px; border: 0; border-radius: 14px; background: var(--aj-paper); color: var(--aj-ink); font: inherit; font-weight: 650; }
+/* MOTORES_V1 - agentes que se pasan con el dedo y su modelo debajo */
+.mo-strip { display: flex; flex: none; gap: 12px; margin: 0 -16px; padding: 4px calc(50% - 74px) 8px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; position: relative; }
+.mo-strip::-webkit-scrollbar, .mo-chips::-webkit-scrollbar { display: none; }
+.mo-card { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 148px; min-height: 196px; padding: 16px 10px; border-radius: 24px; background: var(--aj-fill); text-align: center; scroll-snap-align: center; opacity: .6; transition: opacity .2s; cursor: pointer; }
+.mo-card[data-on] { opacity: 1; box-shadow: inset 0 0 0 2px var(--aj-deep); }
+.mo-card[data-off] .mo-face { filter: grayscale(1); opacity: .5; }
+.mo-face { display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 4px; overflow: hidden; border-radius: 50%; background: var(--aj-paper); color: var(--aj-deep); font-size: 28px; font-weight: 650; }
+.mo-face img { width: 100%; height: 100%; object-fit: cover; }
+.mo-card b { font-size: 17px; }
+.mo-card small { font-size: 13px; color: var(--aj-soft); line-height: 1.3; }
+.aj .mo-switch { appearance: none; position: relative; width: 52px; height: 30px; margin: auto 0 0; border: 0; border-radius: 15px; background: #9a96a3; cursor: pointer; transition: background .2s; }
+.mo-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.aj .mo-switch:checked { background: var(--aj-deep); }
+.mo-switch:checked::after { transform: translateX(22px); }
+.mo-about { text-align: center; }
+.mo h3 { margin: 18px 6px 2px; font-size: 17px; }
+.mo h3 + p { margin: 0 6px 10px; font-size: 14px; color: var(--aj-soft); }
+.mo-chips { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.aj .mo-chips button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 23px; background: var(--aj-fill); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.aj .mo-chips button[aria-checked="true"] { background: var(--aj-deep); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .mo-card, .mo-switch, .mo-switch::after { transition: none; } }

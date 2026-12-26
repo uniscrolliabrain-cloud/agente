@@ -793,7 +793,13 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           const tenantForModels = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
           const registry = this.service.cognitionV2?.personaRegistry;
           const speakingPersona = tenantForModels && personaId && registry?.get(tenantForModels, personaId) ? personaId : undefined;
-          const agentModels = tenantForModels ? modelosDeAgente(tenantForModels, speakingPersona) : undefined;
+          const chosen = tenantForModels ? await this.service.motores?.de(tenantForModels, speakingPersona) : undefined;
+          if (chosen?.enPausa) {
+            subscriber.next({ type: EventType.RUN_ERROR, message: chosen.enPausa });
+            subscriber.complete();
+            return;
+          }
+          const agentModels = chosen ? chosen.perfiles : tenantForModels ? modelosDeAgente(tenantForModels, speakingPersona) : undefined;
           if (agentModels) {
             const specs = agentModels.map((profile) => normalizeModelSpec(`${profile.provider}/${profile.model}`));
             agentModels.forEach((profile, index) => {

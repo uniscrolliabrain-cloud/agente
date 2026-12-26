@@ -194,6 +194,8 @@ export class AgentService {
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   /** GITHUB_CHAT_V1 - herramientas de GitHub de quien habla, si conecto su cuenta. */
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
+  /** MOTORES_V1 - el modelo elegido para cada agente y si está en pausa. */
+  motores?: Pick<import("../motores.ts").Motores, "de">;
   /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
   authorizeViews?: import("./views/chat-views.ts").AuthorizeRead;
   /** CORREO_V1 - nulo si la instalación no tiene correo propio. */

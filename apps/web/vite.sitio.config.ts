@@ -11,6 +11,7 @@ export default defineConfig({
   base: "/sitio/",
   publicDir: false,
   plugins: [react()],
+  resolve: { alias: { "@agente/domain": here("../../packages/domain/src") } },
   css: { postcss: here(".") },
   build: { outDir: here("./dist/sitio"), emptyOutDir: true },
 });

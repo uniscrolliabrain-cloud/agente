@@ -14,7 +14,7 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
-import { AppBridgeContext, leaveDraft } from "./lib/app-bridge";
+import { AppBridgeContext, leaveDraft, rememberScreen } from "./lib/app-bridge";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
@@ -129,7 +129,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
+    case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "elia": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
     default: return MODULO_IDS.find((id) => id === view) ?? "today";
   }
 }
@@ -581,6 +581,8 @@ function Application() {
     />
   ) : undefined;
 
+  // ELIA_ACOMPANA_V1 - Elia sabe desde qué pantalla la llaman y a dónde se vuelve.
+  if (view !== "elia") rememberScreen(view);
   const bridge = {
     openTask: (id: string) => setOpenTaskId(id),
     talk: (personaId: string | null, draft = "") => {
@@ -618,6 +620,7 @@ function Application() {
           onNewChat={handleNewChat}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          {...(view !== "elia" && !chatSurfaceVisible ? { onOpenElia: () => bridge.go("elia") } : {})}
           inChat={chatSurfaceVisible}
           onOpenMenu={() => setMobileNav(true)}
           // USER_COMPANIES_V1 - el cambio de empresa emite una sesion nueva y
