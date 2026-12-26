@@ -41,3 +41,10 @@ No se ha tocado `main`, `antesala`, producción, claves ni datos reales. No se h
 - La marca vive fuera del proyecto en `DATA/brand`; los cortos comparten el archivo grande por hardlink y al borrar uno no se rompe otro.
 - `live_editor: 3` en `/api/status` y `/api/projects/{pid}/live`; el puente deriva `editor` 3 y el panel usa `modern` para editor ≥2 y `v3` para editor ≥3.
 - La voz del material de prueba es sintética (armónicos) porque no hay TTS local con licencia comprobada; las caras son dibujos sintéticos. No se subió nada.
+
+
+## Entrega y PRs
+
+- `agente`: rama `feat/video-guapo` subida; PR abierto y sin fusionar: https://github.com/uniscrolliabrain-cloud/agente/pull/216 (hacia `antesala`). Commit `c3c62f8e2`.
+- `agntia-video`: rama `feat/video-guapo` con commit local `288d8ca` (sobre `11f74de`, con PR #6 incorporado). El `git push` falló por falta de credenciales en este entorno (`could not read Username for 'https://github.com'`), así que la rama no está subida y el PR hacia `main` queda pendiente de subir desde una máquina con acceso. `main` y `antesala` no se tocaron.
+- Material de prueba en `/tmp/agntia-test-media`, fuera de los repositorios y sin subir. No se exportó el «antes» ni se hizo el examen de calidad (NOT_RUN).
