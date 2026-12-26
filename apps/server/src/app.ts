@@ -52,6 +52,7 @@ import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
+import { sucesos, workToolset } from "./engine/work-tools.ts";
 import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
@@ -1165,12 +1166,18 @@ export async function createApp(
     const person = await quienEs(actorId, tenantId);
     if (!person) return { versions: [], mentioned: "" };
     const found = await fichasDe(fichas, person, question);
+    // SUCESOS_V1 - además de las fichas: lo hecho, lo que falló, lo que espera su aprobación y el correo que esa persona puede leer.
+    if (found.dia) {
+      const [hecho, buzones] = await Promise.all([sucesos(tdb, actorId).catch(() => null), mail ? mail.viewer(actorId).then((who) => mail.overview(who)).then((o) => o.boxes).catch(() => []) : []]);
+      const suma = (k: "sinLeer" | "importantes" | "porAprobar") => buzones.reduce((n, b) => n + b.counts[k], 0);
+      Object.assign(found.dia, hecho ?? {}, buzones.length && (suma("sinLeer") || suma("porAprobar")) ? { correo: { sin_leer: suma("sinLeer"), importantes_sin_leer: suma("importantes"), por_aprobar: suma("porAprobar") } } : {});
+    }
     return { versions: pintaFichas(found), mentioned: mencionadas(found) };
   });
   // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
   if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };

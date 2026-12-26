@@ -6,7 +6,7 @@ import { chunkText, RagService } from "../../apps/server/src/engine/rag.ts";
 import { embeddingId } from "../../apps/server/src/engine/embeddings.ts";
 import { PreparedRagContext } from "../../apps/server/src/engine/cognition/v2/rag.ts";
 import { askedWith } from "../../apps/server/src/engine/cognition/v2/storage.ts";
-import { restsOn, turnSources } from "../../apps/server/src/engine/cognition/v2/sources.ts";
+import { answersFrom, restsOn, turnSources } from "../../apps/server/src/engine/cognition/v2/sources.ts";
 import { mundo } from "./mundo.ts";
 
 const VECES = Array.from({ length: 12 }, (_, i) => `Frase ${i} con bastante texto para llenar el apartado y obligar a cortarlo.`).join("\n\n");
@@ -67,6 +67,11 @@ test("cada respuesta dice de dónde sale, y no lo dice de lo que no usó ni de l
   assert.equal(restsOn("Son 1.650 € al año.", "La tarifa anual son 1.650 euros"), true);
   assert.equal(restsOn("La web cuesta 1.650 euros, confirmado el 26 de diciembre de 2026.", "Marcos contó el 23 de diciembre de 2026 qué le apasiona de su trabajo"), false, "compartir la fecha no es apoyarse");
   assert.equal(restsOn("La entrega es el 14 de marzo.", "La entrega de la web queda para el 14 de marzo de 2027"), true, "la fecha sí cuenta si se habla de lo mismo");
+  const normas = { title: "Normas de devolución.md", body: "Las devoluciones se aceptan durante treinta días desde la compra, con el ticket." }, personal = { title: "Personal.md", body: "Las vacaciones se piden a Lucía con un mes de antelación." };
+  assert.equal(answersFrom("¿Cuántos días hay para hacer una devolución?", "30 días.", normas), true);
+  assert.equal(answersFrom("¿A quién se piden las vacaciones?", "A Lucía. Lo pone en Personal.md.", personal), true);
+  assert.equal(answersFrom("¿Cuántos días hay para hacer una devolución?", "30 días.", personal), false, "otro documento no");
+  assert.equal(answersFrom("¿A quién se piden las vacaciones?", "No lo sé.", personal), false, "no saber no se apoya en nada");
   const m = await mundo();
   try {
     const rag = new RagService(m.db), identity = await m.identity(), hilo = "hilo-fuentes";
@@ -74,10 +79,11 @@ test("cada respuesta dice de dónde sale, y no lo dice de lo que no usó ni de l
     const source = await rag.ingestSource("alicia", { sourceId: "propio:abc", sourceName: "Tarifas.pdf", kind: "upload" }, "La tarifa anual de mantenimiento son 1.650 euros con las visitas incluidas.");
     await m.runtime.preparedRag.prepareSource(identity, source, 0, 10); while (await m.runtime.projector.tick("A"));
     await m.di("¿Cuál es la tarifa anual de mantenimiento?", hilo, undefined, "La tarifa anual son 1.650 euros."); await m.di("¿Y qué tal la tarifa?", hilo, undefined, "Muy bien, gracias.");
-    const turns = await turnSources(m.runtime, identity, hilo);
+    const conFuente = async () => (await turnSources(m.runtime, identity, hilo)).filter((turn) => turn.sources.length), turns = await conFuente();
+    assert.equal((await turnSources(m.runtime, identity, hilo)).length, 2, "salen todas las respuestas, para poder valorarlas");
     assert.equal(turns.length, 1); assert.equal(turns[0]!.sources[0]!.title, "Tarifas.pdf"); assert.equal(turns[0]!.sources[0]!.drive, "abc");
     assert.deepEqual(await turnSources(m.runtime, identity, "otro"), []);
-    await rag.removeSource("alicia", "propio:abc"); assert.deepEqual(await turnSources(m.runtime, identity, hilo), []);
+    await rag.removeSource("alicia", "propio:abc"); assert.deepEqual(await conFuente(), []);
   } finally { await m.close(); }
 });
 

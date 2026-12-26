@@ -85,6 +85,8 @@ export class BusinessOSOrchestrator {
     const capabilities = await this.deps.capabilities.list();
 
     const plan = await this.deps.planner.plan({ goal, context, capabilities });
+    // PLAN_VACIO_V1 - sin pasos no hay nada hecho: ni se ejecuta ni se da por logrado.
+    if (!plan.steps.length) return { status: "blocked", summary: `No se ha hecho nada: no ha salido ningún plan. ${plan.reason ?? ""}`.trim() };
 
     // ORCHESTRATOR_GUARDRAILS_CALL_V1 - verifica cuota antes de ejecutar.
     if (this.deps.guardrails) {

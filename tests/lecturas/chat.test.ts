@@ -50,7 +50,8 @@ test("los profesionales consultan lo de su empresa y se ve qué hacen", { timeou
   assert.ok(made.ok, await made.clone().text());
   const text = await talk("a", "agntia-iadev-antonia");
   assert.ok(names.includes("search_company"));
-  assert.ok(names.every((n) => !/prepare|delegate|delete|send/.test(n)), names.join());
+  // HERRAMIENTAS_COMUNES_V1 - preparar deja algo por aprobar; enviar, borrar o encargar sigue sin estar en su mano.
+  const prepara = names.filter((n) => /prepare|delegate|delete|send/.test(n)); assert.deepEqual(prepara.filter((n) => n !== "prepare_event" && n !== "prepare_whatsapp"), [], names.join());
   assert.equal(names.includes("browse_web"), false, "sin navegador no se ofrece");
   assert.equal(names.includes("search_mail"), !prompt.includes("Google no está conectado"));
   assert.deepEqual(read.projects.map((p: any) => p.name), ["Web de prueba"]);

@@ -71,7 +71,7 @@ export class StubPlanner implements Planner {
       version: 1,
       status: "draft" satisfies PlanStatus,
       steps: [],
-      reason: "stub planner: no implementado",
+      reason: "No hay ningún modelo que pueda planificar, o no contestó un plan válido.",
       createdAt: now,
       updatedAt: now,
     };

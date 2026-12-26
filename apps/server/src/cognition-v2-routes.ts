@@ -1,4 +1,5 @@
 import { changeNote, forgetNote, listNotes } from "./engine/cognition/v2/notes.ts";
+import { giveOpinion } from "./engine/cognition/v2/opinions.ts";
 import { turnSources } from "./engine/cognition/v2/sources.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -87,6 +88,11 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
     const thread = z.string().min(1).max(200).parse(c.req.query("thread"));
     c.header("Cache-Control", "no-store");
     return c.json({ turns: await turnSources(runtime, await identity(c), thread) });
+  });
+  // PULGARES_QUE_ENSENAN_V1 - si la respuesta a ese mensaje le sirvió y, con sus palabras, qué falló.
+  app.put("/turns/:id/opinion", bodyLimit({ maxSize: 8_192 }), async (c) => {
+    const { good, comment } = z.strictObject({ good: z.boolean(), comment: z.string().trim().max(600).optional() }).parse(await c.req.json());
+    return await giveOpinion(runtime, await identity(c), c.req.param("id"), { good, ...(comment ? { comment } : {}) }) ? c.json({ saved: true }) : c.json({ error: "Esa respuesta ya no está." }, 404);
   });
   app.get("/doubts", async (c) => {
     const actor = await identity(c), thread = z.string().min(1).max(200).parse(c.req.query("conversacion"));
