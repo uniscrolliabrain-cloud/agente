@@ -47,6 +47,7 @@ import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { LegacyCardBackfill, legacyEvidenceResolver } from "./legacy-backfill.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
+import { ConversationSummaries } from "./conversation-summary.ts";
 import { LivePresenter, type TurnOrigin } from "./live-presenter.ts";
 import { PromptRegistry, assembleFastPromptWithinBudget, appendWithinFastBudget } from "./prompts.ts";
 import { authorizedConversationProfile, renderConversationProfile } from "../../agents/personas/conversation-profile.ts";
@@ -60,6 +61,8 @@ export class CognitionV2Runtime {
   readonly humanTurns: HumanTurnJournal;
   /** PRESENTER_EN_VIVO_V1 - follows a call and hands over the conversation already understood. */
   readonly presenter: LivePresenter;
+  /** Absent in a composition that only needs the queues. */
+  readonly summaries?: ConversationSummaries;
   readonly turnEvidence: TurnEvidenceReader;
   readonly businessReceipts: BusinessReceiptReader;
   readonly context: ContextServingFacade;
@@ -91,6 +94,8 @@ export class CognitionV2Runtime {
   readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   turnPromptPorts?: TurnPromptPorts;
+  /** EMPRESA_EN_LA_CABEZA_V1 - what the company records say today about the question, with this person's permissions. Read now, never stored. */
+  companyFacts?: (identity: CognitiveIdentity, question: string) => Promise<{ versions: string[]; mentioned: string }>;
   /** PREPARED_KNOWLEDGE_V1 - prepares documents and professional dossiers in the worker. Fast only reads. */
   knowledge?: import("./knowledge.ts").KnowledgePreparation;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
@@ -199,12 +204,18 @@ export class CognitionV2Runtime {
       return result;
     });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
-    this.presenter = new LivePresenter(this.context, this.humanTurns, (identity, prompt, said, signal, onText) => {
+    // One short text from the slow model, told as it arrives.
+    const say = (identity: CognitiveIdentity, prompt: string, said: string, signal: AbortSignal, onText: (text: string) => void = () => {}) => {
       const slow = configuredLaneProfile("slow");
       return observeProviderCall(db, { tenantId: identity.tenantId, lane: "slow", persona: null, correlation: null }, onUsage => this.provider.stream(
         { threadId: "presenter", runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: said }], state: {}, tools: [], context: [], forwardedProps: {} },
         prompt, "slow", signal, (event) => { if (event.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in event && typeof event.delta === "string") onText(event.delta); }, onUsage, slow ? [{ ...slow, quick: true }] : undefined));
-    });
+    };
+    this.presenter = new LivePresenter(this.context, this.humanTurns, say);
+    this.summaries = new ConversationSummaries(db, this.humanTurns, async (tenant, actor) => {
+      try { return await this.identity(tenant, actor, actor, "chat"); }
+      catch (error) { if (error instanceof Error && error.message === "DENIED") return null; throw error; }
+    }, say);
     // Same durable quota as Fast; a turn that reads and writes files needs more time.
     this.fastWithTools = new InferenceLane(db, "fast", 4, 180000, 1000);
   }
@@ -331,7 +342,9 @@ export class CognitionV2Runtime {
       if (card) known.push(card.title);
     }
     const answer = await this.humanTurns.readCompletedResponse(identity, origin.threadId, origin.runId, origin.inputEventId);
-    return { at, previous, known, ...(answer ? { answer: answer.response } : {}),
+    const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
+    const company = human ? (await this.companyFacts?.(identity, human.payload.text).catch(() => null))?.mentioned : undefined;
+    return { ...(company ? { company } : {}), at, previous, known, ...(answer ? { answer: answer.response } : {}),
       professional: { name: profile?.displayName ?? "LAIA", role: profile?.role ?? "asistente de la empresa",
         ...(published?.context ? { knowledge: JSON.stringify(published.context) } : {}) } };
   }
@@ -559,13 +572,15 @@ export class CognitionV2Runtime {
           const query=professionalContextQuery(question,
             professionalContext?.context?.topics??[]);
           // Independent of each other: read at the same time. The dossier is one prepared row.
-          const [snapshot, codeWork, savedDossier, guest] = await Promise.all([prepared
+          const [snapshot, codeWork, savedDossier, guest, facts, before] = await Promise.all([prepared
             ? this.context.readSnapshot(identity, prepared.contextSnapshotId)
             // Room for documents only when the conversation leaves it; 4000 stays the floor.
             : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000,20,question),
             this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
             // REGALO_V1 - el encargo del fundador para quien está al otro lado, tal como esté ahora en su Agenda.
-            guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId)]);
+            guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId),
+            this.companyFacts?.(identity, question).catch(() => null) ?? null,
+            this.summaries?.render(identity, request.threadId, personaId ?? null, history.length > 0).catch(() => "") ?? ""]);
           const ownDossier = guest.asGuest ? null : savedDossier;
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           // Navigation hints never confer authority. Resolve on the server for this exact actor.
@@ -681,6 +696,8 @@ export class CognitionV2Runtime {
           const delivered = await this.presenter.deliver(identity, request.threadId, { personaId: personaId ?? null, profileDigest, origins: retainedOrigins });
           if (delivered) timing.presenterMs = delivered.ageMs;
           const promptText = appendWithinFastBudget(assembled, request.messages, [...(delivered ? [[delivered.text]] : []),
+            ...(before && !guest.asGuest ? [[before]] : []),
+            ...(facts?.versions.length && !guest.asGuest ? [facts.versions] : []),
             ...(dossier ? renderDossier(dossier, new Date(), lastHumanText(request.messages)) : [])]);
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {

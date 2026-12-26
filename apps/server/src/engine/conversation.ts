@@ -1049,7 +1049,10 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         const recall = toolTenant && this.service.cognitionV2?.tenants.has(toolTenant)
           ? await this.service.recallTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal, latest?.id) ?? null
           : null;
-        const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        const company = toolTenant
+          ? await this.service.companyTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, speaking) ?? []
+          : [];
+        const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         // TIEMPOS_LLAMADA_V1 - lo que ha costado preparar el turno, justo antes de llamar al modelo.
         let preparedMs = isCall(input.state) ? Date.now() - turnStartedAt : undefined;
@@ -1068,7 +1071,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
               tools: chatTools,
-              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? ""),
+              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? "") + company.map((set) => set.instructions).join(""),
             });
           },
           { ...input, tools: input.tools.filter((t) => t.name === "open_workspace") },
