@@ -6,28 +6,26 @@ import {
 import type { AppView } from "../../components/SidebarV2";
 
 export type Capa = "empresa" | "codigo" | "observabilidad" | "ajustes";
-/** Color del dibujo provisional, mientras no haya logo. */
-export type Tono = "violeta" | "noche" | "lila" | "oro" | "niebla";
-export interface App { id: string; nombre: string; dibujo: LucideIcon; tono: Tono; busca?: string; abre: { va: AppView } | { capa: Capa } | { falta: string } }
+export interface App { id: string; nombre: string; dibujo: LucideIcon; busca?: string; abre: { va: AppView } | { capa: Capa } | { falta: string } }
 
-const va = (id: string, nombre: string, dibujo: LucideIcon, tono: Tono, view: AppView, busca = ""): App => ({ id, nombre, dibujo, tono, busca, abre: { va: view } });
-const capa = (id: Capa, nombre: string, dibujo: LucideIcon, busca = ""): App => ({ id, nombre, dibujo, tono: "noche", busca, abre: { capa: id } });
+const va = (id: string, nombre: string, dibujo: LucideIcon, view: AppView, busca = ""): App => ({ id, nombre, dibujo, busca, abre: { va: view } });
+const capa = (id: Capa, nombre: string, dibujo: LucideIcon, busca = ""): App => ({ id, nombre, dibujo, busca, abre: { capa: id } });
 /** Para una aplicación que aún no funciona: dice qué le falta. Hoy no hay ninguna. */
-export const falta = (id: string, nombre: string, dibujo: LucideIcon, que: string, busca = ""): App => ({ id, nombre, dibujo, tono: "niebla", busca, abre: { falta: que } });
+export const falta = (id: string, nombre: string, dibujo: LucideIcon, que: string, busca = ""): App => ({ id, nombre, dibujo, busca, abre: { falta: que } });
 
 export const APPS: readonly App[] = [
-  va("agenda", "Agenda", CalendarDays, "violeta", "agenda", "calendario citas"), va("correo", "Correo", Mail, "violeta", "correo", "email mensaje escribir"), va("mensajes", "Mensajes", MessageCircle, "violeta", "whatsapp", "whatsapp teléfono"), va("tareas", "Tareas", ListChecks, "violeta", "tasks", "pendiente"),
-  va("clientes", "Clientes", Handshake, "noche", "clientes", "crm contactos ventas"), va("proyectos", "Proyectos", FolderKanban, "noche", "projects", "cartera oportunidades"), va("documentos", "Documentos", FileText, "lila", "docs", "word escribir"), va("hojas", "Hojas", Sheet, "lila", "hojas", "excel cálculo"),
-  va("drive", "Drive", HardDrive, "lila", "drive", "archivos carpetas fotos"), va("pdf", "PDF", FileType2, "lila", "pdf", "firmar leer"), va("equipo", "Equipo", Users, "violeta", "team", "personas agentes"), va("centro-de-mando", "Mando", Gauge, "noche", "today", "centro hoy inicio"),
-  va("compras", "Compras", ShoppingCart, "oro", "compras", "proveedores pedidos"), va("gastos", "Gastos", Receipt, "oro", "gastos", "tickets"), va("inventario", "Inventario", Boxes, "oro", "inventario", "almacén stock"), va("contratos", "Contratos", FileSignature, "oro", "contratos", "firma"),
-  va("personal", "Personal", IdCard, "oro", "personal", "plantilla empleados"), va("analitica", "Analítica", BarChart3, "noche", "centro-mando", "datos números"), va("archivos", "Archivos", Files, "lila", "documents", "empresa compartido"), va("formacion", "Formación", GraduationCap, "violeta", "formation", "cursos aprender"),
-  va("gaming", "Gaming", Gamepad2, "violeta", "gaming", "juegos mundo"), va("perfil", "Perfil", UserRound, "violeta", "perfil", "cuenta contraseña muro"), va("estudio", "Estudio", PanelsTopLeft, "noche", "command-studio", "operaciones"),
+  va("agenda", "Agenda", CalendarDays, "agenda", "calendario citas"), va("correo", "Correo", Mail, "correo", "email mensaje escribir"), va("mensajes", "Mensajes", MessageCircle, "whatsapp", "whatsapp teléfono"), va("tareas", "Tareas", ListChecks, "tasks", "pendiente"),
+  va("clientes", "Clientes", Handshake, "clientes", "crm contactos ventas"), va("proyectos", "Proyectos", FolderKanban, "projects", "cartera oportunidades"), va("documentos", "Documentos", FileText, "docs", "word escribir"), va("hojas", "Hojas", Sheet, "hojas", "excel cálculo"),
+  va("drive", "Drive", HardDrive, "drive", "archivos carpetas fotos"), va("pdf", "PDF", FileType2, "pdf", "firmar leer"), va("equipo", "Equipo", Users, "team", "personas agentes"), va("centro-de-mando", "Mando", Gauge, "today", "centro hoy inicio"),
+  va("compras", "Compras", ShoppingCart, "compras", "proveedores pedidos"), va("gastos", "Gastos", Receipt, "gastos", "tickets"), va("inventario", "Inventario", Boxes, "inventario", "almacén stock"), va("contratos", "Contratos", FileSignature, "contratos", "firma"),
+  va("personal", "Personal", IdCard, "personal", "plantilla empleados"), va("analitica", "Analítica", BarChart3, "centro-mando", "datos números"), va("archivos", "Archivos", Files, "documents", "empresa compartido"), va("formacion", "Formación", GraduationCap, "formation", "cursos aprender"),
+  va("gaming", "Gaming", Gamepad2, "gaming", "juegos mundo"), va("perfil", "Perfil", UserRound, "perfil", "cuenta contraseña muro"), va("estudio", "Estudio", PanelsTopLeft, "command-studio", "operaciones"),
   capa("empresa", "Mi empresa", Building2, "cuaderno"), capa("codigo", "Código", Code2, "agntia code terminal"), capa("observabilidad", "Observar", Activity, "agentes registros consumo"), capa("ajustes", "Ajustes", Settings, "configuración voces caras tema"),
-  va("facturas", "Facturas", FileText, "oro", "facturas", "iva emitida recibida dinero"), va("tesoreria", "Tesorería", Landmark, "oro", "tesoreria", "banco dinero saldo caja"), va("cobros", "Cobros", CreditCard, "oro", "cobros", "pagos deben tarjeta dinero"), va("tienda", "Tienda", Store, "oro", "tienda", "productos precios catálogo"),
-  va("atencion", "Atención", LifeBuoy, "violeta", "atencion", "soporte incidencias consultas"), va("posventa", "Posventa", HeartHandshake, "violeta", "posventa", "garantía seguimiento"), va("portal", "Portal", LayoutDashboard, "violeta", "portal", "página cliente enlace"),
-  va("diseno", "Diseño", Brush, "lila", "diseno", "logo cartel"), va("redes", "Redes", Share2, "lila", "redes", "instagram publicar"), va("objetivos", "Objetivos", Flag, "lila", "objetivos", "metas"), va("seleccion", "Selección", UserPlus, "lila", "seleccion", "candidatos currículum"),
-  va("automatizaciones", "Automático", Workflow, "noche", "automatizaciones", "automatizaciones encargos laia"), va("procedimientos", "Procesos", ClipboardCheck, "noche", "procedimientos", "procedimientos pasos lista"), va("mantenimiento", "Mantener", Wrench, "noche", "mantenimiento", "mantenimiento averías revisar"),
-  va("produccion", "Producción", Factory, "noche", "produccion", "pedidos entregas"), va("cumplimiento", "Normas", ShieldCheck, "noche", "cumplimiento", "cumplimiento impuestos seguros licencias"),
+  va("facturas", "Facturas", FileText, "facturas", "iva emitida recibida dinero"), va("tesoreria", "Tesorería", Landmark, "tesoreria", "banco dinero saldo caja"), va("cobros", "Cobros", CreditCard, "cobros", "pagos deben tarjeta dinero"), va("tienda", "Tienda", Store, "tienda", "productos precios catálogo"),
+  va("atencion", "Atención", LifeBuoy, "atencion", "soporte incidencias consultas"), va("posventa", "Posventa", HeartHandshake, "posventa", "garantía seguimiento"), va("portal", "Portal", LayoutDashboard, "portal", "página cliente enlace"),
+  va("diseno", "Diseño", Brush, "diseno", "logo cartel"), va("redes", "Redes", Share2, "redes", "instagram publicar"), va("objetivos", "Objetivos", Flag, "objetivos", "metas"), va("seleccion", "Selección", UserPlus, "seleccion", "candidatos currículum"),
+  va("automatizaciones", "Automático", Workflow, "automatizaciones", "automatizaciones encargos laia"), va("procedimientos", "Procesos", ClipboardCheck, "procedimientos", "procedimientos pasos lista"), va("mantenimiento", "Mantener", Wrench, "mantenimiento", "mantenimiento averías revisar"),
+  va("produccion", "Producción", Factory, "produccion", "pedidos entregas"), va("cumplimiento", "Normas", ShieldCheck, "cumplimiento", "cumplimiento impuestos seguros licencias"),
 ];
 export const APP = new Map(APPS.map((a) => [a.id, a]));
 export interface Carpeta { id: string; nombre: string; dentro: readonly string[] }
