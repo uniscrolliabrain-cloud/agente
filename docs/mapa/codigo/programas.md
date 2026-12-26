@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.290 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.306 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -170,7 +170,7 @@ Voz y dictado propios.
 - [check-legal-site.mjs](../../../scripts/check-legal-site.mjs) · 67 líneas — Comprueba las páginas legales.
 - [classify-test-failures.mjs](../../../scripts/classify-test-failures.mjs) · 91 líneas — Separa los fallos de pruebas nuevos de los conocidos.
 - [connections.ts](../../../scripts/connections.ts) · 236 líneas — Informe de conexiones: que falta, con que nombre, y si responde de verdad.
-- [copy-child-releases.mjs](../../../scripts/copy-child-releases.mjs) · 9 líneas — Copia los paquetes hijos a la versión compilada.
+- [copy-child-releases.mjs](../../../scripts/copy-child-releases.mjs) · 21 líneas — Copia los paquetes hijos a la versión compilada.
 - [diagnose-users.ts](../../../scripts/diagnose-users.ts) · 70 líneas — Diagnostico SOLO LECTURA de la tabla de usuarios. No escribe nada en la DB. Uso: tsx scripts/diagnose-users.ts.
 - [drop-tenant-id-column.ts](../../../scripts/drop-tenant-id-column.ts) · 23 líneas — Migración: quita una columna antigua.
 - [examen-real.ts](../../../scripts/examen-real.ts) · 58 líneas — Las cuarenta preguntas con los modelos de verdad. Se lanza a mano, nunca en CI: gasta.
@@ -214,7 +214,7 @@ Voz y dictado propios.
 - [termux-welabs.sh](../../../scripts/termux-welabs.sh) · 50 líneas — Arranca WeLabs en el móvil.
 - [trans-provider-readiness.mjs](../../../scripts/trans-provider-readiness.mjs) · 779 líneas · 1 prueba — Comprueba si los proveedores están listos, solo leyendo. Dentro: `REGISTRY_NAMES`, `CAMPAIGN_ONLY`, `unregisteredNames`, `SPECS`, `inspect`.
 - [trans06-truth-diagnose.ts](../../../scripts/trans06-truth-diagnose.ts) · 163 líneas · 1 prueba — Diagnóstico de dónde sale cada dato. Dentro: `diagnose`, `render`, `DiagnosisConflict`, `Diagnosis`.
-- [verify-server-dist.mjs](../../../scripts/verify-server-dist.mjs) · 51 líneas — Prueba que la versión compilada arranca.
+- [verify-server-dist.mjs](../../../scripts/verify-server-dist.mjs) · 55 líneas — Prueba que la versión compilada arranca.
 - [verify-vertical-slice.ts](../../../scripts/verify-vertical-slice.ts) · 231 líneas — Comprueba el recorrido base de una empresa.
 - [viva-reconcile-capabilities.ts](../../../scripts/viva-reconcile-capabilities.ts) · 17 líneas — Compara las capacidades diseñadas con las registradas.
 - [viva-reconcile.ts](../../../scripts/viva-reconcile.ts) · 14 líneas — Lanza la comparación entre lo diseñado y lo que hay.

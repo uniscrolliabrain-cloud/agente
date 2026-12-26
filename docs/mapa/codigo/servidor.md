@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 107 archivos, 22.934 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 109 archivos, 23.138 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -16,13 +16,15 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agenda-routes.ts](../../../apps/server/src/agenda-routes.ts) · 202 líneas · lo usan 4 · 3 pruebas — Agenda del equipo: lo que cada profesional digital tiene previsto. Dentro: `ME`, `founderBoard`, `ideaId`, `routinesBetween`, `agendaRoutes`.
 - [agent.ts](../../../apps/server/src/agent.ts) · 52 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
-- [app.ts](../../../apps/server/src/app.ts) · 2131 líneas · lo usan 6 · 71 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2134 líneas · lo usan 6 · 71 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
 - [auth.ts](../../../apps/server/src/auth.ts) · 154 líneas · lo usan 5 · 10 pruebas — Sesiones con contraseña: crear, comprobar y cerrar el acceso. Dentro: `Auth`, `createAuth`.
+- [backup-postgres.ts](../../../apps/server/src/backup-postgres.ts) · 105 líneas · lo usan 2 — Ejecuta las herramientas de PostgreSQL con un archivo privado de credenciales. Dentro: `tool`, `connection`, `writePostgresDump`, `withPostgresRestoreTools`.
+- [backup-restore.ts](../../../apps/server/src/backup-restore.ts) · 96 líneas · lo usa restore.ts · 1 prueba — Recupera una copia global en una carpeta nueva y una base de ensayo vacía. Dentro: `restoreBackup`.
 - [backup-tenant.ts](../../../apps/server/src/backup-tenant.ts) · 174 líneas · lo usan 2 · 1 prueba — Copia y restauración de una sola empresa. Dentro: `runTenantBackup`, `runTenantRestore`, `TenantBackupOptions`, `TenantBackupResult`, `TenantRestoreOptions`.
-- [backup.ts](../../../apps/server/src/backup.ts) · 133 líneas · lo usan 2 · 1 prueba — Copia de seguridad de los datos y de la base embebida. Con Postgres en la misma máquina se equivoca: ver el tema 1 del mapa. Dentro: `databaseMode`, `assertBackupEntry`, `runBackup`, `BackupOptions`, `BackupResult`.
+- [backup.ts](../../../apps/server/src/backup.ts) · 133 líneas · lo usan 3 · 2 pruebas — Copia de seguridad de los datos y de la base embebida. Con Postgres en la misma máquina se equivoca: ver el tema 1 del mapa. Dentro: `databaseMode`, `assertBackupEntry`, `runBackup`, `BackupOptions`, `BackupResult`.
 - [billing-routes.ts](../../../apps/server/src/billing-routes.ts) · 97 líneas · lo usa app.ts — Avisos de cobro de Stripe, con la firma comprobada. Dentro: `stripeCustomerBindingSchema`, `assertStripeCustomerBinding`, `billingWebhookRoutes`, `billingRoutes`.
 - [browser-console.ts](../../../apps/server/src/browser-console.ts) · 41 líneas · lo usa browser.ts — Página para ver y manejar el navegador remoto mediante capturas; la web visitada no se ejecuta aquí. Dentro: `browserConsole`.
 - [browser.ts](../../../apps/server/src/browser.ts) · 295 líneas · lo usan 2 · 2 pruebas — Habla con el navegador aislado (`apps/worker`) y guarda sus sesiones. Dentro: `BrowserService`.
@@ -42,7 +44,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [config.ts](../../../apps/server/src/config.ts) · 329 líneas · lo usan 42 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 9 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 408 líneas · lo usan 82 · 57 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
-- [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 199 · 282 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 200 · 283 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
 - [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 99 · 12 pruebas — Reexporta los errores comunes de `packages/domain`.
