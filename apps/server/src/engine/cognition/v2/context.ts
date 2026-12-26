@@ -337,14 +337,23 @@ export class ContextServingFacade {
   }
   /** RAG_HIBRIDA_V1 - fragments of this person's documents that mean what is asked. Set by composition; bounded in time and optional. */
   documentMeaning?: (identity: CognitiveIdentity, query: string) => Promise<{ sourceId: string; text: string; score: number }[]>;
-  /** Notes in force of this person that talk about the same, from any conversation. For Slow: Fast has its own selection. */
-  async nearest(identity: CognitiveIdentity, text: string, limit: number): Promise<CognitiveRecord[]> {
+  /** Notes in force of this person that talk about the same, from any conversation. For Slow: Fast has its own selection.
+   * `upTo` is the turn being read: turns may be read late, and what was said after it is not something it changes. */
+  async nearest(identity: CognitiveIdentity, text: string, limit: number, upTo?: string): Promise<CognitiveRecord[]> {
     await this.assertAuthorized(identity);
+    const said = async (ids: string[]) => (await this.projections.db.rawQuery<{ at: string | null }>(
+      "SELECT max((event->>'emittedAt')::timestamptz)::text AS at FROM cognition_v2_events WHERE tenant=$1 AND event_id=ANY($2::text[]) AND event->>'owner'=$3", [identity.tenantId, ids, identity.actorId]))[0]?.at;
+    const turnAt = upTo ? await said([upTo]) : undefined;
     const hits = textHits(searchTerms(text)), out: CognitiveRecord[] = [];
     for (const r of await this.projections.latest(identity.tenantId, limit * 5, identity.actorId, { query: text, policyRevision: identity.policyRevision, now: new Date(this.clock()).toISOString(), publicOnly: true, excludeDocuments: true })) {
       if (out.length >= limit) break;
       if ((r.kind !== "card" && r.memoryKind !== "semantic") || isWorkSignal(r) || r.runtimeOutcome || saidBy(r) !== r.id || r.epistemic === "unknown" || hits(`${r.title} ${r.body}`) < 1) continue;
-      try { await this.assertAuthorized(identity, r); out.push(r); } catch { /* not theirs any more */ }
+      try { await this.assertAuthorized(identity, r); } catch { continue; /* not theirs any more */ }
+      if (turnAt) {
+        const at = await said(r.evidence.filter((ref) => ref.kind === "event" && ref.id.startsWith("human:")).map((ref) => ref.id));
+        if (Date.parse(at ?? r.createdAt) > Date.parse(turnAt)) continue;
+      }
+      out.push(r);
     }
     return out;
   }
