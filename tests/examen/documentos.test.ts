@@ -65,6 +65,8 @@ test("el significado solo ordena: sirve lo suyo aunque no comparta palabras, y n
 test("cada respuesta dice de dónde sale, y no lo dice de lo que no usó ni de lo retirado", async () => {
   assert.equal(restsOn("Hola, ¿qué tal estás?", "La tarifa anual son 1.650 euros"), false);
   assert.equal(restsOn("Son 1.650 € al año.", "La tarifa anual son 1.650 euros"), true);
+  assert.equal(restsOn("La web cuesta 1.650 euros, confirmado el 26 de diciembre de 2026.", "Marcos contó el 23 de diciembre de 2026 qué le apasiona de su trabajo"), false, "compartir la fecha no es apoyarse");
+  assert.equal(restsOn("La entrega es el 14 de marzo.", "La entrega de la web queda para el 14 de marzo de 2027"), true, "la fecha sí cuenta si se habla de lo mismo");
   const m = await mundo();
   try {
     const rag = new RagService(m.db), identity = await m.identity(), hilo = "hilo-fuentes";
