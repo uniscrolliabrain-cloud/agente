@@ -4,7 +4,7 @@ import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
-import { terms } from "../../search/analyzer.ts";
+import { fold, synonymsOf, terms } from "../../search/analyzer.ts";
 import { StoreSink } from "../../events/sinks/store.ts";
 import { cognitiveRecordSchema, cognitiveEdgeSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 function canonical(value: unknown): unknown {
@@ -297,6 +297,24 @@ export function rankingWords(query: string): string[] {
   const useful = words.filter(word => !EMPTY_WORDS.has(word));
   return useful.length ? useful : words;
 }
+/** BUSCAR_COMO_SE_HABLA_V1 - text as it is compared: no accents, whole words, ready for " raíz" lookups. */
+export const FOLDED_SQL = (text: string) => `translate(lower(${text}),'áàäâéèëêíìïîóòöôúùüûñç','aaaaeeeeiiiioooouuuunc')`;
+export interface SearchTerms { exact: string[]; near: string[] }
+/** Word stems of the question; `near` holds their business synonyms, as a regular expression or "" when there are none. */
+export function searchTerms(query: string): SearchTerms {
+  const exact = [...new Set(terms(query))].filter(t => t.length > 2 || /\d/u.test(t)).slice(0, 24);
+  return { exact, near: exact.map(t => { const same = synonymsOf(t).filter(s => s.length > 2); return same.length ? `\\m(${same.join("|")})` : ""; }) };
+}
+/** How many of the asked words this text has: one point each, somewhat less for a synonym. $e and $n are the two lists. */
+export const HITS_SQL = (text: string, exact: string, near: string) => `(SELECT COALESCE(sum(CASE WHEN ${text} ~ ('\\m'||w.word) THEN 1 WHEN w.near<>'' AND ${text} ~ w.near THEN 0.6 ELSE 0 END),0)::double precision FROM unnest(${exact}::text[],${near}::text[]) AS w(word,near))`;
+/** The same count outside the database. */
+export function textHits({ exact, near }: SearchTerms): (text: string) => number {
+  const tests = exact.map((word, i) => [new RegExp(`(?<![\\p{L}\\p{N}])${word}`, "u"), near[i] ? new RegExp(near[i]!.replace("\\m", "(?<![\\p{L}\\p{N}])"), "u") : null] as const);
+  return (text) => { const folded = fold(text); return tests.reduce((sum, [word, same]) => sum + (word.test(folded) ? 1 : same?.test(folded) ? .6 : 0), 0); };
+}
+/** Between two notes that answer equally well, what was decided weighs more than what was merely observed. */
+export const FAMILY_WEIGHT: Readonly<Record<string, number>> = { decision: .4, risk: .2, opportunity: .1, procedure: .1 };
+const FAMILY_SQL = `CASE latest.data->'ontology'->>'family' ${Object.entries(FAMILY_WEIGHT).map(([family, weight]) => `WHEN '${family}' THEN ${weight}`).join(" ")} ELSE 0 END`;
 export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
   async apply(raw: unknown, sequence: string, projectionEventId?:string): Promise<void> {
@@ -414,23 +432,24 @@ export class CognitiveProjectionStore {
   }
   async latest(tenant: string, limit = 500, actor?: string,
     options: { query?: string; memoryKind?: CognitiveRecord["memoryKind"]; policyRevision?: string; now?: string; publicOnly?: boolean; excludeDocuments?: boolean } = {}): Promise<CognitiveRecord[]> {
-    const words = rankingWords(options.query ?? "");
+    const asked = searchTerms(options.query ?? "");
     const rows = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT latest.data FROM (
       SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 AND (NOT $10::boolean OR id NOT LIKE 'rag:%') ORDER BY id,revision DESC
     ) latest WHERE NOT EXISTS (SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=$1
       AND (r.source=latest.data->>'sourceEventId' OR r.source=latest.id OR EXISTS (SELECT 1 FROM jsonb_array_elements((latest.data->'evidence') || COALESCE(latest.data->'inferenceDependencies','[]'::jsonb)) dependency WHERE dependency->>'id'=r.source)))
     AND ($3::text IS NULL OR (latest.data->'visibility'->>'scope'='tenant' OR latest.data->'visibility'->>'ownerActorId'=$3))
     AND ($4::text IS NULL OR latest.data->>'memoryKind'=$4)
-    AND ($5::text IS NULL OR latest.data->'visibility'->>'policyRevision'=$5)
+    AND ($5::text IS NULL OR latest.data->'visibility'->>'policyRevision'=$5
+      OR (latest.data->'visibility'->>'scope'='private' AND latest.data->'visibility'->>'ownerActorId'=$3 AND latest.id NOT LIKE 'rag:%'))
     AND ($6::timestamptz IS NULL OR latest.data->>'expiresAt' IS NULL OR (latest.data->>'expiresAt')::timestamptz>$6)
     AND (NOT $7::boolean OR (latest.data->>'kind' NOT IN ('thought_ref','entity_ref') AND latest.data->>'lifecycle'='active'
       AND (jsonb_array_length(latest.data->'visibility'->'allowedActorIds')=0 OR latest.data->'visibility'->'allowedActorIds' ? $3)))
-    ORDER BY CASE WHEN $9::boolean THEN ((SELECT count(*) FROM unnest($8::text[]) AS word WHERE strpos(lower((latest.data->>'title') || ' ' || (latest.data->>'body')),word)>0)
+    ORDER BY CASE WHEN $9::boolean THEN (${HITS_SQL(FOLDED_SQL("(latest.data->>'title') || ' ' || (latest.data->>'body')"), "$8", "$11")} + ${FAMILY_SQL}
       + (latest.data->'signals'->>'relevance')::double precision * 0.5
       + (latest.data->'signals'->>'urgency')::double precision * 0.3
       + (latest.data->'signals'->>'novelty')::double precision * 0.2) ELSE 0 END DESC, CASE WHEN $9::boolean THEN latest.data->>'createdAt' END DESC NULLS LAST, latest.id
     LIMIT $2`, [tenant, Math.min(limit, 2000), actor ?? null, options.memoryKind ?? null,
-      options.policyRevision ?? null, options.now ?? null, options.publicOnly ?? false, words, options.query !== undefined, options.excludeDocuments ?? false]);
+      options.policyRevision ?? null, options.now ?? null, options.publicOnly ?? false, asked.exact, options.query !== undefined, options.excludeDocuments ?? false, asked.near]);
     return rows.map((r) => cognitiveRecordSchema.parse(r.data));
   }
 }

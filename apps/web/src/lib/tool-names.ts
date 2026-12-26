@@ -20,6 +20,7 @@ const NAMES: Record<string, string> = {
   create_goal: "Guardar un objetivo",
   create_briefing: "Crear un resumen",
   remember_fact: "Guardar un recuerdo",
+  buscar_en_chats: "Buscar en los chats",
   prepare_whatsapp: "Preparar un WhatsApp",
   list_pending_approvals: "Mirar lo pendiente de revisar",
   recent_events: "Mirar la actividad reciente",

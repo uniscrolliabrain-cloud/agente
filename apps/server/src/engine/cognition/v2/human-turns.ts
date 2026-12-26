@@ -164,10 +164,10 @@ export class HumanTurnJournal {
        WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.turn.admitted'
        AND e.event->>'owner'=$2 AND e.event->>'actorId'=$3
        AND e.event->'payload'->>'threadId'=$4 AND r.actor=$3 AND r.state='completed'
-       AND r.persona_id IS NOT DISTINCT FROM $5 AND r.persona_digest IS NOT DISTINCT FROM $6
+       AND r.persona_id IS NOT DISTINCT FROM $5
        AND NOT EXISTS (SELECT 1 FROM cognition_v2_revocations v WHERE v.tenant=e.tenant AND (v.source=e.event_id OR v.source=r.receipt_id))
-       ORDER BY e.sequence DESC LIMIT $7`,
-      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, personaDigest, limit]);
+       ORDER BY e.sequence DESC LIMIT $6`,
+      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, limit]);
     const pairs: { id: string; role: "user" | "assistant"; content: string }[][] = [];
     const origins: { threadId: string; runId: string; inputEventId: string }[] = [];
     const seen = new Set<string>();
@@ -204,8 +204,8 @@ export class HumanTurnJournal {
       const [scoped] = await this.db.rawQuery<{ id: string }>(
         `SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND id=$2 AND actor=$3
          AND input_event_id=$4 AND state='completed'
-         AND persona_id IS NOT DISTINCT FROM $5 AND persona_digest IS NOT DISTINCT FROM $6`,
-        [identity.tenantId, key, identity.actorId, origin.inputEventId, personaId, personaDigest]);
+         AND persona_id IS NOT DISTINCT FROM $5`,
+        [identity.tenantId, key, identity.actorId, origin.inputEventId, personaId]);
       if (!scoped || !completed || completed.receipt.id !== pairs[i][1].id ||
           completed.response !== pairs[i][1].content)
         throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");

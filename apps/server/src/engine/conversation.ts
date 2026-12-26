@@ -1045,7 +1045,11 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           ? await viewToolset(this.service.db, { tenantId: toolTenant, owner: this.owner }, authorizeViews,
               { threadId: input.threadId, messageId: latest.id, ...(speaking ? { personaId: speaking } : {}) }, browserAbort.signal)
           : null;
-        const chatTools = [...tools, ...[...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        // RECUERDO_COMPARTIDO_V1 - lo que se recuerda aquí lo saben también los demás profesionales.
+        const recall = toolTenant && this.service.cognitionV2?.tenants.has(toolTenant)
+          ? await this.service.recallTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal, latest?.id) ?? null
+          : null;
+        const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(sprints?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? [])].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         // TIEMPOS_LLAMADA_V1 - lo que ha costado preparar el turno, justo antes de llamar al modelo.
         let preparedMs = isCall(input.state) ? Date.now() - turnStartedAt : undefined;

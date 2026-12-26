@@ -4,7 +4,7 @@ import { professionalRagScopeSchema, professionalRagScopeDigest, type Profession
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { CognitiveProjectionStore, digest, canonicalJson, rankingWords, together } from "./storage.ts";
+import { CognitiveProjectionStore, digest, canonicalJson, FAMILY_WEIGHT, searchTerms, textHits, together } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
@@ -61,10 +61,9 @@ export async function resolveTurnLocation(
 }
 
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
-export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
-  const words = rankingWords(query);
+export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind"|"ontology">>) => number {
+  const hits = textHits(searchTerms(query));
   return (record) => {
-    const content = `${record.title} ${record.body}`.normalize("NFKC").toLowerCase();
     const { relevance, urgency, novelty } = record.signals;
     // Only the explicit operation reference of a receipt-derived memory can
     // bind legacy task feedback. Never interpret arbitrary card text as a key.
@@ -80,9 +79,16 @@ export function contextScorer(query: string, feedback:Readonly<Record<string,num
       }catch{/* non-receipt memories use neutral weighting */}
     }
     return (relevance * .5 + urgency * .3 + novelty * .2 +
-      words.filter((word) => content.includes(word)).length)*multiplier;
+      (FAMILY_WEIGHT[record.ontology?.family ?? ""] ?? 0) + hits(`${record.title} ${record.body}`))*multiplier;
   };
 }
+/** UNA_FRASE_UN_SITIO_V1 - the semantic copy and the longitudinal proposal of a card repeat its words. They take its place, not another. */
+function saidBy(record: CognitiveRecord): string {
+  const card = record.memoryKind === "semantic" && record.evidence.length === 1 && record.evidence[0]!.kind === "card" ? record.evidence[0]!.id : undefined;
+  return card ?? record.id;
+}
+/** Slow's own notice and receipt of having finished a note. They stay in the journal and in Mentes. */
+const isWorkSignal = (record: CognitiveRecord) => record.kind === "meta_hint" || record.runtimeOutcome?.scope === "slow_cognition_job";
 function renderRecord(record: CognitiveRecord): string {
   return canonicalJson({
     title: record.title,
@@ -222,7 +228,9 @@ export class ContextServingFacade {
       if(seen.size+visiting.size>=100)throw Error("EVIDENCE_GRAPH_BUDGET");
       visiting.add(record.id);
       const v = record.visibility;
-      if (v.policyRevision !== identity.policyRevision ||
+      // ROL_NO_OCULTA_V1 - `identity` was just checked against the living membership. A new role does not hide the
+      // person's own private notes; what they rest on (documents, parents) is checked below with today's permissions.
+      if ((v.policyRevision !== identity.policyRevision && !(v.scope === "private" && v.ownerActorId === identity.actorId)) ||
         (v.scope === "private" && v.ownerActorId !== identity.actorId) ||
         (v.allowedActorIds.length > 0 && !v.allowedActorIds.includes(identity.actorId))) throw Error("DENIED");
       if (record.lifecycle !== "active" || (record.expiresAt && Date.parse(record.expiresAt) <= this.clock()) ||
@@ -369,6 +377,8 @@ export class ContextServingFacade {
           if(id.length>200||narrative.some(x=>x.ref.id===id)||eligible.some(x=>x.id===id))continue;
           const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
           if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
+          // The turn being answered is not a memory of itself, and what was said with someone no longer reachable stays with them.
+          if(this.completedHumanEvidence&&!await this.once(digest(["human-evidence",identity,bound.sourceEventId,null]),()=>this.completedHumanEvidence!(identity,bound.sourceEventId)))continue;
           const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
           const tokens=this.countTokens(text);
           if(!Number.isSafeInteger(tokens)||tokens<0||narrativeTokens+tokens>budget){narrativeTruncated=true;continue;}
@@ -389,14 +399,17 @@ export class ContextServingFacade {
       documents.push({ref:{id:r.id,revision:r.revision,sourceEventId:r.sourceEventId},segment:{refId:r.id,text,trust:"untrusted_data",tokens}});
       documentTokens+=tokens;
     }
-    const selectedIds = new Set<string>();
+    const selectedIds = new Set<string>(), cards = new Set(eligible.map((r) => r.id)), alreadySaid = new Set<string>();
+    const about = textHits(searchTerms(options.query)), asked = searchTerms(options.query).exact.length > 0;
     for (const r of eligible) {
       if (refs.length >= options.maxRefs-narrative.length-documents.length) break;
-      if (selectedIds.has(r.id)) continue;
+      if (selectedIds.has(r.id) || alreadySaid.has(saidBy(r)) || (saidBy(r) !== r.id && cards.has(saidBy(r)))) continue;
+      // "An analysis was saved" says nothing to whoever answers, unless that is what they are asked about.
+      if (asked && isWorkSignal(r) && !about(r.title)) continue;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
       if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens + documentTokens > options.maxTokens) continue;
-      selectedIds.add(r.id);
+      selectedIds.add(r.id); alreadySaid.add(saidBy(r));
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
