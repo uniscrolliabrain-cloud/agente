@@ -152,3 +152,10 @@ Cuarenta preguntas fijas sobre datos inventados ([preguntas.ts](../../tests/exam
 | 2026-12-26 (partida) | 39 de 40 | 40 de 40 | 7 de 8 | 1,6 s | 123.000 |
 
 La parte real tiene menos notas que una empresa en marcha: acertar aquí es necesario, no suficiente.
+
+## Trato y limpieza de la memoria
+
+- **Primero, lo que la persona dice** (`TRATO_V1`, `engine/spoken.ts`): la hora, la agenda y las conexiones se consultan; no abren la respuesta si nadie pregunta por ellas.
+- **Notas vacías** (`NOTA_VACIA_V1`, `v2/slow.ts`): si Slow marca su nota como `unknown`, con relevancia de 0,3 o menos y novedad de 0,2 o menos, sin cambios ni propuestas, se guarda archivada (`expired`) con su origen. Ningún agente la lee.
+- **Estado del worker** (`WORKER_REAL_V1`): sale siempre de su latido, porque corre en otro proceso.
+- **Ideas** (`IDEAS_UTILES_V1`): los boletines no generan ideas.

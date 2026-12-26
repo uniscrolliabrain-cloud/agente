@@ -94,7 +94,7 @@ export function workTools(service: Work, owner: string, signal: AbortSignal): Ch
     }),
     tool({
       name: "system_health",
-      description: "Estado del sistema: Google conectado, worker vivo. Solo lectura.",
+      description: "Comprueba ahora mismo si Google está conectado (google) y si el servicio que hace los trabajos en segundo plano está en marcha (worker). Úsala solo si preguntan si algo funciona; no te fíes de lo que recuerdes. Solo lectura.",
       parameters: z.object({}),
       execute: async () => {
         // CONV_TOOL_HEALTH_CTX_V1 - mismo renombrado.

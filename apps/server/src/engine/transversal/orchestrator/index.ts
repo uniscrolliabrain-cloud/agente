@@ -177,7 +177,7 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
             else {
               const available = entries.filter(e => e.ref.kind === "persona").slice(0, 8).map(describe).join(", ");
               refuse("TARGET_NOT_FOUND", "No encuentro a esa persona.");
-              fact(`No existe nadie disponible llamado «${clip(missing ?? "", 120)}». No se ha cambiado de interlocutor. Puede hablar con: ${available || "nadie más por ahora"}.`);
+              fact(`Con «${clip(missing ?? "", 120)}» no se puede hablar ahora desde aquí: puede que esté en el equipo y todavía no esté encendido. No se ha cambiado de interlocutor. Dilo así de sencillo, sin decir que no existe ni hablar de autorizaciones, y ofrece seguir tú. Sí puede hablar con: ${available || "nadie más por ahora"}.`);
             }
           }
 

@@ -389,6 +389,9 @@ export class SlowCognitionQueue {
         const createdAt = new Date(this.clock()).toISOString();
         const thought = await this.capture(job.data.identity, { operationId: job.id, content: output.body, createdAt, epistemic: output.epistemic, ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}) });
         const changes = output.changes ?? [], disputes = changes.some(c => c.relation !== "precisa");
+        // NOTA_VACIA_V1 - si Slow mismo dice que no sabe nada, que apenas sirve y que no es nuevo, se archiva: consta, pero nadie la lee.
+        const { relevance, novelty } = ontology.dimensions, empty = output.epistemic === "unknown" && relevance !== null && relevance <= .3 && novelty !== null && novelty <= .2 &&
+          !changes.length && !output.proposals?.length;
         const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id: `slow:${job.id}`, tenantId: tenant, revision: 1,
           kind: "card", title: output.title, body: output.body, epistemic: output.epistemic, evidence: [...output.evidence, { tenantId: tenant, kind: "thought", id: thought.id, revision: 1 }],
           inferenceDependencies: job.data.evidence,
@@ -397,7 +400,7 @@ export class SlowCognitionQueue {
             scope: "private", allowedActorIds: [], policyRevision: job.data.identity.policyRevision },
           // Its own estimate only orders the notes offered to Fast; it is not confidence nor authority.
           signals: { relevance: ontology.dimensions.relevance ?? .5, confidence: SUPPORT[ontology.dimensions.evidence_support ?? "none"], novelty: ontology.dimensions.novelty ?? .5,
-            urgency: urgencyOf(ontology.dimensions.urgency?.deadlineAt, this.clock()), contradiction: disputes ? 1 : 0 }, classification, ontology, lifecycle: "active", createdAt: new Date(this.clock()).toISOString() });
+            urgency: urgencyOf(ontology.dimensions.urgency?.deadlineAt, this.clock()), contradiction: disputes ? 1 : 0 }, classification, ontology, lifecycle: empty ? "expired" : "active", createdAt: new Date(this.clock()).toISOString() });
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         const event: SystemEvent = { id: digest([job.id, "record"]), tenantId: tenant, owner: job.data.identity.actorId,
           type: "cognition.v2.record.proposed", schemaVersion: "1.0", emittedAt: record.createdAt,
@@ -407,7 +410,7 @@ export class SlowCognitionQueue {
         for (const change of changes) if (change.relation !== "precisa") await this.doubts?.open(job.data.identity, change.to, record);
         // Persist an additive longitudinal proposal using the existing card/journal
         // contract. No separate store, new inference or anchor mutation.
-        if(job.data.skill && job.data.origin && output.body.length<=4000){
+        if(!empty && job.data.skill && job.data.origin && output.body.length<=4000){
           const [cursor]=await this.db.rawQuery<{sequence:string}>(
             "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'",[tenant]);
           const skill=job.data.skill;

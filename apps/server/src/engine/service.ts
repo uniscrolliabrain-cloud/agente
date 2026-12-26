@@ -171,6 +171,11 @@ export interface BusinessOsServices {
   workspaceDispatcher?: import("./workspaces/dispatcher.ts").WorkspaceDispatcher;
 }
 
+/** Correo en masa: lo dice quien lo manda o el pie para darse de baja. */
+export const isBulkMail = (sender: string, body: string): boolean =>
+  /\b(?:no-?reply|newsletter|notifications?|mailer|marketing)\b/i.test(sender) ||
+  /unsubscribe|view (?:this email )?in (?:your )?browser|manage (?:your )?(?:preferences|subscription)|darte de baja|darse de baja|cancelar (?:la |tu )?suscripci[oó]n|ver en (?:el|tu) navegador/i.test(body);
+
 export class AgentService {
   readonly worker: TaskWorker;
   readonly business: BusinessDataService;
@@ -1188,7 +1193,8 @@ export class AgentService {
       metaHints,
       health: {
         google,
-        worker: this.worker.running,
+        // WORKER_REAL_V1 - el worker corre en otro proceso: vale su latido, no lo que haga este.
+        worker: (await this.workerStatus()).running,
       },
     };
     // SYSTEM_CONTEXT_CACHE_V1 - guardamos en cache antes de devolver.
@@ -2034,19 +2040,24 @@ export class AgentService {
           { status: "new" },
           { status: "dismissed" },
         );
+    // IDEAS_UTILES_V1 - un boletín no es alguien que quiera quedar contigo. Las que ya salieron de uno se retiran.
+    const bulk = new Set(w.mail.filter((m) => isBulkMail(m.sender, m.body)).map((m) => m.id));
+    for (const { data: idea } of ideaPage)
+      if (idea.status === "new" && typeof idea.input.messageId === "string" && bulk.has(idea.input.messageId))
+        await this.db.compareAndSwap(owner, "ideas", idea.id, { status: "new" }, { status: "dismissed" });
     for (const mail of w.mail
       .filter(
         (m) =>
-          !obsolete("document", m.id) &&
+          !bulk.has(m.id) && !obsolete("document", m.id) &&
           m.attachments.length &&
-          /form|permission|complete|fill|sign/i.test(`${m.subject} ${m.body}`),
+          /\b(?:forms?|permission|complete|fill|sign|formulario|rellen\p{L}*|firm(?:a|ar|es|e)|autorizaci[oó]n)\b/iu.test(`${m.subject} ${m.body}`),
       )
       .slice(0, 5)) {
       const id = hash(`document:${mail.id}:${mail.body}`);
       const idea: Idea = {
         id,
-        title: `I can help with ${mail.subject}`,
-        reason: `${mail.sender} sent a document that may need your attention. I can prepare it and a reply for your review.`,
+        title: `Preparar el documento de «${mail.subject}»`,
+        reason: `${mail.sender} ha enviado un documento que parece esperar algo de ti. Puedo dejarlo preparado, con una respuesta, para que lo revises.`,
         evidence: [this.mailEvidence(mail)],
 prompt: `Help complete the PDF from and prepare a reply for review.`,
         kind: "document",
@@ -2059,14 +2070,14 @@ prompt: `Help complete the PDF from and prepare a reply for review.`,
     for (const mail of w.mail
       .filter(
         (m) =>
-          !obsolete("agent", m.id) &&
-          /coffee|meet|available|schedule/i.test(`${m.subject} ${m.body}`),
+          !bulk.has(m.id) && !obsolete("agent", m.id) &&
+          /\b(?:coffee|meet(?:ing)?|available|schedule|quedar|quedamos|vernos|reuni[oó]n|reunirnos|disponibilidad|un caf[eé])\b/iu.test(`${m.subject} ${m.body}`),
       )
       .slice(0, 5)) {
       await this.db.insertIfAbsent(owner, "ideas", {
         id: hash(`coordination:${mail.id}`),
-        title: `I can help coordinate ${mail.subject}`,
-        reason: `${mail.sender} mentioned getting together. I can check your calendar and prepare a response for review.`,
+        title: `Buscar hueco para «${mail.subject}»`,
+        reason: `${mail.sender} propone verse. Puedo mirar tu calendario y dejar una respuesta preparada para que la revises.`,
         evidence: [this.mailEvidence(mail)],
 prompt: `Review the email, check my calendar, and propose a next step. Ask me about missing preferences before preparing a reply.`,
         kind: "agent",
@@ -2080,8 +2091,8 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         const id = hash(`goal:${goal.id}:${goal.description}`);
         await this.db.insertIfAbsent(owner, "ideas", {
           id,
-          title: `Let's make a plan for ${goal.title}`,
-          reason: "This goal has no milestones yet. A concrete plan will give it a next step.",
+          title: `Hacer un plan para «${goal.title}»`,
+          reason: "Este objetivo aún no tiene pasos. Con un plan concreto sabrás cuál es el siguiente.",
           evidence: [{ id: goal.id, kind: "user", title: goal.title, excerpt: goal.description }],
           prompt: `Create an actionable plan for ${goal.title}. ${goal.description}`,
           kind: "plan",

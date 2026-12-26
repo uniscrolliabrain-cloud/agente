@@ -20,3 +20,9 @@ export function clockText(state: unknown, now = new Date()): string {
   if (typeof zone === "string" && /^[A-Za-z][A-Za-z0-9_+/-]{1,63}$/.test(zone)) { try { return say(zone); } catch { /* zona desconocida */ } }
   return say();
 }
+
+/** TRATO_V1 - lo que la persona dice va antes que lo que el profesional tiene delante. */
+export const ANSWER_FIRST = "\nContesta a lo que la persona acaba de decir, desde la primera frase. La hora, la jornada, la agenda, los sprints y el estado de las conexiones son para consultarlos: " +
+  "no los menciones si no pregunta por ellos o no cambian la respuesta, y no abras con saludo ni fecha si no te saluda. " +
+  "Si te felicita o charla, responde a eso y ya está. Si pide una idea, un nombre o un texto, dale ya una propuesta con lo que sabes; si falta algo, pregúntalo después y en una sola pregunta. " +
+  "Si no entiendes a qué se refiere, dilo y pregunta eso.\n";
