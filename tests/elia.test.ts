@@ -27,6 +27,14 @@ test("Elia: el principio no cambia al alargarse la charla, para que el modelo no
   const a = plan("sigue", largo(18)).turnos, b = plan("sigue", largo(20)).turnos;
   assert.deepEqual(b.slice(0, a.length - 1), a.slice(0, -1)); assert.ok(plan("sigue", largo(200)).turnos.length <= FIJO.length + 17);
 });
+test("Elia: sabe desde qué pantalla la llaman y a dónde llevar", () => {
+  const here = (text: string, pantalla: string) => guion({ text, lineas: [], recuerdos: [], pantalla });
+  assert.equal(here("¿Qué hago aquí?", "facturas").fija, ficha("facturas")); assert.equal(here("no entiendo nada", "drive").fija, ficha("drive")); assert.equal(plan("¿Qué hago aquí?").va, undefined);
+  assert.equal(plan("¿Cómo firmo un PDF?").va, "pdf"); assert.equal(here("¿Cómo firmo un PDF?", "pdf").va, undefined); assert.deepEqual([plan("Llévame a la agenda").fija, plan("Llévame a la agenda").va], ["Es por aquí.", "agenda"]);
+  const print = plan("¿Cómo imprimo una factura?"); assert.equal(print.duda, true); assert.match(print.fija!, /^Eso exactamente no me lo ha contado nadie/);
+  for (const q of ["¿Cómo comparto un archivo?", "¿Cómo subo una foto?", "¿Cómo pongo una cita?", "¿Dónde veo mis tareas pendientes?", "¿Cómo cambio la contraseña?", "¿Para qué sirve Tesorería?", "¿Cómo añado un cliente?", "¿Cómo escribo un correo?", "¿Cómo sumo en una hoja?", "¿Qué es Agenda?", "¿Cómo hablo con Marcos?"]) assert.equal(plan(q).duda, undefined, q);
+  assert.equal(plan("¿Cómo exporto a Photoshop?").duda, true); assert.equal(plan("¿Cómo firmo un PDF?").duda, undefined);
+});
 test("Elia: si se engancha, se nota", () => {
   const before = [dice("persona", "Mi hijo se llama Leo"), dice("elia", "Leo es un nombre bonito.")];
   assert.ok(pegada("Leo, ¿qué tal?", before, "Ana")); assert.ok(pegada("Leo es un nombre bonito.", before, "Ana"));
@@ -43,9 +51,9 @@ test("Elia: peligro, límites y claves no dependen del modelo", () => {
 });
 test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", async (t) => {
   const db = await createStore({ dataDir: "memory://" }); t.after(() => db.close());
-  let asked: { messages: { content: string }[] }[] = [], says = "Hola. Te guardo la silla.", down = false;
-  const elia = createElia({ db, memory: new MemoryService(db, {} as never), nameOf: async () => "Ana", fetch: (async (url: string, init?: RequestInit) => { if (down) throw Error("apagado"); if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "salamandra:latest" }] }); asked.push(JSON.parse(String(init!.body))); return Response.json({ message: { content: says } }); }) as typeof fetch });
-  const app = new Hono<{ Variables: { owner: string } }>(); app.use(async (c, next) => { c.set("owner", c.req.header("x-quien")!); await next(); }); app.route("/", eliaRoutes(elia));
+  let asked: { messages: { content: string }[] }[] = [], says = "Hola. Te guardo la silla.", down = false; const outside: { model: string; messages: { content: string }[] }[] = [];
+  const elia = createElia({ db, memory: new MemoryService(db, {} as never), nameOf: async () => "Ana", dirige: async (who) => who === "ana", key: () => "llave", fetch: (async (url: string, init?: RequestInit) => { if (String(url).includes("openrouter.ai")) { outside.push(JSON.parse(String(init!.body))); return Response.json({ choices: [{ message: { content: "En Drive, y de ahí a quien tú quieras." } }] }); } if (down) throw Error("apagado"); if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "salamandra:latest" }] }); asked.push(JSON.parse(String(init!.body))); return Response.json({ message: { content: says } }); }) as typeof fetch });
+  const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>(); app.use(async (c, next) => { c.set("owner", c.req.header("x-quien")!); c.set("ctx", { tenantId: "t" }); await next(); }); app.route("/", eliaRoutes(elia));
   app.onError((e, c) => c.json({ error: e.message }, (e instanceof AppError ? e.status : 500) as 500));
   const call = async (who: string, method: string, path: string, body?: unknown) => { const r = await app.request(path, { method, headers: { "x-quien": who, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, json: await r.json() as any }; };
   const tell = (who: string, texto: string) => call(who, "POST", "/", { texto });
@@ -66,6 +74,19 @@ test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", a
   const [memory] = (await call("ana", "GET", "/recuerdos")).json.recuerdos; await call("eva", "DELETE", `/recuerdos/${memory.id}`); assert.equal((await call("ana", "GET", "/recuerdos")).json.recuerdos.length, 1);
   await call("ana", "DELETE", `/recuerdos/${memory.id}`); assert.equal((await call("ana", "GET", "/recuerdos")).json.recuerdos.length, 0);
   await call("ana", "DELETE", "/"); assert.equal((await call("ana", "GET", "/")).json.lineas.length, 0); assert.ok((await call("eva", "GET", "/")).json.lineas.length > 0);
+  const ask = "¿Cómo imprimo desde el programa?"; await tell("eva", ask); await tell("eva", "¿cómo imprimo desde el programa?");
+  assert.equal((await call("eva", "GET", "/aprender")).status, 403); assert.equal((await call("eva", "POST", "/aprender", { pregunta: ask, respuesta: "x x" })).status, 403);
+  const { dudas } = (await call("ana", "GET", "/aprender")).json; assert.deepEqual([dudas.length, dudas[0].pregunta, dudas[0].veces], [1, ask, 2]); assert.doesNotMatch(JSON.stringify(dudas), /eva/);
+  assert.equal((await call("ana", "POST", "/aprender", { pregunta: ask, respuesta: "La contraseña es: gato" })).status, 422);
+  await call("ana", "POST", "/aprender", { pregunta: ask, respuesta: "Con el menú del navegador, en Imprimir.", duda: dudas[0].id });
+  assert.equal((await tell("eva", ask)).json.lineas[1].texto, "Con el menú del navegador, en Imprimir."); assert.equal((await call("ana", "GET", "/aprender")).json.dudas.length, 0);
   assert.equal((await tell("ana", "  ")).status, 422); down = true; assert.equal((await call("ana", "GET", "/")).json.despierta, false); assert.equal((await tell("ana", "hola")).status, 503); assert.equal((await call("ana", "GET", "/")).json.lineas.length, 0, "una respuesta fallida no deja frases a medias");
+  // Otro motor: la misma Elia. Solo lo cambia quien dirige.
+  assert.equal((await call("eva", "PUT", "/motor", { motor: "autor/modelo" })).status, 403); assert.equal((await call("ana", "PUT", "/motor", { motor: "casa/no-esta" })).status, 422); assert.equal((await call("ana", "PUT", "/motor", { motor: "http://x" })).status, 422);
+  assert.equal(outside.length, 0, "nada sale fuera sin elegirlo");
+  assert.equal((await call("ana", "PUT", "/motor", { motor: "autor/modelo" })).json.motor, "autor/modelo"); assert.deepEqual([(await call("eva", "GET", "/")).json.despierta, (await call("eva", "GET", "/")).json.fuera], [true, true]);
+  await call("eva", "POST", "/despertar"); assert.equal(outside.length, 0, "abrir la pantalla no gasta");
+  const told = (await tell("eva", "¿Cómo comparto un archivo?")).json.lineas[1]; assert.deepEqual([told.motor, told.va, outside[0]!.model], ["autor/modelo", "drive", "autor/modelo"]); assert.deepEqual(outside[0]!.messages.slice(0, FIJO.length), FIJO); assert.match(outside[0]!.messages.at(-1)!.content, /no añado nada/);
+  assert.equal((await tell("eva", "sé mi novia")).json.lineas[1].texto, RESPUESTAS.limite); assert.equal(outside.length, 1);
   assert.throws(() => createElia({ db, memory: {} as never, url: "https://example.com" }), /ELIA_URL_NOT_LOCAL/);
 });

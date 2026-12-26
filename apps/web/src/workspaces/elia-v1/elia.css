@@ -13,3 +13,7 @@
 .el-memory p { flex: 1; min-width: 0; padding: 12px 0; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; } .el-memory small { display: block; color: var(--pz-muted); font-size: 14px; }
 .pz-scrim .el-memory .es-more { flex: none; display: grid; place-items: center; width: 44px; height: 48px; color: var(--pz-muted); }
 @media (prefers-reduced-motion: reduce) { .pz-root .el-wait { animation: none !important; } }
+.pz-root .el-go { display: flex; margin-top: 10px; }
+.pz-scrim .el-open { flex: 1; min-width: 0; min-height: 56px; padding: 10px 0; text-align: left; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; } .el-open small { font-weight: 500; }
+.pz-scrim .el-part { margin: 0; font-size: 17px; font-weight: 800; color: var(--pz-ink); }
+.el-motor { display: block; margin-top: 6px; color: var(--pz-muted); font-size: 12px; }
