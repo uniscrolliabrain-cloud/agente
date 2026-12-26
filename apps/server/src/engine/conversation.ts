@@ -1203,6 +1203,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
       // KERNEL_CLOSEDBY_SYSTEM_FIX_V1 - el closedBy correcto es "system"
       // (lo cierra el flujo del chat, no el presenter). El presenter solo
       // decide QUE mostrar, no cierra turnos.
+      if (ctx.correlationId) await this.service.endRuntime?.(ctx.owner, ctx.correlationId, reason === "response" ? undefined : reason);
       await this.service.kernel.closeTurn(ctx, turnId, reason, "system");
       const { Promoter } = await import("../kernel/index.ts");
       // CONVERSATION_META_HINT_INJECT_V1
