@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import {
-  applyVideoChange, cancelVideo, captionsVideo, createVideo, deleteVideo, listVideos, mediaSession, readChanges, readSavedUpload,
+  applyVideoChange, cancelVideo, captionsVideo, cleanSpeechVideo, createVideo, deleteVideo, listVideos, mediaSession, polishVideo, readChanges, readSavedUpload,
   readVideo, renderVideo, sameUpload, saveUpload, undoVideo, undoVideoChange, updateVideo, uploadPort, uploadVideo,
-  type VideoAsset, type VideoChange, type VideoList, type VideoLive, type VideoProject,
+  type ExportFormat, type PolishStyle, type VideoAsset, type VideoChange, type VideoList, type VideoLive, type VideoProject,
 } from "../adapters/CodeVideo";
 
 const KEY = "agntia-code.video.v1";
@@ -160,14 +160,16 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
   };
   return {
     available: list?.enabled === true, projects: list?.projects ?? [], open, ratio: saved.ratio, error, live: project ? live : null, project,
-    id: open ? saved.project : null, busy, upload, mediaReady, modern: live?.editor === 2, pending, unseen,
+    id: open ? saved.project : null, busy, upload, mediaReady, modern: (live?.editor ?? 1) >= 2, v3: (live?.editor ?? 1) >= 3, pending, unseen,
     report: setError, clearError: () => setError(""),
     show: () => save({ open: true, project: saved.project ?? list?.projects[0]?.id ?? null }),
     hide: () => save({ open: false }),
     resize: (ratio: number) => save({ ratio }),
     select: (id: string) => save({ project: id }),
     create: () => act(start),
-    render: (mode: "preview" | "export") => act(async () => { if (saved.project) await renderVideo(saved.project, mode); }),
+    render: (mode: "preview" | "export", format?: ExportFormat) => act(async () => { if (saved.project) await renderVideo(saved.project, mode, format); }),
+    polish: (style: PolishStyle, duration?: 30 | 60 | 90, format?: "horizontal" | "vertical" | "auto") => act(async () => { if (saved.project) await polishVideo(saved.project, style, duration, format); }),
+    cleanSpeech: (level: "suave" | "normal" | "fuerte" = "suave", apply = true) => act(async () => { if (saved.project) await cleanSpeechVideo(saved.project, latest.current.revision ?? 0, level, apply); }),
     undo: () => act(async () => { if (saved.project) await undoVideo(saved.project); }),
     remove: () => act(async () => {
       if (!saved.project) return;
