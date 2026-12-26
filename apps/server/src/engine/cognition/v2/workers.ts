@@ -57,6 +57,8 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
       const worked = await runtime.slow.tick(tenant, signal);
       // TRANSVERSAL_V3 - errands move with the queue that does their work.
       if (!signal.aborted) await runtime.transversal?.tick(tenant);
+      // Only when there is nothing better to do: the notes come first.
+      if (!signal.aborted && !worked) await runtime.summaries?.tick(tenant, signal);
       return worked;
     },
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),

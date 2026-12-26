@@ -122,6 +122,8 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 
 **Material para capítulos posteriores:** cinco memorias y su relación con las tarjetas; ontología relacional y estados epistémicos; atención contextual y presupuesto; JEV y abstención; mecanismos de composición cognitiva. Pendiente explorar los anexos, las decisiones posteriores y la implementación vigente. El diseño cromático aprobado no debe confundirse con la futura observabilidad polimórfica ni con una física literal: la propia propuesta recomienda evaluar dinámicas adicionales separadamente.
 
+- **Conversaciones largas.** Fast lleva los últimos nueve turnos. Lo anterior lo resume el modelo lento cuando no tiene notas pendientes y hay alguien dentro ([`conversation-summary.ts`](../../apps/server/src/engine/cognition/v2/conversation-summary.ts)), como mucho 20 veces por hora. En un chat nuevo, el profesional lleva lo último que habló con esa persona. Olvidar un mensaje tira el resumen y se rehace sin él.
+
 ## La empresa en la cabeza
 
 - **Fichas en cada respuesta.** Si se nombra un cliente, una persona de contacto o un sitio («facturas»), [`fichas-contexto.ts`](../../apps/server/src/fichas-contexto.ts) pone delante del agente lo que la ficha dice hoy, sus últimos cambios con el valor de antes y lo que cuelga de ese cliente. Se lee en el momento y con los permisos de quien habla: no hay copia.
