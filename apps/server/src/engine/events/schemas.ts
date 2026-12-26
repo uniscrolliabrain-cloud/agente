@@ -829,6 +829,9 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "transversal.errand.updated": z.object({ errandId: z.string().max(200), threadId: z.string().max(200), state: z.string().max(40) }),
   "transversal.delivery.created": z.object({ deliveryId: z.string().max(200), recipientActorId: z.string().max(200), tenantId: z.string().max(200), title: z.string().max(200), summary: z.string().max(8000) }),
   "transversal.human_message.sent": z.object({ messageId: z.string().max(200), conversationId: z.string().max(200), fromActorId: z.string().max(200), toActorId: z.string().max(200), fromName: z.string().max(200), text: z.string().max(1000) }),
+  // FICHAS_V1 - which record of the company changed and how. Never its values: they are read in the record, with permission.
+  "ficha.changed": z.object({ modulo: z.string().max(40), fichaId: z.string().max(200), version: z.number().int().positive(), que: z.enum(["creada", "cambiada", "decidida", "archivada", "recuperada", "borrada"]),
+    datos: z.array(z.string().max(40)).max(60), estado: z.string().max(40), agente: z.string().max(80).optional() }),
   "conversation.closed": z.object({
     tenantId: z.string().max(100).optional(),
     workspaceId: z.string().max(100).optional(),

@@ -19,6 +19,7 @@ const KIND = "fichas", MAX = 5000, HISTORY = 30;
 type Guardada = Omit<Ficha, "mia" | "de"> & { autor: string; /** Solo la huella: el enlace no se guarda. */ enlace?: { huella: string; hasta: number } | null };
 const LINK_DAYS = 90, huella = (secret: string) => createHash("sha256").update(secret).digest("hex");
 export interface Quien { id: string; nombre: string; dirige: boolean; /** El agente que lo hace por esa persona. */ agente?: string }
+export interface FichaCambiada { modulo: ModuloId; fichaId: string; version: number; que: "creada" | "cambiada" | "decidida" | "archivada" | "recuperada" | "borrada"; datos: string[]; estado: string }
 type Datos = Record<string, Valor | null>;
 export interface Entrada { nombre?: string | undefined; estado?: string | undefined; datos?: Datos | undefined; archivada?: boolean | undefined }
 
@@ -44,7 +45,8 @@ function limpio(campo: Campo, value: Valor): Valor {
 }
 
 export class Fichas {
-  constructor(private readonly db: Store | TenantScopedStore) {}
+  /** `avisa`: el aviso para el resto del sistema. Dice qué ficha y qué clase de cambio, nunca los datos: esos se leen en la ficha, con permiso. */
+  constructor(private readonly db: Store | TenantScopedStore, private readonly avisa: (q: Quien, cambio: FichaCambiada) => Promise<unknown> = async () => {}) {}
   private modulo(m: ModuloId, q: Quien): Modulo {
     const found = MODULOS[m];
     if (found.ve === "direccion" && !q.dirige) throw bad("Solo lo ve quien dirige la empresa", 403);
@@ -88,7 +90,7 @@ export class Fichas {
     const now = new Date().toISOString();
     const saved = await this.db.insertIfAbsent<Guardada>(owner(m), KIND, { id, nombre: input.nombre, estado: input.estado ?? mod.estados[0]!, datos: this.conFecha(mod, Object.fromEntries(Object.entries(datos).filter((x): x is [string, Valor] => x[1] !== null))),
       archivada: false, autor: q.id, version: 1, creada: now, cambiada: now, historial: [this.firma(q, "La creó")] });
-    if (saved) return { ficha: this.seen(saved, q), nueva: true };
+    if (saved) { await this.avisa(q, { modulo: m, fichaId: id, version: 1, que: "creada", datos: Object.keys(saved.datos), estado: saved.estado }); return { ficha: this.seen(saved, q), nueva: true }; }
     // Repetir el mismo envío no crea otra.
     const old = await this.db.get<Guardada>(owner(m), KIND, id);
     if (old?.autor !== q.id) throw bad("No se pudo guardar", 409);
@@ -104,10 +106,11 @@ export class Fichas {
       if (after.includes(f.estado) && ((to && !after.includes(to)) || mod.fijos?.some((key) => key in (input.datos ?? {})))) throw bad("Ya está aprobada. Eso solo puede cambiarlo quien dirige.", 403);
     }
     if (input.archivada !== undefined && (q.agente || !(q.dirige || f.autor === q.id))) throw bad("Solo puede archivarla quien la creó o quien dirige", 403);
-    const datos = await this.revisa(mod, input, q), next = { ...f.datos }, said: string[] = [];
+    const datos = await this.revisa(mod, input, q), next = { ...f.datos }, said: string[] = [], detalle: NonNullable<Cambio["detalle"]> = [];
     for (const [key, value] of Object.entries(datos)) {
       if ((f.datos[key] ?? null) === value) continue;
       if (value === null) delete next[key]; else next[key] = value;
+      detalle.push({ dato: key, antes: f.datos[key] ?? null, ahora: value });
       said.push(mod.campos.find((x) => x.id === key)!.nombre);
     }
     if ("cada" in datos || "toca" in datos) this.conFecha(mod, next);
@@ -117,8 +120,10 @@ export class Fichas {
     if (!que) return this.seen(f, q);
     const [first, ...rest] = f.historial;
     const saved = await this.db.compareAndSwap<Guardada>(owner(m), KIND, id, { version }, { datos: next, version: version + 1, cambiada: new Date().toISOString(),
-      historial: [first!, ...rest.slice(-(HISTORY - 2)), this.firma(q, que)], ...(input.nombre ? { nombre: input.nombre } : {}), ...(input.estado ? { estado: input.estado } : {}), ...(input.archivada === undefined ? {} : { archivada: input.archivada }) });
+      historial: [first!, ...rest.slice(-(HISTORY - 2)), { ...this.firma(q, que), ...(detalle.length ? { detalle } : {}) }], ...(input.nombre ? { nombre: input.nombre } : {}), ...(input.estado ? { estado: input.estado } : {}), ...(input.archivada === undefined ? {} : { archivada: input.archivada }) });
     if (!saved) throw bad("Alguien ha cambiado esta ficha. Vuelve a abrirla.", 409);
+    await this.avisa(q, { modulo: m, fichaId: id, version: saved.version, datos: detalle.map((d) => d.dato), estado: saved.estado,
+      que: saved.archivada !== f.archivada ? (saved.archivada ? "archivada" : "recuperada") : saved.estado !== f.estado && mod.decide.includes(saved.estado) ? "decidida" : "cambiada" });
     return this.seen(saved, q);
   }
   async borra(m: ModuloId, id: string, q: Quien) {
@@ -126,6 +131,7 @@ export class Fichas {
     if (!q.dirige || q.agente) throw bad("Solo quien dirige puede borrar para siempre", 403);
     if (!f.archivada) throw bad("Primero hay que archivarla", 409);
     await this.db.remove(owner(m), KIND, id);
+    await this.avisa(q, { modulo: m, fichaId: id, version: f.version, que: "borrada", datos: [], estado: f.estado });
   }
   /** Todo lo que pide que alguien lo mire, de lo que esta persona puede ver. */
   async avisos(q: Quien) {

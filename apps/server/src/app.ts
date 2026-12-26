@@ -77,6 +77,7 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
 import { recallToolset } from "./engine/cognition/v2/recall-tools.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
@@ -1136,7 +1137,12 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
-  const fichas = new Fichas(tdb);
+  const fichas = new Fichas(tdb, (q, cambio) => {
+    const tenantId = currentTenantScope()?.tenantId;
+    if (!tenantId) return Promise.resolve();
+    // La ficha ya está guardada: si el aviso falla, no se le dice a la persona que no se guardó.
+    return bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId }).catch((error: unknown) => backgroundFailure("ficha.changed", error));
+  });
   const quienEs: QuienEs = async (userId, tenantId) => {
     const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
     return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
@@ -1154,6 +1160,13 @@ export async function createApp(
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(codeBridgeBase(), process.env.CODE_BRIDGE_TOKEN);
   }
+  // ESTADO_INTELIGENCIA_V1 - qué pieza funciona, cuál no y por qué. Sin claves ni contenido.
+  app.get("/api/observer/inteligencia", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
+    c.header("Cache-Control", "no-store");
+    return c.json({ piezas: await estadoInteligencia(db, cognitionV2 ?? null, principal.tenantId, process.env, slowExecutorRole(principal.tenantId, principal.actorId) !== undefined), at: new Date().toISOString() });
+  });
   app.get("/api/observer/status", async (c) => {
     const principal = c.get("ctx");
     if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
