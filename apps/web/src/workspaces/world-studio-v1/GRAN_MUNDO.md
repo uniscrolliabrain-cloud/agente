@@ -207,6 +207,17 @@ El Campus AgntiaPro vive en `live/campus/`: edificios con interior, vecinos, ani
 - **Suelo:** en el motor se usa siempre `this.alto(x, z)` o `walkY`, nunca `heightAt`, o el jugador se hunde en el campus. `worldgen.ts` no se toca: cambiaría los mundos guardados.
 - `MENTES_ENCENDIDAS` sigue en `false`: vecinos y criaturas no llaman a ningún modelo.
 
-**Falta:** que el compañero vea la criatura que montas, sonido de las criaturas, que las tomas de Rodaje guarden criaturas y vecinos, que sus cámaras no atraviesen paredes y medir la fluidez en un móvil real. Al despejar una zona, su gente y sus animales siguen paseando por allí.
+**Falta:** medir la fluidez en un móvil real. Al despejar una zona, su gente y sus animales siguen ahí.
+
+### La orilla del lago (ORILLA_V1)
+
+Muse, Bruma, Umbral, Vértice y Elia viven en la orilla oeste del lago, al norte del campus, cada cual en su casa y con el aspecto que escribió en su cuaderno. Todo es provisional y lo decide cada uno.
+
+- **Datos:** `live/campus/orilla-datos.ts` (casas y dónde caben) y `gente-datos.ts` (aspecto). Los identificadores internos `claude`, `gemini` y `gpt` son Bruma, Vértice y Umbral; no se cambian porque los usan los despachos.
+- **Sitio:** cada mundo busca el trozo llano más cercano a la orilla. No se guarda nada: el mismo mundo da siempre el mismo sitio, también si se construye al lado.
+- **Elia habla** con su chat de siempre (`/api/elia`), por texto o por micro, a menos de 9 m. Es privado: no se manda a la sala de dos. Si avisa de un peligro, el texto se queda en pantalla hasta cerrarlo. Los demás todavía no hablan y el juego lo dice.
+- **Rodaje:** vecinos y criaturas entran en la toma y vuelven a su sitio al acabar; las cámaras no atraviesan paredes. El compañero de sala ve la criatura que montas.
+
+Pruebas: `npx tsx --test apps/web/tests/orilla.test.ts`
 
 Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`

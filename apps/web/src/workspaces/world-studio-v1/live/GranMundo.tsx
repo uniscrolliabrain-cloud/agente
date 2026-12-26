@@ -1,5 +1,6 @@
 // GRAN_MUNDO_V2 - la pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla.
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
+import { tellElia, wakeElia } from "../../../api/elia"; // ORILLA_V1
 import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
@@ -31,7 +32,7 @@ interface Props {
 }
 interface EditorState { id: string; name: string; role: string; personality: string; knowledge: string; capabilities: string[]; voice: string; brain: "ia" | "script" }
 /** BOCADILLO_V1 - lo que dice alguien en el mundo: el jugador, un personaje o el otro jugador. */
-interface Bubble { key: string; kind: "player" | "char" | "peer"; id: string; name: string; text: string }
+interface Bubble { key: string; kind: "player" | "char" | "peer" | "vecino"; id: string; name: string; text: string }
 const DEFAULT_SOUND: SoundSettings & { ambient: "auto" | AmbientId; intelligence: boolean } = { master: 0.8, ambiente: 0.5, efectos: 0.85, voz: 0.9, ambient: "auto", intelligence: true };
 
 export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCreate }: Props) {
@@ -196,6 +197,31 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     return () => window.clearInterval(tick);
   }, [say]);
 
+  // ORILLA_V1: Elia y los vecinos. Elia contesta con su propio chat; los demás aún no tienen la voz conectada, y se dice.
+  const [vecino, setVecino] = useState<{ id: string; nombre: string } | null>(null), [ayuda, setAyuda] = useState<string | null>(null), eliaEspera = useRef<AbortController | null>(null), eliaLista = useRef(false);
+  const vecinoCerca = () => { const eng = engineRef.current; if (!eng?.campus) return null; const p = eng.playerAt(); return eng.neighbourNear(p.x, p.z); };
+  useEffect(() => {
+    const tick = window.setInterval(() => {
+      const v = vecinoCerca(); setVecino((old) => (old?.id === v?.id ? old : v)); const c = engineRef.current?.campus; if (c && !c.alHablar) c.alHablar = (q) => hablarRef.current(q);
+      if (v?.id === "elia" && !eliaLista.current) { eliaLista.current = true; void wakeElia().catch(() => { eliaLista.current = false; }); }
+    }, 400);
+    return () => { window.clearInterval(tick); eliaEspera.current?.abort(); };
+  }, []);
+  const sayElia = async (text: string) => {
+    if (eliaEspera.current) { showNotice("Elia está pensando. Espera un momento."); return; }
+    const turno = eliaEspera.current = new AbortController(), corta = window.setTimeout(() => turno.abort(), 60_000); setThinking(true); say("player", "me", who.name, text); say("vecino", "elia", "Elia", "…");
+    try {
+      const { lineas } = await tellElia(text, "gaming", turno.signal); if (!alive.current) return;
+      const suyas = lineas.filter((l) => l.de === "elia"), dice = suyas.map((l) => l.texto).join("\n\n"), serio = suyas.some((l) => l.aviso === "peligro");
+      // Lo importante no se va solo de la pantalla: se queda hasta que la persona lo cierra.
+      if (serio || dice.length > 420) setAyuda(dice); say("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > 420 ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.");
+      engineRef.current?.campus?.gente.gesto("elia", "Hablar", Math.min(9, 2 + dice.length * 0.03), engineRef.current.clock);
+    } catch (e) { if (!alive.current) return; setBubbles((l) => l.filter((b) => !(b.kind === "vecino" && b.id === "elia"))); showNotice(turno.signal.aborted ? "Elia ha tardado demasiado. Prueba otra vez." : e instanceof Error && /sesi[oó]n/i.test(e.message) ? "Para hablar con Elia hay que entrar con tu cuenta." : "Elia no ha podido contestar ahora. Prueba otra vez."); }
+    finally { window.clearTimeout(corta); eliaEspera.current = null; if (alive.current) setThinking(false); }
+  };
+  const hablarRef = useRef<(q: { id: string; nombre: string }) => boolean>(() => false);
+  hablarRef.current = (q) => { showNotice(q.id === "elia" ? "Elia te escucha. Escríbele o usa el micro." : `${q.nombre} te saluda. Todavía no puede hablar aquí.`); return true; };
+
   // Cada cuadro, el motor dice dónde cae la cabeza de quien habla y el bocadillo se pega ahí.
   useEffect(() => {
     if (!bubbles.length) return;
@@ -226,7 +252,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     const tick = window.setInterval(() => {
       const coop = coopRef.current, eng = engineRef.current; if (!coop?.joined || !eng) return;
       const p = eng.playerAt();
-      coop.state({ x: p.x, y: p.y, z: p.z, ry: p.ry, walking: p.walking, aboard: p.aboard, name: who.name, who });
+      const cria = eng.mounted(); coop.state({ x: p.x, y: p.y, z: p.z, ry: p.ry, walking: p.walking, aboard: p.aboard, name: who.name, who, ...(cria ? { cria } : {}) });
     }, 260);
     return () => window.clearInterval(tick);
   }, [who]);
@@ -281,8 +307,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     ensureAudio();
     const clean = text.trim(); if (!clean) return;
     if (!target && stageRef.current?.say(clean)) return;
+    // Quien está más cerca es quien contesta. Lo que se habla con Elia es privado: no se manda a la sala.
+    if (!target) { const v = vecinoCerca(), eng = engineRef.current, p = eng?.playerAt(), otro = nearestChar(); if (v && p && (!otro || Math.hypot(otro.x - p.x, otro.z - p.z) > v.distancia)) { if (v.id === "elia") { await sayElia(clean); return; } showNotice(`${v.nombre} todavía no puede hablar aquí. Elia sí: vive en la orilla del lago.`); return; } }
     const char = target ?? nearestChar();
-    if (!char) { showNotice("Acércate a alguien para hablar. Luna está junto al punto de partida."); return; }
+    if (!char) { showNotice("Acércate a alguien para hablar. Luna está junto al punto de partida y Elia, en la orilla del lago."); return; }
     const mm = mastermindRef.current; if (!mm) return;
     say("player", "me", who.name, clean);
     coopRef.current?.sendHabla({ name: who.name, text: clean });
@@ -461,6 +489,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
         {problem && <div className="ws-state" role="status">{problem}</div>}
         {bubbles.map((b) => <SpeechBubble key={b.key} name={b.name} text={b.text} elRef={(el) => { if (el) bubbleEls.current.set(b.key, el); else bubbleEls.current.delete(b.key); }} />)}
         {notice && <div className="gm-notice" role="status" key={notice.n}>{notice.text}</div>}
+        {ayuda && <section className="gm-panel" role="alertdialog" aria-label="Lo que dice Elia"><header><h2>Elia</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar">✕</button></header><p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.5 }}>{ayuda}</p></section>}
+        {vecino && !near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{vecino.nombre}</b>{vecino.id === "elia" ? ` · ${thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}` : ""}</div>}
         {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
         <span className="gm-prompt" aria-hidden="true">{prompt}</span>
 

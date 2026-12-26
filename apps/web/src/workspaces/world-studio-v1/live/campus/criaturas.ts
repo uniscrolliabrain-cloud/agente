@@ -56,7 +56,11 @@ export class Criaturas {
   suelta() { const c = this.montada; if (!c) return; c.jinete = null; c.modo = "suelta"; c.para = 4; c.plan = null; if (c.vuela) this.aCasa(c); this.aterriza = false; this.aviso = ""; this.sube = 0; }
   /** Subir (1), bajar (−1) o nada (0), con los botones de al lado. En tierra, subir es saltar. */
   ponAltura(k: number) { this.sube = k; if (k > 0) { this.aterriza = false; this.aviso = ""; } }
-  hazGesto(c: Cria | null = this.montada) { if (c && c.gesto <= 0) c.gesto = 1.9; }
+  hazGesto(c: Cria | null = this.montada) { if (c && c.gesto <= 0) { c.gesto = 1.9; if (Math.hypot(c.x - this.yo.x, c.z - this.yo.z) < 40) this.alSonar?.(c.d.forma); } }
+  /** Suena su voz cuando está cerca. Lo pone el motor. */
+  alSonar: ((forma: string) => void) | null = null;
+  /** Dónde va sentado quien la lleva. */
+  silla(id: string) { const c = this.una(id); return c ? this.asiento(c) : null; }
   private una(id: string) { return this.todas.find((c) => c.d.id === id); }
   private libera(c: Cria) { if (c.jinete && c.jinete !== "yo") this.sienta(c.jinete, null); c.jinete = null; c.modo = "suelta"; c.plan = null; }
 
@@ -171,10 +175,19 @@ export class Criaturas {
     for (const l of [1, -1]) { G(`aleta${l}`, 0, Math.sin(s * 0.7) * 10, l * (Math.sin(s * 0.7 + 1) * 14 - 6)); G(`oreja${l}`, 0, l * (Math.sin(t * 1.6) * 12 - 8 - g * 26), 0); } G("trompa0", -g * 95 + Math.sin(t * 0.9) * 7, Math.sin(t * 0.6) * 8, 0); G("trompa1", -g * 60 + Math.sin(t * 1.1 + 1) * 10, 0, 0);
     if (fx) { const on = g > 0.35; if (fx.enabled !== on) fx.enabled = on; if (on) { const q = 0.75 + Math.sin(this.t * 31) * 0.08 + g * 0.25, m = FX[c.d.forma] === "fuego"; fx.setLocalScale(q, m ? q : q * (0.85 + Math.sin(this.t * 23) * 0.1), q); fx.setLocalEulerAngles(0, 0, this.t * 260 * (m ? 1 : 0)); if (!m && c.d.forma === "elefante") fx.setLocalEulerAngles(150, 0, 0); } }
   }
+  /** Para el Rodaje: dónde está cada una y cómo es, dicho para un generador. */
+  escena() { return this.todas.map((c) => ({ id: c.d.id, nombre: c.d.nombre, aspecto: `${c.d.clase.toLowerCase()} de fantasía, ${c.p.medio === "aire" ? "con alas" : c.p.medio === "agua" ? "en el agua" : "a cuatro patas o en pie"}`, x: c.x, y: c.y, z: c.z, ry: c.ry, anda: Math.min(1, c.v / c.p.vel), vuela: c.vuela, mia: c.jinete === "yo" })); }
+  private readonly tomas = new Map<string, { antes: Pick<Cria, "x" | "y" | "z" | "ry" | "v" | "vuela">; p: { x: number; y: number; z: number; ry: number; anda: number; vuela: boolean } }>();
+  /** Repetir una toma: la criatura va donde la toma dice y luego vuelve a donde estaba. Dice si `yo` va encima. */
+  pon(id: string, p: { x: number; y: number; z: number; ry: number; anda: number; vuela: boolean } | null, yo?: { x: number; y: number; z: number }): boolean {
+    if (!p) { for (const [k, q] of this.tomas) if (!id || id === k) { const c = this.una(k); if (c) Object.assign(c, q.antes); this.tomas.delete(k); } return false; }
+    const c = this.una(id); if (!c) return false; const q = this.tomas.get(id); this.tomas.set(id, { antes: q?.antes ?? { x: c.x, y: c.y, z: c.z, ry: c.ry, v: c.v, vuela: c.vuela }, p });
+    Object.assign(c, { x: p.x, y: p.y, z: p.z, ry: p.ry, v: p.anda * c.p.vel, vuela: p.vuela }); const s = this.asiento(c); return !!yo && Math.hypot(s.x - yo.x, s.y - yo.y, s.z - yo.z) < 1.2 * c.k;
+  }
   actualiza(dt: number, t: number, x: number, y: number, z: number, cerca: number, lejos: number) {
     this.t = t; this.yo = { x, y, z }; if (!this.mundo) return; let hecha = false;
     for (const c of this.todas) {
-      if (c.jinete !== "yo") this.sola(c, dt); const d = Math.hypot(c.x - x, c.z - z), fina = c.fina ? d < cerca * 1.12 : d < cerca, ve = d < lejos;
+      if (c.jinete !== "yo" && !this.tomas.has(c.d.id)) this.sola(c, dt); const d = Math.hypot(c.x - x, c.z - z), fina = c.fina ? d < cerca * 1.12 : d < cerca, ve = d < lejos;
       if (fina && !c.fina && (!hecha || c.jinete === "yo")) { hecha = true; this.haceFina(c); } if (!fina && c.fina) { c.fina.e.destroy(); c.fina = null; } if (!c.fina && ve && !c.tosca && !hecha) { hecha = true; this.haceTosca(c); } if (c.tosca) c.tosca.enabled = ve && !c.fina;
       if (c.fina || (c.tosca && ve)) this.anima(c, dt); if (c.jinete && c.jinete !== "yo") this.sienta(c.jinete, this.asiento(c));
     }

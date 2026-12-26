@@ -9,6 +9,8 @@ import { Criaturas } from "./criaturas";
 import { Gente } from "./gente";
 import { ponLetras } from "./letras";
 import { hojaMapa } from "./mapa";
+import { Orilla } from "./orilla";
+import { vida } from "./orilla-datos";
 import { Pintor, type Hecho } from "./pintor";
 import { alturaCampus, cabeCampus, dentroCampus, nivel, ORIGEN, ZONAS, zona, zonaEn } from "./plano";
 import { Indice } from "./solidos";
@@ -40,8 +42,13 @@ export class Campus {
     const lejos = () => (this.calidad === "baja" ? 45 : this.calidad === "media" ? 70 : 100), h = () => this.reloj;
     this.gente = new Gente(app, this.pintor, this.raiz, (gx, gz, y) => this.indice.suelo(gx, gz, y, nivel(gx)), h, lejos); this.animales = new Animales(app, this.pintor, this.raiz, h, lejos); this.criaturas = new Criaturas(app, this.pintor, this.raiz, (id, p) => this.gente.monta(id, p));
   }
-  /** El motor dice cómo es el terreno de este mundo; con eso las criaturas ya saben por dónde ir. */
-  conecta(alto: (wx: number, wz: number) => number) { const arboles = [...this.plantados.values()].flatMap((l) => Array.from({ length: l.length / 7 }, (_, i) => [l[i * 7]!, l[i * 7 + 2]!] as const)), a = (x: number, z: number) => alto(x + ORIGEN.x, z + ORIGEN.z); this.criaturas.conecta({ alto: a, piso: (x, z, y) => this.indice.suelo(x, z, y, a(x, z)), empuja: (x, z, y, r) => this.indice.empuja(x, z, y, r), orilla: 338 }, this.techos, arboles); }
+  /** Las casas de la orilla del lago. */
+  orilla: Orilla | null = null;
+  private dentro(wx: number, wz: number, m = 0) { return dentroCampus(wx, wz, m) || !!this.orilla?.dentro(wx, wz); }
+  /** Quién contesta cuando le hablas de cerca. Lo pone la pantalla del juego. */
+  alHablar: ((quien: { id: string; nombre: string }) => boolean) | null = null;
+  /** El motor dice cómo es el terreno de este mundo; con eso las criaturas ya saben por dónde ir y las casas dónde ponerse. */
+  conecta(alto: (wx: number, wz: number) => number, puerto?: { x: number; z: number }, evita: readonly { x: number; z: number }[] = []) { if (puerto && !this.orilla) { const l = this.orilla = new Orilla(this.app, this.pintor, this.raiz, this.indice, alto, puerto, evita); this.gente.muda(l.sitios.map(vida), (x, z, y) => this.indice.suelo(x, z, y, alto(x + ORIGEN.x, z + ORIGEN.z))); } const arboles = [...this.plantados.values()].flatMap((l) => Array.from({ length: l.length / 7 }, (_, i) => [l[i * 7]!, l[i * 7 + 2]!] as const)), a = (x: number, z: number) => alto(x + ORIGEN.x, z + ORIGEN.z); this.criaturas.conecta({ alto: a, piso: (x, z, y) => this.indice.suelo(x, z, y, a(x, z)), empuja: (x, z, y, r) => this.indice.empuja(x, z, y, r), orilla: 338 }, this.techos, arboles); }
   hora(h: number) { this.reloj = h; this.cielo.poner(h); this.pintor.ponNoche(this.cielo.noche); this.matHalo.opacity = this.cielo.noche * 0.5; this.matHalo.update(); if (this.halos) this.halos.enabled = this.cielo.noche > 0.02; }
   ponCalidad(c: CalidadCampus) { if (c === this.calidad) return; this.calidad = c; this.miraAt = 0; this.bosque.mira(1e6, 1e6, 0, 0); for (const r of this.reflejos.splice(0)) r.destroy(); this.haceReflejos(); }
   alCuadro(f: (dt: number, t: number, x: number, z: number) => void) { this.extras.push(f); }
@@ -87,35 +94,35 @@ export class Campus {
   }
   private cercaCamino(id: string, x: number, z: number) { const s = { "paseo-norte": -1, "paseo-sur": 1 }[id]; return s === undefined ? 0 : Math.max(0, s > 0 ? 40 - z : z + 40, Math.abs(x) - 340); }
   /** Espera a que esté cargado lo que rodea a un punto: al llegar de golpe no se cae nadie por el suelo. */
-  cargaYa(wx: number, wz: number, capas: readonly Capa[] = ["cerca"]) { const x = wx - ORIGEN.x, z = wz - ORIGEN.z; for (const id of this.obras) if (this.lejania(id, x, z) < 14) for (const c of capas) if (c === "cerca" || this.pintor.listo) this.levanta(id, c); }
+  cargaYa(wx: number, wz: number, capas: readonly Capa[] = ["cerca"]) { this.orilla?.cargaYa(wx, wz); const x = wx - ORIGEN.x, z = wz - ORIGEN.z; for (const id of this.obras) if (this.lejania(id, x, z) < 14) for (const c of capas) if (c === "cerca" || this.pintor.listo) this.levanta(id, c); }
 
   // ───────── Cada cuadro ─────────
   actualiza(dt: number, t: number, wx: number, wy: number, wz: number) {
-    const x = wx - ORIGEN.x, z = wz - ORIGEN.z; this.tiempo = t; this.ojoY = wy; this.gente.actualiza(dt, t, x, wy, z); this.animales.actualiza(dt, t, x, z); const a = VISTA[this.calidad].cerca; this.criaturas.actualiza(dt, t, x, wy, z, a * 0.75, a * 4.5); this.cielo.seguir(t); if (t - this.miraAt > 0.4 || !this.miraAt) { this.miraAt = t; this.mira(x, z); }
+    const x = wx - ORIGEN.x, z = wz - ORIGEN.z; this.tiempo = t; this.ojoY = wy; this.gente.actualiza(dt, t, x, wy, z); this.animales.actualiza(dt, t, x, z); const a = VISTA[this.calidad].cerca; this.criaturas.actualiza(dt, t, x, wy, z, a * 0.75, a * 4.5); this.cielo.seguir(t); if (t - this.miraAt > 0.4 || !this.miraAt) { this.miraAt = t; this.mira(x, z); this.orilla?.mira(wx, wy, wz, a); }
     const q = this.cola.shift(); if (q) { this.levanta(q.id, q.capa); this.miraAt = 0; }
     for (const l of this.hojas.values()) for (const h of l) { const d = h.d, cerca = Math.hypot(x - d.x, z - d.z) < Math.max(3.4, d.ancho * 0.75) && Math.abs(wy - d.y) < 3, a = Math.min(1, Math.max(0, d.abierta + (cerca ? 2.6 : -1.6) * dt)); if (a === d.abierta && h.hojas[0]!.tags.has("p")) continue; d.abierta = a; const e = a * a * (3 - 2 * a) * 96; h.hojas.forEach((o, i) => { o.tags.add("p"); o.setLocalEulerAngles(0, (d.ry * 180) / Math.PI + (i ? 180 + e : -e), 0); }); }
     for (const f of this.extras) f(dt, t, x, z);
   }
-  suelo(wx: number, wz: number, y: number, base: number) { return dentroCampus(wx, wz, 30) ? this.indice.suelo(wx - ORIGEN.x, wz - ORIGEN.z, y, base) : base; }
-  empuja(wx: number, wz: number, y: number, r = 0.34) { if (!dentroCampus(wx, wz, 30)) return null; const q = this.indice.empuja(wx - ORIGEN.x, wz - ORIGEN.z, y, r); return q.tocado ? { x: q.x + ORIGEN.x, z: q.z + ORIGEN.z } : null; }
+  suelo(wx: number, wz: number, y: number, base: number) { return this.dentro(wx, wz, 30) ? this.indice.suelo(wx - ORIGEN.x, wz - ORIGEN.z, y, base) : base; }
+  empuja(wx: number, wz: number, y: number, r = 0.34) { if (!this.dentro(wx, wz, 30)) return null; const q = this.indice.empuja(wx - ORIGEN.x, wz - ORIGEN.z, y, r); return q.tocado ? { x: q.x + ORIGEN.x, z: q.z + ORIGEN.z } : null; }
   /** Bajo techo la cámara se acerca más. */
-  bajoTecho(wx: number, wy: number, wz: number) { return dentroCampus(wx, wz) ? this.indice.techo(wx - ORIGEN.x, wz - ORIGEN.z, wy + 0.6) - wy : Infinity; }
-  vista(a: readonly [number, number, number], b: readonly [number, number, number]) { return dentroCampus(a[0], a[2], 20) ? this.indice.vista([a[0] - ORIGEN.x, a[1], a[2] - ORIGEN.z], [b[0] - ORIGEN.x, b[1], b[2] - ORIGEN.z]) : Infinity; }
+  bajoTecho(wx: number, wy: number, wz: number) { return this.dentro(wx, wz) ? this.indice.techo(wx - ORIGEN.x, wz - ORIGEN.z, wy + 0.6) - wy : Infinity; }
+  vista(a: readonly [number, number, number], b: readonly [number, number, number]) { return this.dentro(a[0], a[2], 20) ? this.indice.vista([a[0] - ORIGEN.x, a[1], a[2] - ORIGEN.z], [b[0] - ORIGEN.x, b[1], b[2] - ORIGEN.z]) : Infinity; }
   accion(wx: number, wy: number, wz: number): AccionCampus | null {
-    if (!dentroCampus(wx, wz)) return null; const x = wx - ORIGEN.x, z = wz - ORIGEN.z;
+    if (!this.dentro(wx, wz)) return null; const x = wx - ORIGEN.x, z = wz - ORIGEN.z;
     for (const a of ASCENSORES) { if (Math.hypot(x - a.x - a.dx, z - a.z - a.dz) > 2.6) continue; const arriba = wy > (a.y0 + a.y1) / 2; if (Math.abs(wy - (arriba ? a.y1 : a.y0)) > 1.2) continue; return { texto: arriba ? "Bajar en ascensor" : `Subir a ${a.nombre === "mirador" ? "lo alto" : "la planta alta"}`, hacer: () => ({ x: wx, y: (arriba ? a.y0 : a.y1) + 0.05, z: wz }) }; }
-    let m: Asiento | null = null, md = 1.15; for (const [k, p] of this.piezas) if (!k.endsWith("|lejos")) for (const s of p.asientos) { const d = Math.hypot(s.x - x, s.z - z); if (d < md && Math.abs(s.y - wy) < 1.2) { m = s; md = d; } }
+    let m = null as Asiento | null, md = 1.15; const ve = (s: Asiento) => { const d = Math.hypot(s.x - x, s.z - z); if (d < md && Math.abs(s.y - wy) < 1.2) { m = s; md = d; } }; for (const [k, p] of this.piezas) if (!k.endsWith("|lejos")) for (const s of p.asientos) ve(s); for (const s of this.orilla?.asientos ?? []) ve(s);
     if (m) { const s = m; return { texto: "Sentarse", hacer: () => ({ x: s.x + ORIGEN.x, y: s.y, z: s.z + ORIGEN.z, ry: (s.ry * 180) / Math.PI, sentado: true }) }; }
-    // Saludar y acariciar: solo un gesto. El día que se enciendan las mentes, aquí se abre la conversación.
-    const g = this.gente.cerca(x, wy, z); if (g) return { texto: `Saludar a ${g.nombre}`, hacer: () => { this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
+    // Saludar y acariciar: un gesto. Con Elia, además, se abre la conversación.
+    const g = this.gente.cerca(x, wy, z); if (g) return { texto: `${g.id === "elia" ? "Hablar con" : "Saludar a"} ${g.nombre}`, hacer: () => { this.alHablar?.(g); this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
     const b = this.animales.cerca(x, z); if (b) return { texto: `Acariciar a ${b.nombre}`, hacer: () => { this.animales.acaricia(b.id); return null; } };
     return null;
   }
-  donde(wx: number, wz: number) { return zonaEn(wx, wz)?.nombre ?? "Campus AgntiaPro"; }
+  donde(wx: number, wz: number) { return this.orilla?.donde(wx, wz) ?? zonaEn(wx, wz)?.nombre ?? "Campus AgntiaPro"; }
   huecos(): Hueco[] { return [...this.piezas.values()].flatMap((p) => p.huecos); }
   /** Llegar a una zona desde el mapa. */
-  llegar(id: string) { const l = zona(id).llegada; return { x: l.x + ORIGEN.x, z: l.z + ORIGEN.z, ry: l.ry }; }
+  llegar(id: string) { const c = this.orilla?.llegar(id); if (c) return c; const l = zona(id).llegada; return { x: l.x + ORIGEN.x, z: l.z + ORIGEN.z, ry: l.ry }; }
   get cuentas() { let t = this.bosque.tris, d = this.bosque.dibujos; for (const p of this.piezas.values()) if (p.e.enabled) { t += p.hecho.tris; d += p.hecho.dibujos + p.extra; } const c = this.criaturas.cuentas; t += c.triangulos; d += c.dibujos; return { triangulos: t, dibujos: d, cargadas: [...this.piezas.keys()].filter((k) => !k.endsWith("|lejos")).length, cola: this.cola.length }; }
-  destroy() { this.bosque.destroy(); this.arbolesAvenida?.suelta(); this.gente.destroy(); this.animales.destroy(); this.criaturas.destroy(); for (const k of [...this.piezas.keys()]) { const p = this.piezas.get(k)!; this.piezas.delete(k); p.suelta(); } for (const r of this.reflejos) r.destroy(); this.halos?.destroy(); this.suela?.suelta(); for (const m of this.mallaHoja.values()) { m.decRefCount(); m.destroy(); } this.matMapa?.destroy(); this.texMapa?.destroy(); for (const m of this.laminas.values()) m.destroy(); this.matHalo.destroy(); this.cielo.destroy(); this.pintor.destroy(); this.raiz.destroy(); }
+  destroy() { this.orilla?.destroy(); this.bosque.destroy(); this.arbolesAvenida?.suelta(); this.gente.destroy(); this.animales.destroy(); this.criaturas.destroy(); for (const k of [...this.piezas.keys()]) { const p = this.piezas.get(k)!; this.piezas.delete(k); p.suelta(); } for (const r of this.reflejos) r.destroy(); this.halos?.destroy(); this.suela?.suelta(); for (const m of this.mallaHoja.values()) { m.decRefCount(); m.destroy(); } this.matMapa?.destroy(); this.texMapa?.destroy(); for (const m of this.laminas.values()) m.destroy(); this.matHalo.destroy(); this.cielo.destroy(); this.pintor.destroy(); this.raiz.destroy(); }
 }
 export { cabeCampus as cabe };

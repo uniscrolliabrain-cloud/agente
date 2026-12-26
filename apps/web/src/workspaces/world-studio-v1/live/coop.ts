@@ -3,7 +3,8 @@
 import { apiFetch, isDemoSession } from "../../../api/client";
 import type { CharacterDraft } from "../contracts";
 
-export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft }
+export interface Montura { id: string; x: number; y: number; z: number; ry: number; anda: number; vuela: boolean }
+export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft; /** La criatura que monta, para que el otro también la vea. */ cria?: Montura }
 export interface IaMessage { charId: string; name: string; decir: string; accion: string | null }
 /** BOCADILLO_V1 - lo que ha dicho en voz alta un jugador humano, para que el otro lo vea sobre su muñeco. */
 export interface SpeechMessage { name: string; text: string }

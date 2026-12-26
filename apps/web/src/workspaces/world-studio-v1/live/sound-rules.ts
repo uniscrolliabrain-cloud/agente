@@ -31,6 +31,11 @@ export const SOUND_LIBRARY: readonly SoundDef[] = [
   { id: "cofre", nombre: "Cofre", categoria: "logros", descripcion: "Se abre un cofre", receta: { wave: "triangle", notes: [523, 659, 784, 1046], gap: 0.1, dur: 0.16, gain: 0.22 } },
   { id: "logro", nombre: "¡Misión cumplida!", categoria: "logros", descripcion: "Melodía al terminar una misión", receta: { wave: "triangle", notes: [523, 659, 784, 1046, 1318], gap: 0.11, dur: 0.2, gain: 0.24 } },
   { id: "brillo", nombre: "Brillo mágico", categoria: "magia", descripcion: "Chispas de un personaje MCP", receta: { wave: "sine", notes: [1200, 1600, 2000], gap: 0.05, dur: 0.09, gain: 0.14 } },
+  { id: "rugido", nombre: "Rugido", categoria: "naturaleza", descripcion: "Un dragón o un tiranosaurio de cerca", receta: { wave: "sawtooth", f0: 130, f1: 48, dur: 0.95, gain: 0.26 } },
+  { id: "trompeta", nombre: "Trompa de elefante", categoria: "naturaleza", descripcion: "Barrito alegre", receta: { wave: "sawtooth", f0: 340, f1: 620, dur: 0.6, gain: 0.13 } },
+  { id: "graznido", nombre: "Llamada de ave", categoria: "naturaleza", descripcion: "Águila, guacamayo o pteranodon", receta: { wave: "square", notes: [1250, 980, 760], gap: 0.12, dur: 0.14, gain: 0.07 } },
+  { id: "relincho", nombre: "Relincho", categoria: "naturaleza", descripcion: "Un corcel que saluda", receta: { wave: "sawtooth", notes: [900, 780, 860, 640, 700, 480], gap: 0.09, dur: 0.12, gain: 0.08 } },
+  { id: "canto-hondo", nombre: "Canto hondo", categoria: "agua", descripcion: "La llamada de las criaturas grandes y tranquilas", receta: { wave: "sine", f0: 210, f1: 95, dur: 1.4, gain: 0.26 } },
   { id: "burbuja", nombre: "Burbuja", categoria: "agua", descripcion: "Burbujas bajo el agua", receta: { wave: "sine", f0: 420, f1: 920, dur: 0.13, gain: 0.14 } },
 ];
 export const soundDef = (id: string): SoundDef | undefined => SOUND_LIBRARY.find((s) => s.id === id);
@@ -63,7 +68,7 @@ export type GameSoundEvent =
   | { type: "paso"; surface: string } | { type: "salto" } | { type: "aterrizaje" } | { type: "agua" } | { type: "barco" } | { type: "remo" }
   | { type: "coger"; kind: string } | { type: "rebote" } | { type: "tirolina" } | { type: "trepar" } | { type: "luz" }
   | { type: "pajaro" } | { type: "grillo" } | { type: "viento" } | { type: "lago" } | { type: "bosque" }
-  | { type: "cofre" } | { type: "logro" } | { type: "brillo" } | { type: "burbuja" };
+  | { type: "cofre" } | { type: "logro" } | { type: "brillo" } | { type: "burbuja" } | { type: "criatura"; forma: string };
 
 export function stepSound(surface: string): string {
   if (surface === "madera") return "paso-madera";
@@ -78,6 +83,13 @@ export function pickSound(kind: string): string {
   if (kind === "flor") return "coger-flor";
   if (kind === "concha") return "coger-concha";
   return "cofre";
+}
+/** La voz de cada criatura, según su forma. */
+export function creatureSound(forma: string): string {
+  if (/^(dragon|tiranosaurio|leon)$/.test(forma)) return "rugido";
+  if (/^(aguila|guacamayo|pteranodon)$/.test(forma)) return "graznido";
+  if (forma === "elefante") return "trompeta"; if (forma === "corcel") return "relincho";
+  return /^(ballena|braquiosaurio|triceratops)$/.test(forma) ? "canto-hondo" : "burbuja";
 }
 export function soundFor(event: GameSoundEvent): string {
   switch (event.type) {
@@ -101,6 +113,7 @@ export function soundFor(event: GameSoundEvent): string {
     case "logro": return "logro";
     case "brillo": return "brillo";
     case "burbuja": return "burbuja";
+    case "criatura": return creatureSound(event.forma);
   }
 }
 /** Sonido de fondo natural que toca según el tema y el momento (0, 1, 2…). */

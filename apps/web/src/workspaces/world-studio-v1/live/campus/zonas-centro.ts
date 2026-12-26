@@ -77,7 +77,7 @@ export function torre(o: Obra) {
 
 /** Los 12 despachos del Edificio Principal, por orden. */
 export const DESPACHOS: readonly { id: string; nombre: string; x: number; z: number; norte: boolean }[] = (() => {
-  const l = [["laia", "Laia"], ["marcos", "Marcos"], ["pedro", "Pedro"], ["ana-publicista", "Ana"], ["carla", "Carla"], ["antonio", "Antonio"], ["juan", "Juan"], ["lucas", "Gonzo"], ["muse", "Muse"], ["claude", "Claude"], ["gemini", "Gemini"], ["gpt", "GPT"]] as const;
+  const l = [["laia", "Laia"], ["marcos", "Marcos"], ["pedro", "Pedro"], ["ana-publicista", "Ana"], ["carla", "Carla"], ["antonio", "Antonio"], ["juan", "Juan"], ["lucas", "Gonzo"], ["muse", "Muse"], ["claude", "Bruma"], ["gemini", "Vértice"], ["gpt", "Umbral"]] as const;
   return l.map(([id, nombre], i) => ({ id, nombre, x: -31 + (i % 6) * 14, z: i < 6 ? -48.2 : 48.2, norte: i < 6 }));
 })();
 export function principal(o: Obra) {
