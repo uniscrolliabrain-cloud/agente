@@ -83,12 +83,12 @@ export function contextScorer(query: string, feedback:Readonly<Record<string,num
   };
 }
 /** UNA_FRASE_UN_SITIO_V1 - the semantic copy and the longitudinal proposal of a card repeat its words. They take its place, not another. */
-function saidBy(record: CognitiveRecord): string {
+export function saidBy(record: CognitiveRecord): string {
   const card = record.memoryKind === "semantic" && record.evidence.length === 1 && record.evidence[0]!.kind === "card" ? record.evidence[0]!.id : undefined;
   return card ?? record.id;
 }
 /** Slow's own notice and receipt of having finished a note. They stay in the journal and in Mentes. */
-const isWorkSignal = (record: CognitiveRecord) => record.kind === "meta_hint" || record.runtimeOutcome?.scope === "slow_cognition_job";
+export const isWorkSignal = (record: CognitiveRecord) => record.kind === "meta_hint" || record.runtimeOutcome?.scope === "slow_cognition_job";
 function renderRecord(record: CognitiveRecord): string {
   return canonicalJson({
     title: record.title,
@@ -328,6 +328,17 @@ export class ContextServingFacade {
     if (row?.data.kind === "thought_ref") return null;
     if (!row || row.data.id!==id || (revision !== undefined && row.data.revision !== revision)) return null;
     try { await this.assertAuthorized(identity, row.data); return row.data; } catch { return null; }
+  }
+  /** Notes in force of this person that talk about the same, from any conversation. For Slow: Fast has its own selection. */
+  async nearest(identity: CognitiveIdentity, text: string, limit: number): Promise<CognitiveRecord[]> {
+    await this.assertAuthorized(identity);
+    const hits = textHits(searchTerms(text)), out: CognitiveRecord[] = [];
+    for (const r of await this.projections.latest(identity.tenantId, limit * 5, identity.actorId, { query: text, policyRevision: identity.policyRevision, now: new Date(this.clock()).toISOString(), publicOnly: true, excludeDocuments: true })) {
+      if (out.length >= limit) break;
+      if ((r.kind !== "card" && r.memoryKind !== "semantic") || isWorkSignal(r) || r.runtimeOutcome || saidBy(r) !== r.id || r.epistemic === "unknown" || hits(`${r.title} ${r.body}`) < 1) continue;
+      try { await this.assertAuthorized(identity, r); out.push(r); } catch { /* not theirs any more */ }
+    }
+    return out;
   }
   private async sourceGeneration(tenant: string): Promise<string> {
     const [row] = await this.projections.db.rawQuery<{ version: string }>(

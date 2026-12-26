@@ -38,6 +38,8 @@ export const cognitiveRecordSchema = z.strictObject({
   title: z.string().min(1).max(160), body: z.string().min(1).max(16000),
   epistemic: epistemicSchema, evidence: z.array(cognitiveRefSchema).min(1).max(100),
   inferenceDependencies: z.array(cognitiveRefSchema).max(30).optional(),
+  // MEMORIA_QUE_MADURA_V1 - how this note stands towards others. A link between pieces of information, never proof nor authority.
+  relations: z.array(z.strictObject({ relation: z.enum(["supports", "contradicts", "about"]), to: cognitiveRefSchema })).min(1).max(8).optional(),
   sourceEventId: id, sourceRevision: z.number().int().positive(),
   visibility: cognitiveVisibilitySchema, signals: attentionSignalsSchema,
   classification: classificationV2Schema.optional(),
@@ -46,8 +48,9 @@ export const cognitiveRecordSchema = z.strictObject({
   lifecycle: z.enum(["active", "superseded", "revoked", "expired"]),
   createdAt: time, expiresAt: time.optional(),
 }).superRefine((r, ctx) => {
-  if (r.visibility.tenantId !== r.tenantId || [...r.evidence, ...(r.inferenceDependencies ?? [])].some((e) => e.tenantId !== r.tenantId))
+  if (r.visibility.tenantId !== r.tenantId || [...r.evidence, ...(r.inferenceDependencies ?? []), ...(r.relations ?? []).map((x) => x.to)].some((e) => e.tenantId !== r.tenantId))
     ctx.addIssue({ code: "custom", message: "cross-tenant reference" });
+  if (r.relations?.some((x) => x.to.id === r.id)) ctx.addIssue({ code: "custom", message: "invalid self relation" });
   if ((r.kind === "memory") !== Boolean(r.memoryKind))
     ctx.addIssue({ code: "custom", message: "memoryKind only on memory" });
   if (r.memoryKind === "working" && !r.expiresAt)
@@ -86,6 +89,8 @@ export const slowOutputSchema = z.strictObject({
   epistemic: z.enum(["hypothesis", "inference", "unknown"]),
   evidence: z.array(cognitiveRefSchema).min(1).max(100),
   ontology: cardOntologyProposalSchema.optional(),
+  // Notes already in force that this one touches. The server fills the exact reference; a person decides which one stands.
+  changes: z.array(z.strictObject({ to: cognitiveRefSchema, relation: z.enum(["precisa", "discute", "sustituye"]) })).max(3).optional(),
 });
 export const contextRequestV2Schema = z.strictObject({
   query: z.string().max(4000), maxTokens: z.number().int().min(64).max(16000),

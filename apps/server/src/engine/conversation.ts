@@ -1068,7 +1068,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
                 (Number(process.env.AGENT_MAX_STEPS ?? "6") || 6)),
               maxRetries: 0,
               tools: chatTools,
-              prompt: finalPromptWithCognition + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? ""),
+              prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (sprints?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? ""),
             });
           },
           { ...input, tools: input.tools.filter((t) => t.name === "open_workspace") },
