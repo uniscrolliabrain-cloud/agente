@@ -8,7 +8,7 @@ import type { ConversationalIntent, InterlocutorCandidate, InterlocutorPresentat
 
 const same = (a: InterlocutorRef, b: InterlocutorRef) => digest(a) === digest(b);
 const clip = (text: string, max: number) => { const p = Array.from(text); return p.length <= max ? text : p.slice(0, max - 1).join("") + "…"; };
-const BRIDGE_BYTES = 9000;
+export const BRIDGE_BYTES = 9000;
 /** Los mismos topes que los contratos de encargo y de mensaje; aquí se explican antes de llegar a ellos. */
 const ERRAND_CHARS = 2000, HUMAN_MESSAGE_CHARS = 4000;
 const ERRAND_STATE: Record<string, string> = {

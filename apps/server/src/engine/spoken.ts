@@ -1,6 +1,7 @@
 /** CALLS_V1 - en una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. */
 const SPOKEN = "\nEsto es una llamada: tu respuesta se va a escuchar, no a leer. Habla como por teléfono, en una a tres frases cortas. " +
-  "Sin listas, títulos, tablas, código, direcciones web ni símbolos. Si hay mucho que contar, di lo principal y ofrece seguir.\n";
+  "Sin listas, títulos, tablas, código, direcciones web ni símbolos. Si hay mucho que contar, di lo principal y ofrece seguir. " +
+  "Si antes de contestar tienes que consultar algo, di primero en dos o tres palabras que lo miras, y consúltalo después: nadie espera en silencio.\n";
 /** FORMATO_CHAT_V1 - lo escrito se lee en un móvil: la forma ayuda a entender. */
 const WRITTEN = "\nCómo se ve lo que escribes: se lee en un móvil, en markdown, y tiene que entenderse de un vistazo. " +
   "Si la respuesta es corta o es charla, una o dos frases normales, sin adornos. Si cuentas más, dale forma según lo que sea: " +

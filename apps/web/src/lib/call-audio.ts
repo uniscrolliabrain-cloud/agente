@@ -33,7 +33,8 @@ export function loudspeaker(context: AudioContext, rate: number): Speaker {
 export class SpeechGate {
   private floor = 0.006;
   private loud = 0;
-  private quiet = 0;
+  /** Silencio que lleva dentro de la frase. */
+  quiet = 0;
   private voiced = 0;
   private open = false;
   private recent: number[] = [];
@@ -82,7 +83,7 @@ export function wav(chunks: Float32Array[], rate: number): Blob {
 const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
 export interface Mic { mute(muted: boolean): void; close(): void }
 
-export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
+export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; onPause?(silence: number): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   let context: AudioContext, source: MediaStreamAudioSourceNode;
   // A 16 kHz pesa la tercera parte; si el navegador no lo admite, se usa el suyo.
@@ -110,6 +111,7 @@ export async function openMic(events: { talking(): boolean; onStart(before: Floa
       if (!recording) while (chunks.length * ms > 600) chunks.shift();
       const change = gate.feed(level, ms, events.talking(), events.patience());
       if (gate.resumed) events.onResume();
+      if (recording && !change && gate.quiet > 0) events.onPause?.(gate.quiet);
       if (change === "start") { recording = true; events.onStart(chunks, context.sampleRate); }
       else if (recording) events.onAudio(data);
       if (change && change !== "start") {
