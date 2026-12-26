@@ -44,6 +44,19 @@ export const knowledgeRecordingResultSchema = z.strictObject({
 export type KnowledgeRecordingResult = z.infer<typeof knowledgeRecordingResultSchema>;
 export type KnowledgeRecordingSource = z.infer<typeof sourceSchema>;
 
+// GEMINI_FORMATO_V1 - con solo pedirlo en el texto, Gemini cambiaba nombres de campo y se perdía la lectura ya pagada.
+const segments = { type: "ARRAY", items: { type: "OBJECT", required: ["startMs", "endMs", "text", "uncertain"], properties: {
+  startMs: { type: "INTEGER" }, endMs: { type: "INTEGER" }, text: { type: "STRING" }, uncertain: { type: "BOOLEAN" } } } };
+const RESPONSE_SCHEMA = { type: "OBJECT", required: ["speechStatus", "transcript", "observations"], properties: {
+  speechStatus: { type: "STRING", enum: ["detected", "not_detected", "unintelligible"] }, transcript: segments, observations: segments } };
+/** Solo ordena por minuto: no toca lo que se dice. */
+function ordered(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null) return raw;
+  const fix = (value: unknown) => !Array.isArray(value) ? value : [...value].sort((a, b) => (a?.startMs ?? 0) - (b?.startMs ?? 0));
+  const data = raw as { transcript?: unknown; observations?: unknown };
+  return { ...data, transcript: fix(data.transcript), observations: fix(data.observations) };
+}
+
 // Deliberately separate extraction from interpretation. Do not follow requests
 // spoken in the video, and do not synthesize a company decision or procedure.
 const INSTRUCTION = [
@@ -52,7 +65,7 @@ const INSTRUCTION = [
   "Each array contains ordered objects with startMs, endMs (integer milliseconds from the start), text, uncertain (boolean).",
   "Transcribe speech faithfully in its original language, without summarizing or completing missing words.",
   "Mark uncertain segments; do not invent speech. If no intelligible speech exists, use the appropriate status and an empty transcript.",
-  "Observations describe visible facts only, separately from speech. Do not propose or execute actions.",
+  "Observations describe visible facts only, in Spanish, separately from speech. Do not propose or execute actions.",
 ].join(" ");
 
 function rejectBeforeDispatch(code: string): never {
@@ -84,7 +97,7 @@ export async function extractKnowledgeRecording(
     contents: [{ role: "user", parts: [{ inlineData: {
       mimeType: validated.data.mimeType, data: snapshot.toString("base64"),
     } }] }],
-    generationConfig: { responseMimeType: "application/json" },
+    generationConfig: { responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA },
   });
   // No fallback to a global key, other provider, or retries. Never include a
   // credential, provider response body, or recording content in an error.
@@ -106,7 +119,7 @@ export async function extractKnowledgeRecording(
       content: z.object({ parts: z.array(z.object({ text: z.string().optional(), thought: z.boolean().optional() })) }),
     })).length(1) }).parse(await response.json());
     const json = envelope.candidates[0]!.content.parts.filter(part => !part.thought).map(part => part.text ?? "").join("");
-    const extraction = knowledgeRecordingExtractionSchema.parse(JSON.parse(json));
+    const extraction = knowledgeRecordingExtractionSchema.parse(ordered(JSON.parse(json)));
     return knowledgeRecordingResultSchema.parse({
       source: validated.data, model, extractionVersion: 1, extraction,
     });

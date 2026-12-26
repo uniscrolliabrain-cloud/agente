@@ -18,9 +18,17 @@ test("Gemini extraction preserves source and separates speech from observations"
     assert.equal(new Headers(init?.headers).get("x-goog-api-key"), profile.apiKey);
     const payload = JSON.parse(String(init?.body));
     assert.deepEqual(payload.contents[0].parts[0].inlineData, { mimeType: source.mimeType, data: bytes.toString("base64") });
+    const schema = payload.generationConfig.responseSchema.properties;
+    assert.deepEqual(schema.observations.items.required, ["startMs", "endMs", "text", "uncertain"], "sin formato fijo Gemini responde con otros nombres");
     return result(valid);
   });
   assert.deepEqual(output, { source, model: profile.model, extractionVersion: 1, extraction: valid });
+});
+
+test("segments out of order are sorted, never rewritten", async () => {
+  const [a, b] = [{ startMs: 0, endMs: 5, text: "Uno", uncertain: false }, { startMs: 9, endMs: 12, text: "Dos", uncertain: true }];
+  const output = await extractKnowledgeRecording(source, bytes, profile, signal, async () => result({ ...valid, transcript: [b, a] }));
+  assert.deepEqual(output.extraction.transcript, [a, b]);
 });
 
 test("refuses tampered data, invalid provider and cancellation before transfer", async () => {
