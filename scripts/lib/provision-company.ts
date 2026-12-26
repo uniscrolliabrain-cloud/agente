@@ -1,4 +1,5 @@
 // Registra una empresa y vincula su propietario existente en una sola transacción.
+import { DEFAULT_TENANT_ID } from "../../apps/server/src/kernel/tenancy/default-resolver.ts";
 import type { Config } from "../../apps/server/src/config.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
@@ -14,7 +15,7 @@ export async function provisionCompany(db: Store, config: Config, input: {
   costEurPerDay?: number;
 }) {
   const { tenantId, ownerEmail, displayName, costEurPerDay } = input;
-  if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(tenantId) || ["default", "system"].includes(tenantId)) {
+  if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(tenantId) || [DEFAULT_TENANT_ID, "system"].includes(tenantId)) {
     throw Error("Identificador de empresa inválido.");
   }
   if (costEurPerDay !== undefined && (!Number.isFinite(costEurPerDay) || costEurPerDay <= 0)) {
