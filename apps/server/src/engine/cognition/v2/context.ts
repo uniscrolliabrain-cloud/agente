@@ -329,6 +329,8 @@ export class ContextServingFacade {
     if (!row || row.data.id!==id || (revision !== undefined && row.data.revision !== revision)) return null;
     try { await this.assertAuthorized(identity, row.data); return row.data; } catch { return null; }
   }
+  /** RAG_HIBRIDA_V1 - fragments of this person's documents that mean what is asked. Set by composition; bounded in time and optional. */
+  documentMeaning?: (identity: CognitiveIdentity, query: string) => Promise<{ sourceId: string; text: string; score: number }[]>;
   /** Notes in force of this person that talk about the same, from any conversation. For Slow: Fast has its own selection. */
   async nearest(identity: CognitiveIdentity, text: string, limit: number): Promise<CognitiveRecord[]> {
     await this.assertAuthorized(identity);
@@ -340,6 +342,12 @@ export class ContextServingFacade {
     }
     return out;
   }
+  private async meaningOf(identity: CognitiveIdentity, query: string) {
+    if (!this.documentMeaning || !searchTerms(query).exact.length) return [];
+    // Nobody waits for a model when there are no documents to look into.
+    const [some] = await this.projections.db.rawQuery("SELECT id FROM cognition_v2_rag_refs WHERE tenant=$1 AND actor=$2 LIMIT 1", [identity.tenantId, identity.actorId]);
+    return some ? this.documentMeaning(identity, query).catch(() => []) : [];
+  }
   private async sourceGeneration(tenant: string): Promise<string> {
     const [row] = await this.projections.db.rawQuery<{ version: string }>(
       // Preparing a document in the background must not interrupt a turn that is choosing its
@@ -348,14 +356,14 @@ export class ContextServingFacade {
               (SELECT count(*) FROM cognition_v2_revocations WHERE tenant=$1)::text AS version`, [tenant]);
     return row.version;
   }
-  async getSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
+  async getSnapshot(identity: CognitiveIdentity, options: { query: string; question?: string | undefined; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
     await this.currentProfessionalScope(identity)?.assertAuthorized();
     const snapshot = await this.singlePass(() => this.selectSnapshot(identity, options));
     await this.currentProfessionalScope(identity)?.assertAuthorized();
     await this.assertAuthorized(identity);
     return snapshot;
   }
-  private async selectSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
+  private async selectSnapshot(identity: CognitiveIdentity, options: { query: string; question?: string | undefined; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
     options = contextRequestV2Schema.parse(options);
     await this.assertAuthorized(identity);
     const sourceGeneration = await this.sourceGeneration(identity.tenantId);
@@ -402,7 +410,7 @@ export class ContextServingFacade {
     // chosen first within half of the budget, appended last, reserving only what they use.
     const documents: {ref:ContextSnapshotV2["refs"][number];segment:ContextSnapshotV2["segments"][number]}[]=[];
     let documentTokens=0,documentsSkipped=false;
-    for(const r of await this.projections.documents(identity.tenantId,identity.actorId,identity.policyRevision,options.query,8)){
+    for(const r of await this.projections.documents(identity.tenantId,identity.actorId,identity.policyRevision,options.query,8,await this.meaningOf(identity,options.question??options.query))){
       const text=renderRecord(r),tokens=this.countTokens(text);
       if(documents.length>=Math.floor(options.maxRefs/2)||!Number.isSafeInteger(tokens)||tokens<0||
         documentTokens+tokens>Math.min(Math.floor(options.maxTokens/2),options.maxTokens-narrativeTokens)){documentsSkipped=true;continue;}
@@ -453,19 +461,19 @@ export class ContextServingFacade {
   /** CONTEXT_RETRY_V1 - the background worker may store a card while a turn is choosing its
    * context. That is not a failure of the turn: choose again, validating everything from
    * scratch. Bounded; a source that keeps changing still fails closed. */
-  async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
+  async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10, question?: string): Promise<ContextSnapshotV2> {
     for (let attempt = 1; ; attempt++) {
-      try { return await (attempt === 1 ? this.prepareOnce(identity, query, maxTokens, maxRefs) : this.freshPass(() => this.prepareOnce(identity, query, maxTokens, maxRefs))); }
+      try { return await (attempt === 1 ? this.prepareOnce(identity, query, maxTokens, maxRefs, question) : this.freshPass(() => this.prepareOnce(identity, query, maxTokens, maxRefs, question))); }
       catch (error) {
         if (attempt >= 5 || !(error instanceof Error && error.message === "CONTEXT_CHANGED_RETRY")) throw error;
         await new Promise(resolve => setTimeout(resolve, 40 * attempt));
       }
     }
   }
-  private async prepareOnce(identity: CognitiveIdentity, query: string, maxTokens: number, maxRefs: number): Promise<ContextSnapshotV2> {
+  private async prepareOnce(identity: CognitiveIdentity, query: string, maxTokens: number, maxRefs: number, question?: string): Promise<ContextSnapshotV2> {
     await this.assertAuthorized(identity);
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
-    if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
+    if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs,...(question?{question}:{})});
     const generation = await this.sourceGeneration(identity.tenantId);
     const [feedbackWeights, candidates, [cursor]] = await together(this.projections.db,
       () => new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId),
@@ -480,7 +488,7 @@ export class ContextServingFacade {
     }
     // Cold start remains bounded SQL only. Slow, embeddings and external RAG
     // never run on this path; prepared sources are refreshed separately.
-    return this.getSnapshot(identity, { query, maxTokens, maxRefs });
+    return this.getSnapshot(identity, { query, maxTokens, maxRefs, ...(question ? { question } : {}) });
   }
   async readSnapshot(identity: CognitiveIdentity, id: string): Promise<ContextSnapshotV2 | null> {
     await this.currentProfessionalScope(identity)?.assertAuthorized();

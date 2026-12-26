@@ -93,7 +93,8 @@ export const slowOutputSchema = z.strictObject({
   changes: z.array(z.strictObject({ to: cognitiveRefSchema, relation: z.enum(["precisa", "discute", "sustituye"]) })).max(3).optional(),
 });
 export const contextRequestV2Schema = z.strictObject({
-  query: z.string().max(4000), maxTokens: z.number().int().min(64).max(16000),
+  /** `question`: the words of the person alone, when `query` also carries topics that only help to order. */
+  query: z.string().max(4000), question: z.string().max(4000).optional(), maxTokens: z.number().int().min(64).max(16000),
   maxRefs: z.number().int().min(1).max(100),
 });
 export const deliveryAckV2Schema = z.strictObject({

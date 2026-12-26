@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { readTurnSources, type TurnSource, type TurnSources } from "../../api/turn-sources";
+import { useAppBridge } from "../../lib/app-bridge";
 import { readChatViews, type ChatView, type WaitingItem } from "../../api/chat-views";
 import { ChatCard, useTurnEnd } from "../../workspaces/agenda-v1/ChatCard";
 import { Face } from "../../workspaces/agenda-v1/Task";
@@ -47,18 +49,32 @@ function Settled({ now, children }: { now: boolean; children: ReactNode }) {
   return shown ? children : null;
 }
 
+/** FUENTES_DE_LA_RESPUESTA_V1 - plegado: en qué se apoya la respuesta, y el archivo se abre al tocarlo. */
+function Sources({ items }: { items: readonly TurnSource[] }) {
+  const bridge = useAppBridge();
+  return (
+    <details className="vw-sources">
+      <summary>{items.length === 1 ? "De dónde sale" : `De dónde sale (${items.length})`}</summary>
+      <ul>{items.map((s, i) => <li key={i}>{s.drive && bridge ? <button type="button" onClick={() => bridge.go("drive", s.drive)}>{s.title}</button> : <span>{s.title}</span>}
+        <small>{s.kind === "nota" ? "Nota" : "Documento"} del {new Date(s.at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</small></li>)}</ul>
+    </details>
+  );
+}
 const NONE: WaitingItem[] = [];
 /** Con quién se habla, dicho como en la agenda. */
 export const talkingTo = (personaId: string | undefined, name: string | null | undefined): string =>
   (personaId && professionalOf(personaId)?.id) || PEOPLE.find((p) => p.name.toLowerCase() === name?.toLowerCase())?.id || "laia";
+const NO_TURNS: TurnSources[] = [];
 /** Se lee al abrir la conversación y cada vez que el profesional termina de hablar. */
 export function useChatViews(threadId: string | null, streaming: boolean, messages: readonly { id: string; role: string }[]) {
   const [shown, setShown] = useState<{ thread: string; list: ChatView[]; waiting: WaitingItem[] } | null>(null);
+  const [from, setFrom] = useState<{ thread: string; turns: TurnSources[] } | null>(null);
   const opening = useRef(new Set<string>()), first = useRef<string | null>(null);
   useTurnEnd(streaming, useCallback((signal: AbortSignal) => {
     if (!threadId) return;
     // Sin respuesta no se estorba a la conversación: se conserva lo que había.
     const read = () => readChatViews(threadId, signal);
+    void readTurnSources(threadId, signal).then(({ turns }) => { if (!signal.aborted) setFrom({ thread: threadId, turns }); }, () => undefined);
     void read().catch(async () => { await new Promise((go) => setTimeout(go, 1500)); signal.throwIfAborted(); return read(); }).then(({ views, waiting = [] }) => {
       if (signal.aborted) return;
       if (first.current !== threadId) { first.current = threadId; opening.current = new Set(views.map((v) => v.id)); }
@@ -66,10 +82,13 @@ export function useChatViews(threadId: string | null, streaming: boolean, messag
     }, () => undefined);
   }, [threadId]));
   const list = shown?.thread === threadId ? shown.list : null;
+  const turns = from?.thread === threadId ? from.turns : NO_TURNS;
   const after = useCallback((index: number, settled: boolean): ReactNode => {
-    if (!list?.length || !settled) return null;
-    return viewsAfter(list, messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
-  }, [list, messages]);
+    if (!settled) return null;
+    const views = viewsAfter(list ?? [], messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
+    const sources = viewsAfter(turns, messages, index).flatMap((t) => t.sources);
+    return <>{sources.length > 0 && <Sources items={sources} />}{views}</>;
+  }, [list, turns, messages]);
   /** Cuántas había al abrir: la conversación se coloca al final una vez, con ellas ya puestas. */
   return { after, ready: list !== null, waiting: shown?.thread === threadId ? shown.waiting : NONE };
 }

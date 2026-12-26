@@ -184,6 +184,10 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
     const text = await this.stream({ threadId: `slow:${input.identity.actorId}`, runId: crypto.randomUUID(), state: {},
       messages: [{ id: crypto.randomUUID(), role: "user", content: renderCognitiveSkillPrompt(input) }], context: [], tools: [], forwardedProps: {} },
       `Produce JSON only: {title,body,epistemic,evidence,ontology}. epistemic must be hypothesis, inference or unknown.
+      title: at most eight words, the subject and the fact. body: the fact itself in one or two short sentences, in the language of the person and with their exact names, figures and dates.
+      Keep who does what as they said it; when that is unclear, repeat their words instead of guessing. The next reader already sees where the note comes from and how certain it is:
+      never mention conversations, messages, diaries, identifiers, verification, whom they were talking to, or what should be done with the note.
+      A day or month without a year is the next one after the date of the turn, unless they speak of the past.
       Never claim execution or verification. Evidence must be a subset of these authorized references: ${JSON.stringify(input.evidence)}.${proposals}${waiting}${known}
       Ontology is a non-authoritative proposal. Use this shape: ${JSON.stringify({ ...emptyOntologyProposal(input.evidence), ...(input.contextDigest ? { contextDigest: input.contextDigest } : {}) })}.
       evidence and ontology.evidenceRefs must each contain at least one of those references, copied exactly.

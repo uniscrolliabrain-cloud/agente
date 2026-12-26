@@ -21,10 +21,11 @@ test("RAG rejects invalid limits before provider or storage access", async () =>
 
 test("vector SQL uses the same scoped owner and applies source before LIMIT", async () => {
   let checked = false;
-  const store = { select: async (sql: string, params: unknown[]) => {
+  const store = { pgvectorReady: true, transaction: async (work: () => Promise<unknown>) => work(), rawQuery: async (sql: string, params: unknown[] = []) => {
+    if (sql.startsWith("SET LOCAL")) return [];
     assert.equal(params[0], "A:alice");
-    assert.equal(params[4], "doc");
-    assert.match(sql, /sourceId[^\n]*\$5/);
+    assert.deepEqual(params[2], ["doc"]);
+    assert.match(sql, /sourceId'=ANY\(\$3\)[\s\S]*LIMIT \$2/);
     checked = true;
     return [];
   }} as unknown as Store;
@@ -34,8 +35,8 @@ test("vector SQL uses the same scoped owner and applies source before LIMIT", as
   const vec = Array.from({length: dimensions}, (_, i) => i === 0 ? 1 : 0);
   // Exercise the SQL branch independently of extension discovery and provider.
   const result = await runInTenantScope({tenantId:"A",actorId:"alice"}, () =>
-    (rag as unknown as {searchVector(owner:string,vector:number[],limit:number,sourceId?:string):Promise<unknown>})
-      .searchVector("alice", vec, 5, "doc"));
+    (rag as unknown as {candidates(owner:string,vector:number[],words:string[],limit:number,options:{sourceIds:string[]}):Promise<unknown>})
+      .candidates("alice", vec, ["precio"], 5, {sourceIds:["doc"]}));
   assert.equal(checked, true);
   assert.deepEqual(result, []);
 });

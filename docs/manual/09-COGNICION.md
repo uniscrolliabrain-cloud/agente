@@ -51,7 +51,13 @@ Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la per
 La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, en pasos acotados y repetibles, y necesita `COGNITION_V2_EMBEDDED_WORKER=true` o un worker propio.
 
 - **Documentos.** Cada fragmento de una fuente vigente se publica en el diario como memoria de tipo `reported_fact`, con su documento y versión como evidencia. El proyector, el grafo y Atención lo tratan como a cualquier otra. Al cambiar o retirar la fuente, la lectura lo deniega en el momento y el worker lo revoca después.
-- **Selección.** Los documentos compiten entre sí por palabras de la pregunta y ocupan como mucho la mitad del contexto. No desplazan tarjetas, recibos ni memorias.
+- **Selección.** Los documentos compiten entre sí por las palabras de la pregunta y por su significado, y ocupan como mucho la mitad del contexto. No desplazan tarjetas, recibos ni memorias.
+- **Una sola búsqueda.** [`rag.ts`](../../apps/server/src/engine/rag.ts) busca en la columna `records.embedding` (índice HNSW) y por palabras y raíces, y junta las dos notas con `hybridScore`: 0,7 el significado y 0,3 las palabras. Cognition V2 usa la misma regla; el buscador solo le da una pista para ordenar y lo servido sale de sus propias memorias, con su permiso. La pista tiene 700 ms; si no llega, se busca por palabras.
+- **Reparación.** El worker completa por tandas lo que quedó a medias: vectores que faltan en la columna, trozos sin vector y trozos hechos con otro modelo o medida. Dos vectores de modelos distintos no se comparan.
+- **Trozos.** Cada trozo lleva el título de su apartado, y los de una tabla repiten su cabecera. El mismo párrafo en dos documentos gasta un sitio.
+- **Drive y editor.** Lo guardado por cada persona pasa a la memoria de sus agentes, se actualiza al cambiar y deja de servirse al ir a la papelera. Lo que otra persona comparte no se indexa.
+- **Preguntas que siguen el hilo.** «¿Y cuánto cuesta?» se busca junto con el mensaje anterior (`askedWith`).
+- **De dónde sale.** `GET /api/cognition-v2/sources` dice en qué documentos y notas se apoya cada respuesta: solo los que estaban en su contexto y ella repite. El chat lo enseña plegado.
 - **Ficha.** Una fila por profesional con historia validada, agenda del día, procedimientos y trabajo registrado. Reúne su identidad operativa y la publicada sin unir sus autorizaciones. La historia es identidad narrativa: no prueba hechos empresariales. Solo ocupa el espacio que sobra en Fast; no se corta un turno porque cambie.
 - **Mi Empresa.** El worker resume las páginas del cuaderno en una fila (`company-briefs`) y cada agente lee de ella lo que toca. Solo la recibe quien es propietario; se comprueba en cada lectura. Una pregunta sin contestar viaja como pendiente, nunca como dato.
 - **Cartera.** La ficha lleva cuántos proyectos y oportunidades hay registrados; los nombres solo entran si se pregunta por ellos. Una oportunidad guardada no es un cliente ni una conversación.
@@ -115,3 +121,16 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 **Descubrimiento 4 — Semántica sin autoridad.** La propuesta separa hechos reportados, hipótesis, inferencias y hechos verificados de los ciclos de vida del conocimiento, decisiones, ejecuciones y entregas. Un receipt debe verificarse por emisor, alcance y revisión; no acredita toda afirmación asociada. Similitud no demuestra causalidad; contradicción requiere comparar sujeto, predicado, periodo, unidad y alcance. Slow propone, JEV evalúa cuando su puerto lo permite, engine valida y kernel gobierna. La aprobación semántica no certifica rendimiento, integración ni proveedor externo. El README histórico registra implementación parcial y C15 NO-GO en su propio snapshot: no extrapolar ese estado a main.
 
 **Material para capítulos posteriores:** cinco memorias y su relación con las tarjetas; ontología relacional y estados epistémicos; atención contextual y presupuesto; JEV y abstención; mecanismos de composición cognitiva. Pendiente explorar los anexos, las decisiones posteriores y la implementación vigente. El diseño cromático aprobado no debe confundirse con la futura observabilidad polimórfica ni con una física literal: la propia propuesta recomienda evaluar dinámicas adicionales separadamente.
+
+## Examen de memoria
+
+Cuarenta preguntas fijas sobre datos inventados ([preguntas.ts](../../tests/examen/preguntas.ts)): presente, pasado, futuro, correcciones, empresa, otro agente, documentos, «no lo sé» y lo privado de otra persona.
+
+- **Parte simulada, en CI** ([examen.ts](../../tests/examen/examen.ts)): mide qué le llega al agente, con 60 notas de relleno. La nota mínima está en cada parte; un cambio que la baje no entra.
+- **Parte real, a mano** ([examen-real.ts](../../scripts/examen-real.ts)): Slow, embeddings y Fast de verdad, en una base desechable y con tope de tokens. Se repite en cada cambio de cognición.
+
+| Fecha | Simulada | Real | Fuente enseñada | Respuesta completa (mediana) | Tokens |
+|---|---|---|---|---|---|
+| 2026-12-26 (partida) | 39 de 40 | 40 de 40 | 7 de 8 | 1,6 s | 123.000 |
+
+La parte real tiene menos notas que una empresa en marcha: acertar aquí es necesario, no suficiente.

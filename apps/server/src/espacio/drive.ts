@@ -12,7 +12,8 @@ import type { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
 import { readableText } from "../file-text.ts";
 import { backgroundFailure } from "../log.ts";
-import { blocksOf, docSchema, plainText, type Doc } from "./documento.ts";
+import type { RagService } from "../engine/rag.ts";
+import { blocksOf, docSchema, plainText, toMarkdown, type Doc } from "./documento.ts";
 
 export const QUOTA = 5 * 1024 ** 3, MAX_FILE = 2 * 1024 ** 3, CHUNK = 8 * 1024 * 1024, MAX_NODES = 20_000, KEEP_FREE = 10 * 1024 ** 3;
 const NODES = "drive-nodes", DOCS = "drive-docs", VERSIONS = "drive-doc-versions", TEXTS = "drive-texts", UPLOADS = "drive-uploads", SHARES = "drive-shares", COMPANY = "drive";
@@ -43,7 +44,10 @@ export const typeOf = (name: string) => TYPES[/\.([a-z0-9]+)$/i.exec(name)?.[1]?
 export const INLINE = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp|avif)|video\/(?:mp4|webm|quicktime)|audio\/(?:mpeg|mp4|wav|ogg)|text\/plain)$/;
 export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; tenantId: () => string; now?: () => number; quota?: number; isMember: (userId: string) => Promise<boolean> }
+export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; tenantId: () => string; now?: () => number; quota?: number; isMember: (userId: string) => Promise<boolean>;
+  /** DRIVE_EN_LA_MEMORIA_V1 - el buscador de documentos de siempre. Sin él, Drive funciona igual y los agentes no leen lo guardado aquí. */
+  documentos?: Pick<RagService, "source" | "sources" | "ingestSource" | "recordSourceFailure" | "removeSource"> }
+const SOURCE = "propio:";
 /** Quién pide y de quién es lo que se abre: `mio` permite borrar y compartir. */
 export interface Access { owner: string; node: DriveNode; mio: boolean; editar: boolean }
 
@@ -164,7 +168,10 @@ export class Drive {
       }
       if (change.papelera === true) next.trashedAt = node.trashedAt ?? this.iso();
       if (change.papelera === false) { next.trashedAt = null; if (node.parent && await this.folder(owner, node.parent).then(() => false, () => true)) next.parent = null; }
-      return this.swap(owner, node, next);
+      const saved = await this.swap(owner, node, next);
+      // A la papelera es ya: ni la respuesta que se está escribiendo puede seguir usándolo.
+      if (change.papelera === true) await this.retire(owner);
+      return saved;
     });
   }
   share(owner: string, id: string, share: Share) {
@@ -190,6 +197,7 @@ export class Drive {
         for (const kind of [TEXTS, DOCS, NODES]) await this.db.remove(partition(owner), kind, n.id);
         if (n.blob) await rm(this.path(owner, n.blob), { force: true });
       }
+      await this.retire(owner);
       return { borrados: doomed.length };
     });
   }
@@ -305,6 +313,31 @@ export class Drive {
       return saved.comments;
     });
   }
+  // ---------------------------------------------------------------- memoria
+  private async live(owner: string) { const all = await this.nodes(owner), map = new Map(all.map((n) => [n.id, n])); return all.filter((n) => n.kind !== "carpeta" && !Drive.trashed(n, map)); }
+  private async retire(owner: string): Promise<boolean> {
+    const rag = this.options.documentos;
+    if (!rag) return false;
+    const live = new Set((await this.live(owner)).map((n) => SOURCE + n.id)), gone = (await rag.sources(owner)).filter((s) => s.id.startsWith(SOURCE) && !live.has(s.id));
+    for (const source of gone) await rag.removeSource(owner, source.id);
+    return gone.length > 0;
+  }
+  /** Lo guardado por esta persona pasa a la memoria de sus agentes, y se actualiza cuando cambia. Un archivo por llamada; false si no queda. */
+  async indexPending(owner: string): Promise<boolean> {
+    const rag = this.options.documentos;
+    if (!rag) return false;
+    if (await this.retire(owner)) return true;
+    for (const node of await this.live(owner)) {
+      const revision = `${node.kind === "documento" ? (await this.db.get<DocRecord>(partition(owner), DOCS, node.id))?.version : node.blob}|${node.name}`, sourceId = SOURCE + node.id;
+      if ((await rag.source(owner, sourceId))?.revision === revision) continue;
+      const source = { sourceId, sourceName: node.name, kind: "upload" as const, revision }, text = await this.text({ owner, node, mio: true, editar: true }, toMarkdown).catch(() => null);
+      if (text?.trim()) await rag.ingestSource(owner, source, text); else await rag.recordSourceFailure(owner, source, "Sin texto legible");
+      return true;
+    }
+    return false;
+  }
+  /** Cambia cuando cambia algo de lo guardado: así no se repasa todo cada vez. */
+  async stamp(owner: string): Promise<string> { const all = await this.nodes(owner); return `${all.length}|${all.reduce((last, n) => (n.updatedAt > last ? n.updatedAt : last), "")}`; }
   /** Texto para la IA: el documento como Markdown o lo legible de un archivo. */
   async text(a: Access, toMarkdown: (d: Doc) => string): Promise<string | null> {
     if (a.node.kind === "documento") return toMarkdown((await this.doc(a)).doc);

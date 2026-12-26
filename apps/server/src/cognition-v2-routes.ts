@@ -1,3 +1,4 @@
+import { turnSources } from "./engine/cognition/v2/sources.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -68,6 +69,12 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
     return c.json({hits,degraded:result.degraded||result.hits.length>max,reason:result.reason??(result.hits.length>max?"PILOT_LIMIT":null)});
   });
   // MEMORIA_QUE_MADURA_V1 - the question an agent has already put to this person, and their answer.
+  // FUENTES_DE_LA_RESPUESTA_V1 - en qué se apoya cada respuesta de la conversación.
+  app.get("/sources", async (c) => {
+    const thread = z.string().min(1).max(200).parse(c.req.query("thread"));
+    c.header("Cache-Control", "no-store");
+    return c.json({ turns: await turnSources(runtime, await identity(c), thread) });
+  });
   app.get("/doubts", async (c) => {
     const actor = await identity(c), thread = z.string().min(1).max(200).parse(c.req.query("conversacion"));
     c.header("Cache-Control", "no-store");
