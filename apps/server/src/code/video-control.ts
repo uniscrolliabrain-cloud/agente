@@ -19,8 +19,8 @@ export const VIDEO_INSTRUCTIONS = `Tambien montas videos con el fundador. Tienes
 - polish hace un montaje completo por fases (gancho, limpieza, ritmo y encuadre, color y sonido, subtitulos y marca, revision propia). Explica en dos frases que has hecho y por que. Si falla una fase opcional, sigue y lo cuenta.
 - Cada herramienta que cambia el montaje termina con una linea fija: "Duración anterior: X s · Duración nueva: Y s · Cortes: N". Solo puedes decir cifras que aparezcan en esa linea (o en look); no las calcules ni las redondees a tu manera.
 - Quitar pausas: remove_silences, sin calcular los cortes a mano. Acortar o quitar un trozo: trim. Reordenar o mezclar archivos: edit con cuts, la lista completa de cortes.
-- Subtitulos: captions transcribe la voz y los coloca en bloques cortos, ya visibles y tambien en la exportacion. Corregir una palabra o un tiempo: fix_captions, solo con los que cambian. Aspecto: edit con caption_template (clean, highlight, word, bounce o pop), caption_color, caption_size y caption_position. Ocultarlos sin borrarlos: edit con show_captions. Van ligados al archivo original: sobreviven a recortes, y los corregidos a mano no se sobrescriben al volver a transcribir.
-- Velocidad, zoom suave, color y fundidos a negro o blanco: effects, por numero de corte. Para un zoom en una sola frase, separa antes ese trozo en su propio corte con edit. No hay fundidos cruzados entre dos cortes ni stickers: si los pide, dilo.
+- Subtitulos: captions transcribe la voz y los coloca en bloques cortos, ya visibles y tambien en la exportacion. Corregir una palabra o un tiempo: fix_captions, solo con los que cambian. Aspecto: edit con caption_template (clean, highlight, word, bounce o pop), caption_color, caption_size, caption_position y caption_emoji (un emoji por bloque si hay palabra clara). Ocultarlos sin borrarlos: edit con show_captions. Van ligados al archivo original: sobreviven a recortes, y los corregidos a mano no se sobrescriben al volver a transcribir.
+- Velocidad, zoom suave, color, fundidos a negro o blanco y transiciones (transition: mix, slide, zoom, fade o none; transition_seconds): effects, por numero de corte. La transicion entra desde el corte anterior y acorta el montaje lo que dura; el primer corte no tiene. Para un zoom en una sola frase, separa antes ese trozo en su propio corte con edit. No hay stickers: si los pide, dilo.
 - Titulos, fotos y tomas de apoyo encima del video: titles. Centro en x e y de 0 a 1; deja libre la parte de abajo si hay subtitulos. Las fotos y los videos de apoyo los sube el fundador desde su panel.
 - Usa pocos efectos y con motivo: uno bien puesto vale mas que diez.
 - No hace falta render para que vea los cambios: su panel los reproduce al momento. Usa render con preview solo si pide la vista fiel, y con quality=export solo cuando diga que le gusta.
@@ -33,10 +33,11 @@ export interface VideoAsset { id: string; name: string; role: string; duration: 
 interface Zoom { start: number; end: number; x: number; y: number }
 interface Color { brightness: number; contrast: number; saturation: number }
 interface Segment { asset_id: string; start: number; end: number; audio_id?: string | null; audio_start?: number | null; note?: string;
-  speed?: number; zoom?: Zoom | null; color?: Color | null; fade_in?: number; fade_out?: number; fade_color?: "black" | "white" }
+  speed?: number; zoom?: Zoom | null; color?: Color | null; fade_in?: number; fade_out?: number; fade_color?: "black" | "white";
+  transition?: { type: "mix" | "slide" | "zoom" | "fade"; seconds: number } | null }
 interface Overlay { id: string; kind: "text" | "image" | "video"; text?: string; asset_id?: string | null; start: number; end: number; x: number; y: number; size: number; color: string; box: boolean; fade: boolean }
 interface Subtitle { id: string; asset_id: string; start: number; end: number; text: string; words?: { text: string; start: number; end: number }[]; edited?: boolean }
-interface CaptionStyle { template: "clean" | "highlight" | "word" | "bounce" | "pop"; color: string; accent?: string; size: number; position: "bottom" | "middle" | "top" | "auto" }
+interface CaptionStyle { template: "clean" | "highlight" | "word" | "bounce" | "pop"; color: string; accent?: string; size: number; position: "bottom" | "middle" | "top" | "auto"; emoji?: boolean }
 interface Settings { subtitles: string; fit: string; format?: string; voice_enhancement: string; voice_strength: number; caption_style?: CaptionStyle; vision?: boolean; style?: string | null; audio_profile?: string; music: { asset_id: string | null; volume: number; ducking: boolean } }
 export interface VideoProject { id: string; name: string; revision: number; assets: VideoAsset[]; settings: Settings;
   plan: { segments: Segment[]; clips: { title: string; start: number; end: number }[]; captions?: { start: number; end: number; text: string }[] | null; subtitles?: Subtitle[] | null; overlays?: Overlay[] } }
@@ -78,6 +79,7 @@ const toolArgs = {
     caption_color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe("Color del texto en #rrggbb"),
     caption_size: z.number().int().min(16).max(120).optional().describe("Tamano del texto (44 por defecto)"),
     caption_position: z.enum(["bottom", "middle", "top"]).optional(),
+    caption_emoji: z.boolean().optional().describe("Pone un emoji por bloque si hay una palabra clara (fuego, truco, fácil...)"),
   }),
   trim: z.strictObject({ project, action: z.enum(["keep", "remove"]).describe("keep: se queda solo ese trozo. remove: quita ese trozo"), from: seconds.describe("Segundo del montaje"), to: seconds.describe("Segundo del montaje") }),
   remove_silences: z.strictObject({ project, minimum: z.number().min(0.2).max(10).optional().describe("Segundos de pausa a partir de los que se corta (0.6)"), threshold: z.number().min(-70).max(-10).optional().describe("Decibelios (-35); -30 corta mas, -45 menos") }),
@@ -86,7 +88,9 @@ const toolArgs = {
     speed: z.number().min(0.5).max(2).optional().describe("1 es normal, 2 el doble de rapido. Cambia la duracion"),
     zoom: z.strictObject({ from: z.number().min(1).max(3).default(1), to: z.number().min(1).max(3), x: z.number().min(0).max(1).default(0.5), y: z.number().min(0).max(1).default(0.5) }).nullable().optional().describe("Acercamiento suave de from a to alrededor de un punto (0-1). Ejemplo: from 1, to 1.2. null lo quita"),
     brightness: z.number().min(0.5).max(1.5).optional(), contrast: z.number().min(0.5).max(1.5).optional(), saturation: z.number().min(0).max(2).optional().describe("0 es blanco y negro, 1 normal"),
-    fade_in: z.number().min(0).max(2).optional().describe("Segundos de fundido al empezar el corte; 0 lo quita"), fade_out: z.number().min(0).max(2).optional().describe("Segundos de fundido al acabar el corte"), fade_color: z.enum(["black", "white"]).optional() }),
+    fade_in: z.number().min(0).max(2).optional().describe("Segundos de fundido al empezar el corte; 0 lo quita"), fade_out: z.number().min(0).max(2).optional().describe("Segundos de fundido al acabar el corte"), fade_color: z.enum(["black", "white"]).optional(),
+    transition: z.enum(["mix", "slide", "zoom", "fade", "none"]).optional().describe("Transicion al entrar en el corte desde el anterior: mezcla, deslizar, zoom o fundido; none la quita"),
+    transition_seconds: z.number().min(0.1).max(1.5).optional().describe("Duracion de la transicion (0.35 por defecto)") }),
   titles: z.strictObject({ project, action: z.enum(["add", "change", "remove"]), title: z.string().regex(/^T\d{1,3}$/).optional().describe("T1, T2... segun look; para change y remove"),
     text: z.string().trim().min(1).max(200).optional(), image: file.optional().describe("Una imagen subida, para ponerla encima del video"),
     from: seconds.optional().describe("Segundo del montaje"), to: seconds.optional().describe("Segundo del montaje"),
@@ -188,7 +192,7 @@ export class VideoControl {
     const cuts = item.plan.segments.map((cut, index) => {
       const from = at;
       at += segmentLength(cut);
-      const look = [cut.speed && cut.speed !== 1 ? `velocidad ${round(cut.speed)}` : "", cut.zoom ? `zoom de ${round(cut.zoom.start)} a ${round(cut.zoom.end)}` : "",
+      const look = [cut.speed && cut.speed !== 1 ? `velocidad ${round(cut.speed)}` : "", cut.transition ? `transicion ${cut.transition.type} de ${round(cut.transition.seconds)} s` : "", cut.zoom ? `zoom de ${round(cut.zoom.start)} a ${round(cut.zoom.end)}` : "",
         cut.color ? `brillo ${round(cut.color.brightness)}, contraste ${round(cut.color.contrast)}, saturacion ${round(cut.color.saturation)}` : "",
         cut.fade_in ? `fundido al empezar ${round(cut.fade_in)} s` : "", cut.fade_out ? `fundido al acabar ${round(cut.fade_out)} s` : ""].filter(Boolean).join(", ");
       return `${index + 1}. ${ref.get(cut.asset_id)} ${round(cut.start)}-${round(cut.end)} (montaje ${round(from)}-${round(at)})${cut.audio_id ? ` voz ${ref.get(cut.audio_id)} desde ${round(cut.audio_start ?? cut.start)}` : ""}${look ? ` [${look}]` : ""}`;
@@ -284,7 +288,8 @@ export class VideoControl {
         ...(wish.speed === undefined ? {} : { speed: wish.speed }),
         ...(wish.zoom === undefined ? {} : { zoom: wish.zoom && { start: wish.zoom.from, end: wish.zoom.to, x: wish.zoom.x, y: wish.zoom.y } }),
         ...(tint === undefined ? {} : { color: { brightness: wish.brightness ?? cut.color?.brightness ?? 1, contrast: wish.contrast ?? cut.color?.contrast ?? 1, saturation: wish.saturation ?? cut.color?.saturation ?? 1 } }),
-        ...(wish.fade_in === undefined ? {} : { fade_in: wish.fade_in }), ...(wish.fade_out === undefined ? {} : { fade_out: wish.fade_out }), ...(wish.fade_color ? { fade_color: wish.fade_color } : {}) });
+        ...(wish.fade_in === undefined ? {} : { fade_in: wish.fade_in }), ...(wish.fade_out === undefined ? {} : { fade_out: wish.fade_out }), ...(wish.fade_color ? { fade_color: wish.fade_color } : {}),
+        ...(wish.transition === undefined && wish.transition_seconds === undefined ? {} : (() => { const kind = wish.transition === "none" ? null : wish.transition ?? cut.transition?.type ?? null; return { transition: kind && index > 0 ? { type: kind, seconds: wish.transition_seconds ?? cut.transition?.seconds ?? 0.35 } : null }; })()) });
       const longer = Math.abs(length({ ...plan, segments }) - before) > 0.01;
       await store("effects", { segments, ...(longer ? { clips: [], ...(plan.captions ? { captions: null } : {}) } : {}) });
       return after("Efectos puestos.");
@@ -408,7 +413,8 @@ export class VideoControl {
     };
     const style = { ...(item.settings.caption_style ?? { template: "clean" as const, color: "#ffffff", size: 44, position: "bottom" as const }),
       ...(edit.caption_template ? { template: edit.caption_template } : {}), ...(edit.caption_color ? { color: edit.caption_color } : {}),
-      ...(edit.caption_size === undefined ? {} : { size: edit.caption_size }), ...(edit.caption_position ? { position: edit.caption_position } : {}) };
+      ...(edit.caption_size === undefined ? {} : { size: edit.caption_size }), ...(edit.caption_position ? { position: edit.caption_position } : {}),
+      ...(edit.caption_emoji === undefined ? {} : { emoji: edit.caption_emoji }) };
     if (JSON.stringify(style) !== JSON.stringify(item.settings.caption_style ?? null)) settings.caption_style = style;
     const music = { ...(edit.music === undefined ? {} : { asset_id: edit.music && asset(edit.music).id }), ...(edit.music_volume === undefined ? {} : { volume: edit.music_volume }) };
     if (Object.keys(music).length) settings.music = music;

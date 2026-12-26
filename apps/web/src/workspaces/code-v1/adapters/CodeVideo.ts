@@ -1,21 +1,22 @@
 // CODE_VIDEO_V1 - el editor de video visto desde el navegador. Misma sesion y mismas comprobaciones que los terminales.
 // El material ligero (copia, onda, tira) va por cookie corta para que <video> y <audio> puedan pedirlo.
 import { ApiError, apiFetch, captureSession, handleUnauthorized } from "../../../api/client";
-import { planLength, segmentLength, type TimingSegment } from "./video-timing";
+import { cutSegment, planLength, segmentLength, segmentStarts, type TimingSegment } from "./video-timing";
 
 export type PreparedState = "pending" | "ready" | "error";
 export interface VideoStripMeta { count: number; cols: number; rows: number; step: number; frame_width: number; frame_height: number }
 export interface VideoPrepared { proxy: PreparedState; wave: PreparedState; strip: PreparedState; image?: PreparedState; errors?: Record<string, string>; strip_meta?: VideoStripMeta }
 export interface VideoAsset { id: string; name: string; duration: number; has_audio: boolean; has_video: boolean; is_image?: boolean; width?: number; height?: number; prepared?: VideoPrepared }
+export type VideoTransition = { type: "mix" | "slide" | "zoom" | "fade"; seconds: number };
 export interface VideoCut extends TimingSegment { start: number; end: number; audio_id?: string | null; audio_start?: number | null; note?: string;
-  zoom?: VideoZoom | null; color?: VideoColor | null; fade_in?: number; fade_out?: number; fade_color?: "black" | "white" }
+  zoom?: VideoZoom | null; color?: VideoColor | null; fade_in?: number; fade_out?: number; fade_color?: "black" | "white"; transition?: VideoTransition | null }
 export interface VideoZoom { start: number; end: number; x: number; y: number }
 export interface VideoColor { brightness: number; contrast: number; saturation: number }
 /** Titulo o imagen encima del video, en segundos del montaje. x e y son el centro (0-1). */
 export interface VideoOverlay { id: string; kind: "text" | "image" | "video"; text?: string; asset_id?: string | null; start: number; end: number; x: number; y: number; size: number; color: string; box: boolean; fade: boolean }
 export interface VideoWord { text: string; start: number; end: number }
 export interface VideoSubtitle { id: string; asset_id: string; start: number; end: number; text: string; words?: VideoWord[]; edited?: boolean }
-export interface VideoCaptionStyle { template: "clean" | "highlight" | "word" | "bounce" | "pop"; color: string; accent?: string; size: number; position: "bottom" | "middle" | "top" | "auto" }
+export interface VideoCaptionStyle { template: "clean" | "highlight" | "word" | "bounce" | "pop"; color: string; accent?: string; size: number; position: "bottom" | "middle" | "top" | "auto"; emoji?: boolean }
 export interface VideoSettings { subtitles?: string; fit?: string; format?: string; voice_enhancement?: string; voice_strength?: number; caption_style?: VideoCaptionStyle; vision?: boolean; style?: string | null; audio_profile?: string; music?: { asset_id: string | null; volume: number; ducking: boolean; start?: number; loop?: boolean } }
 export interface VideoClip { title: string; start: number; end: number }
 export interface VideoOutput { name: string; url: string; srt: string | null; ass?: string | null }
@@ -182,6 +183,32 @@ export const clock = (value: number) => {
   const safe = Number.isFinite(value) && value > 0 ? value : 0;
   return `${Math.floor(safe / 60)}:${String(Math.floor(safe % 60)).padStart(2, "0")}`;
 };
-/** Segundo del montaje en el que empieza cada corte (mismo cálculo que el motor). */
-export const cutStarts = (cuts: readonly VideoCut[]) => { let at = 0; return cuts.map((cut) => { const from = at; at += segmentLength(cut); return from; }); };
+/** Segundo del montaje en el que empieza cada corte (mismo cálculo que el motor, con transiciones). */
+export const cutStarts = (cuts: readonly VideoCut[]) => segmentStarts({ segments: cuts });
 export const cutsLength = (cuts: readonly VideoCut[]) => planLength({ segments: cuts });
+
+/** Quita un trozo [from, to] del montaje (segundos del montaje) y devuelve los cortes que quedan. */
+export function removeRange(plan: VideoPlan, from: number, to: number): VideoCut[] {
+  const cut = plan.segments, total = cutsLength(cut), starts = cutStarts(cut), out: VideoCut[] = [];
+  cut.forEach((item, index) => {
+    const start = starts[index]!, length = segmentLength(item);
+    for (const [left, right] of [[0, from], [to, total]] as const) {
+      const a = Math.max(start, left), b = Math.min(start + length, right);
+      if (b - a >= 0.04) out.push(cutSegment(item, a - start, b - start));
+    }
+  });
+  if (out[0]) out[0].transition = null;
+  return out;
+}
+
+/** Mismo emoji que el motor por bloque (el panel enseña lo que exporta). */
+const EMOJI_WORDS: Record<string, string> = {
+  fuego: "🔥", truco: "🎯", secreto: "🤫", facil: "✨", "fácil": "✨", rapido: "⚡", "rápido": "⚡", importante: "❗", atencion: "❗", "atención": "❗",
+  cuidado: "⚠️", mejor: "💪", gratis: "🤑", corazon: "❤️", "corazón": "❤️", gracias: "🙏", hola: "👋", error: "❌", nunca: "🚫", siempre: "✅", clave: "🔑",
+  dinero: "💰", tiempo: "⏰", casa: "🏠", comida: "🍽️", musica: "🎵", "música": "🎵", video: "🎬", "vídeo": "🎬", foto: "📸", exito: "🚀", "éxito": "🚀", idea: "💡",
+};
+export function captionEmoji(text: string, enabled?: boolean): string {
+  if (!enabled) return "";
+  for (const token of text.toLowerCase().match(/[a-záéíóúüñ]+/g) ?? []) if (EMOJI_WORDS[token]) return EMOJI_WORDS[token]!;
+  return "";
+}

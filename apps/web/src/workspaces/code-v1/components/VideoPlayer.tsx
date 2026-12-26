@@ -2,12 +2,12 @@
 // con los mismos efectos, titulos y subtitulos que pondra el motor al exportar, y una linea de tiempo que se edita con el dedo.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { AudioLines, Contrast, Film, Gauge, LoaderCircle, Minus, Music, Pause, Play, Plus, Scissors, Subtitles, SunDim, Trash2, Type, ZoomIn } from "lucide-react";
-import { clock, cutsLength, cutStarts, mediaUrl, waveBytes, type VideoCut, type VideoOverlay, type VideoPlan, type VideoProject } from "../adapters/CodeVideo";
+import { captionEmoji, clock, cutsLength, cutStarts, mediaUrl, waveBytes, type VideoCut, type VideoOverlay, type VideoPlan, type VideoProject } from "../adapters/CodeVideo";
 import { changeCut, changeOverlay, changeSubtitle, clamp, cutAt, FONT_RATIO, lookAt, moveCut, newOverlay, overlayOpacity, removeCut, round, splitAt, trimEdge, type ReplayFrame } from "../adapters/video-edit";
 import { projectSubtitles, segmentLength, toSource } from "../adapters/video-timing";
 
-export type Selection = { type: "cut"; index: number; sheet?: "speed" | "zoom" | "color" | "fade" } | { type: "sub"; id: string } | { type: "overlay"; id: string } | null;
-const DEFAULT_STYLE = { template: "clean" as const, color: "#ffffff", size: 44, position: "bottom" as const };
+export type Selection = { type: "cut"; index: number; sheet?: "speed" | "zoom" | "color" | "fade" | "transition" } | { type: "sub"; id: string } | { type: "overlay"; id: string } | null;
+const DEFAULT_STYLE = { template: "clean" as const, color: "#ffffff", size: 44, position: "bottom" as const, emoji: false };
 const SWATCHES = ["#ffffff", "#ffd166", "#ff7a9c", "#7ee0c3", "#a77cf5", "#111111"];
 const VIDEO_LANE = 46;
 
@@ -65,14 +65,15 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
     for (const item of overlays) { const node = titles.current.get(item.id); if (node) node.style.opacity = String(overlayOpacity(item, at)); }
     const cue = shownCues ? cues.find((item) => at >= item.start && at < item.end) : undefined, box = caption.current;
     const sung = cue && style.template === "word" ? cue.words.filter((word) => at >= word.start).length : 0;
-    const key = cue ? `${cue.id}:${cue.start}:${sung}:${cue.text}:${style.template}` : "";
+    const emoji = cue ? captionEmoji(cue.text, style.emoji) : "";
+    const key = cue ? `${cue.id}:${cue.start}:${sung}:${cue.text}:${style.template}:${emoji}` : "";
     if (box && key !== state.cue) {
       state.cue = key;
-      box.replaceChildren(...(!cue ? [] : style.template === "word" && cue.words.length ? cue.words.flatMap((word, index) => {
+      box.replaceChildren(...(!cue ? [] : [...(style.template === "word" && cue.words.length ? cue.words.flatMap((word, index) => {
         const node = document.createElement("span");
         node.textContent = word.text; node.dataset.sung = String(index < sung);
         return [node, " "];
-      }) : [cue.text]));
+      }) : [cue.text]), ...(emoji ? [" " + emoji] : [])]));
       box.hidden = !cue;
     }
   }, [time]);
@@ -153,6 +154,15 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
           el.pause(); state.slot = 1 - state.slot;
           place(state.slot, next, 0, true); show(state.slot);
           if (cut.audio_id || next.audio_id) sounds(starts[state.index]!, true);
+          // Transicion hacia este corte: el mismo tipo que exporta el motor, en el reproductor.
+          const move = next.transition;
+          if (move) {
+            const ms = Math.max(100, move.seconds * 1000);
+            const steps = move.type === "slide" ? [{ transform: "translateX(18%)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }]
+              : move.type === "zoom" ? [{ transform: "scale(1.14)", opacity: 0.35 }, { transform: "scale(1)", opacity: 1 }]
+              : [{ opacity: 0 }, { opacity: 1 }];
+            videos.current[state.slot]?.animate(steps, { duration: ms, easing: "ease-out" });
+          }
         }
         place(1 - state.slot, cuts[state.index + 1], 0, false);
         if (!urlOf(next)) { const at = starts[state.index]!; pause(); seek(at); return; }
@@ -374,7 +384,7 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
       <button type="button" disabled={!canEdit} onClick={split}><Scissors size={15}/>Partir</button>
       {cut ? <>
         <button type="button" disabled={!canEdit || cuts.length < 2} onClick={() => { onSelect(null); onSave(removeCut(plan, cutIndex)); }}><Trash2 size={15}/>Borrar</button>
-        {([["speed", "Velocidad", Gauge], ["zoom", "Zoom", ZoomIn], ["color", "Color", Contrast], ["fade", "Fundido", SunDim]] as const).map(([key, text, Icon]) =>
+        {([["speed", "Velocidad", Gauge], ["zoom", "Zoom", ZoomIn], ["color", "Color", Contrast], ["fade", "Fundido", SunDim], ["transition", "Transición", Film]] as const).map(([key, text, Icon]) =>
           <button key={key} type="button" aria-expanded={sheet === key} disabled={!canEdit} onClick={() => onSelect({ type: "cut", index: cutIndex, ...(sheet === key ? {} : { sheet: key }) })}><Icon size={15}/>{text}</button>)}
       </> : null}
       <button type="button" disabled={!canEdit} onClick={addTitle}><Type size={15}/>Título</button>
@@ -390,6 +400,11 @@ export default function VideoPlayer({ project, canEdit, mediaReady, frame, time,
       {([["Brillo", "brightness", 0.5, 1.5], ["Contraste", "contrast", 0.5, 1.5], ["Color", "saturation", 0, 2]] as const).map(([text, key, min, max]) => <Slider key={key} label={text} value={color[key]} min={min} max={max} step={0.05} disabled={!canEdit} onDraft={(value) => change(changeCut(plan, cutIndex, { color: { ...color, [key]: value } }))} onSave={save}/>)}</div>}
     {cut && sheet === "fade" && <div className="agvid-sheet">{chip("Al empezar", Boolean(cut.fade_in), { fade_in: cut.fade_in ? 0 : 0.6 })}{chip("Al acabar", Boolean(cut.fade_out), { fade_out: cut.fade_out ? 0 : 0.6 })}
       {chip("A negro", cut.fade_color !== "white", { fade_color: "black" })}{chip("A blanco", cut.fade_color === "white", { fade_color: "white" })}</div>}
+    {cut && sheet === "transition" && <div className="agvid-sheet">
+      {([["mix", "Mezcla"], ["slide", "Deslizar"], ["zoom", "Zoom"], ["fade", "Fundido"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={cut.transition?.type === key} disabled={!canEdit || cutIndex === 0}
+        onClick={() => patchCut({ transition: { type: key, seconds: cut.transition?.seconds ?? 0.35 } })}>{text}</button>)}
+      {chip("Sin transición", !cut.transition, { transition: null })}
+      <small>{cutIndex === 0 ? "El primer corte no entra desde otro." : "Entra desde el corte anterior. El montaje se acorta lo que dura."}</small></div>}
     {sub && <div className="agvid-sheet"><TextField key={sub.id} label="Texto del subtítulo" value={sub.text} max={300} disabled={!canEdit} onSave={(text) => onSave(changeSubtitle(plan, sub.id, { text }))}/>
       <button type="button" disabled={!canEdit} onClick={() => subEdge("start")}>Empieza aquí</button><button type="button" disabled={!canEdit} onClick={() => subEdge("end")}>Termina aquí</button>
       <button type="button" disabled={!canEdit} onClick={() => { onSelect(null); onSave(changeSubtitle(plan, sub.id, null)); }}><Trash2 size={14}/>Quitar</button></div>}

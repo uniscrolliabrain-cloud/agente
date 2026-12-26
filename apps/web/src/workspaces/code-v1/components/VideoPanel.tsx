@@ -1,7 +1,7 @@
 // CODE_VIDEO_V1 - el panel de video: reproductor instantaneo, linea de tiempo, pasos del agente y subidas.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Check, Download, Film, FolderOpen, Image, LoaderCircle, Music, Play, RotateCcw, SlidersHorizontal, Sparkles, Subtitles, Trash2, Type, Undo2, Upload, X } from "lucide-react";
-import { clock, cutsLength, downloadOutput, proposeShorts, readBrand, readSavedUpload, readTexts, saveBrand, type Brand, type VideoAsset, type VideoCaptionStyle, type VideoJob, type VideoOutput, type VideoPlan, type VideoSettings, type VideoState } from "../adapters/CodeVideo";
+import { clock, cutsLength, downloadOutput, proposeShorts, readBrand, readSavedUpload, readTexts, removeRange, saveBrand, type Brand, type VideoAsset, type VideoCaptionStyle, type VideoJob, type VideoOutput, type VideoPlan, type VideoSettings, type VideoState } from "../adapters/CodeVideo";
 import { projectSubtitles } from "../adapters/video-timing";
 import { HIDE_BELOW, MIN_PANEL, ownTouches, panelHeight } from "../adapters/terminal-touch";
 import { newOverlay, summaryOf } from "../adapters/video-edit";
@@ -30,10 +30,11 @@ export default function VideoPanel({ video, available, composer }: { video: Code
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<VideoState | null>(null), [selection, setSelection] = useState<Selection>(null);
   const [sheet, setSheet] = useState<"files" | "captions" | "guapo" | "text" | "export" | "retouch" | null>(null), [faithful, setFaithful] = useState(false);
-  const [style, setStyle] = useState<"dynamic" | "elegant" | "interview" | "ad">("dynamic"), [wanted, setWanted] = useState<0 | 30 | 60 | 90>(0);
+  const [polishStyle, setPolishStyle] = useState<"dynamic" | "elegant" | "interview" | "ad">("dynamic"), [wanted, setWanted] = useState<0 | 30 | 60 | 90>(0);
   const [format, setFormat] = useState<"auto" | "horizontal" | "vertical">("auto"), [exportFormat, setExportFormat] = useState<"horizontal" | "vertical" | "square" | undefined>(undefined);
   const [jump, setJump] = useState<{ at: number; seq: number } | null>(null), [textResult, setTextResult] = useState<{ title: string; description: string; tags: string[]; note: string } | null>(null), [shortsText, setShortsText] = useState<string | null>(null);
   const [brand, setBrand] = useState<Brand | null>(null);
+  const [cutAway, setCutAway] = useState<{ text: string; at: number } | null>(null), [selectedWord, setSelectedWord] = useState<{ sub: string; text: string; start: number; end: number } | null>(null);
   const time = useRef(0);
   const grip = useRef<{ y: number; height: number } | null>(null), gripRef = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -45,7 +46,7 @@ export default function VideoPanel({ video, available, composer }: { video: Code
   const gripUp = (event: ReactPointerEvent) => { const from = grip.current; grip.current = null; if (from) settle(Math.min(limit, from.height + from.y - event.clientY)); };
 
   const replay = useVideoReplay(video.pending, project?.revision ?? 0);
-  useEffect(() => { time.current = 0; setDraft(null); setSelection(null); setSheet(null); setFaithful(false); setJump(null); setTextResult(null); setShortsText(null); void readBrand().then((value) => setBrand(value.brand), () => undefined); }, [video.id]);
+  useEffect(() => { time.current = 0; setDraft(null); setSelection(null); setSheet(null); setFaithful(false); setJump(null); setTextResult(null); setShortsText(null); setCutAway(null); setSelectedWord(null); void readBrand().then((value) => setBrand(value.brand), () => undefined); }, [video.id]);
   /** Lo que se ve: el dedo manda sobre la animacion, y la animacion sobre el montaje guardado. */
   const state = draft ?? replay.state, plan = state?.plan ?? project?.plan, settings = state?.settings ?? project?.settings;
   const shown = useMemo(() => project && plan ? { ...project, plan, ...(settings ? { settings } : {}) } : null, [project, plan, settings]);
@@ -151,6 +152,7 @@ export default function VideoPanel({ video, available, composer }: { video: Code
       {sheet === "captions" && plan?.subtitles && <div className="agvid-sheet" role="group" aria-label="Estilo de los subtítulos">
         {([["clean", "Limpia"], ["highlight", "Destacada"], ["word", "Palabra a palabra"], ["bounce", "Rebote"], ["pop", "Palabra clave"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={style.template === key} disabled={!canEdit} onClick={() => saveSettings({ caption_style: { ...style, template: key } })}>{text}</button>)}
         {([["top", "Arriba"], ["middle", "Centro"], ["bottom", "Abajo"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={style.position === key} disabled={!canEdit} onClick={() => saveSettings({ caption_style: { ...style, position: key } })}>{text}</button>)}
+        <button type="button" aria-pressed={Boolean(style.emoji)} disabled={!canEdit || (style.template !== "clean" && style.template !== "highlight" && style.template !== "word" && style.template !== "bounce" && style.template !== "pop")} onClick={() => saveSettings({ caption_style: { ...style, emoji: !style.emoji } })}>Emoji</button>
         <Swatches value={style.color} disabled={!canEdit} onPick={(color) => saveSettings({ caption_style: { ...style, color } })}/>
         <Slider label="Tamaño" value={style.size} min={24} max={96} step={1} disabled={!canEdit} onDraft={(size) => touch({ settings: { ...settings, caption_style: { ...style, size } } })} onSave={() => saveSettings({ caption_style: style })}/>
         <button type="button" disabled={!canEdit} onClick={() => saveSettings({ subtitles: settings?.subtitles === "off" ? "original" : "off" })}>{settings?.subtitles === "off" ? "Mostrar" : "Ocultar"}</button>
@@ -159,14 +161,14 @@ export default function VideoPanel({ video, available, composer }: { video: Code
 
       {sheet === "guapo" && project && <div className="agvid-sheet" role="group" aria-label="Déjalo guapo">
         <p className="agvid-hint">Elige estilo. Agentia Code lo monta y lo puedes deshacer entero.</p>
-        {([["dynamic", "Dinámico"], ["elegant", "Elegante"], ["interview", "Entrevista"], ["ad", "Anuncio"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={style === key} disabled={!canEdit} onClick={() => setStyle(key)}>{text}</button>)}
+        {([["dynamic", "Dinámico"], ["elegant", "Elegante"], ["interview", "Entrevista"], ["ad", "Anuncio"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={polishStyle === key} disabled={!canEdit} onClick={() => setPolishStyle(key)}>{text}</button>)}
         <p className="agvid-hint">Duración</p>
         <button type="button" aria-pressed={wanted === 0} disabled={!canEdit} onClick={() => setWanted(0)}>Sin cambiar</button>
         {([30, 60, 90] as const).map((value) => <button key={value} type="button" aria-pressed={wanted === value} disabled={!canEdit} onClick={() => setWanted(value)}>{value} s</button>)}
         <p className="agvid-hint">Formato</p>
         {([["auto", "Como está"], ["vertical", "Vertical"], ["horizontal", "Horizontal"]] as const).map(([key, text]) => <button key={key} type="button" aria-pressed={format === key} disabled={!canEdit} onClick={() => setFormat(key)}>{text}</button>)}
         <label className="agvid-hint"><input type="checkbox" checked={Boolean(settings?.vision)} disabled={!canEdit} onChange={(event) => saveSettings({ vision: event.target.checked })}/> Para verlo, envío algunas imágenes a Google</label>
-        <button type="button" data-main disabled={!canEdit || busy || !cuts.length} onClick={() => { setSheet(null); void video.polish(style, wanted || undefined, format === "auto" ? undefined : format); }}><Sparkles size={15}/>Hazlo guapo</button>
+        <button type="button" data-main disabled={!canEdit || busy || !cuts.length} onClick={() => { setSheet(null); void video.polish(polishStyle, wanted || undefined, format === "auto" ? undefined : format); }}><Sparkles size={15}/>Hazlo guapo</button>
       </div>}
       {sheet === "retouch" && <div className="agvid-sheet" role="group" aria-label="Retocar">
         <button type="button" disabled={Boolean(upload)} onClick={() => { if (!project?.assets.length) { pick(); return; } setSelection(null); setSheet("files"); }}><FolderOpen size={16}/>Archivos</button>
@@ -185,12 +187,19 @@ export default function VideoPanel({ video, available, composer }: { video: Code
       {sheet === "text" && project && plan && <div className="agvid-sheet agvid-texts" role="group" aria-label="Texto del vídeo">
         {!plan.subtitles?.length ? <button type="button" data-main disabled={!canEdit || busy} onClick={() => void video.caption("auto")}><Subtitles size={15}/>Poner subtítulos</button>
           : <><button type="button" disabled={!canEdit || busy} onClick={() => void video.cleanSpeech("suave", true)}>Quitar muletillas</button>
-            {plan.subtitles.map((sub) => { const cue = projectSubtitles(plan, [sub])[0]; return <div key={sub.id} className="agvid-textrow">
-              <button type="button" className="agvid-word" onClick={() => { if (cue) setJump({ at: cue.start, seq: Date.now() }); }}>{sub.text.replace(/\n/g, " ")}</button>
+            {plan.subtitles.map((sub) => { const cue = projectSubtitles(plan, [sub])[0]; const words = cue?.words?.length ? cue.words : []; return <div key={sub.id} className="agvid-textrow">
+              {words.length > 0 ? <span className="agvid-phrase">{words.map((word, index) => <button key={index} type="button" className="agvid-word" aria-pressed={selectedWord?.sub === sub.id && selectedWord.text === word.text && Math.abs(selectedWord.start - word.start) < 0.01}
+                onClick={() => { setJump({ at: word.start, seq: Date.now() }); setSelectedWord({ sub: sub.id, text: word.text, start: word.start, end: word.end }); }}>{word.text}</button>)}</span>
+                : <button type="button" className="agvid-word" onClick={() => { if (cue) setJump({ at: cue.start, seq: Date.now() }); }}>{sub.text.replace(/\n/g, " ")}</button>}
+              <button type="button" disabled={!canEdit || !cue} onClick={() => { if (!cue) return; savePlan({ ...plan, segments: removeRange(plan, cue.start, cue.end), clips: [] }); setCutAway({ text: sub.text.replace(/\n/g, " "), at: cue.start }); setSelectedWord(null); }}>Quitar</button>
               <button type="button" disabled={!canEdit} onClick={() => { const next = window.prompt("Corregir subtítulo (no corta el vídeo)", sub.text.replace(/\n/g, " ")); if (next && next.trim()) savePlan({ ...plan, subtitles: plan.subtitles!.map((item) => item.id === sub.id ? { ...item, text: next.trim(), words: [], edited: true } : item) }); }}>Corregir</button>
             </div>; })}
+            {selectedWord && <div className="agvid-textrow agvid-marked"><span>Palabra marcada: <b>{selectedWord.text}</b></span>
+              <button type="button" disabled={!canEdit} onClick={() => { savePlan({ ...plan, segments: removeRange(plan, selectedWord.start, selectedWord.end), clips: [] }); setCutAway({ text: selectedWord.text, at: selectedWord.start }); setSelectedWord(null); }}>Quitar palabra</button>
+              <button type="button" onClick={() => setSelectedWord(null)}>Soltar</button></div>}
+            {cutAway && <div className="agvid-textrow agvid-cutaway"><s>{cutAway.text}</s><button type="button" disabled={busy} onClick={() => { setCutAway(null); void video.undo(); }}>Recuperar</button></div>}
           </>}
-        <p className="agvid-hint">Toca una frase para ir a ese momento. Corregir cambia el subtítulo sin cortar el vídeo; Quitar muletillas sí recorta y se deshace.</p>
+        <p className="agvid-hint">Toca una palabra para ir a ese momento y marcarla. Quitar corta ese trozo; Recuperar lo devuelve. Corregir cambia el subtítulo sin cortar el vídeo; Quitar muletillas recorta y se deshace.</p>
       </div>}
       {sheet === "export" && project && <div className="agvid-sheet" role="group" aria-label="Exportar">
         <button type="button" aria-pressed={exportFormat === undefined} onClick={() => setExportFormat(undefined)}>Como el montaje</button>

@@ -1,50 +1,85 @@
 # Seguimiento de la campaña «vídeos guapos»
 
 Rama `agente`: `feat/video-guapo`, sale de `origin/antesala` `196801e54`.
-Rama motor: `feat/video-guapo`, sale de `main` actualizada + PR #6 incorporado (fast-forward `11f74de`).
+Rama motor: `feat/video-guapo`, sale de `main` actualizada + PR #6 incorporado (fast-forward `11f74de`) y el trabajo de la campaña.
 No se ha tocado `main`, `antesala`, producción, claves ni datos reales. No se ha fusionado ningún PR.
 
 ## Estado por mejora
 
 | N.º | Mejora | Estado | Qué hay y qué falta |
 |---|---|---|---|
-| 1 | «Déjalo guapo» con estilos | A medias | Motor `polish` con cuatro estilos, fases, rollback y `group`; botón y hoja en el panel. Recorrido real en navegador NOT_RUN. |
-| 2 | Ver imágenes y revisar | A medias | Ficha local, visión opt-in en motor con límite/caché/uso, `see`, revisión local y descripciones; casilla con la frase exacta en el panel. Visión real con Gemini NOT_RUN (sin clave). |
-| 3 | Quitar «eh», repeticiones y tomas falladas | A medias | `clean_speech` con niveles suave/normal/fuerte, márgenes y conservación de sentido. El modelo real de transcripción y los sonidos cortos sin palabra asociada no se probaron; «eh» no fiable. |
-| 4 | Editar tocando el texto | A medias | Pestaña Texto: ir a una frase, corregir subtítulo sin cortar y quitar muletillas; salto en el reproductor. Falta seleccionar palabras y borrar el trozo con tachado y Recuperar. |
-| 5 | Subtítulos con más vida | A medias | Plantillas `bounce` y `pop`, palabra clave, color/acento, posición automática sin tapar cara y márgenes verticales en motor; botones Rebote y Palabra clave. Emoji NO implementado. |
-| 6 | Zooms automáticos con cara | Hecha en motor | `auto_zoom` y fase de `polish`; prueba automática PASS. Falta examen visual. |
-| 7 | Sonido profesional | A medias | Perfil v2 a -14 LUFS y tope -1 dBTP, legacy -16, microfundidos y voz limpia; mezcla de música existente. Faltan efectos suaves de títulos/cortes y medición real de LUFS. |
-| 8 | Color y luz automáticos | A medias | Corrección automática por estilo en motor y prueba PASS. Falta botón Antes/Después en el panel. |
-| 9 | Tomas de apoyo | A medias | `kind: "video"` en overlays y fotos con movimiento en motor; prueba de render PASS. Elección automática por contenido y propuesta de grabaciones: parcial. |
-| 10 | Transiciones | No hecha | Sin implementar (riesgo de descuadre en tiempos). |
-| 11 | Marca guardada | A medias | `DATA/brand/brand.json`, copia propia de archivos, logo por API, estilos como datos, edición básica de nombre/cargo/colores en panel. Falta botón de logo y rótulo/entrada/cierre en panel. |
-| 12 | De un vídeo largo, varios cortos | A medias | Motor propone 3-8 cortos de 20-60 s y crea proyectos verticales con archivo compartido por hardlink; prueba PASS. Panel solo enumera propuestas: falta marcar y crear. |
-| 13 | Portada, título y descripción | A medias | Motor propone tres portadas, las exporta y genera textos solo con lo dicho; panel muestra textos con Copiar. Falta editar/exportar portada desde el panel. |
+| 1 | «Déjalo guapo» con estilos | Hecha en motor y panel | Motor `polish` con cuatro estilos, fases, rollback y `group`; botón y hoja en el panel. Recorrido real en Chromium 360x800 con founder local y «Hazlo guapo» por el proxy real (cambió el proyecto a 14 segmentos con transiciones). Vision real: NOT_RUN (sin clave). |
+| 2 | Ver imágenes y revisar | A medias | Ficha local, visión opt-in en motor con límite/caché/uso, `see`, revisión local y descripciones; casilla con la frase exacta en el panel. Visión real con Gemini: NOT_RUN (sin `GEMINI_API_KEY`). |
+| 3 | Quitar «eh», repeticiones y tomas falladas | A medias | `clean_speech` con niveles, márgenes y conservación de sentido; `polish` lo usa. El modelo real de transcripción: NOT_RUN (sin `faster-whisper` en el venv); material de prueba con voz sintética. |
+| 4 | Editar tocando el texto | Hecha | Pestaña Texto: palabras clicables, «Quitar palabra» (tachado `<s>`), «Recuperar», «Quitar» subtítulo entero y corrección. Probado en 360x800; visto en 412x915. |
+| 5 | Subtítulos con más vida | Hecha | Plantillas `bounce`/`pop`, palabra clave, color/acento, posición automática sin tapar cara, título arriba y subtítulos abajo si hay conflicto. Emoji opcional por bloque; en export se dibuja con `NotoEmoji.ttf` (subset monocromo OFL, 12 KB) porque libass no pinta Noto Color Emoji. |
+| 6 | Zooms automáticos con cara | Hecha en motor | `auto_zoom` y fase de `polish`; detección de caras corregida con aspecto real (13 caras en vertical, 30 en horizontal). Visto en fotogramas; examen humano fino pendiente. |
+| 7 | Sonido profesional | A medias | Perfil v2 a -14 LUFS y tope -1 dBTP, legacy -16, microfundidos y voz limpia; medido en los tres exports (1 y 2 con voz sintética; 3 silencio). Efectos suaves de títulos/cortes: pendientes. |
+| 8 | Color y luz automáticos | A medias | Corrección automática por estilo y prueba PASS. Botón Antes/Después en el panel: NOT_RUN. |
+| 9 | Tomas de apoyo | A medias | `kind: "video"` y fotos con movimiento en motor; overlay de imagen en los exports. Elección automática por contenido: parcial (sin visión real). |
+| 10 | Transiciones | Hecha | `Segment.transition = {type: mix|slide|zoom|fade, seconds}`; `timing.py`/`video-timing.ts` con solape (`segmentStarts`, `transitionSeconds`, `planLength`, `to_output`, `to_source`, `project_subtitles`); render con `xfade`/`acrossfade`; `polish` aplica mix 0.25 / fade 0.35 / zoom 0.3 / interview ninguna. `timing-cases.json` idéntico en ambos repos. |
+| 11 | Marca guardada | A medias | `DATA/brand/brand.json`, copia propia de archivos, logo por API, estilos como datos, edición básica de nombre/cargo/colores. Botón de logo y rótulo/entrada/cierre en panel: pendiente. |
+| 12 | De un vídeo largo, varios cortos | A medias | Motor propone 3-8 cortos de 20-60 s y crea proyectos verticales con archivo compartido por hardlink; prueba PASS. Sacar cortos desde el panel: NOT_RUN. |
+| 13 | Portada, título y descripción | A medias | Motor propone tres portadas, las exporta y genera textos; panel muestra textos con Copiar. Exportar/editar portada desde el panel: NOT_RUN. |
+
+## Entorno preparado
+
+- **Navegador real**: Chromium de Playwright contra Vite en `0.0.0.0:3002` y API live en `127.0.0.1:8787` con founder local (`uniscrolliabrain@gmail.com`) y datos en `/tmp/agente-live2`; motor en `127.0.0.1:8901` con datos en `/tmp/agntia-data`. Proxy `/api/code/*` con `CODE_PROXY_ENABLED=1` y `ALLOWED_ORIGINS` con el origen del preview.
+- **Docker**: daemon rootless arrancado en `/tmp/docker2/docker.sock`, pero la construcción de la imagen falla al registrar la capa (`failed to register layer: failed to Lchown "etc/gshadow" for UID 0, GID 42`) por falta de `/etc/subuid` y de permisos; sin sudo/root no se puede corregir. Build y transcripción dentro de la imagen: **NOT_RUN**.
+- **Correcciones reales encontradas en el recorrido**:
+  - `VideoPanel.tsx`: estado `style` declarado dos veces (impedía compilar); renombrado a `polishStyle`/`setPolishStyle`.
+  - `apps/server/src/app.ts`: el proxy devolvía 404 en `polish`, `texts`, `brand`, `shorts`, `covers`, `vision`, `clean-speech`, `see`, `auto-zoom`; allowlist ampliada y comprobada por HTTP real.
+  - `media.py`: `caption_tools.ass(...)` recibía `position` como quinto argumento posicional, que era `font`; el ASS salía con `Fontname: None` y **los subtítulos no se quemaban en ningún export**. Corregido con `position=position` y comprobado en fotogramas.
+  - `captions.py`: Noto Color Emoji no se dibuja con libass; cambiado a `NotoEmoji.ttf` monocromo OFL con override `{\fnNoto Emoji}`, comprobado en fotograma (🔥 visible).
+  - `media.py`: si hay título arriba, `caption_position` baja los subtítulos para que no se pisen.
+  - `code-video.css`: botones de acción a 44 px y hoja `agvid-sheet` con `flex-wrap` para que no corte textos en 360/412.
+- **Medición en navegador** (Playwright, JS reales):
+  - 360x800: login real, Ajustes → Agntia Code → Añadir → Vídeo; proyecto 1-hablando (0:14); Texto con palabras, «Quitar palabra» (15 cortes, `<s>`=1, «Recuperar» 44 px), «Quitar» subtítulo y recuperar; hoja Déjalo guapo sin desbordes (`scrollW=360`, botones 44 px).
+  - 412x915: panel, Texto y hoja Déjalo guapo (`scrollW=412`, botones de acción 44 px, todos dentro de 402 px; los únicos nodos <44 px son las etiquetas de la línea de tiempo, de 20 px).
+  - Capturas en `.tmp/shots/` (no se commitean).
+  - NOT_RUN desde el panel: subir vídeo, exportar con el botón Exportar/descargar, portada/cortos, casilla de visión y deshacer `polish` entero.
+
+## Exportaciones y examen visual
+
+Ruta `/tmp/agntia-exports` (fuera de los repos, sin subir). Ronda 2 con subtítulos y emoji ya corregidos; hojas en `*-r2-sheet.jpg` y reports en `*-report.json`. Medidas tomadas con `ffprobe`, `loudnorm` y `stat`.
+
+| Vídeo | Antes | Guapo | Medidas guapo | Notas |
+|---|---|---|---|---|
+| 1-hablando (vertical) | 72.0 s, 1.42 MB, 1080x1920, 25 fps, -13.18 LUFS, -4.29 dBTP | 14.90 s, 0.70 MB, 1080x1920, 25 fps, -12.88 LUFS, -4.78 dBTP | 14 segmentos, 2 transiciones `mix` 0.25 s; issues `[]` | Título arriba; subtítulos abajo con emoji monocromo (🔥, 🔑, 🎬) en los tramos con cue. Algunos huecos sin subtítulo porque los subtítulos sintéticos no coinciden con los cortes que elige `polish`. Nota de `polish` dice «subtítulos arriba» aunque el render los baja por el título. |
+| 2-entrevista (horizontal) | 300.0 s, 5.85 MB, 1920x1080, 25 fps, -13.48 LUFS, -4.09 dBTP | 5.92 s, 0.65 MB, 1920x1080, 25 fps, -13.38 LUFS, -3.75 dBTP | 5 segmentos, 3 `fade` 0.35 s; issues `[]` | Corte muy agresivo (300→5.9 s) con el material sintético. Solo 2 cues exportados («La clave está en la práctica. 🔑» y «El error más común es la prisa. ❌»); el resto se descarta por no solapar con los cortes. |
+| 3-producto (horizontal) | 21.0 s, 0.29 MB, 1920x1080 | 20.40 s, 0.36 MB, 1920x1080, 25 fps, silencio (`-inf` LUFS) | 3 segmentos, 2 `zoom` 0.3 s; issues `frozen`×3 + `silent` | Fotos/tomas sin voz: sin subtítulos (esperado). Título «Producto estrella» 0.2–3.5 s; revisión local avisa de imagen congelada y silencio. |
+
+Revisión técnica (escala 1-5, juicio del agente, no de una persona):
+
+| Vídeo | Gancho | Ritmo | Encuadre | Luz | Sonido | Subtítulos | Marca |
+|---|---|---|---|---|---|---|---|
+| 1-hablando | 3 | 4 | 4 | 3 | 3 | 2 | 2 |
+| 2-entrevista | 2 | 2 | 4 | 3 | 3 | 2 | 3 |
+| 3-producto | 2 | 3 | 3 | 4 | 1 | 1 | 2 |
+
+Rondas: la ronda 1 mostró subtítulos ausentes en el MP4 y emoji sin pintar; se corrigieron la fuente del ASS y la fuente de emoji, y la ronda 2 se exportó y revisó de nuevo. La ronda 2 es la entregada. La causa principal de las notas bajas de subtítulos es el material sintético (voz de armónicos y subtítulos sintéticos), no una medida de calidad con voz real.
 
 ## Pruebas ejecutadas
 
-- Motor: `cd agntia-video && .venv/bin/python -m pytest -q` → **76 passed, 12 subtests passed** (PASS). Incluye `tests/test_guapo.py` (11 pruebas): estado 3 y estilos, ficha local/caché, visión apagada e inyección como dato, limpieza de voz y deshacer, subtítulos y evitación de cara, perfiles de audio, auto zoom, `polish` con deshacer total, cortos con archivo compartido, portadas/textos, overlay de vídeo y formato cuadrado.
-- Agente: `node --import tsx --test apps/server/src/code/video-control.test.ts apps/web/tests/code-video.test.ts` → **23 tests, 23 pass** (PASS). Incluye herramientas nuevas, motor antiguo, visión apagada, rutas del puente y panel.
-- Tipos: `corepack pnpm typecheck` → **exit 0** (PASS).
-- Generador de material: `python3 agntia-video/scripts/make_test_media.py --out /tmp/agntia-test-media` → **PASS** (exit 0). Genera 3 vídeos (72 s vertical, 300 s horizontal, tres tomas de producto de 8/7/6 s), dos fotos PNG y WAV sintéticos; no sube nada. El detector Haar incluido detectó **1 cara** en cada dibujo sintético (`face_a` y `face_b`), así que el seguimiento de caras tiene material válido; el examen visual de los zooms sigue NOT_RUN.
-- Voz: **NOT_RUN con TTS** (no hay `espeak`/`flite`/Docker ni modelo de voz con licencia comprobada); el generador usa una voz sintética de armónicos, no una voz humana ni un TTS.
-- Docker: `which docker` vacío → build y transcripción dentro de la imagen **NOT_RUN**.
-- Visión real con Gemini, medición de LUFS/pico y desfase: **NOT_RUN**.
-- Recorrido real en navegador 360x800 / 412x915 y revisión visual de fotogramas: **NOT_RUN**.
-- Exportación «antes» con el editor actual y examen de calidad con notas 1-5: **NOT_RUN**.
-- Medición de tiempo/memoria de «Déjalo guapo» con 90 s: **NOT_RUN**.
+- Motor: `cd agntia-video && .venv/bin/python -m pytest -q` → **78 passed, 13 subtests passed** (PASS). Incluye `tests/test_guapo.py` con transiciones, emoji con fuente real (`Style: Default,Instrument Sans` + `{\fnNoto Emoji}🎯`), ficha local, visión apagada, limpieza, audio, zoom, polish, cortos, portadas, overlay de vídeo y formato cuadrado.
+- Agente: `node --import tsx --test apps/server/src/code/video-control.test.ts apps/server/src/code/video-timing.test.ts apps/web/tests/code-video.test.ts` → **27 tests, 27 pass** (PASS).
+- Tipos: `corepack pnpm typecheck` → **exit 0** (PASS); `corepack pnpm --filter @agente/web typecheck` → **exit 0** (PASS). El typecheck raíz no cubría `apps/web`.
+- Contrato de tiempos: `agntia-video/tests/timing-cases.json`, `apps/server/src/code/video-timing.cases.json` y `apps/web/src/workspaces/code-v1/adapters/video-timing.cases.json` son idénticos byte a byte (`cmp` PASS).
+- Navegador real (Chromium Playwright): recorrido 360x800 y 412x915 PASS en lo enumerado arriba; resto NOT_RUN.
+- Docker build y transcripción dentro de la imagen: **NOT_RUN** (fallo de subuid, evidencia arriba).
+- Transcripción real con faster-whisper: **NOT_RUN** (sin modelo/paquete en el venv).
+- Visión real con Gemini: **NOT_RUN** (sin `GEMINI_API_KEY`).
+- TTS real: **NOT_RUN** (no hay TTS local con licencia comprobada; voz de armónicos sintética).
+- Medición de tiempo/memoria de «Déjalo guapo» con 90 s y coste de visión: **NOT_RUN**.
+- Exportación desde el botón del panel y subida desde el panel: **NOT_RUN** (los tres exports se generaron y midieron por la API real del motor).
 
-## Decisiones sencillas
+## PRs
 
-- Nuevo proyecto nace con `audio_profile: "v2"` y `vision: false`; proyectos antiguos conservan `legacy` y -16 LUFS.
-- La marca vive fuera del proyecto en `DATA/brand`; los cortos comparten el archivo grande por hardlink y al borrar uno no se rompe otro.
-- `live_editor: 3` en `/api/status` y `/api/projects/{pid}/live`; el puente deriva `editor` 3 y el panel usa `modern` para editor ≥2 y `v3` para editor ≥3.
-- La voz del material de prueba es sintética (armónicos) porque no hay TTS local con licencia comprobada; las caras son dibujos sintéticos. No se subió nada.
+- `agente`: rama `feat/video-guapo` subida; PR abierto y sin fusionar: https://github.com/uniscrolliabrain-cloud/agente/pull/216 (hacia `antesala`).
+- `agntia-video`: rama `feat/video-guapo` y PR hacia `main` sin fusionar: ver enlace en el informe final y en la PR. Se subió con la integración de GitHub porque el entorno no tiene credenciales de push para ese repositorio; por eso el SHA de la rama remota puede no coincidir con el commit local `288d8ca`.
+- `main` y `antesala` no se tocaron.
 
+## Decisión sencilla pendiente de copiar al servidor
 
-## Entrega y PRs
-
-- `agente`: rama `feat/video-guapo` subida; PR abierto y sin fusionar: https://github.com/uniscrolliabrain-cloud/agente/pull/216 (hacia `antesala`). Commit `c3c62f8e2`.
-- `agntia-video`: rama `feat/video-guapo` con commit local `288d8ca` (sobre `11f74de`, con PR #6 incorporado). El `git push` falló por falta de credenciales en este entorno (`could not read Username for 'https://github.com'`), así que la rama no está subida y el PR hacia `main` queda pendiente de subir desde una máquina con acceso. `main` y `antesala` no se tocaron.
-- Material de prueba en `/tmp/agntia-test-media`, fuera de los repositorios y sin subir. No se exportó el «antes» ni se hizo el examen de calidad (NOT_RUN).
+- El HAAR cascade ya no se guarda en el repo: `analysis.py` usa el que trae `opencv-python-headless` (`cv2.data.haarcascades`) y mantiene el archivo local si existe. Menos tamaño y misma detección.
+- Para el emoji exportado se usa `NotoEmoji.ttf` monocromo (OFL) porque libass no dibuja color; el panel sigue mostrando emoji a color del sistema.
