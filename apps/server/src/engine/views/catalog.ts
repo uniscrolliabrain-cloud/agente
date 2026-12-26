@@ -9,7 +9,7 @@ import type { Store } from "../../db.ts";
 import { TenantScopedStore } from "../../db-tenant.ts";
 import { AppError } from "../../errors.ts";
 import { runInTenantScope } from "../../tenant-scope.ts";
-import { AGENDA_KIND, NAMES, PROFESSIONALS, occursOn, professionalOf, today, type PlannedItem } from "../agents/personas/professional-brief.ts";
+import { AGENDA_KIND, plannedOf, NAMES, PROFESSIONALS, occursOn, professionalOf, today, type PlannedItem } from "../agents/personas/professional-brief.ts";
 import { LeadsService, type LeadFicha } from "../leads.ts";
 
 export type ViewDb = Store | TenantScopedStore;
@@ -38,7 +38,7 @@ type Column = (typeof WORK_COLUMNS)[number];
 export const columnOf = (status: string): Column | undefined => WORK_COLUMNS.find((c) => (c.of as readonly string[]).includes(status));
 
 export const tasksOf = (db: ViewDb, owner: string) => db.list<AgentTask>(owner, "tasks", { limit: 500 });
-export const agendaOf = (db: ViewDb, owner: string) => db.list<PlannedItem>(owner, AGENDA_KIND, { limit: 2000 });
+export const agendaOf = (db: ViewDb, owner: string) => plannedOf(db, owner);
 export const leadsOf = async (db: ViewDb, tenantId: string): Promise<LeadFicha[]> => (db instanceof TenantScopedStore ? new LeadsService(db).list(tenantId) : []);
 const nameOf = (personaId?: string) => { const p = personaId ? professionalOf(personaId) : undefined; return p ? NAMES[p] : ""; };
 
@@ -125,7 +125,7 @@ const catalog: { [K in ViewId]: Definition<K> } = {
   },
   agenda: {
     hint: "lo previsto en la agenda de un profesional o del equipo. Filtros: profesional (sin él, todo el equipo), dia (AAAA-MM-DD; sin él, hoy), dias (de 1 a 7)",
-    available: async (c) => (await c.db.list(c.owner, AGENDA_KIND, { limit: 1 })).length > 0,
+    available: async (c) => (await agendaOf(c.db, c.owner)).length > 0,
     async read(c, f) {
       const all = (await agendaOf(c.db, c.owner)).filter((i) => !f.profesional || i.person === f.profesional);
       const start = f.dia ?? today(c.now), count = f.dias ?? 1;

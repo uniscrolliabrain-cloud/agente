@@ -14,6 +14,8 @@ import { UserService } from "../apps/server/src/users.ts";
 import { TEAM, cargarGrafo, leerSprints } from "../scripts/cargar-grafo.ts";
 import { testConfig } from "./helpers/config.ts";
 
+process.env.SPRINTS_RUNTIME = "todos"; // SPRINTS_ARCHIVADOS_V1 - aquí se prueban encendidos.
+
 const codes = Object.values(TEAM).map((t, i) => ({ ...t, id: `T${"ABCDEFG"[i]}` }));
 const marcos = codes.find((c) => c.name === "Marcos")!.id, pedro = codes.find((c) => c.name === "Pedro")!.id;
 const card = (id: string, chain: string, handoff: string, sops = "`revisar-pipeline` (E); `primer-contacto` no") =>
