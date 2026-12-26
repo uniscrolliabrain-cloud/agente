@@ -156,6 +156,8 @@ La parte real tiene menos notas que una empresa en marcha: acertar aquí es nece
 ## Trato y limpieza de la memoria
 
 - **Primero, lo que la persona dice** (`TRATO_V1`, `engine/spoken.ts`): la hora, la agenda y las conexiones se consultan; no abren la respuesta si nadie pregunta por ellas.
+- **Segundo intento** (`SEGUNDO_INTENTO_V1`, `v2/open-stream.ts`): si el proveedor no ha empezado a los 4 s, se pide otra vez y vale la primera que abra. Ocurre antes de leer nada, así que no repite herramientas. Los tokens de la petición descartada no salen en el recuento de uso.
+- **Hueco libre** (`HUECO_LIBRE_V1`, `v2/inference.ts`): una respuesta cortada ocupa uno de los cuatro huecos hasta que termina de verdad, no hasta que caduca.
 - **Notas vacías** (`NOTA_VACIA_V1`, `v2/slow.ts`): si Slow marca su nota como `unknown`, con relevancia de 0,3 o menos y novedad de 0,2 o menos, sin cambios ni propuestas, se guarda archivada (`expired`) con su origen. Ningún agente la lee.
 - **Estado del worker** (`WORKER_REAL_V1`): sale siempre de su latido, porque corre en otro proceso.
 - **Ideas** (`IDEAS_UTILES_V1`): los boletines no generan ideas.
