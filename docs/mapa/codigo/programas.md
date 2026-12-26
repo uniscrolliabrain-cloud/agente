@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 178 archivos, 21.871 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 177 archivos, 21.821 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -207,7 +207,6 @@ Voz y dictado propios.
 - [termux-equipo.mjs](../../../scripts/termux-equipo.mjs) · 23 líneas — Publica a los profesionales en la base local de Termux.
 - [termux-personal.mjs](../../../scripts/termux-personal.mjs) · 86 líneas — Abre la app personal en el móvil.
 - [termux-sync.sh](../../../scripts/termux-sync.sh) · 43 líneas — Pone al día la copia del móvil.
-- [termux-welabs.sh](../../../scripts/termux-welabs.sh) · 50 líneas — Arranca WeLabs en el móvil.
 - [trans-provider-readiness.mjs](../../../scripts/trans-provider-readiness.mjs) · 779 líneas · 1 prueba — Comprueba si los proveedores están listos, solo leyendo. Dentro: `REGISTRY_NAMES`, `CAMPAIGN_ONLY`, `unregisteredNames`, `SPECS`, `inspect`.
 - [trans06-truth-diagnose.ts](../../../scripts/trans06-truth-diagnose.ts) · 163 líneas · 1 prueba — Diagnóstico de dónde sale cada dato. Dentro: `diagnose`, `render`, `DiagnosisConflict`, `Diagnosis`.
 - [verify-server-dist.mjs](../../../scripts/verify-server-dist.mjs) · 55 líneas — Prueba que la versión compilada arranca.

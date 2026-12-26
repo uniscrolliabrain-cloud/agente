@@ -2,7 +2,7 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, separar el laboratorio.
+**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, retirar las automatizaciones históricas y las copias exactas que puedan unificarse.
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
@@ -34,6 +34,8 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 
 - En el bloque 2b se conservaron las piezas con contrato, uso indirecto o sustitución sin demostrar. El resultado está en [Piezas sueltas](../PIEZAS-SUELTAS.md#resultado-del-bloque-2b).
 
+- El bloque 2c guardó el árbol completo de `apps/ui-lab` en la rama [laboratorio](https://github.com/uniscrolliabrain-cloud/agente/tree/laboratorio). Build y 279 pruebas web en verde. Captura de acceso y 15 entradas del menú iguales antes y después en Chromium móvil y escritorio.
+
 ## Falta el responsable
 
 - Para pasar a `main`, comprobar `antesala/probada` y que `/api/health` de antesala devuelve el mismo SHA.
@@ -41,6 +43,8 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - Sigue pendiente una copia fuera del servidor, según la preparación.
 
 ## No salió
+
+- La prueba de navegador histórica llega al selector antiguo de comunicaciones `.comms` y se detiene. La comparación de acceso y menú se ejecutó por separado.
 
 - La suite local del bloque 1 encontró cuatro fallos de espacio en las pruebas de archivos. El CI de GitHub dio verde en el SHA publicado.
 - La prueba PostgreSQL se ejecutó sobre un clúster temporal en memoria. El contenedor local se quedó sin espacio antes de arrancar.
