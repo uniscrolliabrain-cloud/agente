@@ -133,6 +133,7 @@ function startBackupScheduler(): () => void {
           retentionDays: config.backupRetentionDays ?? 0,
           // BACKUP_DATA_DIR_V1 - sin esto el backup busca /app/dist/.agente.
           dataDir: config.dataDir,
+          databaseUrl: config.databaseUrl,
         }),
       )
       .then((result) => {

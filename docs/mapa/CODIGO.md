@@ -15,7 +15,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 107 | 22.946 | 25 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 107 | 22.934 | 25 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 100 | 20.576 | 26 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 76 | 11.178 | 21 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 65 | 6439 | 19 KB |
@@ -27,8 +27,8 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 142 | 19.964 | 32 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 223 | 25.512 | 53 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 113 | 11.244 | 34 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 182 | 22.304 | 34 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 732 | 61.801 | 110 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 182 | 22.290 | 34 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 732 | 61.819 | 110 KB |
 
 ## Las piezas que más se usan
 
@@ -43,8 +43,8 @@ Cambiar una de estas afecta a mucho código.
 - [apps/server/src/db-tenant.ts](../../apps/server/src/db-tenant.ts) · lo usan 82 — Envuelve la base de datos para que cada empresa solo vea lo suyo.
 - [packages/domain/src/cognition-v2.ts](../../packages/domain/src/cognition-v2.ts) · lo usan 68 — Formas de los datos de la memoria V2.
 - [packages/domain/src/agent.ts](../../packages/domain/src/agent.ts) · lo usan 47 — Forma de una tarea, sus pasos y estados, y del rol de un agente.
-- [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 42 — Registro técnico con su hilo de seguimiento y los secretos tapados.
-- [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 41 — Lee y comprueba todas las variables de configuración del servidor.
+- [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 42 — Lee y comprueba todas las variables de configuración del servidor.
+- [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 41 — Registro técnico con su hilo de seguimiento y los secretos tapados.
 - [apps/server/src/engine/tenant.ts](../../apps/server/src/engine/tenant.ts) · lo usan 39 — El único sitio donde se averigua la empresa.
 - [apps/server/src/users.ts](../../apps/server/src/users.ts) · lo usan 37 — Usuarios: alta, contraseña, rol y datos de cada persona.
 - [packages/domain/src/sop.ts](../../packages/domain/src/sop.ts) · lo usan 37 — Forma de un procedimiento y de cada uno de sus pasos. Contrato central.

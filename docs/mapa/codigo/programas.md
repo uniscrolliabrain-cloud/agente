@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.304 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 182 archivos, 22.290 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -157,8 +157,8 @@ Voz y dictado propios.
 
 - [admin-create.ts](../../../scripts/admin-create.ts) · 64 líneas — Crea (o repara) el primer admin sin pasar por la UI. Necesario porque los usuarios solo los crea un admin y el primer admin solo nace de ADMIN_EMAIL/ADMIN_PASSWORD.
 - [backfill-task-tenant.ts](../../../scripts/backfill-task-tenant.ts) · 29 líneas — Pone empresa a las tareas antiguas que no la tienen.
-- [backup-tenant.ts](../../../scripts/backup-tenant.ts) · 30 líneas — Copia de los archivos de una empresa.
-- [backup.ts](../../../scripts/backup.ts) · 25 líneas — Hace una copia de seguridad.
+- [backup-tenant.ts](../../../scripts/backup-tenant.ts) · 31 líneas — Copia de los archivos de una empresa.
+- [backup.ts](../../../scripts/backup.ts) · 27 líneas — Hace una copia de seguridad.
 - [beta-smoke.ts](../../../scripts/beta-smoke.ts) · 38 líneas — Prueba rápida contra un servidor arrancado.
 - [beta-vertical.ts](../../../scripts/beta-vertical.ts) · 35 líneas — Recorrido de prueba contra un servidor arrancado.
 - [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 206 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
@@ -195,7 +195,7 @@ Voz y dictado propios.
 - [release-check.ts](../../../scripts/release-check.ts) · 35 líneas — Comprobaciones antes de publicar.
 - [release-verify.ts](../../../scripts/release-verify.ts) · 35 líneas — Comprobaciones después de publicar.
 - [repro-cognition-delivery-reuse.ts](../../../scripts/repro-cognition-delivery-reuse.ts) · 32 líneas — Reproduce un fallo de entrega de contexto con datos inventados.
-- [restore.ts](../../../scripts/restore.ts) · 44 líneas — Devuelve una copia de archivos a su sitio, con el servidor parado.
+- [restore.ts](../../../scripts/restore.ts) · 27 líneas — Devuelve una copia de archivos a su sitio, con el servidor parado.
 - [rollback.ts](../../../scripts/rollback.ts) · 31 líneas — Lista versiones buenas y pide volver a una.
 - [run-demo.ts](../../../scripts/run-demo.ts) · 80 líneas — Arranca la demostración completa (`pnpm demo:dev`).
 - [secrets-check.ts](../../../scripts/secrets-check.ts) · 294 líneas — Comprueba qué llaves faltan, sin enseñarlas.

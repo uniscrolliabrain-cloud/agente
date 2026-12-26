@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 107 archivos, 22.946 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 107 archivos, 22.934 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -22,7 +22,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
 - [auth.ts](../../../apps/server/src/auth.ts) · 154 líneas · lo usan 5 · 10 pruebas — Sesiones con contraseña: crear, comprobar y cerrar el acceso. Dentro: `Auth`, `createAuth`.
 - [backup-tenant.ts](../../../apps/server/src/backup-tenant.ts) · 174 líneas · lo usan 2 · 1 prueba — Copia y restauración de una sola empresa. Dentro: `runTenantBackup`, `runTenantRestore`, `TenantBackupOptions`, `TenantBackupResult`, `TenantRestoreOptions`.
-- [backup.ts](../../../apps/server/src/backup.ts) · 146 líneas · lo usan 2 · 1 prueba — Copia de seguridad de los datos y de la base embebida. Con Postgres en la misma máquina se equivoca: ver el tema 1 del mapa. Dentro: `databaseMode`, `runBackup`, `BackupOptions`, `BackupResult`.
+- [backup.ts](../../../apps/server/src/backup.ts) · 133 líneas · lo usan 2 · 1 prueba — Copia de seguridad de los datos y de la base embebida. Con Postgres en la misma máquina se equivoca: ver el tema 1 del mapa. Dentro: `databaseMode`, `assertBackupEntry`, `runBackup`, `BackupOptions`, `BackupResult`.
 - [billing-routes.ts](../../../apps/server/src/billing-routes.ts) · 97 líneas · lo usa app.ts — Avisos de cobro de Stripe, con la firma comprobada. Dentro: `stripeCustomerBindingSchema`, `assertStripeCustomerBinding`, `billingWebhookRoutes`, `billingRoutes`.
 - [browser-console.ts](../../../apps/server/src/browser-console.ts) · 41 líneas · lo usa browser.ts — Página para ver y manejar el navegador remoto mediante capturas; la web visitada no se ejecuta aquí. Dentro: `browserConsole`.
 - [browser.ts](../../../apps/server/src/browser.ts) · 295 líneas · lo usan 2 · 2 pruebas — Habla con el navegador aislado (`apps/worker`) y guarda sus sesiones. Dentro: `BrowserService`.
@@ -39,7 +39,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [computer-routes.ts](../../../apps/server/src/computer-routes.ts) · 77 líneas · lo usa app.ts — Rutas para usar el Computer de la empresa. Dentro: `computerRoutes`.
 - [computer-tools.ts](../../../apps/server/src/computer-tools.ts) · 136 líneas · lo usan 2 — Herramientas del Computer que puede usar un agente en el chat. Dentro: `computerInstructions`, `computerTools`.
 - [computer.ts](../../../apps/server/src/computer.ts) · 958 líneas · lo usan 5 · 4 pruebas — Computer aislado con Docker: órdenes, archivos y límites. Dentro: `computerLimits`, `computerCommandSchema`, `computerPathSchema`, `computerWriteSchema`, `dockerExecutionBackend`.
-- [config.ts](../../../apps/server/src/config.ts) · 329 líneas · lo usan 41 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
+- [config.ts](../../../apps/server/src/config.ts) · 329 líneas · lo usan 42 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 9 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 408 líneas · lo usan 82 · 57 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
 - [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 199 · 282 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
@@ -58,11 +58,11 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [gmb-routes.ts](../../../apps/server/src/gmb-routes.ts) · 36 líneas · lo usa app.ts — OAuth y publicacion en Google Business Profile. Dentro: `gmbRoutes`.
 - [google-auth.ts](../../../apps/server/src/google-auth.ts) · 453 líneas · lo usan 4 · 8 pruebas — Conexión con Google: permiso, renovación y cuenta de cada persona. Dentro: `GoogleAuth`, `GoogleConnection`, `GoogleAuthChecks`.
 - [hojas-routes.ts](../../../apps/server/src/hojas-routes.ts) · 59 líneas · lo usa app.ts · 1 prueba — Hojas de cálculo de la empresa. Guarda lo escrito; las fórmulas se calculan al enseñarlas. Dentro: `sheetRoutes`, `Sheet`.
-- [index.ts](../../../apps/server/src/index.ts) · 309 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
+- [index.ts](../../../apps/server/src/index.ts) · 310 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
 - [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
 - [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
 - [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 9 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
-- [log.ts](../../../apps/server/src/log.ts) · 200 líneas · lo usan 42 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
+- [log.ts](../../../apps/server/src/log.ts) · 200 líneas · lo usan 41 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
 - [media-routes.ts](../../../apps/server/src/media-routes.ts) · 201 líneas · lo usa app.ts · 1 prueba — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `mediaRoutes`, `byteRange`, `MediaCollection`.
 - [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
 - [modelos.ts](../../../apps/server/src/modelos.ts) · 102 líneas · lo usan 4 · 1 prueba — El único sitio donde se decide qué modelo usa cada agente. Dentro: `MODELOS`, `modelosSchema`, `PRINCIPAL`, `SPRINT_MODELOS`, `openRouterLaneKey`.

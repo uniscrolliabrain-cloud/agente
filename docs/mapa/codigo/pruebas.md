@@ -186,7 +186,7 @@
 - [auth-personal-termux.test.ts](../../../tests/auth-personal-termux.test.ts) · 2 — personal mode is rejected outside development and on a public bind
 - [auth.test.ts](../../../tests/auth.test.ts) · 5 — a wrong password is a 401 and never leaks whether the user exists
 - [authorized-workspace-reference.test.ts](../../../tests/authorized-workspace-reference.test.ts) · 1 — trusted reference resolver re-reads native workspace and denies mismatched or revoked…
-- [backup-restore.test.ts](../../../tests/backup-restore.test.ts) · 2 — backup conserva todos los archivos y su contenido íntegro
+- [backup-restore.test.ts](../../../tests/backup-restore.test.ts) · 3 — backup conserva todos los archivos y su contenido íntegro
 - [browser.test.ts](../../../tests/browser.test.ts) · 16 — browser API reopens an owned profile at the edited address and renews console access
 - [business-command-studio.test.ts](../../../tests/business-command-studio.test.ts) · 8 — all demo fixtures have valid intervals and resolvable dependencies
 - [business-graph.test.ts](../../../tests/business-graph.test.ts) · 17 — createEntity guarda provenance obligatoria
