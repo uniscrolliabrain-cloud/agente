@@ -30,3 +30,20 @@ a la separación. Para usarlo, abre esa rama e instala su lockfile.
 La web de AgntiaPro tiene compilación y dependencias propias. La prueba de
 navegador de la web real vive ahora en `apps/web/scripts/qa-canonical-web.mjs`.
 Los espacios reservados y sus archivos se conservan.
+
+## Copias exactas y automatizaciones históricas
+
+Se unificaron las cinco copias de fuentes de la web. El chat usa la misma
+fuente Manrope que el acceso y el centro de mando antiguo lee los mismos
+archivos que el centro actual. Se guardó un solo manifiesto de generación
+del piloto en `tools/image-pipeline/jobs/agrocircle-atlas-pilot.json`.
+
+En la [etiqueta de rescate](https://github.com/uniscrolliabrain-cloud/agente/tree/antes-del-cierre/.github/workflows)
+quedan los workflows de Agrocircle, Code PMV OpenRouter, imágenes editoriales,
+Mi Empresa, UX01 y WebStudio focal. Eran comprobaciones de campañas
+pasadas. Las automatizaciones de producción siguen en su sitio.
+
+Los marcadores de carpetas fijan la estructura de los espacios reservados.
+Las copias de pruebas de vídeo pertenecen a los dos procesos de Agntia Code.
+El icono comercial y el de la app se sirven en rutas distintas. Los README
+editoriales de perfiles históricos pertenecen a sus propios expedientes.

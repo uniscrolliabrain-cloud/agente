@@ -23,7 +23,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6544 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6045 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 80 | 11.745 | 20 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 192 | 21.123 | 42 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 193 | 21.485 | 42 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 142 | 19.929 | 32 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 222 | 25.423 | 52 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 113 | 11.244 | 34 KB |
@@ -168,6 +168,7 @@ Cambiar una de estas afecta a mucho código.
 ### Aplicación: base
 
 - [apps/web](codigo/web.md#appsweb) · 8 archivos — Configuración y páginas de entrada de la web.
+- [apps/web/scripts](codigo/web.md#appswebscripts) · 1 archivo — Comprueba el navegador contra la web compilada de AgntiaPro.
 - [apps/web/sitio](codigo/web.md#appswebsitio) · 1 archivo — Entrada de la web comercial.
 - [apps/web/src](codigo/web.md#appswebsrc) · 3 archivos — Armazón de la aplicación y arranque.
 - [apps/web/src/api](codigo/web.md#appswebsrcapi) · 40 archivos — Peticiones al servidor, una por tema.
@@ -312,7 +313,7 @@ Cambiar una de estas afecta a mucho código.
 - [docs](../../docs) · 5025 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 326 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
-- [.github](../../.github) · 24 archivos — Comprobaciones y publicaciones automáticas de GitHub.
+- [.github](../../.github) · 18 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
 - [tests](../../tests) · 704 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
 - [infra](../../infra) · 29 archivos — Servidor propio: publicación automática, correo, voz y métricas.

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 192 archivos, 21.123 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 193 archivos, 21.485 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -15,6 +15,10 @@ Configuración y páginas de entrada de la web.
 - [tailwind.config.js](../../../apps/web/tailwind.config.js) · 41 líneas — Colores y medidas para las clases de estilo.
 - [vite.config.ts](../../../apps/web/vite.config.ts) · 99 líneas — Construcción de la web: rutas legales, atajos de paquetes y servidor de desarrollo.
 - [vite.sitio.config.ts](../../../apps/web/vite.sitio.config.ts) · 17 líneas — La web de www.agntiapro.com se construye aparte de la aplicación y queda en dist/sitio.
+
+## apps/web/scripts
+
+- [qa-canonical-web.mjs](../../../apps/web/scripts/qa-canonical-web.mjs) · 362 líneas — Comprueba el navegador contra la web compilada de AgntiaPro.
 
 ## apps/web/sitio
 

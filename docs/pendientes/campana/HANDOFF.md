@@ -2,7 +2,7 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, retirar las automatizaciones históricas y las copias exactas que puedan unificarse.
+**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, verificar la disciplina de gasto en modelos.
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
@@ -36,6 +36,8 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 
 - El bloque 2c guardó el árbol completo de `apps/ui-lab` en la rama [laboratorio](https://github.com/uniscrolliabrain-cloud/agente/tree/laboratorio). Build y 279 pruebas web en verde. Captura de acceso y 15 entradas del menú iguales antes y después en Chromium móvil y escritorio.
 
+- El bloque 2d unificó cinco copias de fuentes y un manifiesto duplicado. Las seis automatizaciones históricas están guardadas en la etiqueta de rescate.
+
 ## Falta el responsable
 
 - Para pasar a `main`, comprobar `antesala/probada` y que `/api/health` de antesala devuelve el mismo SHA.
@@ -44,7 +46,7 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 
 ## No salió
 
-- La prueba de navegador histórica llega al selector antiguo de comunicaciones `.comms` y se detiene. La comparación de acceso y menú se ejecutó por separado.
+- La prueba de navegador histórica se detiene en el selector antiguo de comunicaciones `.comms` tanto antes como después de separar el laboratorio. La comparación de acceso y menú se ejecutó por separado.
 
 - La suite local del bloque 1 encontró cuatro fallos de espacio en las pruebas de archivos. El CI de GitHub dio verde en el SHA publicado.
 - La prueba PostgreSQL se ejecutó sobre un clúster temporal en memoria. El contenedor local se quedó sin espacio antes de arrancar.
