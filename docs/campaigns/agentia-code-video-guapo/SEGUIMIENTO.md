@@ -24,7 +24,7 @@ No se ha tocado `main`, `antesala`, producción, claves ni datos reales. No se h
 
 ## Entorno preparado
 
-- **Navegador real**: Chromium de Playwright contra Vite en `0.0.0.0:3002` y API live en `127.0.0.1:8787` con founder local (`uniscrolliabrain@gmail.com`) y datos en `/tmp/agente-live2`; motor en `127.0.0.1:8901` con datos en `/tmp/agntia-data`. Proxy `/api/code/*` con `CODE_PROXY_ENABLED=1` y `ALLOWED_ORIGINS` con el origen del preview.
+- **Navegador real**: Chromium de Playwright contra Vite en `0.0.0.0:3002` y API live en `127.0.0.1:8787` con founder local y datos en `/tmp/agente-live2`; motor en `127.0.0.1:8901` con datos en `/tmp/agntia-data`. Proxy `/api/code/*` con `CODE_PROXY_ENABLED=1` y `ALLOWED_ORIGINS` con el origen del preview.
 - **Docker**: daemon rootless arrancado en `/tmp/docker2/docker.sock`, pero la construcción de la imagen falla al registrar la capa (`failed to register layer: failed to Lchown "etc/gshadow" for UID 0, GID 42`) por falta de `/etc/subuid` y de permisos; sin sudo/root no se puede corregir. Build y transcripción dentro de la imagen: **NOT_RUN**.
 - **Fuente de emoji en el repo remoto**: `NotoEmoji.ttf` (12.460 B, SHA-1 `527f216958ef020d778aacc60c4e7c07b65c1710`) viaja como 4 partes base64 `NotoEmoji.font.b64.1..4`; `agntia/__init__.py` lo reconstruye al importar el paquete si falta el binario. Comprobado: al quitar el TTF local y arrancar, se recrea con el mismo SHA-1, `EMOJI_FONT.is_file()` es verdadero y `emoji_for("Este truco funciona")` devuelve 🎯. En Docker `/app/agntia/resources/fonts` es escribible por el usuario `agntia` (`chown -R agntia:agntia /app`), así que la reconstrucción cae en el repo y `media.py` la copia al render.
 - **Correcciones reales encontradas en el recorrido**:
@@ -85,3 +85,16 @@ Rondas: la ronda 1 mostró subtítulos ausentes en el MP4 y emoji sin pintar; se
 
 - El HAAR cascade ya no se guarda en el repo: `analysis.py` usa el que trae `opencv-python-headless` (`cv2.data.haarcascades`) y mantiene el archivo local si existe. Menos tamaño y misma detección.
 - Para el emoji exportado se usa `NotoEmoji.ttf` monocromo (OFL) porque libass no dibuja color; el panel sigue mostrando emoji a color del sistema.
+
+## Cierre y revisión (26-12-2026, rama `feat/video-guapo-cierre`)
+
+Fallos encontrados al probarlo entero, ya corregidos con su prueba:
+
+- El panel solo reconocía el motor de versión 2 exacta; con el nuevo dejaba de leer los pasos del agente y el Aceptar/Deshacer.
+- Recortar y resumir no contaban que las transiciones solapan los cortes.
+- Las portadas salían dañadas (pasaban por una ruta de texto) y había una ruta de cortos que el motor no tiene.
+- Motor: exportar un minuto en 1080p con transiciones agotaba la memoria (más de 3 GB); ahora 0,9 GB. Limpiar la voz se comía palabras normales repetidas en frases distintas.
+
+Añadido en el panel: elegir y crear cortos, galería de portadas con guardar y la frase de entrada de la marca. La casilla de visión solo sale si el motor la tiene.
+
+Pruebas: agente, batería completa PASS. Motor dentro de su imagen: 79 PASS y 1 FAIL conocido (`test_captions_unavailable_reports_instead_of_inventing` supone que no hay transcriptor, y la imagen lo trae). Exportación real 1080×1920 de un minuto: PASS. Visión real con Gemini, y poner el logo encima del vídeo: NOT_RUN / no existe todavía.
