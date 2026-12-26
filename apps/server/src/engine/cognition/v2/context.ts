@@ -93,11 +93,23 @@ const plazos = (d: NonNullable<CognitiveRecord["ontology"]>["dimensions"]) => {
   const due = d.urgency?.deadlineAt, until = d.freshness?.validUntil, horizon = d.business_impact?.horizonAt;
   return { ...(due ? { due: due.slice(0, 10) } : {}), ...(until ? { valid_until: until.slice(0, 10) } : {}), ...(horizon && horizon !== due ? { horizon: horizon.slice(0, 10) } : {}) };
 };
+/** CERTEZA_EN_CLARO_V1 - how sure each thing is, in words the agent can repeat. `epistemic` stays for the machine. */
+const CERTEZA: Partial<Record<CognitiveRecord["epistemic"], string>> = {
+  reported_fact: "lo dijo o lo confirmó la persona", verified_fact: "comprobado", inference: "se entendió de lo hablado; la persona no lo ha confirmado",
+  hypothesis: "es una suposición", unknown: "no se sabe si es cierto", contradicted: "otra nota dice lo contrario" };
+function certeza(record: CognitiveRecord): string | undefined {
+  if (record.runtimeOutcome || (record.kind !== "card" && record.memoryKind !== "semantic")) return undefined;
+  if (record.id.startsWith("rag:")) return "lo dice un documento";
+  if (record.relations?.some((link) => link.relation === "contradicts")) return CERTEZA.contradicted;
+  return CERTEZA[record.epistemic];
+}
 function renderRecord(record: CognitiveRecord): string {
+  const sure = certeza(record);
   return canonicalJson({
     title: record.title,
     content: record.body,
     epistemic: record.epistemic,
+    ...(sure ? { certainty: sure } : {}),
     // Hashes and scopes say nothing to the reader and used most of the budget; the record keeps them.
     basis: [...new Set(record.evidence.map(ref => ref.kind))].sort(),
     noted: record.createdAt.slice(0, 10),
