@@ -25,10 +25,14 @@ const pieceFields = {
 };
 export const worldPieceSchema = z.strictObject({ ...pieceFields, x: place, z: place });
 /** Pieza del gran mundo: puede estar en cualquier punto de los 4 x 4 km. */
-export const bigPieceSchema = z.strictObject({ ...pieceFields, x: far, z: far });
+export const bigPieceSchema = z.strictObject({ ...pieceFields, x: far, z: far,
+  /** Altura, solo si no se apoya en el terreno: el piso de un edificio o encima de otra pieza. */
+  y: z.number().min(-50).max(400).optional() });
 export const worldSettingsSchema = z.strictObject({ hour: z.number().min(0).max(23), weather: short, light: z.number().min(0).max(100), gravity: z.number().min(0).max(100), players: z.number().int().min(1).max(30), snap: z.boolean(), names: z.boolean(),
   /** MASTERMIND_V1 - `autonomo`: los personajes usan sus capacidades solos; `humano`: una persona los dirige. */
-  mastermind: z.enum(["autonomo", "humano"]).optional() });
+  mastermind: z.enum(["autonomo", "humano"]).optional(),
+  /** CAMPUS_V1 - si este mundo tiene el campus, y qué zonas se han despejado para construir otra cosa. */
+  campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional() });
 export const worldDocSchema = z.strictObject({
   v: z.literal(1), name: z.string().trim().min(1, "Ponle nombre").max(40),
   settings: worldSettingsSchema,

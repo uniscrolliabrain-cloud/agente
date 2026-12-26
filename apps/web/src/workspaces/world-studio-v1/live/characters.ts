@@ -26,7 +26,7 @@ export const MASTERMIND_TRAINING: readonly string[] = [
 ];
 
 export interface WorldCharacter {
-  id: string; name: string; role: string; x: number; z: number; who: CharacterDraft;
+  id: string; name: string; role: string; x: number; /** Piso donde está, si no es el terreno. */ y?: number; z: number; who: CharacterDraft;
   brain: "ia" | "script"; mcp?: CharacterMcp; default?: boolean;
 }
 export interface CharacterProfile {
@@ -87,7 +87,7 @@ export function charactersFromBuilt(built: readonly BigPiece[]): WorldCharacter[
   for (const p of built) {
     if (p.kind !== "personaje" || !p.who || p.who.brain.kind === "jugador") continue;
     const brain: "ia" | "script" = p.who.mcp || p.who.brain.kind === "ia" ? "ia" : "script";
-    out.push({ id: p.id, name: p.who.name, role: p.who.role, x: p.x, z: p.z, who: p.who, brain, ...(p.who.mcp ? { mcp: p.who.mcp } : {}) });
+    out.push({ id: p.id, name: p.who.name, role: p.who.role, x: p.x, z: p.z, ...(p.y === undefined ? {} : { y: p.y }), who: p.who, brain, ...(p.who.mcp ? { mcp: p.who.mcp } : {}) });
   }
   return out;
 }

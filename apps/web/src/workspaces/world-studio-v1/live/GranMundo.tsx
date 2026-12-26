@@ -1,5 +1,8 @@
 // GRAN_MUNDO_V2 - la pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla.
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
+import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
+import { ZONAS, zonaCerca } from "./campus/plano";
+import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft } from "../contracts";
@@ -36,7 +39,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const [stats, setStats] = useState<BigStats | null>(null), [prompt, setPrompt] = useState("Saltar"), [quality, setQuality] = useState<"auto" | Quality>("auto");
   const [saving, setSaving] = useState<"guardado" | "guardando" | "error">("guardado"), [problem, setProblem] = useState<string | null>(null);
   const [mode, setMode] = useState<"jugar" | "construir" | "rodaje">("jugar");
-  const [panel, setPanel] = useState<"construir" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | "mastermind" | null>(null);
+  const [panel, setPanel] = useState<"construir" | "mapa" | "criaturas" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | "mastermind" | null>(null);
   const [bubbles, setBubbles] = useState<Bubble[]>([]), [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
   const [mmMode, setMmMode] = useState<"autonomo" | "humano">(doc.settings.mastermind ?? "humano"), [mmTarget, setMmTarget] = useState<string | null>(null), [mmOrder, setMmOrder] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null), [editor, setEditor] = useState<EditorState | null>(null);
@@ -54,7 +57,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
 
   // ───────── Datos que se guardan: solo lo que cambia (construido, quitado, misiones hechas y puestas) ─────────
   const api = useRef(worldsFor()), version = useRef(summary.version), alive = useRef(true), timer = useRef(0), chain = useRef<Promise<void>>(Promise.resolve());
-  const dataRef = useRef({ built: doc.built.slice(), cut: doc.cut.slice(), done: doc.done?.slice() ?? [], custom: doc.quests?.slice() ?? [], name: doc.name, mm: doc.settings.mastermind ?? "humano" });
+  const dataRef = useRef({ built: doc.built.slice(), cut: doc.cut.slice(), done: doc.done?.slice() ?? [], custom: doc.quests?.slice() ?? [], name: doc.name, mm: doc.settings.mastermind ?? "humano", campus: doc.settings.campus });
+  /** Cambiar las zonas del campus vuelve a levantar el mundo; se sigue donde se estaba. */
+  const [campusN, setCampusN] = useState(0), backTo = useRef<{ x: number; z: number; ry: number } | null>(null);
   const refresh = useCallback(() => setDataN((v) => v + 1), []);
   const save = useCallback(async () => {
     window.clearTimeout(timer.current);
@@ -62,7 +67,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       try {
         setSaving("guardando");
         const d = dataRef.current;
-        const next: BigDoc = { ...doc, name: d.name, settings: { ...doc.settings, mastermind: d.mm }, built: d.built.slice(), cut: d.cut.slice(), done: d.done.slice(), quests: d.custom.slice() };
+        const next: BigDoc = { ...doc, name: d.name, settings: { ...doc.settings, mastermind: d.mm, ...(d.campus ? { campus: d.campus } : {}) }, built: d.built.slice(), cut: d.cut.slice(), done: d.done.slice(), quests: d.custom.slice() };
         const res = await api.current.save(summary.id, version.current, next); version.current = res.version;
         if (alive.current) { setSaving("guardado"); setProblem(null); }
       } catch (e) { if (alive.current) { setSaving("error"); setProblem(e instanceof Error && e.message ? e.message : "No se ha podido guardar"); } }
@@ -122,7 +127,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     let made: BigEngine | null = null;
     try {
       made = new BigEngine(el, {
-        seed: doc.seed, who, cut: dataRef.current.cut, built: dataRef.current.built, quality: "auto",
+        seed: doc.seed, who, cut: dataRef.current.cut, built: dataRef.current.built, quality, ...(dataRef.current.campus ? { campus: dataRef.current.campus } : {}),
         hooks: {
           onStats: (s) => setStats(s), onPrompt: (t) => setPrompt(t),
           onCut: (id, kind) => { dataRef.current.cut.push(id); soonRef.current(); eventsRef.current({ type: "pick", kind }); },
@@ -132,6 +137,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       });
     } catch (e) { console.error("El gran mundo no ha arrancado", e); setProblem("El mundo no ha podido arrancar. Sal de Gaming y vuelve a entrar."); return; }
     engineRef.current = made;
+    // Desde ahora el mundo recuerda que tiene campus: construir dentro ya no lo quita.
+    if (made.campus && !dataRef.current.campus) dataRef.current.campus = { on: true, sin: [] };
+    if (backTo.current) { made.goTo(backTo.current.x, backTo.current.z, backTo.current.ry); backTo.current = null; }
     made.syncCharacters(charactersRef.current);
     const lost = (ev: Event) => { ev.preventDefault(); setProblem("El móvil ha cerrado el 3D. Sal de Gaming y vuelve a entrar."); };
     el.addEventListener("webglcontextlost", lost);
@@ -145,7 +153,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
       window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); document.removeEventListener("visibilitychange", hide);
       engineRef.current = null; made?.destroy(); void saveRef.current();
     };
-  }, [doc.seed, who]);
+  }, [doc.seed, who, campusN]);
 
   useEffect(() => {
     mastermindRef.current = new Mastermind({
@@ -307,20 +315,24 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     ensureAudio();
     if (dataRef.current.built.length >= 2000) { showNotice("Este mundo ya está lleno"); return; }
     const item = buildItem(assetId); if (!item) return;
-    const spot = engineRef.current?.frontSpot() ?? { x: 0, z: 0, ry: 0 };
+    const spot = engineRef.current?.frontSpot(Math.max(4.5, item.room / 2 + 1.5)) ?? { x: 0, z: 0, ry: 0 };
     const piece = pieceFor(assetId, spot, dataRef.current.built.filter((p) => p.kind === "personaje").length);
     if (!piece) return;
     rememberBuilt(); dataRef.current.built = [...dataRef.current.built, piece]; commitBuilt();
     setSelectedId(piece.id); showNotice(`${piece.name}: puesto delante de ti`); audioRef.current?.play("cofre", 0.5);
   };
   const selected = dataRef.current.built.find((p) => p.id === selectedId) ?? null;
-  const editSelected = (change: Partial<Pick<BigPiece, "x" | "z" | "ry" | "s">>) => {
+  const editSelected = (change: Partial<Pick<BigPiece, "x" | "y" | "z" | "ry" | "s">>) => {
     if (!selectedId) return;
     rememberBuilt(); dataRef.current.built = editBuilt(dataRef.current.built, selectedId, change); commitBuilt();
   };
-  const moveSelectedHere = () => { if (!selectedId) return; const spot = engineRef.current?.frontSpot(); if (spot) { editSelected({ x: spot.x, z: spot.z, ry: spot.ry }); showNotice("Traído delante de ti"); } };
+  const moveSelectedHere = () => { if (!selectedId) return; const spot = engineRef.current?.frontSpot(); if (spot) { editSelected({ x: spot.x, y: spot.floor, z: spot.z, ry: spot.ry }); showNotice("Traído delante de ti"); } };
   const removeSelected = () => { if (!selectedId) return; rememberBuilt(); dataRef.current.built = dataRef.current.built.filter((p) => p.id !== selectedId); setSelectedId(null); commitBuilt(); showNotice("Pieza quitada"); };
   const undoBuilt = () => { const last = historyRef.current.pop(); if (!last) { showNotice("No hay nada que deshacer"); return; } dataRef.current.built = last; commitBuilt(); showNotice("Deshecho"); };
+  const setCampus = (campus: { on: boolean; sin: string[] }, text: string) => {
+    const p = engineRef.current?.playerAt(); backTo.current = p ? { x: p.x, z: p.z, ry: 0 } : null;
+    dataRef.current.campus = campus; setCampusN((n) => n + 1); soonRef.current(); showNotice(text);
+  };
   const selectNearest = () => {
     const p = engineRef.current?.playerAt(); if (!p) return;
     const hit = nearestBuilt(dataRef.current.built, p.x, p.z, 14);
@@ -435,6 +447,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           {stats && <span>{stats.fps} fps</span>}
         </div>
         <div className="gm-menu" role="toolbar" aria-label="Juego">
+          {engineRef.current?.campus && <button type="button" aria-pressed={panel === "mapa"} onClick={() => setPanel(panel === "mapa" ? null : "mapa")}>Mapa</button>}{/* CAMPUS_V1 */}
+          {engineRef.current?.campus && <button type="button" aria-pressed={panel === "criaturas"} onClick={() => setPanel(panel === "criaturas" ? null : "criaturas")}>Criaturas</button>}
           <button type="button" aria-pressed={panel === "misiones"} onClick={() => setPanel(panel === "misiones" ? null : "misiones")}>Misiones</button>
           <button type="button" aria-pressed={panel === "sonido"} onClick={() => { ensureAudio(); setPanel(panel === "sonido" ? null : "sonido"); }}>Sonido</button>
           <button type="button" aria-pressed={panel === "sala"} onClick={() => setPanel(panel === "sala" ? null : "sala")}>Sala</button>
@@ -450,6 +464,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
         {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
         <span className="gm-prompt" aria-hidden="true">{prompt}</span>
 
+        {panel === "mapa" && engineRef.current && <MapaCampus motor={engineRef.current} cerrar={() => setPanel(null)} />}
+        {panel === "criaturas" && engineRef.current && <PanelCriaturas motor={engineRef.current} cerrar={() => setPanel(null)} />}
+        {engineRef.current?.campus && <MandosCriatura motor={engineRef.current} />}
         {panel === "misiones" && (
           <section className="gm-panel" aria-label="Misiones">
             <header><h2>Misiones, escapes y tesoros</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar">✕</button></header>
@@ -607,6 +624,17 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
             {dataRef.current.built.length > 0 && <details className="gm-built-list"><summary>Lo construido ({dataRef.current.built.length})</summary>
               <ul>{dataRef.current.built.slice(-30).reverse().map((p) => <li key={p.id}><button type="button" aria-pressed={p.id === selectedId} onClick={() => setSelectedId(p.id)}>{p.name}</button></li>)}</ul>
             </details>}
+            {(() => {
+              const c = dataRef.current.campus, p = engineRef.current?.playerAt(), here = c?.on && p ? zonaCerca(p.x, p.z) : null;
+              return <>
+                <h3>El Campus</h3>
+                {!c?.on ? <button type="button" className="gm-soft" onClick={() => setCampus({ on: true, sin: c?.sin ?? [] }, "Campus puesto en este mundo")}>Poner el Campus en este mundo</button> : <>
+                  <p className="gm-hint">Puedes añadir piezas en cualquier sitio. Para cambiar una zona entera, quítala y construye la tuya; se puede devolver cuando quieras.</p>
+                  <div className="gm-row">{here && !c.sin.includes(here.id) && <button type="button" onClick={() => setCampus({ on: true, sin: [...c.sin, here.id] }, `${here.nombre}: zona despejada`)}>Quitar {here.nombre}</button>}
+                    {c.sin.map((id) => <button key={id} type="button" className="gm-soft" onClick={() => setCampus({ on: true, sin: c.sin.filter((x) => x !== id) }, "Zona devuelta")}>Devolver {ZONAS.find((z) => z.id === id)?.corto ?? id}</button>)}</div>
+                </>}
+              </>;
+            })()}
             <h3>Poner una misión en este sitio</h3>
             <div className="gm-quest-form">
               <input value={questTitle} maxLength={60} aria-label="Título de la misión" placeholder="Título (p. ej. El tesoro de papá)" onChange={(ev) => setQuestTitle(ev.target.value)} />

@@ -1,6 +1,7 @@
 // GRAN_MUNDO_V2 - construir dentro del gran mundo: el mismo catálogo y el mismo sitio donde juegas.
 // Sin motor ni red: solo piezas, formas y nombres. Las formas las dibuja `open-engine.ts` con geometría propia.
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
+import type { Solido, Suelo } from "./campus/solidos";
 import { newId, person } from "./doc";
 import type { CharacterDraft } from "../contracts";
 
@@ -43,9 +44,9 @@ const MCP_KNOWLEDGE = {
 } as const;
 
 /** La pieza que se guarda al poner algo delante del jugador. Sin sitio no se pone. */
-export function pieceFor(assetId: string, spot: { x: number; z: number; ry: number }, taken: number, id: string = newId()): BigPiece | null {
+export function pieceFor(assetId: string, spot: { x: number; z: number; ry: number; floor?: number }, taken: number, id: string = newId()): BigPiece | null {
   const item = buildItem(assetId); if (!item) return null;
-  const base: BigPiece = { id, asset: `gran-mundo/${item.id}`, name: item.name, kind: item.kind, x: Math.round(spot.x * 100) / 100, z: Math.round(spot.z * 100) / 100, ry: Math.round(spot.ry), s: 1 };
+  const base: BigPiece = { id, asset: `gran-mundo/${item.id}`, name: item.name, kind: item.kind, x: Math.round(spot.x * 100) / 100, z: Math.round(spot.z * 100) / 100, ry: Math.round(spot.ry), s: 1, ...(spot.floor === undefined ? {} : { y: Math.round(spot.floor * 100) / 100 }) };
   if (!item.character) return base;
   const look = MCP_LOOKS[taken % MCP_LOOKS.length]!;
   const name = item.character === "mcp" ? MCP_NAMES[taken % MCP_NAMES.length]! : ["Mia", "Hugo", "Lola", "Teo", "Nora", "Dani", "Ada", "Izan"][taken % 8]!;
@@ -104,7 +105,7 @@ export function nearestBuilt(built: readonly BigPiece[], x: number, z: number, r
 }
 
 /** Mueve, gira, cambia de tamaño o quita una pieza, sin tocar el resto. */
-export function editBuilt(built: readonly BigPiece[], id: string, change: Partial<Pick<BigPiece, "x" | "z" | "ry" | "s" | "name" | "who">>): BigPiece[] {
+export function editBuilt(built: readonly BigPiece[], id: string, change: Partial<Pick<BigPiece, "x" | "y" | "z" | "ry" | "s" | "name" | "who">>): BigPiece[] {
   return built.map((p) => {
     if (p.id !== id) return p;
     const next: BigPiece = { ...p, ...change };
@@ -115,4 +116,21 @@ export function editBuilt(built: readonly BigPiece[], id: string, change: Partia
     if (change.name !== undefined) next.name = change.name.trim().slice(0, 60) || p.name;
     return next;
   });
+}
+
+/** Lo que estorba de cada forma, en metros y sin escalar: [x, z, ancho, fondo, alto, se puede subir encima]. */
+const BODY: Partial<Record<BuiltShape, readonly (readonly [number, number, number, number, number, boolean])[]>> = {
+  casa: [[0, 0, 7, 6, 4.2, false]], cabana: [[0, 0, 5, 4.4, 3.2, false]], torre: [[0, 0, 4.2, 4.2, 9, false]],
+  castillo: [[0, 0, 10, 9, 5.5, true], ...([[-4.6, -4.1], [4.6, -4.1], [-4.6, 4.1], [4.6, 4.1]] as const).map(([x, z]) => [x, z, 2.6, 2.6, 8, false] as const)],
+  arbol: [[0, 0, 0.6, 0.6, 2.8, false]], pino: [[0, 0, 0.5, 0.5, 1.8, false]], roca: [[0, 0, 2.6, 2.2, 1.5, true]], farol: [[0, 0, 0.3, 0.3, 3.2, false]],
+  banco: [[0, 0, 2.4, 0.8, 0.63, true]], valla: [[0, 0, 3.2, 0.2, 1.2, false]], coche: [[0, 0, 2.1, 4.2, 1.8, true]], caja: [[0, 0, 1.9, 1.4, 1.42, true]],
+};
+/** Las paredes de una pieza construida: no se atraviesa, y a las que tienen techo plano se puede subir. */
+export function bodyOf(p: BigPiece, y: number): { solids: Solido[]; floors: Suelo[] } {
+  const a = (p.ry * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a), s = p.s, solids: Solido[] = [], floors: Suelo[] = [];
+  for (const [dx, dz, w, d, h, top] of BODY[shapeOf(p)] ?? []) {
+    const at = { x: p.x + (dx * cos + dz * sin) * s, z: p.z + (dz * cos - dx * sin) * s, hw: (w * s) / 2, hd: (d * s) / 2, cos, sin };
+    solids.push({ ...at, y0: y, y1: y + h * s }); if (top) floors.push({ ...at, y0: y + h * s, y1: y + h * s });
+  }
+  return { solids, floors };
 }

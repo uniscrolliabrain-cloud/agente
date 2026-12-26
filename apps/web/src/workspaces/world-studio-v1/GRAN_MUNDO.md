@@ -196,3 +196,17 @@ También PASS (fase 4): `tsc --noEmit` en la raíz y en `apps/web`, `vite build`
 **Falta:** pedir los clips a un generador desde la app, grabar a más calidad que la que mueve el móvil en directo, y más acciones que andar y saltar. Las voces que pone el navegador, cuando no responde el servidor de voz, no se pueden grabar.
 
 Pruebas: `npx tsx --test apps/web/tests/rodaje.test.ts`
+
+## El Campus y construir encima (CAMPUS_V1)
+
+El Campus AgntiaPro vive en `live/campus/`: edificios con interior, vecinos, animales, mapa, hora del día y 18 criaturas que se montan. Llegó de `agntia-world` (`campus-agntiapro`, `a54fa72`); **desde ahora la versión buena es esta**. Las piezas de su catálogo son CC0 (`live/campus/datos/procedencia.json`).
+
+- **Construir dentro no lo quita.** El mundo guarda `settings.campus = { on, sin }`. Un mundo antiguo con algo ya construido en ese sitio sale sin campus, y se puede poner desde **Construir**.
+- **Cambiar una zona:** en **Construir**, «Quitar…» despeja la zona donde estás para poner la tuya, y «Devolver…» la recupera. Lo construido no se toca.
+- **Las piezas tienen cuerpo** (`bodyOf`): no se atraviesan, y a las de techo plano se sube de un salto. Dentro de un edificio guardan su piso en `y`.
+- **Suelo:** en el motor se usa siempre `this.alto(x, z)` o `walkY`, nunca `heightAt`, o el jugador se hunde en el campus. `worldgen.ts` no se toca: cambiaría los mundos guardados.
+- `MENTES_ENCENDIDAS` sigue en `false`: vecinos y criaturas no llaman a ningún modelo.
+
+**Falta:** que el compañero vea la criatura que montas, sonido de las criaturas, que las tomas de Rodaje guarden criaturas y vecinos, que sus cámaras no atraviesen paredes y medir la fluidez en un móvil real. Al despejar una zona, su gente y sus animales siguen paseando por allí.
+
+Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
