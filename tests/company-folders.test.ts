@@ -1,5 +1,5 @@
-// COMPANY_FOLDERS_V1 - las tres empresas del fundador (agntia, agntia-sevende,
-// agntia-iadev) se instalan desde su carpeta de clientes/. Este test fija lo que
+// COMPANY_FOLDERS_V1 - Agntia y dos empresas de prueba (tests/empresas)
+// se instalan desde su carpeta. Este test fija lo que
 // cada carpeta tiene que cumplir para que bootstrap:agency la acepte y para que
 // ninguna SOP pueda actuar hacia fuera sin aprobacion.
 
@@ -22,6 +22,7 @@ import {
 } from "../packages/domain/src/actors/manifest.ts";
 import { testConfig } from "./helpers/config.ts";
 
+const folder = (slug: string) => slug === "agntia" ? "clientes/agntia" : `tests/empresas/${slug}`;
 const COMPANIES = ["agntia", "agntia-sevende", "agntia-iadev"] as const;
 // Herramientas del despliegue de fase 1. Ninguna envia, publica ni cobra:
 // prepare_* deja una propuesta pendiente de aprobacion humana.
@@ -43,7 +44,7 @@ const PHASE1_TOOLS = new Set([
 
 for (const slug of COMPANIES) {
   test(`${slug}: la carpeta valida, con su equipo profesional y SOPs solo de preparacion`, async () => {
-    const company = await loadCompanyFolder(`clientes/${slug}/agency.json`);
+    const company = await loadCompanyFolder(`${folder(slug)}/agency.json`);
     assert.equal(company.profile.tenantId, slug);
     assert.equal(company.personas.length, slug === "agntia" ? 8 : 5);
     if (slug === "agntia") {
@@ -74,10 +75,10 @@ for (const slug of COMPANIES) {
 
 for (const slug of COMPANIES) {
   test(`${slug}: cada profesional tiene sus componentes de actor y sus SOPs reales`, async () => {
-    const company = await loadCompanyFolder(`clientes/${slug}/agency.json`);
+    const company = await loadCompanyFolder(`${folder(slug)}/agency.json`);
     for (const { persona, sopIds } of company.personas) {
       const read = async (name: string) =>
-        JSON.parse(await readFile(`clientes/${slug}/personas/${persona.id}/actor/${name}.json`, "utf8"));
+        JSON.parse(await readFile(`${folder(slug)}/personas/${persona.id}/actor/${name}.json`, "utf8"));
       identityComponentSchema.parse(await read("identity"));
       const professional = professionalComponentSchema.parse(await read("professional"));
       assert.deepEqual(professional.sopRefs, sopIds, `${slug}/${persona.id}: sopRefs distintos de team.json`);
@@ -118,7 +119,7 @@ test("una academia se instala con su schema, su owner registrado y su equipo hum
     await tenants.addMembership(founder.id, "agntia", "owner");
     await tenants.setMembership(founder.id, "agntia");
 
-    const company = await loadCompanyFolder("clientes/agntia-sevende/agency.json");
+    const company = await loadCompanyFolder("tests/empresas/agntia-sevende/agency.json");
     await bootstrapAgency(db, config, owner.id, company.profile, {
       sops: company.sops,
       personas: company.personas,

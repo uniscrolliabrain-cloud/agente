@@ -2,8 +2,8 @@
 // revision de entregas de encargos reales. Concepto: repo agntia-sevende,
 // docs/04-VISION-EMPRESARIAL.md.
 
-import { sopSchema, type SOP } from "../../packages/domain/src/sop.ts";
-import { academySops } from "../_academia/sops-academia.ts";
+import { sopSchema, type SOP } from "../../../packages/domain/src/sop.ts";
+import { academySops } from "../../../clientes/_academia/sops-academia.ts";
 
 const reviewDelivery = sopSchema.parse({
   id: "revisar-entrega-encargo",
