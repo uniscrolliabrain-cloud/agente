@@ -18,6 +18,8 @@ export interface Speaker {
 }
 export interface VoicePorts {
   speech(key: string, text: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>>;
+  /** Se usa una voz pedida por adelantado. */
+  onReadyVoice?(): void;
   /** El altavoz, siempre disponible. */
   sound: Speaker;
   /** Abre la cara de alguien; ausente en las llamadas de voz. */
@@ -97,6 +99,7 @@ export class CallVoice {
   private out: Speaker;
   private split = phrases();
   private readonly mute = new Set<string>();
+  private expected: { key: string; text: string; abort: AbortController; audio: Promise<ReadableStream<Uint8Array>> } | null = null;
   private readonly wait: (ms: number) => Promise<void>;
   constructor(private readonly ports: VoicePorts) {
     this.out = ports.sound;
@@ -126,6 +129,18 @@ export class CallVoice {
     void this.run();
   }
 
+  /** RESPUESTA_ADELANTADA_V1 - pide la voz de una frase que quizá se diga. No suena: espera a que llegue la frase de verdad. */
+  expect(text: string): void {
+    const key = this.target;
+    this.forget();
+    if (this.closed || !key || !text || this.mute.has(key)) return;
+    const abort = new AbortController(), audio = this.ports.speech(key, text, abort.signal);
+    audio.catch(() => { if (this.expected?.audio === audio) this.expected = null; });
+    this.expected = { key, text, abort, audio };
+  }
+  /** Ya no se va a decir. */
+  forget(): void { const { expected } = this; this.expected = null; if (expected) { expected.abort.abort(); void expected.audio.then((voice) => voice.cancel()).catch(() => {}); } }
+
   /** La persona ha empezado a hablar: callar ya. */
   interrupt(): void {
     this.epoch += 1;
@@ -150,6 +165,7 @@ export class CallVoice {
   isEcho(heard: string): boolean { return isEcho(heard, this.said); }
   close(): void {
     if (this.closed) return;
+    this.forget();
     this.closed = true;
     this.life.abort();
     this.epoch += 1;
@@ -171,6 +187,15 @@ export class CallVoice {
   private use(out: Speaker): void { this.out = out; out.level(this.low ? 0.25 : 1); }
   private prepare(item: Item | undefined): void {
     if (item?.kind !== "phrase" || item.audio || this.mute.has(item.key)) return;
+    const { expected } = this;
+    if (expected?.key === item.key && expected.text === item.text) {
+      this.expected = null;
+      const { signal } = this.abort;
+      signal.addEventListener("abort", () => expected.abort.abort(), { once: true });
+      this.ports.onReadyVoice?.();
+      item.audio = expected.audio.catch(() => signal.aborted ? null : this.ports.speech(item.key, item.text, signal).catch(() => { this.ports.onProblem("No se pudo oír la voz."); return null; }));
+      return;
+    }
     // Las frases que ya esperan se piden juntas: menos pausas y mejor entonación.
     for (let at = this.queue.indexOf(item) + 1; ;) {
       const next = this.queue[at];
