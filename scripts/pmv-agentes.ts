@@ -9,9 +9,7 @@ import { selectEnrollmentRoster } from "./lib/pmv-enrollment-roster.ts";
 //   pnpm pmv:agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>]
 //     publica y activa los 5 de la empresa en su tenant real (por defecto, el slug);
 //     todos los emails quedan como owners de la activacion.
-//   Opcion --empresa=<slug> (PMV_EMPRESA): agntia (por defecto), agntia-sevende o agntia-iadev.
-//     Cada empresa tiene su tenant <slug>-pmv y su base local; el equipo sale de
-//     clientes/<slug>/team.json (agntia usa founderDigitalPositions, como siempre).
+//   Solo Agntia: catalogo gobernado founderDigitalPositions.
 //
 // No es un runtime paralelo: usa el instalador (applyProvision), el compilador de
 // actores, la publicacion VIVA, las rutas HTTP de aprobacion/activacion y
@@ -44,16 +42,14 @@ import type { SlowProvider } from "../apps/server/src/engine/cognition/v2/slow.t
 type StreamingProvider = BaseStreamingProvider & Partial<SlowProvider>;
 
 const ROOT = resolve(import.meta.dirname, "..");
-// PMV_EMPRESAS_V1 - las tres empresas del founder pasan por el mismo arnes.
 const EMPRESA = (process.argv.find(a => a.startsWith("--empresa="))?.slice(10) ?? process.env.PMV_EMPRESA ?? "agntia").trim();
-if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(EMPRESA) || !existsSync(join(ROOT, "clientes", EMPRESA, "team.json")))
-  throw Error(`Empresa desconocida: ${EMPRESA} (no hay clientes/${EMPRESA}/team.json)`);
-const FOUNDER = EMPRESA === "agntia";
-const COMPANY_DIR = `clientes/${EMPRESA}`;
-const DATA = resolve(process.env.PMV_DATA_DIR ?? join(ROOT, ".agente", FOUNDER ? "pmv-agentes" : `pmv-agentes-${EMPRESA}`));
+if (EMPRESA !== "agntia")
+  throw Error(`PMV_EMPRESA_RETIRADA: ${EMPRESA}`);
+const COMPANY_DIR = "clientes/agntia";
+const DATA = resolve(process.env.PMV_DATA_DIR ?? join(ROOT, ".agente", "pmv-agentes"));
 const STATE = join(DATA, "pmv.json");
 const TENANT = process.env.PMV_TENANT ?? `${EMPRESA}-pmv`;
-const OPERATION_KEY = FOUNDER ? "op_agntiapmvfounder01" : `op_${EMPRESA.replace(/-/g, "")}pmv01`;
+const OPERATION_KEY = "op_agntiapmvfounder01";
 const AGENCY = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "agency.json"), "utf8")) as { displayName: string; offer: string; tone: string };
 
 type Roster = { dir: string; folder: string; identityId: string; personaId: string; displayName: string };
@@ -66,14 +62,11 @@ export function rosterFor(empresa: string): Roster[] {
     const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
     return { dir, folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
   });
-  return (JSON.parse(readFileSync(join(ROOT, dir, "team.json"), "utf8")) as { personas: { id: string }[] }).personas.map(({ id }) => {
-    const persona = JSON.parse(readFileSync(join(ROOT, dir, "personas", id, "persona.json"), "utf8")) as { displayName: string };
-    return { dir, folder: id, identityId: `${empresa}-${id}`, personaId: `${empresa}-${id}`, displayName: persona.displayName };
-  });
+  throw Error("PMV_EMPRESA_RETIRADA: " + empresa);
 }
 const roster = rosterFor(EMPRESA);
 const LEAD = roster.find(r => r.folder === "laia") ?? roster[0]!;
-const OUTSIDER = FOUNDER ? "agntia-ana" : `${EMPRESA}-intruso`;
+const OUTSIDER = "agntia-ana";
 const alias = (name: string) => roster.find(r => r.folder === name.toLowerCase() || r.personaId === name.toLowerCase());
 
 interface PmvState {
@@ -192,11 +185,11 @@ export async function preparar(provider?: StreamingProvider) {
       };
       const bundle: VerticalSliceBundle = {
         schema: "VERTICAL_SLICE_BUNDLE_V1", version: 1,
-        template: { id: FOUNDER ? "tpl_agntiapmvfounder01" : `tpl_${EMPRESA.replace(/-/g, "")}pmv01`, slug: TENANT, name: `${AGENCY.displayName} (PMV)` },
+        template: { id: "tpl_agntiapmvfounder01", slug: TENANT, name: `${AGENCY.displayName} (PMV)` },
         operationKey: OPERATION_KEY, zone: "eu-west",
         profile: { displayName: AGENCY.displayName, offer: AGENCY.offer.slice(0, 500), tone: AGENCY.tone.slice(0, 300) },
         installationMode: "existing-owner", persons: [], memberships: [], automations: [],
-        connections: [{ id: `conn_${EMPRESA.replace(/-/g, "")}pmv_local`, provider: "postgres", kind: "dataset" }],
+        connections: [{ id: "conn_agntiapmv_local", provider: "postgres", kind: "dataset" }],
       };
       const installed = await applyProvision(db, configFor(), bundle, {
         owner: state.ownerId, existingOwnerEmail: state.email,

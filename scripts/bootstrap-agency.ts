@@ -10,8 +10,6 @@
 //
 // Uso:
 //   pnpm bootstrap:agency --profile=clientes/agntia/agency.json --plan
-//   pnpm bootstrap:agency --profile=clientes/agntia-sevende/agency.json \
-//     --humans=../agntiapro-tenant/instalacion/humanos/agntia-sevende.json --create-users
 //   pnpm bootstrap:agency --admin=tu@agntiapro.com            (owner distinto del de team.json)
 //   pnpm bootstrap:agency --profile=... --force               (reescribe las SOPs)
 //
@@ -84,6 +82,7 @@ export interface CompanyFolder {
 /** Lee y valida la carpeta completa de una empresa antes de tocar la base. */
 export async function loadCompanyFolder(profilePath: string): Promise<CompanyFolder> {
   const dir = dirname(resolve(profilePath));
+  if (dir !== resolve("clientes/agntia")) throw new Error("COMPANY_PROFILE_RETIRED");
   const profile = JSON.parse(await readFile(resolve(profilePath), "utf8")) as AgencyProfile;
   const slug = dir.split("/").pop();
   if (profile.tenantId !== slug) {

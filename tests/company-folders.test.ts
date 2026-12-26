@@ -22,7 +22,7 @@ import {
 } from "../packages/domain/src/actors/manifest.ts";
 import { testConfig } from "./helpers/config.ts";
 
-const COMPANIES = ["agntia", "agntia-sevende", "agntia-iadev"] as const;
+const COMPANIES: readonly string[] = ["agntia"];
 // Herramientas del despliegue de fase 1. Ninguna envia, publica ni cobra:
 // prepare_* deja una propuesta pendiente de aprobacion humana.
 const PHASE1_TOOLS = new Set([
@@ -106,7 +106,7 @@ test("los humanos se declaran fuera del repo con un unico owner", () => {
   );
 });
 
-test("una academia se instala con su schema, su owner registrado y su equipo humano", async () => {
+test("un segundo tenant sintetico conserva aislamiento y propietario", async () => {
   const directory = await mkdtemp(join(tmpdir(), "company-folders-"));
   const db = await createStore({ dataDir: join(directory, "db") });
   const config = testConfig({ dataDir: directory });
@@ -118,8 +118,9 @@ test("una academia se instala con su schema, su owner registrado y su equipo hum
     await tenants.addMembership(founder.id, "agntia", "owner");
     await tenants.setMembership(founder.id, "agntia");
 
-    const company = await loadCompanyFolder("clientes/agntia-sevende/agency.json");
-    await bootstrapAgency(db, config, owner.id, company.profile, {
+    const company = await loadCompanyFolder("clientes/agntia/agency.json");
+    const profile = { ...company.profile, tenantId: "agntia-sevende" };
+    await bootstrapAgency(db, config, owner.id, profile, {
       sops: company.sops,
       personas: company.personas,
       ownerEmail: owner.email,
@@ -141,7 +142,7 @@ test("una academia se instala con su schema, su owner registrado y su equipo hum
 
     const spec = await new WorkspaceGenerator(db).generateForTenant("agntia-sevende");
     const sections = spec?.sections.map((section) => section.entityType) ?? [];
-    for (const entity of ["interesado", "alumno", "curso", "encargo", "cuota"]) {
+    for (const entity of (profile.businessSchema?.entities ?? []).map(e => e.type)) {
       assert.ok(sections.includes(entity), `el workspace no muestra ${entity}`);
     }
 
@@ -150,16 +151,20 @@ test("una academia se instala con su schema, su owner registrado y su equipo hum
       "persona-instances",
     );
     const mine = instances.filter((instance) => instance.id.startsWith("agntia-sevende:"));
-    assert.equal(mine.length, 5);
+    assert.equal(mine.length, company.personas.length);
     assert.ok(mine.every((instance) => instance.activation.owners.includes(owner.id)));
 
     // Un tenant con owner registrado no cambia de manos al reinstalar.
     await assert.rejects(
-      bootstrapAgency(db, config, founder.id, company.profile, { sops: company.sops }),
+      bootstrapAgency(db, config, founder.id, profile, { sops: company.sops }),
       /TENANT_OWNER_CONFLICT/,
     );
   } finally {
     await db.close();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+ test("las empresas retiradas no se cargan", async () => {
+  for (const slug of ["agntia-sevende", "agntia-iadev", "maitreya"]) await assert.rejects(loadCompanyFolder(`clientes/${slug}/agency.json`), /COMPANY_PROFILE_RETIRED/);
 });
