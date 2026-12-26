@@ -12,7 +12,8 @@ export interface App { id: string; nombre: string; dibujo: LucideIcon; tono: Ton
 
 const va = (id: string, nombre: string, dibujo: LucideIcon, tono: Tono, view: AppView, busca = ""): App => ({ id, nombre, dibujo, tono, busca, abre: { va: view } });
 const capa = (id: Capa, nombre: string, dibujo: LucideIcon, busca = ""): App => ({ id, nombre, dibujo, tono: "noche", busca, abre: { capa: id } });
-const falta = (id: string, nombre: string, dibujo: LucideIcon, que: string, busca = ""): App => ({ id, nombre, dibujo, tono: "niebla", busca, abre: { falta: que } });
+/** Para una aplicación que aún no funciona: dice qué le falta. Hoy no hay ninguna. */
+export const falta = (id: string, nombre: string, dibujo: LucideIcon, que: string, busca = ""): App => ({ id, nombre, dibujo, tono: "niebla", busca, abre: { falta: que } });
 
 export const APPS: readonly App[] = [
   va("agenda", "Agenda", CalendarDays, "violeta", "agenda", "calendario citas"), va("correo", "Correo", Mail, "violeta", "correo", "email mensaje escribir"), va("mensajes", "Mensajes", MessageCircle, "violeta", "whatsapp", "whatsapp teléfono"), va("tareas", "Tareas", ListChecks, "violeta", "tasks", "pendiente"),
@@ -22,11 +23,11 @@ export const APPS: readonly App[] = [
   va("personal", "Personal", IdCard, "oro", "personal", "plantilla empleados"), va("analitica", "Analítica", BarChart3, "noche", "centro-mando", "datos números"), va("archivos", "Archivos", Files, "lila", "documents", "empresa compartido"), va("formacion", "Formación", GraduationCap, "violeta", "formation", "cursos aprender"),
   va("gaming", "Gaming", Gamepad2, "violeta", "gaming", "juegos mundo"), va("perfil", "Perfil", UserRound, "violeta", "perfil", "cuenta contraseña muro"), va("estudio", "Estudio", PanelsTopLeft, "noche", "command-studio", "operaciones"),
   capa("empresa", "Mi empresa", Building2, "cuaderno"), capa("codigo", "Código", Code2, "agntia code terminal"), capa("observabilidad", "Observar", Activity, "agentes registros consumo"), capa("ajustes", "Ajustes", Settings, "configuración voces caras tema"),
-  falta("facturas", "Facturas", FileText, "Hay que conectar tu programa de facturas."), falta("tesoreria", "Tesorería", Landmark, "Hay que conectar tu banco.", "banco dinero"), falta("cobros", "Cobros", CreditCard, "Hay que conectar tu cuenta de cobros.", "pagos tarjeta"),
-  falta("tienda", "Tienda", Store, "Hay que conectar tu tienda."), falta("atencion", "Atención", LifeBuoy, "Falta construir la atención a clientes.", "soporte incidencias"), falta("posventa", "Posventa", HeartHandshake, "Falta construir la posventa."), falta("portal", "Portal", LayoutDashboard, "Falta construir la entrada para tus clientes."),
-  falta("diseno", "Diseño", Brush, "Hay que conectar tu programa de diseño."), falta("redes", "Redes", Share2, "Hay que conectar tus redes sociales.", "instagram publicar"), falta("objetivos", "Objetivos", Flag, "Falta construir los objetivos."), falta("seleccion", "Selección", UserPlus, "Falta construir la selección de personas.", "candidatos"),
-  falta("automatizaciones", "Automático", Workflow, "Faltan las automatizaciones. Trabajarían solas, así que antes lo decides tú."), falta("procedimientos", "Procesos", ClipboardCheck, "Falta conectar los procedimientos de tu empresa."), falta("mantenimiento", "Mantener", Wrench, "Falta construir el mantenimiento."),
-  falta("produccion", "Producción", Factory, "Falta construir la producción."), falta("cumplimiento", "Normas", ShieldCheck, "Falta construir el cumplimiento."),
+  va("facturas", "Facturas", FileText, "oro", "facturas", "iva emitida recibida dinero"), va("tesoreria", "Tesorería", Landmark, "oro", "tesoreria", "banco dinero saldo caja"), va("cobros", "Cobros", CreditCard, "oro", "cobros", "pagos deben tarjeta dinero"), va("tienda", "Tienda", Store, "oro", "tienda", "productos precios catálogo"),
+  va("atencion", "Atención", LifeBuoy, "violeta", "atencion", "soporte incidencias consultas"), va("posventa", "Posventa", HeartHandshake, "violeta", "posventa", "garantía seguimiento"), va("portal", "Portal", LayoutDashboard, "violeta", "portal", "página cliente enlace"),
+  va("diseno", "Diseño", Brush, "lila", "diseno", "logo cartel"), va("redes", "Redes", Share2, "lila", "redes", "instagram publicar"), va("objetivos", "Objetivos", Flag, "lila", "objetivos", "metas"), va("seleccion", "Selección", UserPlus, "lila", "seleccion", "candidatos currículum"),
+  va("automatizaciones", "Automático", Workflow, "noche", "automatizaciones", "automatizaciones encargos laia"), va("procedimientos", "Procesos", ClipboardCheck, "noche", "procedimientos", "procedimientos pasos lista"), va("mantenimiento", "Mantener", Wrench, "noche", "mantenimiento", "mantenimiento averías revisar"),
+  va("produccion", "Producción", Factory, "noche", "produccion", "pedidos entregas"), va("cumplimiento", "Normas", ShieldCheck, "noche", "cumplimiento", "cumplimiento impuestos seguros licencias"),
 ];
 export const APP = new Map(APPS.map((a) => [a.id, a]));
 export interface Carpeta { id: string; nombre: string; dentro: readonly string[] }
@@ -39,7 +40,7 @@ export const CARPETAS: readonly Carpeta[] = [
 export const CARPETA = new Map(CARPETAS.map((c) => [c.id, c]));
 export const lista = (a: App) => !("falta" in a.abre);
 
-const INICIO: string[][] = [APPS.slice(0, 16).map((a) => a.id), [...APPS.slice(16).filter(lista).map((a) => a.id), ...CARPETAS.map((c) => c.id)]];
+const INICIO: string[][] = [APPS.slice(0, 16).map((a) => a.id), [...APPS.slice(16).map((a) => a.id).filter((id) => !CARPETAS.some((c) => c.dentro.includes(id))), ...CARPETAS.map((c) => c.id)]];
 /** Caben menos en la primera, que lleva la tarjeta de hoy. */
 export const CABEN = (page: number) => page === 0 ? 16 : 24;
 /** El orden guardado, sin inventos ni repetidos y con lo nuevo al final. */

@@ -233,6 +233,11 @@ export class TenantService {
    * nombre visible del registro. Alimenta el selector de empresa; no concede
    * acceso (switch-tenant y el resolver vuelven a decidir en cada peticion).
    */
+  /** El nombre que se puede enseñar fuera, sin sesión. Null si la empresa está parada o no existe. */
+  async publicName(tenantId: string): Promise<string | null> {
+    if ((await this.tenantState(tenantId)).suspended) return null;
+    return (await this.db.get<{ displayName?: string }>("system", "tenant-membership", tenantId))?.displayName ?? "";
+  }
   async companiesFor(userId: string, tenantId?: string): Promise<Array<{ tenantId: string; role: string; displayName: string }>> {
     const out: Array<{ tenantId: string; role: string; displayName: string }> = [];
     const memberships = tenantId ? [await this.findMembership(userId, tenantId)] : await this.membershipsFor(userId);

@@ -1,5 +1,5 @@
 // FICHAS_V1 - leer y escribir los datos como los escribiría una persona.
-import { MODULOS, type Campo, type Ficha, type Modulo, type Valor } from "@agente/domain/fichas";
+import { despues, impuestos, MODULOS, type Campo, type Ficha, type Modulo, type Valor } from "@agente/domain/fichas";
 
 export const euros = (n: number) => n.toLocaleString("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(n) ? 0 : 2, useGrouping: "always" as never });
 /** «1.200,50», «1200.5» y «30 €» son números. Lo que no se entiende es null. */
@@ -22,6 +22,7 @@ export function busca(items: readonly Ficha[], text: string): Ficha[] {
   return items.filter((f) => { const all = plain([f.nombre, f.estado, ...Object.values(f.datos)].join(" ")); return words.every((w) => all.includes(w)); });
 }
 export function total(m: Modulo, items: readonly Ficha[]): number | null {
+  if (m.id === "facturas") return null; // arriba salen lo que te deben y lo que debes
   return m.suma ? items.reduce((n, f) => n + (typeof f.datos[m.suma!] === "number" ? Number(f.datos[m.suma!]) : 0), 0) : null;
 }
 export function csv(m: Modulo, items: readonly Ficha[], clientes: ReadonlyMap<string, string>): string {
@@ -31,7 +32,7 @@ export function csv(m: Modulo, items: readonly Ficha[], clientes: ReadonlyMap<st
   return "\ufeff" + [[m.titulo, "Estado", ...m.campos.map((c) => c.nombre)].map(safe), ...items.map((f) => [safe(f.nombre), safe(f.estado), ...m.campos.map((c) => cell(c, f.datos[c.id]))])].map((row) => row.join(";")).join("\r\n");
 }
 export type Borrador = Record<string, string>;
-export const borrador = (m: Modulo, f?: Ficha): Borrador => Object.fromEntries(m.campos.map((c) => { const v = f?.datos[c.id]; return [c.id, v === undefined ? "" : typeof v === "number" ? String(v).replace(".", ",") : v]; }));
+export const borrador = (m: Modulo, f?: Pick<Ficha, "datos">): Borrador => Object.fromEntries(m.campos.map((c) => { const v = f?.datos[c.id]; return [c.id, v === undefined ? "" : typeof v === "number" ? String(v).replace(".", ",") : v]; }));
 /** Solo lo que ha cambiado, listo para guardar. Si algo no se entiende, dice qué. */
 export function cambios(m: Modulo, before: Borrador, now: Borrador): { datos: Record<string, Valor | null> } | { mal: string } {
   const datos: Record<string, Valor | null> = {};
@@ -46,7 +47,19 @@ export function cambios(m: Modulo, before: Borrador, now: Borrador): { datos: Re
 /** Los estados que esta persona puede poner desde donde está. */
 export function puede(m: Modulo, dirige: boolean, actual: string, estado: string): boolean {
   if (estado === actual || dirige) return true;
-  if (m.id === "compras") return actual === "Aprobada" || actual === "Pedida" ? ["Pedida", "Recibida"].includes(estado) : false;
-  return !m.decide.includes(estado) && !m.decide.includes(actual);
+  if (m.decide.includes(actual)) return m.tras?.[actual]?.includes(estado) ?? false;
+  const after = despues(m); return !m.decide.includes(estado) && after.includes(actual) === after.includes(estado);
 }
-export { MODULOS };
+/** Un mensaje listo para enviar. Lo envía la persona desde su correo o su WhatsApp. */
+export function mensaje(m: Modulo, f: Ficha): string | null {
+  const d = f.datos;
+  if (m.id === "cobros") return `Hola: te recuerdo el pago de «${f.nombre}»${typeof d.importe === "number" ? `, ${euros(d.importe)}` : ""}${typeof d.vence === "string" ? `, para el ${dia(d.vence)}` : ""}.${d.enlace ? ` Puedes pagarlo aquí: ${d.enlace}` : ""} Gracias.`;
+  if (m.id === "posventa") return `Hola: ¿qué tal te va con «${f.nombre}»?`;
+  if (m.id === "atencion") return typeof d.respuesta === "string" ? d.respuesta : `Hola: te escribo por «${f.nombre}».`;
+  if (m.id === "seleccion") return `Hola, ${f.nombre}: te escribo por tu candidatura${typeof d.puesto === "string" ? ` para ${d.puesto}` : ""}.`;
+  return null;
+}
+const dia = (v: string) => new Date(`${v}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+/** Para WhatsApp: un móvil o fijo de aquí sin prefijo es de España. */
+export const internacional = (tel: string) => { const n = tel.replace(/[^+\d]/g, "").replace(/^00/, "+"); return n.startsWith("+") ? n.slice(1) : n.length === 9 ? `34${n}` : n; };
+export { impuestos, MODULOS };
