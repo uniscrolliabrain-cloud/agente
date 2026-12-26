@@ -21,6 +21,9 @@
 !apps/computer/code-terminal-hook.sh
 !apps/computer/claude-managed-settings.json
 !apps/computer/codex-requirements.toml
+!apps/computer/blender-fotos.sh
+!apps/computer/blender-fotos.py
+!apps/computer/claude-3d.md
 **/.env*
 **/*.pem
 **/*.key
