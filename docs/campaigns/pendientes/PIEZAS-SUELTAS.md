@@ -23,7 +23,7 @@ Revisión del 26-12-2026: 39 archivos de `apps/server/src` que ningún otro impo
 | Pieza | Para qué serviría |
 |---|---|
 | `execution/pattern-drafts`, `execution/pattern-publication` | Lo que se repite se convierte en un procedimiento propuesto. `learning/observer` ya lo apunta; nadie lo enseña |
-| `execution/response-edit` y sus cuatro acompañantes | Señalar un trozo de una respuesta y pedir que lo cambie |
+| `execution/response-edit` y sus tres acompañantes | Señalar un trozo de una respuesta y pedir que lo cambie |
 | `transversal/briefing/round-plan` | Una ronda con varios profesionales en un mismo turno |
 | `cognition/v2/longitudinal/narrative-extraction` | Sacar la historia de una persona o empresa de sus documentos |
 
