@@ -1,3 +1,4 @@
+import { CompanyBrandContext, useCompanyBrand } from "./lib/company-brand";
 import { MODULO_IDS } from "@agente/domain/fichas";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useAuth } from "./hooks/useAuth";
@@ -141,6 +142,11 @@ export default function App() {
 
 function Application() {
   const auth = useAuth();
+  const autonomous = document.querySelector('meta[name="agntia-autonomous"]') !== null;
+  const brand = useCompanyBrand(
+    auth.isAuthenticated && !isSyntheticWorkspace() ? auth.user?.tenantId ?? undefined : undefined,
+    !auth.booting && !auth.isAuthenticated && autonomous,
+  );
   const visualEnabled = auth.isAuthenticated;
   useEffect(() => {
     if (!visualEnabled) return;
@@ -337,8 +343,11 @@ function Application() {
       </div>
     );
     // The production site opens real sign-in from both entry URLs.
-    if (!invited && demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
-    return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
+    if (!autonomous && !invited && demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    return <CompanyBrandContext.Provider value={brand}>
+      <LoginV3 autonomous={autonomous} onLogin={auth.login}
+        {...(demoEnabled && !autonomous ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />
+    </CompanyBrandContext.Provider>;
   }
 
   const handleNewChat = () => {
@@ -363,7 +372,7 @@ function Application() {
   const demoSession = isDemoSession();
   // USER_COMPANIES_V1 - nombre visible de la empresa activa (selector y estados).
   const companyName = demoSession ? DEMO_TENANT_NAME
-    : (auth.user?.companies?.find((company) => company.tenantId === auth.user?.tenantId)?.displayName ?? auth.user?.tenantId ?? null);
+    : (brand.brand?.name ?? auth.user?.companies?.find((company) => company.tenantId === auth.user?.tenantId)?.displayName ?? auth.user?.tenantId ?? null);
   const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
   const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
   const chatSurfaceVisible = view === "chat" || split === "chat";
@@ -592,6 +601,7 @@ function Application() {
   const taskChanged = () => { setTasksRevision((n) => n + 1); return tasks.refresh(); };
 
   return (
+    <CompanyBrandContext.Provider value={brand}>
     <AppBridgeContext.Provider value={bridge}>
       <AppShell
         sidebar={sidebar}
@@ -726,7 +736,7 @@ function Application() {
         onSaved={(u) => {
           if (u.id === auth.user?.id && u.email === auth.user?.email) localStorage.setItem("agente_user", JSON.stringify(u));
         }}
-        tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
+        tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : brand.brand?.name ?? contextLabel}
         demo={demoSession}
         onOpenAgenda={() => { setCompanyOpen(false); setSplit(null); setView("agenda"); }}
         onOpenCompany={() => setCompanyOpen(true)}
@@ -781,5 +791,6 @@ function Application() {
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </AppBridgeContext.Provider>
+    </CompanyBrandContext.Provider>
   );
 }

@@ -1,0 +1,61 @@
+/* Aplica la marca a los tokens existentes solo cuando hay una ficha activa. */
+html[data-company-brand][data-company-brand] {
+  --themed-accent: var(--company-accent);
+  --themed-accent-dark: var(--company-accent-dark);
+  --company-highlight: var(--company-secondary);
+  --company-current-accent: var(--company-accent);
+  --accent: var(--company-accent);
+  --v2-purple: var(--company-accent);
+  --v2-purple-soft: color-mix(in srgb, var(--company-accent) 9%, #fff);
+  --v2-purple-border: color-mix(in srgb, var(--company-accent) 25%, #fff);
+}
+
+html[data-company-brand][data-company-brand][data-theme="dark"] {
+  --themed-accent: var(--company-accent-dark);
+  --company-highlight: var(--company-secondary-dark);
+  --company-current-accent: var(--company-accent-dark);
+  --accent: var(--company-accent-dark);
+  --v2-purple: var(--company-accent-dark);
+  --v2-purple-soft: color-mix(in srgb, var(--company-accent-dark) 14%, #242329);
+  --v2-purple-border: color-mix(in srgb, var(--company-accent-dark) 35%, #242329);
+}
+
+html[data-company-brand] .login-v3 {
+  --ag-violet: var(--company-accent);
+}
+
+html[data-company-brand] .lv3-company-entry {
+  color: var(--company-secondary);
+}
+
+html[data-company-brand] :is(.v2-send, .v2-need-action-btn, .cc-btn.primary) {
+  color: #fff;
+  background-color: var(--company-accent);
+}
+
+.company-brand-image {
+  display: inline-block;
+  object-fit: contain;
+  flex: none;
+}
+
+.company-brand-form {
+  display: grid;
+  gap: 12px;
+}
+
+.company-brand-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.company-brand-file {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.company-brand-file input {
+  max-width: 100%;
+}

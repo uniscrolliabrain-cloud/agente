@@ -21,6 +21,7 @@ import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
+import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
 import { TenantScopedStore } from "./db-tenant.ts";
@@ -887,6 +888,12 @@ export async function createApp(
       browserConfigured: Boolean(config.workerUrl && config.workerToken),
     },
   }, 200, { "Cache-Control": "no-store" }));
+  app.get("/api/app-brand", async c => {
+    const tenantId = config.autonomousTenant;
+    c.header("Cache-Control", "no-store");
+    if (!tenantId || (await tenantService.tenantState(tenantId)).suspended) return c.json(null);
+    return c.json(await readCompanyBrand(db, tenantId));
+  });
   // SESSION_RATE_LIMIT
   const sessionLimiter = new RateLimiter(30, 60000);
   const sessionAddress = (c: Context) => {
@@ -2114,6 +2121,13 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
   app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
+    if (config.autonomousTenant) {
+      app.get("/", c => {
+        c.header("Cache-Control", "no-store");
+        return c.html(readFileSync(join(webDist, "index.html"), "utf8")
+          .replace("</head>", '<meta name="agntia-autonomous" content="true"></head>'));
+      });
+    }
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.

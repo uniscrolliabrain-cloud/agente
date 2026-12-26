@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import CompanyBrandSettings from "./CompanyBrandSettings";
 import CallFacesPage from "./CallFacesPage";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
@@ -36,8 +37,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "assistant" | "calls" | "gift" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "calls" | "gift" | "welabs" | "brand";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -49,6 +50,7 @@ function SettingsDialog({
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
   const listens = useChoices().on;
+  const canEditBrand = !demo && user.companies?.some(company => company.tenantId === user.tenantId && company.role === "owner");
   // Solo decide si se enseña la fila: quien autoriza es el servidor.
   const founder = !demo && user.tenantId === "agntia" && user.companies?.some((c) => c.tenantId === "agntia" && c.role === "owner") === true;
   const labBuild = import.meta.env.VITE_UI_LAB === "true";
@@ -171,6 +173,7 @@ function SettingsDialog({
             </div>
             <div className="aj-group">
               {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
+              {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, "Marca de empresa", () => setPage("brand"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
               {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
@@ -204,6 +207,7 @@ function SettingsDialog({
             ))}
           </div>
         )}
+        {page === "brand" && canEditBrand && <CompanyBrandSettings initialName={tenantLabel} />}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
         {page === "assistant" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><AsistentePage user={user.id} demo={demo} /></Suspense>}
