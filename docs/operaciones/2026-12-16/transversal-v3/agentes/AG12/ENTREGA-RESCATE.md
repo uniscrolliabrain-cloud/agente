@@ -3,7 +3,7 @@ Fecha: 2026-12-16. Orden del fundador: dejar el informe en la rama inicial para 
 
 ## 1. Estado Git comprobado
 Comparación base...ag12 inmediatamente antes de este informe: diverged, 9 commits propios por delante, 6 por detrás; base HEAD e1a8b9c37ca43c2060c06111c575200f633d7951; ancestro común 3f3880b381d6691ae5064bdc99b652ffc6ce2c83. Nueve archivos nuevos, ningún archivo compartido modificado en el diff de AG12. No hacer reset ni force push. La rama inicial tiene otros avances que deben conservarse.
-Código: https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/transversal-v3/ag12
+Código: https://github.com/uniscrolliabrain-cloud/agente/tree/05aa0b9683e5d8e5459bcb7e1fb3e223cf0908dd
 
 | Commit (orden cronológico) | Archivo | Contenido |
 |---|---|---|

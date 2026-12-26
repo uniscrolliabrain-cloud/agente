@@ -1,6 +1,6 @@
 # Campaña core-20 — terminación del core por aspectos
 
-Una rama por aspecto de la auditoría [`audit/product-completion-20`](https://github.com/uniscrolliabrain-cloud/agente/tree/audit/product-completion-20/docs/audit-product-completion-20).
+Una rama por aspecto de la auditoría [`audit/product-completion-20`](https://github.com/uniscrolliabrain-cloud/agente/tree/4a902d45cc6f58dd5fecdc34c3a7902a66cb1bfe/docs/audit-product-completion-20).
 Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se integran en orden de dependencias y se cierran.
 
 ## Ramas

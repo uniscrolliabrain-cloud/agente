@@ -4,7 +4,7 @@
 
 El censo de las 282 referencias remotas en el corte inicial confirmó los 129 commits B31 y los 23 B32 como ancestros de `9043ebf8`. Las puntas de las 27 ramas de ejecución coincidían con sus inventarios. [Recolección original y evidencia](../biopsia-33/README.md).
 
-Cuatro referencias contenían 23 SHAs distintos del día fuera del candidato. La rama P03 alternativa explicaba 19, entre ellos el inventario compartido con la rama documental. Las tres iteraciones de Mi Empresa conservan su propio historial y el menú autorizado en main procede de `a6f31cf9`. El informe BIO-03 está preservado en el archivo histórico. [P03 alternativo](https://github.com/uniscrolliabrain-cloud/agente/tree/plano/convergencia-core-codex).
+Cuatro referencias contenían 23 SHAs distintos del día fuera del candidato. La rama P03 alternativa explicaba 19, entre ellos el inventario compartido con la rama documental. Las tres iteraciones de Mi Empresa conservan su propio historial y el menú autorizado en main procede de `a6f31cf9`. El informe BIO-03 está preservado en el archivo histórico. [P03 alternativo](https://github.com/uniscrolliabrain-cloud/agente/tree/c6c6ad2ca428d72dc4301c306e0931bc1ecb9097).
 
 La convergencia incorporó los arreglos simultáneos de `253b17a7`, Observación en `96e5ede1` el manual y archivo de `cc57ad85` y su reorganización posterior en `85381d8f`. El conflicto de políticas conserva la autorización del rol en el PDP vigente. La integración de `dab28981` conserva la instalación fijada por el PR #79 y la aplica también al arranque del worker cognitivo.
 

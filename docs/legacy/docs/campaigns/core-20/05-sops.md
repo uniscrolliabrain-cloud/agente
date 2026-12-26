@@ -1,7 +1,7 @@
 # Aspecto 05 — Procedimientos, SOPs y flujos
 
 Rama `campaign/core-05-sops`, base `campaign/core-04-capacidades` @ `e6ae687f` (encadenada sobre 01→02→03→04).
-Fuente: [informe 05](https://github.com/uniscrolliabrain-cloud/agente/blob/audit/product-completion-20/docs/audit-product-completion-20/05.md).
+Fuente: [informe 05](https://github.com/uniscrolliabrain-cloud/agente/blob/4a902d45cc6f58dd5fecdc34c3a7902a66cb1bfe/docs/audit-product-completion-20/05.md).
 Estado: **6 patchsets aplicados** (P0 A parcial, P0 D parcial, P0 E parcial, P1 G parcial). No fusionado en `main`.
 
 ## Patchsets

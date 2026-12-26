@@ -1,7 +1,7 @@
 # Aspecto 04 — Capacidades, contratos y registro operativo
 
 Rama `campaign/core-04-capacidades`, base `campaign/core-03-runtime` @ `e9e772ae` (encadenada sobre 01→02→03).
-Fuente: [informe 04](https://github.com/uniscrolliabrain-cloud/agente/blob/audit/product-completion-20/docs/audit-product-completion-20/04.md).
+Fuente: [informe 04](https://github.com/uniscrolliabrain-cloud/agente/blob/4a902d45cc6f58dd5fecdc34c3a7902a66cb1bfe/docs/audit-product-completion-20/04.md).
 Estado: **4 patchsets aplicados** (P0 A parcial, P0 B parcial, P1 E parcial, C16). No fusionado en `main`.
 
 ## Patchsets

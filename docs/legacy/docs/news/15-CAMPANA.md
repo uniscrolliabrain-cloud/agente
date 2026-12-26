@@ -22,4 +22,4 @@ Primer slice: dos perfiles sintéticos, tres acontecimientos de fixtures, un tem
 Patchsets futuros: ID, base SHA, rutas y símbolos reales, prerequisitos, contratos, consumidores, cambio mínimo, tests positivos/negativos/recovery, rollback y evidencia. Evitar grandes scaffolds y cambios de core no justificados. NO-GO ante aislamiento, derechos de fuente, fidelidad, accesibilidad, coste, revocación o autorización no resueltos.
 
 ## Campaña vecina
-[NOWAIT](https://github.com/uniscrolliabrain-cloud/agente/tree/NOWAIT/docs/nowait) es independiente: apertura, espera activa, microreels y calendario editorial interno. NEWS puede aportar contenido autorizado, pero no es responsable del calendario de microreels, estados de render o navegación de apertura.
+[NOWAIT](https://github.com/uniscrolliabrain-cloud/agente/tree/5a4b25d229f338ae7257206ac337a09611cc01bc/docs/nowait) es independiente: apertura, espera activa, microreels y calendario editorial interno. NEWS puede aportar contenido autorizado, pero no es responsable del calendario de microreels, estados de render o navegación de apertura.

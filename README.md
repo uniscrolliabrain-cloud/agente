@@ -31,6 +31,7 @@ Trabajo reciente que **no está entero en `main`** y no debe perderse. Revisado 
 - **No borrar ninguna de estas ramas**, ni fusionarlas enteras sin revisar: varias son antiguas y `main` ha avanzado.
 - Son ideas, planes o código por integrar. No son instrucciones activas ni prueba de que algo funcione.
 - Al crear una rama importante, añadirla aquí. Al integrarla, quitarla.
+- Las ramas retiradas están en la rama [`archivo`](https://github.com/uniscrolliabrain-cloud/agente/blob/archivo/INDICE.md): un índice con el enlace a cada una, tal como estaba, y cómo recuperarla. No se borra ni se une a `main`.
 
 ### Dirección y visión
 
