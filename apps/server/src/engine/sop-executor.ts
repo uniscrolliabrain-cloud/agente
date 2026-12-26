@@ -30,7 +30,6 @@ import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSo
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
 import { runCalculate } from "./execution/sop-calculate.ts";
-import { checkSprintStep, readSprintContext, runSprintModelStep, saveSprintResult } from "./agents/personas/sprint-runtime.ts";
 import { capabilityContractSchema } from "../../../../packages/domain/src/capability.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -185,6 +184,9 @@ export class SOPExecutor {
     const raw = await this.service.db.get(owner, "sops", sopId);
     if (!raw) throw new AppError(`SOP not found: ${sopId}`, 404);
     const sop = sopSchema.parse(raw);
+    if (sop.steps.some((step) => step.tool.startsWith("sprint_"))) {
+      throw new AppError("Este procedimiento de sprints está archivado.", 410);
+    }
     // SOP_EXECUTOR_APPROVAL_RESULT_V1
     // SOP_EXECUTOR_THOUGHT_NONFATAL_V1
     // SOP_THOUGHTS_V1 - abrir turno del SOP para que el kernel vea la ejecucion.
@@ -1116,28 +1118,6 @@ export class SOPExecutor {
         // SOP_CALCULATE_V1 - aritmética determinista declarada en JSON. No usa
         // modelo ni toca efectos; un dato mal formado falla con mensaje claro.
         return runCalculate(params);
-      }
-      case "sprint_context": {
-        // SPRINT_RUNTIME_V1 - reúne plan, oficio, dependencias y datos sin modelo.
-        return readSprintContext(this.service.db as never, owner, task);
-      }
-      case "sprint_model": {
-        const mode = params.mode === "revisar" ? "revisar" : "preparar";
-        try {
-          return await runSprintModelStep(mode, results);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "SPRINT_MODEL_FAILED";
-          // Revisar es opcional: si falla queda lo preparado marcado como sin revisar.
-          if (mode === "revisar") throw new RuntimeStepFailure(message, "retry_safe", { cause: error });
-          throw error;
-        }
-      }
-      case "sprint_check": {
-        const source = params.source === "revisar" ? "revisar" : "preparar";
-        return checkSprintStep(results, source);
-      }
-      case "sprint_save": {
-        return saveSprintResult(this.service, this.service.db as never, owner, task, results);
       }
       case "llm_generate": {
         // Step params may override the interpolated prompt, but only with a real string.

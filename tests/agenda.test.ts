@@ -6,7 +6,6 @@ import { test } from "node:test";
 import { Hono } from "hono";
 import { agendaRoutes, founderBoard, ideaId, routinesBetween, type AgendaItem } from "../apps/server/src/agenda-routes.ts";
 import { createStore } from "../apps/server/src/db.ts";
-import { agendaIdOf } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
 import { readView } from "../apps/server/src/engine/views/catalog.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
 
@@ -62,7 +61,7 @@ test("agenda: crear, repetir envío, versión, hecha, pendientes de antes, aisla
   assert.equal((await week("ana")).items.length, 0);
 });
 
-test("agenda propia: ideas preparadas, sin día, descripción del sprint y nada para los demás", async (t) => {
+test("agenda propia: ideas preparadas, sin día, planes antiguos ignorados y nada para los demás", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "agenda-yo-"));
   const db = await createStore({ dataDir });
   t.after(async () => { await db.close(); await rm(dataDir, { recursive: true, force: true }); });
@@ -104,9 +103,12 @@ test("agenda propia: ideas preparadas, sin día, descripción del sprint y nada 
 
   await db.put("ana", "professional-sprints", { id: "marcos", start: "2026-12-22", revision: "r", importedAt: "", sprints: [
     { id: "MAR-01-1", day: 1, time: "09:00", minutes: 60, title: "Buscar", objective: "Tres negocios elegidos.", sops: [], needs: [{ what: "La oferta", from: "Laia" }], produces: ["Lista corta"], handoffs: [], missing: "" }] } as unknown as { id: string });
-  const id = agendaIdOf("agntia", "MAR-01-1");
+  const id = "aaaa1111-1111-8111-8111-111111111111";
   assert.equal((await call("ana", "POST", "", { ...draft, id, title: "Buscar" })).status, 201);
-  assert.equal((await week("ana")).items.find((i) => i.id === id)!.about, "Tres negocios elegidos.\nNecesita: La oferta, de Laia.\nEntrega: Lista corta.");
+  const saved = (await week("ana")).items.find((i) => i.id === id);
+  assert.equal(saved?.title, "Buscar");
+  assert.equal(saved?.about, undefined);
+  assert.equal((await db.list("ana", "professional-sprints")).length, 1);
   const view = await readView(db, { tenantId: "agntia", owner: "ana" }, async () => true, "agenda", { dia: "2026-12-22" }, { now: new Date("2026-12-22T08:00:00") });
   assert.doesNotMatch(JSON.stringify(view), /Chat maestro/, "una idea sin día no es una cita");
 });

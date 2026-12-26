@@ -2,10 +2,10 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import CompanyBrandSettings from "./CompanyBrandSettings";
 import CallFacesPage from "./CallFacesPage";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
@@ -38,8 +38,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs" | "brand";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -51,41 +51,14 @@ function SettingsDialog({
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>("home");
   const listens = useChoices().on;
+  const canEditBrand = !demo && user.companies?.some(company => company.tenantId === user.tenantId && company.role === "owner");
   // Solo decide si se enseña la fila: quien autoriza es el servidor.
   const founder = !demo && user.tenantId === "agntia" && user.companies?.some((c) => c.tenantId === "agntia" && c.role === "owner") === true;
   const directs = demo || user.companies?.some((c) => c.tenantId === user.tenantId && c.role === "owner") === true;
-  const localWeLabs = import.meta.env.DEV === true && window.location.origin === "http://127.0.0.1:5173";
-  const [refreshing, setRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState("");
-  const refreshLab = async () => {
-    if (refreshing) return;
-    setRefreshing(true); setRefreshError("");
-    try {
-      const response = await fetch("/__termux_refresh", { method: "POST", headers: { "X-Agntia-Refresh": "1" } });
-      if (!response.ok) throw new Error("No se pudo actualizar. Consulta Termux.");
-      window.location.reload();
-    } catch { setRefreshError("No se pudo confirmar la actualización. Consulta Termux."); }
-    finally { setRefreshing(false); }
-  };
   const labBuild = import.meta.env.VITE_UI_LAB === "true";
-  const [labFrame, setLabFrame] = useState<string | null>(null);
-  const labIframe = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    const back = () => setLabFrame(null);
-    const closeLab = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== labIframe.current?.contentWindow || event.data?.type !== "welabs:close") return;
-      setLabFrame(null);
-      if (window.history.state?.welabs === true) window.history.back();
-    };
-    window.addEventListener("popstate", back);
-    window.addEventListener("message", closeLab);
-    return () => { window.removeEventListener("popstate", back); window.removeEventListener("message", closeLab); };
-  }, []);
   const openLab = (section: string) => {
     const query = section === "Claude" ? "?claude=1" : "?studio=1&section=" + encodeURIComponent(section);
-    if (!localWeLabs) { window.location.assign("./" + query); return; }
-    window.history.pushState({ ...window.history.state, welabs: true }, "", window.location.href);
-    setLabFrame("/welabs/" + query);
+    window.location.assign("./" + query);
   };
   const [accent, setAccent] = useState<AccentId>(readAccent);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
@@ -124,7 +97,6 @@ function SettingsDialog({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (labFrame) { if (event.key === "Escape") window.history.back(); return; }
       if (event.key === "Escape") return page === "home" ? onClose() : setPage("home");
       if (event.key !== "Tab" || !panel.current) return;
       const items = [...panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")];
@@ -139,7 +111,7 @@ function SettingsDialog({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, page, labFrame]);
+  }, [onClose, page]);
 
   const leave = (action: () => void) => () => { onClose(); action(); };
   const googleHint = googleFailed ? "No se pudo comprobar" : !google ? "Comprobando…" : google.connected ? google.account ?? "Conectado" : "Sin conectar";
@@ -164,7 +136,6 @@ function SettingsDialog({
             <button type="button" className="aj-icon" aria-label="Volver a ajustes" onClick={() => setPage("home")}><ArrowLeft size={20} aria-hidden="true" /></button>
           )}
           <h2>{TITLES[page]}</h2>
-          {page === "welabs" && localWeLabs && !demo && <button type="button" className="aj-icon" aria-label="Actualizar WeLabs" title="Actualizar desde main" disabled={refreshing} onClick={() => void refreshLab()}><RefreshCw size={17} aria-hidden="true" style={{ opacity: refreshing ? 0.4 : 1 }} /></button>}
           {page === "home" && onToggleTheme && (
             <button type="button" className="aj-icon aj-theme" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} aria-pressed={dark} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onToggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }}>
               {dark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
@@ -204,7 +175,8 @@ function SettingsDialog({
               </div>
             </div>
             <div className="aj-group">
-              {(localWeLabs || labBuild) && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
+              {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
+              {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, "Marca de empresa", () => setPage("brand"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
               {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
@@ -221,7 +193,6 @@ function SettingsDialog({
 
         {page === "welabs" && (
           <div className="aj-body aj-welabs">
-            {refreshError && <p className="aj-message" role="alert">{refreshError}</p>}
             <button type="button" className="aj-welabs-entry" onClick={() => openLab("Claude")}>
               <span>Diseños de Claude</span><small>Explora las nuevas interfaces deslizando el dedo.</small>
             </button>
@@ -239,6 +210,7 @@ function SettingsDialog({
             ))}
           </div>
         )}
+        {page === "brand" && canEditBrand && <CompanyBrandSettings initialName={tenantLabel} />}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}
         {page === "models" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><ModelsPage /></Suspense>}
@@ -246,7 +218,6 @@ function SettingsDialog({
         {page === "calls" && <CallFacesPage />}
         {page === "gift" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><GiftSettings {...(onOpenAgenda ? { onAgenda: leave(onOpenAgenda) } : {})} /></Suspense>}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
-        {labFrame && createPortal(<iframe ref={labIframe} title="WeLabs" src={labFrame} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" style={{position:"fixed",inset:0,width:"100%",height:"100dvh",border:0,zIndex:2147483647,background:"#101014"}} />, document.body)}
       </div>
     </>
   );

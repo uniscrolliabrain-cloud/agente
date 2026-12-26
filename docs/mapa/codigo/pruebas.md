@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-733 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+728 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -203,7 +203,6 @@
 - [canonical-owner.test.ts](../../../tests/canonical-owner.test.ts) · 1 — canonical GitHub owner leaves ACME without deleting its historical data
 - [capacidades-vivas.test.ts](../../../tests/capacidades-vivas.test.ts) · 2 — cada capacidad registrada tiene quien la ejecute
 - [captura-conocimiento.test.ts](../../../tests/captura-conocimiento.test.ts) · 2 — el propietario la enciende, la grabación se lee una vez y el equipo puede usarla
-- [cargar-sprints.test.ts](../../../tests/cargar-sprints.test.ts) · 2 — se leen los ocho sprints de cada jornada y una jornada incompleta se rechaza
 - [centro-mando-espacial.test.ts](../../../tests/centro-mando-espacial.test.ts) · 3 — el saludo sigue la hora local
 - [chat-continuidad.test.ts](../../../tests/chat-continuidad.test.ts) · 5 — si no se guarda la respuesta, el aviso pide conservarla y nunca crear otra conversación
 - [chat-views.test.ts](../../../tests/chat-views.test.ts) · 3 — cada vista trae datos reales, dice de cuándo son y se calla lo que no sabe
@@ -308,7 +307,6 @@
 - [model-chain-resilience.test.ts](../../../tests/model-chain-resilience.test.ts) · 7 — normaliza openrouter al proveedor OpenAI-compatible
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
-- [mover-sprints.test.ts](../../../tests/mover-sprints.test.ts) · 1 — mueve todo un día, conserva lo cambiado y repetirlo no mueve dos veces
 - [mundos.test.ts](../../../tests/mundos.test.ts) · 3 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
 - [node-ref.test.ts](../../../tests/node-ref.test.ts) · 6 — canonicalNode normaliza acentos, mayusculas y espacios
 - [oauth-account-aliases.test.ts](../../../tests/oauth-account-aliases.test.ts) · 2 — los alias mal escritos no se aceptan
@@ -327,7 +325,6 @@
 - [policy-engine.test.ts](../../../tests/policy-engine.test.ts) · 5 — rol sin permissions declarados: allowlist no activa
 - [professional-brief.test.ts](../../../tests/professional-brief.test.ts) · 4 — lectura: Word y PDF dan texto; lo ilegible no inventa nada ni destruye el original
 - [professional-days.test.ts](../../../tests/professional-days.test.ts) · 2 — jornadas: se leen limpias y el calendario cuenta días seguidos
-- [professional-sprints.test.ts](../../../tests/professional-sprints.test.ts) · 2 — el plan se lee como grafo y llega a la ficha de cada uno
 - [prompt-tone.test.ts](../../../tests/prompt-tone.test.ts) · 2 — el prompt tiene las reglas 1-9 de tono
 - [publicar-servidor.test.ts](../../../tests/publicar-servidor.test.ts) · 1 — publica, vuelve a la anterior si falla y no la reintenta sola
 - [published-card.test.ts](../../../tests/published-card.test.ts) · 1 — PublishedCard records approval and hashes a stable snapshot of its content
@@ -355,9 +352,7 @@
 - [slow-turn-context.test.ts](../../../tests/slow-turn-context.test.ts) · 5 — Slow receives both sides of the conversation, JEV classifies the note and Fast gets it…
 - [sop-contract.test.ts](../../../tests/sop-contract.test.ts) · 1 — SOP contract accepts a first-class sop task and rejects duplicate step ids
 - [sop-triggers.test.ts](../../../tests/sop-triggers.test.ts) · 7 — every:Nm matches any second of the matching minute
-- [sprint-proposals.test.ts](../../../tests/sprint-proposals.test.ts) · 1 — proponer no cambia nada, guardar actualiza plan y agenda, y deshacer lo devuelve
 - [sprints-archivados.test.ts](../../../tests/sprints-archivados.test.ts) · 1 — los sprints sin ejecución se archivan; las tareas escritas a mano y lo ya hecho se quedan
-- [sprints-runtime.test.ts](../../../tests/sprints-runtime.test.ts) · 7 — N1 modelos de sprint: gratis falla o da JSON inválido y entra DeepSeek; si el gratis…
 - [state-machine.test.ts](../../../tests/state-machine.test.ts) · 5 — stateMachineSchema rechaza estados inexistentes en transiciones
 - [store-list-cursor.test.ts](../../../tests/store-list-cursor.test.ts) · 2 — list and listPaged do not skip tied timestamps or cross owner boundaries
 - [stripe-webhook.test.ts](../../../tests/stripe-webhook.test.ts) · 2 — a signed Stripe event enters without a session, once; anything else is refused
@@ -446,7 +441,7 @@
 - [trans06-primitives.test.ts](../../../tests/trans06-primitives.test.ts) · 5 — independent poles preserve high balance, zero balance and unknown
 - [trans06-truth-cases.test.ts](../../../tests/trans06-truth-cases.test.ts) · 11 — two disagreeing sources keep the loser visible instead of resolving in silence
 - [truth-resolver.test.ts](../../../tests/truth-resolver.test.ts) · 1 — resolver elige la fuente más fiable y detecta conflictos
-- [user-presence.test.ts](../../../tests/user-presence.test.ts) · 6 — cuenta pedir trabajo; abrir la app, leer o tener una pestaña no
+- [user-presence.test.ts](../../../tests/user-presence.test.ts) · 5 — cuenta pedir trabajo; abrir la app, leer o tener una pestaña no
 - [vault.test.ts](../../../tests/vault.test.ts) · 2 — vault encrypts with a fresh nonce and authenticates the entire envelope
 - [vertical-slice-approval.test.ts](../../../tests/vertical-slice-approval.test.ts) · 4 — una doble aprobacion produce una sola llamada al proveedor
 - [vertical-slice-bundle.test.ts](../../../tests/vertical-slice-bundle.test.ts) · 18 — el bundle de ejemplo del repo es válido
@@ -613,7 +608,7 @@
 - [sops-entregar-dinero.test.ts](../../../tests/capacidades/sops-entregar-dinero.test.ts) · 1 — N7: entregar y dinero corren enteras con datos de ejemplo
 - [sops-runtime.test.ts](../../../tests/capacidades/sops-runtime.test.ts) · 3 — sop.ejecutar.api + runtime: admisión idempotente, worker, evidencia y artefacto persistido
 - [sops-vender-legal.test.ts](../../../tests/capacidades/sops-vender-legal.test.ts) · 1 — N6: vender y legal corren enteras con datos de ejemplo
-- [sprint-de-punta-a-punta.test.ts](../../../tests/capacidades/sprint-de-punta-a-punta.test.ts) · 1 — un sprint se hace solo a su hora, sin nadie delante, una vez, y queda en la ficha
+- [sprint-de-punta-a-punta.test.ts](../../../tests/capacidades/sprint-de-punta-a-punta.test.ts) · 2 — un SOP antiguo de sprints se rechaza antes de preparar otros pasos
 - [tareas.test.ts](../../../tests/capacidades/tareas.test.ts) · 1 — tareas.tablero: el dueño lee el tablero de su empresa, paginado y sin cache
 - [vm-skill-package.test.ts](../../../tests/capacidades/vm-skill-package.test.ts) · 8 — el paquete es un C8 válido y las escrituras exigen aprobación
 - [webstudio-package.test.ts](../../../tests/capacidades/webstudio-package.test.ts) · 3 — WebStudio C8 installation requires trusted evidence and does not grant tenant access
