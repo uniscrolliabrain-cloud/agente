@@ -15,7 +15,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 107 | 22.946 | 25 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 109 | 23.138 | 26 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 100 | 20.576 | 26 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 76 | 11.178 | 21 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 65 | 6439 | 19 KB |
@@ -27,14 +27,14 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 142 | 19.964 | 32 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 223 | 25.512 | 53 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 113 | 11.244 | 34 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 182 | 22.304 | 34 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 732 | 61.801 | 110 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 182 | 22.306 | 34 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 733 | 61.877 | 110 KB |
 
 ## Las piezas que más se usan
 
 Cambiar una de estas afecta a mucho código.
 
-- [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 199 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
+- [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 200 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
 - [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 117 — Base de todas las peticiones: sesión, empresa activa y errores.
 - [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 99 — Reexporta los errores comunes de `packages/domain`.
@@ -43,8 +43,8 @@ Cambiar una de estas afecta a mucho código.
 - [apps/server/src/db-tenant.ts](../../apps/server/src/db-tenant.ts) · lo usan 82 — Envuelve la base de datos para que cada empresa solo vea lo suyo.
 - [packages/domain/src/cognition-v2.ts](../../packages/domain/src/cognition-v2.ts) · lo usan 68 — Formas de los datos de la memoria V2.
 - [packages/domain/src/agent.ts](../../packages/domain/src/agent.ts) · lo usan 47 — Forma de una tarea, sus pasos y estados, y del rol de un agente.
-- [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 42 — Registro técnico con su hilo de seguimiento y los secretos tapados.
-- [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 41 — Lee y comprueba todas las variables de configuración del servidor.
+- [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 42 — Lee y comprueba todas las variables de configuración del servidor.
+- [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 41 — Registro técnico con su hilo de seguimiento y los secretos tapados.
 - [apps/server/src/engine/tenant.ts](../../apps/server/src/engine/tenant.ts) · lo usan 39 — El único sitio donde se averigua la empresa.
 - [apps/server/src/users.ts](../../apps/server/src/users.ts) · lo usan 37 — Usuarios: alta, contraseña, rol y datos de cada persona.
 - [packages/domain/src/sop.ts](../../packages/domain/src/sop.ts) · lo usan 37 — Forma de un procedimiento y de cada uno de sus pasos. Contrato central.
@@ -54,7 +54,7 @@ Cambiar una de estas afecta a mucho código.
 
 ### Servidor y rutas
 
-- [apps/server/src](codigo/servidor.md#appsserversrc) · 84 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+- [apps/server/src](codigo/servidor.md#appsserversrc) · 86 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
 - [apps/server/src/demo](codigo/servidor.md#appsserversrcdemo) · 2 archivos — Demostración sin llaves reales.
 - [apps/server/src/espacio](codigo/servidor.md#appsserversrcespacio) · 7 archivos — Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [apps/server/src/mail](codigo/servidor.md#appsserversrcmail) · 5 archivos — Correo propio: buzones, conversaciones, borradores y envío.
@@ -313,9 +313,9 @@ Cambiar una de estas afecta a mucho código.
 - [docs](../../docs) · 5024 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 326 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
-- [.github](../../.github) · 31 archivos — Comprobaciones y publicaciones automáticas de GitHub.
+- [.github](../../.github) · 32 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
-- [tests](../../tests) · 708 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
+- [tests](../../tests) · 709 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
 - [infra](../../infra) · 29 archivos — Servidor propio: publicación automática, correo, voz y métricas.
 
 ## Cómo se pone al día

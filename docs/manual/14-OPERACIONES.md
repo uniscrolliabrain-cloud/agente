@@ -43,6 +43,28 @@ El control solo bloquea si `main` está protegida en GitHub exigiendo PR y los c
 
 La antesala puede usar las claves reales, pero trabaja sobre una copia de la base, nunca sobre la misma: dos versiones compartirían cola de tareas y esquema, y volver atrás no deshace datos. Sus tareas de fondo quedan [apagadas](../../infra/servidor/antesala/app.env.example), porque la copia trae pendientes que se ejecutarían dos veces. Con claves reales, un envío hecho a mano desde la antesala llega a su destinatario. Los webhooks externos siguen llegando a producción.
 
+## Copias globales y restauración de ensayo
+
+`pnpm backup:create --out RUTA_NUEVA` usa el `DATA_DIR` y la conexión de la aplicación.
+Con PostgreSQL, también por socket o en la misma máquina, necesita `pg_dump` y
+`pg_restore` de la misma versión mayor entre sí y compatibles con el servidor.
+Si el volcado falla, el comando termina con error y no publica la copia. La
+copia por empresa contiene archivos. El volcado global puede contener datos
+de todas las empresas y se guarda en una carpeta privada.
+
+Para recuperar una copia, crea una base vacía de ensayo llamada
+`agntia_restore_...` y facilita su conexión mediante `RESTORE_DATABASE_URL` en
+el entorno privado. Ejecuta `pnpm backup:restore --from COPIA --to DATOS_NUEVOS`.
+La carpeta debe ser nueva. La restauración rechaza la base original y las
+bases con objetos o conexiones activas. Con PGlite deja
+`RESTORE_DATABASE_URL` sin configurar. Conserva aparte las claves de cifrado
+de la instalación y las extensiones y roles necesarios del servidor.
+
+Para una copia coordinada de SQL y archivos, hazla con los procesos que
+escriben parados. Antes de arrancar la restauración, separa sus claves
+y su entorno y revisa las acciones pendientes. La orden de restauración
+solo recupera datos. No arranca la aplicación ni sus workers.
+
 ## Interpretación de evidencia
 
 | Nivel | Qué permite concluir |

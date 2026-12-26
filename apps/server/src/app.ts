@@ -3,7 +3,7 @@ import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capa
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
@@ -865,8 +865,11 @@ export async function createApp(
   };
   app.get("/api/health-deep", deepHealth);
   app.get("/api/health/deep", deepHealth);
+  const releaseFile = new URL("./.release-sha", import.meta.url);
+  const revision = existsSync(releaseFile) ? readFileSync(releaseFile, "utf8").trim() : "";
   app.get("/api/health", (c) => c.json({
     ok: true,
+    ...(revision ? { revision } : {}),
     mode: config.mode,
     checks: {
       agentConfigured: agentConfigured(config),
