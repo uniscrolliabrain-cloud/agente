@@ -65,6 +65,23 @@ test("C11 saturated Slow and Slow failures never occupy Fast lane; timeout retai
 });
 
 
+test("HUECO_LIBRE_V1 una respuesta cortada deja su hueco en cuanto termina de verdad, no cuando caduca", async () => {
+  const db = await createStore();
+  try {
+    await installCognitionV2(db);
+    const lane = new InferenceLane(db, "fast", 1, 180000, 10), cut = new AbortController();
+    let end!: () => void, entered!: () => void;
+    const ready = new Promise<void>((r) => { entered = r; });
+    const talking = lane.run("A", async () => { entered(); await new Promise<void>((r) => { end = r; }); return "tarde"; }, cut.signal);
+    await ready; cut.abort();
+    await assert.rejects(talking, /INFERENCE_CANCELLED/);
+    await assert.rejects(lane.run("A", async () => "aún no"), /LANE_SATURATED/);
+    end();
+    for (let i = 0; i < 100 && (await db.rawQuery("SELECT 1 FROM cognition_v2_lane_slots")).length; i += 1) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(await lane.run("A", async () => "libre"), "libre");
+  } finally { await db.close(); }
+});
+
 test("Slow refuses replay of unbound or changed output without another inference",async()=>{
   const db=await createStore();
   try {
