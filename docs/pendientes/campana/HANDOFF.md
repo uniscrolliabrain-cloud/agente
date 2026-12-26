@@ -2,15 +2,15 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** completar los CI de limpieza y de empresa autónoma. La promoción de copias se queda abierta mientras se completa la campaña.
+**Punto de trabajo:** `cierre/convergencia`. Reúne 2a–2e, 3 y el código de marca del 4 sobre las novedades de `antesala` (Elia y Ajustes de modelos). El responsable pidió revisar juntos estos cambios desde un solo PR. La integración depende del CI de ese PR. [Instrucciones para continuar](RELEVO.md).
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
 | 0. Arrancar | En `antesala` | [#243](https://github.com/uniscrolliabrain-cloud/agente/pull/243) | CI en verde y etiqueta [antes-del-cierre](https://github.com/uniscrolliabrain-cloud/agente/tree/antes-del-cierre) apuntando al `main` previo. |
 | 1. Copias de seguridad | En `antesala` | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). CI del PR en verde. Antesala sirvió el SHA `934fade60` con `antesala/probada` en verde. [Promoción #248](https://github.com/uniscrolliabrain-cloud/agente/pull/248) abierta. |
-| 2. Limpieza | En marcha | Rama `cierre/02a-sprints` | 25 focales, 41 de arquitectura, 139 de capacidades, tipos y auditorías comprobados. CI del PR pendiente. |
-| 3. Multitenant | En marcha | Rama `cierre/03-multitenant` | 20 pruebas en PostgreSQL 17, con el modo autónomo y el rol restringido del fixture RLS. Sin certificar Cognition V2 compartida de extremo a extremo. |
-| 4. Marca por empresa | Sin empezar | | |
+| 2. Limpieza | Reunido en convergencia | [#247](https://github.com/uniscrolliabrain-cloud/agente/pull/247) (2a) | 2a pasó el [CI](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51985108272) tras actualizar el fixture de directorio. 2b–2e conservan sus commits y sus pruebas por separado. |
+| 3. Multitenant | Reunido en convergencia | Rama `cierre/03-multitenant` | 20 pruebas en PostgreSQL 17, con el modo autónomo y el rol restringido del fixture RLS. Sin certificar Cognition V2 compartida de extremo a extremo. |
+| 4. Marca por empresa | Reunido en convergencia | Commit `8eebd60c9` | Prueba del backend en verde antes de converger. Pendiente certificar las capturas y el build conjunto. |
 | 5. Aplicación | Sin empezar | | |
 | 6. Lo casi acabado | Sin empezar | | |
 | 7. Cerrar | Sin empezar | | |
