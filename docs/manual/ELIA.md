@@ -29,11 +29,11 @@ Se hace así porque un modelo de este tamaño se inventa botones. Para cambiar s
 
 ## Motores
 
-En «Recuerdos › Cambiar de motor», quien dirige elige entre los modelos instalados en Ollama y los de OpenRouter ([elia-motor.ts](../../apps/server/src/elia-motor.ts)). Vale para toda la empresa y se guarda en la base.
+En «Recuerdos › Cambiar de motor» o en «Ajustes › Modelos», quien dirige elige entre los modelos de Ollama, los gratis y los de OpenRouter ([motores.ts](../../apps/server/src/motores.ts)). Vale para toda la empresa y se guarda en la base.
 
 - Con uno de casa, lo del programa se dice tal cual está en la ficha. Uno de fuera lo cuenta con sus palabras, solo con lo que dice la ficha.
 - Los límites, los recuerdos, las historias y lo aprendido son iguales con todos.
-- Con uno de fuera, lo que se le cuenta va a ese proveedor, con `data_collection: deny`, y la pantalla lo dice. Si falla, Elia avisa: no cambia de motor por su cuenta.
+- Con uno de fuera, lo que se le cuenta va a ese proveedor, con `data_collection: deny` salvo los gratis, y la pantalla lo dice. Si falla, Elia avisa: no cambia de motor por su cuenta.
 - Quien dirige ve debajo de cada respuesta qué motor la pensó.
 
 ## Variables

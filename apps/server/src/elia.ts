@@ -14,11 +14,13 @@ import { esSecreto, limpia, RESPUESTAS, revisa, seSale, type Aviso } from "./eli
 import { FICHAS_ELIA, IDENTIDAD, MUESTRAS, SOBRE_ELLA, VIVENCIAS, type FichaElia } from "./elia-ficha.ts";
 import { PRIVATE_MEMORIES_COLLECTION, type MemoryService } from "./engine/memory.ts";
 import { terms } from "./engine/search/analyzer.ts";
-import { createMotor, esDeCasa, MOTOR_ID } from "./elia-motor.ts";
+import { createMotor } from "./elia-motor.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 import { AppError } from "./errors.ts";
+import { esDeCasa, MOTOR_ID, MOTORES, type Motores, perfilDe } from "./motores.ts";
 import { RateLimiter } from "./rate-limit.ts";
 
-const KIND = "elia-chats", CHAT = "charla", DUDAS = "elia-dudas", LECCIONES = "elia-lecciones", MOTOR = "elia-motor", TODOS = "elia", MAX_DUDAS = 200, GUARDA = 200, TURNOS = 8, MAX_RECUERDOS = 200;
+const KIND = "elia-chats", CHAT = "charla", DUDAS = "elia-dudas", LECCIONES = "elia-lecciones", TODOS = "elia", MAX_DUDAS = 200, GUARDA = 200, TURNOS = 8, MAX_RECUERDOS = 200;
 export interface Linea { id: string; de: "persona" | "elia"; texto: string; at: string; aviso?: Aviso; /** La pantalla de la que habla. */ va?: string; /** Con qué motor lo pensó; sin él, es un texto suyo. */ motor?: string }
 /** Lo que no supo del programa. Sin nombre de quien lo preguntó. */
 export interface Duda { id: string; pregunta: string; pantalla?: string; veces: number; at: string }
@@ -128,10 +130,11 @@ export function pegada(answer: string, lineas: readonly Linea[], name?: string):
   return Boolean(called && called !== name && lineas.some((l) => l.de === "persona" && l.texto.includes(called))) || before.some((l) => l.texto === answer || (start(answer) !== "" && start(l.texto) === start(answer) && answer.length > 20));
 }
 
-export interface EliaOptions { db: Db; memory: Pick<MemoryService, "rememberPrivate">; nameOf?: (owner: string) => Promise<string | undefined>; /** Quien dirige ve lo que no supo y se lo enseña. */ dirige?: (owner: string, tenantId: string) => Promise<boolean>; url?: string; model?: string; on?: boolean; /** La llave de OpenRouter, para los motores de fuera. */ key?: () => string | undefined; fetch?: typeof fetch; waitMs?: number }
-export function createElia({ db, memory, nameOf, dirige = async () => false, url = process.env.ELIA_URL?.trim() || "http://127.0.0.1:11434", model = process.env.ELIA_MODEL?.trim() || "salamandra", on = process.env.ELIA !== "0", key, fetch: transport = fetch, waitMs = 90_000 }: EliaOptions) {
-  const motores = createMotor({ url, model, waitMs, fetch: transport, ...(key ? { key } : {}) }), suyo = (owner: string) => `elia:${owner}`, talking = new Set<string>();
-  const motor = async () => (await db.get<{ id: string; motor: string }>(TODOS, MOTOR, MOTOR))?.motor ?? motores.base;
+export interface EliaOptions { db: Db; memory: Pick<MemoryService, "rememberPrivate">; nameOf?: (owner: string) => Promise<string | undefined>; /** Quien dirige ve lo que no supo y se lo enseña. */ dirige?: (owner: string, tenantId: string) => Promise<boolean>; url?: string; model?: string; on?: boolean; /** Con qué motor piensa: se elige aquí o en Ajustes › Modelos. */ motores?: Pick<Motores, "todo" | "pon">; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; waitMs?: number }
+export function createElia({ db, memory, nameOf, dirige = async () => false, url = process.env.ELIA_URL?.trim() || "http://127.0.0.1:11434", model = process.env.ELIA_MODEL?.trim() || "salamandra", on = process.env.ELIA !== "0", motores: elegidos, env = process.env, fetch: transport = fetch, waitMs = 90_000 }: EliaOptions) {
+  const motores = createMotor({ url, model, waitMs, fetch: transport, env }), suyo = (owner: string) => `elia:${owner}`, talking = new Set<string>();
+  const empresa = () => { const id = currentTenantScope()?.tenantId; if (!id) throw new AppError("Entra en tu empresa para hablar con Elia", 403); return id; };
+  const motor = async () => (await elegidos?.todo(empresa()))?.elia?.modelo ?? motores.base;
   const chat = async (owner: string) => (await db.get<Charla>(owner, KIND, CHAT))?.lineas ?? [];
   const recuerdos = async (owner: string) => (await db.list<AgentMemory>(suyo(owner), PRIVATE_MEMORIES_COLLECTION, { limit: MAX_RECUERDOS })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
@@ -156,10 +159,10 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
     async despierta(): Promise<boolean> { return on && motores.despierta(await motor()); },
     /** Al abrir su pantalla, el modelo de casa se carga y lee quién es: así la primera respuesta no tarda. Fuera no se llama a nadie. */
     async prepara(): Promise<void> { const now = await motor(); if (on && esDeCasa(now) && motores.libre()) await motores.di(now, FIJO, 1).catch(() => undefined); },
-    async motores() { return { motor: await motor(), casa: await motores.installed(), fuera: motores.fuera() }; },
+    async motores() { return { motor: await motor(), casa: await motores.installed(), fuera: MOTORES.filter((m) => !esDeCasa(m.id) && perfilDe(m.id, env)) }; },
     async ponMotor(id: string) {
-      if (!(esDeCasa(id) ? (await motores.installed()).includes(id) : motores.fuera().length)) throw new AppError("Ese motor no está disponible", 422);
-      await db.put(TODOS, MOTOR, { id: MOTOR, motor: id });
+      if (!(esDeCasa(id) ? (await motores.installed()).includes(id) : perfilDe(id, env)) || !elegidos) throw new AppError("Ese motor no está disponible", 422);
+      await elegidos.pon(empresa(), "elia", { modelo: id });
     },
     async contesta(owner: string, text: string, { lugar, pantalla }: { lugar?: string | undefined; pantalla?: string | undefined } = {}): Promise<{ lineas: Linea[]; recuerdo: boolean }> {
       if (!on) throw new AppError("Elia está dormida ahora mismo.", 503);
