@@ -18,6 +18,13 @@
 .agvid-caption[data-position=bottom]{bottom:8%}.agvid-caption[data-position=middle]{top:50%;translate:-50% -50%}.agvid-caption[data-position=top]{top:5%}
 .agvid-caption[hidden]{display:none}.agvid-caption[data-template=highlight][data-position=bottom]{bottom:calc(8% - .24em)}
 .agvid-caption span[data-sung=false]{color:#fff}
+.agvid-phrase{display:inline-flex;flex-wrap:wrap;gap:2px 6px;flex:1 1 auto}
+.agvid-phrase .agvid-word{padding:4px 6px}
+.agvid-textrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.agvid-cutaway s{opacity:.65;flex:1 1 auto;overflow-wrap:anywhere}
+.agvid-marked{background:#ffd16622;border-radius:8px;padding:4px 6px}
+.agvid-keys button,.agvid-tools button{min-height:44px}
+@media (prefers-reduced-motion:reduce){.agvid-stage *,.agvid-title{animation:none!important;transition:none!important}}
 
 .agvid-timeline{flex:none;display:grid;grid-template-columns:26px minmax(0,1fr);border-radius:12px;background:#21182c;overflow:hidden}
 .agvid-labels{background:#1a1324;color:#a996c4}.agvid-labels span{display:grid;place-items:center;height:24px}.agvid-labels span:first-child{height:20px}.agvid-labels span:nth-child(2){height:50px}
@@ -51,34 +58,45 @@
 .agvid-tools,.agvid-sheet{flex:none;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
 .agvid-tools::-webkit-scrollbar,.agvid-sheet::-webkit-scrollbar{display:none}
 .agvid-time{flex:none;padding:0 2px;font-size:11px;color:#e4d6fb;font-variant-numeric:tabular-nums;white-space:nowrap}
-.agcode-shell :is(.agvid-tools,.agvid-sheet,.agvid-agentbar) button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:40px;min-height:40px;padding:0 11px;border-radius:10px;background:#2a2036;color:#efe9f6;font-size:12px;white-space:nowrap}
+.agcode-shell :is(.agvid-tools,.agvid-sheet,.agvid-agentbar) button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:0 11px;border-radius:10px;background:#2a2036;color:#efe9f6;font-size:12px;white-space:nowrap}
 .agcode-shell :is(.agvid-tools,.agvid-sheet) button:is([aria-expanded=true],[aria-pressed=true]){background:#7950c7}
 .agcode-shell .agvid button:disabled{opacity:.4}
-.agvid-sheet{padding:6px;border-radius:12px;background:#21182c}
+.agvid-sheet{padding:6px;border-radius:12px;background:#21182c;flex-wrap:wrap;overflow-x:visible;touch-action:manipulation}
 .agvid-sheet small{flex:none;font-size:11px;color:#bcaed0}
-.agcode-shell .agvid-sheet .agvid-swatch{min-width:32px;width:32px;min-height:32px;padding:0;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px #fff5}
+.agvid-sheet>small{flex:1 1 100%;white-space:normal;line-height:1.35}
+.agcode-shell .agvid-sheet .agvid-swatch{min-width:44px;width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px #fff5}
 .agcode-shell .agvid-sheet .agvid-swatch[aria-pressed=true]{background:var(--swatch);box-shadow:0 0 0 2px #21182c,0 0 0 4px #ffd166}
-.agvid-slider{flex:none;display:flex;align-items:center;gap:6px;padding:0 4px;font-size:11px;color:#d9c6f8}.agvid-slider input{width:110px;height:40px;accent-color:#a77cf5;touch-action:none}
-.agcode-shell .agvid-text{flex:1 0 170px;min-width:0;height:40px;padding:0 10px;border:1px solid #4c3a68;border-radius:10px;background:#120c19;color:#fff;font:inherit;font-size:16px}
+.agvid-slider{flex:none;display:flex;align-items:center;gap:6px;padding:0 4px;font-size:11px;color:#d9c6f8}.agvid-slider input{width:110px;height:44px;accent-color:#a77cf5;touch-action:none}
+.agcode-shell .agvid-text{flex:1 0 170px;min-width:0;height:44px;padding:0 10px;border:1px solid #4c3a68;border-radius:10px;background:#120c19;color:#fff;font:inherit;font-size:16px}
 .agvid-files{flex-wrap:wrap;max-height:190px;overflow-y:auto;touch-action:pan-y}
-.agvid-files>button{width:100%}.agvid-files>div{display:flex;align-items:center;gap:7px;width:100%;min-height:40px;padding:0 6px;font-size:12px;color:#d9c6f8}
+.agvid-files>button{width:100%}.agvid-files>div{display:flex;align-items:center;gap:7px;width:100%;min-height:44px;padding:0 6px;font-size:12px;color:#d9c6f8}
 .agvid-files>div span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .agvid-agentbar{flex:none;display:flex;align-items:center;gap:6px;padding:5px 5px 5px 11px;border-radius:12px;background:#2c2140;box-shadow:inset 0 0 0 1px #7950c799}
 .agvid-agentbar p{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.3;color:#f1e8ff}.agvid-agentbar b{display:block;font-size:11px;color:#c9b2f2}
 .agcode-shell .agvid button[data-main]{background:#7950c7;color:#fff}
 .agcode-shell .agvid-empty{flex:1;min-height:110px;display:grid;place-content:center;justify-items:center;gap:10px;border-radius:14px;background:#10121a;color:#c9b2f2;font-size:15px;font-weight:600}
-.agcode-shell .agvid-back{flex:none;align-self:center;min-height:40px;padding:0 16px;background:#2a2036;font-size:13px}
+.agcode-shell .agvid-back{flex:none;align-self:center;min-height:44px;padding:0 16px;background:#2a2036;font-size:13px}
 .agvid-status{flex:none;display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:#e4d6fb}.agvid-status span{flex:1;min-width:0;overflow-wrap:anywhere}
 .agvid-status i{flex:none;width:8px;height:8px;border-radius:50%;background:#a996c4}.agvid-status[data-kind=on] i{background:#9d6bf0;animation:agvid-beat 1.2s ease-in-out infinite}.agvid-status[data-kind=bad] i{background:#f08aa0}
-.agcode-shell .agvid-status button{min-height:36px;padding:0 12px;background:#7950c7;font-size:12px}
+.agcode-shell .agvid-status button{min-height:44px;padding:0 12px;background:#7950c7;font-size:12px}
 @keyframes agvid-beat{50%{opacity:.35;scale:1.5}}
 .agvid-progress{flex:none;width:100%;height:5px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#3a2c50}.agvid-progress::-webkit-progress-bar{background:#3a2c50}.agvid-progress::-webkit-progress-value{background:#a77cf5}.agvid-progress::-moz-progress-bar{background:#a77cf5}
 
-.agcode-shell .agvid .agterm-title select{min-width:0;max-width:52%;height:34px;padding:0 6px;border:0;border-radius:9px;background:#2a2036;color:#efe9f6;font:inherit;font-size:13px;text-overflow:ellipsis}
+.agcode-shell .agvid .agterm-title select{min-width:0;max-width:52%;height:44px;padding:0 6px;border:0;border-radius:9px;background:#2a2036;color:#efe9f6;font:inherit;font-size:13px;text-overflow:ellipsis}
 .agvid-total{margin-left:auto;font-size:12px;color:#efe9f6;font-variant-numeric:tabular-nums}
-.agcode-shell .agvid-delete{flex:none;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;color:#f0b6c4}
+.agcode-shell .agvid-delete{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;color:#f0b6c4}
 .agcode-shell .agvid .agvid-keys button{flex:1 1 0;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 2px;font-size:11px;font-weight:600;white-space:nowrap}
 .agcode-shell .agvid .agvid-keys button[aria-expanded=true]{background:#4a3570}
 .agcode-shell .agvid .agvid-keys button[data-main]{background:#7950c7}
 @media (prefers-reduced-motion:reduce){.agvid-spin,.agvid-status i,.agvid-region{animation:none!important}}
+
+.agcode-shell .agvid-keys button{min-height:44px}
+.agvid-hint{margin:0;font-size:12px;line-height:1.35;color:#cdbce6}
+.agvid-texts{max-height:230px;overflow-y:auto;touch-action:pan-y;flex-wrap:wrap}
+.agvid-textrow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
+.agcode-shell .agvid .agvid-word{flex:1;min-height:44px;justify-content:flex-start;text-align:left;background:#221833;font-size:13px;white-space:normal}
+.agcode-shell .agvid .agvid-textrow>button{min-height:44px}
+.agvid-sheet pre.agvid-hint{white-space:pre-wrap;margin:0;flex:1}
+@media (prefers-reduced-motion: reduce){.agvid-sheet{transition:none}}
+.agvid-covers a{display:flex;flex:1 1 90px;max-width:160px;flex-direction:column;gap:4px;color:#e4d6fb;font-size:12px;text-decoration:none}.agvid-covers img{width:100%;border-radius:8px}.agvid-covers a span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}

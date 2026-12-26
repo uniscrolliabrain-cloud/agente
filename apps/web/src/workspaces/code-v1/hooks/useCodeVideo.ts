@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../api/client";
 import {
-  applyVideoChange, cancelVideo, captionsVideo, createVideo, deleteVideo, listVideos, mediaSession, readChanges, readSavedUpload,
+  applyVideoChange, cancelVideo, captionsVideo, cleanSpeechVideo, createShorts, createVideo, deleteVideo, listVideos, mediaSession, polishVideo, readChanges, readSavedUpload,
   readVideo, renderVideo, sameUpload, saveUpload, undoVideo, undoVideoChange, updateVideo, uploadPort, uploadVideo,
-  type VideoAsset, type VideoChange, type VideoList, type VideoLive, type VideoProject,
+  type ExportFormat, type PolishStyle, type VideoAsset, type VideoChange, type VideoList, type VideoLive, type VideoProject,
 } from "../adapters/CodeVideo";
 
 const KEY = "agntia-code.video.v1";
@@ -50,7 +50,7 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
   /** Revision que dejo cada edicion propia: la siguiente, hecha encima, parte de esa. */
   const mine = useRef(new Map<number, number>()), line = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef({ blocked, project: saved.project, open: saved.open, revision: 0, modern: undefined as boolean | undefined, seen: new Set<string>(), });
-  latest.current = { modern: live ? live.editor === 2 : undefined, blocked, project: saved.project, open: saved.open, revision: live?.project.id === saved.project ? live.project.revision : 0,
+  latest.current = { modern: live ? (live.editor ?? 1) >= 2 : undefined, blocked, project: saved.project, open: saved.open, revision: live?.project.id === saved.project ? live.project.revision : 0,
     seen: saved.project ? new Set(readSeen(saved.project)) : new Set<string>() };
   /** Si el agente abre otro montaje, el panel va con el. */
   const follow = useCallback((focus: VideoList["focus"]) => {
@@ -67,7 +67,7 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
     try {
       const next = await readVideo(id);
       const fresh = polledProject.current !== id || cursor.current === null;
-      const page = next.editor === 2 ? await readChanges(id, fresh ? 0 : cursor.current!).catch(() => null) : null;
+      const page = (next.editor ?? 1) >= 2 ? await readChanges(id, fresh ? 0 : cursor.current!).catch(() => null) : null;
       if (latest.current.project !== id) return;
       if (page && (fresh || page.cursor > (cursor.current ?? 0))) {
         polledProject.current = id; cursor.current = page.cursor;
@@ -160,14 +160,23 @@ export function useCodeVideo(enabled: boolean, blocked: boolean) {
   };
   return {
     available: list?.enabled === true, projects: list?.projects ?? [], open, ratio: saved.ratio, error, live: project ? live : null, project,
-    id: open ? saved.project : null, busy, upload, mediaReady, modern: live?.editor === 2, pending, unseen,
+    id: open ? saved.project : null, busy, upload, mediaReady, modern: (live?.editor ?? 1) >= 2, v3: (live?.editor ?? 1) >= 3, pending, unseen,
     report: setError, clearError: () => setError(""),
     show: () => save({ open: true, project: saved.project ?? list?.projects[0]?.id ?? null }),
     hide: () => save({ open: false }),
     resize: (ratio: number) => save({ ratio }),
     select: (id: string) => save({ project: id }),
     create: () => act(start),
-    render: (mode: "preview" | "export") => act(async () => { if (saved.project) await renderVideo(saved.project, mode); }),
+    /** Un montaje nuevo por cada corto marcado; se abre el primero. */
+    shorts: (picks: Parameters<typeof createShorts>[1]) => act(async () => {
+      if (!saved.project || !picks.length) return;
+      const made = (await createShorts(saved.project, picks)).projects;
+      setList((previous) => previous && { ...previous, projects: [...made.map(({ id, name }) => ({ id, name })), ...previous.projects] });
+      if (made[0]) save({ project: made[0].id, open: true });
+    }),
+    render: (mode: "preview" | "export", format?: ExportFormat) => act(async () => { if (saved.project) await renderVideo(saved.project, mode, format); }),
+    polish: (style: PolishStyle, duration?: 30 | 60 | 90, format?: "horizontal" | "vertical" | "auto") => act(async () => { if (saved.project) await polishVideo(saved.project, style, duration, format); }),
+    cleanSpeech: (level: "suave" | "normal" | "fuerte" = "suave", apply = true) => act(async () => { if (saved.project) await cleanSpeechVideo(saved.project, latest.current.revision ?? 0, level, apply); }),
     undo: () => act(async () => { if (saved.project) await undoVideo(saved.project); }),
     remove: () => act(async () => {
       if (!saved.project) return;

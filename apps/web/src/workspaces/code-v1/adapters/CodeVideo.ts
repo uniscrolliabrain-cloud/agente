@@ -1,22 +1,23 @@
 // CODE_VIDEO_V1 - el editor de video visto desde el navegador. Misma sesion y mismas comprobaciones que los terminales.
 // El material ligero (copia, onda, tira) va por cookie corta para que <video> y <audio> puedan pedirlo.
 import { ApiError, apiFetch, captureSession, handleUnauthorized } from "../../../api/client";
-import { planLength, segmentLength, type TimingSegment } from "./video-timing";
+import { cutSegment, planLength, segmentLength, segmentStarts, type TimingSegment } from "./video-timing";
 
 export type PreparedState = "pending" | "ready" | "error";
 export interface VideoStripMeta { count: number; cols: number; rows: number; step: number; frame_width: number; frame_height: number }
 export interface VideoPrepared { proxy: PreparedState; wave: PreparedState; strip: PreparedState; image?: PreparedState; errors?: Record<string, string>; strip_meta?: VideoStripMeta }
 export interface VideoAsset { id: string; name: string; duration: number; has_audio: boolean; has_video: boolean; is_image?: boolean; width?: number; height?: number; prepared?: VideoPrepared }
+export type VideoTransition = { type: "mix" | "slide" | "zoom" | "fade"; seconds: number };
 export interface VideoCut extends TimingSegment { start: number; end: number; audio_id?: string | null; audio_start?: number | null; note?: string;
-  zoom?: VideoZoom | null; color?: VideoColor | null; fade_in?: number; fade_out?: number; fade_color?: "black" | "white" }
+  zoom?: VideoZoom | null; color?: VideoColor | null; fade_in?: number; fade_out?: number; fade_color?: "black" | "white"; transition?: VideoTransition | null }
 export interface VideoZoom { start: number; end: number; x: number; y: number }
 export interface VideoColor { brightness: number; contrast: number; saturation: number }
 /** Titulo o imagen encima del video, en segundos del montaje. x e y son el centro (0-1). */
-export interface VideoOverlay { id: string; kind: "text" | "image"; text?: string; asset_id?: string | null; start: number; end: number; x: number; y: number; size: number; color: string; box: boolean; fade: boolean }
+export interface VideoOverlay { id: string; kind: "text" | "image" | "video"; text?: string; asset_id?: string | null; start: number; end: number; x: number; y: number; size: number; color: string; box: boolean; fade: boolean }
 export interface VideoWord { text: string; start: number; end: number }
 export interface VideoSubtitle { id: string; asset_id: string; start: number; end: number; text: string; words?: VideoWord[]; edited?: boolean }
-export interface VideoCaptionStyle { template: "clean" | "highlight" | "word"; color: string; size: number; position: "bottom" | "middle" | "top" }
-export interface VideoSettings { subtitles?: string; fit?: string; format?: string; voice_enhancement?: string; voice_strength?: number; caption_style?: VideoCaptionStyle; music?: { asset_id: string | null; volume: number; ducking: boolean; start?: number; loop?: boolean } }
+export interface VideoCaptionStyle { template: "clean" | "highlight" | "word" | "bounce" | "pop"; color: string; accent?: string; size: number; position: "bottom" | "middle" | "top" | "auto"; emoji?: boolean }
+export interface VideoSettings { subtitles?: string; fit?: string; format?: string; voice_enhancement?: string; voice_strength?: number; caption_style?: VideoCaptionStyle; vision?: boolean; style?: string | null; audio_profile?: string; music?: { asset_id: string | null; volume: number; ducking: boolean; start?: number; loop?: boolean } }
 export interface VideoClip { title: string; start: number; end: number }
 export interface VideoOutput { name: string; url: string; srt: string | null; ass?: string | null }
 export interface VideoJob { id: string; kind: string; status: "queued" | "running" | "done" | "error"; message: string; mode?: "preview" | "export"; revision?: number; outputs: VideoOutput[]; removed_seconds?: number; cuts?: number; added?: number }
@@ -33,7 +34,7 @@ export interface VideoState { plan: VideoPlan; settings?: VideoSettings }
 export interface VideoChanges { cursor: number; changes: VideoChange[] }
 interface Follow { focus: { seq: number; project: string } | null; activity: VideoActivity[] }
 export interface VideoList extends Partial<Follow> { enabled: boolean; projects: { id: string; name: string }[] }
-export interface VideoLive extends Follow { project: VideoProject; can_undo: boolean; jobs: VideoJob[]; editor?: number; captions_ready?: boolean }
+export interface VideoLive extends Follow { project: VideoProject; can_undo: boolean; jobs: VideoJob[]; editor?: number; captions_ready?: boolean; live_editor?: number }
 
 const ROOT = "/api/code/video";
 const ID = /^[a-f0-9]{32}$/;
@@ -43,7 +44,29 @@ const call = <T,>(path: string, body?: unknown, method?: string) => apiFetch<T>(
 export const listVideos = () => call<VideoList>("");
 export const createVideo = (name: string) => call<VideoProject>("/projects", { name });
 export const readVideo = (id: string) => call<VideoLive>(`/projects/${id}`);
-export const renderVideo = (id: string, mode: "preview" | "export") => call<VideoJob>(`/projects/${id}/render`, { mode });
+export type PolishStyle = "dynamic" | "elegant" | "interview" | "ad";
+export type ExportFormat = "horizontal" | "vertical" | "square";
+export const renderVideo = (id: string, mode: "preview" | "export", format?: ExportFormat) => call<VideoJob>(`/projects/${id}/render`, { mode, ...(format ? { format } : {}) });
+export const polishVideo = (id: string, style: PolishStyle, duration?: 30 | 60 | 90, format?: "horizontal" | "vertical" | "auto") =>
+  call<VideoJob>(`/projects/${id}/polish`, { style, ...(duration ? { duration } : {}), ...(format ? { format } : {}) });
+export interface SpeechWord { text: string; start: number; end: number; reason: string }
+export const cleanSpeechVideo = (id: string, revision: number, level: "suave" | "normal" | "fuerte" = "suave", apply = true) =>
+  call<{ applied: boolean; seconds: number; level: string; note: string; words: SpeechWord[]; revision: number; cuts?: number }>(`/projects/${id}/clean-speech`, { revision, level, apply });
+export interface Brand { name: string; role: string; colors: string[]; font?: string; style: PolishStyle; intro?: string; outro?: string; logo?: string | null }
+export const readBrand = () => call<{ brand: Brand; styles: { key: PolishStyle; name: string; for: string; feel: string }[] }>("/brand");
+export const saveBrand = (brand: Partial<Brand>) => call<{ brand: Brand }>("/brand", brand, "PUT");
+export const readTexts = (id: string) => call<{ title: string; description: string; tags: string[]; note: string; platforms: Record<string, { caption?: string; title?: string; description?: string; tags?: string[] }> }>(`/projects/${id}/texts`);
+export const proposeShorts = (id: string, count?: number) => call<{ shorts: { start: number; end: number; length: number; title: string; reason: string; note: string; text: string }[]; note: string }>(`/projects/${id}/shorts${count ? `?count=${count}` : ""}`);
+export const createShorts = (id: string, picks: { start: number; end: number; title?: string; text?: string }[]) =>
+  call<{ projects: { id: string; name: string; seconds: number }[] }>(`/projects/${id}/shorts`, { picks });
+export const readCovers = (id: string) => call<{ covers: { index: number; time: number; title: string; brand: string; face: boolean }[]; note: string }>(`/projects/${id}/covers`);
+export type ShortPick = { start: number; end: number; title: string; text: string };
+export async function coverImage(id: string, index: number, signal?: AbortSignal) {
+  const response = await raw(`/projects/${id}/covers/${index}.png`, signal ? { signal } : {});
+  if (!response.ok) throw new ApiError(response.status, "video");
+  return response.blob();
+}
+export const readVision = (id: string) => call<{ vision: boolean; available: boolean; usage: { calls: number; frames: number; cached: number; last: string | null } }>(`/projects/${id}/vision`);
 export const undoVideo = (id: string) => call(`/projects/${id}/undo`, {});
 export const deleteVideo = (id: string) => call<{ deleted: boolean; id: string }>(`/projects/${id}`, undefined, "DELETE");
 export const updateVideo = (id: string, revision: number, patch: { plan?: VideoPlan; settings?: Partial<Omit<VideoSettings, "music">> & { music?: { asset_id: string | null } } }) =>
@@ -166,6 +189,32 @@ export const clock = (value: number) => {
   const safe = Number.isFinite(value) && value > 0 ? value : 0;
   return `${Math.floor(safe / 60)}:${String(Math.floor(safe % 60)).padStart(2, "0")}`;
 };
-/** Segundo del montaje en el que empieza cada corte (mismo cálculo que el motor). */
-export const cutStarts = (cuts: readonly VideoCut[]) => { let at = 0; return cuts.map((cut) => { const from = at; at += segmentLength(cut); return from; }); };
+/** Segundo del montaje en el que empieza cada corte (mismo cálculo que el motor, con transiciones). */
+export const cutStarts = (cuts: readonly VideoCut[]) => segmentStarts({ segments: cuts });
 export const cutsLength = (cuts: readonly VideoCut[]) => planLength({ segments: cuts });
+
+/** Quita un trozo [from, to] del montaje (segundos del montaje) y devuelve los cortes que quedan. */
+export function removeRange(plan: VideoPlan, from: number, to: number): VideoCut[] {
+  const cut = plan.segments, total = cutsLength(cut), starts = cutStarts(cut), out: VideoCut[] = [];
+  cut.forEach((item, index) => {
+    const start = starts[index]!, length = segmentLength(item);
+    for (const [left, right] of [[0, from], [to, total]] as const) {
+      const a = Math.max(start, left), b = Math.min(start + length, right);
+      if (b - a >= 0.04) out.push(cutSegment(item, a - start, b - start));
+    }
+  });
+  if (out[0]) out[0].transition = null;
+  return out;
+}
+
+/** Mismo emoji que el motor por bloque (el panel enseña lo que exporta). */
+const EMOJI_WORDS: Record<string, string> = {
+  fuego: "🔥", truco: "🎯", secreto: "🤫", facil: "✨", "fácil": "✨", rapido: "⚡", "rápido": "⚡", importante: "❗", atencion: "❗", "atención": "❗",
+  cuidado: "⚠️", mejor: "💪", gratis: "🤑", corazon: "❤️", "corazón": "❤️", gracias: "🙏", hola: "👋", error: "❌", nunca: "🚫", siempre: "✅", clave: "🔑",
+  dinero: "💰", tiempo: "⏰", casa: "🏠", comida: "🍽️", musica: "🎵", "música": "🎵", video: "🎬", "vídeo": "🎬", foto: "📸", exito: "🚀", "éxito": "🚀", idea: "💡",
+};
+export function captionEmoji(text: string, enabled?: boolean): string {
+  if (!enabled) return "";
+  for (const token of text.toLowerCase().match(/[a-záéíóúüñ]+/g) ?? []) if (EMOJI_WORDS[token]) return EMOJI_WORDS[token]!;
+  return "";
+}
