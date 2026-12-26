@@ -1,0 +1,13 @@
+# AG4 — Handoff de convergencia (última ronda)
+## Corte
+Rama fuente plano/p03-ag4-canales-code, SHA d2fb7f524a2d3f578a04264006c9d385dd0d1fa0. Comparación main: 113 commits ahead, 0 behind al corte, 42 rutas no documentales. No cherry-pick masivo sin revisar P01/P02/P03, porque AG1/AG5 pueden compartir cambios. P03 añade 9 archivos de implementación y 6 de tests. No hay CI visible para este SHA.
+## Orden de integración
+1. Rama común creada por founder, base main exacta. AG1 fija contratos C4/C5/D01/D03/D07, conserva deny-by-default; AG4 no toca autoridad.
+2. Integrar Code backend, Computer, imagen, Observer, voz y cliente de chat/Code. Revisar app.ts por hunks con AG1; CodeApp y superficies compartidas con AG5. No resolver conflictos mediante ours/theirs global.
+3. D05: verificar consumidor vm-skill-package.ts usa /usr/bin/python3 -I /opt/agente/verified_skill.py con pin exacto; sin esto VM no certificada. No activar flags externos.
+4. Gates en SHA común: pnpm install --frozen-lockfile; pnpm typecheck; pnpm --filter @agente/web exec tsc --noEmit; pnpm verify:server-dist; pnpm test:code-pmv; pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/computer.test.ts tests/code-proxy.test.ts tests/core-07/chat-sse.test.ts tests/core-07/code-chain.test.ts tests/core-07/code-continuity.test.ts tests/core-07/code-ui-receipt.test.ts tests/viva04-admission.test.ts tests/viva04-diagnostic-session.test.ts tests/voice-v2-media-lifecycle.test.ts tests/cognition-v2-voice.test.ts; node --test tests/core-07/code-live-hook.test.mjs (Node 24); pnpm test:computer (Docker real); python3 -m unittest discover -s apps/computer -p test_verified_skill.py; pnpm gate. Chromium con dos tenants, cancelación/reconnect, adjuntos, cadena 2–8, handoff, tmux. Registrar cada PASS/FAIL/SKIP/NOT_RUN exacto y artefacto.
+5. Sólo integrar en main el conjunto que pasa gates, sin prometer deploy ni activar proveedores. Si gates fallan, corregir por propietario o excluir patchset con dependencia; no ocultar regresión. Mantener ramas y residuales para mañana.
+## Riesgos abiertos
+VM: huérfano in-flight permanece en cuarentena, no fencing de recuperación completo. CODE: pruebas hook/Chromium, adjuntos y handoff. CHAT: equivalencia 20 operaciones V1/V2, JWT y persistencia. VOICE: perfil D10, transporte real y teardown durable. OBS: cursor, cuotas, D03/D16. Integración: D01/03/05/07/10/11. P03 180/700 provisionales, ningún certificado.
+## Estado
+Handoff preparado, sin merge ni ejecución de CI en esta ronda: falta rama común indicada por founder. Mantener F2/F3/F4/F5/F6/F7/F9/F10/F11/F12 cerradas; F8 aprobado no equivale a QA.

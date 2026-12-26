@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "061-shorts-interactivos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/061-shorts-interactivos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Secuencia de tres escenas educativas como fotogramas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "062-aventuras-profesionales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/062-aventuras-profesionales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Aventura de aprendizaje en ciudad de plastilina",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "063-escape-rooms-educativos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/063-escape-rooms-educativos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Habitación de enigmas con pistas visuales",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "064-mentores-npc-ia",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/064-mentores-npc-ia.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mentor NPC amistoso en biblioteca de videojuego",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "065-codigo-pensamiento-sistemico",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/065-codigo-pensamiento-sistemico.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Grafo de código convertido en mundo de piezas conectadas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "066-misiones-profesionales-remuneradas",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/066-misiones-profesionales-remuneradas.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Tablero de misiones profesionales con herramientas de trabajo",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "067-formacion-financiera-simulada",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/067-formacion-financiera-simulada.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mesa de simulación financiera con activos ficticios",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "068-ayuda-inmersiva-agntia",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/068-ayuda-inmersiva-agntia.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Centro de ayuda como plaza de videojuego",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "069-tickets-gamificados",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/069-tickets-gamificados.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Taller de reparación de incidencias con personajes de arcilla",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "070-ventas-inmersivas",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/070-ventas-inmersivas.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Escaparate comercial inmersivo en ciudad digital",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "071-catalogo-algoritmico-de-negocios",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/071-catalogo-algoritmico-de-negocios.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Biblioteca de semillas empresariales como cápsulas temáticas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    },
+    {
+      "id": "072-empresas-descargables",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-05/072-empresas-descargables.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Caja de instalación empresarial con módulos desplegados",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-05.json",
+      "status": "review-required"
+    }
+  ]
+}

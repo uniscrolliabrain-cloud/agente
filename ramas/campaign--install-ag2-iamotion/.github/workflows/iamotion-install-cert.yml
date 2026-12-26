@@ -1,0 +1,33 @@
+name: IAMotion installation certification
+on:
+  push:
+    branches: [campaign/install-ag2-iamotion]
+  pull_request:
+    branches: [biopsia-33-convergencia, main]
+    paths:
+      - 'vendor/iamotion-release.json'
+      - 'vendor/agntia-motion-*.tgz'
+      - 'apps/server/src/engine/capabilities/iamotion-*'
+      - '.github/workflows/iamotion-install-cert.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - name: Verify committed vendor bytes
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; import {createHash} from 'node:crypto'; const m=JSON.parse(fs.readFileSync('vendor/iamotion-release.json')); if(m.sha256!=='fe5814cf62ae64e03f18042eb5d55617d545d04f2abf017b6dd7202e9420e764'||m.artifact!=='agntia-motion-0.0.1-alpha.0.tgz'||createHash('sha256').update(fs.readFileSync('vendor/'+m.artifact)).digest('hex')!==m.sha256)throw Error('IAMOTION_ARTIFACT_MISMATCH')"
+      - name: Install from committed lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Exercise installed SDK and package contracts
+        run: pnpm exec tsx --test apps/server/src/engine/capabilities/iamotion-package.test.ts apps/server/src/engine/capabilities/iamotion-real.test.ts
+      - name: Compile parent
+        run: pnpm build:server

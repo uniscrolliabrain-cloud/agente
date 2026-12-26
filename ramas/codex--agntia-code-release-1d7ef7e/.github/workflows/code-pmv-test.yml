@@ -1,0 +1,43 @@
+name: Stage Agntia Code Computer candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    if: github.ref == 'refs/heads/codex/agntia-code-release-1d7ef7e'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CANDIDATE_SHA: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
+          persist-credentials: false
+      - name: Build and verify the exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
+          docker run --rm --init --network none \
+            --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --security-opt systempaths=unconfined --add-host fly-local-6pn:127.0.0.1 \
+            --tmpfs /workspace:exec \
+            --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
+            --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
+      - name: Stage in the existing Computer registry by digest
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${FLY_API_TOKEN:?Fly credential unavailable}"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'docker logout registry.fly.io >/dev/null' EXIT
+          printf '%s\n' "$FLY_API_TOKEN" | docker login registry.fly.io --username x --password-stdin
+          image="registry.fly.io/agente-eb4t4a:code-${CANDIDATE_SHA:0:12}-${GITHUB_RUN_ID}"
+          docker tag code-computer:validation "$image"
+          docker push "$image"
+          digest="$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' |
+            grep -E '^registry\.fly\.io/agente-eb4t4a@sha256:[a-f0-9]{64}$')"
+          printf 'Staged immutable image: %s\n' "$digest"

@@ -1,0 +1,443 @@
+// BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
+import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
+import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
+import { useInterlocutor } from "../transversal/useInterlocutor";
+import { parseInterlocutorEvent } from "../transversal/custom-event";
+import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
+import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
+import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
+import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
+import type { ChatAttachment, ChatMessage } from "../types/api";
+
+// AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
+// y ejecucion esta vinculado el hilo que esta mirando.
+interface ThreadAutomation {
+  automationId: string;
+  personaId: string;
+  executionId?: string;
+  entityId?: string;
+}
+
+function uid(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+function now(): string {
+  return new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+}
+
+export function useChat(
+  enabled: boolean,
+  threadId: string | null,
+  onSaved?: (id: string) => void,
+  onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+  workspaceReference?: WorkspaceReferenceHint,
+  navigationContext?: ChatNavigationContext,
+) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  const loadedRevision = useRef<number | null>(null);
+  const threadVersion = useRef<string | null>(null);
+  const [responseRevisions, setResponseRevisions] = useState<ResponseRevisionSeries[]>([]);
+  const [revisionsReady, setRevisionsReady] = useState(false);
+  const editFlight = useRef<object | null>(null);
+  const editScope = useRef<object | null>(null);
+  const [historyBlocked, setHistoryBlocked] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [streaming, setStreaming] = useState(false);
+  /** La respuesta ya está completa y solo falta el recibo de guardado: no hay nada que detener. */
+  const [saving, setSaving] = useState(false);
+  const [streamBuf, setStreamBuf] = useState("");
+  const [tools, setTools] = useState<ToolCall[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  // CHAT_PARTIAL_VIEW_V1 - lo recibido de una respuesta detenida o cortada sigue a la vista.
+  // Vive solo en pantalla: ni se guarda en el hilo ni vuelve al modelo como si fuera válida.
+  const [partials, setPartials] = useState<{ after: string; message: ChatMessage }[]>([]);
+  /** Repetir es seguro si el turno fallido no llegó a usar ninguna herramienta. */
+  const [retryable, setRetryable] = useState(false);
+  const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+  const activeThreadRef = useRef(threadId);
+  activeThreadRef.current = threadId;
+
+  // TRANSVERSAL_V3 - el servidor dice quién atiende este hilo; la web lo muestra y solo
+  // envía una elección cuando la persona la hace. Sin instantánea, todo sigue como antes.
+  const [line, setLine] = useState<ThreadInterlocutor | null>(null);
+  const [choice, setChoice] = useState<InterlocutorRef | null>(null);
+  const interlocutor = useInterlocutor(threadId ?? "", line?.current ?? { kind: "home" }, line?.revision ?? 0, revision);
+  const onInterlocutorEvent = interlocutor.onAgUiEvent;
+  const speaker = useRef<string | null>(null);
+
+  useEffect(() => {
+    setLine(null);
+    setChoice(null);
+    speaker.current = null;
+    const scope = {};
+    editScope.current = scope;
+    editFlight.current = null;
+    setResponseRevisions([]);
+    setRevisionsReady(false);
+    loadedRevision.current = null;
+    threadVersion.current = null;
+    setHistoryBlocked(false);
+    setRoleId(undefined);
+    setPersonaId(undefined);
+    setMessages([]);
+    setPartials([]);
+    setRetryable(false);
+    setAutomation(null);
+    setStreaming(false);
+    setSaving(false);
+    setStreamBuf("");
+    setTools([]);
+    setError(null);
+    setLoadedThreadId(null);
+    if (!enabled || !threadId) return;
+
+    const session = captureSession();
+    let cancelled = false;
+    void (async () => {
+      try {
+        const thread = await getThread(threadId);
+        if (cancelled || !session.isCurrent()) return;
+        if (thread.id !== threadId || !thread.updatedAt) throw new Error("Identidad o versión del hilo no verificable");
+        loadedRevision.current = revision;
+        threadVersion.current = thread.updatedAt;
+        setLoadedThreadId(threadId);
+        setMessages(thread.messages ?? []);
+        setLine(thread.transversalInterlocutor?.threadId === threadId ? thread.transversalInterlocutor : null);
+        setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
+        setError(null);
+        try {
+          const result = await getResponseRevisions(threadId);
+          if (!cancelled && session.isCurrent() && editScope.current === scope) {
+            setResponseRevisions(result.series);
+            setRevisionsReady(true);
+          }
+        } catch { /* History remains readable; editing fails closed. */ }
+      } catch (err) {
+        if (cancelled || !session.isCurrent()) return;
+        setError(err instanceof Error ? err.message : "No se pudo cargar la conversación");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (editScope.current === scope) editScope.current = null;
+      const previousRun = abortRef.current;
+      abortRef.current = null;
+      previousRun?.abort();
+    };
+  }, [enabled, threadId, revision]);
+
+  const [roleId, setRoleId] = useState<string | undefined>(undefined);
+  // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
+  // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
+  const [personaId, setPersonaId] = useState<string | undefined>(undefined);
+
+  const send = useCallback(
+    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef, again?: ChatMessage) => {
+      if (loadedRevision.current !== getSessionRevision()) return;
+      const session = captureSession();
+      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return;
+      const expectedUpdatedAt = threadVersion.current;
+      const turnNavigation = navigationContext ? snapshotChatNavigation(navigationContext) : undefined;
+      const trimmed = text.trim();
+      const userMsg: ChatMessage = {
+        id: uid(),
+        role: "user",
+        content: trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`,
+        timestamp: now(),
+        attachment,
+      };
+      // Reintentar sustituye la petición sin respuesta; no la duplica.
+      const history = [...(again ? messages.filter((m) => m !== again) : messages), userMsg];
+      if (again) setPartials((old) => old.filter((p) => p.after !== again.id));
+      setRetryable(false);
+      setMessages(history);
+      setStreaming(true);
+      setStreamBuf("");
+      setTools([]);
+      setError(null);
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const isCurrentRun = () => abortRef.current === controller && session.isCurrent() && activeThreadRef.current === threadId;
+
+      const llmContent = attachment
+        ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
+        : trimmed;
+
+      const runId = uid();
+      let assistantText = "";
+      let author = speaker.current ?? line?.display?.displayName;
+      let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
+      let interrupted = true;
+      const selection = line ? chosen ?? choice : null;
+      let localTools: ToolCall[] = [];
+      let runErrorMessage: string | null = null;
+      // CHAT_STREAM_THROTTLE_V1 - un setState por token re-renderizaba toda la app
+      // (barra, vista activa, sidebar y chat). Se agrupa a ~12 pintados por segundo;
+      // el typewriter interpola igual y el texto sigue saliendo fluido.
+      let pendingText = "";
+      let flushHandle: ReturnType<typeof setTimeout> | null = null;
+      let lastFlush = 0;
+      const unfinished = (partial: "stopped" | "failed") => {
+        setRetryable(localTools.length === 0);
+        const content = assistantText.trim();
+        if (content) setPartials((old) => [...old, { after: userMsg.id, message: { id: uid(), role: "assistant", content, timestamp: now(), partial, ...(line && author ? { author } : {}) } }]);
+      };
+      const flushText = () => {
+        flushHandle = null;
+        lastFlush = Date.now();
+        if (isCurrentRun()) setStreamBuf(pendingText);
+      };
+      const pushText = (text: string) => {
+        pendingText = text;
+        const elapsed = Date.now() - lastFlush;
+        if (elapsed >= 80) {
+          flushText();
+          return;
+        }
+        if (flushHandle === null) flushHandle = setTimeout(flushText, 80 - elapsed);
+      };
+
+      try {
+        if (trimmed && !again) onUserIntent?.(trimmed, userMsg.id, threadId);
+        await streamChat(
+          {
+            threadId,
+            runId,
+            ...(roleId ? { roleId } : {}),
+            ...(line ? (selection ? { interlocutorChoice: selection } : {}) : personaId ? { personaId } : {}),
+            ...(workspaceReference ? { workspaceReference } : {}),
+            ...(turnNavigation ? { navigationContext: turnNavigation } : {}),
+            // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
+            // envia la cola reciente, el hilo completo sigue guardado.
+            messages: history.map((m, i) =>
+              i === history.length - 1
+                ? { id: m.id, role: m.role, content: llmContent }
+                : { id: m.id, role: m.role, content: m.content },
+            ).slice(personaId ? -16 : 0),
+          },
+          (event: AgUiEvent) => {
+            if (!isCurrentRun()) return;
+            const at = Date.now();
+            if (line && event.type === "CUSTOM") {
+              const shown = parseInterlocutorEvent(event);
+              if (shown) {
+                const next = reduceInterlocutor(attribution, shown);
+                if (next !== attribution && next.revision > attribution.revision &&
+                    (shown.phase === "connected" || shown.phase === "returned")) {
+                  author = shown.display?.displayName;
+                  speaker.current = author ?? null;
+                }
+                attribution = next;
+              }
+              onInterlocutorEvent(event);
+            }
+            if (
+              (event.type === "TEXT_MESSAGE_CONTENT" || event.type === "TEXT_MESSAGE_CHUNK") &&
+              typeof event.delta === "string"
+            ) {
+              assistantText += event.delta;
+              pushText(assistantText);
+            } else if (event.type === "RUN_STARTED") {
+              localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
+              setTools([...localTools]);
+            } else if (event.type === "TOOL_CALL_START" && typeof event.toolCallName === "string") {
+              localTools = toolsReducer(localTools, {
+                type: "TOOL_CALL_START",
+                id: String(event.toolCallId ?? uid()),
+                name: event.toolCallName,
+                at,
+              });
+              setTools([...localTools]);
+            } else if (event.type === "TOOL_CALL_END") {
+              localTools = toolsReducer(localTools, {
+                type: "TOOL_CALL_END",
+                id: String(event.toolCallId ?? ""),
+                at,
+              });
+              setTools([...localTools]);
+            } else if (event.type === "TOOL_CALL_RESULT") {
+              let failed = false;
+              if (typeof event.content === "string") {
+                try {
+                  const parsed: unknown = JSON.parse(event.content);
+                  failed = Boolean(parsed && typeof parsed === "object" && (parsed as { ok?: unknown }).ok === false);
+                } catch { /* resultado no JSON: conserva el estado actual */ }
+              }
+              if (failed) {
+                localTools = toolsReducer(localTools, {
+                  type: "TOOL_CALL_END",
+                  id: String(event.toolCallId ?? ""),
+                  at,
+                  error: true,
+                });
+                setTools([...localTools]);
+              }
+            } else if (event.type === "RUN_ERROR") {
+              runErrorMessage = String(event.message ?? "Error del modelo");
+            }
+          },
+          controller.signal,
+        );
+
+        if (!isCurrentRun()) return;
+        // CHAT_NO_PARTIAL_COMMIT_V1 (core-07 PS-03, F29): error always defeats partial text.
+        if (runErrorMessage) {
+          setError(runErrorMessage);
+          unfinished("failed");
+          return;
+        }
+
+        if (!assistantText.trim()) {
+          setError("La respuesta terminó sin texto");
+          unfinished("failed");
+          return;
+        }
+        const finalAssistant: ChatMessage = {
+          id: uid(),
+          role: "assistant",
+          content: assistantText.trim(),
+          timestamp: now(),
+          tools: localTools.length > 0 ? localTools : undefined,
+          ...(line && author ? { author } : {}),
+        };
+        interrupted = false;
+        setChoice(null);
+        const finalHistory = [...history, finalAssistant];
+        setMessages(finalHistory);
+        setSaving(true);
+        setStreamBuf("");
+        setTools([]);
+        try {
+          session.assertCurrent();
+          const saveDeadline = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+          const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt, saveDeadline);
+          if (isCurrentRun()) {
+            if (saved.id !== threadId || !saved.updatedAt) throw new Error("Recibo de historial no verificable");
+            threadVersion.current = saved.updatedAt;
+            if (!threadVersion.current) setHistoryBlocked(true);
+            onSaved?.(threadId);
+          }
+        } catch {
+          if (isCurrentRun()) {
+            threadVersion.current = null;
+            setHistoryBlocked(true);
+            setError(HISTORY_NOT_SAVED);
+          }
+        }
+      } catch (err) {
+        if (!isCurrentRun()) return;
+        if (controller.signal.aborted) setError(CANCELLED_BY_USER);
+        else setError(err instanceof Error ? err.message : "Error en el stream");
+        unfinished(controller.signal.aborted ? "stopped" : "failed");
+      } finally {
+        if (flushHandle !== null) clearTimeout(flushHandle);
+        flushHandle = null;
+        if (isCurrentRun()) {
+          setStreaming(false);
+          setSaving(false);
+          setStreamBuf("");
+          setTools([]);
+          abortRef.current = null;
+          // Un turno cortado puede haber cambiado de interlocutor: se pregunta al servidor, no se supone.
+          if (line && interrupted) void getThread(threadId).then((fresh) => {
+            if (session.isCurrent() && activeThreadRef.current === threadId && !abortRef.current && fresh.transversalInterlocutor?.threadId === threadId) { speaker.current = fresh.transversalInterlocutor.display?.displayName ?? null; setLine(fresh.transversalInterlocutor); }
+          }).catch(() => undefined);
+        }
+      }
+    },
+    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
+  );
+
+  // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.
+  const clarify = useCallback((candidate: InterlocutorCandidate) => {
+    const last = messages.filter((m) => m.role === "user").at(-1);
+    if (last) void send(last.content, undefined, candidate.ref);
+  }, [messages, send]);
+
+  const retry = useCallback(() => {
+    const last = messages.at(-1);
+    if (last?.role === "user") void send(last.attachment && last.content === `Adjunto: ${last.attachment.name}` ? "" : last.content, last.attachment, undefined, last);
+  }, [messages, send]);
+  const shown = useMemo(() => partials.length === 0 ? messages
+    : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);
+
+  const editResponse = useCallback(async (edit: { messageId: string; expectedContent: string; content: string }) => {
+    const session = captureSession();
+    const scope = editScope.current;
+    if (!enabled || !scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||
+        !threadId || loadedThreadId !== threadId || !revisionsReady || historyBlocked ||
+        streaming || abortRef.current || editFlight.current)
+      throw new Error("Edición no disponible en este momento");
+    const original = messages.find(m => m.id === edit.messageId && m.role === "assistant");
+    const previous = responseRevisions.find(s => s.messageId === edit.messageId && s.originalContent === original?.content);
+    if (!original || (previous?.revisions.at(-1)?.content ?? original.content) !== edit.expectedContent)
+      throw new Error("La respuesta cambió; vuelve a abrir la edición");
+    const revisionId = crypto.randomUUID();
+    const flight = {};
+    editFlight.current = flight;
+    try {
+      const result = await commitResponseRevision(threadId, { ...edit, revisionId });
+      if (!session.isCurrent() || editScope.current !== scope) throw new Error("La conversación cambió");
+      const series = result.series;
+      if (series.messageId !== original.id || series.originalContent !== original.content ||
+          series.revisions.at(-1)?.id !== revisionId || series.revisions.at(-1)?.content !== edit.content)
+        throw new Error("Recibo de revisión no verificable");
+      setResponseRevisions(old => [...old.filter(s => s.messageId !== series.messageId), series]);
+    } catch (err) {
+      // Reconcile on ambiguous failure before enabling another write.
+      if (session.isCurrent() && editScope.current === scope) {
+        try {
+          const result = await getResponseRevisions(threadId);
+          if (session.isCurrent() && editScope.current === scope) {
+            setResponseRevisions(result.series);
+            const saved = result.series.find(s => s.messageId === edit.messageId && s.originalContent === original.content);
+            if (saved?.revisions.at(-1)?.id === revisionId && saved.revisions.at(-1)?.content === edit.content) return;
+          }
+        } catch {
+          if (session.isCurrent() && editScope.current === scope) setRevisionsReady(false);
+        }
+      }
+      throw err;
+    } finally {
+      if (editFlight.current === flight) editFlight.current = null;
+    }
+  }, [enabled, threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
+
+  const cancel = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  return {
+    messages: loadedRevision.current === revision && loadedThreadId === threadId ? shown : [],
+    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming && !saving,
+    sendDisabled: !enabled || saving || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
+    tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
+    error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
+    automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
+    responseRevisions: loadedRevision.current === revision && loadedThreadId === threadId ? responseRevisions : [],
+    // Keep the editor mounted during a run or reconciliation; the callback itself denies unsafe writes.
+    editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
+    send,
+    cancel,
+    ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
+    threadId,
+    roleId: loadedRevision.current === revision ? roleId : undefined,
+    setRoleId,
+    personaId: loadedRevision.current !== revision ? undefined
+      : line ? (choice ?? interlocutor.current).kind === "persona" ? ((choice ?? interlocutor.current) as { personaId: string }).personaId : undefined
+      : personaId,
+    setPersonaId: line ? (id: string | undefined) => setChoice(id ? { kind: "persona", personaId: id } : null) : setPersonaId,
+    /** TRANSVERSAL_V3 - null con la función apagada. */
+    interlocutor: line && loadedRevision.current === revision && loadedThreadId === threadId ? {
+      name: interlocutor.presentation?.display && interlocutor.presentation.revision !== null ? interlocutor.presentation.display.displayName
+        : interlocutor.revision === line.revision ? line.display?.displayName ?? null : null,
+      presentation: interlocutor.presentation, clarify,
+    } : null,
+  };
+}

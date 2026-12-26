@@ -1,0 +1,94 @@
+# Arquitectura cognitiva
+
+La cognición organiza información, construye contexto y propone interpretaciones o acciones. No ejecuta efectos por autoridad propia.
+
+| Mecanismo | Responsabilidad |
+|---|---|
+| Fast | Interacción y comunicación de conocimiento disponible |
+| Slow | Inferencia deliberada, contextualización y propuestas |
+| Atención | Selección de información pertinente y presupuesto |
+| Memorias | Conservación y recuperación de experiencias y conocimiento |
+| RAG | Recuperación de fuentes con procedencia y vigencia |
+| Grafo | Relaciones y causalidad del conocimiento |
+| Meta, aprendizaje y Observer | Evaluación, reflexión y observación funcional |
+| JEV | Evaluación/clasificación semántica dentro de sus límites |
+
+En `apps/server/src/engine/cognition/v2` existen módulos para estos ámbitos, incluyendo `runtime.ts`, `slow.ts`, `attention.ts`, `memory.ts`, `rag.ts`, `graph.ts`, `longitudinal/` y `professional-prompt.ts`. La composición y las políticas determinan qué está habilitado.
+
+## Componentes y fronteras de implementación
+
+El [runtime cognitivo V2](../../apps/server/src/engine/cognition/v2/runtime.ts) compone un sumidero durable de eventos, proyecciones, servicio de contexto, ledger de entrega, inferencia Fast, cola Slow, memorias y atención. RAG preparado y memoria longitudinal tienen condiciones de montaje propias. No debe inferirse su activación universal de la mera presencia de una clase.
+
+| Componente | Comportamiento del código |
+|---|---|
+| [SlowCognitionQueue](../../apps/server/src/engine/cognition/v2/slow.ts) | Jobs durables; inferencia fuera de las transacciones de proyección; identidad y evidencia tipadas; comprobación del origen cuando se declara; propuestas operativas como borradores. |
+| [GlobalAttentionWorkspace](../../apps/server/src/engine/cognition/v2/attention.ts) | Selección sobre snapshot autorizado, referencias revisadas y presupuesto. Global significa competencia dentro del ámbito del actor autorizado, no entre tenants. |
+| [FiveMemories](../../apps/server/src/engine/cognition/v2/memory.ts) | Memorias sobre proyecciones versionadas y eventos; evidencia, revocación y conflicto de contenido comprobados. Los informes del runtime no equivalen a efectos externos verificados ni a SOPs ejecutables. |
+| [PreparedRagContext](../../apps/server/src/engine/cognition/v2/rag.ts) | Recuperación preparada fuera de Fast, referencias vinculadas a la versión de la fuente y comprobación de vigencia. |
+| [CognitiveGraphQuery](../../apps/server/src/engine/cognition/v2/graph.ts) | Proyección de lectura acotada; verifica procedencia de relaciones derivadas y ámbito de las referencias. No dispara operaciones empresariales. |
+| [Selector longitudinal](../../apps/server/src/engine/cognition/v2/longitudinal/selector.ts) | Catálogo de skills versionadas, señales, coste y condiciones de parada; selección bajo presupuesto. |
+
+La evidencia cognitiva y su interpretación no son intercambiables: una puntuación de confianza no cambia por sí sola la categoría epistemológica. La selección de contexto, la elaboración de una hipótesis y la admisión de una operación son decisiones distintas. El catálogo de habilidades define contratos informativos; su presencia no demuestra eficacia cognitiva general ni ejecución autónoma.
+
+## Contexto de pantalla y método confirmado
+
+La web envía en cada turno una referencia a lo que la persona tiene abierto: pantalla, ejercicio del cuaderno, proyecto o memoria, con su revisión. El servidor la resuelve contra el registro real y los permisos vigentes ([turn-ports](../../apps/server/src/engine/cognition/v2/turn-ports.ts)); los nombres que ve LAIA salen del catálogo del producto, no del navegador. Vale para los dos caminos de chat. Si la revisión ya cambió, se declara la ausencia y el turno continúa.
+
+Guardar el cuaderno no confirma un método. La persona dueña confirma un bloque concreto; esa confirmación conserva autor, revisión y huella, y sigue vigente mientras el texto del bloque no cambie. Es una referencia descriptiva, nunca una autorización. En Cartera puede registrar lo que hizo siguiendo un método vigente: queda como declaración humana, no como recibo de ejecución. El ensayo de operaciones recorre las comprobaciones del kernel y se detiene antes de la admisión.
+
+## Conversación transversal
+
+Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hablar con otro («pásame con Marcos», «vuelve», «dile a Ana que…», «avisa a Lorena de que…») y el [runtime](../../apps/server/src/engine/transversal/compose.ts) cambia de interlocutor antes de componer el prompt de Fast.
+
+- **Quién decide.** Un léxico determinista reconoce la petición; el directorio la resuelve entre los profesionales publicados y activados para esa persona y los miembros activos de la empresa. La autoridad comprueba el acceso vivo a la empresa y el perfil; el cambio se aplica con revisión y recibo en el estado durable del hilo. Ningún modelo participa. Fast sigue sin herramientas ni autoridad.
+- **Nada se apaga.** Cuando atiende LAIA responde el [chat existente](../../apps/server/src/engine/conversation.ts) completo: herramientas, roles, RAG, turno de kernel y cuotas. Cognition V2 registra ese turno y le añade su perfil, las tarjetas, los hechos y lo hablado con otros. Los demás profesionales hablan por Fast, sin herramientas, igual que al elegirlos en el selector.
+- **Qué recibe el nuevo interlocutor.** Su propio perfil, su publicación profesional, sus memorias y tarjetas, su historial con recibo y un puente: hasta 16 fragmentos de lo hablado con otros en ese hilo, marcados como datos. El filtro de historial por persona no se relaja.
+- **Hechos, no promesas.** El servidor entrega a Fast la lista de lo ocurrido en el turno (encargo registrado, mensaje enviado, petición denegada). Un destino ambiguo se pregunta con una respuesta fija del sistema.
+- **Encargos.** Se guardan en el turno y avanzan en el worker de Slow existente, con el perfil del profesional y la conversación como evidencia. El resultado es un texto redactado: no equivale a una acción ejecutada, y las operaciones que proponga siguen el camino normal de revisión.
+- **Personas.** El mensaje queda guardado aunque la destinataria no esté; solo ella puede marcarlo como leído.
+
+Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la persona vuelve con LAIA. El clasificador externo (JEV) no está conectado a esta función.
+
+## Conocimiento y aprendizaje
+
+La información declarada por una persona, un modelo o un proveedor debe mantener su clase epistemológica y referencias. Una afirmación no se promueve a hecho comprobado sin evidencia suficiente. La recuperación debe respetar identidad, permisos, revocación y versión de las fuentes.
+
+La evolución prevista contempla patrones cognitivos componibles y evaluables, ejemplos, contraejemplos y selección contextual. Las habilidades informativas no equivalen a algoritmos certificados ni a capacidades de efecto. Los futuros datasets de entrenamiento deberán distinguir datos autorizados, intervención humana, resultados sintéticos y operativos, con minimización y evaluación independiente.
+
+Slow recibe un catálogo filtrado por Kernel cuando existe un vínculo explícito entre empresa, actor y rol ejecutor. Un humano puede remitir a revisión los borradores de un trabajo completado cuyo recibo y evidencia siguen vigentes. La misma puerta valida la revisión y el runtime vuelve a comprobarla antes del efecto.
+
+JEV necesita política explícita por empresa. Al evaluar evidencia del journal exige el recibo del turno exacto. El worker reconcilia las reservas expiradas como inciertas sin repetir la llamada al proveedor.
+
+## Organización del conocimiento
+
+El contexto de una interacción no es una copia ilimitada de la memoria. Es una selección acotada de referencias, identidad, propósito y evidencia. El diseño separa información de trabajo, experiencias, conocimiento semántico y procedimientos reutilizables; su persistencia y recuperación deben respetar los contratos de cada memoria.
+
+## Ingeniería cognitiva
+
+Un patrón cognitivo describe una manera de organizar o transformar información. Puede combinar atención, abstracción, analogía, contraste, causalidad y otros operadores, bajo un presupuesto y condiciones de aplicación. Una topografía semántica representa relaciones, perspectivas y niveles de abstracción; un mismo objeto puede interpretarse mediante distintas estructuras conceptuales.
+
+Como dirección de investigación, un patrón puede conservar definición, composición, ejemplos, contraejemplos, criterios de selección y resultados evaluados. Los patrones validados pueden reutilizarse como componentes de otros patrones. Esta composibilidad no implica que todos estén implementados ni que su eficacia esté demostrada. El fine-tuning futuro es una vía de interiorización de estrategias, no un sustituto de la autoridad ni de la arquitectura externa.
+
+La evaluación debe comparar resultados con y sin patrones bajo condiciones equivalentes, medir generalización, coste y errores, y separar datos de entrenamiento de evaluación. No atribuir a la conciencia funcional experiencia subjetiva demostrada.
+
+Véase [Visión](01-VISION.md), [Arquitectura](03-ARQUITECTURA.md) y [Operaciones](14-OPERACIONES.md).
+
+## Aprendizaje compositivo
+
+Aprender puede consistir en descubrir nuevas composiciones de primitivas existentes, no necesariamente en ampliar el conjunto fundamental de mecanismos. La metacognición explora perspectivas, niveles de abstracción y ecosistemas de conceptos relacionados; los patrones reutilizables representan transformaciones y condiciones de aplicación. El patrimonio de conocimiento debe persistir independientemente del modelo lingüístico elegido. Observer observa y JEV evalúa: ninguno concede autoridad. La evaluación de un patrón puede proponer su modificación o retirada sin alterar automáticamente el núcleo.
+
+## Bitácora de investigación documental
+
+### MT01 · 13 de diciembre de 2026 — Contexto preparado y ontologías coordinadas
+
+**Fuentes:** [MASTER conversacional, §§4–8 y 12](../legacy/docs/auditoria-integral-30-angulos/03-harness-conversacional/00-ARQUITECTURA-COGNITIVA-CONVERSACIONAL-MASTER.md), [propuesta de ontologías V1, §§1–7](../legacy/docs/implementation/cognition-v2/C05/PROPOSAL-ONTOLOGY-V1.md), [aprobación del fundador del 16/11/2026](../legacy/docs/implementation/cognition-v2/C05/APPROVAL-20261116.md), [ADR cromático](../legacy/docs/implementation/cognition-v2/C05/ADR-CHROMATIC-ONTOLOGY.md) y [README de implementación](../legacy/docs/implementation/cognition-v2/README.md). Snapshot de lectura: `0e708f86`.
+
+**Descubrimiento 1 — La conversación consume conocimiento preparado.** El contexto no se reconstruye necesariamente en cada turno. El MASTER describe un ciclo Observe → Normalize → Relate → Attend → Interpret → Present → Publish → Inject → Expire/revoke → Audit. La interpretación Slow es condicional. Las tarjetas conservan procedencia y vigencia; la selección debe aplicar ACL antes del ranking. Recupera una referencia aproximada de 1.000 tokens por tarjeta, pero no una distribución definitiva de presupuestos; no convertir esa cifra histórica en configuración actual ni expandir el término RAC sin fuente.
+
+**Descubrimiento 2 — Taxonomía aprobada, no simple etiquetado.** La decisión `founder-20261116-card-ontology-001` aprueba `agntiapro.cards@1.0.0`, propuesta del commit `83ae5a0`. Separa familias de contenido, referencias empresariales, estado epistémico, orientación cromática, evaluación contextual, sensibilidad y autorización, y estado operativo. Las ocho familias son observation, hypothesis, risk, opportunity, procedure, decision, outcome y knowledge_gap. No son las cinco memorias ni deben multiplicarse por departamento o por orientación.
+
+**Descubrimiento 3 — Polaridad y evaluación son facetas diferentes.** Tres pares: explore/apply, generate/verify, expand/protect. Intensidades independientes en [0,1] o null; no necesariamente complementarias. Ambas pueden ser altas. Diez dimensiones: relevancia, respaldo de evidencia, impacto, urgencia, novedad, preparación para actuar, incertidumbre, conflicto de evidencia, vigencia y coste de resolución. El desconocido no equivale a cero. La confianza en una etiqueta no equivale a probabilidad de verdad. No existe un score universal independiente del contexto.
+
+**Descubrimiento 4 — Semántica sin autoridad.** La propuesta separa hechos reportados, hipótesis, inferencias y hechos verificados de los ciclos de vida del conocimiento, decisiones, ejecuciones y entregas. Un receipt debe verificarse por emisor, alcance y revisión; no acredita toda afirmación asociada. Similitud no demuestra causalidad; contradicción requiere comparar sujeto, predicado, periodo, unidad y alcance. Slow propone, JEV evalúa cuando su puerto lo permite, engine valida y kernel gobierna. La aprobación semántica no certifica rendimiento, integración ni proveedor externo. El README histórico registra implementación parcial y C15 NO-GO en su propio snapshot: no extrapolar ese estado a main.
+
+**Material para capítulos posteriores:** cinco memorias y su relación con las tarjetas; ontología relacional y estados epistémicos; atención contextual y presupuesto; JEV y abstención; mecanismos de composición cognitiva. Pendiente explorar los anexos, las decisiones posteriores y la implementación vigente. El diseño cromático aprobado no debe confundirse con la futura observabilidad polimórfica ni con una física literal: la propia propuesta recomienda evaluar dinámicas adicionales separadamente.

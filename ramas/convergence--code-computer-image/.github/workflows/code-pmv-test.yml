@@ -1,0 +1,55 @@
+name: CODE PMV isolated tests
+on:
+  push:
+    branches: [campaign/code-pmv, convergence/code-computer-image]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cognition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Install isolated test dependencies
+        run: |
+          scratch="$(mktemp -d)"
+          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund zod@4.1.13 tsx@4.20.6 hono@4.11.4 @hono/node-server@1.19.0
+          test ! -e node_modules
+          ln -s "$scratch/node_modules" node_modules
+      - name: Run CODE tests
+        run: node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts
+
+  computer-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the documented Computer image
+        run: docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
+      - name: Verify the isolation tools are present
+        run: |
+          docker run --rm --entrypoint /usr/bin/bwrap code-computer:validation --version
+          docker run --rm --entrypoint /bin/bash code-computer:validation -n \
+            /usr/local/bin/code-sandbox /usr/local/bin/coder-service
+      - name: Stage the validated image in the existing Fly registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/convergence/code-computer-image'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$FLY_API_TOKEN"
+          tag="registry.fly.io/agente-eb4t4a:code-007de198-${GITHUB_RUN_ID}"
+          printf '%s\n' "$FLY_API_TOKEN" | docker login registry.fly.io -u x --password-stdin
+          trap 'docker logout registry.fly.io' EXIT
+          docker tag code-computer:validation "$tag"
+          docker push "$tag"

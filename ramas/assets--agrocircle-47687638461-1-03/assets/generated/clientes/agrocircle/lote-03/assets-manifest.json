@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "037-infraestructura-rural-circular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/037-infraestructura-rural-circular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Sendero rural reparable integrado en paisaje volcánico",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "038-energia-solar-comunitaria",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/038-energia-solar-comunitaria.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cubiertas solares en comunidad insular",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "039-centro-de-datos-sostenible",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/039-centro-de-datos-sostenible.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Pequeño centro de cómputo modular junto a energía solar",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "040-orquestador-de-computo-renovable",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/040-orquestador-de-computo-renovable.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Centro de control de cargas digitales y energía como flujo luminoso",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "041-funda-inteligente-modular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/041-funda-inteligente-modular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Funda móvil modular abierta en vista explosionada",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "042-anillo-inteligente-desmontable",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/042-anillo-inteligente-desmontable.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Anillo elegante con módulo desmontable",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "043-microanclajes-universales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/043-microanclajes-universales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Tres microanclajes de precisión en macrofotografía",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "044-gafas-inteligentes-modulares",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/044-gafas-inteligentes-modulares.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Gafas con módulos desmontables en estudio industrial",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "045-joyeria-inteligente",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/045-joyeria-inteligente.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Joyas futuristas discretas con componentes intercambiables",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "046-accesorios-capilares-inteligentes",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/046-accesorios-capilares-inteligentes.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Accesorios capilares elegantes con pequeños conectores",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "047-llaveros-inteligentes",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/047-llaveros-inteligentes.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Llavero modular en escena cotidiana",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    },
+    {
+      "id": "048-bolsos-y-mochilas-inteligentes",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-03/048-bolsos-y-mochilas-inteligentes.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mochila abierta con compartimentos tecnológicos",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-03.json",
+      "status": "review-required"
+    }
+  ]
+}

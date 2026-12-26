@@ -1,0 +1,163 @@
+name: B01 isolated PostgreSQL RLS
+on:
+  workflow_dispatch:
+  push:
+    branches: ["campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "biopsia-33-convergencia", "campaign/persistencia-termux"]
+    paths:
+      - tests/core-02/records-rls.test.ts
+      - apps/server/src/db-rls.ts
+      - apps/server/src/db.ts
+      - apps/server/src/db-tenant.ts
+      - apps/server/src/engine/cognition/v2/**
+      - apps/server/src/engine/authority/**
+      - apps/server/src/app.ts
+      - apps/server/src/capability-installations.ts
+      - tests/cognition-v2-postgres.test.ts
+      - tests/viva-c10-positive-slice.test.ts
+      - tests/cognition-v2-rls*.test.ts
+      - scripts/backup.ts
+      - apps/server/src/restore-isolated.ts
+      - scripts/restore.ts
+      - scripts/backup-tenant.ts
+      - apps/server/src/backup-tenant.ts
+      - apps/server/src/backup-postgres.ts
+      - apps/server/src/backup-integrity.ts
+      - apps/server/src/backup-maintenance.ts
+      - apps/server/src/backup.ts
+      - tests/backup-restore.test.ts
+      - tests/termux-native-backup.test.ts
+      - scripts/termux-db-status.ts
+      - scripts/termux-preflight.ts
+      - scripts/termux-budget.ts
+      - scripts/termux-verify-copy.ts
+      - scripts/termux-inspect-copy.ts
+      - tests/termux-persistence.test.ts
+      - tests/helpers/termux-persistence.ts
+      - apps/server/src/restore-inspection.ts
+      - scripts/termux-rehearse.ts
+      - tsconfig.json
+      - apps/server/src/actions.ts
+      - .github/workflows/b01-rls-fixture.yml
+  pull_request:
+    paths:
+      - tests/core-02/records-rls.test.ts
+      - apps/server/src/db-rls.ts
+      - apps/server/src/db.ts
+      - apps/server/src/db-tenant.ts
+      - apps/server/src/engine/cognition/v2/**
+      - apps/server/src/engine/authority/**
+      - apps/server/src/app.ts
+      - apps/server/src/capability-installations.ts
+      - tests/cognition-v2-postgres.test.ts
+      - tests/viva-c10-positive-slice.test.ts
+      - tests/cognition-v2-rls*.test.ts
+      - scripts/backup.ts
+      - apps/server/src/restore-isolated.ts
+      - scripts/restore.ts
+      - scripts/backup-tenant.ts
+      - apps/server/src/backup-tenant.ts
+      - apps/server/src/backup-postgres.ts
+      - apps/server/src/backup-integrity.ts
+      - apps/server/src/backup-maintenance.ts
+      - apps/server/src/backup.ts
+      - tests/backup-restore.test.ts
+      - tests/termux-native-backup.test.ts
+      - scripts/termux-db-status.ts
+      - scripts/termux-preflight.ts
+      - scripts/termux-budget.ts
+      - scripts/termux-verify-copy.ts
+      - scripts/termux-inspect-copy.ts
+      - tests/termux-persistence.test.ts
+      - tests/helpers/termux-persistence.ts
+      - apps/server/src/restore-inspection.ts
+      - scripts/termux-rehearse.ts
+      - tsconfig.json
+      - apps/server/src/actions.ts
+      - .github/workflows/b01-rls-fixture.yml
+permissions:
+  contents: read
+jobs:
+  records-rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [17, 18]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: agntia_b01_rls_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agntia_b01_rls_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Typecheck accumulated campaign
+        if: github.ref == 'refs/heads/campaign/persistencia-termux'
+        run: pnpm typecheck
+      - run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/core-02/records-rls.test.ts
+        env:
+          B01_RLS_FIXTURE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_b01_rls_test
+          ALLOW_NETWORK: '0'
+      - name: Cognition transactions, durable bus and RLS
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          COGNITION_TEST_POSTGRES_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_cognition_test
+          ALLOW_NETWORK: '0'
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_cognition_test
+          pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-concurrency=1 tests/cognition-v2-postgres.test.ts tests/cognition-v2-rls.test.ts tests/cognition-v2-rls-modules.test.ts tests/viva-c10-positive-slice.test.ts
+      - name: PostgreSQL client tools matching matrix
+        env:
+          TERMUX_CLIENT_IMAGE: postgres:${{ matrix.postgres }}-alpine
+        run: |
+          mkdir -p "$RUNNER_TEMP/pg-tools"
+          printf '%s\n' "$TERMUX_CLIENT_IMAGE" > "$RUNNER_TEMP/pg-tools/postgres-image"
+          for tool in pg_dump pg_restore; do
+            cat > "$RUNNER_TEMP/pg-tools/$tool" <<'SH'
+          #!/bin/bash
+          set -eu
+          tools="$(dirname "$0")"
+          temp="$(dirname "$tools")"
+          image="$(cat "$tools/postgres-image")"
+          exec docker run --rm --user "$(id -u):$(id -g)" --network host -v "$temp:$temp" \
+            -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSFILE -e PGCONNECT_TIMEOUT \
+            "$image" "${0##*/}" "$@"
+          SH
+            chmod +x "$RUNNER_TEMP/pg-tools/$tool"
+          done
+          echo "$RUNNER_TEMP/pg-tools" >> "$GITHUB_PATH"
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Termux synthetic persistence fixture
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          TERMUX_PERSISTENCE_FIXTURE_REQUIRED: '1'
+          TERMUX_PERSISTENCE_FIXTURE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_termux_fixture
+          ALLOW_NETWORK: '0'
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_termux_fixture
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_fixture
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_fault
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_retry
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_identity
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_cognition
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_effects
+          pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-persistence.test.ts
+      - name: Backup engine, documents and integrity regression
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-native-backup.test.ts tests/backup-restore.test.ts

@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "025-regeneracion-municipal",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/025-regeneracion-municipal.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Plaza municipal verde conectada a senderos restaurados",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "026-investigacion-agronomica-aplicada",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/026-investigacion-agronomica-aplicada.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Laboratorio agronómico con plantas de ensayo",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "027-huertos-comunitarios",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/027-huertos-comunitarios.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Huerto vecinal con mesas de cultivo compartidas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "028-comidas-comunitarias",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/028-comidas-comunitarias.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Gran mesa comunitaria al aire libre con comida compartida",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "029-atelier-comunitario",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/029-atelier-comunitario.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Taller artesanal lleno de herramientas y piezas reparadas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "030-parques-y-ocio-comunitario",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/030-parques-y-ocio-comunitario.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Parque verde con familias y zonas de encuentro",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "031-reciclaje-de-plasticos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/031-reciclaje-de-plasticos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Fragmentos de plástico transformados en objetos útiles",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "032-materiales-de-corcho",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/032-materiales-de-corcho.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Texturas de corcho y paneles artesanales",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "033-reciclaje-de-carton",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/033-reciclaje-de-carton.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cartón plegado en estructuras de embalaje elegantes",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "034-materiales-constructivos-circulares",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/034-materiales-constructivos-circulares.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Muestras de materiales circulares en estudio de arquitectura",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "035-microfabrica-circular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/035-microfabrica-circular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Microfábrica modular con maquinaria compacta",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    },
+    {
+      "id": "036-mercado-de-materias-secundarias",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-02/036-mercado-de-materias-secundarias.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Almacén ordenado de materiales recuperados",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-02.json",
+      "status": "review-required"
+    }
+  ]
+}

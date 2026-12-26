@@ -1,0 +1,3 @@
+# AG6-VIDEO — instalación efectiva
+
+Estado: pendiente de montaje en padre. SDK 0.4.0, CI hijo exitoso: https://github.com/uniscrolliabrain-cloud/agntia-video/actions/runs/49113271144. Artefacto 16675164290, fuente 8638a35661460310547fe2053cc4878c27984a05. Rama de trabajo campaign/install-ag6-video. Instalador padre 43ce4f5; gate f6afb48. BIO-22 revisado: C8, claim, outcome, receipt. Motor Python/FFmpeg conservado; servicio dedicado por tenant. No hay aún registro C8 ni ejecución gobernada demostrada. Próximo: incorporar SDK y lockfile, conectar bootstrap, ejecutar preview sintético con receipt y CI, integrar por procedimiento autorizado. No gasto ni merge realizado.

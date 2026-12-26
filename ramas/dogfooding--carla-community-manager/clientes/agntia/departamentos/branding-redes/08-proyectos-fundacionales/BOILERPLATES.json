@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "tenantId": "agntia",
+  "status": "proposed",
+  "common": {
+    "projectId": null,
+    "actor": "carla",
+    "revision": 1,
+    "sourceRefs": [],
+    "artifactRefs": [],
+    "approvalRef": null,
+    "receiptRef": null,
+    "state": "draft",
+    "idempotencyKey": null
+  },
+  "brandFrame": {
+    "emotion": null,
+    "audience": null,
+    "visualDirection": null,
+    "logoMode": "official-symbol",
+    "negativeConstraints": [],
+    "rightsStatus": "pending",
+    "qa": []
+  },
+  "post": {
+    "baseTemplate": "../06-campanas/launch-2026-12/08-BOILERPLATE-POST.json",
+    "seedId": null,
+    "channel": null,
+    "scheduledAt": null,
+    "copy": null,
+    "mediaRefs": [],
+    "claims": []
+  },
+  "podListing": {
+    "sku": null,
+    "collection": null,
+    "designRef": null,
+    "printAssetRef": null,
+    "mockupRef": null,
+    "provider": null,
+    "price": null,
+    "currency": "EUR",
+    "cost": null,
+    "shipping": null,
+    "termsRef": null,
+    "vipOfferRef": null
+  },
+  "vipOffer": {
+    "durationDays": 30,
+    "referencePriceClaim": null,
+    "verifiedTariffRef": null,
+    "usageLimits": null,
+    "activationPolicy": null,
+    "renewal": "no automatic renewal without consent"
+  },
+  "crowdfunding": {
+    "platform": null,
+    "eligibilityEvidence": null,
+    "story": null,
+    "goal": null,
+    "rewards": [],
+    "budget": null,
+    "risks": [],
+    "fulfillment": null,
+    "launchApprovalRef": null
+  },
+  "dailyBox": {
+    "date": null,
+    "timezone": "Atlantic/Canary",
+    "slots": [],
+    "owner": "carla",
+    "blocked": [],
+    "reviewRef": null
+  }
+}

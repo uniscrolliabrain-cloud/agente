@@ -1,0 +1,1127 @@
+{
+  "schemaVersion": 1,
+  "entrySha": "22e815548782d89cad02ce9e5ed2570bdbe34912",
+  "scope": "apps/server/src/**/*.ts excluding *.test.ts; calls resolved by TypeScript to Store.list or TenantScopedStore.list",
+  "count": 159,
+  "accessCounts": {
+    "field": 85,
+    "traversal": 45,
+    "aggregate": 25,
+    "identity": 4
+  },
+  "entries": [
+    {
+      "file": "apps/server/src/actions-deferred.ts",
+      "function": "due",
+      "receiver": "this.db",
+      "call": "\"system\", \"deferred-actions\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/admin-clients.ts",
+      "function": "adminClientsRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"agent-roles\", { limit: 200 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/admin-clients.ts",
+      "function": "adminClientsRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"files\", { limit: 5000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/admin-clients.ts",
+      "function": "adminClientsRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"sops\", { limit: 500 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/admin-clients.ts",
+      "function": "adminClientsRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"tasks\", { limit: 1000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"agent-roles\", { limit: 200 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"approval-requests\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"audit-entries\", { limit: 10000 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"feedback\"",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"feedback\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"files\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"memories\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"run-events\", { limit: 2000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"system-events\", { limit: 5000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"tasks\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/admin-routes.ts",
+      "function": "adminRoutes",
+      "receiver": "service.db",
+      "call": "tenantId, \"tasks\", { limit: 5000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/admin-tenants.ts",
+      "function": "adminTenantsRoutes",
+      "receiver": "global",
+      "call": "\"system\", \"tenant-membership\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/app.ts",
+      "function": "createApp",
+      "receiver": "db",
+      "call": "\"system\", \"sessions\", {limit:1}",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/app.ts",
+      "function": "createApp",
+      "receiver": "db",
+      "call": "c.get(\"owner\"), \"drafts\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/auth-routes.ts",
+      "function": "authRoutes",
+      "receiver": "db",
+      "call": "owner, \"user-tenants\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/billing-routes.ts",
+      "function": "billingRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"stripe-events\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/chat-sop-catalog-routes.ts",
+      "function": "chatSopCatalogRoutes",
+      "receiver": "db",
+      "call": "owner, \"sops\", {limit:51}",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/computer.ts",
+      "function": "commands",
+      "receiver": "this.db",
+      "call": "owner, \"computer-commands\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/computer.ts",
+      "function": "stop",
+      "receiver": "this.db",
+      "call": "owner, \"computer-commands\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/db-tenant.ts",
+      "function": "list",
+      "receiver": "this.store",
+      "call": "key, kind, options",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/agents/personas/activity.ts",
+      "function": "activityForPersona",
+      "receiver": "db",
+      "call": "owner, \"tasks\", { limit: 500 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/agents/personas/node.ts",
+      "function": "loadAgentNode",
+      "receiver": "db",
+      "call": "owner, \"memories\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/agents/personas/stats.ts",
+      "function": "computeStats",
+      "receiver": "db",
+      "call": "owner, \"tasks\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/authority/adapters.ts",
+      "function": "rules",
+      "receiver": "db",
+      "call": "KERNEL_OWNER, \"authority-rules\", { limit: 500 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/business.ts",
+      "function": "query",
+      "receiver": "this.db",
+      "call": "owner, \"business-records\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/business.ts",
+      "function": "queryPostgres",
+      "receiver": "this.db",
+      "call": "owner, \"business-records\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/business/graph.ts",
+      "function": "assertCardinality",
+      "receiver": "db",
+      "call": "owner, RELATION_KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/business/graph.ts",
+      "function": "deleteEntity",
+      "receiver": "this.db",
+      "call": "owner, RELATION_KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/business/graph.ts",
+      "function": "listEntities",
+      "receiver": "this.db",
+      "call": "owner, ENTITY_KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/business/graph.ts",
+      "function": "listRelations",
+      "receiver": "this.db",
+      "call": "owner, RELATION_KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/business/resolver.ts",
+      "function": "findCandidates",
+      "receiver": "this.db",
+      "call": "owner, \"business-entities\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/code-campaign-store.ts",
+      "function": "listCampaigns",
+      "receiver": "this.db",
+      "call": "this.owner, campaignKind, {limit:200}",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/code-campaign-store.ts",
+      "function": "listMacroturns",
+      "receiver": "this.db",
+      "call": "this.owner, \"tasks\", {limit:1000}",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/code-campaign-store.ts",
+      "function": "listMacroturns",
+      "receiver": "this.db",
+      "call": "this.owner, turnKind, {limit:1000}",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/context/engine.ts",
+      "function": "assemble",
+      "receiver": "this.db",
+      "call": "owner, \"learning-facts\", { limit: 100 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/context/engine.ts",
+      "function": "assemble",
+      "receiver": "this.db",
+      "call": "owner, \"memories\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/conversation.ts",
+      "function": "speak",
+      "receiver": "this.service.db",
+      "call": "this.owner, \"actions\", { limit: 200 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/conversation.ts",
+      "function": "speak",
+      "receiver": "this.service.db",
+      "call": "this.owner, \"llm-usage\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/conversation.ts",
+      "function": "speak",
+      "receiver": "this.service.db",
+      "call": "this.owner, \"tasks\", { limit: 200 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/conversation.ts",
+      "function": "speak",
+      "receiver": "this.service.db",
+      "call": "this.owner, \"tasks\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/dead-letter.ts",
+      "function": "list",
+      "receiver": "this.db",
+      "call": "owner, KIND, { limit }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/events/sinks/store.ts",
+      "function": "aggregate",
+      "receiver": "this.db",
+      "call": "owner, KIND, { limit: 5001 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/events/sinks/store.ts",
+      "function": "recent",
+      "receiver": "this.db",
+      "call": "owner, KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/feedback/collector.ts",
+      "function": "listForTenant",
+      "receiver": "this.db",
+      "call": "tenantId, \"feedback\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/feedback/meta-hints-store.ts",
+      "function": "byTurn",
+      "receiver": "this.db",
+      "call": "tenantId, \"meta-hints\", { limit: 500 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/feedback/scoring.ts",
+      "function": "multipliersFor",
+      "receiver": "this.db",
+      "call": "tenantId, \"feedback\", { limit: 5000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/handoff/service.ts",
+      "function": "listForRole",
+      "receiver": "this.db",
+      "call": "tenantId, \"handoffs\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/handoff/service.ts",
+      "function": "messages",
+      "receiver": "this.db",
+      "call": "tenantId, \"agent-messages\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/memory.ts",
+      "function": "currentProfileFacts",
+      "receiver": "db",
+      "call": "owner, PROFILE_FACTS_COLLECTION",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/memory.ts",
+      "function": "dedupMemories",
+      "receiver": "this.db",
+      "call": "owner, \"memories\", { limit: 5000 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/memory.ts",
+      "function": "privateMemories",
+      "receiver": "this.db",
+      "call": "owner, PRIVATE_MEMORIES_COLLECTION",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/memory.ts",
+      "function": "publishProfileFact",
+      "receiver": "db",
+      "call": "owner, PROFILE_FACTS_COLLECTION",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/memory.ts",
+      "function": "retryMissingEmbeddings",
+      "receiver": "this.db",
+      "call": "owner, \"rag-chunks\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/metrics/collector.ts",
+      "function": "summary",
+      "receiver": "this.db",
+      "call": "tenantId, \"metrics\", { limit: 10000 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/model.ts",
+      "function": "executeModelTask",
+      "receiver": "service.db",
+      "call": "owner, \"llm-usage\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/model.ts",
+      "function": "executeModelTask",
+      "receiver": "service.db",
+      "call": "owner, \"memories\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/model.ts",
+      "function": "executeModelTask",
+      "receiver": "service.db",
+      "call": "owner, \"skills\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/model.ts",
+      "function": "executeModelTask",
+      "receiver": "service.db",
+      "call": "owner, \"sops\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/notifications-stream.ts",
+      "function": "tick",
+      "receiver": "service.db",
+      "call": "owner, \"notifications\", { limit: 50 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/observation/routes.ts",
+      "function": "observationRoutes",
+      "receiver": "deps.db",
+      "call": "runsOwner(ctx.tenantId), RUNS_KIND, { limit: 100 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/observation/snapshots.ts",
+      "function": "listSnapshots",
+      "receiver": "db",
+      "call": "`${tenantId}:observation`, SNAPSHOT_KIND, { limit: 400 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/rag.ts",
+      "function": "sources",
+      "receiver": "this.db",
+      "call": "owner, \"rag-sources\", { limit: 20000 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/rag.ts",
+      "function": "stats",
+      "receiver": "this.db",
+      "call": "owner, \"rag-chunks\", { limit: 20000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/reactions/engine.ts",
+      "function": "load",
+      "receiver": "this.db",
+      "call": "tenantId, \"reaction-rules\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/reactions/engine.ts",
+      "function": "load",
+      "receiver": "this.db",
+      "call": "tenantId, \"reactions\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/routes.ts",
+      "function": "agentRoutes",
+      "receiver": "service.db",
+      "call": "c.get(\"owner\"), \"business-records\"",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/routes.ts",
+      "function": "agentRoutes",
+      "receiver": "service.db",
+      "call": "owner, \"action-audit\", { limit: 200, }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "codeWorkTargets",
+      "receiver": "this.db",
+      "call": "owner, \"sops\"",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "codeWorkTargets",
+      "receiver": "this.db",
+      "call": "scope.tenantId, \"agent-roles\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "detail",
+      "receiver": "this.db",
+      "call": "owner, \"agent-artifacts\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "detail",
+      "receiver": "this.db",
+      "call": "owner, \"browsers\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "detail",
+      "receiver": "this.db",
+      "call": "owner, \"files\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "detail",
+      "receiver": "this.db",
+      "call": "owner, \"run-events\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "globalSearch",
+      "receiver": "this.db",
+      "call": "owner, \"agent-artifacts\", { limit: 300 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "globalSearch",
+      "receiver": "this.db",
+      "call": "owner, \"memories\", { limit: 300 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "globalSearch",
+      "receiver": "this.db",
+      "call": "owner, \"projects\", { limit: 300 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "globalSearch",
+      "receiver": "this.db",
+      "call": "owner, \"tasks\", { limit: 300 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "globalSearch",
+      "receiver": "this.db",
+      "call": "owner, \"threads\", { limit: 300 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "ingestTaskArtifacts",
+      "receiver": "this.db",
+      "call": "owner, \"agent-artifacts\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "listAgents",
+      "receiver": "this.db",
+      "call": "owner, \"agent-roles\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "publicRoles",
+      "receiver": "this.db",
+      "call": "owner, \"agent-roles\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "recordUsage",
+      "receiver": "this.db",
+      "call": "owner, \"llm-usage\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "refreshIdeas",
+      "receiver": "this.db",
+      "call": "owner, \"goals\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "refreshIdeas",
+      "receiver": "this.db",
+      "call": "owner, \"ideas\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "refreshIdeas",
+      "receiver": "this.db",
+      "call": "owner, \"tasks\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"agent-artifacts\", { limit: 500 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"goals\", { limit: 200 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"ideas\", { limit: 200 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"memories\", { limit: 2000 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"monitors\", { limit: 200 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"notifications\", { limit: 200 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"tasks\", { limit: 500 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "systemContext",
+      "receiver": "this.db",
+      "call": "owner, \"actions\", { limit: 50 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "systemContext",
+      "receiver": "this.db",
+      "call": "owner, \"tasks\", { limit: 50 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "updateGoal",
+      "receiver": "this.db",
+      "call": "owner, \"tasks\", { limit: 1000 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "function": "usageSummary",
+      "receiver": "this.db",
+      "call": "owner, \"llm-usage\", { limit: 2000 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/skills/marketplace.ts",
+      "function": "list",
+      "receiver": "this.db",
+      "call": "owner, \"skill-packages\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/sop-triggers.ts",
+      "function": "sweepFollowUps",
+      "receiver": "this.service.db",
+      "call": "owner, \"mail\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/state-machines.ts",
+      "function": "list",
+      "receiver": "this.db",
+      "call": "owner, KIND",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/engine/tenant.ts",
+      "function": "membershipsFor",
+      "receiver": "this.db",
+      "call": "userId, MEMBERSHIPS_KIND",
+      "access": "identity"
+    },
+    {
+      "file": "apps/server/src/engine/tenant.ts",
+      "function": "readMembershipStrict",
+      "receiver": "this.db",
+      "call": "owner, MEMBERSHIP_KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/engine/tenant.ts",
+      "function": "resolve",
+      "receiver": "this.db",
+      "call": "owner, MEMBERSHIP_KIND",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/files.ts",
+      "function": "fill",
+      "receiver": "this.db",
+      "call": "owner, \"files\", { limit: 500 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/files.ts",
+      "function": "list",
+      "receiver": "this.db",
+      "call": "owner, \"files\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/index.ts",
+      "function": "<module>",
+      "receiver": "db",
+      "call": "\"system\", \"tenant-membership\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/index.ts",
+      "function": "<module>",
+      "receiver": "db",
+      "call": "\"system\", \"tenant-membership\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/index.ts",
+      "function": "<module>",
+      "receiver": "db",
+      "call": "\"system\", \"tenant-membership\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/index.ts",
+      "function": "backupAllTenants",
+      "receiver": "db",
+      "call": "\"system\", \"tenant-membership\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"agent-roles\", { limit: 200 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-audit-index\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-thought-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-thought-index\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-turn-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-turn-index\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"memories\", { limit: 200 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"meta-hints\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"state-transition-log\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"state-transition-log\", { limit: limit * 4 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/kernel-routes.ts",
+      "function": "kernelRoutes",
+      "receiver": "db",
+      "call": "\"system\", \"tasks\", { limit: 200 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/audit/store-store.ts",
+      "function": "lastHashScoped",
+      "receiver": "this.db",
+      "call": "owner, KIND, { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel/personas-bootstrap.ts",
+      "function": "loadInstalledPersonas",
+      "receiver": "db",
+      "call": "\"system\", \"persona-instances\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/status.ts",
+      "function": "kernelSubscriberStatus",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-audit-index\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/status.ts",
+      "function": "kernelSubscriberStatus",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-thought-index\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/status.ts",
+      "function": "kernelSubscriberStatus",
+      "receiver": "db",
+      "call": "\"system\", \"kernel-turn-index\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/status.ts",
+      "function": "kernelSubscriberStatus",
+      "receiver": "db",
+      "call": "\"system\", \"notifications\", { limit: 1 }",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/thought-index-query.ts",
+      "function": "byOwner",
+      "receiver": "this.db",
+      "call": "tenantId, \"kernel-thought-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/thought-index-query.ts",
+      "function": "byRole",
+      "receiver": "this.db",
+      "call": "tenantId, \"kernel-thought-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/thought-index-query.ts",
+      "function": "byTurn",
+      "receiver": "this.db",
+      "call": "tenantId, \"kernel-thought-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/turn-index-query.ts",
+      "function": "byOwner",
+      "receiver": "this.db",
+      "call": "tenantId, \"kernel-turn-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/turn-index-query.ts",
+      "function": "byTrigger",
+      "receiver": "this.db",
+      "call": "tenantId, \"kernel-turn-index\", { limit }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/kernel/subscribers/turn-index-query.ts",
+      "function": "recent",
+      "receiver": "this.db",
+      "call": "tenantId, \"kernel-turn-index\", { limit }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/projects-routes.ts",
+      "function": "projectRoutes",
+      "receiver": "db",
+      "call": "owner, \"memories\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/projects-routes.ts",
+      "function": "projectRoutes",
+      "receiver": "db",
+      "call": "owner, \"projects\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/rag-routes.ts",
+      "function": "ragRoutes",
+      "receiver": "db",
+      "call": "owner, \"rag-chunks\", { limit: 20000 }",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/skills/routes.ts",
+      "function": "skillsRoutes",
+      "receiver": "db",
+      "call": "c.get(\"owner\"), \"skills\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/skills/sop-routes.ts",
+      "function": "sopRoutes",
+      "receiver": "db",
+      "call": "c.get(\"owner\"), \"sops\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/skills/sop-routes.ts",
+      "function": "sopRoutes",
+      "receiver": "db",
+      "call": "owner, \"tasks\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/threads-routes.ts",
+      "function": "threadRoutes",
+      "receiver": "db",
+      "call": "owner, \"threads\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/users.ts",
+      "function": "getByAuthProviderId",
+      "receiver": "this.db",
+      "call": "\"system\", \"users\"",
+      "access": "identity"
+    },
+    {
+      "file": "apps/server/src/users.ts",
+      "function": "getByEmail",
+      "receiver": "this.db",
+      "call": "\"system\", \"users\"",
+      "access": "identity"
+    },
+    {
+      "file": "apps/server/src/users.ts",
+      "function": "list",
+      "receiver": "this.db",
+      "call": "\"system\", \"users\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/users.ts",
+      "function": "verifyCredentials",
+      "receiver": "this.db",
+      "call": "\"system\", \"users\"",
+      "access": "identity"
+    },
+    {
+      "file": "apps/server/src/voice-routes.ts",
+      "function": "voiceRoutes",
+      "receiver": "service.db",
+      "call": "owner, KIND, { limit: 50 }",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/worker-entry.ts",
+      "function": "<module>",
+      "receiver": "db",
+      "call": "\"system\", \"tenant-membership\"",
+      "access": "traversal"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "cacheMail",
+      "receiver": "this.db",
+      "call": "owner, \"imports\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "driveFiles",
+      "receiver": "this.db",
+      "call": "owner, \"files\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "events",
+      "receiver": "this.db",
+      "call": "owner, \"events\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "searchMail",
+      "receiver": "this.db",
+      "call": "owner, \"mail\"",
+      "access": "aggregate"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"actions\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"activity\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"browsers\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"events\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "snapshot",
+      "receiver": "this.db",
+      "call": "owner, \"mail\"",
+      "access": "field"
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "function": "thread",
+      "receiver": "this.db",
+      "call": "owner, \"mail\"",
+      "access": "field"
+    }
+  ]
+}

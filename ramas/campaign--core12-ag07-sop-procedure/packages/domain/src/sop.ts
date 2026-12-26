@@ -1,0 +1,49 @@
+import { z } from "zod";
+
+// Legacy names remain closed; extension IDs are syntax only, never grants.
+export const legacySopToolSchema = z.enum(["read_mail_thread","read_workspace","import_pdf","inspect_pdf","fill_pdf","prepare_email","prepare_event","read_web","save_artifact","ask_user","computer_command","query_business","recall_memory","llm_generate","transition_entity","code_run","code_await"]);
+export const extensionSopToolSchema = z.string().max(200).regex(/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*(?:\.[a-z0-9]+(?:[_-][a-z0-9]+)*)+$/);
+export const sopToolSchema = z.union([legacySopToolSchema, extensionSopToolSchema]);
+
+export const sopStepSchema = z.object({
+  id: z.string().min(1).max(100),
+  title: z.string().min(1).max(200),
+  tool: sopToolSchema.default("ask_user"),
+  prompt: z.string().max(5000).default(""),
+  params: z.record(z.string(), z.unknown()).default(() => ({ type: "manual" as const, value: "" })),
+  when: z.string().max(500).optional(),
+  required: z.boolean().default(true),
+  /** STATE_MACHINE_STEP_V1 â€” id de la maquina en el kind "state-machines". Solo si tool = transition_entity. */
+  stateMachine: z.string().min(1).max(100).optional(),
+});
+
+export const sopSchema = z.object({
+  id: z.string().min(1).max(100),
+  name: z.string().min(1).max(160),
+  description: z.string().max(4000).default(""),
+  category: z.string().max(100).default("General"),
+  trigger: z.object({ type: z.enum(["manual","api","cron","email_subject","email_body_match"]).default("manual"), value: z.string().max(500).default("") }).default(() => ({ type: "manual" as const, value: "" })),
+  // SOP_STEPS_LIMIT_V1 - subido de 12 a 50. 12 era arbitrario y bloqueaba SOPs
+  // reales con validacion + preparacion + ejecucion.
+  steps: z.array(sopStepSchema).min(1).max(50).superRefine((steps, ctx) => {
+    const ids = new Set<string>();
+    steps.forEach((step, index) => {
+      if (ids.has(step.id)) ctx.addIssue({ code: "custom", path: [index, "id"], message: `Duplicate SOP step id: ${step.id}` });
+      ids.add(step.id);
+    });
+  }),
+  // Both lists use identical syntax; admission checks exact registry membership.
+  allowedTools: z.array(sopToolSchema).min(1),
+  skillId: z.string().min(1).max(100).optional(),
+  active: z.boolean().default(true),
+  // SOP_ASSIGNED_BY_V1 - delegante y ejecutor. Separados de owner (ambito de almacenamiento).
+  assignedBy: z.string().max(200).optional(),
+  assignedTo: z.string().max(200).optional(),
+  // SOP_VERSION_V1 - version monotónica para CAS (F4).
+  version: z.number().int().positive().default(1),
+  createdAt: z.string().default(() => new Date().toISOString()),
+  updatedAt: z.string().default(() => new Date().toISOString()),
+});
+
+export type SOP = z.infer<typeof sopSchema>;
+export type SOPStep = z.infer<typeof sopStepSchema>;

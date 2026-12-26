@@ -1,0 +1,32 @@
+name: AG6 Video installation gate
+on:
+  push:
+    branches: [campaign/install-ag6-video]
+    paths:
+      - '.github/workflows/ag6-video-install.yml'
+      - 'scripts/install-ag6-video.sh'
+      - 'vendor/agntia-video-0.4.0.tgz'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - name: Require immutable SDK bytes
+        run: |
+          echo '8313a2fc114e8aa0919870f167a63fc5bf3a2efc1f204d7b6d71719b5fd93820  vendor/agntia-video-0.4.0.tgz' | sha256sum -c -
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check installed SDK
+        run: node --input-type=module -e 'import {AgntiaClient} from "@agntia/video"; if(typeof AgntiaClient.prototype.parentReadiness!=="function") process.exit(1)'
+      - run: pnpm typecheck

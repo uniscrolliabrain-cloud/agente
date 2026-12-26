@@ -1,0 +1,11 @@
+# Producto
+
+AgntiaPro es infraestructura de inteligencia distribuida para compilar, operar y evolucionar empresas. Una empresa se configura con conocimiento, organización, marcas, servicios, datos, políticas, procedimientos, capacidades y representaciones; no se reescribe el motor por cliente. El universo de información y procesos empresariales es abierto, pero sus formas de contención y composición son finitas y reutilizables. Extender mediante datos estructurados, contratos y primitivas antes que mediante subsistemas nuevos.
+
+La experiencia es un escritorio empresarial conversacional: centro de mando, equipo, documentos, tareas, conocimiento, apps, chat y vistas servidas contextualizadas. LAIA y los profesionales hablan como empleados digitales y se llevan el mérito comunicativo; en ingeniería son interfaces del sistema común, no ejecutores autónomos. Texto, voz y videoconversación comparten identidad y contexto autorizado. El founder puede trabajar directamente sin pasar por conversación.
+
+Organización inicial de dogfooding: un founder humano y cinco identidades profesionales, LAIA, Marcos, Antonio, Juan y Pedro; confirmar las asignaciones exactas en el compilador AGNTES. Ana y los demás perfiles históricos permanecen en catálogo, no se borran ni se activan automáticamente. FRACTAL aporta identidades, competencias, relaciones y contenido profesional; no otorga permisos. Las seis pantallas son Hoy, Perfil, Inteligencia, Programación, Evolución y Universo. Ficción, identidad editorial y hechos empresariales no se mezclan.
+
+Superficies: 34 módulos generales, 18 principales y tres metaapps de 18 secciones cada una (Mi Empresa, Agntia Code, Observabilidad/Ciberseguridad): 106 nominales frente al objetivo 108; no inventar las dos faltantes. UI Lab es laboratorio de diseño y fixtures; apps/web es el destino operativo. Los nombres de productos de terceros en workspaces son referencias funcionales, no garantía de integración.
+
+Modelo comercial orientativo del founder: pymes pequeñas, onboarding desde 1.500 EUR y suscripción desde 1.000 EUR/mes, dos servicios de ROI alto y LAIA como entrada; validar con uso propio y clientes reales, no convertirlo en contrato de software. La prioridad es utilidad verificable, no la cantidad de pantallas ni agentes.

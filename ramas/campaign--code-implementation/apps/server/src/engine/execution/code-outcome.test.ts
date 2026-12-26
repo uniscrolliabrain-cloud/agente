@@ -1,0 +1,10 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { normalizeCodeOutcome } from "./code-outcome.ts";
+const revision = "a".repeat(40);
+const result = {outcome:"confirmed",evidence:{operationId:"op",revision,receiptDigest:"b".repeat(64)}};
+test("bound confirmation",()=>assert.equal(normalizeCodeOutcome(result,"op",revision).outcome,"confirmed"));
+test("wrong revision",()=>assert.equal(normalizeCodeOutcome(result,"op","c".repeat(40)).outcome,"unknown"));
+test("wrong operation",()=>assert.equal(normalizeCodeOutcome(result,"other",revision).outcome,"unknown"));
+test("bare success",()=>assert.equal(normalizeCodeOutcome({exitCode:0},"op",revision).outcome,"unknown"));
+test("accepted remains pending",()=>assert.equal(normalizeCodeOutcome({outcome:"accepted",operationId:"op"},"op",revision).outcome,"accepted"));

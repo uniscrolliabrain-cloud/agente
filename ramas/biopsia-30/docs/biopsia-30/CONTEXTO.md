@@ -1,0 +1,9 @@
+# Mandato y alcance aprobado
+
+**Objeto exclusivo:** código fuente de todo el repositorio uniscrolliabrain-cloud/agente, en main, todas las ramas accesibles y su historia, incluidos commits antiguos, código eliminado, no integrado, abandonado y variantes recuperables. Ninguna rama o SHA único limita la investigación. No hay exclusión de campañas ni de interfaces generativas. Quedan fuera documentación, tests, scripts, workflows y configuraciones, así como certificación, despliegue, reparación y ejecución de pruebas. La documentación puede consultarse puntualmente como referencia de intención, nunca biopsiarse. No ejecutar código ni efectos reales.
+
+El founder quiere una verdadera biopsia del patrimonio completo, no un repaso de commits recientes, ni una auditoría de una convergencia. El código que no se usa puede ser una implementación valiosa recuperable. Investigar lo que existe, funciona por análisis estático, falta, está roto, repetido, desconectado, mal nombrado, abandonado o requiere simplificación. Conservar evidencia de cada versión.
+
+La arquitectura de AgntiaPro comprende núcleo, cognición, conocimiento, empresa, capacidades, aplicaciones, persistencia y observabilidad. Slow propone, Kernel autoriza, Runtime ejecuta, Fast comunica es una referencia conceptual, no una presunción de funcionamiento. Las treinta misiones son las acordadas, sin prioridades nuevas ni rediseño.
+
+No se auditan los aproximadamente 3500 documentos históricos: posteriormente el founder quiere veinte documentos canónicos y archivar los históricos como legacy. Tests, scripts, workflows y configuración se abordarán después de conocer la anatomía del código. No decidir ahora qué eliminar o recuperar definitivamente. La campaña no modifica código fuente ni integra ramas.

@@ -1,0 +1,4 @@
+# Recepción AG4
+Base 328cac64a9bfe6e5e70b707ef91c52c9d3dc739d. Punta antes de este registro d1356945ca7127c8b62a2e278857b501f01778bb.
+Historial ordenado: acca9d5d2ea91a52321b884bceea092a5b60fd16, 8c3df122a033ec3983d28f4898939e1ba700e065, c2e09d22fe07b877a631cad4a5a4b8cd17b1260e, 8ab25f9ac184bcf27d59a103d320dd1cc6d7e4f9, daca8605f74a43f17d8cf1dc5bc648b1af12f15f, bd15e6c196a657f3a88598db5fde9727a0fbc2db, 6a097158bc676a82ac31ac15042c552d5c4a327f, bda96738adade2bf2a4a38f1bd11e45522240fcb, d1356945ca7127c8b62a2e278857b501f01778bb.
+Cinco commits funcionales, un fixture de regresión, tres informes y este registro. Destino campaign/direccion-sistemica-entrega. Hunk de runtime y puertos de app reservados a AG12, descritos en MT02; no afirmar montaje ni aceptación completa. Tests/typecheck/CI NOT_RUN. Recepción mecánica ordinaria si limpia; preservar historial. Sin main ni producción.

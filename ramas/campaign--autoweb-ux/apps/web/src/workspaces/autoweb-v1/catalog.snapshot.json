@@ -1,0 +1,165 @@
+{
+  "sourceCommit": "6dc5d6e24b1b0078a320988351c964c4f2332ccf",
+  "templateCatalogDigest": "2cfddbb27bcf1cce2487b2fead9be20391fd9d44939e90d6d4bc4c4768fb469e",
+  "styleCatalogDigest": "5bcf0a3b4ef0bd3230009231ed8737d02d8da3f8ce05ba9a7d6d6cc4eae1e312",
+  "templates": [
+    {
+      "id": "T01",
+      "version": 1,
+      "name": "Servicios",
+      "templateDigest": "9d43ea899e3a7f604adc25cdffbfad7693894c58f0822f1d5c8694e23a7c56e4",
+      "layouts": [
+        "text-led",
+        "media-split",
+        "editorial"
+      ],
+      "details": "optional"
+    },
+    {
+      "id": "T02",
+      "version": 1,
+      "name": "Portfolio",
+      "templateDigest": "a28538afd64fac5eb542476dccccbf495526dcb42ee19949bc80a6732e13405b",
+      "layouts": [
+        "text-led",
+        "media-split",
+        "editorial"
+      ],
+      "details": "optional"
+    },
+    {
+      "id": "T03",
+      "version": 1,
+      "name": "SaaS informativo",
+      "templateDigest": "f149f13a909d7468d7fa8c0fc89d643435d4a41f5e31c637f05e6bf94eaa621f",
+      "layouts": [
+        "text-led",
+        "media-split",
+        "editorial"
+      ],
+      "details": "optional"
+    },
+    {
+      "id": "T04",
+      "version": 1,
+      "name": "Negocio local",
+      "templateDigest": "be76445e4efa6b56aa74a98e3aaa28d5c41df78f84de12c2a2ed1c700450f5eb",
+      "layouts": [
+        "text-led",
+        "media-split",
+        "editorial"
+      ],
+      "details": "required"
+    }
+  ],
+  "deferred": [
+    {
+      "id": "T05",
+      "name": "Comercio",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "T06",
+      "name": "Aplicación web",
+      "status": "CONCEPT_ONLY"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "ceramic-luxury",
+      "version": 1,
+      "palette": {
+        "background": "#fbf8f0",
+        "surface": "#f0ece1",
+        "text": "#25221e",
+        "muted": "#64574b",
+        "accent": "#76521d",
+        "onAccent": "#ffffff"
+      },
+      "typography": {
+        "heading": "Georgia",
+        "body": "Arial"
+      }
+    },
+    {
+      "id": "swiss-editorial",
+      "version": 1,
+      "palette": {
+        "background": "#fafafa",
+        "surface": "#efefef",
+        "text": "#151515",
+        "muted": "#525252",
+        "accent": "#a51d24",
+        "onAccent": "#ffffff"
+      },
+      "typography": {
+        "heading": "Arial",
+        "body": "Arial"
+      }
+    },
+    {
+      "id": "cinematic",
+      "version": 1,
+      "palette": {
+        "background": "#121212",
+        "surface": "#202020",
+        "text": "#f9f4e9",
+        "muted": "#bfb7aa",
+        "accent": "#e6b778",
+        "onAccent": "#20160c"
+      },
+      "typography": {
+        "heading": "Georgia",
+        "body": "Arial"
+      }
+    },
+    {
+      "id": "digital-precision",
+      "version": 1,
+      "palette": {
+        "background": "#f8fafc",
+        "surface": "#eaf0f6",
+        "text": "#16212d",
+        "muted": "#44566a",
+        "accent": "#2256b2",
+        "onAccent": "#ffffff"
+      },
+      "typography": {
+        "heading": "Arial",
+        "body": "Arial"
+      }
+    },
+    {
+      "id": "organic-nature",
+      "version": 1,
+      "palette": {
+        "background": "#f6f0e2",
+        "surface": "#ece3d1",
+        "text": "#30291f",
+        "muted": "#5b503f",
+        "accent": "#43562f",
+        "onAccent": "#ffffff"
+      },
+      "typography": {
+        "heading": "Georgia",
+        "body": "Georgia"
+      }
+    },
+    {
+      "id": "spatial-future",
+      "version": 1,
+      "palette": {
+        "background": "#141b25",
+        "surface": "#222e3d",
+        "text": "#f4f6fb",
+        "muted": "#bac8d9",
+        "accent": "#93dbef",
+        "onAccent": "#13202b"
+      },
+      "typography": {
+        "heading": "Arial",
+        "body": "Arial"
+      }
+    }
+  ]
+}

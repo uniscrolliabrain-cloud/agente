@@ -1,0 +1,57 @@
+name: AG8 vendor installation
+on:
+  push:
+    branches: [campaign/install-ag8-marketing]
+    paths: ['.github/workflows/ag8-vendor-install.yml']
+permissions:
+  contents: write
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: campaign/install-ag8-marketing
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - name: Fetch and verify exact Marketing build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ag8" vendor
+          gh run download 49114590237 --repo uniscrolliabrain-cloud/agntia-marketing --name ag8-marketing-sdk-6a44eeacb54b85d4fcbae089e0a02df23e2e124a --dir "$RUNNER_TEMP/ag8"
+          cd "$RUNNER_TEMP/ag8"
+          printf '%s\n' '90f8a0d71a20be3d98cb27095aa6969819ec73583a4d1f58cca920182e2454dc  agntia-contracts-0.1.0.tgz' 'f2b3c3c2852096b5c8e5a58406072a7658ba886d5441c7602ef74c920c08e826  agntia-sdk-0.1.0.tgz' | sha256sum -c -
+          cp agntia-contracts-0.1.0.tgz agntia-sdk-0.1.0.tgz "$GITHUB_WORKSPACE/vendor/"
+      - name: Install local dependencies and generate lock
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          p.dependencies['@agntia/contracts']='file:vendor/agntia-contracts-0.1.0.tgz';
+          p.dependencies['@agntia/sdk']='file:vendor/agntia-sdk-0.1.0.tgz';
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          JS
+          # The SDK's unpublished contracts dependency must resolve to the root local artifact.
+          printf '\n' >> pnpm-workspace.yaml
+          if grep -q '^overrides:' pnpm-workspace.yaml; then
+            echo 'Existing overrides require manual reconciliation' >&2
+            exit 1
+          fi
+          printf 'overrides:\n  "@agntia/sdk>@agntia/contracts": "file:vendor/agntia-contracts-0.1.0.tgz"\n' >> pnpm-workspace.yaml
+          pnpm install --lockfile-only --ignore-scripts
+          pnpm install --frozen-lockfile
+          node --input-type=module -e 'import {segmentAuthorizedSnapshot} from "@agntia/sdk"; if(typeof segmentAuthorizedSnapshot!=="function") process.exit(1)'
+      - name: Commit only installation files to campaign branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f vendor/agntia-contracts-0.1.0.tgz vendor/agntia-sdk-0.1.0.tgz
+          git add package.json pnpm-lock.yaml pnpm-workspace.yaml
+          git commit -m 'build(ag8): vendor verified Marketing SDK and lock dependencies'
+          git push origin HEAD:refs/heads/campaign/install-ag8-marketing

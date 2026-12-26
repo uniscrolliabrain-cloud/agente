@@ -1,0 +1,40 @@
+import { z } from "zod";
+import { goalSchema } from "../../../../../packages/domain/src/goal.ts";
+import { planSchema } from "../../../../../packages/domain/src/plan.ts";
+import { operationProposalSchema, operationTargetSchema } from "../../../../../packages/domain/src/operation-proposal.ts";
+import { cognitiveRefSchema } from "../../../../../packages/domain/src/cognitive-reference.ts";
+import { digest } from "../authority/gate.ts";
+import { orderValidatedPlanSteps } from "../planner/planner.ts";
+
+const id=z.string().min(1).max(200);
+const bindingSchema=z.strictObject({stepId:id,tenantId:id,executorRoleId:id,target:operationTargetSchema});
+const scopeSchema=z.strictObject({tenantId:id,actorId:id,owner:id,jobId:id,evidence:z.array(cognitiveRefSchema).min(1).max(30)});
+/** Pure conversion. Bindings must come from authorized native catalog resolution.
+ * Only dependency-free steps are eligible for initial admission; later steps
+ * require terminal receipts and a fresh goal/plan revision check by Runtime. */
+export function compileGoalProposals(rawGoal:unknown,rawPlan:unknown,rawScope:unknown,rawBindings:unknown){
+ const goal=goalSchema.parse(rawGoal),plan=planSchema.parse(rawPlan),scope=scopeSchema.parse(rawScope);
+ if(goal.status!=="active"||!goal.successCriteria.length||goal.tenantId!==scope.tenantId||
+    goal.owner!==scope.owner||plan.tenantId!==goal.tenantId||plan.owner!==goal.owner||plan.goalId!==goal.id||
+    plan.status!=="draft")throw Error("GOAL_PLAN_SCOPE");
+ const steps=orderValidatedPlanSteps(plan.steps);
+ if(steps.some(s=>s.status!=="pending"))throw Error("GOAL_PLAN_STEP_STATE");
+ const bindings=z.array(bindingSchema).max(50).parse(rawBindings);
+ const byStep=new Map(bindings.map(b=>[b.stepId,b]));
+ if(byStep.size!==steps.length||bindings.length!==steps.length)throw Error("GOAL_BINDING_AMBIGUOUS");
+ const goalDigest=digest(goal),planDigest=digest({...plan,steps});
+ const proposals=steps.map(step=>{
+   const binding=byStep.get(step.id);
+   if(!binding||binding.tenantId!==goal.tenantId||binding.target.kind!=="capability"||
+      binding.target.capabilityId!==step.capabilityId)throw Error("GOAL_TARGET_UNRESOLVED");
+   const key=digest(["goal-step",goal.tenantId,goal.id,goal.version,goalDigest,plan.id,plan.version,planDigest,step.id]);
+   const proposal=operationProposalSchema.parse({schemaVersion:2,id:key,tenantId:goal.tenantId,
+     proposer:{kind:"slow",actorId:scope.actorId,jobId:scope.jobId},target:binding.target,
+     executorRoleId:binding.executorRoleId,input:step.inputs,rationale:step.title,evidence:scope.evidence,
+     idempotencyKey:key,createdAt:plan.createdAt,authority:"none"});
+   return {stepId:step.id,dependsOn:step.dependsOn,proposal};
+ });
+ return {goalDigest,planDigest,goalRevision:goal.version,planRevision:plan.version,
+   ready:proposals.filter(p=>p.dependsOn.length===0),waiting:proposals.filter(p=>p.dependsOn.length>0),
+   authority:"none" as const,installable:false as const};
+}
