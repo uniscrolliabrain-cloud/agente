@@ -2,6 +2,7 @@
 //
 // Se lee en el momento y con los permisos de quien habla: no hay copia que envejezca ni que enseñe a uno lo de otro. La
 // cifra de hoy sale de la ficha; el porqué, de lo hablado.
+import { localTime } from "./engine/spoken.ts";
 import { z } from "zod";
 import { aviso, cuentas, MODULO_IDS, MODULOS, type Ficha, type ModuloId } from "../../../packages/domain/src/fichas.ts";
 import type { ChatTool, ChatToolset } from "./engine/chat-tool.ts";
@@ -30,7 +31,7 @@ export async function fichasDe(fichas: Fichas, q: Quien, texto: string): Promise
     const desde = new Date(Date.now() - 7 * 864e5).toISOString();
     out.dia = { avisos: todas.flatMap(({ modulo, ficha }) => { const a = aviso(modulo, ficha); return a ? [`${MODULOS[modulo].nombre} · ${ficha.nombre}: ${a}`] : []; }).slice(0, 15),
       cambios: todas.flatMap(({ modulo, ficha }) => ficha.historial.filter((h) => h.cuando > desde).map((h) => ({ cuando: h.cuando, sitio: MODULOS[modulo].nombre, ficha: ficha.nombre, quien: h.quien, que: h.que })))
-        .sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 15).map((c) => ({ ...c, cuando: c.cuando.slice(0, 16) })) };
+        .sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 15).map((c) => ({ ...c, cuando: localTime(c.cuando) })) };
   }
   const nombres = todas.map((v) => ({ v, nombre: new Set(terms(v.ficha.nombre)), otros: new Set(terms(BUSCA.map((k) => v.ficha.datos[k] ?? "").join(" "))) }));
   const en = new Map<string, number>();

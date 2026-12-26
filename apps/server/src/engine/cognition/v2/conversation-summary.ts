@@ -2,6 +2,7 @@
 //
 // Es derivado: sale de turnos con recibo de esta persona y de nadie más. Si se olvida uno de sus mensajes, el resumen entero
 // se tira y se vuelve a hacer sin él. No es evidencia ni conocimiento: para eso están las notas.
+import { localTime } from "../../spoken.ts";
 import type { Store } from "../../../db.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { HumanTurnJournal } from "./human-turns.ts";
@@ -68,7 +69,7 @@ export class ConversationSummaries {
       const said: string[] = [], ids = g.ids.slice(done, done + Math.min(BATCH, pending));
       for (const [i, eventId] of ids.entries()) {
         const human = await this.turns.resolve(identity, g.thread_id, eventId), answer = human && await this.turns.readCompletedResponse(identity, g.thread_id, g.runs[done + i]!, eventId);
-        if (human && answer) said.push(`[${human.emittedAt.slice(0, 16)}] Persona: ${human.payload.text.slice(0, 1500)}\nProfesional: ${answer.response.slice(0, 1200)}`);
+        if (human && answer) said.push(`[${localTime(human.emittedAt)}] Persona: ${human.payload.text.slice(0, 1500)}\nProfesional: ${answer.response.slice(0, 1200)}`);
       }
       const text = said.length ? (await this.summarize(identity, PROMPT, `${saved ? `Resumen anterior:\n${saved.text}\n\n` : ""}Conversación:\n${said.join("\n\n")}`, signal ?? AbortSignal.timeout(60_000))).trim().slice(0, TEXT) : saved?.text ?? "";
       if (!text) return rest();

@@ -1,5 +1,6 @@
 // DIRECTORIO_VIVO_V1 - quién hay en el equipo, de qué sabe, en qué está hoy y qué ha terminado. Todo sale del registro de
 // profesionales y de su ficha ya preparada, la misma que lee cada uno de sí mismo. Solo lectura y solo a quien puede hablarles.
+import { localTime } from "../../spoken.ts";
 import { z } from "zod";
 import type { Store } from "../../../db.ts";
 import type { TenantScopedStore } from "../../../db-tenant.ts";
@@ -26,7 +27,7 @@ export async function teamToolset(db: Store | TenantScopedStore, registry: Pick<
           return { nombre: NAMES[p], ...(p === self ? { eres_tu: true } : {}), se_ocupa_de: persona?.role ?? "",
             ...(d?.procedures.length ? { sabe_hacer: d.procedures.filter((x) => x.activo).map((x) => x.nombre) } : {}),
             ...(sprints.length ? { previsto_hoy: sprints.map((s) => `${s.time} ${s.title}`) } : agenda.length ? { previsto_hoy: agenda.map((a) => `${a.hora} ${a.tarea}${a.marcada_hecha ? " (marcada hecha)" : ""}`) } : {}),
-            ...(d?.work.length ? { trabajos_registrados: d.work.slice(0, 5).map((w) => ({ trabajo: w.trabajo, estado: w.estado, cuando: w.cuando.slice(0, 16) })) } : {}) };
+            ...(d?.work.length ? { trabajos_registrados: d.work.slice(0, 5).map((w) => ({ trabajo: w.trabajo, estado: w.estado, cuando: localTime(w.cuando) })) } : {}) };
         })), di: "Lo previsto no está hecho: solo consta como hecho lo que aparece en trabajos_registrados." }));
       } }],
     instructions: " Si preguntan quién puede encargarse de algo, o qué hace o ha hecho un compañero, mira quien_es_quien antes de contestar.",

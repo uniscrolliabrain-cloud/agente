@@ -25,4 +25,7 @@ export function clockText(state: unknown, now = new Date()): string {
 export const ANSWER_FIRST = "\nContesta a lo que la persona acaba de decir, desde la primera frase. La hora, la jornada, la agenda, los sprints y el estado de las conexiones son para consultarlos: " +
   "no los menciones si no pregunta por ellos o no cambian la respuesta, y no abras con saludo ni fecha si no te saluda. " +
   "Si te felicita o charla, responde a eso y ya está. Si pide una idea, un nombre o un texto, dale ya una propuesta con lo que sabes; si falta algo, pregúntalo después y en una sola pregunta. " +
-  "Si no entiendes a qué se refiere, dilo y pregunta eso.\n";
+  "Si no entiendes a qué se refiere, dilo y pregunta eso. Si el dato ya está en lo que tienes delante, contesta con él sin consultar nada más; consulta solo lo que falte.\n";
+
+/** HORA_REAL_V1 - lo guardado está en hora universal; quien lo cuenta tiene que decir la de aquí. */
+export const localTime = (iso: string): string => { const at = new Date(iso); return Number.isNaN(at.getTime()) ? iso : at.toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" }); };
