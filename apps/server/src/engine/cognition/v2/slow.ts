@@ -33,6 +33,14 @@ export function urgencyOf(deadline: string | undefined, now: number): number {
   return Number.isNaN(days) || days < -1 ? 0 : days <= 1 ? 1 : days <= 7 ? .7 : days <= 30 ? .4 : .2;
 }
 const SUPPORT = { none: 0, indirect: .5, direct: .8, corroborated: 1 } as const;
+/** SLOW_CITA_DE_MAS_V1 - the estimate may quote another turn it was given that the note itself does not rest on. That
+ * quote is dropped, not the note. A reference it was never given is left there, and annotating it fails. */
+function anchored<T extends { evidenceRefs: SlowInput["evidence"] }>(ontology: T | undefined, evidence: SlowInput["evidence"], given: SlowInput["evidence"]): T | undefined {
+  if (!ontology) return ontology;
+  const among = (refs: SlowInput["evidence"], r: SlowInput["evidence"][number]) => refs.some((e) => digest(e) === digest(r));
+  const refs = ontology.evidenceRefs.filter((r) => among(evidence, r) || !among(given, r));
+  return { ...ontology, evidenceRefs: refs.length ? refs : evidence };
+}
 const deliberationOutputSchema = slowOutputSchema.extend({ proposals: z.array(operationDraftSchema).max(3).optional() });
 export type SlowInput = z.infer<typeof jobInput>;
 export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[]; known?: KnownNote[] };
@@ -310,7 +318,7 @@ export class SlowCognitionQueue {
         const capabilities = catalog?.filter(c => c.id !== "response_edit" || Boolean(this.verifyResponseEditDraft));
         const { tenantId, actorId } = job.data.identity;
         const waiting = await this.waiting?.offer({ tenantId, owner: actorId }).catch(() => []);
-        const known = job.data.origin ? await this.context.nearest(job.data.identity, preparedContext.map(c => c.body).join("\n").slice(0, 6000), KNOWN_NOTES) : [];
+        const known = job.data.origin ? await this.context.nearest(job.data.identity, preparedContext.map(c => c.body).join("\n").slice(0, 6000), KNOWN_NOTES, job.data.origin.inputEventId) : [];
         signal.throwIfAborted();
         const answer = await this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
           ...(known.length ? { known: known.map((r, i) => ({ n: i + 1, title: r.title, body: r.body.slice(0, 500), noted: r.createdAt.slice(0, 10) })) } : {}),
@@ -322,6 +330,8 @@ export class SlowCognitionQueue {
         // A wrong pointer loses the link, not the note.
         const seen = new Set<number>(), touched = (changesSchema.safeParse(changes).data ?? []).flatMap(({ note: n, relation }) => {
           const r = known[n - 1];
+          // What the agent already wrote down from this same turn is the same fact, not another one that denies it.
+          if (r?.evidence.some(e => e.id === job.data.origin?.inputEventId)) return [];
           if (!r || seen.has(n) || (r.kind !== "card" && r.kind !== "memory")) return [];
           seen.add(n);
           return [{ to: { tenantId, kind: r.kind, id: r.id, revision: r.revision }, relation }];
@@ -366,7 +376,7 @@ export class SlowCognitionQueue {
         classification = { ...await new RulesClassifier().classify(output.body), fallbackReason:
           message === "unanchored_evidence" || message === "context_mismatch" ? message : message === "CLASSIFIER_TIMEOUT" || message === "JEV_TIMEOUT" ? "timeout" : error instanceof z.ZodError ? "invalid_response" : "provider_error" };
       }
-      const ontology = await this.ontology.annotate({ slow: output.ontology,
+      const ontology = await this.ontology.annotate({ slow: anchored(output.ontology, output.evidence, job.data.evidence),
         evaluator: classification.ontology ? { proposal: classification.ontology, name: classification.classifier, version: classification.version } : undefined,
         evidence: output.evidence, contextDigest, evaluatedAt: new Date(this.clock()).toISOString() });
       await this.db.transaction(async () => {
@@ -426,7 +436,8 @@ export class SlowCognitionQueue {
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       const terminal = error instanceof z.ZodError || error instanceof SyntaxError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);
-      const code = error instanceof z.ZodError || error instanceof SyntaxError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
+      const code = error instanceof z.ZodError || error instanceof SyntaxError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED",
+        "UNANCHORED_ONTOLOGY_EVIDENCE", "PROVIDER_ERROR", "OUTPUT_TOO_LARGE", "INVALID_PROVIDER_EVENT", "SLOW_OUTPUT_BUDGET"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
       // SLOW_WAIT_WITHOUT_ATTEMPT_V1 (core-06 PS-03, L23): admission pressure is not a failed inference.
       const waiting = !terminal && (message === "LANE_SATURATED" || message === "LANE_BUDGET_EXHAUSTED");
       const next = new Date(this.clock() + 1000 * 2 ** job.attempts);
