@@ -80,6 +80,7 @@ import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
 import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
+import { MODULO_IDS } from "../../../packages/domain/src/fichas.ts";
 import { fichasDe, mencionadas, pintaFichas, todoDeToolset } from "./fichas-contexto.ts";
 import { recallToolset, searchChats } from "./engine/cognition/v2/recall-tools.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
@@ -1173,6 +1174,10 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
+  agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
+    const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
+    return person && known ? (await fichas.una(known, id, person).catch(() => null))?.nombre : undefined;
+  });
   if (cognitionV2) cognitionV2.companyFacts = async ({ tenantId, actorId }, question) => runInTenantScope({ tenantId, actorId }, async () => {
     const person = await quienEs(actorId, tenantId);
     if (!person) return { versions: [], mentioned: "" };

@@ -39,7 +39,7 @@ test("«¿qué ha pasado?» cuenta también lo hecho, lo que falló y lo que esp
     { title: "Informe de Sol", status: "succeeded", updatedAt: "2026-12-26T09:00:00.000Z" }, { title: "Buscar locales", status: "waiting_input", updatedAt: "2026-12-01T09:00:00.000Z", question: "¿En qué ciudad?" },
     { title: "Muy viejo", status: "succeeded", updatedAt: "2026-11-01T09:00:00.000Z" }, { title: "Aún en cola", status: "queued", updatedAt: "2026-12-26T09:00:00.000Z" }, { title: "Copia", status: "failed", updatedAt: "2026-12-25T09:00:00.000Z" }];
   const actions = [{ title: "Correo a Sol", status: "awaiting_review", createdAt: "2026-12-26T10:00:00.000Z", expiresAt: "2026-12-27T10:00:00.000Z" }, { title: "Correo antiguo", status: "awaiting_review", createdAt: "2026-12-24T10:00:00.000Z", expiresAt: "2026-12-25T10:00:00.000Z" }];
-  const s = await sucesos({ list: async (_o: string, kind: string) => (kind === "tasks" ? tasks : actions) } as never, "ana", now);
+  const s = await sucesos({ list: async (_o: string, kind: string) => (kind === "tasks" ? tasks : kind === "actions" ? actions : []) } as never, "ana", now);
   assert.deepEqual(s.esperan.map((x) => x.que), ["Correo a Sol", "Buscar locales"]); assert.equal(s.esperan[1]!.pregunta, "¿En qué ciudad?");
   assert.deepEqual(s.hechos.map((x) => `${x.que}: ${x.estado}`), ["Informe de Sol: hecho", "Copia: falló", "Correo antiguo: caducó sin respuesta"]);
   const versiones = pintaFichas({ directas: [], relacionadas: [], modulos: [], dia: { avisos: [], cambios: [], ...s } });

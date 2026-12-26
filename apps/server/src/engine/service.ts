@@ -261,6 +261,8 @@ export class AgentService {
   readonly handoff: HandoffService;
   // REACTION_ENGINE_V1 - reacciona a eventos.
   readonly reactions: ReactionEngine;
+  /** Cómo se llama una ficha, si esa persona puede verla. */
+  nameOfRecord?: (who: { tenantId: string; owner: string }, modulo: string, id: string) => Promise<string | undefined>;
   // LEARNING_OBSERVER_V1 - observa cada ejecucion.
   readonly learningObserver: LearningObserver;
   // EXECUTOR_WIRE_V1 - ejecuta planes.
@@ -370,8 +372,8 @@ export class AgentService {
     });
     this.handoff = new HandoffService(db);
     // SERVICE_REACTIONS_EXEC_V1 - el engine recibe el service para ejecutar actions.
-    this.reactions = new ReactionEngine(db, this.bus, (ctx, actions) =>
-      executeReactionActions(this, this.handoff, ctx, actions),
+    this.reactions = new ReactionEngine(db, this.bus, (ctx, actions, event) =>
+      executeReactionActions(this, this.handoff, ctx, actions, event),
     );
     this.learningObserver = new LearningObserver(db);
     // EXECUTOR_WIRE_V1 - el runner ejecuta capabilities del registry.
