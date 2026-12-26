@@ -2,7 +2,7 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Punto de trabajo:** `cierre/convergencia`. Reúne 2a–2e, 3 y el código de marca del 4 sobre las novedades de `antesala` (Elia y Ajustes de modelos). El responsable pidió revisar juntos estos cambios desde un solo PR. La integración depende del CI de ese PR. [Instrucciones para continuar](RELEVO.md).
+**Punto de trabajo:** `cierre/convergencia`. Reúne 2a–2e, 3 y el código de marca del 4 sobre las novedades de `antesala` (Elia y Ajustes de modelos). El responsable pidió revisar juntos estos cambios desde un solo PR. La integración del [PR #254](https://github.com/uniscrolliabrain-cloud/agente/pull/254) depende de sus controles de GitHub. [Instrucciones para continuar](RELEVO.md).
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](READ
 | 1. Copias de seguridad | En `antesala` | [#246](https://github.com/uniscrolliabrain-cloud/agente/pull/246) | Volcado y recuperación local en PostgreSQL 17 con dos empresas sintéticas. Herramienta ausente en verde. PostgreSQL 16 en [CI inicial](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51965315701). CI del PR en verde. Antesala sirvió el SHA `934fade60` con `antesala/probada` en verde. [Promoción #248](https://github.com/uniscrolliabrain-cloud/agente/pull/248) abierta. |
 | 2. Limpieza | Reunido en convergencia | [#247](https://github.com/uniscrolliabrain-cloud/agente/pull/247) (2a) | 2a pasó el [CI](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51985108272) tras actualizar el fixture de directorio. 2b–2e conservan sus commits y sus pruebas por separado. |
 | 3. Multitenant | Reunido en convergencia | Rama `cierre/03-multitenant` | 20 pruebas en PostgreSQL 17, con el modo autónomo y el rol restringido del fixture RLS. Sin certificar Cognition V2 compartida de extremo a extremo. |
-| 4. Marca por empresa | Reunido en convergencia | Commit `8eebd60c9` | Prueba del backend en verde antes de converger. Pendiente certificar las capturas y el build conjunto. |
+| 4. Marca por empresa | Reunido en convergencia | Commit `8eebd60c9` | Prueba de autorización del backend en verde y ocho [capturas sintéticas](capturas-marca/) de escritorio y móvil en claro y oscuro. |
 | 5. Aplicación | Sin empezar | | |
 | 6. Lo casi acabado | Sin empezar | | |
 | 7. Cerrar | Sin empezar | | |
@@ -41,6 +41,11 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - El bloque 2e registra [qué llama a modelos](../../manual/MODELOS.md). Los caminos de fondo identificados usan diez minutos de presencia por defecto y los carriles del chat mantienen sus perfiles.
 
 - La revisión automática rechazó unir la promoción #248 antes de completar los bloques restantes. El control de origen y el health exacto habían pasado.
+
+## Pruebas de la convergencia
+
+- En local pasaron los tipos de servidor, worker y web, los builds de app y sitio, 41 pruebas de arquitectura, 139 de capacidades, 14 focales y las siete auditorías de CI. Las capturas usan Chromium y respuestas de ensayo con la cabecera de empresa. No se usaron modelos de pago ni se enviaron mensajes.
+- El despliegue de vista previa del proyecto antiguo de Vercel UI Lab marcó error al retirar su carpeta. No se cambiaron sus ajustes. El estado del CI y de la integración se comprueba en el PR.
 
 ## Falta el responsable
 

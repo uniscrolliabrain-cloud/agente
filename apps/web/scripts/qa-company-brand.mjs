@@ -35,7 +35,7 @@ try {
         await page.route("**/api/**", route => {
           const path = new URL(route.request().url()).pathname;
           if (path === "/api/auth/me") return route.fulfill({ json: user });
-          if (path === "/api/company/brand") return route.fulfill({ json: {
+          if (path === "/api/company/brand") return route.fulfill({ headers: { "X-Tenant-Id": sample.id }, json: {
             version: 1, name: sample.name, primary: sample.primary, secondary: sample.secondary,
             entryText: `Acceso de ${sample.name}`, logo: null, icon: null,
           } });
@@ -43,7 +43,7 @@ try {
         });
         await page.goto(origin + "/?acceso=1");
         await page.waitForFunction(name => document.title === name, sample.name);
-        await page.getByRole("button", { name: /Ajustes/ }).first().click();
+        await page.getByRole("button", { name: "Ajustes", exact: true }).click();
         await page.getByRole("button", { name: "Marca de empresa" }).click();
         assert.equal(await page.getByLabel("Nombre de la aplicación").inputValue(), sample.name);
         assert.equal(await page.getByLabel("Color principal").inputValue(), sample.primary);
