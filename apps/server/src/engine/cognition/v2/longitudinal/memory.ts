@@ -328,7 +328,10 @@ export class LongitudinalMemory {
   }
 
   /** Exact reference lookup for snapshot replay. Only journal-verified stores can serve it. */
-  async resolveSegment(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
+  resolveSegment(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
+    return this.once(JSON.stringify(["longitudinal-segment",identity?.tenantId,identity?.actorId,identity?.owner,refId]),()=>this.resolveSegmentNow(identity,refId));
+  }
+  private async resolveSegmentNow(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
     assertIdentity(identity);
     if (!this.verifySource) return null;
     const match=/^(.+)#(0|[1-9][0-9]{0,4})$/.exec(refId);

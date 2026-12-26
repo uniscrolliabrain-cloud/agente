@@ -282,7 +282,8 @@ export class CognitionV2Runtime {
           if(!human||isCourtesy(human.payload.text)) return null;
           const documents=await this.documentsSeen(identity,row.snapshot_id);
           return this.slowObservation.observeTurn(identity,origin,this.humanTurns,this.verifyHumanOrigin,documents,
-            await this.turnContext(identity,origin,row.persona_id,row.snapshot_id,human.emittedAt,documents));
+            // The queue checks its evidence again on its own; here each earlier turn is read once.
+            await this.context.singlePass(()=>this.turnContext(identity,origin,row.persona_id,row.snapshot_id,human.emittedAt,documents)));
         })()
           .catch(error=>{ if(error instanceof Error && ["DENIED","EVIDENCE_DENIED","SLOW_ORIGIN_DENIED","REVOKED","EVIDENCE_REVOKED"].includes(error.message)) return null; throw error; });
         if(job) await this.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,$2,$3,1)

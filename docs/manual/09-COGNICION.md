@@ -126,7 +126,7 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 
 Cuarenta preguntas fijas sobre datos inventados ([preguntas.ts](../../tests/examen/preguntas.ts)): presente, pasado, futuro, correcciones, empresa, otro agente, documentos, «no lo sé» y lo privado de otra persona.
 
-- **Parte simulada, en CI** ([examen.test.ts](../../tests/examen/examen.test.ts)): mide qué le llega al agente, con 60 notas de relleno. La nota mínima está en el archivo; un cambio que la baje no entra.
+- **Parte simulada, en CI** ([examen.ts](../../tests/examen/examen.ts)): mide qué le llega al agente, con 60 notas de relleno. La nota mínima está en cada parte; un cambio que la baje no entra.
 - **Parte real, a mano** ([examen-real.ts](../../scripts/examen-real.ts)): Slow, embeddings y Fast de verdad, en una base desechable y con tope de tokens. Se repite en cada cambio de cognición.
 
 | Fecha | Simulada | Real | Fuente enseñada | Respuesta completa (mediana) | Tokens |
