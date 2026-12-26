@@ -108,6 +108,14 @@
 79. Quitar de Vercel lo que cuesta dinero.
 80. **Registrar todas las ideas** para que no se pierdan en los chats.
 
+## Nuevas, dichas el 26 de diciembre
+
+81. **La empresa que nace como tutorial.** Una empresa nueva arranca con todos los sitios llenos de explicaciones, como un tutorial interactivo con IA: cada uno dice qué hacer para rellenarlo con tu empresa y digitalizarte. Es un curso que, al hacerlo, se convierte en tu empresa. Así empieza cualquier empresa nueva.
+82. **La segunda empresa** en entrar será otra del fundador, distinta de Agntia, usando la app entera.
+83. **Buscar lo que se hace varias veces** y unificarlo: más minimalista y con menos cálculo.
+84. **Formación empieza siendo eso mismo:** tutoriales con la IA de cómo se usa esta web. Va unida a la 81.
+85. **Aprender la web es formar a la empresa.** Sirve para el personal que ya hay y para quien quiere crecer y organizarse con agentes y departamentos. Al usarla se hacen más profesionales y se ponen al día en IA, tecnología y datos.
+
 ---
 
 # Dónde se desarrolla cada parte
@@ -118,11 +126,13 @@ Esto no forma parte de la lista validada: es el estado, y cambia.
 |---|---|---|
 | 13–19 | [Hoja inteligente](hoja-inteligente/CAMPANA-FREEBUFF.md) | Campaña lista, sin lanzar |
 | 7, 38–54, 70–74 | [Metachat](metachat/CONCEPTO.md) | Concepto |
-| 55–62 | [Ver la mente](ver-la-mente/CONCEPTO.md) | Concepto; Observabilidad se abre con el PR #201 |
+| 55–62 | [Ver la mente](ver-la-mente/CONCEPTO.md) | Concepto; Observabilidad abierta en la antesala (PR #201) |
+| 54, 60–62, 66–70, y memoria de empresa (pedida después de validar la lista) | [Memoria de empresa](memoria-empresa/PLAN.md) | Plan con fallos reproducidos; sin empezar |
 | 63–69 | [Presenter de interfaz](presenter-interfaz/CONCEPTO.md) | Concepto |
 | 27 | Rama `feat/video-en-directo` | Lo hace FreeBuff |
 | 28–30, 33 | `antesala` | Primera versión; correo real sin probar |
 | 8–12 | [Operaciones](../manual/14-OPERACIONES.md#antesala) | Funcionando. La antesala usa claves reales sobre una **copia** de los datos |
+| 81–85 | — | Ideas; sin empezar |
 | 20–26, 31, 32 | — | Sin empezar como campaña |
 
 ## Pendiente
