@@ -1,0 +1,15 @@
+/* ELIA_V1 - la charla con Elia. Usa los colores de piel.css. */
+.el-talk { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.pz-root .el-line { max-width: 84%; padding: 11px 15px; border-radius: 20px; font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.el-line[data-de="elia"] { align-self: flex-start; background: var(--pz-soft-2); border-bottom-left-radius: 6px; }
+.el-line[data-de="persona"] { align-self: flex-end; background: var(--pz-violet); color: #fff; border-bottom-right-radius: 6px; }
+[data-theme="dark"] .el-line[data-de="persona"] { background: #6a32bd; }
+.pz-root .el-wait { color: var(--pz-muted); animation: pz-pulse 1s infinite alternate; }
+.el-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.el-first { display: grid; justify-items: center; gap: 14px; margin: auto; padding: 24px 12px; text-align: center; font-size: 17px; line-height: 1.5; }
+.el-first small { color: var(--pz-muted); font-size: 14px; }
+.el-end { scroll-margin-bottom: 110px; }
+.el-memory { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--pz-line); }
+.el-memory p { flex: 1; min-width: 0; padding: 12px 0; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; } .el-memory small { display: block; color: var(--pz-muted); font-size: 14px; }
+.pz-scrim .el-memory .es-more { flex: none; display: grid; place-items: center; width: 44px; height: 48px; color: var(--pz-muted); }
+@media (prefers-reduced-motion: reduce) { .pz-root .el-wait { animation: none !important; } }
