@@ -27,18 +27,31 @@ export interface MediaItem {
   url: string;
   /** Solo en documentos: si los profesionales pueden leer su texto. */
   readable?: boolean;
+  processing?: { status: "requested" | "not_configured" | "dispatch_failed" | "too_long" | "accepted" | "pending_approval" | "denied" | "ready" | "silent" | "failed"; taskId?: string };
 }
 
 export function listMedia(signal?: AbortSignal): Promise<{ items: MediaItem[] }> {
   return apiFetch("/api/mediateca", { signal });
 }
 
+export const readMedia = (id: string, signal?: AbortSignal) => apiFetch<MediaItem>(`/api/mediateca/${encodeURIComponent(id)}`, { signal });
+/** Leer grabaciones con Gemini: si se puede, si está encendido y si esta persona puede cambiarlo. */
+export interface CaptureState { available: boolean; active: boolean; can: boolean }
+export const readCapture = (signal?: AbortSignal) => apiFetch<CaptureState>("/api/mediateca/captura", { signal });
+export const setCapture = (active: boolean) => apiFetch<CaptureState>("/api/mediateca/captura", { method: "PUT", body: { active } });
+/** Cómo va la lectura de una grabación, dicho para una persona. */
+export const READING: Partial<Record<NonNullable<MediaItem["processing"]>["status"], string>> = {
+  requested: "Pendiente de leer", accepted: "Juan la está leyendo", pending_approval: "Espera tu visto bueno en Aprobaciones", ready: "Tu equipo ya la ha leído",
+  silent: "No se entiende nada en ella", failed: "No se pudo leer", dispatch_failed: "No se pudo leer", denied: "No se pudo leer",
+  too_long: "Es demasiado larga para leerla", not_configured: "Solo guardada",
+};
+
 export function updateMedia(id: string, patch: Partial<Pick<MediaItem, "collection" | "title" | "description" | "tags">>): Promise<MediaItem> {
   return apiFetch(`/api/mediateca/${encodeURIComponent(id)}`, { method: "PATCH", body: patch });
 }
 
 /** Subida con progreso. La colección es opcional: si no se indica, se deduce del tipo. */
-export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void): Promise<MediaItem> {
+export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void, metadata?: { title?: string; tags?: string[]; processKnowledge?: boolean }): Promise<MediaItem> {
   const { session, isCurrent, assertCurrent } = captureSession();
   if (!session) return Promise.reject(new Error("No hay sesión activa"));
   return new Promise((resolve, reject) => {
@@ -60,6 +73,9 @@ export function uploadMedia(file: File, collection: Collection | undefined, onPr
     const form = new FormData();
     form.append("file", file);
     if (collection) form.append("collection", collection);
+    if (metadata?.title) form.append("title", metadata.title);
+    if (metadata?.tags?.length) form.append("tags", metadata.tags.join(","));
+    if (metadata?.processKnowledge) form.append("processKnowledge", "true");
     xhr.send(form);
   });
 }
