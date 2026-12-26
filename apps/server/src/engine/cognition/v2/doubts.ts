@@ -84,7 +84,8 @@ export class MemoryDoubts {
       return { vale: keeps === "new" ? doubt.now : doubt.before };
     });
   }
-  private async publish(identity: CognitiveIdentity, raw: CognitiveRecord): Promise<void> {
+  /** The next revision of a note, by decision of the person. */
+  async publish(identity: CognitiveIdentity, raw: CognitiveRecord): Promise<void> {
     const record = cognitiveRecordSchema.parse(raw);
     const event: SystemEvent = { id: digest(["matured-v1", record.tenantId, record.id, record.revision]), schemaVersion: "1.0", tenantId: record.tenantId, owner: identity.actorId,
       type: "cognition.v2.record.proposed", emittedAt: record.createdAt, source: { kind: "system", id: "memory-doubts-v1" }, payload: { record } };

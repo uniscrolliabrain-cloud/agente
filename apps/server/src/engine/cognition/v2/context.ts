@@ -89,6 +89,10 @@ export function saidBy(record: CognitiveRecord): string {
 }
 /** Slow's own notice and receipt of having finished a note. They stay in the journal and in Mentes. */
 export const isWorkSignal = (record: CognitiveRecord) => record.kind === "meta_hint" || record.runtimeOutcome?.scope === "slow_cognition_job";
+const plazos = (d: NonNullable<CognitiveRecord["ontology"]>["dimensions"]) => {
+  const due = d.urgency?.deadlineAt, until = d.freshness?.validUntil, horizon = d.business_impact?.horizonAt;
+  return { ...(due ? { due: due.slice(0, 10) } : {}), ...(until ? { valid_until: until.slice(0, 10) } : {}), ...(horizon && horizon !== due ? { horizon: horizon.slice(0, 10) } : {}) };
+};
 function renderRecord(record: CognitiveRecord): string {
   return canonicalJson({
     title: record.title,
@@ -105,6 +109,8 @@ function renderRecord(record: CognitiveRecord): string {
         disputed: record.ontology.disputed,
         profile: record.ontology.profile,
       },
+      // NOTAS_CON_PLAZO_V1 - until when it holds and when it is due; whoever answers knows today's date.
+      ...plazos(record.ontology.dimensions),
     } : {}),
     ...(record.runtimeOutcome ? {
       ontology: {

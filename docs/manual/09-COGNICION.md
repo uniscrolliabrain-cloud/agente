@@ -124,10 +124,14 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 
 - **Conversaciones largas.** Fast lleva los últimos nueve turnos. Lo anterior lo resume el modelo lento cuando no tiene notas pendientes y hay alguien dentro ([`conversation-summary.ts`](../../apps/server/src/engine/cognition/v2/conversation-summary.ts)), como mucho 20 veces por hora. En un chat nuevo, el profesional lleva lo último que habló con esa persona. Olvidar un mensaje tira el resumen y se rehace sin él.
 
+- **La memoria, a la vista.** En Perfil → Memoria cada persona ve lo que sus agentes recuerdan de ella, lo corrige (queda la versión anterior), lo tiene a mano o lo olvida. Olvidar retira la nota y el mensaje del que salió, y con él lo derivado ([`notes.ts`](../../apps/server/src/engine/cognition/v2/notes.ts)).
+- **Plazos.** Una nota con fecha límite o de caducidad la lleva puesta al llegar al agente (`due`, `valid_until`, `horizon`).
+
 ## La empresa en la cabeza
 
 - **Fichas en cada respuesta.** Si se nombra un cliente, una persona de contacto o un sitio («facturas»), [`fichas-contexto.ts`](../../apps/server/src/fichas-contexto.ts) pone delante del agente lo que la ficha dice hoy, sus últimos cambios con el valor de antes y lo que cuelga de ese cliente. Se lee en el momento y con los permisos de quien habla: no hay copia.
 - **Quién manda.** La cifra de hoy es la de la ficha; el porqué, el de la conversación. Si no coinciden, el agente lo dice y pregunta.
+- **«Ponme al día».** Si preguntan qué ha pasado o qué hay pendiente, llegan los avisos y los cambios de fichas de la última semana.
 - **`todo_de`.** «Cuéntame todo de X» junta fichas, notas, documentos y chats, cada cosa con su procedencia.
 - **Las mismas herramientas para todos.** LAIA también abre fichas y archivos en su propio chat (`companyTools`).
 - **Slow** recibe lo que dicen las fichas de quien se ha nombrado, para comparar; nunca como prueba.

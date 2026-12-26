@@ -4,6 +4,15 @@ import assert from "node:assert/strict";
 import { ConversationSummaries } from "../../apps/server/src/engine/cognition/v2/conversation-summary.ts";
 import { mundo } from "./mundo.ts";
 
+test("sin nadie conectado Slow solo trabaja si hay cupo del día y algo que hacer", async () => {
+  const m = await mundo();
+  try {
+    assert.equal(await m.runtime.aloneBudget("A", 2), false, "nada pendiente"); await m.di("El plazo es el martes");
+    assert.equal(await m.runtime.aloneBudget("A"), false, "sin permiso, espera a la persona");
+    assert.deepEqual([await m.runtime.aloneBudget("A", 2), await m.runtime.aloneBudget("A", 2), await m.runtime.aloneBudget("A", 2)], [true, true, false]);
+  } finally { await m.close(); }
+});
+
 test("lo que ya no cabe llega resumido; en otro chat, lo último con ese profesional; y lo olvidado no vuelve", async () => {
   const m = await mundo(), vistos: string[] = [];
   let ahora = Date.now(), falla = false;

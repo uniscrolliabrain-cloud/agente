@@ -31,6 +31,12 @@ test("la ficha da el dato de hoy y de dónde viene, con lo que cuelga de ella", 
   const versiones = pintaFichas(await fichasDe(fichas, jefa, "Hotel Sol")); assert.ok(versiones.length === 3 && versiones[2]!.length < versiones[0]!.length);
 });
 
+test("«ponme al día» trae lo de la semana y los avisos, de lo que cada uno puede ver", async (t) => {
+  const { fichas } = await empresa(t); await fichas.crea("cobros", randomUUID(), { nombre: "Señal Luz", datos: {} }, jefa).catch(() => {});
+  const todo = await dice(fichas, jefa, "Ponme al día"); assert.match(todo, /ultima_semana[\s\S]*Hotel Sol[\s\S]*Cambió/); assert.match(todo, /Web nueva/);
+  assert.doesNotMatch(await dice(fichas, tom, "¿Qué ha pasado hoy?"), /Web nueva|Comida/); assert.doesNotMatch(await dice(fichas, jefa, "¿Cómo va el Hotel Sol?"), /ultima_semana/);
+});
+
 test("cada uno ve lo que puede: el dinero, quien dirige; los gastos, quien los apuntó", async (t) => {
   const { fichas } = await empresa(t);
   assert.doesNotMatch(await dice(fichas, tom, "¿Cómo va el Hotel Sol?"), /Web nueva|Comida/); assert.match(await dice(fichas, tom, "¿Cómo va el Hotel Sol?"), /1650/);
