@@ -14,6 +14,8 @@ import { WAITING_KIND, currentCards, openWaiting, prepareWaitingCards, stillTrue
 import { chatViewsRoutes } from "../apps/server/src/routes/chat-views.ts";
 import { currentTenantScope, runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 
+process.env.SPRINTS_RUNTIME = "todos"; // SPRINTS_ARCHIVADOS_V1 - aquí se prueban encendidos.
+
 const now = new Date("2026-12-25T08:30:00"), ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 const ana = { tenantId: "empresa-a", owner: "ana" }, luis = { tenantId: "empresa-a", owner: "luis" }, ajena = { tenantId: "empresa-b", owner: "ana" };
 const members = async (s: { owner: string; tenantId: string }) => s.tenantId === "empresa-a";

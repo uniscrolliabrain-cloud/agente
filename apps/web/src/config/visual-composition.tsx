@@ -33,7 +33,7 @@ function View({ children }: { children: ReactNode }) {
 
 const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automations-v1/TasksAutomationsWorkspace"));
 
-// AGENDA_V1 - semana de los siete profesionales.
+// AGENDA_V1 - semana del equipo.
 // PANTALLAS_V1 - correo y hojas con la piel de la marca.
 const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
 const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));

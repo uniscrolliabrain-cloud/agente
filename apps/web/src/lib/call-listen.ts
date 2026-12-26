@@ -107,8 +107,11 @@ export class LiveEar {
 /** Palabras que dejan la frase en el aire. */
 const OPEN = /(?:^|\s)(?:y|e|o|u|ni|pero|que|porque|pues|si|como|cuando|donde|para|por|con|sin|de|del|a|al|en|el|la|los|las|un|una|mi|tu|su|es|o sea|este|eh|em)[.…]*$/i;
 /** Cuánto silencio hace falta para dar por terminado lo dicho: poco si la frase está cerrada, más si se queda a medias. */
-export function patience(text: string): number {
+export function patience(text: string, meant?: "complete" | "open" | null): number {
   const said = text.trim();
+  // Quien iba a contestar ha entendido la idea entera, o ha visto que falta lo que pide.
+  if (meant === "complete") return 350;
+  if (meant === "open") return 1600;
   if (!said) return 700;
   if (OPEN.test(said) || /(?:[,;:]|\.\.\.|…)$/.test(said)) return 1000;
   return /[.!?]$/.test(said) && said.split(/\s+/).length >= 3 ? 400 : 700;

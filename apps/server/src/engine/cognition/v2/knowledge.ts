@@ -8,7 +8,7 @@ import { backgroundFailure } from "../../../log.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import { AGENDA_KIND, DOSSIER_KIND, PROFESSIONALS, STORY_KIND, buildDossier, identitiesOf, professionalOf, today, type Business, type Dossier } from "../../agents/personas/professional-brief.ts";
 import { DAYS_KIND } from "../../agents/personas/professional-days.ts";
-import { SPRINTS_KIND } from "../../agents/personas/professional-sprints.ts";
+import { SPRINTS_KIND, sprintRuntimeEnabled } from "../../agents/personas/professional-sprints.ts";
 import { MEMORIES_KIND } from "../../agents/personas/professional-memories.ts";
 import { prepareCompanyBrief, readCompanyBrief, type CompanyBrief } from "../../agents/personas/company-brief.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
@@ -134,7 +134,7 @@ export class KnowledgePreparation {
 
   private async dossiers(tenantId: string, owner: string): Promise<void> {
     const now = new Date(this.clock());
-    const signature = digest([today(now), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
+    const signature = digest([today(now), [...sprintRuntimeEnabled()].sort(), await this.stamp(owner, WORK_KINDS), await this.leadStamp(tenantId),
       PROFESSIONALS.map((p) => identitiesOf(p).map((id) => this.registry.get(tenantId, id)?.activation?.sopIds ?? null))]);
     const last = await this.records.get<Dossier>(owner, DOSSIER_KIND, PROFESSIONALS.at(-1)!);
     if (last?.signature === signature) return;

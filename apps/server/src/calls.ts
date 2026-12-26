@@ -10,6 +10,7 @@ import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { resolveAllSkins } from "./engine/agents/personas/resolver.ts";
 import { SIMLI_RUBY, STARTING_FACES, STARTING_VOICES, TOOL_SPEAKERS } from "./call-voices.ts";
 import { redactSecrets } from "./code/terminal-control.ts";
+import type { AheadReply } from "./engine/cognition/v2/anticipation.ts";
 import { AppError } from "./errors.ts";
 import { earPasses, own, ownVoices, ownSpeech, SPARE_VOICES, type OwnService } from "./own-speech.ts";
 
@@ -45,6 +46,8 @@ export interface CallsDeps {
   anamAvatarId?: string;
   /** PRESENTER_EN_VIVO_V1 - lo que se le va entendiendo a la persona, para ir preparando la respuesta. */
   hearing?: (scope: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => Promise<void>;
+  /** RESPUESTA_ADELANTADA_V1 - reúne lo que hará falta para contestar (`words` vacío) o empieza a pensar la respuesta. */
+  ahead?: (scope: { tenantId: string; owner: string }, input: { threadId: string; words: string; agent?: string; state: Record<string, unknown> }) => Promise<AheadReply | null>;
   /** ASISTENTE_VOZ_V1 - un texto largo, contado en una o dos frases. */
   brief?: (scope: { tenantId: string }, system: string, text: string, signal: AbortSignal) => Promise<string>;
   /** Claude y Codex solo son de quien puede abrir Agntia Code. */
@@ -242,6 +245,26 @@ export function callsRoutes(deps: CallsDeps) {
     const { threadId, text, agent: key } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().max(4000), agent: z.string().min(1).max(200).optional() }).parse(await c.req.json());
     await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text, key);
     return c.body(null, 204);
+  });
+
+  /** Responde con el texto según se piensa, para ir creando la voz sin que suene. Cortar la petición lo anula. */
+  app.post("/ahead", async (c) => {
+    const { threadId, text, agent: key, state = {} } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().max(4000), agent: z.string().min(1).max(200).optional(),
+      state: z.strictObject({ timeZone: z.string().max(64).optional(), navigationContext: z.record(z.string(), z.unknown()).optional() }).optional() }).parse(await c.req.json());
+    const signal = c.req.raw.signal, reply = await deps.ahead?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, { threadId, words: text, ...(key ? { agent: key } : {}), state });
+    if (!reply) return c.body(null, 204);
+    signal.addEventListener("abort", () => reply.cancel(), { once: true });
+    if (signal.aborted) reply.cancel();
+    await reply.decided(signal);
+    if (reply.verdict !== "speaking") return c.json({ verdict: reply.verdict ?? "nada" }, 200, { "Cache-Control": "no-store" });
+    const encoder = new TextEncoder(), stop = new AbortController();
+    return new Response(new ReadableStream<Uint8Array>({
+      async start(out) {
+        try { await reply.watch((delta) => out.enqueue(encoder.encode(delta)), stop.signal); out.close(); }
+        catch (error) { try { out.error(error); } catch { /* ya no escucha nadie */ } }
+      },
+      cancel() { stop.abort(); reply.cancel(); },
+    }), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   });
 
   /** Lo que acaba de decir la persona, en texto. El audio no se guarda. */

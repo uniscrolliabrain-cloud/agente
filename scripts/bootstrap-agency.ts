@@ -10,8 +10,8 @@
 //
 // Uso:
 //   pnpm bootstrap:agency --profile=clientes/agntia/agency.json --plan
-//   pnpm bootstrap:agency --profile=clientes/agntia-sevende/agency.json \
-//     --humans=../agntiapro-tenant/instalacion/humanos/agntia-sevende.json --create-users
+//   pnpm bootstrap:agency --profile=clientes/<slug>/agency.json \
+//     --humans=../agntiapro-tenant/instalacion/humanos/<slug>.json --create-users
 //   pnpm bootstrap:agency --admin=tu@agntiapro.com            (owner distinto del de team.json)
 //   pnpm bootstrap:agency --profile=... --force               (reescribe las SOPs)
 //

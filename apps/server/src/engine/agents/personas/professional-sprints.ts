@@ -4,6 +4,23 @@
 import { askedStoryDay, storyDayOn } from "./professional-days.ts";
 
 export const SPRINTS_KIND = "professional-sprints";
+/** Quién puede tener sprints. */
+export const SPRINT_PEOPLE: Record<string, string> = {
+  marcos: "Marcos", pedro: "Pedro", "ana-publicista": "Ana", carla: "Carla",
+  antonio: "Antonio", juan: "Juan", laia: "LAIA", lucas: "Gonzo",
+};
+/** `SPRINTS_RUNTIME`: vacío, nadie; `marcos`, uno; `todos`, el equipo. */
+export function sprintRuntimeEnabled(env: NodeJS.ProcessEnv = process.env): Set<string> {
+  const names = (env.SPRINTS_RUNTIME ?? "").split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
+  return new Set(names.includes("todos") ? Object.keys(SPRINT_PEOPLE) : names.filter((name) => Object.hasOwn(SPRINT_PEOPLE, name)));
+}
+// SPRINTS_ARCHIVADOS_V1 - sin ejecución no hay sprint: si nadie puede ejecutarlo, no sale en la agenda ni en lo que
+// lee un profesional. No se borra: al encenderlo en `SPRINTS_RUNTIME` vuelve tal como estaba.
+/** Los sprints que nadie puede ejecutar. Lo ya marcado como hecho es historia y se queda. */
+export function archivedSprint(item: { id: string; person: string; category: string; done: readonly string[] }, env: NodeJS.ProcessEnv = process.env): boolean {
+  // La cita de un sprint lleva un identificador de versión 8, que una tarea escrita a mano nunca tiene.
+  return item.category === "Sprint" && item.id[14] === "8" && !item.done.length && !sprintRuntimeEnabled(env).has(item.person);
+}
 export interface SprintNeed { what: string; from: string }
 export interface Sprint {
   id: string; day: number; time: string; minutes: number; title: string; objective: string;

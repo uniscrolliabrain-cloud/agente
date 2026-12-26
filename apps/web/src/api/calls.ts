@@ -27,6 +27,20 @@ export const openEar = async (spare = false): Promise<{ token: string; provider?
 /** Adelanta lo que se va entendiendo para que la respuesta se prepare. Si no llega, no pasa nada. */
 export const tellHearing = (threadId: string, text: string, agent?: string): void => { void apiFetch<void>("/api/calls/hearing", { method: "POST", body: { threadId, text, ...(agent ? { agent } : {}) } }).catch(() => {}); };
 
+/** RESPUESTA_ADELANTADA_V1 - lo que hace falta para que lo adelantado sea lo mismo que contestaría el turno. */
+export type AheadState = { timeZone: string; navigationContext?: object };
+/** Sin texto, prepara la conversación. Con texto, empieza a pensar: da la respuesta según llega, o por qué no la hay. */
+export async function thinkAhead(threadId: string, text: string, agent: string | undefined, state: AheadState, signal: AbortSignal, onText: (delta: string) => void): Promise<"speaking" | "sigue" | "mirar" | "nada"> {
+  const response = await send("/api/calls/ahead", JSON.stringify({ threadId, text, ...(agent ? { agent } : {}), state }), "application/json", signal);
+  if (response.status === 204 || !response.body) return "nada";
+  if (response.headers.get("Content-Type")?.includes("json")) {
+    const { verdict } = await response.json() as { verdict?: unknown };
+    return verdict === "sigue" || verdict === "mirar" ? verdict : "nada";
+  }
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  for (;;) { const { done, value } = await reader.read(); if (done) return "speaking"; onText(decoder.decode(value, { stream: true })); }
+}
+
 /** Lo que ha contestado Claude o Codex, en una o dos frases para oírlo. */
 export const briefAnswer = async (text: string, signal: AbortSignal): Promise<string> => (await apiFetch<{ text: string }>("/api/calls/brief", { method: "POST", body: { text: text.slice(-12_000) }, signal })).text;
 

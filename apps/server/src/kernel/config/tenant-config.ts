@@ -31,6 +31,8 @@ export const tenantConfigSchema = z.object({
   fast: providerSpecSchema,
   slow: providerSpecSchema,
   embeddings: providerSpecSchema.optional(),
+  // Dedicated generation profile for consented business recording extraction.
+  knowledgeRecording: providerSpecSchema.optional(),
   // FIX_6A_TENANT_ROLES_V1 - modelo por rol. Opcional: si un rol no tiene
   // entrada, se usa la cadena fast/slow normal.
   roles: z.record(z.string().max(80), providerSpecSchema).optional(),
