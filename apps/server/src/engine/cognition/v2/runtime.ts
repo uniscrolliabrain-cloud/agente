@@ -91,6 +91,8 @@ export class CognitionV2Runtime {
   readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   turnPromptPorts?: TurnPromptPorts;
+  /** EMPRESA_EN_LA_CABEZA_V1 - what the company records say today about the question, with this person's permissions. Read now, never stored. */
+  companyFacts?: (identity: CognitiveIdentity, question: string) => Promise<{ versions: string[]; mentioned: string }>;
   /** PREPARED_KNOWLEDGE_V1 - prepares documents and professional dossiers in the worker. Fast only reads. */
   knowledge?: import("./knowledge.ts").KnowledgePreparation;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
@@ -331,7 +333,9 @@ export class CognitionV2Runtime {
       if (card) known.push(card.title);
     }
     const answer = await this.humanTurns.readCompletedResponse(identity, origin.threadId, origin.runId, origin.inputEventId);
-    return { at, previous, known, ...(answer ? { answer: answer.response } : {}),
+    const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
+    const company = human ? (await this.companyFacts?.(identity, human.payload.text).catch(() => null))?.mentioned : undefined;
+    return { ...(company ? { company } : {}), at, previous, known, ...(answer ? { answer: answer.response } : {}),
       professional: { name: profile?.displayName ?? "LAIA", role: profile?.role ?? "asistente de la empresa",
         ...(published?.context ? { knowledge: JSON.stringify(published.context) } : {}) } };
   }
@@ -559,13 +563,14 @@ export class CognitionV2Runtime {
           const query=professionalContextQuery(question,
             professionalContext?.context?.topics??[]);
           // Independent of each other: read at the same time. The dossier is one prepared row.
-          const [snapshot, codeWork, savedDossier, guest] = await Promise.all([prepared
+          const [snapshot, codeWork, savedDossier, guest, facts] = await Promise.all([prepared
             ? this.context.readSnapshot(identity, prepared.contextSnapshotId)
             // Room for documents only when the conversation leaves it; 4000 stays the floor.
             : this.context.prepared(identity,query,Buffer.byteLength(JSON.stringify(request.messages),"utf8")<12000?8000:4000,20,question),
             this.codeWork.read(identity).catch(() => []), this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
             // REGALO_V1 - el encargo del fundador para quien está al otro lado, tal como esté ahora en su Agenda.
-            guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId)]);
+            guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId: request.threadId }, personaId),
+            this.companyFacts?.(identity, question).catch(() => null) ?? null]);
           const ownDossier = guest.asGuest ? null : savedDossier;
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           // Navigation hints never confer authority. Resolve on the server for this exact actor.
@@ -681,6 +686,7 @@ export class CognitionV2Runtime {
           const delivered = await this.presenter.deliver(identity, request.threadId, { personaId: personaId ?? null, profileDigest, origins: retainedOrigins });
           if (delivered) timing.presenterMs = delivered.ageMs;
           const promptText = appendWithinFastBudget(assembled, request.messages, [...(delivered ? [[delivered.text]] : []),
+            ...(facts?.versions.length && !guest.asGuest ? [facts.versions] : []),
             ...(dossier ? renderDossier(dossier, new Date(), lastHumanText(request.messages)) : [])]);
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {

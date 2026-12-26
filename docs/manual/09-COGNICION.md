@@ -122,6 +122,14 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 
 **Material para capítulos posteriores:** cinco memorias y su relación con las tarjetas; ontología relacional y estados epistémicos; atención contextual y presupuesto; JEV y abstención; mecanismos de composición cognitiva. Pendiente explorar los anexos, las decisiones posteriores y la implementación vigente. El diseño cromático aprobado no debe confundirse con la futura observabilidad polimórfica ni con una física literal: la propia propuesta recomienda evaluar dinámicas adicionales separadamente.
 
+## La empresa en la cabeza
+
+- **Fichas en cada respuesta.** Si se nombra un cliente, una persona de contacto o un sitio («facturas»), [`fichas-contexto.ts`](../../apps/server/src/fichas-contexto.ts) pone delante del agente lo que la ficha dice hoy, sus últimos cambios con el valor de antes y lo que cuelga de ese cliente. Se lee en el momento y con los permisos de quien habla: no hay copia.
+- **Quién manda.** La cifra de hoy es la de la ficha; el porqué, el de la conversación. Si no coinciden, el agente lo dice y pregunta.
+- **`todo_de`.** «Cuéntame todo de X» junta fichas, notas, documentos y chats, cada cosa con su procedencia.
+- **Las mismas herramientas para todos.** LAIA también abre fichas y archivos en su propio chat (`companyTools`).
+- **Slow** recibe lo que dicen las fichas de quien se ha nombrado, para comparar; nunca como prueba.
+
 ## Examen de memoria
 
 Cuarenta preguntas fijas sobre datos inventados ([preguntas.ts](../../tests/examen/preguntas.ts)): presente, pasado, futuro, correcciones, empresa, otro agente, documentos, «no lo sé» y lo privado de otra persona.
