@@ -105,14 +105,14 @@ export class CognitionV2Runtime {
     this.sink = new DurableEventSink(db, records, tenants);
     if(!this.sink.usesTransactionStore(db))throw Error("COGNITION_V2_TRANSACTION_STORE_MISMATCH");
     this.ontology = new CardOntologyService(db);
-    if (longitudinalEnabled) this.longitudinal = new LongitudinalMemory(db, async (identity,eventId) => {
+    if (longitudinalEnabled) this.longitudinal = new LongitudinalMemory(db, (identity,eventId) => this.context.once(digest(["longitudinal-source",identity.tenantId,identity.actorId,identity.owner,eventId]), async () => {
       const fresh = await this.identity(identity.tenantId,identity.actorId,identity.owner,"chat");
       const [row] = await db.rawQuery<{thread_id:string}>(`SELECT event->'payload'->>'threadId' AS thread_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'actorId'=$3`,[identity.tenantId,eventId,identity.actorId]);
       if (!row?.thread_id) return null;
       const event = await this.humanTurns.resolve(fresh,row.thread_id,eventId);
       if (!event) return null;
       return event.payload.text;
-    });
+    }));
     this.context = new ContextServingFacade(new CognitiveProjectionStore(db), { authorize: async (identity, record) => {
       const fresh = await this.context.once(digest(["identity", identity.tenantId, identity.actorId, identity.owner, identity.purpose]),
         () => this.identity(identity.tenantId, identity.actorId, identity.owner, identity.purpose).catch(() => null));
@@ -130,6 +130,7 @@ export class CognitionV2Runtime {
       return Boolean(fresh && fresh.policyRevision === identity.policyRevision &&
         (!record || (record.visibility.scope === "private" && record.visibility.ownerActorId === identity.actorId)));
     } }, undefined, undefined, this.longitudinal);
+    if (this.longitudinal) this.longitudinal.once = (key, work) => this.context.once(key, work);
     this.prompts = new PromptRegistry(db, this.sink, this.context);
     this.humanTurns = new HumanTurnJournal(db, this.sink, this.context, this.longitudinal);
     this.memories = new FiveMemories(this.context, this.sink);
@@ -176,7 +177,7 @@ export class CognitionV2Runtime {
     this.doubts = new MemoryDoubts(db, this.context, this.sink);
     this.slow.doubts = this.doubts;
     this.slowObservation = new SlowObservationBridge(this.context, this.slow);
-    this.context.completedHumanEvidence = async (identity, eventId, expected) => {
+    this.context.completedHumanEvidence = (identity, eventId, expected) => this.context.once(digest(["completed-human",identity,eventId,expected??null]), async () => {
       const [row] = await db.rawQuery<{thread_id:string;run_id:string}>(
         `SELECT event->'payload'->>'threadId' AS thread_id,event->'payload'->>'runId' AS run_id
          FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'actorId'=$3`,
@@ -187,7 +188,7 @@ export class CognitionV2Runtime {
           !await this.humanTurns.readReceipt(identity,row.thread_id,row.run_id,eventId)) return null;
       const human=await this.humanTurns.resolve(identity,row.thread_id,eventId);
       return human ? human.payload.text : null;
-    };
+    });
     // CODE_WORK_FAST_V1 - trabajos de codigo delegados, leidos de registros durables.
     this.codeWork = new CodeWorkReader(db, this.context, records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;});
     this.businessReceipts = new BusinessReceiptReader(db, this.context,records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;});

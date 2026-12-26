@@ -121,3 +121,16 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 **Descubrimiento 4 — Semántica sin autoridad.** La propuesta separa hechos reportados, hipótesis, inferencias y hechos verificados de los ciclos de vida del conocimiento, decisiones, ejecuciones y entregas. Un receipt debe verificarse por emisor, alcance y revisión; no acredita toda afirmación asociada. Similitud no demuestra causalidad; contradicción requiere comparar sujeto, predicado, periodo, unidad y alcance. Slow propone, JEV evalúa cuando su puerto lo permite, engine valida y kernel gobierna. La aprobación semántica no certifica rendimiento, integración ni proveedor externo. El README histórico registra implementación parcial y C15 NO-GO en su propio snapshot: no extrapolar ese estado a main.
 
 **Material para capítulos posteriores:** cinco memorias y su relación con las tarjetas; ontología relacional y estados epistémicos; atención contextual y presupuesto; JEV y abstención; mecanismos de composición cognitiva. Pendiente explorar los anexos, las decisiones posteriores y la implementación vigente. El diseño cromático aprobado no debe confundirse con la futura observabilidad polimórfica ni con una física literal: la propia propuesta recomienda evaluar dinámicas adicionales separadamente.
+
+## Examen de memoria
+
+Cuarenta preguntas fijas sobre datos inventados ([preguntas.ts](../../tests/examen/preguntas.ts)): presente, pasado, futuro, correcciones, empresa, otro agente, documentos, «no lo sé» y lo privado de otra persona.
+
+- **Parte simulada, en CI** ([examen.test.ts](../../tests/examen/examen.test.ts)): mide qué le llega al agente, con 60 notas de relleno. La nota mínima está en el archivo; un cambio que la baje no entra.
+- **Parte real, a mano** ([examen-real.ts](../../scripts/examen-real.ts)): Slow, embeddings y Fast de verdad, en una base desechable y con tope de tokens. Se repite en cada cambio de cognición.
+
+| Fecha | Simulada | Real | Fuente enseñada | Respuesta completa (mediana) | Tokens |
+|---|---|---|---|---|---|
+| 2026-12-26 (partida) | 39 de 40 | 40 de 40 | 7 de 8 | 1,6 s | 123.000 |
+
+La parte real tiene menos notas que una empresa en marcha: acertar aquí es necesario, no suficiente.
