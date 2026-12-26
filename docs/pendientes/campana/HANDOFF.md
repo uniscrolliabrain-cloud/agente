@@ -2,7 +2,7 @@
 
 Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](README.md).
 
-**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, verificar la disciplina de gasto en modelos.
+**Siguiente paso:** certificar la promoción de copias y el PR de sprints. Después, verificar el bloque de limpieza completo y continuar con multitenant.
 
 | Bloque | Estado | PR | Comprobado |
 |---|---|---|---|
@@ -37,6 +37,8 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - El bloque 2c guardó el árbol completo de `apps/ui-lab` en la rama [laboratorio](https://github.com/uniscrolliabrain-cloud/agente/tree/laboratorio). Build y 279 pruebas web en verde. Captura de acceso y 15 entradas del menú iguales antes y después en Chromium móvil y escritorio.
 
 - El bloque 2d unificó cinco copias de fuentes y un manifiesto duplicado. Las seis automatizaciones históricas están guardadas en la etiqueta de rescate.
+
+- El bloque 2e registra [qué llama a modelos](../../manual/MODELOS.md). Los caminos de fondo identificados usan diez minutos de presencia por defecto y los carriles del chat mantienen sus perfiles.
 
 ## Falta el responsable
 

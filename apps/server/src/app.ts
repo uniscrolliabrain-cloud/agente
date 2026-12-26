@@ -59,7 +59,7 @@ import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
-import { UserPresence, asksForWork } from "./engine/user-presence.ts";
+import { UserPresence, asksForWork, pauseAfterMs } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { ComposioPersonalClient, isPersonalKey } from "../../../packages/integrations/src/composio-personal.ts";
@@ -1097,8 +1097,10 @@ export async function createApp(
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
   // USER_PRESENCE_V1 - quien pide trabajo despierta el de fondo de su empresa.
-  const userPresence = new UserPresence(db);
-  agent.userPresence = userPresence;
+  const configuredPause = process.env.AGENT_PAUSE_AFTER_MINUTES;
+  const userPresence = new UserPresence(db, pauseAfterMs(configuredPause ?? "10"));
+  agent.modelPresence = userPresence;
+  if (configuredPause !== undefined) agent.userPresence = userPresence;
   app.use("/api/*", async (c, next) => {
     const ctx = c.get("ctx");
     if (ctx && ctx.actor.kind === "human" && asksForWork(c.req.method, c.req.path))

@@ -91,9 +91,9 @@ test("Slow y los recados esperan; lo que solo calcula sigue y el worker se ve sa
   } finally { stop.abort(); await running; await db.close(); }
 });
 
-test("por HTTP: mandar un encargo despierta a la empresa; leer no", { timeout: 60000 }, async (t) => {
+test("por HTTP: de fábrica un encargo despierta a la empresa y una lectura no", { timeout: 60000 }, async (t) => {
   const old = process.env.AGENT_PAUSE_AFTER_MINUTES;
-  process.env.AGENT_PAUSE_AFTER_MINUTES = "10";
+  delete process.env.AGENT_PAUSE_AFTER_MINUTES;
   const { arrancar, EMPRESAS } = await import("./capacidades/harness.ts");
   const h = await arrancar({});
   t.after(async () => { await h.cerrar(); if (old === undefined) delete process.env.AGENT_PAUSE_AFTER_MINUTES; else process.env.AGENT_PAUSE_AFTER_MINUTES = old; });
