@@ -31,7 +31,7 @@ export class LlmPlanner implements Planner {
     const apiKeys = chainApiKeys(chain, tenant);
 
     const capabilities = input.capabilities
-      .map((c) => `- ${c.id} (${c.kind})`)
+      .map((c) => `- ${c.id} (${c.kind})${c.description ? `: ${c.description}` : ""}`)
       .join("\n");
 
     const instruction = [

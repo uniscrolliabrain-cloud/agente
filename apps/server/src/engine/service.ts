@@ -354,7 +354,8 @@ export class AgentService {
           const list=capabilityMode==="legacy"?await this.capabilities.list(filter):
             (await this.tenantCapabilities.resolveBundle(scope!.tenantId,true)).capabilities.filter(c=>
               (!filter?.kind||c.kind===filter.kind)&&(!filter?.tag||c.tags.includes(filter.tag))&&(!filter?.risk||c.risk===filter.risk));
-          return list.map((c) => ({ id: c.id, kind: c.kind }));
+          // CAPACIDADES_VIVAS_V1 - al planificar solo se ofrece lo que se puede ejecutar.
+          return list.filter((c) => this.toolExecutors.has(c.id)).map((c) => ({ id: c.id, kind: c.kind, ...(c.description && c.description !== c.id ? { description: c.description } : {}) }));
         },
       },
       planner: {

@@ -1,3 +1,4 @@
+import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -566,8 +567,13 @@ export async function createApp(
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
+  // CAPACIDADES_VIVAS_V1 - solo las que algo ejecuta. Las demás se quedan en la descripción de su espacio.
+  const deFichas = ejecutoresDeFichas(() => fichas, () => quienEs);
   for (const cap of await workspaceCapabilityRegistry.list()) {
-    agent.capabilities.register(cap);
+    const real = contratoEnFichas(cap.id), run = deFichas.get(cap.id);
+    if (!real || !run) continue;
+    agent.capabilities.register({ ...cap, ...real });
+    agent.toolExecutors.set(cap.id, run);
   }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
