@@ -5,4 +5,4 @@ export interface MemoryDoubt { id: string; before: string; since: string; now: s
 export const readMemoryDoubts = (thread: string, signal?: AbortSignal) =>
   apiFetch<{ doubts: MemoryDoubt[] }>(`/api/cognition-v2/doubts?conversacion=${encodeURIComponent(thread)}`, { signal });
 export const settleMemoryDoubt = (id: string, keeps: "new" | "old") =>
-  apiFetch<{ vale: string }>(`/api/cognition-v2/doubts/${encodeURIComponent(id)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keeps }) });
+  apiFetch<{ vale: string }>(`/api/cognition-v2/doubts/${encodeURIComponent(id)}`, { method: "POST", body: { keeps } });

@@ -357,6 +357,12 @@ export class ContextServingFacade {
     }
     return out;
   }
+  /** FRASE_CON_FECHA_V1 - their exact words, with the day they said them: without it "today" becomes "the other day". */
+  private async excerpt(identity: CognitiveIdentity, bound: { text: string; sourceEventId: string }): Promise<string> {
+    const said = await this.once(digest(["excerpt-day", identity.tenantId, bound.sourceEventId]), async () => (await this.projections.db.rawQuery<{ day: string | null }>(
+      "SELECT left(event->>'emittedAt',10) AS day FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, bound.sourceEventId]))[0]?.day);
+    return canonicalJson({ kind: "longitudinal_excerpt", content: bound.text, sourceEventId: bound.sourceEventId, ...(said ? { said } : {}) });
+  }
   private async meaningOf(identity: CognitiveIdentity, query: string) {
     if (!this.documentMeaning || !searchTerms(query).exact.length) return [];
     // Nobody waits for a model when there are no documents to look into.
@@ -413,7 +419,7 @@ export class ContextServingFacade {
           if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
           // The turn being answered is not a memory of itself, and what was said with someone no longer reachable stays with them.
           if(this.completedHumanEvidence&&!await this.once(digest(["human-evidence",identity,bound.sourceEventId,null]),()=>this.completedHumanEvidence!(identity,bound.sourceEventId)))continue;
-          const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
+          const text=await this.excerpt(identity,bound);
           const tokens=this.countTokens(text);
           if(!Number.isSafeInteger(tokens)||tokens<0||narrativeTokens+tokens>budget){narrativeTruncated=true;continue;}
           narrative.push({ref:{id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"},segment:{refId:id,text,trust:"untrusted_data",tokens}});
@@ -452,7 +458,7 @@ export class ContextServingFacade {
     for (const ref of refs) {
       if(ref.kind==="longitudinal"){
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
-        if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==await this.excerpt(identity,bound))throw Error("CONTEXT_CHANGED_RETRY");
       }else {
         const current = await this.resolve(identity, ref.id, ref.revision);
         if (!current || current.sourceEventId !== ref.sourceEventId ||
@@ -534,7 +540,7 @@ export class ContextServingFacade {
       if(ref.kind==="longitudinal"){
         if(ref.revision!==1||!ref.id.startsWith("longitudinal:"))return null;
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
-        if(!bound||bound.sourceEventId!==ref.sourceEventId||segment.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))return null;
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segment.text!==await this.excerpt(identity,bound))return null;
       }else{
         if(ref.kind!==undefined)return null;
         const record = await this.resolve(identity, ref.id, ref.revision);
