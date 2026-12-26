@@ -58,6 +58,7 @@ export default function ModelsPage() {
           })}
           {who.modelo && !data.motores.some((m) => m.id === who.modelo) && <div className="mo-chips">{chip(who.modelo, who.modelo)}</div>}
         </div>
+        <button type="button" className="aj-secondary" disabled={busy || data.quienes.every((q) => q.modelo === who.modelo)} onClick={() => void save("todos", { modelo: who.modelo })}>Poner «{nameOf(who.modelo)}» a todos</button>
         <label className="aj-field"><span>Otro de OpenRouter</span><input value={other} maxLength={120} placeholder="autor/modelo" autoCapitalize="none" autoCorrect="off" onChange={(e) => setOther(e.target.value.trim())} /></label>
         {other && <button type="button" className="aj-primary" disabled={busy || !/^[^/\s]+\/[^/\s]+$/.test(other)} onClick={() => void save(who.id, { modelo: other })}>Usar con {who.nombre}</button>}
         <p className="aj-text">Si un modelo falla antes de contestar, responde el de siempre.</p>
