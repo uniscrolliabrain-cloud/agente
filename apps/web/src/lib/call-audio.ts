@@ -1,10 +1,10 @@
 // CALLS_V1 - altavoz y micrófono de una llamada.
 import type { Speaker } from "./call-voice.ts";
 
-export function loudspeaker(context: AudioContext, rate: number): Speaker {
+export function loudspeaker(context: AudioContext, rate: number, out: AudioNode = context.destination): Speaker {
   let next = 0;
   const volume = context.createGain();
-  volume.connect(context.destination);
+  volume.connect(out);
   const playing = new Set<AudioBufferSourceNode>();
   return {
     push(pcm) {

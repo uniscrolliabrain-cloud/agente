@@ -62,7 +62,7 @@ export class GameVoice {
   }
   private async playPcm(stream: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<void> {
     const ctx = this.audio.ctx; if (!ctx) { await stream.cancel().catch(() => undefined); return; }
-    const speaker = loudspeaker(ctx, 24000); this.speaker = speaker; speaker.level(this.audio.volume.voz);
+    const speaker = loudspeaker(ctx, 24000, this.audio.voiceOut ?? undefined); this.speaker = speaker; speaker.level(this.audio.volume.voz);
     const reader = stream.getReader();
     const stop = () => { speaker.stop(); void reader.cancel().catch(() => undefined); };
     signal.addEventListener("abort", stop, { once: true });

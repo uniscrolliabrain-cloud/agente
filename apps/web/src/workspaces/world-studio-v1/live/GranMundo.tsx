@@ -1,6 +1,6 @@
 // GRAN_MUNDO_V2 - la pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla.
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft } from "../contracts";
 import { PlayControls } from "../PlayMode";
@@ -15,8 +15,10 @@ import { GameAudio, TrackLibrary, type SoundSettings, type TrackInfo } from "./s
 import { ambientFor, AMBIENT_THEMES, libraryByCategory, type AmbientId } from "./sound-rules";
 import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices, type GameVoiceInfo } from "./voices";
 import { worldsFor } from "./worlds";
+import type { StageHandle } from "./RodajePanel";
 import type { Quality } from "./worldgen";
 
+const RodajePanel = lazy(() => import("./RodajePanel"));
 const ORDER: ("auto" | Quality)[] = ["auto", "alta", "media", "baja"];
 const NAMES: Record<string, string> = { auto: "Calidad: sola", alta: "Calidad: alta", media: "Calidad: media", baja: "Calidad: baja" };
 interface Props {
@@ -30,7 +32,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), engineRef = useRef<BigEngine | null>(null);
   const [stats, setStats] = useState<BigStats | null>(null), [prompt, setPrompt] = useState("Saltar"), [quality, setQuality] = useState<"auto" | Quality>("auto");
   const [saving, setSaving] = useState<"guardado" | "guardando" | "error">("guardado"), [problem, setProblem] = useState<string | null>(null);
-  const [mode, setMode] = useState<"jugar" | "construir">("jugar");
+  const [mode, setMode] = useState<"jugar" | "construir" | "rodaje">("jugar");
   const [panel, setPanel] = useState<"construir" | "misiones" | "sonido" | "sala" | "personaje" | "mundos" | null>(null);
   const [dialogue, setDialogue] = useState<{ name: string; text: string; n: number } | null>(null), [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null), [editor, setEditor] = useState<EditorState | null>(null);
@@ -43,6 +45,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const [peerHere, setPeerHere] = useState(false);
   const [worldName, setWorldName] = useState(doc.name), [dataN, setDataN] = useState(0);
   const [questTitle, setQuestTitle] = useState(""), [questKind, setQuestKind] = useState<"tesoro" | "escape" | "mision">("tesoro"), [questCode, setQuestCode] = useState("");
+  const stageRef = useRef<StageHandle | null>(null);
   useCovered(root, true);
 
   // ───────── Datos que se guardan: solo lo que cambia (construido, quitado, misiones hechas y puestas) ─────────
@@ -220,6 +223,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const sendText = async (text: string) => {
     ensureAudio();
     const clean = text.trim(); if (!clean) return;
+    if (stageRef.current?.say(clean)) return;
     const char = nearestChar();
     if (!char) { showNotice("Acércate a alguien para hablar. Luna está junto al punto de partida."); return; }
     const mm = mastermindRef.current; if (!mm) return;
@@ -341,6 +345,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           if (msg.accion === "brillar") audioRef.current?.play("brillo");
           void voiceRef.current?.speak(msg.decir, char ? profileOf(char).voice : "lola");
         },
+        onStage: (id, data) => stageRef.current?.remote(id, data),
         onStatus: (text, status) => setRoomUi((r) => ({ ...r, text, status })),
       });
     }
@@ -351,12 +356,12 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const toggleMute = () => { const next = !roomUi.muted; coopRef.current?.setMuted(next); setRoomUi((r) => ({ ...r, muted: next })); };
 
   const cycle = () => { const next = ORDER[(ORDER.indexOf(quality) + 1) % ORDER.length]!; setQuality(next); engineRef.current?.setQuality(next); };
-  const onDown = (ev: Ptr<HTMLDivElement>) => { ensureAudio(); if (ev.pointerType === "mouse" && ev.button !== 0) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (pointers.current.size === 2) { const [a, b] = [...pointers.current.values()]; pinch.current = Math.hypot(a!.x - b!.x, a!.y - b!.y); } };
+  const onDown = (ev: Ptr<HTMLDivElement>) => { ensureAudio(); if ((ev.target as Element).closest("button, section, input")) return; if (ev.pointerType === "mouse" && ev.button !== 0) return; ev.currentTarget.setPointerCapture?.(ev.pointerId); pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (pointers.current.size === 2) { const [a, b] = [...pointers.current.values()]; pinch.current = Math.hypot(a!.x - b!.x, a!.y - b!.y); } };
   const pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef(0);
   const onMove = (ev: Ptr<HTMLDivElement>) => {
     const p = pointers.current.get(ev.pointerId); if (!p) return; const before = { x: p.x, y: p.y }; pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (pointers.current.size === 2) { const [a, b] = [...pointers.current.values()], gap = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (pinch.current > 10 && gap > 10) engineRef.current?.zoom(pinch.current / gap); pinch.current = gap; }
-    else engineRef.current?.rotate(ev.clientX - before.x, ev.clientY - before.y);
+    if (pointers.current.size === 2) { const [a, b] = [...pointers.current.values()], gap = Math.hypot(a!.x - b!.x, a!.y - b!.y); if (pinch.current > 10 && gap > 10 && !stageRef.current?.zoom(pinch.current / gap)) engineRef.current?.zoom(pinch.current / gap); pinch.current = gap; }
+    else if (!stageRef.current?.drag(ev.clientX - before.x, ev.clientY - before.y)) engineRef.current?.rotate(ev.clientX - before.x, ev.clientY - before.y);
   };
   const onUp = (ev: Ptr<HTMLDivElement>) => { pointers.current.delete(ev.pointerId); pinch.current = 0; };
 
@@ -366,7 +371,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   const worldsList = worlds.length ? worlds : [summary];
 
   return (
-    <div ref={root} className="ws-root gm-root" onPointerDownCapture={() => ensureAudio()}>
+    <div ref={root} className="ws-root gm-root" data-film={mode === "rodaje" || undefined} onPointerDownCapture={() => ensureAudio()}>
       <div className="ws-photo ws-live gm-play" role="application" aria-label={`${doc.name} en 3D`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(ev) => ev.preventDefault()}>
         <canvas ref={canvas} />
         <div className="gm-hud" role="status">
@@ -378,6 +383,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           <button type="button" aria-pressed={panel === "sonido"} onClick={() => { ensureAudio(); setPanel(panel === "sonido" ? null : "sonido"); }}>Sonido</button>
           <button type="button" aria-pressed={panel === "sala"} onClick={() => setPanel(panel === "sala" ? null : "sala")}>Sala</button>
           <button type="button" aria-pressed={panel === "mundos"} onClick={() => setPanel(panel === "mundos" ? null : "mundos")}>Mundos</button>
+          <button type="button" onClick={() => { setPanel(null); setDialogue(null); setMode("rodaje"); }}>Rodaje</button>
         </div>
         {stats && <div className="gm-where" aria-live="polite"><b>{stats.heading}</b><span>{stats.at}</span></div>}
         {saving !== "guardado" && <div className="gm-save" data-state={saving} role="status">{saving === "guardando" ? "Guardando…" : "No se ha podido guardar"}</div>}
@@ -542,7 +548,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           </section>
         )}
       </div>
-      {!problem && (mode === "jugar"
+      {!problem && mode === "rodaje" && engineRef.current && <Suspense fallback={null}><RodajePanel engine={engineRef.current} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => setMode("jugar")} /></Suspense>}
+      {!problem && mode !== "rodaje" && (mode === "jugar"
         ? <PlayControls talk exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />
         : <PlayControls talk={false} exitLabel="Jugar" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={leaveBuild} onUse={() => engineRef.current?.use()} onSay={() => undefined} onVoice={() => undefined} />)}
     </div>

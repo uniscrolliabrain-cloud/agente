@@ -9,6 +9,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 
 export class GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private voiceBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private settings: SoundSettings = { ...DEFAULT_SETTINGS };
@@ -33,11 +34,21 @@ export class GameAudio {
       if (!Ctor) return;
       try { this.context = new Ctor(); } catch { return; }
       this.master = this.context.createGain(); this.master.connect(this.context.destination);
+      this.voiceBus = this.context.createGain(); this.voiceBus.connect(this.context.destination);
       this.sfxBus = this.context.createGain(); this.sfxBus.connect(this.master);
       this.musicBus = this.context.createGain(); this.musicBus.connect(this.master);
       this.applyVolumes();
     }
     if (this.context.state === "suspended") await this.context.resume().catch(() => undefined);
+  }
+  /** Por aquí salen las voces de los personajes, para que también se graben. */
+  get voiceOut(): AudioNode | null { return this.voiceBus; }
+  /** Copia de lo que suena, para grabarlo con el vídeo. `voice` añade tu micrófono solo a la grabación. */
+  tap(voice?: MediaStream | null): { stream: MediaStream; close(): void } | null {
+    if (!this.context || !this.master) return null;
+    const master = this.master, out = this.context.createMediaStreamDestination(); master.connect(out); this.voiceBus?.connect(out); const voices = this.voiceBus;
+    const mic = voice?.getAudioTracks().length ? this.context.createMediaStreamSource(voice) : null; mic?.connect(out);
+    return { stream: out.stream, close: () => { try { master.disconnect(out); voices?.disconnect(out); } catch { /* ya cerrado */ } mic?.disconnect(); } };
   }
   setVolume(kind: keyof SoundSettings, value: number): void { this.settings = { ...this.settings, [kind]: clamp01(value) }; this.applyVolumes(); }
   private applyVolumes(): void {
