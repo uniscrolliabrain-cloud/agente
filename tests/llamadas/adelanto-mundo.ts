@@ -20,7 +20,7 @@ export async function company(t: TestContext, shared: boolean) {
   t.after(async () => { for (const k of Object.keys(process.env)) delete process.env[k]; Object.assign(process.env, old); });
   for (const k of Object.keys(process.env)) if (!["PATH", "HOME", "TMPDIR", "LANG", "TZ"].includes(k)) delete process.env[k];
   Object.assign(process.env, { WORKSPACE_MODE: "sample", TASK_WORKER_ENABLED: "false", CAPABILITY_RUNNER_PROFILE: "governed_v2",
-    COGNITION_V2_PERSONA_TENANTS: TENANT, OBSERVER_LLM_ENABLED: "false", CALLS_AHEAD: "1", ...(shared ? { TRANSVERSAL_V3: "1", TRANSVERSAL_V3_TENANTS: TENANT } : {}), AGENTE_OTEL_ENABLED: "false", AGENTE_SENTRY_ENABLED: "false", COPILOTKIT_TELEMETRY_DISABLED: "true" });
+    COGNITION_V2_PERSONA_TENANTS: TENANT, OBSERVER_LLM_ENABLED: "false", ...(shared ? { TRANSVERSAL_V3: "1", TRANSVERSAL_V3_TENANTS: TENANT } : {}), AGENTE_OTEL_ENABLED: "false", AGENTE_SENTRY_ENABLED: "false", COPILOTKIT_TELEMETRY_DISABLED: "true" });
   const db = await createStore({ dataDir: join(directory, "db") }), config = testConfig({ dataDir: directory });
   const email = "founder@example.test", password = randomBytes(18).toString("base64url");
   const owner = await new UserService(db).create({ email, password, name: "Founder", role: "admin", authProviderId: "synthetic:founder" });

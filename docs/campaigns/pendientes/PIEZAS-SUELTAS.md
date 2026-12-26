@@ -6,7 +6,7 @@ Actualizado el 26-12-2026. Todo lo que sigue abierto lo está a propósito: aqu�
 
 | Qué | Cómo queda | Para retomarlo |
 |---|---|---|
-| Llamadas rápidas | La respuesta adelantada está **apagada**: en un móvil real fue mal. El código se conserva | Los tiempos de una llamada real, en Ajustes > Voces y caras; `CALLS_AHEAD=1` la enciende |
+| Voz, teléfono y vídeo | En pausa, tal como están, con la respuesta adelantada encendida. En la primera prueba tardó muchos segundos y falta estudiarlo | Seguir desde ahí cuando el fundador lo pida. No apagar ni revertir |
 | Maitreya | Retirada. Copia completa y pasos en [agntia-clientes](https://github.com/uniscrolliabrain-cloud/agntia-clientes/tree/main/empresas-agente) | Seguir ese README |
 | Ideas sin empezar | [Lista del fundador](../INVENTARIO-FUNDADOR-2026-12-25.md) | No se abre ninguna hasta terminar de cerrar |
 

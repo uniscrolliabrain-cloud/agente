@@ -338,7 +338,7 @@
   {
    "id": "hey-laia",
    "title": "«Hey LAIA» y manejar la app por voz",
-   "notes": "Hablar a LAIA, Gonzo, Marcos o Codex y oír la respuesta. Manejar la app y cambiar de agente con la voz. Las llamadas rápidas están aparcadas: en el móvil fueron mal.",
+   "notes": "Hablar a LAIA, Gonzo, Marcos o Codex y oír la respuesta. Manejar la app y cambiar de agente con la voz. La voz, el teléfono y el vídeo están en pausa; se sigue desde donde se quedaron.",
    "priority": "media",
    "category": "Voz",
    "batch": 2

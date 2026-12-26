@@ -60,8 +60,8 @@ test("una llamada con la respuesta adelantada", { timeout: 120000 }, async (t) =
     assert.match(await say(thread, "Hola de nuevo", { call: false }), /camino de siempre/);
   });
   await t.test("apagado no piensa nada por adelantado", async () => {
-    delete process.env.CALLS_AHEAD; const calls = asked.length;
-    assert.equal((await think(thread, "Hola")).status, 204); assert.equal(asked.length, calls); process.env.CALLS_AHEAD = "1";
+    process.env.CALLS_AHEAD = "0"; const calls = asked.length;
+    assert.equal((await think(thread, "Hola")).status, 204); assert.equal(asked.length, calls); delete process.env.CALLS_AHEAD;
   });
   await t.test("si pierde el permiso después de adelantarla, no sale ni una palabra", async () => {
     await (await think(thread, "¿Sigues ahí?")).text();

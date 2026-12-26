@@ -6,7 +6,7 @@
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { digest } from "./storage.ts";
 
-export const aheadEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.CALLS_AHEAD === "1";
+export const aheadEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env.CALLS_AHEAD !== "0";
 
 const LOOK = "[[MIRAR]]", MORE = "[[SIGUE]]", MARKS = [LOOK, MORE];
 export const AHEAD_RULES = "\nLa persona quizá no ha terminado de hablar y tú te adelantas: aquí no tienes herramientas. Escribe la respuesta tal como la dirías, salvo en dos casos, y entonces escribe solo la marca, sin nada antes ni después:\n" +
