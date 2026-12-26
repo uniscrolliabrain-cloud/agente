@@ -15,7 +15,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # panel da 404, que es peor que un fallo de build visible.
 RUN pnpm build:server && pnpm --filter @agente/web build \
     && chmod a+r package.json prod-ca-2021.crt \
-    && chmod -R a+rX dist apps/web/dist clientes/_template clientes/maitreya/personas apps/computer/workspace-template
+    && chmod -R a+rX dist apps/web/dist clientes/_template apps/computer/workspace-template
 
 # ---------- runtime ----------
 FROM node:22-bookworm-slim AS runtime
@@ -34,15 +34,12 @@ COPY --from=build /app/prod-ca-2021.crt ./prod-ca-2021.crt
 # PERSONAS_TEMPLATE_IN_IMAGE_V1 (campana 09) - el alta compila las personas de
 # la plantilla; sin ella en la imagen no hay Laia/Marcos que instalar.
 COPY --from=build /app/clientes/_template ./clientes/_template
-# The signup compiler validates the pinned Maitreya actor sources in dist.
-COPY --from=build /app/clientes/maitreya/personas ./dist/clientes/maitreya/personas
 COPY --from=build /app/apps/computer/workspace-template ./dist/apps/computer/workspace-template
 RUN mkdir -p /data && chown -R node:node /data
 ENV DATA_DIR=/data
 USER node
-# Verify the startup certificate and signup assets with the runtime permissions.
-RUN test -r /app/prod-ca-2021.crt \
-    && test -r /app/dist/clientes/maitreya/personas/laia/actor/identity.json
+# Verify the startup certificate with the runtime permissions.
+RUN test -r /app/prod-ca-2021.crt
 EXPOSE 8787
 ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["node","dist/apps/server/src/index.js"]

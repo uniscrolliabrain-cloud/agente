@@ -9,7 +9,7 @@ import { selectEnrollmentRoster } from "./lib/pmv-enrollment-roster.ts";
 //   pnpm pmv:agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>]
 //     publica y activa los 5 de la empresa en su tenant real (por defecto, el slug);
 //     todos los emails quedan como owners de la activacion.
-//   Opcion --empresa=<slug> (PMV_EMPRESA): agntia (por defecto), agntia-sevende o agntia-iadev.
+//   Opcion --empresa=<slug> (PMV_EMPRESA): agntia (por defecto) o cualquier carpeta de clientes/ con team.json.
 //     Cada empresa tiene su tenant <slug>-pmv y su base local; el equipo sale de
 //     clientes/<slug>/team.json (agntia usa founderDigitalPositions, como siempre).
 //
@@ -46,10 +46,12 @@ type StreamingProvider = BaseStreamingProvider & Partial<SlowProvider>;
 const ROOT = resolve(import.meta.dirname, "..");
 // PMV_EMPRESAS_V1 - las tres empresas del founder pasan por el mismo arnes.
 const EMPRESA = (process.argv.find(a => a.startsWith("--empresa="))?.slice(10) ?? process.env.PMV_EMPRESA ?? "agntia").trim();
-if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(EMPRESA) || !existsSync(join(ROOT, "clientes", EMPRESA, "team.json")))
+/** Las empresas viven en clientes/; las de tests/empresas solo existen para probar que no se ven entre ellas. */
+const companyDir = (slug: string) => existsSync(join(ROOT, "clientes", slug, "team.json")) ? `clientes/${slug}` : `tests/empresas/${slug}`;
+if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(EMPRESA) || !existsSync(join(ROOT, companyDir(EMPRESA), "team.json")))
   throw Error(`Empresa desconocida: ${EMPRESA} (no hay clientes/${EMPRESA}/team.json)`);
 const FOUNDER = EMPRESA === "agntia";
-const COMPANY_DIR = `clientes/${EMPRESA}`;
+const COMPANY_DIR = companyDir(EMPRESA);
 const DATA = resolve(process.env.PMV_DATA_DIR ?? join(ROOT, ".agente", FOUNDER ? "pmv-agentes" : `pmv-agentes-${EMPRESA}`));
 const STATE = join(DATA, "pmv.json");
 const TENANT = process.env.PMV_TENANT ?? `${EMPRESA}-pmv`;
@@ -61,7 +63,7 @@ const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro:
 /** Equipo gobernado de una empresa. personaId = identityId, unico por empresa: nunca
  * "laia" o "marcos", que son las personas operativas de bootstrap:agency. */
 export function rosterFor(empresa: string): Roster[] {
-  const dir = `clientes/${empresa}`;
+  const dir = companyDir(empresa);
   if (empresa === "agntia") return founderDigitalPositions.map(([, , identityId]) => {
     const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
     return { dir, folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
