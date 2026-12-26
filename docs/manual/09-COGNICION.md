@@ -126,6 +126,8 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 
 - **La memoria, a la vista.** En Perfil → Memoria cada persona ve lo que sus agentes recuerdan de ella, lo corrige (queda la versión anterior), lo tiene a mano o lo olvida. Olvidar retira la nota y el mensaje del que salió, y con él lo derivado ([`notes.ts`](../../apps/server/src/engine/cognition/v2/notes.ts)).
 - **Plazos.** Una nota con fecha límite o de caducidad la lleva puesta al llegar al agente (`due`, `valid_until`, `horizon`).
+- **Una nota mal escrita se pide otra vez.** Si la respuesta de Slow no se puede leer, [`provider.ts`](../../apps/server/src/engine/cognition/v2/provider.ts) se la vuelve a pedir una sola vez, diciendo qué campo falla. Si tampoco vale, la cola la cierra como fallida y guarda el motivo.
+- **Decisiones, riesgos y oportunidades** pasan a la memoria semántica igual que las observaciones, como propuesta y sin autoridad ([`receipt-memory.ts`](../../apps/server/src/engine/cognition/v2/receipt-memory.ts)).
 
 ## La empresa en la cabeza
 
