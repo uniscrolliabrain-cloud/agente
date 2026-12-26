@@ -5,6 +5,7 @@ import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
 import type { SlowInferenceInput, SlowProvider } from "./slow.ts";
 import { renderCognitiveSkillPrompt } from "./prompts.ts";
 import { PublicTextStream, TOOL_FAILED, TOOL_OK } from "./public-text-event.ts";
+import { openStream } from "./open-stream.ts";
 import { z } from "zod";
 import type { ChatTool } from "../../chat-tool.ts";
 import { emptyOntologyProposal } from "../chromatic/card-ontology.ts";
@@ -62,7 +63,7 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
       try {
         for (let step = 1; ; step += 1) {
           abortSignal.throwIfAborted();
-          const response = await languageModel.doStream({
+          const ask = (abortSignal: AbortSignal) => languageModel.doStream({
             prompt: conversation,
             // Muse piensa antes de hablar y eso también gasta: con 2048 a veces no quedaba nada para la respuesta.
             maxOutputTokens: tools.length || configured.model.startsWith("meta/muse-") ? 8192 : profile === "fast" ? 2048 : 4096,
@@ -73,6 +74,7 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
               toolChoice: { type: step < MAX_STEPS ? "auto" as const : "none" as const },
             } : {}),
           });
+          const response = profile === "fast" || configured.quick ? await openStream(ask, abortSignal) : await ask(abortSignal);
           const reader = response.stream.getReader();
           const cancel = () => { void reader.cancel().catch(() => {}); };
           abortSignal.addEventListener("abort", cancel, { once: true });
