@@ -37,8 +37,8 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 - [x] Los mundos antiguos (v1) siguen abriéndose igual. `toBigDoc` permite llevarlos al gran mundo.
 
 ### Bloque 6. El lago (lo que toca al primer paseo)
-- [x] Lago inmenso con orilla de espuma y fondo visible donde cubre poco.
-- [x] Barco de madera con remos: subir, conducir, atracar y bajar en cualquier orilla; flota meciéndose con `waveAt`, la misma ola que se dibuja.
+- [x] Lago inmenso con orilla de espuma y fondo visible donde cubre poco. Mide unos 1,7 km de ancho por 1,6 km de fondo y ocupa unos 1,5 km²: se rodea la isla en barco y hay agua honda entre el muelle y la playa.
+- [x] Barco de madera con remos: subir, conducir, atracar y bajar en cualquier orilla; flota meciéndose con `waveAt`, la misma ola que se dibuja. La barca empieza en agua de más de 4 m.
 - [x] Muelle de madera con farolillos, barriles y postes.
 - Parcial: olas bajas fijas en la malla del agua (sin reflejos, sin tormentas, sin islotes, sin peces, sin la criatura). El agua no se mueve sola: el barco sí se mece.
 
@@ -48,7 +48,7 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 - [x] Cámara de terceros que no entra en el suelo; un dedo gira, dos acercan.
 - [x] Botón único que cambia según lo que tienes delante: `Subir al barco`, `Bajar del barco`, `Tirarse al agua`, `Cortar árbol`, `Coger seta`, `Coger flor`, `Coger concha` o `Saltar`. Vibración suave al saltar, aterrizar y subir o bajar.
 - [x] Prado con colinas, hierba, flores por colores y un mirador (colina junto al punto de partida).
-- [x] Isla con bosque mágico: árboles gigantes de 40 a 80 m, setas, flores y rocas; cinco zonas por rumbo con su color (cristal, setas, flores, agua, noche).
+- [x] Isla grande en medio del lago: unos 800 m de diámetro, con playa alrededor y casi toda cubierta de bosque mágico (unos 0,47 km²). Dentro hay unos 160 árboles gigantes de 40 a 80 m, setas, flores y rocas; cinco zonas por rumbo con su color (cristal, setas, flores, agua, noche).
 - [x] Cartel en pantalla que dice dónde estás (Prado, Navegando por el lago, Bosque mágico, En el muelle, En la isla) y cuánto queda al muelle o a la isla.
 
 ## Fase 2. Primera diversión (25 dic 2026)
@@ -91,7 +91,7 @@ Todo lo nuevo (terreno, barco, muelle, árboles, flores, setas, rocas) es **geom
 ```
 npx tsx --test apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts apps/web/tests/gran-mundo.test.ts tests/mundos.test.ts
 ```
-Todas PASS: 31 pruebas (15 de gran mundo: 11 de la fase 1 y 4 de la fase 2; 1 nueva del servidor con el documento v2).
+Todas PASS: 33 pruebas (17 de gran mundo: 11 de la fase 1, 4 de la fase 2 y 2 nuevas del lago y la isla; 1 nueva del servidor con el documento v2).
 También PASS: `tsc --noEmit` en la raíz y en `apps/web`, y `vite build` de la web.
 
 ## Qué se probó y qué no
