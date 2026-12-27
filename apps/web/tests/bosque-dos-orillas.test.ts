@@ -35,6 +35,7 @@ test("la boca baja sobre suelo seco y los senderos dibujados mantienen la altura
     assert.ok(pesoRaices(RAICES.x, RAICES.z) > 0.18);
     assert.equal(pathsOf(seed).length, 3);
     const trazos = sendasDelBosque(seed);
+    assert.equal(pathsOf(seed).length, 3);
     assert.equal(trazos.length, SENDAS_BOSQUE.length);
     for (const camino of trazos) {
       assert.ok(camino.tiles.length > 1);
