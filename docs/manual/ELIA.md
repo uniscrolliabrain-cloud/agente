@@ -6,13 +6,13 @@ Un personaje de Agntia World con quien se habla en la pantalla **Elia**. Tiene q
 
 | Lo dice | Sale de |
 |---|---|
-| Cómo se usa el programa, su isla, quién es y sus historias | [elia-ficha.ts](../../apps/server/src/elia-ficha.ts), tal cual |
+| Cómo se usa el programa, su isla, quién es y sus historias | [elia-ficha.ts](../../apps/server/src/elia-ficha.ts), contado por ella |
 | «¿Te acuerdas de…?» | Lo que esa persona le contó, con sus palabras y su fecha |
-| Lo que no está en ninguna ficha del programa | Dice que no lo sabe |
+| Lo que no está en ninguna ficha del programa | Se le recuerda que no lo sabe, y se apunta |
 | Peligro, ligue o sexo, y claves | [elia-cuidado.ts](../../apps/server/src/elia-cuidado.ts), sin modelo |
 | Todo lo demás: la charla | Salamandra, con su identidad y las charlas de muestra |
 
-Se hace así porque un modelo de este tamaño se inventa botones. Para cambiar su carácter o enseñarle algo se edita `elia-ficha.ts`. Las fichas de la empresa (Clientes, Facturas…) se escriben solas desde [fichas.ts](../../packages/domain/src/fichas.ts).
+Contesta siempre el modelo con sus palabras; las fichas, las lecciones y los recuerdos son apuntes que lee antes. Lo único fijo es lo de peligro y límites. Puede equivocarse, sobre todo con Salamandra: es lo que se ha querido, para que la charla no se corte. Para cambiar su carácter o enseñarle algo se edita `elia-ficha.ts`. Las fichas de la empresa (Clientes, Facturas…) se escriben solas desde [fichas.ts](../../packages/domain/src/fichas.ts).
 
 ## Reglas
 

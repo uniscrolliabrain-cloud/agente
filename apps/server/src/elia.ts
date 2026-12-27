@@ -1,8 +1,8 @@
 // ELIA_V1 - la charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts.
 //
-// Solo conversa: no tiene herramientas, no ve datos de la empresa y no trabaja si nadie le habla. El modelo pone la charla.
-// Lo que tiene que ser verdad (el programa, su isla, sus historias y lo que recuerda) sale de sus fichas tal cual: un
-// modelo tan pequeño se inventa botones. Cuando esté entrenado se le podrá dejar más.
+// Solo conversa: no tiene herramientas, no ve datos de la empresa y no trabaja si nadie le habla. Contesta siempre el
+// modelo, con sus palabras: las fichas, lo que le han enseñado y sus recuerdos son apuntes que lee antes, no un guion.
+// Lo único fijo es la respuesta ante un peligro o una propuesta fuera de lugar (elia-cuidado.ts).
 import { createHash } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -52,29 +52,18 @@ export function eligeRecuerdos(all: readonly AgentMemory[], text: string, max: n
   const asked = new Set(terms(text));
   return all.map((m) => ({ m, n: terms(m.text).filter((w) => asked.has(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.m);
 }
-const PREGUNTA = /[?¿]|\b(c[oó]mo|d[oó]nde|expl[ií]ca|ens[eé][ñn]a|cu[eé]nta|h[aá]bla|descr[ií]be)/i;
+const PREGUNTA = /[?¿]|\b(c[oó]mo|d[oó]nde|expl[ií]ca|ens[eé][ñn]a(?!rte)|cu[eé]nta|h[aá]bla|descr[ií]be)/i;
 const DE_USO = /\b(qui[eé]n es|c[oó]mo|d[oó]nde|qu[eé] es|qu[eé] son|qu[eé] hay|para qu[eé] (sirve|vale)|qui[eé]n(es)? (ve|puede|lo ve|est[aá]|son)|se puede|puedo|cu[aá]nt[oa]s?|expl[ií]ca|ens[eé][ñn]ame|sabes (usar|algo))/i;
-const ENCARGO = /\b(puedes|podr[ií]as|quiero que|haz|hazme|cr[eé]a|cr[eé]ame|crearme|hacerme|m[aá]nda|m[aá]ndame|env[ií]a|env[ií]ame|escr[ií]beme|ap[uú]ntame|b[oó]rrame|p[aá]game|ll[eé]vame|abre|[aá]breme|ens[eé][ñn]ame d[oó]nde)\b/i;
-const LLEVA = /\b(ll[eé]vame|abre|[aá]breme)\b/i;
+const ENCARGO = /\b(puedes|podr[ií]as|quiero que|haz|hazme|cr[eé]a|cr[eé]ame|crearme|hacerme|m[aá]nda|m[aá]ndame|env[ií]a|env[ií]ame|escr[ií]beme|ap[uú]ntame|b[oó]rrame|p[aá]game|ll[eé]vame|abre|[aá]breme)\b/i;
 const AQUI = /(qu[eé] (es|hago|se hace|puedo hacer|hay) (en )?(esto|aqu[ií]|esta pantalla)|para qu[eé] (sirve|es) (esto|esta pantalla)|c[oó]mo (va|funciona|se usa) (esto|esta pantalla)|no entiendo (nada|esto|esta pantalla)|expl[ií]came (esto|esta pantalla)|estoy perdid[oa] (aqu[ií]|con esto))/i;
 const DEL_PROGRAMA = /\b(export\w*|import\w*|bot[oó]n|pantalla|programa|aplicaci[oó]n|app|integra\w*|conect\w*|configur\w*|instal\w*|descarg\w*|imprim\w*|sincroniz\w*|agntiapro|men[uú]|archivos?|photoshop|word|google|instagram|api|copia de seguridad|usuarios?|laia)\b/i;
 const HISTORIA = /\b(cu[eé]nta(me|nos)|historia|cuento|aventura)\b/i;
 const MEMORIA = /\b(te acuerdas|recuerdas|qu[eé] sabes de m[ií]|qu[eé] te (dije|cont[eé])|te he (contado|dicho)|c[oó]mo me llamo)\b/i;
-export const NO_LO_SE = ["Eso no lo sé, y prefiero decírtelo a inventarme un botón. Lo apunto para que me lo enseñen.", "Ahí no llego: no me lo ha contado nadie. Lo apunto y, mientras, pregúntale a LAIA en el Chat.", "Pues no lo sé. Lo apunto en mi cuaderno, que es donde guardo las preguntas buenas. Prueba con LAIA."] as const;
-
-/** Palabras que no dicen qué se quiere hacer. */
-const CORRIENTES = "usar modo toca funciona funcionar ver veo mirar poner pongo pone meter meto crear creo añadir añado apuntar apunto abrir abro abre entrar entro llegar llego encontrar encuentro encuentra buscar busco guardar guardo empezar empiezo hacer hago nuevo nueva programa pantalla sitio cosa sirve aplicación favor elia explícame enséñame sabes puedes cuántos cuánto mucho tiene tengo puede pueden necesito quiero quieres gestionar llevar llevo control tema";
-const CORRIENTE = new Set(terms(CORRIENTES).map(raiz));
-/** ¿Pregunta por algo que la ficha no cuenta? «¿Cómo imprimo una factura?» habla de Facturas, pero de imprimir no hay nada. */
-const sinCubrir = (ficha: FichaElia, text: string) => { const known = new Set(terms(`${ficha.claves} ${ficha.texto}`).map(raiz)); return terms(text).some((w) => w.length > 3 && !known.has(raiz(w)) && !CORRIENTE.has(raiz(w))); };
-/** De una ficha, lo que responde a una pregunta que sigue a otra: «¿y quién lo ve?». */
-function frase(texto: string, text: string): string | null {
-  const asked = terms(text), best = texto.split(/(?<=[.])\s+/).map((s) => ({ s, n: terms(s).filter((w) => asked.includes(w)).length })).sort((a, b) => b.n - a.n)[0]!;
-  return best.n ? best.s : null;
-}
+/** Lo que responde en ella. Un tope bajo la dejaba a media frase. */
+const LARGO = 450;
 /** Lo fijo va delante para que el modelo lo lea una sola vez; lo que cambia va con la última frase. */
 export const FIJO: readonly Turno[] = [{ role: "system", content: IDENTIDAD }, ...MUESTRAS.flatMap(({ dice, elia }): Turno[] => [{ role: "user", content: dice }, { role: "assistant", content: elia }])];
-export interface Guion { /** Contesta sin modelo. */ fija?: string; va?: string; /** Lo que sabe del programa. Un motor grande lo cuenta a su manera; el de casa lo dice tal cual. */ sabe?: string; /** No lo sabe: se apunta para que alguien se lo enseñe. */ duda?: boolean; turnos: Turno[] }
+export interface Guion { turnos: Turno[]; /** Desde aquí, lo de ahora: sus apuntes y la pregunta. */ solo: number; /** La pantalla de la que se habla. */ va?: string; /** No tiene apuntes de eso: se guarda para que alguien se lo enseñe. */ duda?: boolean }
 /** Lo que le han enseñado, si la pregunta es casi la misma. */
 export function aprendida(text: string, lecciones: readonly Leccion[]): Leccion | undefined {
   const asked = new Set(terms(text)); if (!asked.size) return undefined;
@@ -83,51 +72,28 @@ export function aprendida(text: string, lecciones: readonly Leccion[]): Leccion 
 }
 /** Entre 8 y 16 frases: se corta a saltos para que el modelo no tenga que releerlo todo en cada respuesta. */
 function reciente(lineas: readonly Linea[]): Linea[] { const all = lineas.filter((l) => !l.aviso); return all.slice(Math.max(0, Math.floor((all.length - TURNOS) / TURNOS) * TURNOS)); }
-const charla = (text: string, lineas: readonly Linea[], nota: string): Turno[] => [...FIJO, ...reciente(lineas).map((l): Turno => ({ role: l.de === "elia" ? "assistant" : "user", content: l.texto.slice(0, 300) })), { role: "user", content: nota ? `[${nota}]\n${text}` : text }];
+const charla = (text: string, lineas: readonly Linea[], nota: string): Turno[] => [...FIJO, ...reciente(lineas).map((l): Turno => ({ role: l.de === "elia" ? "assistant" : "user", content: l.texto.slice(0, 300) })), ...(nota ? [{ role: "user", content: "¿Qué tienes en la cabeza ahora mismo?" }, { role: "assistant", content: nota }] satisfies Turno[] : []), { role: "user", content: text }];
 export function guion(input: { text: string; name?: string | undefined; lineas: readonly Linea[]; recuerdos: readonly AgentMemory[]; lugar?: string | undefined; pantalla?: string | undefined; lecciones?: readonly Leccion[]; now?: number }): Guion {
   const { lineas, text, name, recuerdos } = input, last = reciente(lineas), before = last.filter((l) => l.de === "persona").at(-1)?.texto ?? "";
-  const fija = (texto: string, va?: string): Guion => ({ fija: texto, turnos: [], ...(va ? { va } : {}) }), nose = (): Guion => ({ ...fija(turno(NO_LO_SE)), duda: true }), turno = <T,>(all: readonly T[]): T => all[Math.floor(lineas.length / 2) % all.length]!;
-  const uso = DE_USO.test(text), encargo = ENCARGO.test(text), pide = PREGUNTA.test(text), found = busca(text), vivida = found.find((x) => VIVENCIAS.includes(x)), propia = found.find((x) => SOBRE_ELLA.includes(x)), saber = found.find((x) => !VIVENCIAS.includes(x) && !SOBRE_ELLA.includes(x));
-  const grave = lineas.slice(-6).some((l) => l.aviso === "peligro"), cuando = input.now ?? Date.now();
-  const aqui = input.pantalla ? FICHAS_ELIA.find((x) => x.va === input.pantalla) : undefined, sabida = aprendida(text, input.lecciones ?? []);
-  if (!grave) {
-    if (sabida && (pide || encargo)) return fija(sabida.respuesta);
-    if (aqui && AQUI.test(text)) return { ...fija(aqui.texto), sabe: aqui.texto };
-    if (/^\W*c[oó]mo me llamo\W*$/i.test(text)) return fija(name ? `${name}. Lo tengo escrito en la primera página del cuaderno.` : "No me lo has dicho. ¿Cómo te llamas?");
-    if (MEMORIA.test(text) && pide) {
-      const sure = eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 2);
-      if (/ de m[ií]\W*$/i.test(text) && recuerdos.length) return fija(`Tengo apuntado esto: ${recuerdos.slice(0, 3).map((m) => `«${m.text}»`).join(", ")}. Del resto solo tengo sospechas.`);
-      return fija(sure.length ? `Claro. El ${dia(sure[0]!.createdAt)} me dijiste: «${sure[0]!.text}»${sure[1] ? ` Y también: «${sure[1].text}»` : ""}` : "No, y me da pena. Prefiero decírtelo a inventarme un recuerdo. ¿Me lo cuentas?");
-    }
-    if (/\bqu[eé] (hora|d[ií]a) es\b/i.test(text)) return fija(`Es ${hora(cuando)}. Los relojes y yo no nos hablamos, pero ese lo he mirado bien.`);
-    if (/^\W*y\b/i.test(text) && pide && DE_USO.test(before)) {
-      const prev = busca(before, 1)[0], same = prev && !VIVENCIAS.includes(prev) ? frase(prev.texto, text) : null;
-      if (same) return fija(same, prev!.va); if (prev && !found.length) return nose();
-    }
-    if (/\b(qui[eé]n eres|c[oó]mo te llamas)\b/i.test(text)) return fija(SOBRE_ELLA[0]!.texto);
-    if (HISTORIA.test(text) && !(saber && uso)) return fija((vivida ?? turno(VIVENCIAS)).texto);
-    if (saber && (uso || encargo) && saber === found[0]) {
-      if (uso && saber.va !== "gaming" && sinCubrir(saber, text)) return { ...fija(`Eso exactamente no me lo ha contado nadie: lo apunto. De esa pantalla sé esto. ${saber.texto}`, saber.va === input.pantalla ? undefined : saber.va), duda: true };
-      return LLEVA.test(text) && saber.va ? fija("Es por aquí.", saber.va) : { ...fija(`${encargo && !uso ? "Yo eso no puedo hacerlo, pero te digo dónde está. " : ""}${saber.texto}`, saber.va === input.pantalla ? undefined : saber.va), sabe: saber.texto };
-    }
-    if (propia && pide && propia === found[0]) return fija(propia.texto);
-    if (vivida && uso && vivida === found[0]) return fija(vivida.texto);
-    // Una pregunta corta desde una pantalla casi siempre va de esa pantalla.
-    if (aqui && uso && pide && !found.length) { const same = frase(aqui.texto, text); if (same) return fija(same); }
-    if (DEL_PROGRAMA.test(text) && (uso || encargo)) return nose();
-  }
+  const grave = lineas.slice(-6).some((l) => l.aviso === "peligro"), pide = PREGUNTA.test(text) || DE_USO.test(text), memoria = MEMORIA.test(text);
+  const aqui = input.pantalla ? FICHAS_ELIA.find((x) => x.va === input.pantalla) : undefined, sabida = pide ? aprendida(text, input.lecciones ?? []) : undefined;
+  // «¿y quién lo ve?» sigue hablando de lo de antes.
+  // Quien solo cuenta cómo le va no está preguntando por ninguna pantalla.
+  const found = grave || memoria || !(pide || ENCARGO.test(text) || HISTORIA.test(text)) ? [] : busca(text), sigue = !grave && !memoria && /^\W*y\b/i.test(text) && DE_USO.test(before) ? busca(before, 1) : [];
+  const apuntes = [...new Set([...(/\b(qui[eé]n eres|c[oó]mo te llamas)\b/i.test(text) ? [SOBRE_ELLA[0]!] : []), ...(aqui && (AQUI.test(text) || (pide && !found.length)) ? [aqui] : []), ...(sigue.length ? sigue : found)])].slice(0, 2);
+  if (!apuntes.length && !grave && HISTORIA.test(text)) apuntes.push(VIVENCIAS[Math.floor(lineas.length / 2) % VIVENCIAS.length]!);
+  const programa = apuntes.find((x) => !VIVENCIAS.includes(x) && !SOBRE_ELLA.includes(x)), duda = !grave && !sabida && !programa && pide && DEL_PROGRAMA.test(text);
+  const recuerda = memoria ? (eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 3).length ? eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 3) : recuerdos.slice(0, 3)) : eligeRecuerdos(recuerdos.filter((m) => !last.some((l) => l.texto.includes(m.text))), text, 1);
   const nota = [
-    name && !last.length ? `Quien me habla se llama ${name}.` : "", input.lugar ? `Estoy ${input.lugar}.` : "",
-    ...eligeRecuerdos(recuerdos.filter((m) => !last.some((l) => l.texto.includes(m.text))), text, 1).map((m) => `Me contó el ${dia(m.createdAt)}: «${m.text}»`),
+    name ? `Estoy hablando con ${name}.` : "", input.lugar ? `Estoy ${input.lugar}.` : "",
+    /\bqu[eé] (hora|d[ií]a) es\b/i.test(text) ? `Ahora es ${hora(input.now ?? Date.now())}.` : "",
+    sabida ? `Esto me lo han enseñado: ${sabida.respuesta}` : "", ...apuntes.map((x) => x.texto),
+    ...recuerda.map((m) => `${name ?? "Quien me habla"} me contó el ${dia(m.createdAt)}: «${m.text}»`), memoria && !recuerda.length ? "Todavía no me ha contado nada que recuerde." : "",
+    duda ? "Hay cosas del programa que no me ha enseñado nadie. Esta es una: la apunto y pregunto." : "",
     grave ? "Hace un momento me ha contado algo muy serio: nada de juegos, hablo claro y le animo a hablar con alguien de confianza." : "",
   ].filter(Boolean).join("\n");
-  return { turnos: charla(text, lineas, nota) };
-}
-
-/** Un modelo pequeño a veces se queda enganchado: llama a la persona por otro nombre o empieza siempre igual. */
-export function pegada(answer: string, lineas: readonly Linea[], name?: string): boolean {
-  const start = (t: string) => terms(t.split(/\s+/).slice(0, 2).join(" ")).join(" "), called = /^¿?(\p{Lu}\p{Ll}+),/u.exec(answer)?.[1], before = lineas.filter((l) => l.de === "elia" && !l.aviso).slice(-3);
-  return Boolean(called && called !== name && lineas.some((l) => l.de === "persona" && l.texto.includes(called))) || before.some((l) => l.texto === answer || (start(answer) !== "" && start(l.texto) === start(answer) && answer.length > 20));
+  const turnos = charla(text, lineas, nota);
+  return { turnos, solo: nota ? -3 : -1, ...(programa?.va && programa.va !== input.pantalla ? { va: programa.va } : {}), ...(duda ? { duda } : {}) };
 }
 
 export interface EliaOptions { db: Db; memory: Pick<MemoryService, "rememberPrivate">; nameOf?: (owner: string) => Promise<string | undefined>; /** Quien dirige ve lo que no supo y se lo enseña. */ dirige?: (owner: string, tenantId: string) => Promise<boolean>; url?: string; model?: string; on?: boolean; /** Con qué motor piensa: se elige aquí o en Ajustes › Modelos. */ motores?: Pick<Motores, "todo" | "pon">; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; waitMs?: number }
@@ -173,21 +139,17 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
         let answer: string, va: string | undefined, piensa: string | undefined;
         if (aviso) answer = RESPUESTAS[aviso];
         else {
-          const name = await nameOf?.(owner).catch(() => undefined);
-          const plan = guion({ text, name, lineas, recuerdos: known, lugar, pantalla, lecciones: await lecciones() });
+          const name = await nameOf?.(owner).catch(() => undefined), plan = guion({ text, name, lineas, recuerdos: known, lugar, pantalla, lecciones: await lecciones() });
           va = plan.va;
           if (plan.duda) await apunta(text, pantalla);
-          const now = await motor(), cuenta = plan.sabe && !esDeCasa(now) ? charla(text, lineas, `Sé esto, y no añado nada que no esté aquí: ${plan.sabe}`) : null;
-          if (plan.fija && !cuenta) answer = plan.fija;
-          else {
-            const think = async (turnos: readonly Turno[]) => limpia(await motores.di(now, turnos, 110).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("Elia no contesta ahora mismo. Prueba en un momento.", 503); }));
-            const wrong = (t: string) => !t || seSale(t) || esSecreto(t);
-            const turnos = cuenta ?? plan.turnos;
-            answer = await think(turnos); piensa = now;
-            // Segunda vuelta sin la charla anterior, que es lo que la despista.
-            if (wrong(answer) || pegada(answer, lineas, name)) answer = await think([...FIJO, turnos.at(-1)!]);
-            if (wrong(answer)) answer = "He entendido todas las palabras; lo que no he conseguido es ponerlas de acuerdo. ¿Me lo dices de otra forma?";
-          }
+          const now = await motor();
+          const think = async (turnos: readonly Turno[]) => limpia(await motores.di(now, turnos, LARGO).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("Elia no contesta ahora mismo. Prueba en un momento.", 503); }));
+          // Se deja hablar tal cual salga. Solo se repite, sin la charla que la despista, si viene vacía, si calca una
+          // respuesta de antes o si se va a donde una niña de quince años no va.
+          const wrong = (t: string) => !t || seSale(t) || esSecreto(t), calca = (t: string) => t.length > 25 && lineas.slice(-12).some((l) => l.de === "elia" && l.texto === t);
+          answer = await think(plan.turnos); piensa = now;
+          if (wrong(answer) || calca(answer)) answer = await think([...FIJO, ...plan.turnos.slice(plan.solo)]);
+          if (wrong(answer)) answer = "Me he hecho un lío. ¿Me lo dices de otra forma?";
         }
         const mark = aviso ? { aviso } : {};
         const added: Linea[] = [{ id: crypto.randomUUID(), de: "persona", texto: text, at: asked, ...mark }, { id: crypto.randomUUID(), de: "elia", texto: answer, at: new Date().toISOString(), ...mark, ...(va ? { va } : {}), ...(piensa ? { motor: piensa } : {}) }];
