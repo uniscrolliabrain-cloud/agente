@@ -8,10 +8,13 @@ import { pesoRaices } from "../src/workspaces/world-studio-v1/live/worldgen.ts";
 
 test("los 49 claros del ramal siguen conectados y las tres vueltas cortas abren caminos nuevos", () => {
   const layouts = new Set<string>();
+  const ambientes = new Set<string>();
   for (let direccion = 2n; direccion <= 129n; direccion++) {
     const ramal = trazarRamal(20261225, direccion);
     assert.deepEqual(ramal, trazarRamal(20261225, direccion));
     layouts.add(JSON.stringify(ramal.muros));
+    ambientes.add(ramal.ambiente.nombre);
+    assert.equal(marcaCercana(ramal.marcas, ramal.pasarela.x, ramal.pasarela.z)?.id, "respiro");
     assert.equal(ramal.pasos.length, 48);
     assert.equal(ramal.atajos.length, 3);
     const vistos = new Set([0]);
@@ -32,6 +35,7 @@ test("los 49 claros del ramal siguen conectados y las tres vueltas cortas abren 
     }
   }
   assert.equal(layouts.size, 128);
+  assert.equal(ambientes.size, 4);
 });
 
 test("muros y atajos usan el mismo espacio y la colisión se quita al salir", () => {
