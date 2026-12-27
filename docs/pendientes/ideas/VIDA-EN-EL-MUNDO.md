@@ -19,9 +19,8 @@ Mirado en el código de `antesala` el 27-12-2026. No se ha probado con los agent
 |---|---|---|
 | Un agente guarda en GitHub desde el chat | Hecho. Escribe en ramas, nunca en la principal, y con la cuenta conectada de la persona | `apps/server/src/github.ts` |
 | Un reloj que lanza procedimientos | Hecho, en hora UTC | `apps/server/src/engine/sop-triggers.ts` |
-| Que el agente despertado por el reloj tenga GitHub | **Falta.** Esas herramientas solo se entregan en el chat | `apps/server/src/engine/conversation.ts`, `chatTools` en `apps/server/src/app.ts` |
-| La agenda de cada agente | Solo apunta; no lanza nada | `apps/server/src/agenda-routes.ts` |
-| Trabajar sin nadie delante | Parado a propósito: las tareas con modelo esperan si nadie ha pedido nada en diez minutos | `apps/server/src/engine/user-presence.ts` |
+| Despertar a un agente a una hora, con GitHub | Construido en la rama `claude/serene-keller-gt1x0r`; sin probar con agentes reales | [Alarmas](../../manual/MODELOS.md#alarmas) |
+| Trabajar sin nadie delante | Parado a propósito, salvo que lo despierte una alarma | `apps/server/src/engine/user-presence.ts` |
 | Tareas de fondo en la antesala | Apagadas en su configuración de ejemplo | `infra/servidor/antesala/app.env.example` |
 | Semana escrita que el juego lee sin gastar | Hecha y vacía, en la rama `claude/serene-keller-gt1x0r` | `live/campus/semana.ts`, en Gaming |
 
@@ -37,8 +36,8 @@ Mirado en el código de `antesala` el 27-12-2026. No se ha probado con los agent
 
 ## Reglas del paso 1
 
-- Solo se despierta por una tarea que ha puesto **una persona**, con su hora. Es una excepción concreta a «los agentes no gastan si nadie habla con ellos», no el fin de esa regla.
-- Una tarea, un encendido, con tope de pasos, tiempo y gasto. Si falla a medias, no se repite sola: se avisa.
-- Solo puede escribir en su rama y en su carpeta.
+- Solo se despierta por una tarea que ha puesto **una persona**, con su hora. Es la única excepción a «los agentes no gastan si nadie habla con ellos». Decidido por el fundador el 27-12-2026.
+- Una tarea, un encendido, con tiempo máximo, que es el único tope. Si falla a medias, no se repite sola: se avisa.
+- Solo puede escribir en ramas con su nombre.
 - Usa el mismo agente, el mismo modelo y las mismas herramientas que en el chat. No se crea otro motor.
 - «Hecho» lo dice el commit, no el agente.

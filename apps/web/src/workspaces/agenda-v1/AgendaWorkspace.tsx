@@ -6,7 +6,7 @@ import InkTitle from "../../components/InkTitle";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { refreshTeam } from "../../hooks/useTalkTo";
 import { getSessionRevision, subscribeToSessionChanges } from "../../api/client";
-import { addPreparedIdeas, createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId } from "../../api/agenda";
+import { addPreparedIdeas, createAgendaItem, markAgendaItem, readAgenda, removeAgendaItem, updateAgendaItem, type AgendaDraft, type AgendaItem, type AgendaWeek, type PersonId, wakeNow } from "../../api/agenda";
 import { withSceneTransition } from "../../design-system/motion-director";
 import { COLUMNS, ME, PEOPLE, addDays, boardOf, entriesFor, keyOf, label, mondayOf, personOf, progress, rotaFor, setMyPhoto, span, weekFrom, weekLabel, type Entry } from "./model";
 import { ProfessionalSheet } from "./ProfessionalSheet";
@@ -102,7 +102,7 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
   };
   const open = (entry: Entry) => {
     const i = entry.item!;
-    setSheet({ date: entry.date, item: i, draft: { id: i.id, person: i.person, title: i.title, date: i.date, time: i.time, minutes: i.minutes, category: i.category, priority: i.priority, repeat: i.repeat, notes: i.notes ?? i.about ?? "" } });
+    setSheet({ date: entry.date, item: i, draft: { id: i.id, person: i.person, title: i.title, date: i.date, time: i.time, minutes: i.minutes, category: i.category, priority: i.priority, repeat: i.repeat, notes: i.notes ?? i.about ?? "", ...(i.despierta ? { despierta: true } : {}) } });
   };
   async function save(draft: AgendaDraft) {
     const { id, ...patch } = draft;
@@ -111,7 +111,11 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
     put(sheet?.item ? await updateAgendaItem(id, sheet.item.version, patch) : await createAgendaItem(draft));
     setSheet(null);
   }
-  const row = (e: Entry, showDay = false) => <Task key={e.key} entry={e} showFace={!person} showDay={showDay} busy={busy !== null} onOpen={() => open(e)} onToggle={() => void toggle(e)} />;
+  async function wake(e: Entry) {
+    if (busy) return; setBusy(e.key); setNotice("");
+    try { await wakeNow(e.item!.id, e.date); if (alive.current) await load(); } catch (x) { if (alive.current) setNotice(messageOf(x)); } finally { if (alive.current) setBusy(null); }
+  }
+  const row = (e: Entry, showDay = false) => <Task key={e.key} entry={e} wake={data?.despertares?.find((d) => d.tarea === e.item?.id && d.dia === e.date)} onWake={data?.despertares && e.item?.despierta ? () => void wake(e) : undefined} showFace={!person} showDay={showDay} busy={busy !== null} onOpen={() => open(e)} onToggle={() => void toggle(e)} />;
 
   return (
     <main className="ag-root">

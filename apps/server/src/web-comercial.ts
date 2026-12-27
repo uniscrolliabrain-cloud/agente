@@ -20,7 +20,7 @@ const LEGACY_LEGAL: Record<string, string> = {
   "/confianza.html": "confianza-seguridad",
 };
 const PAGES = new Set(["/", "/legal", "/legal/"]);
-const FILES = /^\/(?:sitio\/assets\/[\w.-]+|landing\/[\w.-]+|agntiapro-icon\.png)$/;
+const FILES = /^\/(?:sitio\/assets\/[\w.-]+|landing\/[\w.-]+|agntiapro-(?:icon\.png|apple\.png|compartir\.jpg)|favicon\.ico)$/;
 /** Las entradas a la app que vivían en www siguen valiendo: llevan a la pantalla de acceso. */
 const entersApp = (path: string, query: URLSearchParams) =>
   path === "/login" || path === "/acceso" || path.startsWith("/api/auth/oauth/") || (path === "/" && query.get("acceso") === "1");

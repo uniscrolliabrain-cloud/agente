@@ -12,7 +12,7 @@ Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agn
 - La [plataforma](docs/pendientes/PLATAFORMA.md) y las [ideas](docs/pendientes/IDEAS.md) están registradas, no encargadas.
 - Los grafos y el bus se conservan: se seguirá con ellos más adelante.
 - La voz, el teléfono y el vídeo se quedan como están. No apagar ni revertir.
-- Los agentes no trabajan ni gastan si nadie está hablando con ellos.
+- Los agentes no trabajan ni gastan si nadie está hablando con ellos, **salvo que los despierte una alarma** que haya puesto una persona. Toda alarma lleva un tiempo máximo: al acabar la tarea, o al llegar a ese tope, el agente se apaga. Cómo funciona: [Alarmas](docs/manual/MODELOS.md#alarmas).
 - Si una ruta `docs/algo` no existe, está en `docs/legacy/docs/algo`.
 
 **Últimos días (del 19 al 26 de diciembre):** paso al servidor propio y publicación por la antesala; chat, llamadas y agenda; memoria y contexto de los agentes; correo, hojas y espacio propio; vídeo y terminal en Agntia Code; Gaming; observabilidad; y retirada de empresas antiguas y piezas sin uso. El detalle, en el [registro de cambios](CHANGELOG.md).
