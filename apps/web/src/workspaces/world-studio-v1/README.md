@@ -81,14 +81,15 @@ Gaming abre `live/WorldStudio.tsx`: el mismo estudio con un mundo de verdad detr
 `npx tsx --test apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts apps/web/tests/gran-mundo.test.ts tests/mundos.test.ts`
 
 ## El gran mundo del lago y el bosque (GRAN_MUNDO_V2)
-Hay **un solo mundo**: al entrar en Gaming se abre el gran mundo por trozos (documento v2, semilla fija). Se crea solo si no existe; «Crear mundo» en Tus mundos crea otra partida del mismo gran mundo. Los mundos antiguos (v1) siguen en la lista y se abren en el estudio. Se juega en la misma pantalla, con PlayCanvas y el muñeco de siempre.
+Hay **un solo mundo**: al entrar en Gaming se abre el gran mundo por trozos (documento v2, semilla fija). Se crea solo si no existe; «Crear mundo» en Tus mundos crea otra partida del mismo gran mundo. Los mundos antiguos (v1) se convierten al gran mundo al abrirlos y se guardan ya como v2: se construyen y se juegan en el mismo sitio. Se juega en la misma pantalla, con PlayCanvas y el muñeco de siempre.
 - Fase 2: trepar árboles gigantes hasta su copa, una tirolina de 222 m desde el mirador, tres caminos de colores que se encienden al pisarlos y el bosque de setas que rebotan y plantas de luz.
 - `packages/domain/src/world-doc.ts`: `bigDocSchema` (v2: semilla, ajustes, `built`, `cut`); `storedWorldDocSchema` acepta v1 y v2; `toBigDoc` convierte un mundo v1.
 - `live/worldgen.ts`: terreno por semilla de 4 × 4 km en 40 × 40 trozos de 100 m (prado, lago de unos 1,5 km², isla de unos 800 m con bosque mágico de cinco zonas y unos 160 árboles gigantes, muelle, mapa lejano). `live/streaming.ts`: qué trozos se piden, cuáles antes según la dirección y cuáles se sueltan.
 - `live/open-engine.ts`: trozos con tres niveles de detalle y culling, instancing para hierba, flores, juncos y conchas, agua, muelle, barca, jugador (andar, correr, saltar, nadar), botón único según lo que tengas delante, contador de imágenes por segundo y calidad automática o a mano.
-- `live/GranMundo.tsx`: pantalla y guardado (solo se guarda lo que cambia: `cut`).
+- `live/GranMundo.tsx`: pantalla y guardado (solo se guarda lo que cambia: `built`, `cut`, `quests` y `done`).
+- Fase 3: **construir dentro del mismo mundo** (catálogo propio `build-catalog.ts`, panel Construir, mover, girar, tamaño, quitar y deshacer), **sonido** (librería de efectos sintetizados e inteligencia sonora `sound-rules.ts`, música de ambiente propia, pistas subidas en `sound.ts`), **voces** propias del servidor para los personajes (`voices.ts`, `/api/mundos/voces` y `/habla`), **mastermind** y personajes MCP con RAG, memoria y capacidades (`characters.ts`, `/personaje`), **sala de dos jugadores** con voz WebRTC y estado compartido (`coop.ts`, `/sala/:code`, `game-room.ts`) y **misiones, escapes y búsquedas del tesoro** (`quests.ts`).
 - Detalle de lo hecho, lo que falta y las licencias: [GRAN_MUNDO.md](GRAN_MUNDO.md).
-- **Falta:** todo lo demás de la lista del 25 dic 2026 (modelos descargados, animaciones, criaturas, tribu, poblado, historia, sonido, dos jugadores, Gonzo), y más pruebas en móvil real.
+- **Falta:** modelos descargados, animaciones, criaturas, tribu, poblado, historia, Gonzo, y más pruebas en móvil real, con cascos y entre dos aparatos.
 
 ## Gonzo y el chat (GONZO_CHAT_V1)
 
