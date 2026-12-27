@@ -386,18 +386,23 @@ export class BigEngine {
     if (!ramal) return;
 
     const g = new Geo(), muros: Solido[] = [], suelos: Suelo[] = [];
+    const { ambiente } = ramal;
     for (const [i, m] of ramal.muros.entries()) {
       const altoA = this.alto(m.x - m.ancho / 2, m.z - m.fondo / 2);
       const altoB = this.alto(m.x + m.ancho / 2, m.z + m.fondo / 2);
       const centro = this.alto(m.x, m.z);
       const fondo = Math.min(altoA, altoB, centro) - 0.6, cima = Math.max(altoA, altoB, centro) + 3.8;
-      const color = i % 2 ? "#525572" : "#675575";
+      const color = i % 2 ? ambiente.corteza : ambiente.sombra;
       box(g, m.x, fondo, m.z, m.ancho, cima - fondo, m.fondo, color);
       muros.push({ x: m.x, z: m.z, hw: m.ancho / 2, hd: m.fondo / 2, cos: 1, sin: 0, y0: fondo, y1: cima });
       if (m.ancho < 12 && m.fondo < 12) {
         const techo = at(m.x, cima, m.z);
         bar(g, at(m.x - m.ancho * 0.39, this.alto(m.x, m.z) + 0.5, m.z - m.fondo * 0.39), techo, 0.17, "#9d8baf");
-        blob(g, techo[0]!, techo[1]! + 0.05, techo[2]!, 0.45, 0.20, 0.42, "#75aa96");
+        blob(g, m.x, cima + 0.1, m.z, 0.55, 0.34, 0.49, ambiente.hoja);
+        if (i % 3 === 0) {
+          blob(g, m.x, cima - 0.8, m.z, m.ancho > m.fondo ? 0.24 : 0.56, 0.3,
+            m.ancho > m.fondo ? 0.56 : 0.24, ambiente.luz);
+        }
       }
     }
 
@@ -415,7 +420,7 @@ export class BigEngine {
 
     for (const marca of ramal.marcas) {
       const y = this.alto(marca.x, marca.z);
-      const color = marca.id === "memoria" ? "#d29bdc" : marca.id === "lamparas" ? "#ffd581" : "#86d9b2";
+      const color = marca.id === "memoria" ? "#d29bdc" : marca.id === "lamparas" ? "#ffd581" : marca.id === "respiro" ? ambiente.luz : "#86d9b2";
       for (const lado of [-1, 1]) {
         const px = marca.x + lado * 1.8;
         cone(g, px, y, marca.z, 0.18, 2.35, 7, "#94778a", 0, 0.12);
@@ -722,6 +727,7 @@ export class BigEngine {
   }
   /** Árbol gigante al que se puede trepar (o del que se puede bajar si estás en su copa). */
   private nearTree(): { p: Prop; fromTop: boolean } | null {
+    if (this.ramal) return null;
     let best: { p: Prop; fromTop: boolean; d: number } | null = null;
     const pl = this.player;
     for (const c of this.chunks.values()) {
@@ -745,6 +751,7 @@ export class BigEngine {
   }
   /** Seta que lanza hacia arriba cuando caes encima. */
   private bounceAt(x: number, z: number, fromY: number, toY: number): Prop | null {
+    if (this.ramal) return null;
     for (const c of this.chunks.values()) {
       if (c.lod > 0) continue;
       for (const p of c.props) {
