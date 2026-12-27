@@ -7,8 +7,6 @@ import { createStore } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import { Despertador, DESPERTAR_KIND, despiertoAhora, toca, vistos, type Alarma, type Despertar, type DespertadorPuertos } from "../apps/server/src/despertador.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
-import { TenantService } from "../apps/server/src/engine/tenant.ts";
-import { testConfig } from "./helpers/config.ts";
 
 const item = (p: Partial<Alarma> = {}): Alarma => ({ id: "t1", person: "marcos", title: "Escribe tu cuaderno", date: "2026-12-27", time: "12:50", minutes: 15, category: "", priority: "media", repeat: "no", done: [], despierta: true, zona: "Atlantic/Canary", updatedAt: "2026-12-27T01:00:00Z", ...p });
 const at = (t: string) => Date.parse(t);
@@ -24,7 +22,7 @@ test("suena a la hora del reloj de quien la puso, y solo si tiene alarma", () =>
 
 type Turno = { dice?: string; usa?: number; error?: string; nunca?: boolean };
 async function monta(t: TestContext, turnos: Turno[], extra: Partial<DespertadorPuertos> = {}) {
-  const raw = await createStore(), db = new TenantScopedStore(raw, new TenantService(raw, testConfig())), pedidos: RunAgentInput[] = [], avisos: string[] = []; let cortado = 0; const reloj = { now: at("2026-12-27T12:50:05Z") };
+  const raw = await createStore(), db = new TenantScopedStore(raw, async () => "agntia"), pedidos: RunAgentInput[] = [], avisos: string[] = []; let cortado = 0; const reloj = { now: at("2026-12-27T12:50:05Z") };
   t.after(() => raw.close());
   const d = new Despertador(db, { chat: () => ({ run: (input) => new Observable<BaseEvent>((s) => { pedidos.push(structuredClone(input)); const q = turnos[Math.min(pedidos.length, turnos.length) - 1]!; if (q.nunca) return () => { cortado++; };
     for (let i = 0; i < (q.usa ?? 0); i++) s.next({ type: EventType.TOOL_CALL_START, toolCallId: `c${i}`, toolCallName: "github_write_file" } as BaseEvent);
