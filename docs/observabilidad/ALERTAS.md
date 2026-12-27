@@ -1,11 +1,24 @@
-# Alertas del observatorio · 2026-12-26
+# Alertas del observatorio · 2026-12-27
 
-- **biopsia** · BIO-26: 5 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-28: 7 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-06: 5 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-10: pierde 1 fichero(s) de test que lo importaban
+- **biopsia** · BIO-17: pierde 5 fichero(s) de test que lo importaban
+- **biopsia** · BIO-28: 6 catch vacío(s) nuevo(s)
 - **arquitectura** · 1 ciclo(s) de imports nuevo(s)
 - **dependencias** · 3 críticas y 28 altas
-- **api** · 72 endpoint(s) nuevos, 0 retirados
-- **campañas** · 34 archivos de código tocados por varios PR activos
+- **configuración** · variable nueva sin documentar: AGNTIA_AUTONOMOUS_TENANT
+- **configuración** · variable nueva sin documentar: ELIA
+- **configuración** · variable nueva sin documentar: QA_OUTPUT_DIR
+- **configuración** · variable nueva sin documentar: QA_CHROMIUM_EXECUTABLE
+- **configuración** · variable nueva sin documentar: CAMERA_PLAYWRIGHT_MODULE
+- **configuración** · variable nueva sin documentar: CAMERA_CHROMIUM_PATH
+- **configuración** · variable nueva sin documentar: CAMERA_TEST_URL
+- **configuración** · variable nueva sin documentar: CAMERA_SHOTS
+- **configuración** · variable nueva sin documentar: EXAMEN_DATABASE_URL
+- **configuración** · variable nueva sin documentar: EXAMEN_TOPE_TOKENS
+- **configuración** · variable nueva sin documentar: EXAMEN_INFORME
+- **api** · 37 endpoint(s) nuevos, 7 retirados
+- **campañas** · 2 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
