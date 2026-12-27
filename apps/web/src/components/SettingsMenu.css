@@ -105,3 +105,6 @@ html[data-theme="dark"] .aj-field em { color: #ff9b8f; }
 
 .aj-install p, .aj-install li { font-size: 16px; line-height: 1.5; }
 .aj-install ol { display: grid; gap: 14px; margin: 12px 0 0; padding-left: 22px; }
+
+/* INTERRUPTOR_ANTESALA_V1 */
+.aj-switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: #8a8590; transition: background .2s; } .aj-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; } .aj-switch[data-on="true"] { background: #6a2fc4; } .aj-switch[data-on="true"]::after { transform: translateX(18px); }
