@@ -5,12 +5,13 @@ import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
-import { BrainCircuit, Clapperboard, Eye, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon } from "lucide-react";
+import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon } from "lucide-react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import personThumb from "../assets/personaje.webp";
 import type { ActionResult, CharacterDraft, SceneSettings, World, WorldAction, WorldEntity } from "../contracts";
 import { MorphingToolButton } from "../MorphingToolButton";
 import { Chips } from "../parts";
+import { planDe, type Plan } from "../../../../../../packages/domain/src/planes";
 import { PlayControls } from "../PlayMode";
 import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import { useCovered } from "../useCovered";
@@ -232,12 +233,21 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     }, 400);
     return () => { window.clearInterval(tick); eliaEspera.current?.abort(); };
   }, []);
+  // CICERONE_V1: Elia propone un plan de verdad y, si se quiere, lleva hasta él.
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const vamos = (p: Plan) => {
+    setPlan(null); const { va } = p;
+    if ("mision" in va) { const q = quests.find((x) => x.id === va.mision); if (!q) return; setProgress(startQuest(progress, quests, q.id)); setAnswer(""); showNotice(`Misión empezada: ${q.title}. ${q.steps[0]?.text ?? ""}`); return; }
+    const eng = engineRef.current, l = eng?.campus?.llegar(va.zona); if (!eng || !l) return; eng.goTo(l.x, l.z, l.ry); showNotice(`${p.nombre}. ${p.que}`);
+  };
+  const conElia = () => { const eng = engineRef.current, l = eng?.campus?.juntoA("elia") ?? eng?.campus?.llegar("elia"); if (!eng || !l) return; setPanel(null); clearBubbles(); eng.goTo(l.x, l.z, l.ry); showNotice("Elia te enseña la isla. Pregúntale: ¿qué hacemos?"); };
   const sayElia = async (text: string) => {
     if (eliaEspera.current) { showNotice("Elia está pensando. Espera un momento."); return; }
-    const turno = eliaEspera.current = new AbortController(), corta = window.setTimeout(() => turno.abort(), 60_000); setThinking(true); say("player", "me", me.name, text); say("vecino", "elia", "Elia", "…");
+    const turno = eliaEspera.current = new AbortController(), corta = window.setTimeout(() => turno.abort(), 60_000); setThinking(true); setPlan(null); say("player", "me", me.name, text); say("vecino", "elia", "Elia", "…");
     try {
       const { lineas } = await tellElia(text, "gaming", turno.signal); if (!alive.current) return;
       const suyas = lineas.filter((l) => l.de === "elia"), dice = suyas.map((l) => l.texto).join("\n\n"), serio = suyas.some((l) => l.aviso === "peligro");
+      setPlan(serio ? null : planDe(suyas.at(-1)?.plan ?? "") ?? null);
       // Lo importante no se va solo de la pantalla: se queda hasta que la persona lo cierra.
       if (serio || dice.length > 420) setAyuda(dice); say("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > 420 ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.");
       engineRef.current?.campus?.gente.gesto("elia", "Hablar", Math.min(9, 2 + dice.length * 0.03), engineRef.current.clock);
@@ -567,11 +577,12 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   };
   const activeQuest = currentStep(progress, quests);
   const campusHere = Boolean(engine?.campus);
-  const DOORS: { id: Panel; label: string; hint: string; icon: LucideIcon }[] = [
-    ...(campusHere ? [{ id: "mapa" as const, label: "Mapa", hint: "Dónde está todo", icon: MapIcon }, { id: "criaturas" as const, label: "Criaturas", hint: "Montar y llamar", icon: PawPrint }] : []),
+  const DOORS: { id: Panel | "elia"; label: string; hint: string; icon: LucideIcon }[] = [
+    ...(campusHere ? [{ id: "elia" as const, label: "Elia", hint: "Te enseña la isla", icon: Feather }, { id: "mapa" as const, label: "Mapa", hint: "Dónde está todo", icon: MapIcon }, { id: "criaturas" as const, label: "Criaturas", hint: "Montar y llamar", icon: PawPrint }] : []),
     { id: "misiones", label: "Misiones", hint: "Tesoros y escapes", icon: Trophy }, { id: "sala", label: "Jugar juntos", hint: "Dos móviles", icon: Users }, { id: "mastermind", label: "Mastermind", hint: "La IA del mundo", icon: BrainCircuit }, { id: "sonido", label: "Sonido", hint: "Música y voces", icon: Music },
   ];
-  const FAMILIES = [{ id: "explorar", name: "Explorar", items: DOORS.filter((d) => ["mapa", "criaturas", "misiones"].includes(d.id)) }, { id: "juntos", name: "Compañía", items: DOORS.filter((d) => ["sala", "mastermind", "sonido"].includes(d.id)) }];
+  const open = (id: string) => id === "elia" ? conElia() : toggle(id as Panel); // CICERONE_V1
+  const FAMILIES = [{ id: "explorar", name: "Explorar", items: DOORS.filter((d) => ["mapa", "criaturas", "misiones"].includes(d.id)) }, { id: "juntos", name: "Compañía", items: DOORS.filter((d) => ["elia", "sala", "mastermind", "sonido"].includes(d.id)) }];
   const VIEWS = [{ id: "fuera", label: "Desde fuera", icon: PersonStanding }, { id: "dentro", label: "Desde dentro", icon: Eye }];
 
   return (
@@ -580,7 +591,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         <canvas ref={canvas} />
         {mode === "jugar" && <>
           <div className="gm-rail" role="toolbar" aria-label="Juego">
-            {FAMILIES.map((f) => <MorphingToolButton key={f.id} name={f.name} items={f.items} index={turned[f.id] ?? 0} active={f.items.some((x) => x.id === panel)} onIndex={(i) => setTurned((v) => ({ ...v, [f.id]: i }))} onUse={(x) => toggle(x.id as Panel)} />)}
+            {FAMILIES.map((f) => <MorphingToolButton key={f.id} name={f.name} items={f.items} index={turned[f.id] ?? 0} active={f.items.some((x) => x.id === panel)} onIndex={(i) => setTurned((v) => ({ ...v, [f.id]: i }))} onUse={(x) => open(x.id)} />)}
             <MorphingToolButton name="Vista" cycle items={VIEWS} index={inside ? 1 : 0} active={inside} onIndex={(i) => look(i === 1)} onUse={() => undefined} />
           </div>
           <div className="gm-corner">
@@ -596,13 +607,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         {ayuda && <section className="gm-panel" role="alertdialog" aria-label="Lo que dice Elia"><header><h2>Elia</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar">✕</button></header><p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.5 }}>{ayuda}</p></section>}
         {vecino && !near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{vecino.nombre}</b>{vecino.hace && !thinking ? ` · ${vecino.hace}` : ""}{vecino.id === "elia" ? ` · ${thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}` : ""}</div>}
         {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
+        {plan && mode === "jugar" && !panel && !ayuda && <div className="gm-plan" role="group" aria-label="Plan de Elia"><button type="button" onClick={() => vamos(plan)}>Vamos: {plan.nombre}</button><button type="button" onClick={() => setPlan(null)} aria-label="Ahora no">✕</button></div>}
         {mode === "jugar" && prompt !== "Saltar" && <span className="gm-prompt" aria-hidden="true">{prompt}</span>}
 
         {panel === "menu" && (
           <section className="gm-panel" aria-label="Menú del juego">
             <header><h2>{dataRef.current.name}</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar"><X size={20} /></button></header>
             <div className="gm-doors">
-              {DOORS.map((d) => <button key={d.id} type="button" onClick={() => toggle(d.id)}><d.icon size={24} /><b>{d.label}</b><small>{d.hint}</small></button>)}
+              {DOORS.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><d.icon size={24} /><b>{d.label}</b><small>{d.hint}</small></button>)}
               <button type="button" onClick={film}><Clapperboard size={24} /><b>Rodaje</b><small>Haz tu película</small></button>
               <button type="button" onClick={() => { look(!inside); setPanel(null); }}><Eye size={24} /><b>{inside ? "Ver desde fuera" : "Ver desde dentro"}</b><small>Cambia la cámara</small></button>
               <button type="button" onClick={() => void turnPhone()}><Smartphone size={24} /><b>Girar el móvil</b><small>De pie o tumbado</small></button>

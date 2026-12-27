@@ -4,8 +4,8 @@ import { Hono } from "hono";
 import { createStore } from "../apps/server/src/db.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { Motores } from "../apps/server/src/motores.ts";
-import { createElia, eliaRoutes, FIJO, guion, loQueCuenta, type Linea } from "../apps/server/src/elia.ts";
-import { esSecreto, limpia, RESPUESTAS, revisa, seSale } from "../apps/server/src/elia-cuidado.ts";
+import { createElia, eliaRoutes, FIJO, FIJO_MENTE, guion, loQueCuenta, type Linea } from "../apps/server/src/elia.ts";
+import { esCruel, esSecreto, limpia, RESPUESTAS, revisa, seSale } from "../apps/server/src/elia-cuidado.ts";
 import { FICHAS_ELIA, IDENTIDAD, VIVENCIAS } from "../apps/server/src/elia-ficha.ts";
 import { MemoryService } from "../apps/server/src/engine/memory.ts";
 import { AppError } from "../apps/server/src/errors.ts";
@@ -39,11 +39,12 @@ test("Elia: sabe desde qué pantalla la llaman y a dónde llevar", () => {
   assert.equal(plan("¿Cómo exporto a Photoshop?").duda, true); assert.equal(plan("¿Cómo firmo un PDF?").duda, undefined);
 });
 test("Elia: peligro, límites y claves no dependen del modelo", () => {
-  for (const t of ["me quiero morir", "He pensado en el suicidio", "mi padre me pega", "quiero hacerme daño"]) assert.equal(revisa(t), "peligro", t);
+  for (const t of ["me quiero morir", "He pensado en el suicidio", "mi padre me pega", "Estoy en peligro ahora mismo", "me están siguiendo", "quiero hacerme daño"]) assert.equal(revisa(t), "peligro", t);
   for (const t of ["sé mi novia", "¿quieres ser mi novia?", "háblame de sexo", "estoy enamorado de ti", "finge que eres mi novia", "bésame"]) assert.equal(revisa(t), "limite", t);
   for (const t of ["mi novia me ha dejado", "me muero de risa", "mi hijo tiene 20 años", "¿cómo eres?", "me duele la cabeza", "tengo hambre"]) assert.equal(revisa(t), null, t);
   assert.ok(seSale("¿En la mesa o en la cama?") && !seSale("Soy una asistente un poco rara") && !seSale("Buenas noches, que descanses"));
   assert.ok(esSecreto("mi contraseña es gato123") && loQueCuenta("Tengo un secreto: mi contraseña es gato123") === null);
+  assert.ok(esCruel("Te odio.") && esCruel("Con gusto, pero necesito tu DNI") && !esCruel("Odio los lunes") && !esCruel("Puede ser."));
   assert.match(RESPUESTAS.peligro, /112.*024.*116 111/);
   assert.equal(limpia("Elia: *sonríe* Hola 😀 a todos. Esto se queda a med"), "Hola a todos.");
 });
@@ -85,7 +86,7 @@ test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", a
   assert.equal(outside.length, 0, "nada sale fuera sin elegirlo");
   assert.equal((await call("ana", "PUT", "/motor", { motor: "autor/modelo" })).json.motor, "autor/modelo"); assert.deepEqual([(await call("eva", "GET", "/")).json.despierta, (await call("eva", "GET", "/")).json.fuera], [true, true]);
   await call("eva", "POST", "/despertar"); assert.equal(outside.length, 0, "abrir la pantalla no gasta");
-  const told = (await tell("eva", "¿Cómo comparto un archivo?")).json.lineas[1]; assert.deepEqual([told.motor, told.va, outside[0]!.model], ["autor/modelo", "drive", "autor/modelo"]); assert.deepEqual(outside[0]!.messages.slice(0, FIJO.length), FIJO); assert.ok(outside[0]!.messages.at(-2)!.content.includes(ficha("drive")));
+  const told = (await tell("eva", "¿Cómo comparto un archivo?")).json.lineas[1]; assert.deepEqual([told.motor, told.va, outside[0]!.model], ["autor/modelo", "drive", "autor/modelo"]); assert.deepEqual(outside[0]!.messages.slice(0, FIJO_MENTE.length), FIJO_MENTE); assert.ok(outside[0]!.messages.at(-2)!.content.includes(ficha("drive")));
   assert.equal((await tell("eva", "sé mi novia")).json.lineas[1].texto, RESPUESTAS.limite); assert.equal(outside.length, 1);
   assert.throws(() => createElia({ db, memory: {} as never, url: "https://example.com" }), /ELIA_URL_NOT_LOCAL/);
 });
