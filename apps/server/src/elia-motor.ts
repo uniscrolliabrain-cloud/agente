@@ -21,7 +21,7 @@ export function createMotor({ url, model, env, fetch: transport = fetch, waitMs 
   const post = async (to: string, body: unknown) => {
     const response = await transport(to, { method: "POST", redirect: "error", signal: AbortSignal.timeout(waitMs), headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!response.ok) { await response.body?.cancel(); throw Error(`ELIA_MODEL_${response.status}`); }
-    return response.json() as Promise<{ message?: { content?: string } }>;
+    return response.json() as Promise<{ message?: { content?: string }; logprobs?: { logprob: number }[] }>;
   };
   const installed = async (): Promise<string[]> => {
     const r = await transport(`${url}/api/tags`, { redirect: "error", signal: AbortSignal.timeout(1500) }).then((x) => x.ok ? x.json() as Promise<{ models?: { name: string }[] }> : null).catch(() => null);
@@ -31,10 +31,14 @@ export function createMotor({ url, model, env, fetch: transport = fetch, waitMs 
     base: CASA + model, installed,
     libre: () => waiting === 0,
     async despierta(motor: string) { return esDeCasa(motor) ? (await installed()).includes(motor) : Boolean(perfilDe(motor, env)); },
-    async di(motor: string, messages: readonly Turno[], tokens: number): Promise<string> {
-      if (esDeCasa(motor)) return turn(async () => (await post(`${url}/api/chat`, { model: motor.slice(CASA.length), messages, stream: false, options: { temperature: .35, top_p: .9, repeat_penalty: 1.1, num_predict: tokens, num_ctx: 4096 } })).message?.content ?? "");
+    /** `calor`: cuánto se atreve a improvisar. `fe`: cuánto se fía de lo que ha dicho; solo lo cuenta el de casa. */
+    async di(motor: string, messages: readonly Turno[], tokens: number, calor = .35): Promise<{ texto: string; fe?: number }> {
+      if (esDeCasa(motor)) return turn(async () => {
+        const said = await post(`${url}/api/chat`, { model: motor.slice(CASA.length), messages, stream: false, logprobs: true, options: { temperature: calor, top_p: .92, repeat_penalty: 1.1, num_predict: tokens, num_ctx: 4096 } }), l = said.logprobs ?? [];
+        return { texto: said.message?.content ?? "", ...(l.length ? { fe: l.reduce((n, x) => n + x.logprob, 0) / l.length } : {}) };
+      });
       const perfil = perfilDe(motor, env); if (!perfil) throw Error("ELIA_KEY_MISSING");
-      return pregunta(perfil, messages, tokens, { fetch: transport, signal: AbortSignal.timeout(waitMs) });
+      return { texto: await pregunta(perfil, messages, tokens, { fetch: transport, signal: AbortSignal.timeout(waitMs) }) };
     },
   };
 }

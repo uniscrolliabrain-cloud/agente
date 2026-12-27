@@ -1,4 +1,5 @@
 // ELIA_V1 - Elia en la demostración: respuestas de ejemplo, sin modelo y sin guardar nada fuera de la página.
+import { PLANES } from "../../../../packages/domain/src/planes";
 import type { Duda, Leccion, Linea } from "../api/elia";
 
 let motor = "casa/salamandra", lineas: Linea[] = [], lecciones: Leccion[] = [], dudas: Duda[] = [{ id: "d1", pregunta: "¿Cómo imprimo una factura?", pantalla: "facturas", veces: 3, at: new Date().toISOString() }];
@@ -16,6 +17,8 @@ export function demoElia(method: string, path: string, body: Record<string, unkn
   if (method === "GET") return { lineas, despierta: true, dirige: true, fuera: !motor.startsWith("casa/") };
   const at = new Date().toISOString(), added: Linea[] = [{ id: crypto.randomUUID(), de: "persona", texto: String(body.texto ?? ""), at }, { id: crypto.randomUUID(), de: "elia", texto: SAYS[lineas.length / 2 % SAYS.length]!, at, ...(lineas.length ? {} : { va: "gaming" }) }];
   added[1]!.motor = motor;
+  if (body.pantalla === "gaming") { const n = lineas.filter((l) => l.plan).length, plan = PLANES.find((x) => x.claves.split(" ").some((w) => String(body.texto).toLowerCase().includes(w))) ?? PLANES[n % PLANES.length]!; added[1]!.texto = plan.dice; added[1]!.plan = plan.id; }
+  else added[1]!.mente = { acto: "idea", marco: "first_principles", callo: [{ texto: "¡Qué buena idea!", pegas: ["ánimo hueco"] }] };
   lineas = [...lineas, ...added];
   return { lineas: added, recuerdo: false };
 }
