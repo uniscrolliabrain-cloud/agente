@@ -1,5 +1,5 @@
 // WORLD_STUDIO_V1 - taller de personajes. El cerebro de aquí es el del personaje del juego, no el de Lucas.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Bot, Gamepad2, ScrollText } from "lucide-react";
 import type { BrainKind, CharacterBrain, CharacterDraft } from "./contracts";
 import { Avatar3D } from "./Avatar3D";
@@ -15,7 +15,7 @@ const BRAINS: { id: BrainKind; name: string; text: string; icon: typeof Bot }[] 
   { id: "ia", name: "Piensa solo", text: "Conversa y decide con IA", icon: Bot },
 ];
 
-export function CharacterPage({ who, section, onSection, onChange, onSave }: { who: CharacterDraft; section: Section; onSection: (s: Section) => void; onChange: (c: CharacterDraft) => void; onSave: () => void }) {
+export function CharacterPage({ extra, who, section, onSection, onChange, onSave }: { extra?: (who: CharacterDraft, onChange: (c: CharacterDraft) => void) => ReactNode; who: CharacterDraft; section: Section; onSection: (s: Section) => void; onChange: (c: CharacterDraft) => void; onSave: () => void }) {
   const set = <K extends keyof CharacterDraft>(k: K) => (v: CharacterDraft[K]) => onChange({ ...who, [k]: v });
   const brain = <K extends keyof CharacterBrain>(k: K, v: CharacterBrain[K]) => onChange({ ...who, brain: { ...who.brain, [k]: v } });
   const tabs = useRef<HTMLDivElement>(null);
@@ -52,6 +52,7 @@ export function CharacterPage({ who, section, onSection, onChange, onSave }: { w
             {b.kind === "ia" && <>{area("personality", "Personalidad", "Curioso, despistado, muy amable…")}{area("goals", "Qué quiere", "Vender el mejor café de la plaza")}
               <details className="ws-more"><summary>Avanzado</summary>{area("story", "Historia", "De dónde viene y a quién conoce")}{area("knowledge", "Qué sabe", "El menú, el mapa, los secretos…")}{area("prompt", "Instrucciones del sistema", "Habla siempre en frases cortas")}<Toggle label="Recuerda a los jugadores" value={b.memory} onChange={(v) => brain("memory", v)} />
                 <label className="ws-field"><span>Modelo</span><input value={b.model} onChange={(ev) => brain("model", ev.target.value)} /></label></details></>}
+            {b.kind === "ia" && extra?.(who, onChange)}
           </>}
         </div>
         <button type="button" className="ws-main-btn" onClick={onSave}>Guardar personaje</button>

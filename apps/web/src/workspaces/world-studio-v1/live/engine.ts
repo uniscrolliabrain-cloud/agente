@@ -1,26 +1,24 @@
 // MUNDO_3D_V1 - el motor: pinta el mundo guardado con PlayCanvas y convierte dedos en cambios del documento.
 import * as pc from "playcanvas";
-import { MeshoptDecoder } from "meshoptimizer/decoder";
 import type { CameraState, SceneSettings, StudioMode, ToolId } from "../contracts";
-import { partOf, readFile } from "./catalog";
+import { partOf } from "./catalog";
 import { cellAt, GROUND, GROUND_CELL, GROUND_N, heightAt, inside, PERSON, type WorldPiece, type WorldStore, WORLD_SIZE } from "./doc";
 import { type Doll, dollKey, makeDoll } from "./doll";
 import { applyLook, groundColor } from "./looks";
+import { esSuelo, Modelos } from "./modelos";
 
 const half = WORLD_SIZE / 2, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), rad = Math.PI / 180;
 export interface View { mode: StudioMode; tool: ToolId | null; selected: string | null; settings: SceneSettings; camera: CameraState }
 export interface Hooks { select(id: string | null): void; camera(next: CameraState): void; frame(): void; said(id: string, text: string): void; problem(text: string): void; drive(on: boolean): void }
-interface Model { asset: pc.Asset; size: pc.Vec3; center: pc.Vec3; floor: number; clips: { idle?: pc.AnimTrack } }
 interface Shown {
   piece: WorldPiece; entity: pc.Entity; body: pc.Entity | null; doll?: Doll; size: pc.Vec3; center: pc.Vec3; lookKey: string; own: pc.Material[]; asset: string;
   /** Solo mientras se juega: dónde está de verdad y qué quiere hacer. Al volver a construir se olvida. */
   live: { x: number; z: number; ry: number; tx: number; tz: number; wait: number; walk: number; hello: number };
 }
-let decoder: Promise<unknown> | null = null;
 
 export class Engine {
   readonly app: pc.Application; private readonly eye: pc.Entity; private readonly sun: pc.Entity;
-  private readonly shown = new Map<string, Shown>(); private readonly models = new Map<string, Promise<Model>>();
+  private readonly shown = new Map<string, Shown>(); private readonly models: Modelos;
   private readonly ring: pc.Entity; private ground: pc.Entity | null = null; private groundMesh: pc.Mesh | null = null; private groundFor: unknown = null; private readonly sea: pc.Entity;
   private readonly ghost: pc.StandardMaterial; private readonly farMaterial = new pc.StandardMaterial();
   private view: View; private yaw = 35; private pitch = 38; private target = new pc.Vec3(); private distance = 46; private aim = { x: 0, z: 0, distance: 46, pitch: 38 };
@@ -30,7 +28,7 @@ export class Engine {
   constructor(private readonly canvas: HTMLCanvasElement, private readonly store: WorldStore, view: View, private readonly hooks: Hooks) {
     this.view = view;
     this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
-    const { app } = this;
+    const { app } = this; this.models = new Modelos(app);
     // Las entidades necesitan la aplicación ya creada.
     this.eye = new pc.Entity("camara", app); this.sun = new pc.Entity("sol", app); this.ring = new pc.Entity("marca", app); this.sea = new pc.Entity("lejos", app);
     app.graphicsDevice.maxPixelRatio = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.75 : 2);
@@ -49,7 +47,7 @@ export class Engine {
   }
   /** Solo se pinta cuando algo cambia: el móvil no se calienta mientras se piensa. */
   poke() { this.wake = 3; }
-  destroy() { this.dead = true; this.unsubscribe(); this.resize.disconnect(); for (const s of this.shown.values()) this.drop(s); this.app.destroy(); }
+  destroy() { this.dead = true; this.models.destroy(); this.unsubscribe(); this.resize.disconnect(); for (const s of this.shown.values()) this.drop(s); this.app.destroy(); }
 
   // ───────── Lo que manda la pantalla ─────────
   look(view: View, now = false) {
@@ -103,33 +101,10 @@ export class Engine {
   private async fill(s: Shown) {
     const box = new pc.Entity(); box.addComponent("render", { type: "box", material: this.ghost, castShadows: false }); box.setLocalScale(2, 2, 2); box.setLocalPosition(0, 1, 0); s.entity.addChild(box);
     try {
-      const model = await this.model(s.asset); if (this.dead || this.shown.get(s.piece.id) !== s) return;
-      // El modelo trae su propia posición (viene comprimido): se mueve lo de fuera.
-      const inner = (model.asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: true }), body = new pc.Entity("modelo"); body.addChild(inner); box.destroy(); s.entity.addChild(body); s.body = body; s.size.copy(model.size); s.center.copy(model.center);
-      // Las calles van a ras de suelo; lo demás, apoyado.
-      const road = partOf(s.asset)?.category === "Terrenos" && model.size.y < 1.2; body.setLocalPosition(0, road ? 0.07 - (model.floor + model.size.y) : -model.floor, 0); s.center.y = road ? 0 : model.size.y / 2;
-      if (model.clips.idle) { inner.addComponent("anim", { activate: true }); inner.anim!.assignAnimation("Quieto", model.clips.idle); }
+      const model = await this.models.get(s.asset); if (this.dead || this.shown.get(s.piece.id) !== s) return;
+      const body = this.models.copia(s.asset, model); box.destroy(); s.entity.addChild(body); s.body = body; s.size.copy(model.size); s.center.copy(model.center); s.center.y = esSuelo(s.asset, model) ? 0 : model.size.y / 2;
       s.lookKey = ""; this.put(s); this.dress(s); this.poke();
     } catch (error) { if (!this.dead) { this.hooks.problem(`${s.piece.name}: ${error instanceof Error ? error.message : "no se ha podido cargar"}`); this.poke(); } }
-  }
-  private model(id: string): Promise<Model> {
-    let saved = this.models.get(id);
-    if (!saved) {
-      saved = (async () => {
-        const part = partOf(id); if (!part?.url) throw new Error("esta pieza no está a mano ahora");
-        decoder ??= MeshoptDecoder.ready.then(() => pc.meshoptInitialize({ decoder: MeshoptDecoder })); await decoder;
-        const contents = await readFile(part.url, part.private); if (this.dead) throw new Error("cerrado");
-        const asset = await new Promise<pc.Asset>((done, fail) => { const a = new pc.Asset(id, "container", { url: `${id}.glb`, filename: "pieza.glb", contents }); a.once("load", () => done(a)); a.once("error", (e: unknown) => fail(new Error(String(e)))); this.app.assets.add(a); this.app.assets.load(a); });
-        const container = asset.resource as pc.ContainerResource & { animations?: pc.Asset[] }, probe = container.instantiateRenderEntity(); this.app.root.addChild(probe); probe.syncHierarchy();
-        const box = new pc.BoundingBox(); let first = true;
-        for (const r of probe.findComponents("render") as pc.RenderComponent[]) for (const m of r.meshInstances) { if (first) { box.copy(m.aabb); first = false; } else box.add(m.aabb); }
-        probe.destroy(); const lo = box.getMin();
-        const clip = container.animations?.map((x) => x.resource as pc.AnimTrack).find((x) => /idle/i.test(x.name));
-        return { asset, size: box.halfExtents.clone().mulScalar(2), center: box.center.clone(), floor: lo.y, clips: clip ? { idle: clip } : {} };
-      })();
-      saved.catch(() => this.models.delete(id)); this.models.set(id, saved);
-    }
-    return saved;
   }
   /** Una pieza que no cargó vuelve a intentarlo: el catálogo del servidor puede llegar después. */
   retry() { for (const s of this.shown.values()) if (!s.body && partOf(s.asset)?.url) { for (const c of [...s.entity.children]) c.destroy(); void this.fill(s); } }
