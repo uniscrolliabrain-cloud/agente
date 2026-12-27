@@ -15,7 +15,18 @@
     "guion-video-corto",
     "responder-comunidad",
     "revisar-perfiles",
-    "pedir-testimonio"
+    "pedir-testimonio",
+    "listar-fichas-reel",
+    "obtener-ficha-reel",
+    "revisar-ficha-reel",
+    "preparar-guion-reel",
+    "validar-guion-reel",
+    "preparar-objetivo-reel",
+    "preparar-pistas-reel",
+    "preparar-rubrica-reel",
+    "revisar-licencias-reel",
+    "preparar-plan-editor-reel",
+    "preparar-temario-reel"
   ],
   "skillRefs": []
 }
