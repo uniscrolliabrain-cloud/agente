@@ -1,3 +1,4 @@
+import { backgroundFailure } from "../../log.ts";
 import { randomUUID } from "node:crypto";
 import type { EventBus } from "../events/index.ts";
 import type {
@@ -133,7 +134,7 @@ export class AgentRuntimeManager {
     };
     await this.db
       .put(runtime.tenantId, "runtime-checkpoints", { id: checkpoint.runtimeId, ...checkpoint })
-      .catch(() => {});
+      .catch((error) => backgroundFailure("guardar punto de avance", error));
   }
 
   activeCount(owner: string): number {

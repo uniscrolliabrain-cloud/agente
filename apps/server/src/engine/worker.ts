@@ -562,7 +562,7 @@ export class TaskWorker {
             recentEvents: [...recentEvents.entries()].map(([k, v]) => ({ key: k, ...v })).slice(-64),
           },
         },
-      ).catch(() => {});
+      ).catch((error) => backgroundFailure("guardar el avance de la tarea", error));
       await this.db.put(owner, "run-events", {
         id,
         taskId,

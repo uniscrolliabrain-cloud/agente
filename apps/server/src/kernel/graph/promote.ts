@@ -10,6 +10,7 @@
 // No escribe en ningun sitio todavia: la escritura real (business graph,
 // memoria, policy, audit) es un bloque posterior.
 
+import { backgroundFailure } from "../../log.ts";
 import type { KernelContext } from "../context/kernel-context.ts";
 import type { Thought } from "./thought.ts";
 import type { Kernel } from "../kernel.ts";
@@ -244,7 +245,7 @@ export class Promoter {
             actor: thought.actor.id,
             source: "kernel.promoter",
           })
-          .catch(() => {});
+          .catch((error) => backgroundFailure("grafo: guardar entidad", error));
       }
     }
 
@@ -262,7 +263,7 @@ export class Promoter {
             // PROMOTER_WRITE_MEMORY_CATEGORY_V1
             category: "proceso",
           })
-          .catch(() => {});
+          .catch((error) => backgroundFailure("guardar recuerdo aprendido", error));
       }
     }
     void this.deps.kernel.deps.audit

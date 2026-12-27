@@ -584,7 +584,7 @@ export class AgentService {
           taskId: value.id,
           from: "running",
           to: "queued",
-        }).catch(() => {});
+        }).catch((error) => backgroundFailure("avisar de tarea recuperada", error));
       }
       });
     }
@@ -1051,7 +1051,7 @@ export class AgentService {
               date: new Date().toISOString(),
               title: `meta:${hint.rule}`,
               detail: hint.message.slice(0, 500),
-            }).catch(() => {});
+            }).catch((error) => backgroundFailure("guardar observación", error));
           }
         }
       } catch (error) {
@@ -1139,7 +1139,7 @@ export class AgentService {
       id: "default",
       tenantId,
       updatedAt: new Date().toISOString(),
-    }).catch(() => {});
+    }).catch((error) => backgroundFailure("asegurar empresa", error));
   }
   /**
    * Contexto de sistema para el chat. Presupuesto duro: cada campo tiene su tope,
@@ -2209,7 +2209,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } catch (error) {
       // Si la tarea falla, el goal queda huerfano. Lo borramos para no
       // dejar basura y que el proximo refresh no lo vuelva a proponer.
-      await this.db.remove(owner, "goals", goal.id).catch(() => {});
+      await this.db.remove(owner, "goals", goal.id).catch((error) => backgroundFailure("borrar objetivo sin tarea", error));
       throw error;
     }
     // DECIDE_IDEA_TASKID_FIX_V1 - la idea ya esta en "accepted" desde el primer

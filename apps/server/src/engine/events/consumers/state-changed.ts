@@ -1,4 +1,5 @@
 // STATE_CHANGED_CONSUMER_V1
+import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
 import type { SystemEvent } from "../types.ts";
 import { globalSubscribers } from "../subscriber.ts";
@@ -22,7 +23,7 @@ export function startStateChangedConsumer(
           to: typeof p.to === "string" ? p.to : "",
           occurredAt: event.emittedAt,
         })
-        .catch(() => {});
+        .catch((error) => backgroundFailure("apuntar cambio de estado", error));
     }),
   );
   return {
