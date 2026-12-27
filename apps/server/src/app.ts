@@ -269,7 +269,7 @@ export async function createApp(
         );
       }
     })
-    .catch(() => {});
+    .catch((error) => backgroundFailure("cargar los agentes", error));
   // BUSINESS_OS_FIXED_V1
   // EVENTBUS_TENANT_RESOLVER_V1 - fuera de una peticion no hay scope; el bus
   // resuelve el tenant real del owner en vez de usar owner como tenant.

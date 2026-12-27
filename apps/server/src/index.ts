@@ -252,7 +252,7 @@ alerts.start();
           for (const tenantId of ownersWithConsumers) {
             await store.purgeOlderThan(tenantId, 10 * 60 * 1000).catch(() => 0);
           }
-        } catch { /* noop */ }
+        } catch (error) { backgroundFailure("limpieza de pistas", error); }
       })();
     }, 5 * 60 * 1000);
     metaHintsCleanup.unref?.();
@@ -268,7 +268,7 @@ alerts.start();
             "kernel-audit-index": 365,
             "meta-hints": 30,
           });
-        } catch { /* noop */ }
+        } catch (error) { backgroundFailure("limpieza por antigüedad", error); }
       })();
     }, 60 * 60 * 1000);
     retentionPurge.unref?.();

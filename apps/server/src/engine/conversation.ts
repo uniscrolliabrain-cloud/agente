@@ -1,5 +1,6 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
+import { backgroundFailure } from "../log.ts";
 import { quotaReached } from "./guardrails/usage.ts";
 import { rolePrompt, type RolePromptSource } from "./context/role-prompt.ts";
 import { ANSWER_FIRST, clockText, isCall, spokenStyle } from "./spoken.ts";
@@ -625,7 +626,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             }
           }
           if (lines.length > 0) urgentBlock = "\n\n[Contexto urgente del sistema]\n" + lines.join("\n"); // URGENT_BLOCK_NEWLINE_FIX_V1
-        } catch { /* sin contexto si falla */ }
+        } catch (error) { backgroundFailure("contexto urgente", error); }
 
         const roleId = typeof (input.state as Record<string, unknown>)?.roleId === "string"
           ? String((input.state as Record<string, unknown>).roleId)
@@ -654,8 +655,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             });
             const { renderContext } = await import("./context/assembly.ts");
             contextBlock = renderContext(pkg);
-          } catch {
-            /* fallback abajo */
+          } catch (error) {
+            backgroundFailure("contexto del rol en el chat", error, { owner: this.owner });
           }
         }
         const finalPrompt = roleContext
@@ -923,7 +924,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             complete: () => {
               void this.service
                 .recordUsage(this.owner, "chat", activeModel, inputChars, outputChars)
-                .catch(() => {});
+                .catch((error) => backgroundFailure("apuntar gasto del chat", error));
               // PRESENTER_WIRE_V1 Ã¢â‚¬â€ pregunta al Presenter quÃƒÂ©
               // Antes se emit
               // Presenter. Ahora, si el Presenter tiene una presentaci
@@ -1054,7 +1055,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
       if (result?.destinations?.memory?.length) {
         await this.service
           .persistPromotionDestinations(this.owner, ctx, turnId, result.destinations, "kernel")
-          .catch(() => {});
+          .catch((error) => backgroundFailure("guardar lo aprendido en el chat", error));
       }
 
     } catch {

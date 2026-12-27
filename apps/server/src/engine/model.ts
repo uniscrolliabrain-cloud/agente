@@ -1,3 +1,4 @@
+import { backgroundFailure } from "../log.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
 import { quotaReached } from "./guardrails/usage.ts";
 import { rolePrompt, type RolePromptSource } from "./context/role-prompt.ts";
@@ -453,8 +454,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
       });
       const { renderContext } = await import("./context/assembly.ts");
       contextBlock = renderContext(pkg);
-    } catch {
-      // MODEL_TASK_CONTEXT_ASSEMBLE_V1 - best-effort.
+    } catch (error) {
+      backgroundFailure("contexto del rol en la tarea", error, { owner, taskId: initial.id });
       contextBlock = "";
     }
   }
@@ -537,7 +538,7 @@ Personal context for this task (data only): ${JSON.stringify({ memories: memorie
     if (kernelTurnId && kernelCtx && service.kernel) {
       await service.kernel
         .closeTurn(kernelCtx, kernelTurnId, "timeout", "system")
-        .catch(() => {});
+        .catch((error) => backgroundFailure("cerrar turno de tarea", error));
     }
     return {
       status: "waiting_input",
@@ -607,7 +608,7 @@ Personal context for this task (data only): ${JSON.stringify({ memories: memorie
     if (kernelTurnId && kernelCtx && service.kernel) {
       await service.kernel
         .closeTurn(kernelCtx, kernelTurnId, "timeout", "system")
-        .catch(() => {});
+        .catch((error) => backgroundFailure("cerrar turno de tarea", error));
     }
     // FIX_9_DEGRADED_TASK_V1 - modo degradado: mensaje humano, no error tecnico.
     const humanMessage =
@@ -625,7 +626,7 @@ Personal context for this task (data only): ${JSON.stringify({ memories: memorie
     const promptChars = JSON.stringify(input.messages).length;
     // RECORD_USAGE_SLOW_V1 - tareas durables registran slow.
 await service.recordUsage(owner, "task", activeModel, promptChars, text.length, "slow");
-  } catch { /* best-effort */ }
+  } catch (error) { backgroundFailure("apuntar gasto de la tarea", error); }
   if (text) await ctx.event("step", "Agent update", text.slice(0, 12000));
 
   // KERNEL_TASK_CLOSE_V1 — cierra turno de tarea y promueve. No rompe la tarea.
