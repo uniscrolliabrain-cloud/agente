@@ -12,7 +12,7 @@ Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](READ
 | 3. Multitenant | Reunido en convergencia | Rama `cierre/03-multitenant` | 20 pruebas en PostgreSQL 17, con el modo autónomo y el rol restringido del fixture RLS. Sin certificar Cognition V2 compartida de extremo a extremo. |
 | 4. Marca por empresa | Reunido en convergencia | Commit `8eebd60c9` | Prueba de autorización del backend en verde y ocho [capturas sintéticas](capturas-marca/) de escritorio y móvil en claro y oscuro. |
 | 5. Aplicación | Implementado en `cierre/05-aplicacion` | [Guía Android](../../manual/APLICACION-ANDROID.md) | Diez pruebas focales, tipos, build web, caché offline en Chromium, APK y AAB de ensayo en local. CI, emulador, firma de distribución, VAPID de la instalación y móvil pendientes de comprobar. |
-| 6. Lo casi acabado | Sin empezar | | |
+| 6. Lo casi acabado | En `cierre/06-remates` | [Manual](../../manual/08-RUNTIME.md#edición-parcial-documentos-propios-recetas-y-verificación) | Edición exacta de selección, corpus con revisión explícita, decisión de borradores y evidencia del verificador. Los cuatro interruptores están desactivados de fábrica. |
 | 7. Cerrar | Sin empezar | | |
 
 Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo).

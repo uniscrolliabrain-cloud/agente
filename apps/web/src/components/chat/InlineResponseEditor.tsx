@@ -7,6 +7,7 @@ export interface ResponseEdit {
   messageId: string;
   expectedContent: string;
   content: string;
+  selection?: { start: number; end: number; replacement: string };
 }
 
 interface Props {
@@ -15,6 +16,15 @@ interface Props {
   render: (text: string) => ReactNode;
   onCommit: (edit: ResponseEdit) => Promise<void>;
   disabled?: boolean;
+}
+
+// La textarea convierte CRLF en LF. La revisión usa el texto original.
+function originalOffset(text: string, position: number): number {
+  let index = 0;
+  for (let count = 0; count < position && index < text.length; count++, index++) {
+    if (text[index] === "\r" && text[index + 1] === "\n") index++;
+  }
+  return index;
 }
 
 /** Never claims persistence: the caller must resolve only after a verified commit. */
@@ -27,6 +37,7 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   const [error, setError] = useState("");
   const [selection, setSelection] = useState<{start:number;end:number} | null>(null);
   const [preview, setPreview] = useState(false);
+  const [replacement, setReplacement] = useState<NonNullable<ResponseEdit["selection"]> | null>(null);
   const busy = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -57,18 +68,21 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   const close = useCallback(() => {
     setSelection(null);
     setPreview(false);
+    setReplacement(null);
     setBase(null);
     setDraft("");
     setError("");
     requestAnimationFrame(() => trigger.current?.focus());
   }, []);
-  const save = useCallback(async (finish: boolean) => {
-    if (busy.current || latest.current.disabled || base === null || base !== latest.current.content || !draft.trim() || draft.length > 32000 || draft === base) return;
+  const save = useCallback(async (finish: boolean, range?: NonNullable<ResponseEdit["selection"]>) => {
+    if (base === null) return;
+    const updated = range ? base.slice(0, range.start) + range.replacement + base.slice(range.end) : draft;
+    if (busy.current || latest.current.disabled || base !== latest.current.content || !updated.trim() || updated.length > 32000 || updated === base) return;
     busy.current = true;
     setSaving(true);
     setError("");
     try {
-      await latest.current.onCommit({ messageId, expectedContent: base, content: draft });
+      await latest.current.onCommit({ messageId, expectedContent: base, content: updated, ...(range ? { selection: range } : {}) });
       if (finish) close();
       else setBase(draft);
     } catch (e) {
@@ -79,10 +93,10 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
     }
   }, [base, draft, messageId, close]);
   useEffect(() => {
-    if (!editing || saving || disabled || conflict || error || !draft.trim() || draft.length > 32000 || draft === base) return;
+    if (!editing || replacement || saving || disabled || conflict || error || !draft.trim() || draft.length > 32000 || draft === base) return;
     const timer = window.setTimeout(() => { void save(false); }, 2500);
     return () => window.clearTimeout(timer);
-  }, [editing, saving, disabled, conflict, error, draft, base, save]);
+  }, [editing, replacement, saving, disabled, conflict, error, draft, base, save]);
   useEffect(() => {
     if (!editing || (!saving && draft === base)) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -104,7 +118,20 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
         {([{format:"bold", label:"Negrita", Icon:Bold}, {format:"italic", label:"Cursiva", Icon:Italic}, {format:"heading", label:"Título", Icon:Heading2}, {format:"bullet", label:"Lista", Icon:List}, {format:"quote", label:"Cita", Icon:Quote}, {format:"code", label:"Código", Icon:Code}] as const).map(({format,label,Icon}) =>
           <button key={format} type="button" disabled={saving || disabled || conflict} title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={() => applyFormat(format)} style={{ background:"transparent", border:0, color:"inherit", padding:8, cursor:"pointer" }}><Icon size={15}/></button>)}
       </div>}
-      {preview ? render(draft) : <textarea ref={input} aria-label="Editar respuesta" value={draft} readOnly={saving}
+      {import.meta.env.VITE_AGNTIA_RESPONSE_SELECTION === "true" && selection && !replacement && draft === base && !conflict &&
+        <button type="button" disabled={saving || disabled} onClick={() => {
+          const start = originalOffset(draft, selection.start), end = originalOffset(draft, selection.end);
+          setReplacement({ start, end, replacement: draft.slice(start, end) });
+        }}>Reemplazar selección</button>}
+      {replacement && <div>
+        <label>Texto de sustitución
+          <textarea value={replacement.replacement} maxLength={32000} disabled={saving}
+            onChange={event => setReplacement({ ...replacement, replacement: event.currentTarget.value })} />
+        </label>
+        <button type="button" disabled={saving} onClick={() => setReplacement(null)}>Cancelar sustitución</button>
+        <button type="button" disabled={saving || disabled || conflict} onClick={() => void save(true, replacement)}>Guardar solo la selección</button>
+      </div>}
+      {preview ? render(draft) : <textarea ref={input} aria-label="Editar respuesta" value={draft} readOnly={saving || replacement !== null}
         maxLength={32000} onSelect={event => { const {selectionStart:start,selectionEnd:end} = event.currentTarget; setSelection(start === end ? null : {start,end}); }} onChange={event => { setDraft(event.target.value); setSelection(null); setError(""); }}
         onKeyDown={event => {
           if (event.key === "Escape" && !saving && draft === base) { event.preventDefault(); close(); }

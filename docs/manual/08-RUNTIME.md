@@ -73,3 +73,16 @@ tarea guardada aún apunta a sus pasos históricos, se rechaza antes de ejecutar
 ningún paso. Los registros y los informes guardados permanecen disponibles
 según sus permisos. Véanse [Cognición](09-COGNICION.md) y el
 [registro de piezas guardadas](../pendientes/GUARDADO.md).
+
+## Edición parcial, documentos propios, recetas y verificación
+
+- **Editar una selección.** Activa `AGNTIA_RESPONSE_SELECTION=true` en el servidor y `VITE_AGNTIA_RESPONSE_SELECTION=true` al construir la web. En el editor de una respuesta guardada, selecciona el texto y pulsa **Reemplazar selección**. Escribe el texto exacto y guarda. El servidor comprueba la revisión vigente y que el resto no haya cambiado. El historial permite restaurar una versión. El original y el recibo del agente se conservan. Es una edición humana directa.
+- **Documentos de un profesional.** Activa `AGNTIA_PROFESSIONAL_CORPUS=true`. La carga admite PostgreSQL de una instalación con publicación y activación verificables. El dueño aporta documentos, manifiesto con sus hashes de Git y el componente de cognición. Las referencias deben constar en la publicación activa de ese profesional. Se indexa y vincula expresamente cada documento, con dos confirmaciones distintas. La ruta existente `POST /api/cognition-v2/rag/prepare` admite `personaId` además de `query` para preparar la consulta de ese profesional fuera de Fast.
+- **Recetas propuestas.** Activa `AGNTIA_LEARNING_REVIEW=true` y construye la web con `VITE_AGNTIA_LEARNING_REVIEW=true`. En Ajustes, el propietario ve sus propuestas, los éxitos confirmados y sus fallos. Puede descartarlas o pegar una especificación en el formato de `POST /api/sops/patterns/compile` para aceptar y guardar un borrador inactivo. La firma de un patrón por sí sola no determina el orden ni los parámetros de los pasos. La publicación y activación conservan sus propias aprobaciones.
+- **Verificación.** `AGNTIA_VERIFICATION_EVENTS=true` registra el resultado del verificador ya utilizado por el runtime. Si la opinión del modelo difiere de las reglas, el Kernel muestra un aviso para revisión humana. La opinión no certifica efectos ni abre una aprobación de ejecución. Las estadísticas administrativas de los últimos treinta días separan las verificaciones con una segunda opinión de las que solo aplicaron reglas. Si no hubo comparación, devuelven `agreementRate: null`.
+
+Para cargar un documento, ejecuta `pnpm corpus:profesional --help` en la instalación que quieras configurar. Los tres pasos reciben el mismo manifiesto, componente, empresa, persona, propietario y referencia.
+
+1. `plan` muestra el digest que hay que confirmar antes de indexar.
+2. `indexar --confirmo <digest>` usa el RAG existente y muestra el digest de la fuente ya indexada. Puede usar la configuración de embeddings de esa instalación.
+3. `vincular --ingesta <digest-del-plan> --confirmo <digest-del-vínculo>` registra el vínculo al documento indexado. Si cambió la publicación, la activación o el documento, se rechaza la operación. El índice común no incluye esas fuentes en búsquedas ni en la reparación automática de vectores.

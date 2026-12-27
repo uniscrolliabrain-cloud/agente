@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-733 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+734 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -201,6 +201,7 @@
 - [c05-employees-agents.test.ts](../../../tests/c05-employees-agents.test.ts) · 9 — nueve identidades distintas: owner + dos empleados por empresa
 - [c05-role-revocation.test.ts](../../../tests/c05-role-revocation.test.ts) · 2 — revocar el rol corta la aprobación y la bandeja de la empresa en la petición siguiente
 - [c05-shared-actions.test.ts](../../../tests/c05-shared-actions.test.ts) · 4 — el admin de la empresa ve y aprueba la propuesta preparada por el member
+- [campaign-block6.test.ts](../../../tests/campaign-block6.test.ts) · 3 — la edición parcial respeta lo seleccionado, niega otro tenant y permite restaurar
 - [canonical-owner.test.ts](../../../tests/canonical-owner.test.ts) · 1 — canonical GitHub owner leaves ACME without deleting its historical data
 - [capacidades-vivas.test.ts](../../../tests/capacidades-vivas.test.ts) · 2 — cada capacidad registrada tiene quien la ejecute
 - [captura-conocimiento.test.ts](../../../tests/captura-conocimiento.test.ts) · 2 — el propietario la enciende, la grabación se lee una vez y el equipo puede usarla

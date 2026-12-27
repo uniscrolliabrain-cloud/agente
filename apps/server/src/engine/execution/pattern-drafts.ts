@@ -1,4 +1,6 @@
+// Prepara borradores inactivos a partir de especificaciones revisadas.
 import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
+import type { TenantScopedStore } from "../../db-tenant.ts";
 import type { Store } from "../../db.ts";
 import type { PatternCompiler } from "./pattern-compiler.ts";
 
@@ -7,7 +9,7 @@ import type { ProceduralLearning } from "../../../../../packages/domain/src/lear
 type Draft = Awaited<ReturnType<PatternCompiler["compile"]>>;
 type DraftRecord = {id:string;tenantId:string;actorId:string;draft:Draft};
 export class PatternDraftStore {
-  constructor(private readonly db:Store,private readonly compiler:PatternCompiler,
+  constructor(private readonly db:Store|TenantScopedStore,private readonly compiler:PatternCompiler,
     private readonly authorize:(tenantId:string,actorId:string)=>Promise<void>) {}
   /** Explicit human-authored spec; a learned signature never becomes a procedure by itself. */
   async prepareFromCandidate(tenantId:string,actorId:string,candidateId:string,input:unknown) {

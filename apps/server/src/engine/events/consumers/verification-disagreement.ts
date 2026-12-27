@@ -11,6 +11,8 @@ export function startVerificationDisagreementConsumer(
     globalSubscribers.subscribe(owner, (event: SystemEvent) => {
       if (event.type !== "verification.disagreement") return;
       const p = event.payload as Record<string, unknown>;
+      // Una opinión discrepante produce un aviso del Kernel, no una aprobación de ejecución.
+      if (p.advisoryOnly === true) return;
       const id = `vd-${event.id}`;
       void db
         .insertIfAbsent(event.owner, "approval-requests", {

@@ -1,3 +1,5 @@
+import { readVerificationStats } from "./engine/verification/events.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 import { createHash } from "node:crypto";
 // ADMIN_ROUTES_V1 - endpoints de admin para observabilidad.
 
@@ -229,26 +231,11 @@ export function adminRoutes(service: AgentService, users: UserService) {
     return c.json({ roleId, tasks: mine, events: myEvents });
   });
 
-  // ADMIN_VERIFICATION_STATS_V1 - tasa de acuerdos LLM vs determinista.
   app.get("/tenants/:tenantId/verification-stats", async (c) => {
-    const owner = c.get("owner");
-    await requireAdmin(owner);
+    await requireAdmin(c.get("owner"));
     const tenantId = c.req.param("tenantId");
-    const events = await service.db.list<{ type: string; payload?: Record<string, unknown> }>(tenantId, "system-events", { limit: 5000 });
-    const executed = events.filter((e) => e.type === "verification.executed");
-    const disagreements = events.filter((e) => e.type === "verification.disagreement");
-    const byMethod: Record<string, number> = {};
-    for (const e of executed) {
-      const m = String(e.payload?.method ?? "unknown");
-      byMethod[m] = (byMethod[m] ?? 0) + 1;
-    }
-    return c.json({
-      tenantId,
-      totalExecuted: executed.length,
-      totalDisagreements: disagreements.length,
-      agreementRate: executed.length > 0 ? 1 - disagreements.length / executed.length : 1,
-      byMethod,
-    });
+    if (currentTenantScope()?.tenantId !== tenantId) throw new AppError("Empresa fuera de la sesión", 403);
+    return c.json({ tenantId, ...await readVerificationStats(service.db, tenantId) });
   });
 
   // ADMIN_ROUTES_BUILD_APPLY_V1

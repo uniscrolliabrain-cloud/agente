@@ -34,6 +34,7 @@
     "provision-client": "tsx scripts/provision-client.ts",
     "historias:cargar": "tsx scripts/cargar-historias.ts",
     "provision:slice": "tsx scripts/provision-vertical-slice.ts",
+    "corpus:profesional": "tsx scripts/professional-corpus.ts",
     "pmv:agentes": "tsx scripts/pmv-agentes.ts",
     "bootstrap:agency": "tsx scripts/bootstrap-agency.ts",
     "backup:create": "tsx scripts/backup.ts",
