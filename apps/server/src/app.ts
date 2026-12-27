@@ -411,8 +411,9 @@ export async function createApp(
   runtimeSweepTimer.unref?.();
   const workspaceRegistry = new WorkspaceRegistry();
   const marketplace = new SkillMarketplace(db);
-  const memory = new MemoryService(db, rag);
-  const context = new ContextEngine(db, graph, memory, bus);
+  // Una sola memoria para toda la app, sobre el almacén separado por empresa.
+  const memory = new MemoryService(tdb, rag);
+  const context = new ContextEngine(tdb, graph, memory, bus);
   // COGNITION_CARD_APP_WIRE_V1 - store persistente de tarjetas del slow.
   const { CognitionCardStore } = await import("./kernel/cognition/card-store.ts");
   const cognitionCards = new CognitionCardStore(db);
@@ -577,7 +578,7 @@ export async function createApp(
     rag,
     undefined,
     bus,
-    { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
+    { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, memory, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
     // WS_ENGINE_DISPATCH_V1
   );
   if (browserPush) agent.browserNotice = browserPush.schedule;

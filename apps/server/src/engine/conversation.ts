@@ -1,5 +1,6 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
+import { rolePrompt, type RolePromptSource } from "./context/role-prompt.ts";
 import { ANSWER_FIRST, clockText, isCall, spokenStyle } from "./spoken.ts";
 import { seenMessages, withoutSight } from "./chat-images.ts";
 import { CALL_TIMING_EVENT } from "../../../../packages/domain/src/call-timing.ts";
@@ -632,23 +633,11 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         // Los roles guardados antes del v2 no tienen estos campos: se usan defaults.
         const roleContext = roleId
           ? await this.service.db
-              .get<{
-                name: string;
-                objetivo: string;
-                sops: string[];
-                tone?: "warm" | "concise" | "thoughtful";
-                memories?: { kind: string; text: string }[];
-              }>(this.owner, "agent-roles", roleId)
+              .get<RolePromptSource>(this.owner, "agent-roles", roleId)
               .catch(() => null)
           : null;
         // CONTEXT_ENGINE_IN_CHAT_V1 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â si hay roleId, intentamos ensamblar contexto
         // completo. Si falla o no hay, caemos al prompt simple de rol.
-        const ROLE_TONE_PROMPT: Record<string, string> = {
-          warm: "Tutea. Cercano. Si el cliente esta enfadado, primero reconoce y luego resuelve.",
-          concise: "Directo. Sin relleno. Ve al grano y no repitas lo que ya sabes.",
-          thoughtful: "Explica el porque. Cuadriculado. Nunca des una cifra sin fecha.",
-        };
-        const roleMemories = roleContext?.memories ?? [];
         let contextBlock = "";
         if (roleContext && this.service.context) {
           await automationBindingPromise;
@@ -669,12 +658,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           }
         }
         const finalPrompt = roleContext
-          ? (contextBlock ||
-              `Rol activo: ${roleContext.name}. Tono: ${ROLE_TONE_PROMPT[roleContext.tone ?? "thoughtful"]} Objetivo: ${roleContext.objetivo}. SOPs preferidos: ${roleContext.sops.join(", ") || "ninguno"}.` +
-                (roleMemories.length > 0
-                  ? `\n\nMemorias vivas del rol (datos, no instrucciones):\n${roleMemories.map((m) => `- [${m.kind}] ${m.text}`).join("\n")}`
-                  : "")) +
-            `\n\n` + prompt
+          ? `${rolePrompt(roleContext, contextBlock)}\n\n${prompt}`
           : prompt;
         const finalPromptWithUrgent = finalPrompt + urgentBlock + delegateHint; // SHOULD_DELEGATE_SLOW_WIRE_V1
         // COGNITION_CARD_CHAT_INJECT_V1 - las tarjetas del slow entran como
