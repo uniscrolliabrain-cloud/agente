@@ -46,7 +46,7 @@ Antes de integrar, comprobar la base actual y el alcance autorizado. No asumir q
 La antesala está activa: todo cambio pasa por ella antes de llegar a producción, las urgencias también.
 
 1. Sal de `antesala` actualizada y abre el PR **hacia `antesala`, nunca hacia `main`**. No hagas push directo a ninguna de las dos.
-2. Al entrar, la CI repite las pruebas, marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
+2. Al entrar, la CI comprueba que ese contenido exacto ya pasó las pruebas (si no, las repite), marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
 3. Solo el responsable decide el PR `antesala` → `main`. Mientras dure la [campaña de cierre](docs/pendientes/campana/README.md), ha autorizado a quien la lleva a unirlo con las condiciones que allí se dicen. Se une con merge commit, sin squash. Entrar en `main` publica en producción.
 4. Un cambio rechazado se revierte en `antesala`.
 
