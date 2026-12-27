@@ -302,6 +302,13 @@ export function pathsOf(seed: number): ColorPath[] {
     }
     return { zone, color, tiles };
   });
+  pathCache.set(seed, out);
+  return out;
+}
+
+/** Sendas de la campaña, separadas del contrato de los tres caminos clásicos. */
+export function sendasDelBosque(seed: number): ColorPath[] {
+  const out: ColorPath[] = [];
   for (const [i, [from, to]] of SENDAS_BOSQUE.entries()) {
     const a = CLAROS_BOSQUE.find(c => c.id === from), b = CLAROS_BOSQUE.find(c => c.id === to);
     if (!a || !b) continue;
