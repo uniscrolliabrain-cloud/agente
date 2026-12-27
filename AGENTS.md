@@ -8,7 +8,7 @@ Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agn
 
 26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo. La congelación se declara tras comprobar el mismo contenido en `antesala` y `main`, la salud del despliegue y la etiqueta de cierre.
 
-- El cierre está encargado a Codex en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.
+- El cierre está en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.
 - La [plataforma](docs/pendientes/PLATAFORMA.md) y las [ideas](docs/pendientes/IDEAS.md) están registradas, no encargadas.
 - Los grafos y el bus se conservan: se seguirá con ellos más adelante.
 - La voz, el teléfono y el vídeo se quedan como están. No apagar ni revertir.
