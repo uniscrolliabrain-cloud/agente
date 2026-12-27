@@ -13,9 +13,9 @@ export function installationWebRoutes(brandForInstallation: () => Promise<Compan
           { src: "/app-icons/empresa-maskable.svg", sizes: "512x512", type: "image/svg+xml", purpose: "maskable" },
         ]
       : [
-          { src: "/agntiapro-icon.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/app-icons/agntia-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "/app-icons/agntia-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/agntiapro-icon.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/app-icons/agntia-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/app-icons/agntia-maskable.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ];
     return c.body(JSON.stringify({
       id: "/", name, short_name: name, lang: "es", start_url: "/?acceso=1", scope: "/",

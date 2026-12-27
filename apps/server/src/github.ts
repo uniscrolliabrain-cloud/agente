@@ -12,6 +12,7 @@ import type { ComposioPersonalClient } from "../../../packages/integrations/src/
 import { OutcomeUnknownError } from "../../../packages/domain/src/errors.ts";
 import type { Store } from "./db.ts";
 import type { ChatTool, ChatToolset } from "./engine/chat-tool.ts";
+import { despiertoAhora } from "./despertador.ts";
 import { AppError } from "./errors.ts";
 import { runInTenantScope, type TenantScope } from "./tenant-scope.ts";
 
@@ -122,6 +123,7 @@ export class GitHubService {
   /** Herramientas de quien habla, o null si no ha conectado GitHub (no ocupan contexto). */
   async toolset(scope: TenantScope, owner: string, signal?: AbortSignal): Promise<ChatToolset | null> {
     if (!this.composio || scope.actorId !== owner) return null;
+    const alarma = despiertoAhora();
     const within = <T>(work: () => Promise<T>) => runInTenantScope(scope, work);
     const connected = await within(async () => {
       const saved = await this.saved(owner);
@@ -209,6 +211,7 @@ export class GitHubService {
         }),
       tool("github_create_branch", "Create a branch from another one (default branch if omitted).",
         z.object({ repo, branch: ref, from: ref.optional() }), async (a) => {
+          const ajena = alarma?.ramaAjena(a.branch); if (ajena) return { error: ajena };
           const from = a.from ?? await defaultBranch(a.repo);
           const sha = (await request("GET", `/repos/${a.repo}/commits/${encodeURIComponent(from)}`)).sha;
           await request("POST", `/repos/${a.repo}/git/refs`, { body: { ref: `refs/heads/${a.branch}`, sha } });
@@ -219,6 +222,7 @@ export class GitHubService {
           content: z.string().max(200_000).optional(), edits: z.array(z.object({ oldText: z.string().min(1), newText: z.string() })).min(1).max(30).optional() }),
         async (a) => {
           if ((a.content === undefined) === (a.edits === undefined)) return { error: "Usa content o edits, uno de los dos." };
+          const ajena = alarma?.ramaAjena(a.branch); if (ajena) return { error: ajena };
           if (a.branch.replace(/^refs\/heads\//, "") === await defaultBranch(a.repo)) return { error: "En la rama principal no se escribe directamente: crea una rama." };
           let current: { sha: string; text: string } | undefined;
           if (a.edits) current = await getFile(a.repo, a.path, a.branch);
@@ -240,6 +244,7 @@ export class GitHubService {
           // `sha` hace que GitHub rechace el cambio si el archivo cambio entretanto.
           const saved = await request("PUT", `/repos/${a.repo}/contents/${encodePath(a.path)}`, { body: {
             message: a.message, branch: a.branch, content: Buffer.from(text, "utf8").toString("base64"), ...(current ? { sha: current.sha } : {}) } });
+          alarma?.apunta({ repo: a.repo, rama: a.branch, archivo: a.path, commit: String(saved.commit?.sha ?? "").slice(0, 9) });
           return { saved: a.path, branch: a.branch, commit: String(saved.commit?.sha ?? "").slice(0, 9), created: !current };
         }),
       tool("github_open_pr", "Open a pull request so the person can review the branch. It never merges.",

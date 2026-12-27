@@ -29,6 +29,11 @@ export function agentConfigured(config: Config) {
         ))
   );
 }
+/** El chat de una persona, sea cual sea el camino que atiende a su empresa. Lo usan el chat y el despertador. */
+export function chatAgent(config: Config, service: AgentService, owner: string, automationThreads?: AutomationThreads): CognitionV2ChatAgent | ConversationAgent {
+  const cognition = service.cognitionV2;
+  return cognition?.enabledForRequest() ? new CognitionV2ChatAgent(cognition, owner) : new ConversationAgent(config, service, owner, automationThreads);
+}
 export function makeRuntime(config: Config, service: AgentService, auth: Auth, automationThreads?: AutomationThreads) {
   const ownerFor = async (request: Request) => service.cognitionV2?.enabledForRequest()
     ? currentTenantScope()!.actorId
@@ -41,10 +46,7 @@ export function makeRuntime(config: Config, service: AgentService, auth: Auth, a
       }) };
     }
     const owner = await ownerFor(request);
-    const cognition = service.cognitionV2;
-    return { default: cognition?.enabledForRequest()
-      ? new CognitionV2ChatAgent(cognition, owner)
-      : new ConversationAgent(config, service, owner, automationThreads) };
+    return { default: chatAgent(config, service, owner, automationThreads) };
   };
   const runtime = new CopilotRuntime({ agents });
   return createCopilotHonoHandler({ runtime, basePath: "/api/copilotkit" });

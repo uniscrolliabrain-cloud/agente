@@ -32,7 +32,7 @@ self.addEventListener("push", event => {
   if (event.data?.text() !== "aviso") return;
   event.waitUntil(self.registration.showNotification("AgntiaPro", {
     body: "Tienes un aviso. Abre tu espacio para verlo.",
-    icon: "/agntiapro-icon.png",
+    icon: "/agntiapro-icon.png?v=2",
     tag: "agntia-aviso",
   }));
 });
