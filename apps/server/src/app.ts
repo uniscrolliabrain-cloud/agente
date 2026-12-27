@@ -56,6 +56,7 @@ import { Files, MEDIA_MAX_BYTES } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { GitHubService } from "./github.ts";
+import { chatSight } from "./engine/chat-images.ts";
 import { professionalReadings } from "./engine/reading-tools.ts";
 import { sucesos, workToolset } from "./engine/work-tools.ts";
 import { teamToolset } from "./engine/agents/personas/team-tool.ts";
@@ -1154,6 +1155,10 @@ export async function createApp(
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
+    if (process.env.AGNTIA_PROFESSIONAL_CORPUS === "true" && !db.recordsRls) {
+      const { createProfessionalRagBindingReader } = await import("./engine/cognition/v2/professional-rag-bindings.ts");
+      cognitionV2.readProfessionalRagBindings = createProfessionalRagBindingReader(db);
+    }
     cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
@@ -1255,6 +1260,9 @@ export async function createApp(
   });
   // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
   if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
+  // CHAT_FOTOS_V1 - ver las fotos del chat, igual para LAIA y para los demás.
+  agent.chatImages = (scope, owner, messages, onlyNow) => chatSight(files, scope, owner, messages, onlyNow);
+  if (cognitionV2) cognitionV2.chatImages = agent.chatImages;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
     const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
@@ -1476,6 +1484,10 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/skills", skillsRoutes(tdb));
   const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
   app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  if (process.env.AGNTIA_LEARNING_REVIEW === "true") {
+    const { learningReviewRoutes } = await import("./skills/learning-review-routes.ts");
+    app.route("/api/sops/learning", learningReviewRoutes(tdb, agent));
+  }
   app.route("/api/sops", sopRoutes(tdb, agent));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
@@ -1561,7 +1573,9 @@ app.post("/api/billing/customer", async (c) => {
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
-  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
+  app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
+    ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
+    complete: (input) => (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) }) }));
   // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
   const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
   app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));

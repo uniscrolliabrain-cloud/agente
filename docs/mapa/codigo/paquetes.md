@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 113 archivos, 11.244 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 113 archivos, 11.268 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -26,7 +26,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [business.ts](../../../packages/domain/src/business.ts) · 124 líneas · lo usan 8 — Entidades y relaciones de la empresa (versión 1). Dentro: `entityTypeSchema`, `provenanceSchema`, `businessEntitySchema`, `businessRelationSchema`, `businessFieldSchema`.
 - [call-timing.ts](../../../packages/domain/src/call-timing.ts) · 16 líneas · lo usan 4 · 1 prueba — Lo que tarda el servidor en cada tramo de una respuesta hablada. Solo viaja en las llamadas y solo lleva milisegundos: nunca texto ni identidad. Dentro: `CALL_TIMING_EVENT`, `CALL_STAGES`, `parseCallTiming`, `CallServerTiming`.
 - [capability-package.ts](../../../packages/domain/src/capability-package.ts) · 73 líneas · lo usan 22 · 16 pruebas — Forma de un paquete de capacidades instalable. Dentro: `capabilityPackageManifestSchema`, `validateCapabilityPackage`, `CapabilityPackageManifest`, `CapabilityExecutionContext`, `CapabilityExecutionResult`.
-- [capability.ts](../../../packages/domain/src/capability.ts) · 76 líneas · lo usan 33 · 25 pruebas — Forma de una capacidad: herramienta, skill o procedimiento que se puede ejecutar. Dentro: `capabilityRiskSchema`, `capabilitySideEffectSchema`, `capabilityCostSchema`, `capabilityContractSchema`, `tenantCapabilityBundleSchema`.
+- [capability.ts](../../../packages/domain/src/capability.ts) · 76 líneas · lo usan 33 · 26 pruebas — Forma de una capacidad: herramienta, skill o procedimiento que se puede ejecutar. Dentro: `capabilityRiskSchema`, `capabilitySideEffectSchema`, `capabilityCostSchema`, `capabilityContractSchema`, `tenantCapabilityBundleSchema`.
 - [card-ontology.ts](../../../packages/domain/src/card-ontology.ts) · 92 líneas · lo usan 6 · 1 prueba — Familias y dimensiones de las tarjetas cognitivas. Dentro: `CARD_ONTOLOGY_ID`, `CARD_ONTOLOGY_VERSION`, `cardFamilySchema`, `semanticProviderEvidenceSchema`, `chromaticProfileSchema`.
 - [card-selection.ts](../../../packages/domain/src/card-selection.ts) · 84 líneas · solo lo usan pruebas · 1 prueba — Elige qué tarjeta aprobada toca. Dentro: `CardPriorityConflict`, `selectCard`, `assertCardPublicationUnambiguous`, `CardMatch`.
 - [child-inventory.ts](../../../packages/domain/src/child-inventory.ts) · 15 líneas · lo usan 2 · 1 prueba — Lista de repositorios hijos y lo que ofrecen. Dentro: `childRepositoryNames`, `compileChildInventory`.
@@ -48,13 +48,13 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [fichas.ts](../../../packages/domain/src/fichas.ts) · 199 líneas · lo usan 19 · 4 pruebas — Lo que guarda la empresa sin depender de otro programa. Dentro: `MODULO_IDS`, `CADA`, `MODULOS`, `despues`, `proxima`.
 - [flow.ts](../../../packages/domain/src/flow.ts) · 33 líneas · lo usan 2 · 1 prueba — Relaciones de un organigrama. Dentro: `flowRelationSchema`, `flowSchema`, `FlowRelation`, `Flow`.
 - [form-spec.ts](../../../packages/domain/src/form-spec.ts) · 29 líneas · lo usa form-builder.ts — Contrato de formularios asistidos con procedencia. Dentro: `formFieldSpecSchema`, `formSpecSchema`, `FormFieldSpec`, `FormSpec`.
-- [goal.ts](../../../packages/domain/src/goal.ts) · 61 líneas · lo usan 3 · 1 prueba — Forma de un objetivo: estado, prioridad y cuándo se cumple. Dentro: `goalStatusSchema`, `goalPrioritySchema`, `successCriterionSchema`, `goalConstraintSchema`, `goalSchema`.
+- [goal.ts](../../../packages/domain/src/goal.ts) · 61 líneas · lo usan 3 · 2 pruebas — Forma de un objetivo: estado, prioridad y cuándo se cumple. Dentro: `goalStatusSchema`, `goalPrioritySchema`, `successCriterionSchema`, `goalConstraintSchema`, `goalSchema`.
 - [index.ts](../../../packages/domain/src/index.ts) · 269 líneas · lo usan 31 · 37 pruebas — Entrada de los contratos. Dentro: `emailDraftSchema`, `eventDraftSchema`, `proposalSchema`, `WorkspaceMode`, `Section`.
 - [jwt.ts](../../../packages/domain/src/jwt.ts) · 48 líneas · lo usan 4 · 1 prueba — Datos que trae una sesión. Dentro: `jwtPayloadSchema`, `tenantClaimOf`, `JwtPayload`.
 - [kernel-contracts.ts](../../../packages/domain/src/kernel-contracts.ts) · 93 líneas · lo usan 8 · 1 prueba — Contratos de la puerta de autoridad y sus procedimientos. Dentro: `templateSchema`, `procedureStepSchema`, `procedureSchema`, `authorityEffectSchema`, `authorityRuleSchema`.
 - [kernel-thought-view.ts](../../../packages/domain/src/kernel-thought-view.ts) · 14 líneas · lo usa kernel.ts — Forma sencilla de un pensamiento. Dentro: `KernelThoughtView`.
 - [kernel.ts](../../../packages/domain/src/kernel.ts) · 90 líneas · lo usan 6 · 1 prueba — Contrato del kernel. Dentro: `KernelRole`, `KernelContext`, `KernelThought`, `KernelTurn`, `KernelPort`.
-- [learning.ts](../../../packages/domain/src/learning.ts) · 55 líneas · lo usan 3 — Formas de lo aprendido: hechos, patrones y fallos. Dentro: `learningFactSchema`, `learningPatternSchema`, `failureLessonSchema`, `proceduralLearningSchema`, `LearningFact`.
+- [learning.ts](../../../packages/domain/src/learning.ts) · 55 líneas · lo usan 4 — Formas de lo aprendido: hechos, patrones y fallos. Dentro: `learningFactSchema`, `learningPatternSchema`, `failureLessonSchema`, `proceduralLearningSchema`, `LearningFact`.
 - [live.ts](../../../packages/domain/src/live.ts) · 44 líneas · lo usa index.ts · 1 prueba — Prioridad y urgencia de la actividad en vivo. Dentro: `pickPrimary`, `alertUrgency`, `LiveActivity`, `LiveKind`.
 - [longitudinal.ts](../../../packages/domain/src/longitudinal.ts) · 110 líneas · lo usan 2 · 1 prueba — Formas de la historia larga de personas y empresas. Dentro: `longitudinalScopeSchema`, `anchorAnnotationSchema`, `longitudinalDeltaSchema`, `narrativeSourceManifestSchema`, `narrativeDraftSchema`.
 - [messaging.ts](../../../packages/domain/src/messaging.ts) · 69 líneas · lo usan 4 — Mensajeria entre roles y aprobaciones primitivas. Dentro: `agentMessageIntentSchema`, `agentMessageSchema`, `handoffSchema`, `approvalStatusSchema`, `approvalRequestSchema`.
@@ -64,7 +64,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [ontology.ts](../../../packages/domain/src/ontology.ts) · 179 líneas · lo usan 7 — Modelo de cómo piensa el sistema. Declarado, sin hacer del todo. Dentro: `ontologyBundleSchema`, `cognitiveAttentionSchema`, `cognitiveProgressSchema`, `cognitivePromotionSchema`, `cognitivePresentationSchema`.
 - [operation-proposal.ts](../../../packages/domain/src/operation-proposal.ts) · 116 líneas · lo usan 12 · 4 pruebas — Propuesta de una operación y la decisión sobre ella. Dentro: `operationTargetSchema`, `operationProposerSchema`, `operationProposalSchema`, `authorityDecisionSchema`, `pendingReviewViewSchema`.
 - [organizational-primitives.ts](../../../packages/domain/src/organizational-primitives.ts) · 152 líneas · solo lo usan pruebas · 2 pruebas — Piezas experimentales para describir una organización. Dentro: `exactOrganizationalRefKey`, `organizationalAssessmentDraftSchema`, `summarizeChecks`, `describePair`, `candidateRank`.
-- [outcome.ts](../../../packages/domain/src/outcome.ts) · 42 líneas · lo usan 6 · 1 prueba — Resultado estructurado de una ejecucion. Dentro: `outcomeStatusSchema`, `outcomeEvidenceSchema`, `outcomeMetricSchema`, `outcomeSchema`, `OutcomeStatus`.
+- [outcome.ts](../../../packages/domain/src/outcome.ts) · 42 líneas · lo usan 6 · 2 pruebas — Resultado estructurado de una ejecucion. Dentro: `outcomeStatusSchema`, `outcomeEvidenceSchema`, `outcomeMetricSchema`, `outcomeSchema`, `OutcomeStatus`.
 - [plan.ts](../../../packages/domain/src/plan.ts) · 63 líneas · lo usan 5 · 2 pruebas — Forma de un plan y sus versiones. Dentro: `planStatusSchema`, `planStepStatusSchema`, `planStepSchema`, `planSchema`, `PlanStatus`.
 - [policy-context.ts](../../../packages/domain/src/policy-context.ts) · 60 líneas · lo usan 4 — Datos que se miran para decidir un permiso. Dentro: `policyContextActionSchema`, `policyContextSchema`, `fieldPolicySchema`, `reactionConditionSchema`, `reactionActionSchema`.
 - [policy.ts](../../../packages/domain/src/policy.ts) · 47 líneas · lo usan 5 · 1 prueba — Forma de una regla de permiso. Dentro: `policyActionSchema`, `policyResourceSchema`, `policySubjectSchema`, `policyConditionSchema`, `policyEffectSchema`.
@@ -84,7 +84,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [view-envelope.ts](../../../packages/domain/src/view-envelope.ts) · 61 líneas · lo usan 13 · 5 pruebas — Vista lista para pintar, con sus datos. Dentro: `viewProvenanceSchema`, `viewFreshnessSchema`, `viewPermissionsSchema`, `viewSourceSchema`, `viewEnvelopeSchema`.
 - [views.ts](../../../packages/domain/src/views.ts) · 154 líneas · lo usan 14 · 3 pruebas — Descripción de una vista. Dentro: `runtimeViewSpecSchema`, `parseRuntimeViewSpec`, `RuntimeViewSpec`, `ViewKpi`, `ViewQueueItem`.
 - [workspace-spec.ts](../../../packages/domain/src/workspace-spec.ts) · 109 líneas · lo usan 3 — Descripción de un espacio según los datos de la empresa. Dentro: `viewKindSchema`, `columnSpecSchema`, `actionSpecSchema`, `dataSourceSpecSchema`, `provenanceChipSchema`.
-- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 58 líneas · lo usan 6 · 3 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
+- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 82 líneas · lo usan 10 · 6 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
 
 ## packages/domain/src/actors
 

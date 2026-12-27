@@ -33,9 +33,17 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
   };
   app.post("/rag/prepare", async (c) => {
     const actor = await identity(c);
-    const input = z.strictObject({ query: z.string().min(1).max(4000) }).parse(await c.req.json());
+    const input = z.strictObject({ query: z.string().min(1).max(4000), personaId: z.string().min(1).max(200).optional() }).parse(await c.req.json());
     if (!runtime.preparedRag) return c.json({ error: "Fuente no configurada" }, 503);
-    return c.json(await runtime.preparedRag.prepare(actor, input.query));
+    if (!input.personaId) return c.json(await runtime.preparedRag.prepare(actor, input.query));
+    if (!runtime.readProfessionalRagBindings) throw new AppError("Corpus profesional desactivado", 404);
+    try {
+      return c.json(await runtime.prepareProfessionalKnowledge(actor, input.personaId, input.query));
+    } catch (error) {
+      if (error instanceof Error && ["ACTOR_CONTEXT_DENIED", "DENIED", "RAG_PROFESSIONAL_PUBLICATION_UNAVAILABLE"].includes(error.message))
+        throw new AppError("El profesional no está disponible para esta cuenta", 403);
+      throw error;
+    }
   });
   app.post("/working", async (c) => {
     const actor = await identity(c);

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 146 archivos, 20.233 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 147 archivos, 20.327 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -40,8 +40,8 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 104 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
 - [CallTimes.tsx](../../../apps/web/src/components/CallTimes.tsx) · 25 líneas · lo usan 2 — Dónde se van los segundos de cada respuesta. Se enciende en Ajustes Voces y caras. Dentro: `CopyTimes`, `CallTimes`.
 - [ChatErrorNotice.tsx](../../../apps/web/src/components/ChatErrorNotice.tsx) · 15 líneas · lo usan 3 — Aviso único para el chat completo y el panel. Dentro: `ChatErrorNotice`.
-- [ChatInput.tsx](../../../apps/web/src/components/ChatInput.tsx) · 369 líneas · lo usan 2 — Caja donde se escribe o dicta el mensaje. Dentro: `ChatInput`.
-- [ChatPanel.tsx](../../../apps/web/src/components/ChatPanel.tsx) · 148 líneas · lo usa App.tsx — Pantalla completa del chat. Dentro: `ChatPanel`.
+- [ChatInput.tsx](../../../apps/web/src/components/ChatInput.tsx) · 364 líneas · lo usan 2 — Caja donde se escribe o dicta el mensaje. Dentro: `ChatInput`.
+- [ChatPanel.tsx](../../../apps/web/src/components/ChatPanel.tsx) · 143 líneas · lo usa App.tsx — Pantalla completa del chat. Dentro: `ChatPanel`.
 - [CommandCenterEditorialView.tsx](../../../apps/web/src/components/CommandCenterEditorialView.tsx) · 98 líneas · lo usa App.tsx — Carga los datos del Centro de mando. Dentro: `CommandCenterEditorialView`, `CommandCenterPresentation`.
 - [CommandPalette.tsx](../../../apps/web/src/components/CommandPalette.tsx) · 190 líneas · lo usa App.tsx — Buscador rápido para ir a cualquier sitio. Dentro: `CommandPalette`.
 - [CompanyBrandSettings.tsx](../../../apps/web/src/components/CompanyBrandSettings.tsx) · 96 líneas · lo usa SettingsMenu.tsx — Permite al propietario editar la marca de su empresa desde Ajustes. Dentro: `CompanyBrandSettings`.
@@ -53,6 +53,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 19 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
 - [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 26 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio en un navegador compatible. Dentro: `InstallAppNotice`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
+- [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
 - [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 281 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
 - [MessageBubble.tsx](../../../apps/web/src/components/MessageBubble.tsx) · 96 líneas · lo usa MessageList.tsx — Un mensaje del chat clásico.
 - [MessageList.tsx](../../../apps/web/src/components/MessageList.tsx) · 57 líneas · lo usa ChatPanel.tsx — Lista de mensajes del chat clásico. Dentro: `MessageList`.
@@ -69,7 +70,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
 - [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 105 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
-- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 414 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
+- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 417 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 218 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 376 líneas · lo usa SidebarV2.tsx — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
@@ -96,14 +97,14 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 Piezas de un mensaje: editar, copiar, versiones y espera.
 
 - [CognitionTimeline.tsx](../../../apps/web/src/components/chat/CognitionTimeline.tsx) · 66 líneas · lo usan 2 — Análisis recientes de los agentes. Dentro: `CognitionTimeline`.
-- [InlineResponseEditor.tsx](../../../apps/web/src/components/chat/InlineResponseEditor.tsx) · 132 líneas · lo usan 8 — Editar una respuesta en el propio chat. Dentro: `InlineResponseEditor`, `ResponseEdit`.
+- [InlineResponseEditor.tsx](../../../apps/web/src/components/chat/InlineResponseEditor.tsx) · 159 líneas · lo usan 8 — Editar una respuesta en el propio chat. Dentro: `InlineResponseEditor`, `ResponseEdit`.
 - [ResponseActions.tsx](../../../apps/web/src/components/chat/ResponseActions.tsx) · 78 líneas · lo usan 2 — Botones de una respuesta: copiar, compartir y escuchar. Dentro: `ResponseActions`.
 - [ResponseHistory.tsx](../../../apps/web/src/components/chat/ResponseHistory.tsx) · 40 líneas · lo usan 2 — Versiones de una respuesta. Dentro: `ResponseHistory`.
 - [SentMessage.tsx](../../../apps/web/src/components/chat/SentMessage.tsx) · 20 líneas · lo usan 2 — Mensaje enviado por la persona. Dentro: `SentMessage`.
 - [ThinkingSpiral.tsx](../../../apps/web/src/components/chat/ThinkingSpiral.tsx) · 15 líneas · lo usan 2 — Animación de espera. Dentro: `ThinkingSpiral`.
 - [response-format.ts](../../../apps/web/src/components/chat/response-format.ts) · 21 líneas · lo usa InlineResponseEditor.tsx · 1 prueba — Pone formato a un trozo de respuesta. Dentro: `formatResponseRange`, `ResponseFormat`.
 - [sent-attachment.css](../../../apps/web/src/components/chat/sent-attachment.css) · 17 líneas · lo usa SentMessage.tsx — Estilos del adjunto enviado.
-- [sent-text.ts](../../../apps/web/src/components/chat/sent-text.ts) · 7 líneas · lo usan 2 · 1 prueba — Limpia el texto de un mensaje con archivo. Dentro: `sentText`.
+- [sent-text.ts](../../../apps/web/src/components/chat/sent-text.ts) · 7 líneas · lo usan 3 · 1 prueba — Limpia el texto de un mensaje con archivo. Dentro: `sentText`.
 - [thinking-spiral.css](../../../apps/web/src/components/chat/thinking-spiral.css) · 5 líneas · lo usa ThinkingSpiral.tsx — Estilos de la animación de espera.
 
 ## apps/web/src/components/chat-ux-v2

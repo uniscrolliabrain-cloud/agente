@@ -15,56 +15,56 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 118 | 24.018 | 28 KB |
-| [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 100 | 20.555 | 26 KB |
-| [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 76 | 11.182 | 21 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 120 | 24.241 | 29 KB |
+| [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 102 | 20.707 | 27 KB |
+| [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 76 | 11.214 | 21 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5563 | 16 KB |
-| [Capacidades y ejecución](codigo/capacidades.md) | Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. | 58 | 5625 | 17 KB |
-| [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6554 | 15 KB |
+| [Capacidades y ejecución](codigo/capacidades.md) | Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. | 58 | 5627 | 17 KB |
+| [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6559 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6045 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 80 | 11.745 | 20 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 203 | 21.939 | 44 KB |
-| [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 146 | 20.233 | 33 KB |
-| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 224 | 25.553 | 53 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 113 | 11.244 | 34 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 178 | 21.892 | 33 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 733 | 61.694 | 110 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 205 | 21.978 | 44 KB |
+| [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 147 | 20.327 | 33 KB |
+| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 271 | 31.134 | 66 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 113 | 11.268 | 34 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 179 | 22.026 | 33 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 741 | 62.499 | 111 KB |
 
 ## Las piezas que más se usan
 
 Cambiar una de estas afecta a mucho código.
 
-- [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 199 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
+- [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 201 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
-- [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 120 — Base de todas las peticiones: sesión, empresa activa y errores.
-- [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 103 — Reexporta los errores comunes de `packages/domain`.
-- [apps/server/src/engine/cognition/v2/storage.ts](../../apps/server/src/engine/cognition/v2/storage.ts) · lo usan 88 — Tablas y consultas de la memoria V2.
-- [apps/server/src/tenant-scope.ts](../../apps/server/src/tenant-scope.ts) · lo usan 88 — Recuerda en qué empresa está la petición en curso.
-- [apps/server/src/db-tenant.ts](../../apps/server/src/db-tenant.ts) · lo usan 77 — Envuelve la base de datos para que cada empresa solo vea lo suyo.
+- [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 123 — Base de todas las peticiones: sesión, empresa activa y errores.
+- [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 104 — Reexporta los errores comunes de `packages/domain`.
+- [apps/server/src/tenant-scope.ts](../../apps/server/src/tenant-scope.ts) · lo usan 93 — Recuerda en qué empresa está la petición en curso.
+- [apps/server/src/engine/cognition/v2/storage.ts](../../apps/server/src/engine/cognition/v2/storage.ts) · lo usan 89 — Tablas y consultas de la memoria V2.
+- [apps/server/src/db-tenant.ts](../../apps/server/src/db-tenant.ts) · lo usan 80 — Envuelve la base de datos para que cada empresa solo vea lo suyo.
 - [packages/domain/src/cognition-v2.ts](../../packages/domain/src/cognition-v2.ts) · lo usan 68 — Formas de los datos de la memoria V2.
 - [packages/domain/src/agent.ts](../../packages/domain/src/agent.ts) · lo usan 46 — Forma de una tarea, sus pasos y estados, y del rol de un agente.
-- [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 42 — Registro técnico con su hilo de seguimiento y los secretos tapados.
-- [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 40 — Lee y comprueba todas las variables de configuración del servidor.
-- [apps/server/src/engine/tenant.ts](../../apps/server/src/engine/tenant.ts) · lo usan 35 — El único sitio donde se averigua la empresa.
+- [apps/server/src/log.ts](../../apps/server/src/log.ts) · lo usan 43 — Registro técnico con su hilo de seguimiento y los secretos tapados.
+- [apps/server/src/config.ts](../../apps/server/src/config.ts) · lo usan 41 — Lee y comprueba todas las variables de configuración del servidor.
+- [apps/server/src/engine/tenant.ts](../../apps/server/src/engine/tenant.ts) · lo usan 36 — El único sitio donde se averigua la empresa.
+- [apps/server/src/users.ts](../../apps/server/src/users.ts) · lo usan 35 — Usuarios: alta, contraseña, rol y datos de cada persona.
 - [packages/domain/src/sop.ts](../../packages/domain/src/sop.ts) · lo usan 35 — Forma de un procedimiento y de cada uno de sus pasos. Contrato central.
-- [apps/server/src/users.ts](../../apps/server/src/users.ts) · lo usan 34 — Usuarios: alta, contraseña, rol y datos de cada persona.
 - [packages/domain/src/capability.ts](../../packages/domain/src/capability.ts) · lo usan 33 — Forma de una capacidad: herramienta, skill o procedimiento que se puede ejecutar.
 
 ## Carpetas
 
 ### Servidor y rutas
 
-- [apps/server/src](codigo/servidor.md#appsserversrc) · 95 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+- [apps/server/src](codigo/servidor.md#appsserversrc) · 96 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
 - [apps/server/src/demo](codigo/servidor.md#appsserversrcdemo) · 2 archivos — Demostración sin llaves reales.
 - [apps/server/src/espacio](codigo/servidor.md#appsserversrcespacio) · 7 archivos — Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [apps/server/src/mail](codigo/servidor.md#appsserversrcmail) · 5 archivos — Correo propio: buzones, conversaciones, borradores y envío.
 - [apps/server/src/middleware](codigo/servidor.md#appsserversrcmiddleware) · 1 archivo — Lo que pasa antes de cada petición.
 - [apps/server/src/routes](codigo/servidor.md#appsserversrcroutes) · 5 archivos — Rutas de analítica, vistas, espacios y Observer.
-- [apps/server/src/skills](codigo/servidor.md#appsserversrcskills) · 3 archivos — Rutas de skills y procedimientos.
+- [apps/server/src/skills](codigo/servidor.md#appsserversrcskills) · 4 archivos — Rutas de skills y procedimientos.
 
 ### Motor de trabajo
 
-- [apps/server/src/engine](codigo/motor.md#appsserversrcengine) · 44 archivos — Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
+- [apps/server/src/engine](codigo/motor.md#appsserversrcengine) · 45 archivos — Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [apps/server/src/engine/auth](codigo/motor.md#appsserversrcengineauth) · 3 archivos — Quién es la persona y en qué empresa está.
 - [apps/server/src/engine/authority](codigo/motor.md#appsserversrcengineauthority) · 10 archivos — Quién puede autorizar qué, y el justificante.
 - [apps/server/src/engine/authz](codigo/motor.md#appsserversrcengineauthz) · 7 archivos — Permisos de lectura y escritura, dato a dato.
@@ -75,7 +75,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/server/src/engine/policy](codigo/motor.md#appsserversrcenginepolicy) · 2 archivos — Permisos por rol y máquinas de estados.
 - [apps/server/src/engine/reactions](codigo/motor.md#appsserversrcenginereactions) · 3 archivos — Cuando pasa algo, proponer el siguiente paso.
 - [apps/server/src/engine/search](codigo/motor.md#appsserversrcenginesearch) · 3 archivos — Buscador general.
-- [apps/server/src/engine/verification](codigo/motor.md#appsserversrcengineverification) · 2 archivos — Comprobar si un trabajo está bien hecho.
+- [apps/server/src/engine/verification](codigo/motor.md#appsserversrcengineverification) · 3 archivos — Comprobar si un trabajo está bien hecho.
 - [apps/server/src/engine/views](codigo/motor.md#appsserversrcengineviews) · 6 archivos — Pantallas que un agente puede servir en el chat.
 - [apps/server/src/engine/workspace](codigo/motor.md#appsserversrcengineworkspace) · 2 archivos — Pantalla inicial de cada rol.
 - [apps/server/src/engine/workspaces](codigo/motor.md#appsserversrcengineworkspaces) · 8 archivos — Los espacios: órdenes, consultas y permisos.
@@ -179,7 +179,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/gift](codigo/web.md#appswebsrcgift) · 6 archivos — Espacio de regalo y familia.
 - [apps/web/src/hooks](codigo/web.md#appswebsrchooks) · 16 archivos — Datos y estado que comparten las pantallas.
 - [apps/web/src/landing](codigo/web.md#appswebsrclanding) · 4 archivos — Portada comercial.
-- [apps/web/src/lib](codigo/web.md#appswebsrclib) · 26 archivos — Utilidades: llamadas, voz, fotos, nombres y formato.
+- [apps/web/src/lib](codigo/web.md#appswebsrclib) · 28 archivos — Utilidades: llamadas, voz, fotos, nombres y formato.
 - [apps/web/src/observer](codigo/web.md#appswebsrcobserver) · 2 archivos — Pantalla del Observer.
 - [apps/web/src/portal](codigo/web.md#appswebsrcportal) · 2 archivos — Portal para personas de fuera.
 - [apps/web/src/product/base](codigo/web.md#appswebsrcproductbase) · 3 archivos — Bases comunes de las pantallas de producto.
@@ -212,7 +212,7 @@ Cambiar una de estas afecta a mucho código.
 
 - [apps/web/src/asistente](codigo/web-chat.md#appswebsrcasistente) · 10 archivos — Asistente de voz: «hey Laia» y reconocer solo tu voz.
 - [apps/web/src/chat-flow](codigo/web-chat.md#appswebsrcchat-flow) · 4 archivos — Cómo aparece el texto del chat, a ritmo de lectura.
-- [apps/web/src/components](codigo/web-chat.md#appswebsrccomponents) · 59 archivos — Piezas de la app: chat, menús, barras, ajustes y móvil.
+- [apps/web/src/components](codigo/web-chat.md#appswebsrccomponents) · 60 archivos — Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [apps/web/src/components/chat](codigo/web-chat.md#appswebsrccomponentschat) · 10 archivos — Piezas de un mensaje: editar, copiar, versiones y espera.
 - [apps/web/src/components/chat-ux-v2](codigo/web-chat.md#appswebsrccomponentschat-ux-v2) · 12 archivos — El chat actual.
 - [apps/web/src/components/command-center](codigo/web-chat.md#appswebsrccomponentscommand-center) · 9 archivos — Piezas del Centro de mando.
@@ -260,7 +260,8 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/tasks-automations-v1](codigo/web-pantallas.md#appswebsrcworkspacestasks-automations-v1) · 8 archivos — Tareas y automatizaciones.
 - [apps/web/src/workspaces/team-v1](codigo/web-pantallas.md#appswebsrcworkspacesteam-v1) · 4 archivos — Equipo.
 - [apps/web/src/workspaces/world-studio-v1](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1) · 19 archivos — Gaming: crear mundos y personajes.
-- [apps/web/src/workspaces/world-studio-v1/live](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1live) · 14 archivos — El mundo en 3D en marcha.
+- [apps/web/src/workspaces/world-studio-v1/live](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1live) · 27 archivos — El mundo en 3D en marcha.
+- [apps/web/src/workspaces/world-studio-v1/live/campus](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1livecampus) · 34 archivos — Criaturas en pantalla: la lista (ir, llamar, quién la lleva) y los botones de subir, bajar y gesto mientras montas.
 
 ### Paquetes comunes
 
@@ -296,7 +297,7 @@ Cambiar una de estas afecta a mucho código.
 - [infra/correo](codigo/programas.md#infracorreo) · 1 archivo — Entrada del correo desde Cloudflare.
 - [infra/servidor](codigo/programas.md#infraservidor) · 1 archivo — Publicación automática en el servidor.
 - [infra/servidor/voz](codigo/programas.md#infraservidorvoz) · 4 archivos — Voz y dictado propios.
-- [scripts](codigo/programas.md#scripts) · 59 archivos — Órdenes de consola: preparar empresas, copias, pruebas, migraciones y Termux.
+- [scripts](codigo/programas.md#scripts) · 60 archivos — Órdenes de consola: preparar empresas, copias, pruebas, migraciones y Termux.
 - [scripts/actors](codigo/programas.md#scriptsactors) · 1 archivo — Preparar fichas de profesionales.
 - [scripts/antesala](codigo/programas.md#scriptsantesala) · 1 archivo — Informe de la antesala.
 - [scripts/audits](codigo/programas.md#scriptsaudits) · 12 archivos — Auditorías automáticas del código.
@@ -312,12 +313,12 @@ Cambiar una de estas afecta a mucho código.
 
 ## Lo demás del repositorio
 
-- [docs](../../docs) · 5037 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
+- [docs](../../docs) · 5038 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 326 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 19 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
-- [tests](../../tests) · 709 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
+- [tests](../../tests) · 712 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
 - [infra](../../infra) · 29 archivos — Servidor propio: publicación automática, correo, voz y métricas.
 
 ## Cómo se pone al día

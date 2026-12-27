@@ -102,6 +102,7 @@ import { LlmPlanner } from "./planner/llm-planner.ts";
 import { LlmReplanner } from "./planner/replanner.ts";
 // VERIFIER_V1 - verifica outcomes.
 import { DeterministicVerifier } from "./verification/verifier.ts";
+import { verificationReports } from "./verification/events.ts";
 import { LlmVerifier } from "./verification/llm-verifier.ts";
 // BUSINESS_OS_ORCHESTRATOR_V1 - ciclo completo.
 import { BusinessOSOrchestrator } from "./orchestrator/orchestrator.ts";
@@ -194,6 +195,8 @@ export class AgentService {
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   /** GITHUB_CHAT_V1 - herramientas de GitHub de quien habla, si conecto su cuenta. */
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
+  /** CHAT_FOTOS_V1 - la foto que adjunta quien habla; la pone app.ts. */
+  chatImages?: import("./cognition/v2/runtime.ts").CognitionV2Runtime["chatImages"];
   /** MOTORES_V1 - el modelo elegido para cada agente y si está en pausa. */
   motores?: Pick<import("../motores.ts").Motores, "de">;
   /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
@@ -351,7 +354,8 @@ export class AgentService {
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
     this.planner = new LlmPlanner(config, new StubPlanner(), (tenantId) => this.tenantConfigForTenant(tenantId));
     const deterministic = new DeterministicVerifier();
-    this.verifier = new LlmVerifier(config, deterministic, (tenantId) => this.tenantConfigForTenant(tenantId));
+    this.verifier = new LlmVerifier(config, deterministic, (tenantId) => this.tenantConfigForTenant(tenantId),
+      process.env.AGNTIA_VERIFICATION_EVENTS === "true" && bus ? verificationReports(bus) : undefined);
     // ORCHESTRATOR_DEPS_WIRE_V1 - el orquestador recibe las deps.
     this.orchestrator = new BusinessOSOrchestrator({
       context: {

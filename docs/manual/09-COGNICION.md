@@ -46,6 +46,14 @@ Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hab
 
 Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la persona vuelve con LAIA. El clasificador externo (JEV) no está conectado a esta función.
 
+## Fotos en el chat
+
+`chat-images.ts` (`CHAT_FOTOS_V1`) entrega al modelo la foto que adjunta quien habla, tanto en el chat de LAIA como en el de los profesionales. El mensaje guardado sigue siendo texto con la marca `[Adjunto: nombre, id: …]`; la foto se lee en cada turno con los permisos de esa persona y su empresa, y no entra en el historial, la memoria ni los recibos.
+
+- **Qué se entrega:** JPG, PNG, WebP o GIF de hasta 3,7 MB, según su contenido real. Vale la del mensaje o, si no trae, la última de los dos mensajes anteriores; en una llamada, solo la del momento. La web reduce antes las fotos grandes y pasa HEIC a JPG si el dispositivo sabe abrirlo.
+- **Si el modelo no la admite:** se prueban los demás modelos del agente y, si ninguno puede, el primero contesta sin la foto y avisado de que no la ha visto. El modelo de casa (Ollama) solo recibe texto. Un proveedor que descarte la foto sin dar error no se detecta.
+- **Límites:** no cubre vídeo, documentos escaneados ni las tareas de fondo. Al pasar a otro profesional hay que volver a adjuntarla. La foto se envía al proveedor del modelo elegido y su texto se trata como dato, no como orden.
+
 ## Conocimiento preparado: documentos y ficha profesional
 
 La conversación no abre archivos ni recorre fuentes. El worker lo hace antes, en pasos acotados y repetibles, y necesita `COGNITION_V2_EMBEDDED_WORKER=true` o un worker propio.
@@ -140,6 +148,7 @@ Aprender puede consistir en descubrir nuevas composiciones de primitivas existen
 - **Una nota mal escrita se pide otra vez.** Si la respuesta de Slow no se puede leer, [`provider.ts`](../../apps/server/src/engine/cognition/v2/provider.ts) se la vuelve a pedir una sola vez, diciendo qué campo falla. Si tampoco vale, la cola la cierra como fallida y guarda el motivo.
 - **Leer tarde no cambia el orden.** Slow puede leer un turno con retraso. Solo se le enseñan las notas de lo dicho hasta ese turno, y lo que el agente ya apuntó de esa misma frase no abre una duda ([`context.ts`](../../apps/server/src/engine/cognition/v2/context.ts), `nearest`).
 - **Citar de más no tira la nota.** Si la clasificación cita otra frase que se le dio y en la que la nota no se apoya, se quita la cita. Una referencia que nunca se le dio sigue siendo un fallo.
+- **Certeza en claro.** Cada nota llega a Fast con `certainty`: si lo dijo la persona, lo dice un documento, se entendió de lo hablado o es una suposición (`certeza` en `context.ts`).
 - **Decisiones, riesgos y oportunidades** pasan a la memoria semántica igual que las observaciones, como propuesta y sin autoridad ([`receipt-memory.ts`](../../apps/server/src/engine/cognition/v2/receipt-memory.ts)).
 
 ## La empresa en la cabeza

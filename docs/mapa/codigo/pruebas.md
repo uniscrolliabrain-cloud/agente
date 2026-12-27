@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-733 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+741 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -68,6 +68,7 @@
 - [agenda-model.test.ts](../../../apps/web/tests/agenda-model.test.ts) · 4 — semana de lunes a domingo, con cambio de año y de hora
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match
 - [app-bridge.test.ts](../../../apps/web/tests/app-bridge.test.ts) · 2 — el borrador avisa, se recoge una sola vez y uno vacío no molesta
+- [campus-construir.test.ts](../../../apps/web/tests/campus-construir.test.ts) · 3 — el mundo guarda si tiene campus, las zonas quitadas y el piso de cada pieza; los…
 - [chat-audit.test.ts](../../../apps/web/tests/chat-audit.test.ts) · 8 — DEEP-003: el cajón solo se vacía si el mensaje se ha admitido, y una edición en curso…
 - [chat-draft.test.ts](../../../apps/web/tests/chat-draft.test.ts) · 5 — lo escrito en una conversación no aparece en otra y sigue al volver
 - [chat-flow.test.ts](../../../apps/web/tests/chat-flow.test.ts) · 6 — no pierde, duplica ni desordena texto, sea cual sea la red o los fotogramas
@@ -86,6 +87,7 @@
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 4 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
 - [formato-chat.test.ts](../../../apps/web/tests/formato-chat.test.ts) · 2 — pasos separados por líneas en blanco son una lista; una sublista no reinicia los números
+- [gran-mundo-ia.test.ts](../../../apps/web/tests/gran-mundo-ia.test.ts) · 11 — construir en el gran mundo: el catálogo tiene formas propias y se guarda delante del…
 - [gran-mundo.test.ts](../../../apps/web/tests/gran-mundo.test.ts) · 17 — la misma semilla da siempre el mismo mundo y otra semilla da otro
 - [hojas.test.ts](../../../apps/web/tests/hojas.test.ts) · 3 — los números se leen y se escriben en español
 - [knowledge-read-model.test.ts](../../../apps/web/tests/knowledge-read-model.test.ts) · 2 — foreign, expired and duplicate references fail closed
@@ -95,6 +97,7 @@
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 4 — los mundos de partida son válidos y cada uno lleva a quien entra
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
+- [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected; knowledge stays a live-only pilot
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
@@ -121,6 +124,8 @@
 - [product-work.test.ts](../../../apps/web/tests/product-work.test.ts) · 7 — execution states retain different business meanings
 - [real-session.test.ts](../../../apps/web/tests/real-session.test.ts) · 1 — sesión real
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
+- [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él
+- [semana.test.ts](../../../apps/web/tests/semana.test.ts) · 6 — lee lo que escriben, con acentos, guiones y nombres del juego
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado
 - [studio-chat.test.ts](../../../apps/web/tests/studio-chat.test.ts) · 9 — entrar en Gaming abre el chat de Gonzo y salir devuelve el que había
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact
@@ -201,11 +206,13 @@
 - [c05-employees-agents.test.ts](../../../tests/c05-employees-agents.test.ts) · 9 — nueve identidades distintas: owner + dos empleados por empresa
 - [c05-role-revocation.test.ts](../../../tests/c05-role-revocation.test.ts) · 2 — revocar el rol corta la aprobación y la bandeja de la empresa en la petición siguiente
 - [c05-shared-actions.test.ts](../../../tests/c05-shared-actions.test.ts) · 4 — el admin de la empresa ve y aprueba la propuesta preparada por el member
+- [campaign-block6.test.ts](../../../tests/campaign-block6.test.ts) · 3 — la edición parcial respeta lo seleccionado, niega otro tenant y permite restaurar
 - [canonical-owner.test.ts](../../../tests/canonical-owner.test.ts) · 1 — canonical GitHub owner leaves ACME without deleting its historical data
 - [capacidades-vivas.test.ts](../../../tests/capacidades-vivas.test.ts) · 2 — cada capacidad registrada tiene quien la ejecute
 - [captura-conocimiento.test.ts](../../../tests/captura-conocimiento.test.ts) · 2 — el propietario la enciende, la grabación se lee una vez y el equipo puede usarla
 - [centro-mando-espacial.test.ts](../../../tests/centro-mando-espacial.test.ts) · 3 — el saludo sigue la hora local
 - [chat-continuidad.test.ts](../../../tests/chat-continuidad.test.ts) · 5 — si no se guarda la respuesta, el aviso pide conservarla y nunca crear otra conversación
+- [chat-fotos.test.ts](../../../tests/chat-fotos.test.ts) · 4 — la foto del mensaje, o la de hace poco, se entrega con su tipo real
 - [chat-views.test.ts](../../../tests/chat-views.test.ts) · 3 — cada vista trae datos reales, dice de cuándo son y se calla lo que no sabe
 - [code-bridge-url.test.ts](../../../tests/code-bridge-url.test.ts) · 1 — CODE_BRIDGE_URL solo admite el propio servidor y sin ella conserva la direccion de Fly
 - [code-campaign-store.test.ts](../../../tests/code-campaign-store.test.ts) · 1 — campaign records are scoped, versioned and do not grant task authority
@@ -264,7 +271,7 @@
 - [demo-model.test.ts](../../../tests/demo-model.test.ts) · 6 — aquarium research distinguishes exhibit entries from navigation and only quotes…
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock
-- [elia.test.ts](../../../tests/elia.test.ts) · 6 — Elia: el programa y su isla salen de las fichas, y lo que no sabe lo dice
+- [elia.test.ts](../../../tests/elia.test.ts) · 5 — Elia: contesta siempre ella, y lo que sabe lo lee antes
 - [engine.test.ts](../../../tests/engine.test.ts) · 6 — two workers claim one task only once
 - [entity-resolver.test.ts](../../../tests/entity-resolver.test.ts) · 1 — entity resolver encuentra por CIF
 - [espacio.test.ts](../../../tests/espacio.test.ts) · 11 — cuenta: el enlace se usa una vez, la contraseña es de la persona y entrar no revela…
@@ -312,7 +319,7 @@
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
 - [motores.test.ts](../../../tests/motores.test.ts) · 3 — Modelos: cada motor usa su llave y ninguna prestada
-- [mundos.test.ts](../../../tests/mundos.test.ts) · 3 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
+- [mundos.test.ts](../../../tests/mundos.test.ts) · 7 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
 - [node-ref.test.ts](../../../tests/node-ref.test.ts) · 6 — canonicalNode normaliza acentos, mayusculas y espacios
 - [oauth-account-aliases.test.ts](../../../tests/oauth-account-aliases.test.ts) · 2 — los alias mal escritos no se aceptan
 - [oauth.test.ts](../../../tests/oauth.test.ts) · 6 — old refresh cannot overwrite a newly connected Google account
@@ -608,7 +615,7 @@
 - [sops-calidad.test.ts](../../../tests/capacidades/sops-calidad.test.ts) · 3 — N3: las 12 recetas históricas cumplen la estructura de receta buena
 - [sops-captar.test.ts](../../../tests/capacidades/sops-captar.test.ts) · 1 — N5: las 13 recetas de captar corren enteras con datos de ejemplo
 - [sops-carga-plan.test.ts](../../../tests/capacidades/sops-carga-plan.test.ts) · 1 — N9: la carga en una empresa existente solo crea lo que falta y no pisa nada
-- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 65 recetas con estructura, relevo, referencias y herramientas válidas
+- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 66 recetas con estructura, relevo, referencias y herramientas válidas
 - [sops-dirigir.test.ts](../../../tests/capacidades/sops-dirigir.test.ts) · 1 — N8: cuidar y dirigir corre entero con datos de ejemplo
 - [sops-entregar-dinero.test.ts](../../../tests/capacidades/sops-entregar-dinero.test.ts) · 1 — N7: entregar y dinero corren enteras con datos de ejemplo
 - [sops-runtime.test.ts](../../../tests/capacidades/sops-runtime.test.ts) · 3 — sop.ejecutar.api + runtime: admisión idempotente, worker, evidencia y artefacto persistido
@@ -743,6 +750,7 @@
 
 ## tests/examen
 
+- [certeza.test.ts](../../../tests/examen/certeza.test.ts) · 1 — cada nota llega con lo segura que es, en claro
 - [decisiones.test.ts](../../../tests/examen/decisiones.test.ts) · 1 — una decisión y un riesgo pasan a la memoria de la persona y salen en otro chat
 - [documentos.test.ts](../../../tests/examen/documentos.test.ts) · 6 — cada trozo lleva el título de su apartado y las tablas repiten su cabecera
 - [drive.test.ts](../../../tests/examen/drive.test.ts) · 1 — Drive: entra, cambia, se retira y no se mezcla entre personas

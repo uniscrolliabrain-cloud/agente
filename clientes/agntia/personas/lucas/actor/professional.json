@@ -13,7 +13,8 @@
   "sopRefs": [
     "idear-juego",
     "preparar-prototipo",
-    "probar-juego"
+    "probar-juego",
+    "usar-mastermind"
   ],
   "skillRefs": []
 }

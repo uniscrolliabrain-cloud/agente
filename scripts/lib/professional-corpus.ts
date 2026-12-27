@@ -8,7 +8,7 @@ const sourceSchema=z.strictObject({
   classification:z.literal("professional"),status:z.literal("pending-review"),
 });
 const manifestSchema=z.strictObject({
-  tenantId:z.literal("agntia"),authority:z.literal("none"),
+  tenantId:actorIdSchema,authority:z.literal("none"),
   status:z.literal("pending-review-not-indexed"),
   sources:z.array(sourceSchema).min(1).max(100),notes:z.string(),
 });
@@ -26,7 +26,7 @@ export async function prepareProfessionalCorpus(raw:unknown, identityId:string,
     throw Error("PROFESSIONAL_CORPUS_DUPLICATE");
   const documents=[];
   for(const s of sources){
-    if(!/^(docs\/operaciones\/agentes\/|docs\/agentes\/expedientes\/)/.test(s.path)||
+    if(!/^docs\/(?:operaciones\/agentes\/|agentes\/expedientes\/|manual\/resources\/professional-corpus\/)/.test(s.path)||
        s.path.split("/").some(part=>part===".."||part==="."||!part)||s.path.includes("\\"))
       throw Error("PROFESSIONAL_CORPUS_PATH");
     const bytes=Buffer.from(await read(s.path));
@@ -50,7 +50,7 @@ export async function prepareProfessionalCorpus(raw:unknown, identityId:string,
 export async function ingestReviewedProfessionalDocument(
   corpus:Awaited<ReturnType<typeof prepareProfessionalCorpus>>,
   ref:string,
-  identity:import("../../packages/domain/src/cognition-v2.ts").CognitiveIdentity,
+  identity:Pick<import("../../packages/domain/src/cognition-v2.ts").CognitiveIdentity,"tenantId"|"actorId"|"owner">,
   rawScope:import("../../apps/server/src/engine/cognition/v2/professional-rag-scope.ts").ProfessionalRagScope,
   declaredRefs:readonly string[],
   rag:Pick<import("../../apps/server/src/engine/rag.ts").RagService,"ingestSource"|"source">,

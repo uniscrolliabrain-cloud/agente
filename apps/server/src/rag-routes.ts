@@ -30,6 +30,7 @@ export function ragRoutes(
     );
     const grouped = new Map<string, { sourceId: string; sourceName: string; chunks: number; firstAt: string }>();
     for (const chunk of all) {
+      if (chunk.sourceId.startsWith("professional:")) continue;
       const existing = grouped.get(chunk.sourceId);
       if (existing) existing.chunks++;
       else grouped.set(chunk.sourceId, { sourceId: chunk.sourceId, sourceName: chunk.sourceName, chunks: 1, firstAt: chunk.createdAt });
@@ -103,6 +104,7 @@ export function ragRoutes(
   app.post("/reingest/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
+    if (id.startsWith("professional:")) throw new AppError("Fuente no disponible", 404);
     const file = await db.get<{ name: string; mimeType?: string }>(owner, "files", id);
     if (!file) throw new AppError("File not found", 404);
     // RAG_REINGEST_TEXT_ONLY_V1 (core-11 PS-05, A12): reuse supported text MIME contract; never index binary bytes.
@@ -119,7 +121,9 @@ export function ragRoutes(
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.delete("/source/:id", async (c) => {
-    await rag.removeSource(c.get("owner"), c.req.param("id"));
+    const id = c.req.param("id");
+    if (id.startsWith("professional:")) throw new AppError("Fuente no disponible", 404);
+    await rag.removeSource(c.get("owner"), id);
     return c.json({ ok: true });
   });
 

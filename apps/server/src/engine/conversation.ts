@@ -1,6 +1,7 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
 import { ANSWER_FIRST, clockText, isCall, spokenStyle } from "./spoken.ts";
+import { seenMessages, withoutSight } from "./chat-images.ts";
 import { CALL_TIMING_EVENT } from "../../../../packages/domain/src/call-timing.ts";
 import { configuredModelForSpec } from "./language-model.ts";
 import "../config.ts";
@@ -43,6 +44,8 @@ import { modelosDeAgente } from "../modelos.ts";
 
 export { buildDailyBriefing, type BriefingRecord } from "./daily-briefing.ts";
 
+/** Marca del intento que contesta sin la foto. */
+const NO_PHOTO = "#sin-foto";
 export class ConversationAgent extends AbstractAgent {
   // CONVERSATION_PENDING_HINTS_FIELD_V1
   private pendingMetaHints: import("../kernel/observers/meta.ts").MetaHint[] = [];
@@ -855,15 +858,21 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           ? await this.service.companyTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, speaking) ?? []
           : [];
         const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        // CHAT_FOTOS_V1 - si ningún modelo admite la foto, el primero contesta sin ella y lo dice.
+        const sight = toolTenant
+          ? await this.service.chatImages?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.messages, isCall(input.state)) ?? null
+          : null;
+        const looking = Boolean(sight?.images.length);
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         // TIEMPOS_LLAMADA_V1 - lo que ha costado preparar el turno, justo antes de llamar al modelo.
         let preparedMs = isCall(input.state) ? Date.now() - turnStartedAt : undefined;
         run = runWithModelFallback(
-          chatModelChain,
-          (model) => {
+          looking ? [...chatModelChain, ...chatModelChain.map((spec) => spec + NO_PHOTO)] : chatModelChain,
+          (spec) => {
+            const model = spec.replace(NO_PHOTO, ""), seen = sight && model !== spec ? withoutSight(sight) : sight;
             activeModel = model;
             const apiKey = modelApiKeys.get(normalizeModelSpec(model)) ?? envApiKeyFor(model);
-            return new BuiltInAgent({
+            const answering = new BuiltInAgent({
               model: configuredModelForSpec(model, [modelProfiles.get(normalizeModelSpec(model))], isCall(input.state)) ?? model, // MAX_STEPS_CONFIG_V1 - configurable.
               ...(apiKey ? { apiKey } : {}),
               // CONV_MAX_STEPS_TENANT_V1 - maxSteps por tenant (fallback env).
@@ -875,13 +884,15 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
               tools: chatTools,
               prompt: finalPromptWithCognition + (recall?.instructions ?? "") + (github?.instructions ?? "") + (mail?.instructions ?? "") + (views?.instructions ?? "") + company.map((set) => set.instructions).join(""),
             });
+            return { run: (asked) => answering.run({ ...asked, messages: seenMessages(asked.messages, seen) as typeof asked.messages }), abortRun: () => answering.abortRun() };
           },
           { ...input, tools: input.tools.filter((t) => t.name === "open_workspace") },
           {
             // FIX_11_A2_CHAT_TIMEOUT_V1 - 2s para el primer byte fallaba en
             // proveedores reales; ahora 8s de primer byte y 45s totales,
             // ambos configurables.
-            firstByteMs: Number(process.env.CHAT_FIRST_BYTE_MS ?? "8000") || 8000,
+            // Mirar una foto tarda más en dar la primera palabra.
+            firstByteMs: Math.max(Number(process.env.CHAT_FIRST_BYTE_MS ?? "8000") || 8000, looking ? 20000 : 0),
             totalMs: Math.max(Number(process.env.CHAT_TOTAL_MS ?? "45000") || 45000, github ? 180000 : 0),
           },
         );
