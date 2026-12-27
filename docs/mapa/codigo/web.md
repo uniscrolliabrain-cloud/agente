@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 203 archivos, 21.928 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 203 archivos, 21.939 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -18,7 +18,7 @@ Configuración y páginas de entrada de la web.
 
 ## apps/web/public
 
-- [offline.html](../../../apps/web/public/offline.html) · 17 líneas — Sin resumen.
+- [offline.html](../../../apps/web/public/offline.html) · 21 líneas — Sin resumen.
 - [sw.js](../../../apps/web/public/sw.js) · 43 líneas — Guarda solo la página genérica sin conexión y muestra avisos sin contenido empresarial.
 
 ## apps/web/scripts
@@ -37,7 +37,7 @@ Entrada de la web comercial.
 Armazón de la aplicación y arranque.
 
 - [App.tsx](../../../apps/web/src/App.tsx) · 802 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
-- [index.css](../../../apps/web/src/index.css) · 4423 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
+- [index.css](../../../apps/web/src/index.css) · 4430 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
 ## apps/web/src/api
