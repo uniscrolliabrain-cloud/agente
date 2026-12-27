@@ -750,6 +750,7 @@ function Application() {
         demo={demoSession}
         onOpenAgenda={() => { setCompanyOpen(false); setSplit(null); setView("agenda"); }}
         onOpenCompany={() => setCompanyOpen(true)}
+        {...(demoSession ? {} : { onOpenAccount: () => { setCompanyOpen(false); setSplit(null); sessionStorage.setItem("agntia_perfil", "cuenta"); setView("perfil"); window.dispatchEvent(new Event("agntia:cuenta")); } })}
         onOpenCode={() => {setMobileChat(false);setChatDock(false);setSettingsOpen(false);setCodeOpen(true);}}
         onOpenObservability={() => setObservabilityOpen(true)}
         onExitDemo={() => { void auth.logout(); }}

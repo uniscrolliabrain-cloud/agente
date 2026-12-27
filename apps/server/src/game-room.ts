@@ -1,9 +1,11 @@
 // GRAN_MUNDO_V2 - salas de dos jugadores: solo pasan recados pequeña (voz por WebRTC, estado del muñeco,
-// lo que dice un personaje con IA). El audio de la voz no pasa por aquí: va cifrado de un navegador a otro.
+// lo que dice un personaje con IA). La voz va cifrada de un navegador a otro; si no se alcanzan, pasa por aquí sin guardarse.
 // Todo vive en la memoria del proceso y caduca solo si nadie está en la sala. Sin datos personales.
 export interface RoomMessage { n: number; de: string; tipo: string; datos: unknown; at: number }
 export interface RoomView { mensajes: RoomMessage[]; presentes: string[] }
 interface Room { msgs: RoomMessage[]; next: number; seen: Map<string, number> }
+/** VOZ_SALA_V1 - recibe cada trozo de voz de los demás. */
+export type Oyente = (hz: number, audio: Uint8Array) => void;
 
 export class GameRooms {
   private readonly rooms = new Map<string, Room>();
@@ -27,6 +29,13 @@ export class GameRooms {
     }
     return room;
   }
+  private readonly oyentes = new Map<string, Map<string, Oyente>>();
+  /** Devuelve cómo dejar de oír. Quien vuelve a entrar sustituye a su conexión de antes. */
+  oye(key: string, de: string, oyente: Oyente): () => void {
+    const sala = this.oyentes.get(key) ?? new Map<string, Oyente>(); if (!sala.has(de) && sala.size >= 8) throw new Error("SALA_LLENA"); this.oyentes.set(key, sala); sala.set(de, oyente);
+    return () => { if (sala.get(de) === oyente) sala.delete(de); if (!sala.size && this.oyentes.get(key) === sala) this.oyentes.delete(key); };
+  }
+  habla(key: string, de: string, hz: number, audio: Uint8Array): void { for (const [who, oyente] of this.oyentes.get(key) ?? []) if (who !== de) oyente(hz, audio); }
   /** Deja un recado y devuelve su número, siempre creciente dentro de la sala. */
   post(key: string, de: string, tipo: string, datos: unknown): number {
     const room = this.room(key), at = this.now(), msg: RoomMessage = { n: room.next++, de, tipo, datos, at };

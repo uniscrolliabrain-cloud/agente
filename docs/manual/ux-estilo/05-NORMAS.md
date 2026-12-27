@@ -1,0 +1,35 @@
+# 05. Normas de diseño: qué no se toca sin permiso
+
+Las aprobó el responsable el 27 de diciembre de 2026, después de que un arreglo del juego le cambiara los botones sin preguntar.
+
+## La norma
+
+1. **Lo que ya gusta no se rediseña.** Un arreglo cambia lo que falla y nada más.
+2. **Sin un «sí» del responsable no se cambia:** el sitio, la forma, el color, el icono o el nombre de un botón; lo que hace al tocarlo; el orden de una pantalla; el logo.
+3. **Una función nueva usa piezas que ya existen.** Si no cabe, se enseña una captura de antes y otra de después, y se espera el «sí».
+4. **Todo cambio que se vea lleva captura de antes y de después** en el PR, con el móvil de pie y tumbado.
+5. Si algo se cambió sin permiso, se vuelve atrás primero y se habla después.
+
+## Las piezas de la marca
+
+| Pieza | Cómo es | Para qué |
+|---|---|---|
+| Botón blanco cuadrado (`ws-tool`, `MorphingToolButton`) | 52 px, esquinas de 16 px, icono ciruela y rayitas debajo si cambia | Herramientas. Tocar usa; mantener o deslizar cambia |
+| Botón blanco redondo (`ws-tool` en una esquina) | 48 px | Acciones sueltas |
+| Botón morado (`gm-violet`) | Degradado `#8d4fe6` → `#5b25b5`, icono blanco | Abrir o cerrar el menú. Uno por pantalla |
+| Botón dorado (`ws-pad-main`, jugar) | Degradado oro, icono oscuro | La acción principal. Uno por pantalla |
+| Píldora oscura (`ws-exit`) | Ciruela con transparencia, texto blanco | Cambiar de modo |
+| Redondo oscuro (`ws-pads`) | 54 px; en rojo si está grabando | Hablar y escribir |
+| Hoja clara (`gm-panel`, `gm-charla`) | Fondo `--cv3-card`, esquinas de 28 o 30 px | Todo panel. Nada de barras oscuras |
+| Emblema (`BrandMark`) | El dibujo de AgntiaPro | Siempre en el centro de la barra de abajo, aunque la empresa tenga su logo |
+
+Los colores y las letras están en [01-SISTEMA](01-SISTEMA.md) y mandan sobre cualquier otro.
+
+## El juego
+
+Referencias: [la primera versión](referencias/33-juego-primera-version.png), que es la buena, y [la misma en el gran mundo](referencias/34-juego-en-el-gran-mundo.png).
+
+- **Construir:** herramientas blancas a la izquierda, jugar y cámara a la derecha, piezas abajo y el botón morado para el panel.
+- **Jugar:** arriba a la izquierda «Construir» y las herramientas; arriba a la derecha el menú morado; abajo a la izquierda la palanca; abajo a la derecha hablar, escribir y la mano dorada.
+- **Se abre tumbado.** Si el móvil no deja, sigue de pie.
+- **Escribir** abre la charla por la izquierda. **Esconder los botones** deja el mundo limpio; el mismo botón los devuelve.

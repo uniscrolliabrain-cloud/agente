@@ -7,7 +7,9 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ### Voz y juego
 
 - Dictado propio con Parakeet v3 en lugar de Nemotron. Con las mismas frases de prueba, los fallos bajan del 7 % al 2 % en limpio y del 61 % al 36 % con mucho ruido.
-- Juego con dos cajones, bocadillos que se escriben mientras se habla, eco en las voces y Elia que sigue y lleva a los sitios.
+- Juego: los botones vuelven a ser los de siempre, se abre tumbado y la charla sale con el botón de escribir. Bocadillos que se escriben mientras se habla, eco en las voces y Elia que sigue y lleva a los sitios.
+- Las voces de los personajes ya no se cortan cuando la red parte el audio. La voz de la sala pasa por el servidor si los móviles no se alcanzan.
+- [Normas de diseño](docs/manual/ux-estilo/05-NORMAS.md): los botones y las pantallas no se cambian sin permiso.
 - Elia piensa por defecto con el modelo gratis de NVIDIA. El botón central del móvil vuelve a llevar el emblema dibujado.
 
 ### Campaña de cierre

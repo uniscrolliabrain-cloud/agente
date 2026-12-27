@@ -151,3 +151,14 @@ test("el gran mundo guarda las misiones puestas, lo hecho y los personajes MCP c
     assert.equal((await call("POST", "/", { ...withMode, settings: { ...settings, mastermind: "otro" } })).status, 422);
   } finally { await db.close(); }
 });
+
+test("la voz de la sala pasa al otro jugador, no vuelve a quien habla y no sale de la empresa", () => {
+  const rooms = new GameRooms(), oido: string[] = [];
+  const fuera = rooms.oye("t:SALA", "padre1", (hz, a) => oido.push(`padre ${hz} ${a.length}`)); rooms.oye("t:SALA", "hijo22", (hz, a) => oido.push(`hijo ${hz} ${a.length}`)); rooms.oye("otra:SALA", "ajeno1", () => oido.push("ajeno"));
+  rooms.habla("t:SALA", "padre1", 16000, new Uint8Array(4)); assert.deepEqual(oido, ["hijo 16000 4"]);
+  fuera(); rooms.habla("t:SALA", "hijo22", 16000, new Uint8Array(2)); assert.equal(oido.length, 1, "quien se va deja de oír");
+});
+test("la voz de la sala viaja por la web y rechaza lo que no es voz", async () => {
+  const { db, call } = await setup(undefined, { rooms: new GameRooms() });
+  try { assert.equal((await call("POST", "/sala/FAMILIA/voz?de=padre1&hz=123", {}, "padre")).status, 422); assert.equal((await call("POST", "/sala/ab/voz?de=padre1&hz=16000", {}, "padre")).status, 422); } finally { await db.close?.(); }
+});

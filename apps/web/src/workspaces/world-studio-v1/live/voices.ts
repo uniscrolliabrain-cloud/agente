@@ -5,6 +5,7 @@ import { hear, openEar } from "../../../api/calls";
 import { loudspeaker, openMic, type Mic } from "../../../lib/call-audio";
 import { LiveEar } from "../../../lib/call-listen";
 import { speakable } from "../../../lib/call-voice";
+import { muestras } from "../../../lib/pcm";
 import type { BrainRequest } from "./characters";
 import type { GameAudio } from "./sound";
 
@@ -69,14 +70,15 @@ export class GameVoice {
   private async playPcm(stream: ReadableStream<Uint8Array>, signal: AbortSignal, onSound?: () => void): Promise<void> {
     let first = true; const ctx = this.audio.ctx; if (!ctx) { await stream.cancel().catch(() => undefined); return; }
     const speaker = loudspeaker(ctx, 24000, this.audio.voiceOut ?? undefined); this.speaker = speaker; speaker.level(this.audio.volume.voz);
-    const reader = stream.getReader();
+    const reader = stream.getReader(), join = muestras();
     const stop = () => { speaker.stop(); void reader.cancel().catch(() => undefined); };
     signal.addEventListener("abort", stop, { once: true });
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (done || signal.aborted) break;
-        if (value?.length) { speaker.push(value); if (first) { first = false; onSound?.(); } }
+        const whole = value?.length ? join(value) : null;
+        if (whole) { speaker.push(whole); if (first) { first = false; onSound?.(); } }
       }
       while (!signal.aborted && speaker.remaining() > 20) await new Promise((r) => setTimeout(r, 60));
     } finally { speaker.stop(); signal.removeEventListener("abort", stop); if (this.speaker === speaker) this.speaker = null; }
@@ -135,9 +137,7 @@ export class ConversationEar {
     onText(text: string): void; /** Lo que va de frase; vacío si no era nada. */ onWords?(text: string): void; onError?(message: string): void;
   }) {}
   get open(): boolean { return this.mic !== null; }
-  get stream(): MediaStream | null { return this.mic?.stream ?? null; }
-  /** `fuera`: deja pasar también lo que suena a tu alrededor. */
-  async start(fuera = false): Promise<void> {
+  async start(): Promise<void> {
     if (this.mic) return;
     if (isDemoSession()) throw new Error("Para hablar por voz hace falta una sesión real.");
     const { opts, ctrl } = this, mine = (text: string) => !(this.over && esEco(text, opts.said?.() ?? ""));
@@ -147,7 +147,7 @@ export class ConversationEar {
       onStart: (before, rate) => { this.over = opts.talking(); live.start(before, rate); }, onAudio: (chunk) => live.push(chunk),
       onDrop: () => { live.drop(); opts.onWords?.(""); },
       onSaid: (audio) => { const over = this.over, text = live.finish(); this.line = this.line.then(() => this.hearIt(audio, text, over, ctrl.signal)); },
-    }, !fuera).catch((e: unknown) => { live.close(); throw e; });
+    }).catch((e: unknown) => { live.close(); throw e; });
     if (ctrl.signal.aborted) { mic.close(); live.close(); return; }
     this.mic = mic;
   }
@@ -163,8 +163,4 @@ export class ConversationEar {
     try { this.mic?.close(); } catch { /* ya cerrado */ }
     this.mic = null;
   }
-}
-/** Con cascos se puede oír uno sin que el altavoz pite. El móvil solo dice qué hay enchufado después de dar permiso. */
-export async function hayCascos(): Promise<boolean> {
-  try { return (await navigator.mediaDevices.enumerateDevices()).some((d) => /headset|headphone|earphone|airpods|buds|bluetooth|auricular|casco|manos libres/i.test(d.label)); } catch { return false; }
 }
