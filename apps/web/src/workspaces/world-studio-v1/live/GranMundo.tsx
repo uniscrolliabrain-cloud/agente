@@ -18,7 +18,7 @@ import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import { useCovered } from "../useCovered";
 import { bringTown, buildItem, clearSpot, editBuilt, pieceFor } from "./build-catalog";
 import { partOf } from "./catalog";
-import { BOCA, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, claroCercano, orillaAnterior, orillaDe, ramalRaices, type ClaroBosque } from "./bosque";
+import { BOCA, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices, type ClaroBosque } from "./bosque";
 import { pesoRaices, type Quality } from "./worldgen";
 import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
@@ -624,10 +624,19 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       <div className="ws-field"><span>Su voz</span><Chips label="Su voz" options={voices.map((v) => v.nombre)} value={voice?.nombre ?? null} onChange={(n) => { const v = voices.find((x) => x.nombre === n); if (v) set({ ...c, mcp: { ...mcp, voice: v.id } }); }} /></div></>;
   };
   const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA);
+  const [recuerdosBosque, setRecuerdosBosque] = useState<ReadonlySet<string>>(() => new Set());
   const [dialogoBosque, setDialogoBosque] = useState<{ nombre: string; frase: string } | null>(null);
   const position = engine?.playerAt();
   const claroBosque = position && !position.aboard ? claroCercano(position.x, position.z, 15) : undefined;
   const bajoTierra = position ? pesoRaices(position.x, position.z) > 0.18 : false;
+  const recuerdo = claroBosque ? RECUERDOS_BOSQUE[claroBosque.id] : undefined;
+  const idRecuerdo = claroBosque ? `${claroBosque.capa === "raices" ? sectorBosque : "isla"}/${claroBosque.id}` : "";
+  const recordado = recuerdosBosque.has(idRecuerdo);
+  const anotarRecuerdo = () => {
+    if (!recuerdo || !idRecuerdo) return;
+    setRecuerdosBosque(anteriores => new Set([...anteriores, idRecuerdo]));
+    setDialogoBosque({ nombre: claroBosque?.nombre ?? "Bosque", frase: recuerdo.sucede });
+  };
   const orilla = bajoTierra && sectorBosque > PRIMERA_ORILLA ? orillaDe(sectorBosque, doc.seed) : null;
   const mirarBosque = (claro: ClaroBosque) => {
     setDialogoBosque(null);
@@ -702,11 +711,11 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             </div>
           </section>
         )}
-        {mode === "jugar" && claroBosque && !panel && !notice && !bubbles.length && <div className="gm-near">
-          <button type="button" className="ws-tool" onClick={() => mirarBosque(claroBosque)}>{claroBosque.nombre}</button>
+        {mode === "jugar" && claroBosque && !panel && !notice && !bubbles.length && <div className="gm-near gm-bosque-entrada">
+          <button type="button" onClick={() => mirarBosque(claroBosque)}>{claroBosque.nombre}</button>
         </div>}
         {mode === "jugar" && panel === "bosque" && (
-          <section className="gm-panel" aria-label="Bosque de las Dos Orillas">
+          <section className="gm-panel gm-bosque" aria-label="Bosque de las Dos Orillas">
             <header><h2>{claroBosque?.nombre ?? orilla?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
             <p className="gm-hint">{claroBosque?.escena ?? (bajoTierra ? "Sigue las losas verdes. Todos los caminos de esta orilla vuelven a una luz baja." : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
             {orilla && <div>
@@ -714,9 +723,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
               <p className="gm-hint">{orilla.escena}</p>
             </div>}
             {claroBosque?.vecinos.length ? <div className="gm-doors">
-              {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => setDialogoBosque(v)}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
+              {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => setDialogoBosque({ nombre: v.nombre, frase: recordado && recuerdo?.quien === v.nombre ? recuerdo.despues : v.frase })}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
             </div> : null}
             {orilla && claroBosque && <div className="gm-doors"><button type="button" onClick={() => setDialogoBosque({ nombre: orilla.habitante, frase: orilla.frase })}><Feather size={20} /><b>{orilla.habitante}</b><small>Habitante de este ramal</small></button></div>}
+            {recuerdo && !recordado && <div className="gm-doors"><button type="button" onClick={anotarRecuerdo}><b>{recuerdo.accion}</b></button></div>}
             {dialogoBosque && <blockquote aria-live="polite"><b>{dialogoBosque.nombre}</b><p>{dialogoBosque.frase}</p></blockquote>}
             <div className="gm-doors">
               {claroBosque?.id === "boca" && <button type="button" onClick={() => viajarBosque(RAICES, "Bajas entre las raíces. Al fondo crece otro bosque.")}><b>Bajar por la grieta</b></button>}
