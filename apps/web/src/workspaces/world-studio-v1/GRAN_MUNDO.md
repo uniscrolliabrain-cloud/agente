@@ -220,4 +220,17 @@ Muse, Bruma, Umbral, Vértice y Elia viven en la orilla oeste del lago, al norte
 
 Pruebas: `npx tsx --test apps/web/tests/orilla.test.ts`
 
+### La vida escrita (SEMANA_V1)
+
+Cada habitante escribe su semana una vez, con IA, y el juego solo la lee: no gasta nada con nadie delante ni sin nadie. **Nadie escribe la semana de otro.**
+
+- **Formato:** `LUNES 09:30 | sitio | qué hace | con: nombre`, en `live/campus/semanas.ts`, tal como la entregan. Los sitios válidos están en `SITIOS` (`live/campus/semana.ts`).
+- **Reloj:** la fecha y la hora del aparato, no la luz del juego. Una semana vale siete días y no se repite; fuera de ella, cada cual hace su vida de siempre.
+- **En el juego:** están donde escribieron, no desaparecen delante de ti, y **Mapa** dice qué hacen ahora y qué ha pasado hoy.
+- **Citas:** `noCuadra` avisa si uno cuenta con otro que está en otra parte. Lo arreglan ellos. La prueba no deja publicar semanas que no cuadran.
+
+**Falta:** que lo que hace una persona cambie los días siguientes, y que quien habla sepa qué ha hecho hoy.
+
+Pruebas: `npx tsx --test apps/web/tests/semana.test.ts`
+
 Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`

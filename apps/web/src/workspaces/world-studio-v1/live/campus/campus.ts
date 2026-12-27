@@ -11,6 +11,8 @@ import { ponLetras } from "./letras";
 import { hojaMapa } from "./mapa";
 import { Orilla } from "./orilla";
 import { vida } from "./orilla-datos";
+import { haciendo, hoy, minuto, nombreCorto, SITIOS, type Semana } from "./semana";
+import { SEMANA } from "./semanas";
 import { Pintor, type Hecho } from "./pintor";
 import { alturaCampus, cabeCampus, dentroCampus, nivel, ORIGEN, ZONAS, zona, zonaEn } from "./plano";
 import { Indice } from "./solidos";
@@ -45,10 +47,29 @@ export class Campus {
   /** Las casas de la orilla del lago. */
   orilla: Orilla | null = null;
   private dentro(wx: number, wz: number, m = 0) { return dentroCampus(wx, wz, m) || !!this.orilla?.dentro(wx, wz); }
+  /** SEMANA_V1 - lo que cada uno ha escrito que hace. El reloj es el de verdad, no la luz del juego. */
+  semana: Semana = SEMANA; reloj0: () => Date = () => new Date(); private puerto: { x: number; z: number } | null = null;
+  /** Cómo se llega a un sitio de la semana y por dónde se anda allí, en metros del campus. */
+  private paraje(sitio: string, turno = 0): { ronda: [number, number][]; y?: number; alto: number; llega: { x: number; z: number; ry: number } } | null {
+    const [clase, quien] = sitio.split("-"), s = quien ? this.orilla?.sitios.find((q) => nombreCorto(q.h.id) === quien) : undefined, k = ((turno % 5) - 2) * 0.55;
+    if (clase === "casa" && s) { const x = s.x - ORIGEN.x, z = s.z - ORIGEN.z, X = s.h.ancho / 2; return { ronda: [[x - X - s.h.porche / 2, z + k], [x - X - s.h.porche / 2, z - k * 0.5 + 0.2]], alto: s.y, llega: { x: s.paso - 2, z: s.z, ry: 90 } }; }
+    if (clase === "muelle" && s) { const x = s.orilla - ORIGEN.x + 6 + (turno % 4) * 1.5, z = s.z - ORIGEN.z; return { ronda: [[x, z + 0.4], [x + 1.6, z - 0.4]], y: 0.85, alto: 0.85, llega: { x: s.orilla - 9, z: s.z, ry: 90 } }; }
+    if (sitio === "embarcadero" && this.puerto) { const x = this.puerto.x - ORIGEN.x - 22 - (turno % 3) * 1.4, z = this.puerto.z - ORIGEN.z + k; return { ronda: [[x, z], [x - 2, z + 0.8]], alto: 60, llega: { x: this.puerto.x - 30, z: this.puerto.z, ry: 90 } }; }
+    const q = ZONAS.find((c) => c.id === sitio); if (!q) return null; const a = (q.llegada.ry * Math.PI) / 180, x = q.llegada.x + Math.sin(a) * 2 + Math.cos(a) * k * 2, z = q.llegada.z + Math.cos(a) * 2 - Math.sin(a) * k * 2;
+    return { ronda: [[x, z], [x + Math.cos(a) * 1.2, z - Math.sin(a) * 1.2]], alto: nivel(x) + 0.1, llega: { x: q.llegada.x - Math.sin(a) * 3 + ORIGEN.x, z: q.llegada.z - Math.cos(a) * 3 + ORIGEN.z, ry: q.llegada.ry } };
+  }
+  /** Qué hace cada uno ahora mismo y qué ha pasado hoy. Vacío si nadie ha escrito su semana. */
+  vidas() {
+    const min = minuto(this.semana, this.reloj0()), nombre = new Map(this.gente.donde().map((q) => [q.id, q.nombre])), pon = (r: { quien: string; sitio: string; hace: string; desde: number }) => ({ id: r.quien, nombre: nombre.get(r.quien) ?? r.quien, hace: r.hace, sitio: SITIOS[r.sitio] ?? r.sitio, duerme: r.sitio === "dormir", desde: r.desde });
+    return { ahora: [...nombre.keys()].flatMap((id) => { const r = haciendo(this.semana, id, min); return r ? [pon(r)] : []; }), hoy: hoy(this.semana, min).map(pon) };
+  }
+  hace(id: string) { return haciendo(this.semana, id, minuto(this.semana, this.reloj0()))?.hace ?? null; }
+  /** Dónde ir para encontrarse con alguien. */
+  juntoA(id: string) { const r = haciendo(this.semana, id, minuto(this.semana, this.reloj0())); if (!r) return null; if (r.sitio === "dormir") return this.orilla?.llegar(id) ?? null; return this.paraje(r.sitio)?.llega ?? null; }
   /** Quién contesta cuando le hablas de cerca. Lo pone la pantalla del juego. */
   alHablar: ((quien: { id: string; nombre: string }) => boolean) | null = null;
   /** El motor dice cómo es el terreno de este mundo; con eso las criaturas ya saben por dónde ir y las casas dónde ponerse. */
-  conecta(alto: (wx: number, wz: number) => number, puerto?: { x: number; z: number }, evita: readonly { x: number; z: number }[] = []) { if (puerto && !this.orilla) { const l = this.orilla = new Orilla(this.app, this.pintor, this.raiz, this.indice, alto, puerto, evita); this.gente.muda(l.sitios.map(vida), (x, z, y) => this.indice.suelo(x, z, y, alto(x + ORIGEN.x, z + ORIGEN.z))); } const arboles = [...this.plantados.values()].flatMap((l) => Array.from({ length: l.length / 7 }, (_, i) => [l[i * 7]!, l[i * 7 + 2]!] as const)), a = (x: number, z: number) => alto(x + ORIGEN.x, z + ORIGEN.z); this.criaturas.conecta({ alto: a, piso: (x, z, y) => this.indice.suelo(x, z, y, a(x, z)), empuja: (x, z, y, r) => this.indice.empuja(x, z, y, r), orilla: 338 }, this.techos, arboles); }
+  conecta(alto: (wx: number, wz: number) => number, puerto?: { x: number; z: number }, evita: readonly { x: number; z: number }[] = []) { if (puerto && !this.orilla) { this.puerto = puerto; this.gente.agenda = (id, i) => { const r = haciendo(this.semana, id, minuto(this.semana, this.reloj0())); if (!r) return null; if (r.sitio === "dormir") return { clave: "dormir", dormir: true, ronda: [], alto: 0 }; const p = this.paraje(r.sitio, i); return p ? { clave: r.sitio, dormir: false, ronda: p.ronda, alto: p.alto, ...(p.y === undefined ? {} : { y: p.y }) } : null; }; const l = this.orilla = new Orilla(this.app, this.pintor, this.raiz, this.indice, alto, puerto, evita); this.gente.muda(l.sitios.map(vida), (x, z, y) => this.indice.suelo(x, z, y, alto(x + ORIGEN.x, z + ORIGEN.z))); } const arboles = [...this.plantados.values()].flatMap((l) => Array.from({ length: l.length / 7 }, (_, i) => [l[i * 7]!, l[i * 7 + 2]!] as const)), a = (x: number, z: number) => alto(x + ORIGEN.x, z + ORIGEN.z); this.criaturas.conecta({ alto: a, piso: (x, z, y) => this.indice.suelo(x, z, y, a(x, z)), empuja: (x, z, y, r) => this.indice.empuja(x, z, y, r), orilla: 338 }, this.techos, arboles); }
   hora(h: number) { this.reloj = h; this.cielo.poner(h); this.pintor.ponNoche(this.cielo.noche); this.matHalo.opacity = this.cielo.noche * 0.5; this.matHalo.update(); if (this.halos) this.halos.enabled = this.cielo.noche > 0.02; }
   ponCalidad(c: CalidadCampus) { if (c === this.calidad) return; this.calidad = c; this.miraAt = 0; this.bosque.mira(1e6, 1e6, 0, 0); for (const r of this.reflejos.splice(0)) r.destroy(); this.haceReflejos(); }
   alCuadro(f: (dt: number, t: number, x: number, z: number) => void) { this.extras.push(f); }
