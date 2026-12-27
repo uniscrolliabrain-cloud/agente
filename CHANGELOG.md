@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+**Added**
+
+- Alarmas en la Agenda: despiertan a un agente a su hora, con un tiempo máximo, y se vuelve a apagar. Sin probar con agentes y GitHub reales.
+
 ### Del 19 al 26 de diciembre de 2026
 
 Unido a `antesala`; todo salvo #244 está también en `main`. Que esté unido no significa que esté encendido o probado con proveedores reales: el estado de cada parte está en el [mapa](docs/mapa/MAPA.md).

@@ -113,6 +113,9 @@
 /* La descripción se abre bajo el título; el tablero propio usa las mismas tareas. */
 .ag-task { flex-wrap: wrap; }
 .ag-more { flex: 1 0 100%; display: grid; justify-items: start; gap: 12px; padding: 0 14px 14px; box-sizing: border-box; }
+.ag-wake { display: grid; gap: 4px; width: 100%; padding: 10px 12px; box-sizing: border-box; border-radius: 14px; background: var(--cv3-fill); color: var(--cv3-ink); font-size: 14px; }
+.ag-wake span { color: var(--cv3-muted); } .ag-wake a { overflow-wrap: anywhere; color: inherit; text-decoration: underline; padding: 6px 0; }
+.ag-hint { color: var(--cv3-muted); font-size: 13px; line-height: 1.45; }
 .ag-more[hidden] { display: none; }
 .ag-more p { color: var(--cv3-ink); font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .ag-root .ag-more .ag-soft { min-height: 40px; padding: 0 16px; }

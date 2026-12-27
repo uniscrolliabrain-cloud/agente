@@ -42,7 +42,7 @@ No asumir que una variable declarada habilita un recorrido certificado. Los flag
 
 TASK_WORKER_ENABLED está habilitado salvo valor false; COMPUTER_ENABLED requiere true. BROWSER_WORKER_URL identifica el servicio de navegador, no el worker de tareas. Las credenciales y modelos Fast y Slow se resuelven mediante [llm-config.ts](../../apps/server/src/llm-config.ts); consultar las reglas de fallback antes de cambiar proveedor. Una clave presente no equivale a autorización de uso de la empresa.
 
-AGENT_PAUSE_AFTER_MINUTES para el trabajo de fondo que usa modelos cuando nadie de la empresa ha pedido nada en esos minutos: tareas, Slow, recados entre agentes e indexado de documentos. Cuenta escribir en el chat o mandar, contestar o aprobar algo; abrir la app o leer, no. Una tarea en marcha se corta antes de su siguiente paso y vuelve a la cola sin gastar intentos; una nota de Slow ya empezada termina. Todo sigue solo al volver la persona. Vacía, no se para nunca. Vive en [user-presence.ts](../../apps/server/src/engine/user-presence.ts).
+AGENT_PAUSE_AFTER_MINUTES para el trabajo de fondo que usa modelos cuando nadie de la empresa ha pedido nada en esos minutos: tareas, Slow, recados entre agentes e indexado de documentos. Cuenta escribir en el chat o mandar, contestar o aprobar algo; abrir la app o leer, no. Una tarea en marcha se corta antes de su siguiente paso y vuelve a la cola sin gastar intentos; una nota de Slow ya empezada termina. Todo sigue solo al volver la persona. Las [alarmas de la Agenda](MODELOS.md#alarmas) no esperan: tienen su propio tope de tiempo. Vacía, no se para nunca. Vive en [user-presence.ts](../../apps/server/src/engine/user-presence.ts).
 
 ## Modelo de cada agente
 

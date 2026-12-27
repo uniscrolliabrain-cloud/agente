@@ -1,6 +1,6 @@
 // AGENDA_V1 - agenda del equipo: lo que cada profesional digital tiene previsto.
 // Es planificación, no ejecución: guardar, mover o marcar una tarea aquí no lanza
-// nada ni concede permisos. Las rutinas se leen de los procedimientos activos que el
+// nada ni concede permisos, salvo que la persona le ponga alarma (despertador.ts). Las rutinas se leen de los procedimientos activos que el
 // profesional tiene asignados, con el mismo calendario que usa el motor (UTC).
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, plannedOf, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
+import { ALARMA, type Alarma, DESPERTAR_KIND, type Despertador, type Despertar, vistos, zonaValida } from "./despertador.ts";
 import { AppError } from "./errors.ts";
 
 const MAX_ITEMS = 2000;
@@ -33,6 +34,10 @@ const fields = {
   category: z.string().trim().max(60),
   priority: z.enum(["baja", "media", "alta"]),
   repeat: z.enum(["no", "laborables", "semanal"]),
+  /** DESPERTADOR_V1 - a esa hora se despierta al agente; `minutes` es el máximo que puede estar despierto. */
+  despierta: z.boolean().optional(),
+  /** El reloj de quien pone la alarma, «Atlantic/Canary». */
+  zona: z.string().max(60).refine(zonaValida, "Zona horaria no válida").optional(),
 };
 const createSchema = z.strictObject({ id: z.uuid(), ...fields });
 const editSchema = z.strictObject({ version: z.number().int().positive(), ...z.object(fields).partial().shape });
@@ -49,6 +54,16 @@ const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
 
 function needsDay(i: Pick<AgendaItem, "person" | "date" | "repeat">): void {
   if (!i.date && (i.person !== ME || i.repeat !== "no")) throw new AppError("Elige el día", 422);
+}
+
+const MAX_DESPIERTO = 240;
+/** Una alarma sin agente, sin reloj o sin un tope razonable no se guarda. */
+function alarmaBien(i: Pick<AgendaItem, "person" | "minutes" | "despierta" | "zona">): { status: string } {
+  if (!i.despierta) return { status: "agenda" };
+  if (i.person === ME) throw new AppError("La alarma es para despertar a un agente", 422);
+  if (!i.zona) throw new AppError("Falta la zona horaria de la alarma", 422);
+  if (i.minutes > MAX_DESPIERTO) throw new AppError("Como mucho puede estar despierto cuatro horas", 422);
+  return { status: ALARMA };
 }
 
 const boardSchema = z.strictObject({ photo: z.string().regex(/^[a-z0-9-]+$/).optional(), ideas: z.array(z.strictObject({
@@ -98,7 +113,7 @@ export function routinesBetween(person: string, sops: SOP[], fromMs: number, toM
 }
 
 export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<PersonaRegistry, "get" | "canStartWork">,
-  boardOf: (scope: { tenantId: string; owner: string }) => Promise<FounderBoard | null> = async () => null) {
+  boardOf: (scope: { tenantId: string; owner: string }) => Promise<FounderBoard | null> = async () => null, despertador?: Pick<Despertador, "yaMismo">) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
 
   app.get("/", async (c) => {
@@ -130,6 +145,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     const board = tenantId ? await boardOf({ tenantId, owner }) : null;
     return c.json({
       items: all.filter((i) => relevant(i, from, to)), routines, available,
+      ...(despertador ? { despertares: vistos(await db.list<Despertar>(owner, DESPERTAR_KIND, { limit: 200 })) } : {}),
       ...(board ? { me: { photo: board.photo, ideas: newIdeas(board, tenantId!, owner, all).length } } : {}),
     });
   });
@@ -137,10 +153,10 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
   app.post("/", async (c) => {
     const owner = c.get("owner");
     const input = parse(createSchema, await c.req.json().catch(() => null));
-    needsDay(input);
+    needsDay(input); const alarma = alarmaBien(input);
     if ((await db.list<AgendaItem>(owner, KIND, { limit: MAX_ITEMS })).length >= MAX_ITEMS) throw new AppError("La agenda está llena", 409);
     const now = new Date().toISOString();
-    const saved = await db.insertIfAbsent<AgendaItem>(owner, KIND, { ...input, done: [], version: 1, createdAt: now, updatedAt: now });
+    const saved = await db.insertIfAbsent<AgendaItem>(owner, KIND, { ...input, ...alarma, done: [], version: 1, createdAt: now, updatedAt: now });
     // Repetir el mismo envío (doble toque, red lenta) devuelve la tarea ya guardada.
     return c.json(saved ?? await db.get<AgendaItem>(owner, KIND, input.id), saved ? 201 : 200);
   });
@@ -173,7 +189,17 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
 
   app.patch("/:id", async (c) => {
     const { version, ...patch } = parse(editSchema, await c.req.json().catch(() => null));
-    return c.json(await change(c.get("owner"), c.req.param("id"), version, (i) => { needsDay({ ...i, ...patch }); return patch; }));
+    return c.json(await change(c.get("owner"), c.req.param("id"), version, (i) => { const next = { ...i, ...patch }; needsDay(next); return { ...patch, ...alarmaBien(next) }; }));
+  });
+
+  // Con la persona delante: sirve para probar una tarea sin esperar a su hora.
+  app.post("/:id/despertar", async (c) => {
+    const owner = c.get("owner"), tenantId = c.get("ctx")?.tenantId, item = await db.get<AgendaItem>(owner, KIND, c.req.param("id"));
+    if (!item) throw new AppError("Esa tarea ya no está en la agenda", 404);
+    if (!despertador || !tenantId) throw new AppError("Aquí no se puede despertar a nadie", 503);
+    alarmaBien({ ...item, despierta: true, zona: item.zona ?? "UTC" });
+    const { date } = parse(z.strictObject({ date: day }), await c.req.json().catch(() => null));
+    return c.json(await despertador.yaMismo(tenantId, owner, item as Alarma, date), 202);
   });
 
   app.put("/:id/hecha", async (c) => {
