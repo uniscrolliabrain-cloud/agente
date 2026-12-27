@@ -1,7 +1,8 @@
 // ELIA_V1 - hablar con Elia y ver o borrar lo que recuerda.
 import { apiFetch } from "./client";
 
-export interface Linea { id: string; de: "persona" | "elia"; texto: string; at: string; aviso?: "peligro" | "limite"; va?: string; motor?: string }
+export interface PorDentro { acto: string; marco?: string; lado?: string; viene?: string; callo: { texto: string; pegas: string[] }[] }
+export interface Linea { id: string; de: "persona" | "elia"; texto: string; at: string; aviso?: "peligro" | "limite"; va?: string; motor?: string; mente?: PorDentro; plan?: string }
 export interface Duda { id: string; pregunta: string; pantalla?: string; veces: number; at: string }
 export interface Leccion { id: string; pregunta: string; respuesta: string; at: string }
 export interface Recuerdo { id: string; texto: string; at: string }

@@ -17,3 +17,7 @@
 .pz-scrim .el-open { flex: 1; min-width: 0; min-height: 56px; padding: 10px 0; text-align: left; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; } .el-open small { font-weight: 500; }
 .pz-scrim .el-part { margin: 0; font-size: 17px; font-weight: 800; color: var(--pz-ink); }
 .el-motor { display: block; margin-top: 6px; color: var(--pz-muted); font-size: 12px; }
+.el-in { align-self: flex-start; max-width: 85%; margin: -4px 0 4px; font-size: 14px; color: var(--pz-muted); }
+.el-in summary { cursor: pointer; padding: 8px 4px; }
+.el-in p, .el-in ul { margin: 0 0 6px; padding-left: 4px; }
+.el-in li { margin-left: 16px; }
