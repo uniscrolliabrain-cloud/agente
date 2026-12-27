@@ -21,7 +21,7 @@ export default function AgntiaAccess() {
         <Clave id="lv3-agntia-key" label="Contraseña" value={password} onChange={setPassword} />
         {bad && <p className="lv3-error" role="alert">{bad}</p>}
         <button type="submit" className="lv3-cta lv3-cta-dark" disabled={busy}>{busy ? "Entrando…" : "Entrar"}{!busy && <ArrowRight size={16} aria-hidden="true" />}</button>
-        <p className="lv3-agntia-help">¿La has olvidado? Pide un enlace nuevo a quien dirige tu empresa.</p>
+        <p className="lv3-agntia-help">¿Es tu primera vez con esta dirección? Entra con Google o GitHub y créala en Perfil, en «Tu cuenta». Si has olvidado la contraseña, pide un enlace nuevo a quien dirige tu empresa.</p>
       </form>}
     </>
   );

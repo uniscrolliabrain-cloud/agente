@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 271 archivos, 31.134 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 272 archivos, 31.163 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -13,13 +13,13 @@ Registro de las pantallas grandes de la app.
 
 Agenda del equipo, tablero del fundador y tarjetas de sprints.
 
-- [AgendaSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaSheet.tsx) · 75 líneas · lo usa AgendaWorkspace.tsx — Hoja para crear, cambiar, cerrar o borrar una tarea. Dentro: `AgendaSheet`.
-- [AgendaWorkspace.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaWorkspace.tsx) · 244 líneas · lo usa visual-composition.tsx — La semana del equipo, uno a uno, y el tablero de quien dirige la empresa. Dentro: `newId`, `AgendaWorkspace`.
+- [AgendaSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaSheet.tsx) · 77 líneas · lo usa AgendaWorkspace.tsx — Hoja para crear, cambiar, cerrar o borrar una tarea. Dentro: `AgendaSheet`.
+- [AgendaWorkspace.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaWorkspace.tsx) · 248 líneas · lo usa visual-composition.tsx — La semana del equipo, uno a uno, y el tablero de quien dirige la empresa. Dentro: `newId`, `AgendaWorkspace`.
 - [ChatCard.tsx](../../../apps/web/src/workspaces/agenda-v1/ChatCard.tsx) · 35 líneas · lo usan 2 — Lo común de las tarjetas que un profesional deja en la conversación: quién, qué y cuándo se leen. Dentro: `ChatCard`, `useTurnEnd`.
 - [MemoryDoubts.tsx](../../../apps/web/src/workspaces/agenda-v1/MemoryDoubts.tsx) · 45 líneas · lo usan 2 — La pregunta de memoria con botones: qué vale, lo nuevo o lo de antes. Dentro: `MemoryDoubts`.
 - [ProfessionalSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/ProfessionalSheet.tsx) · 130 líneas · lo usan 3 — Su historia, cómo trabaja y qué ha hecho de verdad. Dentro: `ProfessionalSheet`.
-- [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 36 líneas · lo usan 8 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
-- [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 220 líneas · lo usan 3 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
+- [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 50 líneas · lo usan 8 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
+- [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 223 líneas · lo usan 3 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
 - [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 18 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
 - [useSheet.ts](../../../apps/web/src/workspaces/agenda-v1/useSheet.ts) · 21 líneas · lo usan 7 — Foco, Escape y tabulador de las hojas de la agenda. Dentro: `useSheet`.
 
@@ -160,12 +160,13 @@ Mi Empresa: cuaderno, datos y equipo.
 Comunicación: correo, WhatsApp y teléfono.
 
 - [Comunicacion.tsx](../../../apps/web/src/workspaces/comunicacion-v1/Comunicacion.tsx) · 25 líneas · lo usa visual-composition.tsx — Un solo sitio para hablar con la gente: correo, WhatsApp y teléfono. Dentro: `Comunicacion`.
-- [Mail.tsx](../../../apps/web/src/workspaces/comunicacion-v1/Mail.tsx) · 185 líneas · lo usan 2 — La bandeja de correo. Todo sale de api/correo.ts: aquí solo se enseña y se elige. Dentro: `Mail`, `DraftCard`.
+- [DraftCard.tsx](../../../apps/web/src/workspaces/comunicacion-v1/DraftCard.tsx) · 20 líneas · lo usan 2 — Un borrador por aprobar o programado. Sale en la bandeja y dentro de su conversación. Dentro: `DraftCard`.
+- [Mail.tsx](../../../apps/web/src/workspaces/comunicacion-v1/Mail.tsx) · 171 líneas · lo usa Comunicacion.tsx — La bandeja de correo. Todo sale de api/correo.ts: aquí solo se enseña y se elige. Dentro: `Mail`.
 - [MailThread.tsx](../../../apps/web/src/workspaces/comunicacion-v1/MailThread.tsx) · 79 líneas · lo usan 2 — Una conversación de correo: leer, resumir y contestar. Dentro: `BackButton`, `MailThread`.
 - [WhatsApp.tsx](../../../apps/web/src/workspaces/comunicacion-v1/WhatsApp.tsx) · 48 líneas · lo usa Comunicacion.tsx — WhatsApp con la misma lista que el correo. En una empresa real solo se lee: responder aún no está abierto. Dentro: `WhatsApp`.
 - [comunicacion.css](../../../apps/web/src/workspaces/comunicacion-v1/comunicacion.css) · 182 líneas · lo usa Comunicacion.tsx — Tokens CLARO_V3/OSCURO_V3. Letra grande, aire y una sola cosa cada vez.
 - [model.ts](../../../apps/web/src/workspaces/comunicacion-v1/model.ts) · 66 líneas · lo usan 4 · 1 prueba — Fechas, nombres y direcciones. Sin efectos ni imágenes. Dentro: `TABS`, `MORE`, `placeOf`, `dayGroup`, `shortTime`.
-- [parts.tsx](../../../apps/web/src/workspaces/comunicacion-v1/parts.tsx) · 39 líneas · lo usan 4 — Piezas pequeñas: caras, hojas y avisos. Las caras del equipo son las de la Agenda. Dentro: `teammate`, `Avatar`, `BoxFace`, `Sheet`, `Empty`.
+- [parts.tsx](../../../apps/web/src/workspaces/comunicacion-v1/parts.tsx) · 39 líneas · lo usan 5 — Piezas pequeñas: caras, hojas y avisos. Las caras del equipo son las de la Agenda. Dentro: `teammate`, `Avatar`, `BoxFace`, `Sheet`, `Empty`.
 
 ## apps/web/src/workspaces/comunicaciones
 

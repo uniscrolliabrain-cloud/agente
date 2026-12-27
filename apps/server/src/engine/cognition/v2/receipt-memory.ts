@@ -2,8 +2,8 @@ import type { Store } from "../../../db.ts";
 import { cognitiveRecordSchema, type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import { DurableProjector } from "./storage.ts";
-import { receiptMemoryKinds, type FiveMemories } from "./memory.ts";
-export { receiptMemoryKinds } from "./memory.ts";
+import type { FiveMemories } from "./memory.ts";
+import { receiptMemoryKinds } from "./receipt-kinds.ts";
 import { digest } from "./storage.ts";
 
 export class ReceiptMemoryProjector {

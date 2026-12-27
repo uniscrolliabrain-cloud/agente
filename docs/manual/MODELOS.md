@@ -32,6 +32,25 @@ expresamente, conserva su efecto anterior sobre el worker completo. Un valor
 vacío explícito desactiva la pausa. El flujo de respuesta del chat y sus
 modelos configurados quedan igual.
 
+### Alarmas
+
+Es la única excepción: una tarea de la Agenda con «Despertarle a esa hora».
+La pone una persona, con agente, hora y un máximo de minutos despierto
+(hasta 240). Vive en [despertador.ts](../../apps/server/src/despertador.ts).
+
+- Usa el mismo chat, modelo y herramientas de ese agente. Lo demás del
+  trabajo de fondo sigue esperando a que haya alguien.
+- Suena una sola vez por día previsto, con el reloj de quien la puso. Si el
+  servidor estaba parado o había tres despiertos, vale hasta una hora tarde.
+- Se apaga al acabar, al llegar al tope, si falla, si contesta dos veces sin
+  usar ninguna herramienta o si se quita la alarma. No se repite sola.
+- En GitHub solo puede escribir en ramas con su nombre, como
+  `cuaderno/marcos`. Correos y citas siguen necesitando aprobación.
+- La Agenda enseña lo guardado según GitHub, no según el agente. Limita el
+  tiempo, no el dinero: el coste depende del modelo de cada uno.
+- `TASK_WORKER_ENABLED=false` calla el reloj, como en la antesala. Allí se
+  puede probar con «Despertar ahora».
+
 La cuenta por carril, el presupuesto de embeddings y el coste del proveedor
 son medidas distintas. Este censo no acredita un límite monetario conjunto
 para todas. La pausa cubre las recetas automáticas retiradas o programadas

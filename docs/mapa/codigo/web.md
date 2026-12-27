@@ -1,14 +1,14 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 205 archivos, 21.978 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 205 archivos, 21.991 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
 Configuración y páginas de entrada de la web.
 
 - [chat-flow-demo.html](../../../apps/web/chat-flow-demo.html) · 15 líneas — Página de prueba del texto del chat.
-- [index.html](../../../apps/web/index.html) · 76 líneas — Página de entrada de la aplicación.
+- [index.html](../../../apps/web/index.html) · 81 líneas — Página de entrada de la aplicación.
 - [landing-preview.html](../../../apps/web/landing-preview.html) · 6 líneas — Página de vista previa de la portada.
 - [postcss.config.js](../../../apps/web/postcss.config.js) · 6 líneas — Configuración de estilos.
 - [studio-demo.html](../../../apps/web/studio-demo.html) · 16 líneas — Página de prueba del Estudio de operaciones.
@@ -30,7 +30,7 @@ Configuración y páginas de entrada de la web.
 
 Entrada de la web comercial.
 
-- [index.html](../../../apps/web/sitio/index.html) · 24 líneas — Página de entrada de la web comercial.
+- [index.html](../../../apps/web/sitio/index.html) · 28 líneas — Página de entrada de la web comercial.
 
 ## apps/web/src
 
@@ -45,7 +45,7 @@ Armazón de la aplicación y arranque.
 Peticiones al servidor, una por tema.
 
 - [actions.ts](../../../apps/web/src/api/actions.ts) · 45 líneas · lo usa ApprovalModal.tsx — Pide aprobar, conciliar o cancelar acciones. Dentro: `getWorkspace`, `decideAction`, `reconcileAction`, `cancelAction`.
-- [agenda.ts](../../../apps/web/src/api/agenda.ts) · 22 líneas · lo usan 9 · 1 prueba — Cliente de la agenda del equipo. Dentro: `readAgenda`, `createAgendaItem`, `addPreparedIdeas`, `updateAgendaItem`, `markAgendaItem`.
+- [agenda.ts](../../../apps/web/src/api/agenda.ts) · 26 líneas · lo usan 10 · 1 prueba — Cliente de la agenda del equipo. Dentro: `readAgenda`, `createAgendaItem`, `addPreparedIdeas`, `updateAgendaItem`, `markAgendaItem`.
 - [agents.ts](../../../apps/web/src/api/agents.ts) · 50 líneas · lo usan 6 — Pide y crea roles de agente. Dentro: `listAgents`, `createAgent`, `AgentTone`, `AgentAvatar`, `AgentMemoryKind`.
 - [analytics.ts](../../../apps/web/src/api/analytics.ts) · 96 líneas · lo usan 4 · 2 pruebas — Panel del tenant activo desde el backend. Dentro: `fetchAnalyticsOverview`, `AnalyticsRange`, `AnalyticsTask`, `AnalyticsProject`, `AnalyticsBusiness`.
 - [auth.ts](../../../apps/web/src/api/auth.ts) · 211 líneas · lo usan 6 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `inviteToken`, `readInvitation`, `acceptInvitation`.
@@ -59,7 +59,7 @@ Peticiones al servidor, una por tema.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
 - [company-notebook.ts](../../../apps/web/src/api/company-notebook.ts) · 43 líneas · lo usan 2 · 1 prueba — Lee y guarda el cuaderno de Mi Empresa. Dentro: `canUseCompanyNotebook`, `loadNotebookPage`, `saveNotebookPage`, `readTeamKnowledge`, `initializeAgntiaNotebook`.
 - [company.ts](../../../apps/web/src/api/company.ts) · 70 líneas · lo usan 24 · 1 prueba — Pide los datos del espacio «Hoy». Dentro: `getCompanyOverview`, `addCompanyMember`, `CompanyRole`, `CompanyMember`, `CompanyAgent`.
-- [correo.ts](../../../apps/web/src/api/correo.ts) · 100 líneas · lo usan 6 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
+- [correo.ts](../../../apps/web/src/api/correo.ts) · 100 líneas · lo usan 7 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
 - [elia.ts](../../../apps/web/src/api/elia.ts) · 20 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
 - [espacio.ts](../../../apps/web/src/api/espacio.ts) · 109 líneas · lo usan 8 · 1 prueba — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
 - [fichas.ts](../../../apps/web/src/api/fichas.ts) · 15 líneas · lo usan 3 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.

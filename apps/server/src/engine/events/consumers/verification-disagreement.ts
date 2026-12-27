@@ -1,4 +1,5 @@
 // VERIFICATION_DISAGREEMENT_CONSUMER_V1
+import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
 import type { SystemEvent } from "../types.ts";
 import { globalSubscribers } from "../subscriber.ts";
@@ -27,7 +28,7 @@ export function startVerificationDisagreementConsumer(
           requestedAt: event.emittedAt,
           expiresAt: new Date(Date.parse(event.emittedAt) + 7 * 24 * 3600 * 1000).toISOString(),
         })
-        .catch(() => {});
+        .catch((error) => backgroundFailure("apuntar desacuerdo del verificador", error));
     }),
   );
   return {

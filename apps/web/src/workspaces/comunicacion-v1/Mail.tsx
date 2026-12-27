@@ -6,6 +6,7 @@ import { ApiError } from "../../api/client";
 import { useAppBridge } from "../../lib/app-bridge";
 import { grouped, moments, MORE, nameOf, peopleOf, placeOf, shortTime, TABS } from "./model";
 import { Avatar, BoxFace, Empty, message, Sheet } from "./parts";
+import { DraftCard } from "./DraftCard";
 import MailThreadView from "./MailThread";
 
 interface Toast { text: string; undo?: () => void; n: number; ms: number }
@@ -157,21 +158,6 @@ function Row({ t, home, sent, many, on, onOpen, onArchive, onSnooze }: { t: Mail
         </span>
       </button>
     </div>
-  );
-}
-
-const LONG = 420;
-export function DraftCard({ draft: d, home, onOpen, onApprove }: { draft: MailDraft; home: MailHome | null; onOpen: () => void; onApprove: () => void }) {
-  const by = d.author.kind === "agente" ? home?.agents.find((a) => a.id === d.author.id) : undefined, waits = d.state === "por_aprobar", long = d.text.length > LONG || d.text.split("\n").length > 12, ready = d.to.length > 0;
-  return (
-    <article className="co-card">
-      <header><Avatar name={by?.name ?? d.author.name} email={by && home ? `${by.direccion}@${home.domain}` : d.box ?? ""} home={home} /><div><h3>{d.subject || "Sin asunto"}</h3><p>{ready ? `Para ${d.to.join(", ")}` : "Falta a quién va"}</p></div></header>
-      {d.error && <p className="co-problem" role="alert">{d.error}</p>}
-      {d.state === "programado" && d.sendAt && <p className="co-when"><Clock3 size={17} />{new Date(d.sendAt).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</p>}
-      <p className="co-body" data-long={long || undefined}>{d.text || "Sin texto"}</p>
-      {/* Se aprueba lo que se ha leído: si no cabe entero o lleva algo más, primero se abre. */}
-      <footer>{waits && d.canSend !== false && ready && !long && !d.attachments.length && !d.html && !d.cc.length && !d.bcc.length ? <><button type="button" className="co-main" onClick={onApprove}>Aprobar</button><button type="button" className="co-line" onClick={onOpen}>Editar</button></> : <button type="button" className={waits ? "co-main" : "co-line"} onClick={onOpen}>{waits ? "Leer entero" : "Abrir"}</button>}</footer>
-    </article>
   );
 }
 

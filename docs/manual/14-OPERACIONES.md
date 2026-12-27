@@ -35,9 +35,11 @@ Al llegar un cambio a `main`, la [CI](../../.github/workflows/ci.yml) pasa las p
 
 ### Antesala
 
-`antesala` es el próximo `main`, ya funcionando en internet. Un PR a `antesala` pasa la CI; al entrar, la CI repite las pruebas, añade las de integración, adelanta `antesala-lista` y marca el commit con el estado `antesala/probada`. El servidor recoge esa rama con el mismo [publicar.sh](../../infra/servidor/publicar.sh) y [otra configuración](../../infra/servidor/antesala/publicar.env.example).
+`antesala` es el próximo `main`, ya funcionando en internet. Un PR a `antesala` pasa la CI; al entrar, la CI comprueba que ese contenido exacto ya las pasó (si no, las hace), adelanta `antesala-lista` y marca el commit con el estado `antesala/probada`. El servidor recoge esa rama con el mismo [publicar.sh](../../infra/servidor/publicar.sh) y [otra configuración](../../infra/servidor/antesala/publicar.env.example).
 
 El PR `antesala` → `main` lleva un [informe](../../scripts/antesala/informe.mjs) con lo que entra y las zonas delicadas. El [control](../../.github/workflows/antesala.yml) falla si el PR viene de otra rama o si `main` quedaría distinto de lo auditado; en ese caso se lleva `main` a `antesala` y se prueba otra vez. Se une con merge commit: con squash las dos ramas se separan. Pasa todo o nada: lo que no guste se revierte antes en `antesala`.
+
+Cada contenido se prueba entero una sola vez: la suite completa, sin red y con red, en cuatro partes a la vez. Al aprobar, la CI sella la huella de ese contenido (`probado/<huella>`), y [sello.mjs](../../scripts/ci/sello.mjs) evita repetirlo al entrar en `antesala` y en `main`. Si cambia un archivo, si dos cambios se cruzan o si el sello no se puede leer, se prueba todo. Lanzar la CI a mano prueba siempre.
 
 El control solo bloquea si `main` está protegida en GitHub exigiendo PR y los checks `solo desde antesala` y `antesala/probada`, sin excepciones para administradores. Quien use la cuenta del responsable puede aprobar como él. Mientras no exista la rama `antesala`, el control no actúa. Crear la rama con commits que ya estaban en GitHub no lanza la CI; empieza con el primer commit nuevo.
 

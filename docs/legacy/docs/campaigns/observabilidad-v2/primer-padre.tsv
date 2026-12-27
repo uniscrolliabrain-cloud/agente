@@ -1,0 +1,141 @@
+sha	committer_utc	parents	asunto
+4efeb0220fa5129bd10e7f73a1eb63fb8acb2f52	2026-12-22T16:05:28Z	a4ddbd648a4da20fceda179361e35a43d845939f	web: sin barra superior en el móvil, menú y tuerca flotan en todas las pantallas
+a4ddbd648a4da20fceda179361e35a43d845939f	2026-12-22T15:54:20Z	b46787f452645c0e2fb9b0b474b985fc6e8d968d	web: en el móvil el chat ocupa toda la pantalla y los iconos flotan encima
+b46787f452645c0e2fb9b0b474b985fc6e8d968d	2026-12-22T14:14:38Z	82c01d482cc8c93b4e72b9e42f010ed577599f96	web: el texto del chat fluye por palabras, igual en el chat y en el panel de LAIA
+82c01d482cc8c93b4e72b9e42f010ed577599f96	2026-12-22T13:48:28Z	8243716370a6adecf5f785b7cc504035a37f0d28	fix(web): el mensaje se envía al primer toque y cajón de chat con teclas inteligentes
+8243716370a6adecf5f785b7cc504035a37f0d28	2026-12-22T13:23:29Z	b27be9148f5eea7c42e111186d30eabc9d4cb96b	feat(web): el chat rueda con la lectura a ritmo humano
+b27be9148f5eea7c42e111186d30eabc9d4cb96b	2026-12-22T13:13:01Z	d6c3cf0fffe3bd6521e0f6040234d72ee6c11398	feat(cognicion): documentos y ficha profesional como conocimiento preparado
+d6c3cf0fffe3bd6521e0f6040234d72ee6c11398	2026-12-22T12:41:10Z	ea8f1c77c769d74513f0bb2d2b75b9ab25595270	feat(profesionales): historia validada, documentos y trabajo llegan a quien conversa
+ea8f1c77c769d74513f0bb2d2b75b9ab25595270	2026-12-22T12:26:37Z	956d21b84a1ab023a68232b3fe91fdccd647b758	Agenda: reconoce a los profesionales publicados y sus rutinas
+956d21b84a1ab023a68232b3fe91fdccd647b758	2026-12-22T11:27:13Z	b5fd2f48beb413bb3bcb4e0793b8b11144695d9e	Agenda del equipo: semana, profesional y pendientes (AGENDA_V1)
+b5fd2f48beb413bb3bcb4e0793b8b11144695d9e	2026-12-22T10:58:58Z	4d133c648eb95327c0dd55b5a4f3cd1b356e92d7	revert(web): retira el pop de los bloques y vuelve a la cascada anterior
+4d133c648eb95327c0dd55b5a4f3cd1b356e92d7	2026-12-22T10:57:29Z	d52daa083b41e287cb608fabab245bccdf943b02	feat(web): MOTION_V5, los bloques se presentan con un pop en orden de lectura
+d52daa083b41e287cb608fabab245bccdf943b02	2026-12-22T10:49:20Z	06ea4b5ca04b4d8c4e824b212e010168fd7b2aa5	feat(web): la respuesta del chat se escribe palabra a palabra con su formato
+06ea4b5ca04b4d8c4e824b212e010168fd7b2aa5	2026-12-22T10:38:52Z	559ddd4c0ad02afaaffadf750dfcf5e58013d446	feat(web): MOTION_V4, cascada en dominó de entrada y salida
+559ddd4c0ad02afaaffadf750dfcf5e58013d446	2026-12-22T10:23:07Z	da19e214bd4a501560cc697dfbe187bf17455c3b	feat(web): MOTION_V3, dirección de escena y apertura de marca
+da19e214bd4a501560cc697dfbe187bf17455c3b	2026-12-22T10:09:47Z	24be0c7b60b64ff1feec6f1c31a425ad0cd6b8e3	docs(ux-audit): handoff de movimiento v3
+24be0c7b60b64ff1feec6f1c31a425ad0cd6b8e3	2026-12-22T09:57:01Z	4fd90ccb211e6a8cb0fe9f0df1f16e7b68b6bf66	feat(web): movimiento cinematográfico, materializar y disolver
+4fd90ccb211e6a8cb0fe9f0df1f16e7b68b6bf66	2026-12-22T09:21:10Z	5964cd0c9ce6c7465a68728219aa11d1314c96b2	feat(web): MOTION_V1 en toda la interfaz, clara y oscura
+5964cd0c9ce6c7465a68728219aa11d1314c96b2	2026-12-22T09:13:16Z	1f9df3546d9c691ab0c323529f4d2ded5f356cb9	feat(web): capa de movimiento MOTION_V1 con el canon de agntia-iamotion
+1f9df3546d9c691ab0c323529f4d2ded5f356cb9	2026-12-22T00:02:26Z	bb924755589e8f84aea557bcf675349def053318	feat(conocimiento): mediateca (vídeos, reels, fotos, marca) y Buscar en todo
+bb924755589e8f84aea557bcf675349def053318	2026-12-21T23:25:11Z	b3f0620647543868948f58b255b09990d6e7a455	feat(buscador): buscador del patrimonio de información (repos y chats)
+b3f0620647543868948f58b255b09990d6e7a455	2026-12-21T22:28:45Z	99d92ae832f52b538308e19f25d848b9ecd4be0f	fix(web): pruebas tras integrar PR #170
+99d92ae832f52b538308e19f25d848b9ecd4be0f	2026-12-21T22:28:08Z	b94b32f837d5677afabfdac7b4b11a7e1a671628,4ce53bc5bc04c07cf2f253084b75a9100cd9698a	merge: integra ux/integracion-miniapps (PR #170) en main
+b94b32f837d5677afabfdac7b4b11a7e1a671628	2026-12-21T22:07:51Z	7f95b4e9942f7f5e6ea8308e163196e7c128fb6e	chore(web): mover a WeLabs (apps/ui-lab/src/legacy-web) 55 archivos que la web no pinta
+7f95b4e9942f7f5e6ea8308e163196e7c128fb6e	2026-12-21T22:01:42Z	a94f85a6e75f0674716ecf64c440eb23249949f3	chore(web): mover a WeLabs (apps/ui-lab/legacy/web) 109 archivos que la app no pinta
+a94f85a6e75f0674716ecf64c440eb23249949f3	2026-12-21T21:51:30Z	f9766cf26b41af9b70c185904e88d8671b04f99a	feat(web): modo personal abre todas las pantallas, Mi Empresa y Observabilidad
+f9766cf26b41af9b70c185904e88d8671b04f99a	2026-12-21T21:22:08Z	6fe3ffe0e724ade028ed416a9a80b3f098a995e5	style(web): oscuro en paneles de Inicio y Formación; tokens de tarjeta y dorado unificados
+6fe3ffe0e724ade028ed416a9a80b3f098a995e5	2026-12-21T20:40:31Z	f5d08cd4e0e6a252c3415960ac5f6bcb75e8f219	style(web): repaso del modo oscuro en Documentos, Apps, Tareas, Comunicaciones y Formación
+f5d08cd4e0e6a252c3415960ac5f6bcb75e8f219	2026-12-21T20:29:05Z	e4b07e89ad17e3bfc46e6723625fbf1561dd3a46	feat(web): sol y luna en Ajustes para cambiar entre claro y oscuro
+e4b07e89ad17e3bfc46e6723625fbf1561dd3a46	2026-12-21T20:16:55Z	d6d997f76d16cf836c65bb5d8cb67ac87e5bf8be	style(web): modo oscuro con el mismo diseño que el claro (OSCURO_V3)
+d6d997f76d16cf836c65bb5d8cb67ac87e5bf8be	2026-12-21T19:55:21Z	06aa283000c37cd69568be433d2b2af81097e7ef,f72fcd9e7de0dcbada3af2f55b8937e347af9bf8	Merge branch 'main' of https://github.com/uniscrolliabrain-cloud/agente into main-work
+06aa283000c37cd69568be433d2b2af81097e7ef	2026-12-21T19:55:18Z	d1337669ecbff3daed38faf4818cee4cf9156766	feat(web): joystick en el botón de LAIA y chats de ejemplo
+d1337669ecbff3daed38faf4818cee4cf9156766	2026-12-21T19:43:17Z	f424c2d747612e0835ee3a9dc400542ea30f6b86	style(web): Documentos, Analítica y Comunicaciones al estilo del Centro de mando
+f424c2d747612e0835ee3a9dc400542ea30f6b86	2026-12-21T19:38:30Z	c56674daa5761fc2eb80c5131252c44485536b79	fix(web): devolver tirador y reordenación del menú lateral
+c56674daa5761fc2eb80c5131252c44485536b79	2026-12-21T19:33:40Z	20d2ed29014510e72e7d19203f3637355565b63b	style(web): CLARO_V3 vuelve a la marca en sutil
+20d2ed29014510e72e7d19203f3637355565b63b	2026-12-21T19:13:35Z	03701788fc11a96c94d9680ebf2d8fddc5fdff23	style(web): Centro de mando con el nuevo estilo claro (solo CSS)
+03701788fc11a96c94d9680ebf2d8fddc5fdff23	2026-12-21T19:04:00Z	d4d5e9d6b83e61ba96fc5ed1fb46852bd5c928a8	style(web): chat a pantalla completa con caja fina de una fila
+d4d5e9d6b83e61ba96fc5ed1fb46852bd5c928a8	2026-12-21T18:59:13Z	4b3d1f57746dea6654bf43cec43e939d74b89bd1	style(web): Mi Empresa con una sola letra y cajones gris
+4b3d1f57746dea6654bf43cec43e939d74b89bd1	2026-12-21T18:52:57Z	d27ca300c9c5d0ea265d062bdba83960388aee06	style(web): emblema real en grises en la barra y menú lateral con tuerca flotante
+d27ca300c9c5d0ea265d062bdba83960388aee06	2026-12-21T18:45:07Z	f87a337bc6076450d267777ef84ef0e388ce19fb	feat(web): chat como en los asistentes de IA, LAIA en línea y barra que se retira con el teclado
+f87a337bc6076450d267777ef84ef0e388ce19fb	2026-12-21T18:34:07Z	d19d4302d862b75b64f0aca57cb093253b927e93	style(web): capa CLARO_V3 con la estética clara aprobada
+d19d4302d862b75b64f0aca57cb093253b927e93	2026-12-21T18:12:27Z	6455c7e94b49794e452341d48222f39194ed4880	Termux: control local de servicios y refresh discreto de WeLabs
+6455c7e94b49794e452341d48222f39194ed4880	2026-12-21T18:00:37Z	5ae9870cbbbd5c9c6d7c624c7a3bc20b66500099	fix(welabs): la galería de Claude muestra primero el Top 10 (con las claras), más compacta y con cajones gris Spotify
+5ae9870cbbbd5c9c6d7c624c7a3bc20b66500099	2026-12-21T17:35:46Z	843aca3f68eda647550e88f36365c59566468c30	feat(web): WeLabs dentro de la web en /welabs/, sin segundo puerto
+843aca3f68eda647550e88f36365c59566468c30	2026-12-21T17:25:22Z	4e03b2fdd5e3d8f112a21c6d84d4367116e14939,9f825a0f5d33382a599c1f0b65182a66f764feba	merge: WeLabs (Top 10 V2 responsivo y táctil, pantallas V2 y recursos de marca) en main
+4e03b2fdd5e3d8f112a21c6d84d4367116e14939	2026-12-21T17:12:08Z	992a6bdbfb4694405fb421ecd8d842cd16462a95	fix(termux): open personal session in LAIA chat by default
+992a6bdbfb4694405fb421ecd8d842cd16462a95	2026-12-21T16:38:42Z	3f13924d5a14ab70a9479a29e434a25ef522f9a5	style(welabs): scoped spacious flat gateway with subtle brand accent
+3f13924d5a14ab70a9479a29e434a25ef522f9a5	2026-12-21T16:38:36Z	8b0b31c5e824bff93d70246d650d6a9b409da140	style(welabs): simplify profile gateway into clean text-first menu
+8b0b31c5e824bff93d70246d650d6a9b409da140	2026-12-21T16:20:05Z	df42a4fd2245d55e0e41f8741050fcc02bc02581	feat(termux): expose existing WeLabs profile portal in real web
+df42a4fd2245d55e0e41f8741050fcc02bc02581	2026-12-21T16:19:53Z	feb244b61e36ec169d07b39eaab02c909dd0527c	fix(welabs): open real personal web in Edge, not studio
+feb244b61e36ec169d07b39eaab02c909dd0527c	2026-12-21T16:19:50Z	755454ee89a899b8b50f121491607b96c38c64d5	fix(termux): reuse personal session launcher in Edge
+755454ee89a899b8b50f121491607b96c38c64d5	2026-12-21T15:55:45Z	eb0c11b4cac2a1ed34102c6aa7726fe90ff00067	feat(termux): canonical WeLabs cold-start sync and Edge launcher
+eb0c11b4cac2a1ed34102c6aa7726fe90ff00067	2026-12-21T15:35:46Z	06b76535d660b35f89914211d3e3d8453ff79ade	fix(termux): usar pnpm mediante Node en Android ARM64
+06b76535d660b35f89914211d3e3d8453ff79ade	2026-12-21T15:27:53Z	33aea523df50d50d69f4a50701b0e8a3e26aacc8	fix(termux): reintentar instalación pendiente antes de arrancar
+33aea523df50d50d69f4a50701b0e8a3e26aacc8	2026-12-21T15:27:46Z	854a7257acbb99c3aef2f8c173d505b4ca21973d	feat(termux): sincronizar main antes del arranque personal
+854a7257acbb99c3aef2f8c173d505b4ca21973d	2026-12-21T14:35:00Z	0c17e8ff2a4b79c90d3bf647de7d6316972382dc	Recupera Mi Empresa y los workspaces en Termux (#172)
+0c17e8ff2a4b79c90d3bf647de7d6316972382dc	2026-12-21T14:19:20Z	dcc97e7a3980e40b80ffdf422c0aef23a9de771a	ci: retirar la publicación de la web en Vercel
+dcc97e7a3980e40b80ffdf422c0aef23a9de771a	2026-12-20T16:32:02Z	65e8d748b23c938147676e5b98e1b1fdef03a213	UX: V1 del nuevo branding (ciruela, morado y oro) en toda la web operativa (#171)
+65e8d748b23c938147676e5b98e1b1fdef03a213	2026-12-20T12:14:35Z	26594acd1df28c0066031428e2781948c1a7b0db	Añade acceso personal al chat desde Termux
+26594acd1df28c0066031428e2781948c1a7b0db	2026-12-20T00:54:18Z	52fdecd001276fef877fbe478ca5e453e3ef638f	fix(tasks): verificar la visibilidad por página en vez de por fila
+52fdecd001276fef877fbe478ca5e453e3ef638f	2026-12-20T00:43:15Z	4fe7b4020f87a0354d39528e54dfb508c619d2fe	fix(db): fijar un presupuesto de conexiones por proceso en Fly
+4fe7b4020f87a0354d39528e54dfb508c619d2fe	2026-12-20T00:40:36Z	605bd569ddffea7b7dc7af194cc4318433617c1f	fix(chat): aislar la sonda de vida y reducir sondeos del panel
+605bd569ddffea7b7dc7af194cc4318433617c1f	2026-12-19T19:22:27Z	401598bb0461517b268951be0d6c3bdd47dc410f,a578fb2ffd1fb0e573cff973b6c94a1de5a5426a	Merge pull request #169 from uniscrolliabrain-cloud/campaign/code-lite-01
+401598bb0461517b268951be0d6c3bdd47dc410f	2026-12-19T18:34:06Z	4870143a32f7550d5f9c4be703a2f29c870fefc5	fix(chat): usar el modelo Fast configurado como predeterminado
+4870143a32f7550d5f9c4be703a2f29c870fefc5	2026-12-19T18:17:33Z	76df995b2540a46698214fe64c833cd8f2a6fdce	fix(chat): cerrar el stream al terminal y acotar el guardado del hilo
+76df995b2540a46698214fe64c833cd8f2a6fdce	2026-12-19T12:58:40Z	5f2e2a5100bc4d21a8439ad8d03bfc767fe87b7d	ci(deploy): full history in gate checkout so Git-pinned tests match ci.yml (#168)
+5f2e2a5100bc4d21a8439ad8d03bfc767fe87b7d	2026-12-19T12:46:06Z	c783baed391d7df8bb1568dbeaee0a914629a8f6	fix(fly): drop Supabase CA pin before moving to Fly Managed Postgres (#167)
+c783baed391d7df8bb1568dbeaee0a914629a8f6	2026-12-18T23:09:15Z	3c2a86c7273f057acab85d70e4bdf28d64e4450e,8d0cc6d181bd7078a466c54ab5314008c18a9df2	Merge pull request #164 from uniscrolliabrain-cloud/cierre/02-empleados
+3c2a86c7273f057acab85d70e4bdf28d64e4450e	2026-12-18T22:58:34Z	e6cdee4ae6f335c2f9a47755b59e2fd0f821a04b	revert(web): restore original startup metadata and remove added PWA assets
+e6cdee4ae6f335c2f9a47755b59e2fd0f821a04b	2026-12-18T22:31:40Z	95076f88e1c82478a145221dff1328437e54aec5,4789b2279511fcd7e62f15a4a84e29f1fa4ba10c	Merge pull request #163 from uniscrolliabrain-cloud/cierre/01-pr161
+95076f88e1c82478a145221dff1328437e54aec5	2026-12-18T18:24:49Z	a836ea4b270d248484680563010207f930385b35	ci: add read-only Fly machine and volume diagnostics
+a836ea4b270d248484680563010207f930385b35	2026-12-18T16:55:31Z	7886ad840dd6ca40d1457e2bc940ea4679b825eb	fix(web): use current AgntiaPro brand for browser and Android icons
+7886ad840dd6ca40d1457e2bc940ea4679b825eb	2026-12-18T16:18:37Z	b8810f4098a0cf932f0ef52d76e7ad188b3536d2	fix(chat): remove dormant receipt consumer from manual editor release
+b8810f4098a0cf932f0ef52d76e7ad188b3536d2	2026-12-18T16:18:13Z	de1564c5909670752f10c6c6c71106e7e2568551	fix(chat): defer AI receipt event for manual editor release
+de1564c5909670752f10c6c6c71106e7e2568551	2026-12-18T15:11:17Z	945b653ea8927272fcaaa795bdbae388b5775231	docs(chat): record convergence baseline and remaining implementation gates for Freebuff
+945b653ea8927272fcaaa795bdbae388b5775231	2026-12-18T15:10:35Z	ffdae0b3c2ae882cf1b558761e95654eccc8d5c6	converge(chat): emit canonical response receipt after durable commit
+ffdae0b3c2ae882cf1b558761e95654eccc8d5c6	2026-12-18T15:03:32Z	2292422e0bb94d4d78d89ccd93ad694d26aedc9c	converge(chat): integrate revision state alongside transversal interlocutor flow
+2292422e0bb94d4d78d89ccd93ad694d26aedc9c	2026-12-18T15:02:58Z	4684fbf2c9d5f1036f51baa580b4f8182a25b6c2	converge(chat): preserve transversal UX while connecting response editor
+4684fbf2c9d5f1036f51baa580b4f8182a25b6c2	2026-12-18T15:02:45Z	670ab8c8fe7fb6ccb1dab9f728a7fb238502a5b2	converge(chat): wire editable responses into current chat surface
+670ab8c8fe7fb6ccb1dab9f728a7fb238502a5b2	2026-12-18T15:02:42Z	e52d064ba480569ca88d8b6c6ce56e6be25ce326	converge(chat): wire editable responses into current chat surface
+e52d064ba480569ca88d8b6c6ce56e6be25ce326	2026-12-18T15:02:36Z	8f5074e7425921a3b3a1522c6351aaf723271632	converge(chat): wire editable responses into current chat surface
+8f5074e7425921a3b3a1522c6351aaf723271632	2026-12-18T15:02:22Z	1f4d8621e2429f0b4af0d0b653058874839867b5	converge(chat): wire editable responses into current chat surface
+1f4d8621e2429f0b4af0d0b653058874839867b5	2026-12-18T15:02:18Z	b3966b40e6cc77da1da342feabfd32b0d0d8eb16	converge(chat): wire editable responses into current chat surface
+b3966b40e6cc77da1da342feabfd32b0d0d8eb16	2026-12-18T15:02:13Z	16f5a8ab1d294194de1e0e6a2d87489571ad9886	converge(chat): wire editable responses into current chat surface
+16f5a8ab1d294194de1e0e6a2d87489571ad9886	2026-12-18T00:09:56Z	32d320013b9d8b46e62bda2214d6284e27db1fff	converge(chat): integrate revision persistence and API without replacing newer contracts
+32d320013b9d8b46e62bda2214d6284e27db1fff	2026-12-18T00:09:53Z	aae49d894469d230d96834a5056e2b23780b722c	converge(chat): integrate revision persistence and API without replacing newer contracts
+aae49d894469d230d96834a5056e2b23780b722c	2026-12-18T00:09:51Z	ec1b53e5381a6507d7cc46afca0a554a32a1d28b	converge(chat): integrate revision persistence and API without replacing newer contracts
+ec1b53e5381a6507d7cc46afca0a554a32a1d28b	2026-12-17T21:03:33Z	b146653342ea3389e1df5e911f0afe9bcf5a488b	converge(chat): preserve fail-closed editorial boundary
+b146653342ea3389e1df5e911f0afe9bcf5a488b	2026-12-17T21:03:30Z	3482d48dd441d2a0059ffb6f34626e07808d6670	converge(chat): preserve fail-closed editorial boundary
+3482d48dd441d2a0059ffb6f34626e07808d6670	2026-12-17T21:02:15Z	fb9de70c0ad34636e2e8a0e04c4644b6cda030e3	converge(chat): import response-format.test.ts
+fb9de70c0ad34636e2e8a0e04c4644b6cda030e3	2026-12-17T21:02:11Z	7e128a3927689ba078d07e75bda2cbf05452e485	converge(chat): import response-edit-patch.test.ts
+7e128a3927689ba078d07e75bda2cbf05452e485	2026-12-17T21:02:08Z	c04aa6429afbf630d942130a4a1e8452f93a66f3	converge(chat): import README.md
+c04aa6429afbf630d942130a4a1e8452f93a66f3	2026-12-17T21:02:05Z	2d178efe1bf8bbe2fa095f7db6c50a3d29536687	converge(chat): import MT03-SLOW-BINDING.md
+2d178efe1bf8bbe2fa095f7db6c50a3d29536687	2026-12-17T21:02:02Z	845748ccae395de8939da2cdd42025df00f62dcf	converge(chat): import HANDOFF.md
+845748ccae395de8939da2cdd42025df00f62dcf	2026-12-17T21:01:59Z	677f743a3ce1c03c63d03632fc5232f394cd982c	converge(chat): import response-format.ts
+677f743a3ce1c03c63d03632fc5232f394cd982c	2026-12-17T21:01:57Z	c0840bf8d19bf4b1af71d46a15b88802cdeb91e0	converge(chat): import ResponseHistory.tsx
+c0840bf8d19bf4b1af71d46a15b88802cdeb91e0	2026-12-17T20:58:58Z	9fd247f5e0b4bb3fe7f1a3183555af761b3b4cb9	converge(chat): import ResponseActions.tsx
+9fd247f5e0b4bb3fe7f1a3183555af761b3b4cb9	2026-12-17T20:58:55Z	b74c81be7b001fc679d439c954934c560a0d9921	converge(chat): import InlineResponseEditor.tsx
+b74c81be7b001fc679d439c954934c560a0d9921	2026-12-17T20:58:52Z	462afb0fee5fb4585ae2c51c2ec0402149a376f6	converge(chat): import response-revisions.ts
+462afb0fee5fb4585ae2c51c2ec0402149a376f6	2026-12-17T20:58:49Z	687d50b3fe77d79067efb66e156d52c0059f0850	converge(chat): import response-edit-patch.ts
+687d50b3fe77d79067efb66e156d52c0059f0850	2026-12-17T20:58:46Z	3682cd822c607c0761053349eb996bb695350bd3	converge(chat): import response-edit.ts
+3682cd822c607c0761053349eb996bb695350bd3	2026-12-17T20:58:44Z	e3851aecbc738de667cfa2a0f45bc3eb32b87554	converge(chat): import response-edit-source.ts
+e3851aecbc738de667cfa2a0f45bc3eb32b87554	2026-12-17T20:58:41Z	ac9bf00235a17dfa324c40752493e321fdf42ec8	converge(chat): import response-edit-reader.ts
+ac9bf00235a17dfa324c40752493e321fdf42ec8	2026-12-17T20:58:39Z	8a3e0c015c9ec43959ecc4d10b7ec8c8b11668a9	converge(chat): import response-edit-admission.ts
+8a3e0c015c9ec43959ecc4d10b7ec8c8b11668a9	2026-12-17T20:58:36Z	aa1e398e05b6692b6e7fb831bc22a67286044891	converge(chat): import response-edit-draft.ts
+aa1e398e05b6692b6e7fb831bc22a67286044891	2026-12-17T19:59:17Z	441c7eeb18f5cbd46720e36d6341377ae67b3b2b,a95b66072ca753407d888e81861e3a22eaf64a86	Convergencia UX MT28–MT42 (#157)
+441c7eeb18f5cbd46720e36d6341377ae67b3b2b	2026-12-17T18:17:33Z	ca2a814ff1c22afc64b2df4bfb35d11994e7f1e8,e9d95e64c7645b98052429bcf58950a2fb1a8068	Merge pull request #153: Muse por OpenRouter + tabla de modelos por agente
+ca2a814ff1c22afc64b2df4bfb35d11994e7f1e8	2026-12-17T17:12:26Z	b1f25ed4c695d3ba227bb05117fde89ae9d7c147,90cd785e9e63d6af1ed0859a66f91e5121158aef	Merge governed Agntia Code campaign planning
+b1f25ed4c695d3ba227bb05117fde89ae9d7c147	2026-12-17T13:52:27Z	5fac093fac69c6eae4cf635bbe41b0dc28825507,f1bee23a57ab3b41662121f7372578c5b6184fb6	Integrate governed Code execution workspace
+5fac093fac69c6eae4cf635bbe41b0dc28825507	2026-12-17T12:30:11Z	7ccfef67c7ed5f9dca30020a4ff47512603a6e5e	docs(agntia-code): informe de certificación del PR #154 y del despliegue
+7ccfef67c7ed5f9dca30020a4ff47512603a6e5e	2026-12-17T11:53:11Z	2e41df2236c119294c777d843f56c7f0f8b8952e,53ea40b77acfb0de5373f0bf3d522e974021287e	Merge pull request #154: conversaciones canónicas en Agntia Code
+2e41df2236c119294c777d843f56c7f0f8b8952e	2026-12-17T09:34:10Z	154adf31012526ab394768c396045d830ac8cb1f	docs: archivar observabilidad 2026-12-17 con evidencia fechada y prioridades
+154adf31012526ab394768c396045d830ac8cb1f	2026-12-16T23:27:07Z	eaf23534a4cb04a1e56bdd0f020af6374f08d24d,1d5d6777c5299cf8c800d157eb2c1055ad025f2d	Merge pull request #151 from uniscrolliabrain-cloud/design/limpieza-general
+eaf23534a4cb04a1e56bdd0f020af6374f08d24d	2026-12-16T23:22:48Z	c94793dba52fc6ccb55017868e7a348fccb76cd9,e5a28435039f7b5413abf592e18c8f945b676365	Merge pull request #150 from uniscrolliabrain-cloud/docs/mt27-c-recibo
+c94793dba52fc6ccb55017868e7a348fccb76cd9	2026-12-16T22:59:39Z	a5c387da402481c0e06669725fe3c863a4b742c6,0c9b9c8deb21d6b7c6849517283fa944f656d7f7	Merge pull request #149 from uniscrolliabrain-cloud/campaign/ux-convergencia-mt26
+a5c387da402481c0e06669725fe3c863a4b742c6	2026-12-16T22:39:51Z	2a8feb920ecb1358cc28881b927afe2b9bddae53,7f53b6e8ad990fe572a51cc8553757e6d3b7add2	Merge pull request #148 from uniscrolliabrain-cloud/fix/chat-integrado
+2a8feb920ecb1358cc28881b927afe2b9bddae53	2026-12-16T21:40:45Z	bc1be89b7ddd3ea0ba943bd6c208515b9a20abf7	docs(agentes): link canonical integrated campaign index
+bc1be89b7ddd3ea0ba943bd6c208515b9a20abf7	2026-12-16T21:40:42Z	0ac909b16b71295fac3a81fd660c82261031f6ba	docs(agentes): link canonical integrated campaign index
+0ac909b16b71295fac3a81fd660c82261031f6ba	2026-12-16T21:40:32Z	dc76d6d5f2d989a603595425e8505c1f4193ddfe	docs(agentes): unify constitution and departmental business campaigns
+dc76d6d5f2d989a603595425e8505c1f4193ddfe	2026-12-16T19:25:52Z	f04ed90b443b04d65ca968cdefa51863e193a275	docs(agentes): design bounded shared briefing without runtime changes
+f04ed90b443b04d65ca968cdefa51863e193a275	2026-12-16T19:22:20Z	7621153c9dc8b1b9e02ca189038b9762b5fb8b68	docs(agentes): mandate constitution, induction and conversational training
+7621153c9dc8b1b9e02ca189038b9762b5fb8b68	2026-12-16T19:11:21Z	ee57cef032465eab025b33cdf1533e18ee7290cc,7829f319b8599a55c8dd3f8afa15a9eb525130a8	Merge pull request #145 from uniscrolliabrain-cloud/design/centro-de-mando-v5
+ee57cef032465eab025b33cdf1533e18ee7290cc	2026-12-16T19:03:30Z	607328cdbf4d94df15cd2ce6014f9c05e18f54b8	test(web): align canonical browser gate with Mi Empresa menu rename
+607328cdbf4d94df15cd2ce6014f9c05e18f54b8	2026-12-16T18:52:27Z	c92c05e7f0f8ae430bf920f9463e9e72f608cb96,f40db2f2af62daeb381c54db2a2ce26789908e65	Merge pull request #143 from uniscrolliabrain-cloud/fix/mi-empresa-questionnaires-dogfooding
+c92c05e7f0f8ae430bf920f9463e9e72f608cb96	2026-12-16T18:32:01Z	410be41a962fd566844ac7ff350326c4a1e6c5fe,075706c37807b4c0d745d993fc8b72460ff0a530	Merge pull request #142 from uniscrolliabrain-cloud/campaign/transversal-v3/cableado
+410be41a962fd566844ac7ff350326c4a1e6c5fe	2026-12-16T11:54:20Z	913e3e19d492f19bbe2cdd2d1dbf16df55b84fdb	docs: guardar informe diario de observabilidad 2026-12-16
+913e3e19d492f19bbe2cdd2d1dbf16df55b84fdb	2026-12-16T09:26:18Z	484a32c9b4d94a9c87ef2eac84418c1c80064651,86186756c42c588cf7ad7cb6b615d57cf112e133	Merge pull request #139 from uniscrolliabrain-cloud/fix/web-publicacion-y-panel
+484a32c9b4d94a9c87ef2eac84418c1c80064651	2026-12-16T09:01:44Z	84200af4878fc9ec315ce2980a1f6276a4604e91,314fbd279db33200c48873fe72bc5fe9ebdcb14d	Merge pull request #138 from uniscrolliabrain-cloud/campaign/comunicacion-transversal/rescate
+84200af4878fc9ec315ce2980a1f6276a4604e91	2026-12-16T03:16:42Z	67e4fc4d27c89c7d7692bb895deaa4da21fff793	chore(legacy): retirar catálogo y perfiles base sin regeneración automática
+67e4fc4d27c89c7d7692bb895deaa4da21fff793	2026-12-16T03:14:13Z	de079fd1f2195bfe990d30f04d0a1421c39088c6	docs(operaciones): preparar campañas completas de las siete inteligencias departamentales
+de079fd1f2195bfe990d30f04d0a1421c39088c6	2026-12-16T00:48:02Z	e739864ef4318ad1800b682b5e4713cc8db1c05c	feat(code): remove the founder direct chat with the Computer
+e739864ef4318ad1800b682b5e4713cc8db1c05c	2026-12-16T00:23:07Z	3cdc358763a2895311b045d2cab9660c9188a506,090f663de677d62f999d7ef76da239e9a26bf7ee	merge: observabilidad operativa (PR #122) — certificada
+3cdc358763a2895311b045d2cab9660c9188a506	2026-12-16T00:00:08Z	329f6d60f5ff71fce7e427399688793620a645bb	docs(observatorio): handoff integral para Claude Code y cierre del PR 122
+329f6d60f5ff71fce7e427399688793620a645bb	2026-12-15T23:36:37Z	db93f31f65b904b540040c980c3199f5a6425c18	feat(observation): circuito determinista — bus, cadena causal, Slow, JEV, thoughts y grafo
+db93f31f65b904b540040c980c3199f5a6425c18	2026-12-15T23:09:07Z	6bebeab80f4ebd095fabe8505a8af705e5c26a70	feat(observation): empresa en el tiempo, entrenamiento, consumo, efectos, recorrido y avisos
+6bebeab80f4ebd095fabe8505a8af705e5c26a70	2026-12-15T22:57:36Z	7fd2ba6ef12a9a1d8d77a01cd72ce483984412f6	feat(observation): profundidad por turno, cuaderno, capacidades, convergencia y certificación
+7fd2ba6ef12a9a1d8d77a01cd72ce483984412f6	2026-12-15T22:57:36Z	3ac02939c038869bd7f6878336bbd5bbcc1d2558	feat(observation): herramientas del taller del director
+3ac02939c038869bd7f6878336bbd5bbcc1d2558	2026-12-15T22:57:36Z	71574b49412f9a172f2987ab9da2e66386e348bf	feat(observatorio): informes diarios automáticos en la rama observatorio
+71574b49412f9a172f2987ab9da2e66386e348bf	2026-12-15T22:57:36Z	0ce7b12e993649201ec151008286ae35d038cafd	feat(observation): observatorio de campañas, documentación y fábrica de integraciones
+0ce7b12e993649201ec151008286ae35d038cafd	2026-12-15T15:50:25Z	033e84c60d5528ccb3869fcf913d284d85660b8d	docs(marcos): preserve venture studio ideation and two-project mandate
+033e84c60d5528ccb3869fcf913d284d85660b8d	2026-12-15T14:54:53Z	f18c37f8fd3f5eb16473fdc60286ab5d53361e21	feat(agntes): add Ana advertising and launch director

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agentes y conversación
 
-Los profesionales, sus sprints, el cambio de interlocutor y la voz. 58 archivos, 5563 líneas. [Volver al mapa](../CODIGO.md).
+Los profesionales, sus sprints, el cambio de interlocutor y la voz. 58 archivos, 5564 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine/actors
 
@@ -14,7 +14,7 @@ Personas y profesionales como actores de la empresa.
 Ejecución y gobierno de los agentes.
 
 - [governance.ts](../../../apps/server/src/engine/agents/governance.ts) · 71 líneas · lo usan 3 · 3 pruebas — Decide si un rol puede hacer una acción y lo deja apuntado. Dentro: `AgentGovernance`, `GovernanceDecision`.
-- [runtime.ts](../../../apps/server/src/engine/agents/runtime.ts) · 169 líneas · lo usan 2 · 1 prueba — Da identidad a cada ejecución de un agente mientras dura. Dentro: `AgentRuntimeManager`, `EphemeralRuntime`.
+- [runtime.ts](../../../apps/server/src/engine/agents/runtime.ts) · 170 líneas · lo usan 2 · 1 prueba — Da identidad a cada ejecución de un agente mientras dura. Dentro: `AgentRuntimeManager`, `EphemeralRuntime`.
 
 ## apps/server/src/engine/agents/personas
 
@@ -30,7 +30,7 @@ Los profesionales: ficha, historia, recuerdos, activación y sprints.
 - [loader.ts](../../../apps/server/src/engine/agents/personas/loader.ts) · 140 líneas · lo usan 2 · 1 prueba — Lee las fichas de `clientes/*/personas`. Dentro: `loadPersonaFile`, `loadStatsFile`, `listPersonaDirs`, `loadTenantPersonas`, `LoadedTenant`.
 - [node.ts](../../../apps/server/src/engine/agents/personas/node.ts) · 61 líneas · lo usan 2 — Carga las relaciones de un profesional en el grafo. Dentro: `loadAgentNode`.
 - [organization-instances.ts](../../../apps/server/src/engine/agents/personas/organization-instances.ts) · 67 líneas · solo lo usan pruebas · 2 pruebas — Lee qué profesionales de la organización están activos. Dentro: `readOrganizationInstances`.
-- [professional-brief.ts](../../../apps/server/src/engine/agents/personas/professional-brief.ts) · 147 líneas · lo usan 22 · 6 pruebas — Lo que un profesional sabe de sí mismo: su historia validada, su día, sus procedimientos y su trabajo registrado. Dentro: `PROFESSIONALS`, `governedId`, `identitiesOf`, `professionalOf`, `talkIdOf`.
+- [professional-brief.ts](../../../apps/server/src/engine/agents/personas/professional-brief.ts) · 147 líneas · lo usan 23 · 6 pruebas — Lo que un profesional sabe de sí mismo: su historia validada, su día, sus procedimientos y su trabajo registrado. Dentro: `PROFESSIONALS`, `governedId`, `identitiesOf`, `professionalOf`, `talkIdOf`.
 - [professional-days.ts](../../../apps/server/src/engine/agents/personas/professional-days.ts) · 71 líneas · lo usan 6 · 1 prueba — Lo que cada profesional quiere conseguir en cada jornada, escrito por el fundador antes de que ocurra. Dentro: `DAYS_KIND`, `DAYS_MAX`, `parseStoryDay`, `isDay`, `storyDayOn`.
 - [professional-memories.ts](../../../apps/server/src/engine/agents/personas/professional-memories.ts) · 87 líneas · lo usan 3 · 2 pruebas — Presenta en la ficha los recuerdos históricos de cada profesional. Dentro: `MEMORIES_KIND`, `renderMemories`, `SprintMemory`.
 - [registry.ts](../../../apps/server/src/engine/agents/personas/registry.ts) · 196 líneas · lo usan 22 · 14 pruebas — Lista en memoria de los profesionales de cada empresa. Dentro: `PersonaRegistry`, `PersonaActivation`, `PersonaWorkBlock`, `PersonaWorkDecision`.

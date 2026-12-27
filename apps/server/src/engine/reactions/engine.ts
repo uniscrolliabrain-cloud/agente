@@ -127,7 +127,7 @@ export class ReactionEngine {
         targetId: target.id,
         createdAt: new Date().toISOString(),
       };
-      await this.db.put(tenantId, "reaction-deliveries", delivery).catch(() => {});
+      await this.db.put(tenantId, "reaction-deliveries", delivery).catch((error) => backgroundFailure("guardar entrega de reacción", error));
     }
   }
 

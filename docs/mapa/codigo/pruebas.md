@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-741 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+752 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -269,6 +269,7 @@
 - [dead-letter.test.ts](../../../tests/dead-letter.test.ts) · 6 — enqueue mueve 10 tareas al dead-letter
 - [deferred-actions.test.ts](../../../tests/deferred-actions.test.ts) · 6 — importe pequeno: 1 firma programa y ejecuta tras la ventana
 - [demo-model.test.ts](../../../tests/demo-model.test.ts) · 6 — aquarium research distinguishes exhibit entries from navigation and only quotes…
+- [despertador.test.ts](../../../tests/despertador.test.ts) · 8 — suena a la hora del reloj de quien la puso, y solo si tiene alarma
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock
 - [elia.test.ts](../../../tests/elia.test.ts) · 5 — Elia: contesta siempre ella, y lo que sabe lo lee antes
@@ -313,6 +314,7 @@
 - [llamada-rapida-hora.test.ts](../../../tests/llamada-rapida-hora.test.ts) · 3 — solo en una llamada se pide pensar lo justo, y el resto del encargo no cambia
 - [log.test.ts](../../../tests/log.test.ts) · 4 — redact elimina authorization, apiKey, password, token
 - [mediateca.test.ts](../../../tests/mediateca.test.ts) · 3 — mediateca: sube vídeo y foto, clasifica, edita y aísla por dueño
+- [memoria-una.test.ts](../../../tests/memoria-una.test.ts) · 4 — Elia encuentra después lo que le contaron
 - [memory.test.ts](../../../tests/memory.test.ts) · 5 — crear memoria con category y tags
 - [mixed-organization.test.ts](../../../tests/mixed-organization.test.ts) · 2 — G05.02: mixed organization binds descriptive positions, not grants
 - [model-chain-resilience.test.ts](../../../tests/model-chain-resilience.test.ts) · 7 — normaliza openrouter al proveedor OpenAI-compatible
@@ -323,6 +325,7 @@
 - [node-ref.test.ts](../../../tests/node-ref.test.ts) · 6 — canonicalNode normaliza acentos, mayusculas y espacios
 - [oauth-account-aliases.test.ts](../../../tests/oauth-account-aliases.test.ts) · 2 — los alias mal escritos no se aceptan
 - [oauth.test.ts](../../../tests/oauth.test.ts) · 6 — old refresh cannot overwrite a newly connected Google account
+- [observatorio-tests-salud.test.ts](../../../tests/observatorio-tests-salud.test.ts) · 5 — observatorio: un log ausente no equivale a cero tests ni cero fallos
 - [observer-status.test.ts](../../../tests/observer-status.test.ts) · 1 — solo el fundador activo consulta el estado de Observer y sus límites efectivos
 - [openbot.test.ts](../../../tests/openbot.test.ts) · 13 — OpenBot is disabled by default and cannot call a supplied transport
 - [operational-facts.test.ts](../../../tests/operational-facts.test.ts) · 1 — operational facts group persisted events in an explicit tenant and half-open period
@@ -382,6 +385,7 @@
 - [tenant-suspension-worker.test.ts](../../../tests/tenant-suspension-worker.test.ts) · 1 — el worker no reclama tareas de una empresa suspendida y las reanuda al levantarla
 - [tenant-worker-claim.test.ts](../../../tests/tenant-worker-claim.test.ts) · 3 — el worker reclama tambien la tarea de la segunda empresa del usuario
 - [tools-reducer.test.ts](../../../tests/tools-reducer.test.ts) · 6 — RUN_STARTED resetea la lista
+- [tope-de-gasto.test.ts](../../../tests/tope-de-gasto.test.ts) · 1 — cuenta más de mil llamadas en un día y deja fuera las de ayer
 - [trans-provider-readiness.test.mjs](../../../tests/trans-provider-readiness.test.mjs) · 12 — every contract name is registered or explicitly campaign-only
 - [trans01-approval-binding.test.ts](../../../tests/trans01-approval-binding.test.ts) · 21 — una aprobacion completa autoriza exactamente ese contenido
 - [trans01-approval-hash-race.test.ts](../../../tests/trans01-approval-hash-race.test.ts) · 4 — una edicion entre la lectura y el claim no aprueba la revision nueva
@@ -544,7 +548,9 @@
 
 ## tests/arquitectura
 
+- [ciclos.test.ts](../../../tests/arquitectura/ciclos.test.ts) · 1 — no hay dependencias en círculo al ejecutar
 - [reglas.test.ts](../../../tests/arquitectura/reglas.test.ts) · 8 — regla 1: ningun fichero nuevo define herramientas ejecutables para un LLM
+- [sello.test.ts](../../../tests/arquitectura/sello.test.ts) · 3 — vale el sello del mismo contenido y de nadie más
 
 ## tests/authz
 
@@ -593,6 +599,10 @@
 - [cyber-package.test.ts](../../../tests/capacidades/cyber-package.test.ts) · 3 — C8 cyber retains closed input, tenant binding and delegation evidence
 - [dogfooding-final-packages.test.ts](../../../tests/capacidades/dogfooding-final-packages.test.ts) · 3 — resolved tarballs install the full C8 candidate set atomically through the common…
 - [espacios.test.ts](../../../tests/capacidades/espacios.test.ts) · 5 — documentos.subir + documentos.listar: multipart real, metadatos acotados, bytes y…
+- [formacion-package.test.ts](../../../tests/capacidades/formacion-package.test.ts) · 5 — manifiesto de 11 capacidades coherente con agntia-formacion
+- [formacion-vertical.test.ts](../../../tests/capacidades/formacion-vertical.test.ts) · 2 — formacion: 11 capacidades instaladas por C8 y ejecutadas por el worker con recibo
+- [gestoria-package.test.ts](../../../tests/capacidades/gestoria-package.test.ts) · 10 — manifiesto de 167 capacidades coherente con gestoria
+- [gestoria-vertical.test.ts](../../../tests/capacidades/gestoria-vertical.test.ts) · 3 — gestoria: 167 capacidades instaladas por C8 y ejecutadas por el worker con recibo
 - [google-read-authorization.test.ts](../../../tests/capacidades/google-read-authorization.test.ts) · 4 — Google read binding denies missing scope, foreign tenant, revoked consent and…
 - [google-read-cancellation.test.ts](../../../tests/capacidades/google-read-cancellation.test.ts) · 2 — Google Drive HTTP cancellation propagates from the execution signal
 - [google-read-package.test.ts](../../../tests/capacidades/google-read-package.test.ts) · 7 — C8 Drive connector rejects foreign identity, forged connection and revocation
@@ -615,7 +625,7 @@
 - [sops-calidad.test.ts](../../../tests/capacidades/sops-calidad.test.ts) · 3 — N3: las 12 recetas históricas cumplen la estructura de receta buena
 - [sops-captar.test.ts](../../../tests/capacidades/sops-captar.test.ts) · 1 — N5: las 13 recetas de captar corren enteras con datos de ejemplo
 - [sops-carga-plan.test.ts](../../../tests/capacidades/sops-carga-plan.test.ts) · 1 — N9: la carga en una empresa existente solo crea lo que falta y no pisa nada
-- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 66 recetas con estructura, relevo, referencias y herramientas válidas
+- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 99 recetas con estructura, relevo, referencias y herramientas válidas
 - [sops-dirigir.test.ts](../../../tests/capacidades/sops-dirigir.test.ts) · 1 — N8: cuidar y dirigir corre entero con datos de ejemplo
 - [sops-entregar-dinero.test.ts](../../../tests/capacidades/sops-entregar-dinero.test.ts) · 1 — N7: entregar y dinero corren enteras con datos de ejemplo
 - [sops-runtime.test.ts](../../../tests/capacidades/sops-runtime.test.ts) · 3 — sop.ejecutar.api + runtime: admisión idempotente, worker, evidencia y artefacto persistido
@@ -778,6 +788,7 @@
 
 ## tests/github
 
+- [alarma.test.ts](../../../tests/github/alarma.test.ts) · 1 — la alarma despierta al agente, que guarda en su rama y en ninguna otra
 - [chat.test.ts](../../../tests/github/chat.test.ts) · 1 — un profesional y LAIA usan el GitHub de quien habla; otra empresa no lo ve
 - [github.test.ts](../../../tests/github/github.test.ts) · 4 — sin llave o sin terminar la autorización no hay herramientas
 - [personal.test.ts](../../../tests/github/personal.test.ts) · 5 — la cuenta que ya está en Composio queda conectada sin autorizar otra vez

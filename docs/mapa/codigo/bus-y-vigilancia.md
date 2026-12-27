@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6559 líneas. [Volver al mapa](../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6562 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 
@@ -29,7 +29,7 @@ Bus de avisos.
 - [schemas.ts](../../../apps/server/src/engine/events/schemas.ts) · 1184 líneas · lo usan 7 · 2 pruebas — Formato exacto de cada tipo de aviso. Dentro: `slowStatusPayloadSchema`, `promptRenderedPayloadSchema`, `payloadSchemas`, `causalLinkSchema`, `eventSourceSchema`.
 - [service-principal.ts](../../../apps/server/src/engine/events/service-principal.ts) · 72 líneas · lo usan 2 — Identidad de los procesos internos en el bus. Dentro: `registerServicePrincipal`, `currentServicePrincipal`, `runAsServicePrincipal`, `ServicePrincipal`.
 - [subscriber.ts](../../../apps/server/src/engine/events/subscriber.ts) · 161 líneas · lo usan 17 · 9 pruebas — Permite seguir el bus en directo, por empresa o conversación. Dentro: `EventSubscriberRegistry`, `globalSubscribers`, `SubscriberHandle`, `SubscribeOptions`.
-- [types.ts](../../../apps/server/src/engine/events/types.ts) · 224 líneas · lo usan 32 · 23 pruebas — Lista de todos los avisos que existen. Dentro: `SYSTEM_EVENT_TYPES`, `SystemEventType`, `SystemEventSource`, `SystemEvent`, `EventFilter`.
+- [types.ts](../../../apps/server/src/engine/events/types.ts) · 224 líneas · lo usan 33 · 23 pruebas — Lista de todos los avisos que existen. Dentro: `SYSTEM_EVENT_TYPES`, `SystemEventType`, `SystemEventSource`, `SystemEvent`, `EventFilter`.
 - [ulid.ts](../../../apps/server/src/engine/events/ulid.ts) · 39 líneas · lo usan 2 — Genera identificadores ordenados por tiempo. Dentro: `ulid`, `timestampOf`.
 
 ## apps/server/src/engine/events/audits
@@ -46,9 +46,9 @@ Quién escucha el bus y qué hace.
 - [index.ts](../../../apps/server/src/engine/events/consumers/index.ts) · 7 líneas · ningún archivo lo importa — Lista de quienes escuchan el bus.
 - [metrics.ts](../../../apps/server/src/engine/events/consumers/metrics.ts) · 49 líneas · lo usan 2 — Escucha el bus y suma métricas. Dentro: `startMetricsConsumer`, `MetricsConsumerHandle`.
 - [notifications.ts](../../../apps/server/src/engine/events/consumers/notifications.ts) · 114 líneas · lo usan 3 · 1 prueba — Escucha el bus y crea los avisos que debe ver el usuario. Dentro: `projectNotificationEvent`, `recoverNotifications`, `startNotificationsConsumer`, `NotificationsConsumerHandle`.
-- [state-changed.ts](../../../apps/server/src/engine/events/consumers/state-changed.ts) · 33 líneas · lo usan 2 — Escucha los cambios de estado. Dentro: `startStateChangedConsumer`.
-- [state-denied.ts](../../../apps/server/src/engine/events/consumers/state-denied.ts) · 44 líneas · lo usan 2 — Escucha los cambios de estado denegados. Dentro: `startStateDeniedConsumer`.
-- [verification-disagreement.ts](../../../apps/server/src/engine/events/consumers/verification-disagreement.ts) · 38 líneas · lo usan 2 — Escucha desacuerdos del verificador. Hoy nadie los envía. Dentro: `startVerificationDisagreementConsumer`.
+- [state-changed.ts](../../../apps/server/src/engine/events/consumers/state-changed.ts) · 34 líneas · lo usan 2 — Escucha los cambios de estado. Dentro: `startStateChangedConsumer`.
+- [state-denied.ts](../../../apps/server/src/engine/events/consumers/state-denied.ts) · 45 líneas · lo usan 2 — Escucha los cambios de estado denegados. Dentro: `startStateDeniedConsumer`.
+- [verification-disagreement.ts](../../../apps/server/src/engine/events/consumers/verification-disagreement.ts) · 39 líneas · lo usan 2 — Escucha desacuerdos del verificador. Hoy nadie los envía. Dentro: `startVerificationDisagreementConsumer`.
 
 ## apps/server/src/engine/events/exporters
 

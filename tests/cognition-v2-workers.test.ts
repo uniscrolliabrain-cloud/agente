@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { createStore } from "../apps/server/src/db.ts";
 import { createApp } from "../apps/server/src/app.ts";
@@ -91,6 +91,7 @@ test("API health fails closed when opted-in V2 has no live worker", async () => 
   const old = process.env.COGNITION_V2_TENANTS;
   process.env.COGNITION_V2_TENANTS = "worker-health-tenant";
   const db = await createStore();
+  await mkdir(join(process.cwd(), "artifacts"), { recursive: true });
   const directory = await mkdtemp(join(process.cwd(), "artifacts", "worker-test-"));
   let server: Awaited<ReturnType<typeof createApp>> | undefined;
   try {

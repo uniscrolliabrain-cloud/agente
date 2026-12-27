@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 102 archivos, 20.707 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 103 archivos, 20.677 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -14,7 +14,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [chat-tool.ts](../../../apps/server/src/engine/chat-tool.ts) · 14 líneas · lo usan 13 · 1 prueba — Forma común de una herramienta de chat, para LAIA y los profesionales. Dentro: `ChatTool`, `ChatToolset`.
 - [circuit-breaker.ts](../../../apps/server/src/engine/circuit-breaker.ts) · 164 líneas · lo usan 5 · 3 pruebas — Deja de llamar a un proveedor que está fallando y prueba más tarde. Dentro: `DEFAULT_CIRCUIT`, `CircuitBreaker`, `CircuitOpenError`, `CircuitRegistry`, `globalCircuits`.
 - [code-campaign-store.ts](../../../apps/server/src/engine/code-campaign-store.ts) · 111 líneas · lo usa routes.ts · 1 prueba — Guarda las campañas de código y sus turnos. Dentro: `CodeCampaignStore`, `CodeCampaign`, `CodeMacroturn`.
-- [conversation.ts](../../../apps/server/src/engine/conversation.ts) · 1209 líneas · lo usa agent.ts · 3 pruebas — Turno del chat clásico: contexto, herramientas y respuesta en directo. Dentro: `ConversationAgent`, `shouldDelegateToSlow`.
+- [conversation.ts](../../../apps/server/src/engine/conversation.ts) · 1181 líneas · lo usa agent.ts · 3 pruebas — Turno del chat clásico: contexto, herramientas y respuesta en directo. Dentro: `ConversationAgent`, `shouldDelegateToSlow`.
 - [daily-briefing.ts](../../../apps/server/src/engine/daily-briefing.ts) · 83 líneas · lo usan 2 — Resumen del día anterior con registros reales y citados. Dentro: `buildDailyBriefing`, `BriefingRecord`.
 - [dead-letter.ts](../../../apps/server/src/engine/dead-letter.ts) · 99 líneas · lo usa worker.ts · 2 pruebas — Tareas que han fallado del todo y esperan revisión. Dentro: `DeadLetterQueue`, `resetForRequeue`, `DeadLetterEntry`.
 - [edit-lock.ts](../../../apps/server/src/engine/edit-lock.ts) · 62 líneas · lo usa threads-routes.ts · 1 prueba — Evita que dos personas editen lo mismo a la vez. Dentro: `EditLock`, `globalEditLock`.
@@ -28,7 +28,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [language-model.ts](../../../apps/server/src/engine/language-model.ts) · 58 líneas · lo usan 4 · 3 pruebas — Crea el cliente del modelo de cada carril. Dentro: `paraCasa`, `languageModelForProfile`, `configuredModelForSpec`.
 - [leads.ts](../../../apps/server/src/engine/leads.ts) · 715 líneas · lo usan 6 · 4 pruebas — Negocios encontrados: solo se guardan los que un comercial acepta. Dentro: `leadRef`, `domainOf`, `leadAcceptInput`, `MAX_FOLLOW_UP_STEPS`, `followUpEligibility`.
 - [model-chain.ts](../../../apps/server/src/engine/model-chain.ts) · 292 líneas · lo usan 7 · 2 pruebas — Orden de modelos de reserva: si uno falla antes de responder, prueba el siguiente. Dentro: `normalizeModelSpec`, `envApiKeyFor`, `chainApiKeys`, `modelChain`, `runWithModelFallback`.
-- [model.ts](../../../apps/server/src/engine/model.ts) · 827 líneas · lo usan 3 · 1 prueba — Usa el modelo para tareas y textos sueltos del runtime. Dentro: `executeModelTask`, `generateText`.
+- [model.ts](../../../apps/server/src/engine/model.ts) · 797 líneas · lo usan 3 · 1 prueba — Usa el modelo para tareas y textos sueltos del runtime. Dentro: `executeModelTask`, `generateText`.
 - [presence.ts](../../../apps/server/src/engine/presence.ts) · 105 líneas · lo usan 2 — Quién está mirando ahora mismo cada cosa. Dentro: `PresenceService`, `globalPresence`, `PresenceEntry`.
 - [published-card.ts](../../../apps/server/src/engine/published-card.ts) · 154 líneas · lo usan 2 · 2 pruebas — Tarjeta de texto aprobada: publicarla y comprobar que no ha cambiado. Dentro: `CARD_CHANNELS`, `CARD_REFERENCE_KINDS`, `cardContentHash`, `makePublishedCard`, `publishCardVersion`.
 - [reading-tools.ts](../../../apps/server/src/engine/reading-tools.ts) · 215 líneas · lo usan 2 · 1 prueba — Lo que cualquier agente del chat puede consultar mientras conversa. Dentro: `readingTools`, `professionalReadings`.
@@ -36,7 +36,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [response-revisions.ts](../../../apps/server/src/engine/response-revisions.ts) · 34 líneas · lo usan 4 · 1 prueba — Versiones de una respuesta editada. Dentro: `appendResponseRevision`, `ResponseRevision`, `ResponseRevisionSeries`.
 - [retry.ts](../../../apps/server/src/engine/retry.ts) · 92 líneas · lo usan 4 · 2 pruebas — Reintenta esperando cada vez más. Dentro: `defaultIsRetryable`, `retryWithBackoff`, `RetryOptions`.
 - [routes.ts](../../../apps/server/src/engine/routes.ts) · 806 líneas · lo usa app.ts — Rutas del agente: tareas, roles, memoria, avisos y búsqueda. Dentro: `agentRoutes`.
-- [service.ts](../../../apps/server/src/engine/service.ts) · 3562 líneas · lo usan 28 · 7 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
+- [service.ts](../../../apps/server/src/engine/service.ts) · 3547 líneas · lo usan 28 · 7 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
 - [sop-executor.ts](../../../apps/server/src/engine/sop-executor.ts) · 1511 líneas · lo usa service.ts · 6 pruebas — Ejecuta un procedimiento paso a paso: modelo, herramientas, cálculos y aprobaciones. Pieza central. Dentro: `SOPExecutor`, `assertSopResumeBinding`, `communicationProposalKey`.
 - [sop-triggers.ts](../../../apps/server/src/engine/sop-triggers.ts) · 284 líneas · lo usan 3 · 6 pruebas — Decide cuándo salta un procedimiento: por hora, correo o aviso. Dentro: `parseCron`, `EMAIL_HAYSTACK_MAX`, `compileEmailMatcher`, `validateSopTrigger`, `SOPTriggerEvaluator`.
 - [spoken.ts](../../../apps/server/src/engine/spoken.ts) · 34 líneas · lo usan 6 · 4 pruebas — En una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. Dentro: `isCall`, `spokenStyle`, `clockText`, `ANSWER_FIRST`, `localTime`.
@@ -102,13 +102,14 @@ Grafo de la empresa: entidades, relaciones y qué dato vale.
 
 Límites de seguridad antes de actuar.
 
-- [service.ts](../../../apps/server/src/engine/guardrails/service.ts) · 94 líneas · lo usan 2 · 2 pruebas — Límites duros por empresa, ejecución y capacidad. Dentro: `GuardrailService`, `TenantQuota`.
+- [service.ts](../../../apps/server/src/engine/guardrails/service.ts) · 94 líneas · lo usan 3 · 3 pruebas — Límites duros por empresa, ejecución y capacidad. Dentro: `GuardrailService`, `TenantQuota`.
+- [usage.ts](../../../apps/server/src/engine/guardrails/usage.ts) · 42 líneas · lo usan 2 · 1 prueba — Cuánto ha gastado una persona en modelos y si ya ha llegado a su tope. Lo miran el chat y las tareas antes de llamar a un modelo. Dentro: `recentUsage`, `quotaReached`.
 
 ## apps/server/src/engine/orchestrator
 
 Encadena plan, ejecución y verificación.
 
-- [orchestrator.ts](../../../apps/server/src/engine/orchestrator/orchestrator.ts) · 209 líneas · lo usa service.ts · 3 pruebas — Hace el plan, lo ejecuta, lo comprueba y lo rehace si falla. Dentro: `BusinessOSOrchestrator`, `GoalResult`, `OrchestratorDeps`.
+- [orchestrator.ts](../../../apps/server/src/engine/orchestrator/orchestrator.ts) · 210 líneas · lo usa service.ts · 3 pruebas — Hace el plan, lo ejecuta, lo comprueba y lo rehace si falla. Dentro: `BusinessOSOrchestrator`, `GoalResult`, `OrchestratorDeps`.
 
 ## apps/server/src/engine/planner
 

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Memoria y mente
 
-Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 76 archivos, 11.214 líneas. [Volver al mapa](../CODIGO.md).
+Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.244 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -46,7 +46,7 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [legacy-adapter.ts](../../../apps/server/src/engine/cognition/v2/legacy-adapter.ts) · 23 líneas · lo usa legacy-backfill.ts · 1 prueba — Pasa tarjetas antiguas al formato nuevo sin ampliar quién las ve. Dentro: `migrateLegacyCard`.
 - [legacy-backfill.ts](../../../apps/server/src/engine/cognition/v2/legacy-backfill.ts) · 122 líneas · lo usa runtime.ts · 1 prueba — Migración por pasos de las tarjetas antiguas. Dentro: `LegacyCardBackfill`, `legacyEvidenceResolver`, `LegacyEvidenceResolver`.
 - [live-presenter.ts](../../../apps/server/src/engine/cognition/v2/live-presenter.ts) · 112 líneas · lo usa runtime.ts — Slow sigue la llamada y el Presenter le entrega a quien contesta el contexto ya entendido. Dentro: `LivePresenter`, `TurnOrigin`, `LiveTurn`.
-- [memory.ts](../../../apps/server/src/engine/cognition/v2/memory.ts) · 181 líneas · lo usan 2 · 4 pruebas — Memoria: guarda recuerdos con versión y su fuente. Dentro: `receiptMemoryKinds`, `FiveMemories`.
+- [memory.ts](../../../apps/server/src/engine/cognition/v2/memory.ts) · 163 líneas · lo usan 2 · 4 pruebas — Memoria: guarda recuerdos con versión y su fuente. Dentro: `FiveMemories`.
 - [meta-receipt.ts](../../../apps/server/src/engine/cognition/v2/meta-receipt.ts) · 12 líneas · lo usa projector.ts · 1 prueba — Convierte un análisis terminado en una pista para la conversación. Dentro: `terminalMetaHint`.
 - [notes.ts](../../../apps/server/src/engine/cognition/v2/notes.ts) · 59 líneas · lo usa cognition-v2-routes.ts · 1 prueba — Lo que los agentes recuerdan de una persona, en sus manos: verlo, corregirlo, tenerlo a mano y olvidarlo. Dentro: `listNotes`, `changeNote`, `forgetNote`, `Note`.
 - [open-stream.ts](../../../apps/server/src/engine/cognition/v2/open-stream.ts) · 28 líneas · lo usa provider.ts · 1 prueba — El proveedor deja a veces una petición en cola: la mitad empieza en un segundo y una de cada tres tarda entre 4 y 15. Dentro: `SECOND_TRY_MS`, `openStream`.
@@ -61,7 +61,8 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [public-text-event.ts](../../../apps/server/src/engine/cognition/v2/public-text-event.ts) · 71 líneas · lo usan 2 · 3 pruebas — Deja pasar al chat solo el texto visible, nunca el razonamiento interno. Dentro: `publicTextEvent`, `publicToolEvent`, `TOOL_OK`, `publicProviderEvent`, `PublicTextStream`.
 - [rag.ts](../../../apps/server/src/engine/cognition/v2/rag.ts) · 192 líneas · lo usan 5 · 3 pruebas — Prepara documentos por significado antes de que hagan falta. Dentro: `matchesProfessionalRagPin`, `PreparedRagContext`, `PreparedRagPort`, `ProfessionalRagPin`.
 - [recall-tools.ts](../../../apps/server/src/engine/cognition/v2/recall-tools.ts) · 83 líneas · lo usa app.ts · 2 pruebas — Buscar en los chats y guardar un recuerdo, igual para LAIA y para cualquier profesional. Dentro: `searchChats`, `recallToolset`.
-- [receipt-memory.ts](../../../apps/server/src/engine/cognition/v2/receipt-memory.ts) · 103 líneas · lo usan 2 — Convierte trabajos terminados en recuerdos. Dentro: `ReceiptMemoryProjector`.
+- [receipt-kinds.ts](../../../apps/server/src/engine/cognition/v2/receipt-kinds.ts) · 23 líneas · lo usan 3 — Qué recuerdos puede dejar un hecho ya ocurrido. Lo comparten la memoria, la experiencia y su proyección. Dentro: `receiptMemoryKinds`.
+- [receipt-memory.ts](../../../apps/server/src/engine/cognition/v2/receipt-memory.ts) · 103 líneas · lo usa runtime.ts — Convierte trabajos terminados en recuerdos. Dentro: `ReceiptMemoryProjector`.
 - [representation-publication.ts](../../../apps/server/src/engine/cognition/v2/representation-publication.ts) · 159 líneas · lo usan 2 · 1 prueba — Publica y lee cómo se representa cada cosa en pantalla. Dentro: `readActiveRepresentation`, `readHistoricalRepresentation`, `RepresentationPublication`.
 - [representation-receipts.ts](../../../apps/server/src/engine/cognition/v2/representation-receipts.ts) · 165 líneas · lo usan 2 · 2 pruebas — Historial de esas representaciones. Dentro: `readRepresentationReceipts`, `RepresentationReceipts`.
 - [representation-selection.ts](../../../apps/server/src/engine/cognition/v2/representation-selection.ts) · 134 líneas · lo usan 2 · 2 pruebas — Elige la representación pedida, con permiso. Dentro: `representationRequestSchema`, `RepresentationSelection`.
@@ -74,7 +75,7 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [slow-observation.ts](../../../apps/server/src/engine/cognition/v2/slow-observation.ts) · 136 líneas · lo usa runtime.ts · 3 pruebas — Decide qué parte de una conversación merece un análisis de Slow. Dentro: `isCourtesy`, `completedTurnPrompt`, `SlowObservationBridge`, `CompletedTurnContext`.
 - [slow.ts](../../../apps/server/src/engine/cognition/v2/slow.ts) · 463 líneas · lo usan 13 · 19 pruebas — Cola de Slow: analiza sin prisa y saca notas de lo hablado. Dentro: `urgencyOf`, `RulesClassifier`, `SlowCognitionQueue`, `KnownNote`, `SlowInput`.
 - [sources.ts](../../../apps/server/src/engine/cognition/v2/sources.ts) · 57 líneas · lo usan 2 · 1 prueba — En qué se apoya cada respuesta: los documentos y notas que el agente tenía delante y que ella repite. Dentro: `restsOn`, `answersFrom`, `turnSources`, `TurnSource`, `TurnAnswer`.
-- [storage.ts](../../../apps/server/src/engine/cognition/v2/storage.ts) · 480 líneas · lo usan 89 · 101 pruebas — Tablas y consultas de la memoria V2. Dentro: `canonicalJson`, `digest`, `prepareCognitionStorage`, `installCognitionV2`, `DurableEventSink`.
+- [storage.ts](../../../apps/server/src/engine/cognition/v2/storage.ts) · 480 líneas · lo usan 91 · 105 pruebas — Tablas y consultas de la memoria V2. Dentro: `canonicalJson`, `digest`, `prepareCognitionStorage`, `installCognitionV2`, `DurableEventSink`.
 - [turn-evidence.ts](../../../apps/server/src/engine/cognition/v2/turn-evidence.ts) · 135 líneas · lo usa runtime.ts · 2 pruebas — Enseña por qué fases pasó un turno. Dentro: `classifyTurnStages`, `TurnEvidenceReader`.
 - [workers.ts](../../../apps/server/src/engine/cognition/v2/workers.ts) · 104 líneas · lo usan 4 · 5 pruebas — Pone en marcha los trabajos de fondo de la memoria y dice si están sanos. Dentro: `COGNITION_WORKER_LANES`, `cognitionWorkerReady`, `runCognitionWorkers`.
 
@@ -96,8 +97,9 @@ Contexto del chat clásico y tarjetas.
 - [assembly.ts](../../../apps/server/src/engine/context/assembly.ts) · 132 líneas · lo usan 2 · 2 pruebas — Convierte el contexto en texto, con un límite por apartado. Dentro: `renderContext`.
 - [budget.ts](../../../apps/server/src/engine/context/budget.ts) · 63 líneas · lo usa assembly.ts · 1 prueba — Recorta el contexto para que quepa. Dentro: `estimateTokens`, `selectWithinBudget`, `scoreItem`, `allocationWithDefaults`, `ContextItem`.
 - [cognition-cards.ts](../../../apps/server/src/engine/context/cognition-cards.ts) · 110 líneas · lo usan 2 · 1 prueba — Trae las tarjetas cognitivas que tocan y las mete en el contexto. Dentro: `assembleCognitionCards`, `selectCognitionCards`, `renderCognitionCards`, `AssembleCognitionCardsInput`, `AssembleCognitionCardsResult`.
-- [engine.ts](../../../apps/server/src/engine/context/engine.ts) · 204 líneas · lo usan 3 · 3 pruebas — Reúne el contexto del chat clásico: memoria, rol y entidad. Dentro: `ContextEngine`, `ContextPackage`, `AssembleInput`.
+- [engine.ts](../../../apps/server/src/engine/context/engine.ts) · 205 líneas · lo usan 3 · 3 pruebas — Reúne el contexto del chat clásico: memoria, rol y entidad. Dentro: `ContextEngine`, `ContextPackage`, `AssembleInput`.
 - [fixed-card-renderer.ts](../../../apps/server/src/engine/context/fixed-card-renderer.ts) · 140 líneas · lo usa daily-briefing.ts · 2 pruebas — Escribe una tarjeta aprobada sin salirse de su texto. Dentro: `renderFixedCard`, `renderAuthorizedCard`, `RenderableCard`.
+- [role-prompt.ts](../../../apps/server/src/engine/context/role-prompt.ts) · 24 líneas · lo usan 2 · 1 prueba — Cómo se le cuenta a un agente qué rol tiene. Lo usan el chat y las tareas, para que el rol sea el mismo en los dos. Dentro: `rolePrompt`, `RolePromptSource`.
 
 ## apps/server/src/engine/feedback
 
