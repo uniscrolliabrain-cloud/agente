@@ -18,7 +18,8 @@ import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import { useCovered } from "../useCovered";
 import { bringTown, buildItem, clearSpot, editBuilt, pieceFor } from "./build-catalog";
 import { partOf } from "./catalog";
-import { BOCA, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices, type ClaroBosque } from "./bosque";
+import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices } from "./bosque";
+import { marcaCercana, trazarRamal, type LaberintoRamal, type MarcaRamal } from "./bosque-laberinto";
 import { pesoRaices, type Quality } from "./worldgen";
 import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
@@ -169,6 +170,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const onLineRef = useRef<(char: WorldCharacter, text: string) => void>(() => {});
   const onActionRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
   const sendTextRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const ramalActivo = useRef<LaberintoRamal | null>(null);
 
   useEffect(() => {
     const el = canvas.current, parent = root.current; if (!el || !parent) return;
@@ -186,6 +188,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         },
       });
     } catch (e) { console.error("El gran mundo no ha arrancado", e); setProblem("El mundo no ha podido arrancar. Sal de Gaming y vuelve a entrar."); return; }
+    made.ponerRamal(ramalActivo.current);
     engineRef.current = made; made.setInside(insideRef.current); if (modeRef.current === "construir") made.setBuilding(true); setEngine(made);
     // Desde ahora el mundo recuerda que tiene campus: construir dentro ya no lo quita.
     if (made.campus && !dataRef.current.campus) dataRef.current.campus = { on: true, sin: [] };
@@ -627,7 +630,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const [recuerdosBosque, setRecuerdosBosque] = useState<ReadonlySet<string>>(() => new Set());
   const [dialogoBosque, setDialogoBosque] = useState<{ nombre: string; frase: string } | null>(null);
   const position = engine?.playerAt();
-  const claroBosque = position && !position.aboard ? claroCercano(position.x, position.z, 15) : undefined;
+  const claroBosque = position && !position.aboard && !ramalActivo.current ? claroCercano(position.x, position.z, 15) : undefined;
+  const marcaRamal = position && ramalActivo.current ? marcaCercana(ramalActivo.current.marcas, position.x, position.z) : undefined;
+  const nombreEncuentro = marcaRamal?.nombre ?? claroBosque?.nombre;
   const bajoTierra = position ? pesoRaices(position.x, position.z) > 0.18 : false;
   const recuerdo = claroBosque ? RECUERDOS_BOSQUE[claroBosque.id] : undefined;
   const idRecuerdo = claroBosque ? `${claroBosque.capa === "raices" ? sectorBosque : "isla"}/${claroBosque.id}` : "";
@@ -638,20 +643,30 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     setDialogoBosque({ nombre: claroBosque?.nombre ?? "Bosque", frase: recuerdo.sucede });
   };
   const orilla = bajoTierra && sectorBosque > PRIMERA_ORILLA ? orillaDe(sectorBosque, doc.seed) : null;
-  const mirarBosque = (claro: ClaroBosque) => {
+  const mirarBosque = () => {
     setDialogoBosque(null);
     setPanel("bosque");
-    showNotice(claro.nombre);
   };
-  const viajarBosque = (destino: typeof BOCA, mensaje: string, sector = PRIMERA_ORILLA) => {
+  const viajarBosque = (destino: typeof BOCA, mensaje: string, sector = PRIMERA_ORILLA, llegada: MarcaRamal["id"] = "vuelta") => {
     const motor = engineRef.current;
     if (!motor || motor.playerAt().aboard) { showNotice("Baja de la barca antes de internarte en el bosque."); return; }
     clearBubbles();
     setDialogoBosque(null);
     setPanel(null);
+    const ramal = sector > PRIMERA_ORILLA ? trazarRamal(doc.seed, sector) : null;
+    const punto = ramal?.marcas.find(m => m.id === llegada) ?? destino;
+    motor.ponerRamal(ramal);
+    ramalActivo.current = ramal;
     setSectorBosque(sector);
-    motor.goTo(destino.x, destino.z, 90);
+    motor.goTo(punto.x, punto.z, 90);
     showNotice(mensaje);
+  };
+  const volverRamal = () => {
+    const padre = orillaAnterior(sectorBosque);
+    if (!padre) return;
+    const memoria = sectorBosque % 2n === 0n;
+    const destino = CLAROS_BOSQUE.find(c => c.id === (memoria ? "memoria" : "hogar")) ?? RAICES;
+    viajarBosque(destino, "Vuelves al cruce de la orilla anterior.", padre, memoria ? "memoria" : "lamparas");
   };
   const activeQuest = currentStep(progress, quests);
   const campusHere = Boolean(engine?.campus);
@@ -711,13 +726,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             </div>
           </section>
         )}
-        {mode === "jugar" && claroBosque && !panel && !notice && !bubbles.length && <div className="gm-near gm-bosque-entrada">
-          <button type="button" onClick={() => mirarBosque(claroBosque)}>{claroBosque.nombre}</button>
+        {mode === "jugar" && nombreEncuentro && !panel && !notice && !bubbles.length && <div className="gm-near gm-bosque-entrada">
+          <button type="button" onClick={mirarBosque}>{nombreEncuentro}</button>
         </div>}
         {mode === "jugar" && panel === "bosque" && (
           <section className="gm-panel gm-bosque" aria-label="Bosque de las Dos Orillas">
-            <header><h2>{claroBosque?.nombre ?? orilla?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
-            <p className="gm-hint">{claroBosque?.escena ?? (bajoTierra ? "Sigue las losas verdes. Todos los caminos de esta orilla vuelven a una luz baja." : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
+            <header><h2>{nombreEncuentro ?? orilla?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
+            <p className="gm-hint">{claroBosque?.escena ?? (bajoTierra ? (orilla ? "Busca los dos cruces entre los muros de raíces. La luz verde marca la vuelta." : "Sigue las losas verdes. Los caminos de esta orilla vuelven a una luz baja.") : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
             {orilla && <div>
               <p className="gm-hint"><b>{orilla.nombre}</b> · Profundidad {orilla.nivel}</p>
               <p className="gm-hint">{orilla.escena}</p>
@@ -725,14 +740,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             {claroBosque?.vecinos.length ? <div className="gm-doors">
               {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => setDialogoBosque({ nombre: v.nombre, frase: recordado && recuerdo?.quien === v.nombre ? recuerdo.despues : v.frase })}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
             </div> : null}
-            {orilla && claroBosque && <div className="gm-doors"><button type="button" onClick={() => setDialogoBosque({ nombre: orilla.habitante, frase: orilla.frase })}><Feather size={20} /><b>{orilla.habitante}</b><small>Habitante de este ramal</small></button></div>}
+            {orilla && marcaRamal && <div className="gm-doors"><button type="button" onClick={() => setDialogoBosque({ nombre: orilla.habitante, frase: orilla.frase })}><Feather size={20} /><b>{orilla.habitante}</b><small>Habitante de este ramal</small></button></div>}
             {recuerdo && !recordado && <div className="gm-doors"><button type="button" onClick={anotarRecuerdo}><b>{recuerdo.accion}</b></button></div>}
             {dialogoBosque && <blockquote aria-live="polite"><b>{dialogoBosque.nombre}</b><p>{dialogoBosque.frase}</p></blockquote>}
             <div className="gm-doors">
               {claroBosque?.id === "boca" && <button type="button" onClick={() => viajarBosque(RAICES, "Bajas entre las raíces. Al fondo crece otro bosque.")}><b>Bajar por la grieta</b></button>}
-              {bajoTierra && claroBosque?.id === "memoria" && <button type="button" onClick={() => viajarBosque(RAICES, "Sigues la raíz marcada hacia otro claro.", ramalRaices(sectorBosque, 0))}><b>Ramal de la memoria</b></button>}
-              {bajoTierra && claroBosque?.id === "hogar" && <button type="button" onClick={() => viajarBosque(RAICES, "La senda de las lámparas se hunde un poco más.", ramalRaices(sectorBosque, 1))}><b>Ramal de las lámparas</b></button>}
-              {bajoTierra && sectorBosque > PRIMERA_ORILLA && <button type="button" onClick={() => viajarBosque(RAICES, "Vuelves a la orilla anterior.", orillaAnterior(sectorBosque) ?? PRIMERA_ORILLA)}><b>Desandar un ramal</b></button>}
+              {bajoTierra && (claroBosque?.id === "memoria" || marcaRamal?.id === "memoria") && <button type="button" onClick={() => viajarBosque(RAICES, "Sigues la raíz marcada hacia otro claro.", ramalRaices(sectorBosque, 0))}><b>Ramal de la memoria</b></button>}
+              {bajoTierra && (claroBosque?.id === "hogar" || marcaRamal?.id === "lamparas") && <button type="button" onClick={() => viajarBosque(RAICES, "La senda de las lámparas se hunde un poco más.", ramalRaices(sectorBosque, 1))}><b>Ramal de las lámparas</b></button>}
+              {bajoTierra && marcaRamal?.id === "vuelta" && <button type="button" onClick={volverRamal}><b>Desandar un ramal</b></button>}
               {bajoTierra
                 ? <button type="button" onClick={() => viajarBosque(BOCA, "Vuelve la luz de la isla.")}><b>Volver a la superficie</b></button>
                 : !claroBosque && <button type="button" onClick={() => viajarBosque(LLEGADA_BOSQUE, "El patio de los pasos. Sigue las losas ámbar.")}><b>Ir al patio de la isla</b></button>}
