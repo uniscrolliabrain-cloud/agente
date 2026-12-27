@@ -1,7 +1,7 @@
 // VOZ_PROPIA_V1 - voz y dictado hechos en este servidor (infra/servidor/voz).
 //
 // Los dos servicios escuchan solo en 127.0.0.1 y piden una llave que no sale de aquí. Ninguna función
-// lanza si el servicio falla o tarda: devuelve null y quien llama usa ElevenLabs.
+// lanza si el servicio falla o tarda: devuelve null y quien llama decide.
 import { randomBytes } from "node:crypto";
 import { request, type IncomingMessage, type Server } from "node:http";
 import type { Duplex } from "node:stream";
@@ -16,12 +16,6 @@ export function ownService(url?: string, key?: string, on?: string): OwnService 
   return { url: at.origin, key: key.trim() };
 }
 
-/** Sin llave de ElevenLabs, con qué voz propia habla quien tenía allí la suya. A los demás les toca «lola». */
-export const SPARE_VOICES: Readonly<Record<string, string>> = {
-  "agntia-marcos": "paul", "agntia-ana-publicista": "eve", "agntia-carla": "vera", "agntia-pedro": "giovanni", "agntia-antonio": "george",
-  "agntia-juan-gestoria": "charles", "agntia-lucas": "marius", claude: "michael", codex: "peter_yearsley",
-};
-
 /** `ms` es lo que se espera a que empiece a contestar. */
 export async function own(http: typeof fetch, service: OwnService, path: string, init: RequestInit, ms: number, signal: AbortSignal): Promise<Response | null> {
   const late = new AbortController(), timer = setTimeout(() => late.abort(), ms);
@@ -31,7 +25,7 @@ export async function own(http: typeof fetch, service: OwnService, path: string,
     const response = await http(service.url + path, { ...init, headers, redirect: "error", signal: AbortSignal.any([signal, late.signal]) });
     if (response.ok) return response;
     await response.body?.cancel();
-  } catch { /* quien llama tiene repuesto */ } finally { clearTimeout(timer); }
+  } catch { /* quien llama decide */ } finally { clearTimeout(timer); }
   return null;
 }
 
@@ -42,7 +36,7 @@ export async function ownVoices(http: typeof fetch, service: OwnService, signal:
 }
 
 /** Lo que se espera el primer sonido y, después, cada trozo. */
-const FIRST_MS = 1_500, NEXT_MS = 3_000;
+const FIRST_MS = 3_000, NEXT_MS = 3_000;
 /** PCM según se genera, o null si no empieza a tiempo. Si se para a medias, la frase termina ahí y la llamada sigue. */
 export async function ownSpeech(http: typeof fetch, service: OwnService, phrase: { voz: string; texto: string; hz: number }, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
   const from = performance.now(), stop = new AbortController();

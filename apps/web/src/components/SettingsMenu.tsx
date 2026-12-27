@@ -2,7 +2,7 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { AudioLines, Download, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import BrowserPushSetting from "./BrowserPushSetting";
@@ -13,6 +13,7 @@ import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
 import { useChoices } from "../asistente/ajustes";
 import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
+import { askInstall, isInstalled } from "../lib/install-app";
 import "./SettingsMenu.css";
 
 const AsistentePage = lazy(() => import("../asistente/AsistentePage"));
@@ -21,6 +22,7 @@ const GiftSettings = lazy(() => import("../gift/GiftSettings"));
 
 interface Props {
   open: boolean;
+  startPage?: "home" | "install";
   onClose: () => void;
   user: AuthUser | null;
   tenantLabel: string;
@@ -40,18 +42,18 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs" | "brand" | "recipes";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa", recipes: "Recetas propuestas" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs" | "brand" | "recipes" | "install";
+const TITLES: Record<Page, string> = { home: "Ajustes", install: "Instalar la app", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa", recipes: "Recetas propuestas" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
 }
 
 function SettingsDialog({
-  onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved, dark = false, onToggleTheme,
+  startPage = "home", onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved, dark = false, onToggleTheme,
   onOpenAgenda, onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
-  const [page, setPage] = useState<Page>("home");
+  const [page, setPage] = useState<Page>(startPage);
   const listens = useChoices().on;
   const canEditBrand = !demo && user.companies?.some(company => company.tenantId === user.tenantId && company.role === "owner");
   // Solo decide si se enseña la fila: quien autoriza es el servidor.
@@ -178,6 +180,7 @@ function SettingsDialog({
             </div>
             <div className="aj-group">
               {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
+              {!isInstalled() && row(<Download size={20} aria-hidden="true" />, "Instalar la app", () => { if (!askInstall()) setPage("install"); })}
               {!demo && <BrowserPushSetting key={user.tenantId} />}
               {canEditBrand && import.meta.env.VITE_AGNTIA_LEARNING_REVIEW === "true" && row(<Sparkles size={20} aria-hidden="true" />, "Recetas propuestas", () => setPage("recipes"))}
               {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, "Marca de empresa", () => setPage("brand"))}
@@ -192,6 +195,17 @@ function SettingsDialog({
               </button>
             </div>
             <p className="aj-foot"><Building2 size={15} aria-hidden="true" /> <span>{tenantLabel}</span> · <span>{user.email}</span></p>
+          </div>
+        )}
+
+        {page === "install" && (
+          <div className="aj-body aj-install">
+            <p>Tu navegador no ha dado el botón de instalar. Hazlo tú en tres toques:</p>
+            <ol>
+              {/iPhone|iPad/i.test(navigator.userAgent)
+                ? <><li>Abre esta página en <b>Safari</b>.</li><li>Pulsa <b>Compartir</b>, el cuadrado con la flecha.</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li></>
+                : <><li>Abre esta página en <b>Chrome</b>.</li><li>Pulsa los <b>tres puntos ⋮</b> de arriba a la derecha.</li><li>Elige <b>Añadir a pantalla de inicio</b> y luego <b>Instalar</b>.</li></>}
+            </ol>
           </div>
         )}
 

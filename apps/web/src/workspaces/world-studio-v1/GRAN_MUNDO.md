@@ -234,3 +234,16 @@ Cada habitante escribe su semana una vez, con IA, y el juego solo la lee: no gas
 Pruebas: `npx tsx --test apps/web/tests/semana.test.ts`
 
 Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
+
+## Mandos: construir, jugar y rodar
+
+- **Construir** es `WorldStudioWorkspace` (botones que cambian, panel, personajes, recursos y carrusel) puesto sobre el gran mundo. `live/GranVista.tsx` pasa los dedos al motor y `act` en `GranMundo.tsx` aplica cada `WorldAction`. El personaje se queda donde estaba: la cámara de construir va suelta (`BigEngine.setBuilding`).
+- **Jugar**: `gm-rail` a la izquierda, menú y cine a la derecha. `BigEngine.setInside` pone la vista desde los ojos. Con la palanca a fondo se corre (`WALK`, `RUN`).
+- **Piezas del catálogo**: `live/construido.ts` carga su modelo (`live/modelos.ts`, compartido con `engine.ts`). Mientras llega, o si no hay modelo, se dibuja la forma propia de `build-catalog.ts`.
+- **Pueblo antiguo**: `bringTown` lleva al prado las piezas de un mundo v1, que con sus coordenadas caían en el lago. Lo reconoce por su jugador, que se guardaba sin altura (`y`); el de hoy la lleva.
+- **Sitio libre**: `clearSpot` cuenta también al jugador, y al volver a jugar `salDeLaPieza` lo saca si algo le quedó encima.
+- **Elia**: en «Compañía» y en el menú del juego. Su plan («Vamos: …») se quita al abrir cualquier panel.
+
+Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
+- **Rodaje**: `RodajePanel.tsx` usa los mismos botones; `live/girar.ts` tumba la pantalla donde el móvil lo permite.
+- El suelo no se esculpe ni se pinta: esas herramientas están en `WITHOUT` y no se enseñan.

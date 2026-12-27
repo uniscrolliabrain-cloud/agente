@@ -107,6 +107,10 @@ export default function WorldStudio() {
     try { const saved = await api.save(id, rest.version, next); setList((l) => l.map((x) => (x.id === id ? saved : x))); setBig({ summary: saved, doc: next }); }
     catch { show(rest, found); }
   };
+  const removeBig = async (id: string) => {
+    await api.remove(id); const rest = list.filter((w) => w.id !== id); setList(rest);
+    if (rest[0]) await openWorld(rest[0].id); else await createBigWorld();
+  };
   const createBigWorld = async () => {
     await save().catch(() => undefined);
     const next = makeBig(list.length ? `El gran mundo ${list.length + 1}` : undefined), made = await api.create(next);
@@ -149,7 +153,7 @@ export default function WorldStudio() {
     }
   };
   const live = useMemo((): Live => ({ store, onReady: (e) => { engine.current = e; if (e) setState("listo"); }, onProblem: tellUser, onFail: () => setState("preview"), onDrive: setDriving }), [store, tellUser]);
-  if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} onOpen={openWorld} onCreate={createBigWorld} /></Suspense>;
+  if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} catalog={catalog} onOpen={openWorld} onCreate={createBigWorld} onDelete={removeBig} /></Suspense>;
   if (finding) return <div className="ws-root"><div className="ws-state" role="status">Preparando el mundo…</div></div>;
   // Sin 3D en este aparato se queda la vista previa de siempre.
   if (state === "preview") return <WorldStudioWorkspace />;
