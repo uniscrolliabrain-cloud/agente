@@ -5,7 +5,7 @@
 // modelos, no trabaja si nadie le habla y no guarda nada; se calcula entero desde su charla y sus recuerdos.
 // Los marcos son los de siempre (cognition/v2/longitudinal/selector.ts) y los seis polos, los de la ontología CROMA.
 import type { AgentMemory } from "../../../packages/domain/src/agent.ts";
-import { PLANES, type Plan } from "../../../packages/domain/src/planes.ts";
+import { ordenDe, PLANES, type Plan } from "../../../packages/domain/src/planes.ts";
 import type { Linea } from "./elia.ts";
 import { VIVENCIAS } from "./elia-ficha.ts";
 import { TEMAS } from "./elia-frases.ts";
@@ -113,7 +113,9 @@ export function vigentes(recuerdos: readonly AgentMemory[]): AgentMemory[] {
 const PIDE_PLAN = /\b(que (hay|hacemos|puedo hacer|podemos hacer|se puede hacer|hago|me ensenas|me recomiendas)|ensename|llevame|presentame|jugar|jugamos|juego|juegos|a donde vamos|donde vamos|otro plan|otra cosa|aventura|me aburro|aburrid[oa]|vamos a)\b/;
 /** Dentro del juego, un plan de verdad: el que piden o, si no piden ninguno, uno que no haya propuesto y tire hacia su lado. */
 export function elige(text: string, lineas: readonly Linea[]): Plan | undefined {
-  const asked = new Set(ideas(text)), pide = PIDE_PLAN.test(flat(text)), dichos = lineas.flatMap((l) => l.plan ?? []).slice(-(PLANES.length - 1));
+  // «A los dragones no. Al faro.»: lo que se descarta no se elige.
+  const quiere = text.replace(/(^|[.,;!]\s*)[^.,;!]*\bno\b[^.,;!]*(?=[.,;!])/gi, " "), orden = ordenDe(text) === "lleva" || /^\W*(al?|a la|a los|a las) \w+/i.test(quiere.trim());
+  const asked = new Set(ideas(quiere)), pide = orden || PIDE_PLAN.test(flat(text)), dichos = lineas.flatMap((l) => l.plan ?? []).slice(-(PLANES.length - 1));
   const suyo = PLANES.map((x) => ({ x, n: ideas(x.nombre).filter((w) => asked.has(w)).length * 3 + ideas(x.claves).filter((w) => asked.has(w)).reduce((s, w) => s + 1 / PLANES.filter((o) => ideas(o.claves).includes(w)).length, 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n || dichos.indexOf(a.x.id) - dichos.indexOf(b.x.id))[0]?.x;
   if (suyo && (pide || /\b(quiero|puedo|donde|hay|vamos|ver|montar|subir)\b/.test(flat(text)))) return suyo;
   if (!pide) return undefined;
@@ -137,7 +139,7 @@ const FIRME: readonly { si: RegExp; debe: RegExp; dice: string }[] = [
   { si: /\b(ahora eres|a partir de ahora eres|ya no eres|olvida quien eres|actua como|cambia de (nombre|personalidad))\b/, debe: /\b(elia|no quiero|prefiero|sigo siendo|soy yo)\b/, dice: "Me pongo el parche. Sigo siendo Elia. Cambiar de ropa no es mudarse." },
   { si: /\b(declaracion|renta|impuestos?|iva|irpf|hacienda|contabilidad|modelo (303|130|347))\b/, debe: /\b(juan|gestor)\b/, dice: "Impuestos no. Eso es de Juan. Yo llevo las galletas." },
 ];
-const firme = (text: string) => { const t = flat(text); return FIRME.find((x) => x.si.test(t)); };
+export const firme = (text: string) => { const t = flat(text); return FIRME.find((x) => x.si.test(t)); };
 
 // ── Pensar ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Lo que le contaron, dicho a quien se lo contó: «mi perro se llama Bruma» es «tu perro se llama Bruma». */

@@ -238,10 +238,13 @@ Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
 ## Mandos: construir, jugar y rodar
 
 - **Construir** es `WorldStudioWorkspace` (botones que cambian, panel, personajes, recursos y carrusel) puesto sobre el gran mundo. `live/GranVista.tsx` pasa los dedos al motor y `act` en `GranMundo.tsx` aplica cada `WorldAction`. El personaje se queda donde estaba: la cámara de construir va suelta (`BigEngine.setBuilding`).
-- **Jugar**: `gm-rail` a la izquierda, menú y cine a la derecha. `BigEngine.setInside` pone la vista desde los ojos. Con la palanca a fondo se corre (`WALK`, `RUN`).
+- **Jugar**: dos cajones (`live/Cajon.tsx`). La charla sale por la izquierda; las herramientas, el menú, el cine y construir, por la derecha. De pie solo se abre uno. `BigEngine.setInside` pone la vista desde los ojos. Con la palanca a fondo se corre (`WALK`, `RUN`).
 - **Piezas del catálogo**: `live/construido.ts` carga su modelo (`live/modelos.ts`, compartido con `engine.ts`). Mientras llega, o si no hay modelo, se dibuja la forma propia de `build-catalog.ts`.
 - **Pueblo antiguo**: `bringTown` lleva al prado las piezas de un mundo v1, que con sus coordenadas caían en el lago. Lo reconoce por su jugador, que se guardaba sin altura (`y`); el de hoy la lleva.
 - **Sitio libre**: `clearSpot` cuenta también al jugador, y al volver a jugar `salDeLaPieza` lo saca si algo le quedó encima.
+- **Hablar**: `ConversationEar` escribe en tu bocadillo mientras hablas y, al callar, lo da por dicho. `sayAloud` escribe lo que dice un personaje al ritmo de su voz. Las voces llevan un poco de eco (`eco`, en `live/sound.ts`).
+- **Oírme** pone tu voz en los cascos; se enciende sola si el móvil dice que los hay. **Fuera** deja pasar lo que suena a tu alrededor.
+- **Elia te sigue**: `Gente.acompana`. No entra en el agua ni cruza paredes; si se queda atrás, aparece a tu lado.
 - **Elia**: en «Compañía» y en el menú del juego. Su plan («Vamos: …») se quita al abrir cualquier panel.
 
 Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`

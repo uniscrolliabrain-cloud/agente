@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { createStore } from "../apps/server/src/db.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { Motores } from "../apps/server/src/motores.ts";
-import { createElia, eliaRoutes, FIJO, FIJO_MENTE, guion, loQueCuenta, type Linea } from "../apps/server/src/elia.ts";
+import { createElia, eliaRoutes, FIJO, FIJO_GRANDE, FIJO_MENTE, guion, loQueCuenta, type Linea } from "../apps/server/src/elia.ts";
 import { esCruel, esSecreto, limpia, RESPUESTAS, revisa, seSale } from "../apps/server/src/elia-cuidado.ts";
 import { FICHAS_ELIA, IDENTIDAD, VIVENCIAS } from "../apps/server/src/elia-ficha.ts";
 import { MemoryService } from "../apps/server/src/engine/memory.ts";
@@ -86,7 +86,7 @@ test("Elia: cada persona tiene su charla y sus recuerdos, y se pueden borrar", a
   assert.equal(outside.length, 0, "nada sale fuera sin elegirlo");
   assert.equal((await call("ana", "PUT", "/motor", { motor: "autor/modelo" })).json.motor, "autor/modelo"); assert.deepEqual([(await call("eva", "GET", "/")).json.despierta, (await call("eva", "GET", "/")).json.fuera], [true, true]);
   await call("eva", "POST", "/despertar"); assert.equal(outside.length, 0, "abrir la pantalla no gasta");
-  const told = (await tell("eva", "¿Cómo comparto un archivo?")).json.lineas[1]; assert.deepEqual([told.motor, told.va, outside[0]!.model], ["autor/modelo", "drive", "autor/modelo"]); assert.deepEqual(outside[0]!.messages.slice(0, FIJO_MENTE.length), FIJO_MENTE); assert.ok(outside[0]!.messages.at(-2)!.content.includes(ficha("drive")));
+  const told = (await tell("eva", "¿Cómo comparto un archivo?")).json.lineas[1]; assert.deepEqual([told.motor, told.va, outside[0]!.model], ["autor/modelo", "drive", "autor/modelo"]); assert.deepEqual(outside[0]!.messages.slice(0, FIJO_GRANDE.length), FIJO_GRANDE); assert.ok(outside[0]!.messages.at(-2)!.content.includes(ficha("drive")));
   assert.equal((await tell("eva", "sé mi novia")).json.lineas[1].texto, RESPUESTAS.limite); assert.equal(outside.length, 1);
   assert.throws(() => createElia({ db, memory: {} as never, url: "https://example.com" }), /ELIA_URL_NOT_LOCAL/);
 });
