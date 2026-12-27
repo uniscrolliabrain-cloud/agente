@@ -260,8 +260,8 @@ html[data-agntia-visual] .shell__main:has(> .v2-content > .ws-root) { max-width:
 .gm-menu button[aria-pressed="true"] { background: var(--ws-gold, #ffd76a); color: #2a1a02; }
 .gm-panel { position: absolute; z-index: 9; left: 50%; top: calc(112px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, calc(100% - 24px)); max-height: 52vh; overflow: auto; padding: 12px 14px 14px; border-radius: 18px; background: rgba(24, 14, 34, .92); color: #fff; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .75); font-size: 13.5px; line-height: 1.4; backdrop-filter: blur(6px); }
 .gm-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.gm-panel h2 { margin: 0; font-size: 16px; font-weight: 750; }
-.gm-panel h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--ws-gold, #ffd76a); }
+section.gm-panel h2 { margin: 0; color: #fff; font-size: 16px; font-weight: 750; }
+section.gm-panel h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--ws-gold, #ffd76a); }
 .gm-panel header button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 15px; }
 .gm-panel p { margin: 4px 0 8px; }
 .gm-panel button, .gm-panel .gm-soft { min-height: 36px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, .16); color: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
