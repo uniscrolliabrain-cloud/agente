@@ -86,6 +86,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: android-ensayo
@@ -101,16 +102,9 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           disable-animations: true
-          script: |
-            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -d https://app.agntiapro.com | grep -q 'com.android.chrome'
-            adb install android-ensayo/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n com.agntiapro.android/com.google.androidbrowserhelper.trusted.LauncherActivity
-            for n in {1..20}; do adb shell dumpsys activity activities | grep -E 'topResumedActivity.*com.android.chrome' && break; sleep 1; done
-            adb shell dumpsys activity activities | grep -E 'topResumedActivity.*com.android.chrome'
-            if adb logcat -d -b crash | grep -F 'Process: com.agntiapro.android,'; then exit 1; fi
-            adb exec-out screencap -p > arranque-android.png
+          script: apps/android/comprobar-emulador.sh android-ensayo/apk/debug/app-debug.apk arranque-android.png
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: captura-android
           path: arranque-android.png
