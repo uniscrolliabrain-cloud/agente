@@ -321,7 +321,7 @@ export function sendasDelBosque(seed: number): ColorPath[] {
     }
     out.push({ zone, color, tiles });
   }
-  pathCache.set(seed, out); return out;
+  return out;
 }
 /** Baldosas de camino que pisa un punto. */
 export function nearPathTiles(paths: readonly ColorPath[], x: number, z: number, r: number): PathTile[] {
