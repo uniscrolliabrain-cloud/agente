@@ -5,7 +5,7 @@
    Agntia Code (.ac-root) queda fuera. Para desactivarla basta con quitar su import. */
 @font-face {
   font-family: "Manrope";
-  src: url("../components/chat-ux-v2/fonts/manrope-latin-var.woff2") format("woff2");
+  src: url("../components/login-v3/fonts/manrope-latin.woff2") format("woff2");
   font-weight: 400 800; font-style: normal; font-display: swap;
 }
 

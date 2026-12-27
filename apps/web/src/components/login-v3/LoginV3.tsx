@@ -11,6 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { useBrand } from "../../lib/company-brand";
 import { BrandLockup } from "../BrandMark";
 import AgntiaAccess, { Estrenar } from "./AgntiaAccess";
 import { inviteToken } from "../../api/auth";
@@ -25,6 +26,7 @@ import "./login-v3.css";
 // siguen sin servicio detrás y lo dicen; no simulan éxito.
 
 export interface LoginV3Props {
+  autonomous?: boolean;
   onLogin?: (email: string, password: string) => Promise<void>;
   onEnterDemo?: () => Promise<void>;
   error?: string | null;
@@ -97,7 +99,8 @@ export default function LoginV3(props: LoginV3Props) {
   return invited ? <Estrenar onLeave={() => { window.history.replaceState(null, "", "/?acceso=1"); setInvited(false); }} /> : <Acceso {...props} />;
 }
 
-function Acceso({ onLogin, onEnterDemo, error }: LoginV3Props) {
+function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
+  const brand = useBrand()?.brand;
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatNotice, setChatNotice] = useState<string | null>(null);
@@ -296,7 +299,9 @@ function Acceso({ onLogin, onEnterDemo, error }: LoginV3Props) {
             <br className="lv3-h1-break" /> un paso <em>por delante.</em>
           </h1>
           <div className="lv3-lead lv3-anim lv3-d2">
-            <p className="lv3-lead-strong">Imagina poder hablar con tu empresa.</p>
+            <p className={brand?.entryText ? "lv3-lead-strong lv3-company-entry" : "lv3-lead-strong"}>
+              {brand?.entryText || "Imagina poder hablar con tu empresa."}
+            </p>
             <p>
               <b>LAIA</b> coordina un equipo de agentes que trabaja contigo.
             </p>
@@ -339,7 +344,9 @@ function Acceso({ onLogin, onEnterDemo, error }: LoginV3Props) {
             <h2 id="login-v3-access-title" className="lv3-card-title">
               Entra en tu cuenta
             </h2>
-            <p className="lv3-card-sub">Usa tu cuenta Agntia, o la de Google o GitHub de tu empresa.</p>
+            <p className="lv3-card-sub">
+              {autonomous ? "Usa tu cuenta de empresa o el acceso de Google o GitHub." : "Usa tu cuenta Agntia, o la de Google o GitHub de tu empresa."}
+            </p>
 
             {error && (
               <p className="lv3-error" role="alert">
@@ -348,7 +355,7 @@ function Acceso({ onLogin, onEnterDemo, error }: LoginV3Props) {
             )}
 
             <div className="lv3-oauth">
-              <AgntiaAccess />
+              {!autonomous && <AgntiaAccess />}
               <a className="lv3-oauth-btn" href="/api/auth/oauth/google/start">
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                   <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.2 17.6 9.5 24 9.5z" />

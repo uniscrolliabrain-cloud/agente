@@ -12,7 +12,7 @@ export interface CapabilitySource {
   installed?(): readonly InstalledEvidenceLike[];
 }
 /** Las que no pasan por el ejecutor general: pasos propios de los SOPs y acciones que salen, ya aprobadas, por su servicio. */
-export const POR_OTRA_VIA: ReadonlySet<string> = new Set(["import_pdf", "inspect_pdf", "fill_pdf", "code_await", "calculate", "capability", "sprint_context", "sprint_model", "sprint_check", "sprint_save",
+export const POR_OTRA_VIA: ReadonlySet<string> = new Set(["import_pdf", "inspect_pdf", "fill_pdf", "code_await", "calculate", "capability",
   "run_sop", "investigar-leads", "send_email", "send_whatsapp", "create_calendar_event"]);
 let source: CapabilitySource | null = null;
 export function setCapabilitySource(s: CapabilitySource | null): void { source = s; }

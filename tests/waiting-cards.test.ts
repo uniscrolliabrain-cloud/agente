@@ -8,13 +8,10 @@ import { test, type TestContext } from "node:test";
 import { createStore } from "../apps/server/src/db.ts";
 import { TenantScopedStore } from "../apps/server/src/db-tenant.ts";
 import { AGENDA_KIND } from "../apps/server/src/engine/agents/personas/professional-brief.ts";
-import { SPRINTS_KIND } from "../apps/server/src/engine/agents/personas/professional-sprints.ts";
-import { agendaIdOf } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
 import { WAITING_KIND, currentCards, openWaiting, prepareWaitingCards, stillTrue, waitingCards, waitingOrder } from "../apps/server/src/engine/views/waiting-cards.ts";
 import { chatViewsRoutes } from "../apps/server/src/routes/chat-views.ts";
 import { currentTenantScope, runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 
-process.env.SPRINTS_RUNTIME = "todos"; // SPRINTS_ARCHIVADOS_V1 - aquí se prueban encendidos.
 
 const now = new Date("2026-12-25T08:30:00"), ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 const ana = { tenantId: "empresa-a", owner: "ana" }, luis = { tenantId: "empresa-a", owner: "luis" }, ajena = { tenantId: "empresa-b", owner: "ana" };
@@ -25,12 +22,10 @@ async function company(t: TestContext) {
   t.after(async () => { await base.close(); await rm(dir, { recursive: true, force: true }); });
   const db = new TenantScopedStore(base, async () => currentTenantScope()?.tenantId ?? "empresa-a");
   const within = <T>(work: () => Promise<T>, s = ana) => runInTenantScope({ tenantId: s.tenantId, actorId: s.owner }, work);
-  const item = (ref: string, person: string, time: string, title: string, more = {}) => ({ id: agendaIdOf("empresa-a", ref), person, title, date: "2026-12-25", time, minutes: 50, category: "Sprint", priority: "media", repeat: "no", done: [] as string[], ...more });
+  const item = (ref: string, person: string, time: string, title: string, more = {}) => ({ id: "aaaa1111-1111-4111-8111-" + ref.padStart(12, "0"), person, title, date: "2026-12-25", time, minutes: 50, category: "Tarea", priority: "media", repeat: "no", done: [] as string[], ...more });
   const task = (id: string, status: string, title: string, updatedAt: string, more = {}) => ({ id, title, status, prompt: "", kind: "agent", createdAt: updatedAt, updatedAt, ...more });
-  const sprint = (id: string, needs: { what: string; from: string }[]) => ({ id, day: 1, time: "09:00", minutes: 50, title: id, objective: "", sops: [], needs, produces: [], handoffs: [], missing: "" });
   await within(async () => {
     for (const i of [item("M-01-1", "marcos", "08:00", "Elegir zonas"), item("M-01-2", "marcos", "09:00", "Recuperar empresas"), item("A-01-1", "ana-publicista", "10:00", "Escribir la propuesta")]) await db.put("ana", AGENDA_KIND, i);
-    await db.put("ana", SPRINTS_KIND, { id: "marcos", start: "2026-12-25", revision: "r", importedAt: "", sprints: [sprint("M-01-2", [{ what: "la propuesta", from: "Ana, A-01-1" }])] });
     for (const x of [task("t1", "waiting_input", "Informe", ago(1), { question: "¿Desde cuándo?", assignedTo: "agntia-pedro" }), task("t2", "succeeded", "Calendario", ago(0.1), { assignedTo: "agntia-carla" }), task("t3", "succeeded", "Viejo", ago(5)), task("t4", "running", "Mapa", ago(0))])
       await db.put("ana", "tasks", x);
     for (const [id, d] of [["l1", 30], ["l2", 2]] as const) await db.put("ana", "leads", { id, tenantId: "empresa-a", name: `Cliente ${id}`, address: "Adeje", notes: "", acceptedAt: ago(d), updatedAt: ago(d) });
@@ -43,9 +38,9 @@ test("las candidatas salen de registros reales, sin modelo, y dicen cuál las ju
   const cards = await within(() => currentCards(db, ana, now));
   assert.deepEqual(cards.map((c) => [c.kind, c.lead, c.title]), [
     ["aprobar", "Falta un dato tuyo", "Informe"], ["terminado", "Trabajo terminado", "Calendario"],
-    ["sprint", "Lo siguiente de Marcos", "Recuperar empresas"], ["sprint", "Lo siguiente de Ana", "Escribir la propuesta"],
-    ["entrega", "Marcos cuenta con Ana", "la propuesta"], ["cliente", "Cliente sin movimiento", "Cliente l1"]]);
-  assert.deepEqual(cards.map((c) => c.detail), ["¿Desde cuándo?", cards[1]!.detail, "Hoy a las 09:00", "Hoy a las 10:00", "Para «Recuperar empresas», hoy a las 09:00", "Desde hace 30 días"]);
+    ["agenda", "Lo siguiente de Marcos", "Recuperar empresas"], ["agenda", "Lo siguiente de Ana", "Escribir la propuesta"],
+    ["cliente", "Cliente sin movimiento", "Cliente l1"]]);
+  assert.deepEqual(cards.map((c) => c.detail), ["¿Desde cuándo?", cards[1]!.detail, "Hoy a las 09:00", "Hoy a las 10:00", "Desde hace 30 días"]);
   assert.ok(cards.every((c) => c.source.id && c.source.kind && c.version));
   assert.equal(new Set(cards.map((c) => c.id)).size, cards.length);
 });

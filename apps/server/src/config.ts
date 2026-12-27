@@ -39,6 +39,7 @@ aliasEnv("GEMINI_API_KEY", "GOOGLE_API_KEY");
 aliasEnv("EMAIL_FROM", "RESEND_FROM", "RESEND_FROM_EMAIL");
 
 export interface Config {
+  autonomousTenant?: string;
   mode: "sample" | "live";
   port: number;
   host: string;
@@ -189,7 +190,13 @@ export function readConfig(): Config {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error(`PORT must be an integer from 1 to 65535; got "${process.env.PORT}"`);
   const publicUrl = process.env.PUBLIC_API_URL ?? `http://localhost:${port}`;
+  const autonomousTenant = process.env.AGNTIA_AUTONOMOUS_TENANT?.trim() || undefined;
+  if (autonomousTenant && (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(autonomousTenant) ||
+      [DEFAULT_TENANT_ID, "system"].includes(autonomousTenant))) {
+    throw new Error("AGNTIA_AUTONOMOUS_TENANT debe ser un identificador de empresa válido.");
+  }
   const config: Config = {
+    autonomousTenant,
     mode,
     port,
     host: process.env.HOST ?? "127.0.0.1",
@@ -310,6 +317,9 @@ export function readConfig(): Config {
   const personalEmail = process.env.AGNTIA_PERSONAL_EMAIL?.trim().toLowerCase();
   const personalKey = process.env.AGNTIA_PERSONAL_LAUNCH_KEY?.trim();
   const personalTenant = process.env.AGNTIA_PERSONAL_TENANT?.trim();
+  if (personalTenant && autonomousTenant && personalTenant !== autonomousTenant) {
+    throw new Error("La empresa del modo personal debe coincidir con la de la instalación.");
+  }
   if (personalEmail || personalKey || personalTenant) {
     if (process.env.NODE_ENV !== "development" || mode !== "sample" ||
         config.host !== "127.0.0.1" || config.authProvider !== "session" ||

@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'apps/web/src/**'
-      - 'apps/ui-lab/scripts/qa-canonical-web.mjs'
+      - 'apps/web/scripts/qa-canonical-web.mjs'
       - '.github/workflows/code-conversations-qa.yml'
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @agente/web build
-      - run: pnpm --filter @agente/ui-lab exec playwright install --with-deps chromium
+      - run: pnpm --filter @agente/web exec playwright install --with-deps chromium
       - name: Serve web build
         run: |
           pnpm --filter @agente/web preview --host 127.0.0.1 --port 4173 > /tmp/code-web-preview.log 2>&1 &
@@ -29,7 +29,7 @@ jobs:
           done
           cat /tmp/code-web-preview.log
           exit 1
-      - run: pnpm --filter @agente/ui-lab exec node scripts/qa-canonical-web.mjs http://127.0.0.1:4173
+      - run: pnpm --filter @agente/web exec node scripts/qa-canonical-web.mjs http://127.0.0.1:4173
       - uses: actions/upload-artifact@v4
         if: always()
         with:

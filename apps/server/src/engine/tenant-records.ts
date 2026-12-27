@@ -42,6 +42,7 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   sops: "tenant",
   "business-records": "tenant",
   "company-notebook-pages": "tenant",
+  "company-brand": "tenant",
   "company-briefs": "tenant",
   "business-entities": "tenant",
   "business-relations": "tenant",
