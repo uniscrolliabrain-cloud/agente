@@ -1,0 +1,3 @@
+# Recursos gráficos
+Fuentes: https://kenney.nl/assets , https://quaternius.com/ , https://poly.pizza/ , https://opengameart.org/ , https://ambientcg.com/ , https://polyhaven.com/ . Priorizar packs coherentes low-poly de ciudad, bosque, personajes, vehículos, mobiliario y animaciones. Verificar licencia individual y uso comercial; CC0 preferente, conservar atribución. No extraer recursos propietarios de Roblox ni otros juegos.
+Catálogo: id, nombre, categoría, autor, URL original, licencia, atribución, formato, tamaño, polígonos, texturas, animaciones, compatibilidad, etiquetas, ruta local, SHA256. Conservar originales y derivados separados. Convertir GLB, normalizar escala, comprimir, optimizar y reutilizar instancias. No descargar ahora: tarea futura de Freebuf.
