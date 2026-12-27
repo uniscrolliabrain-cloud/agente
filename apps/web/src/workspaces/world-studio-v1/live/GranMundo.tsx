@@ -198,11 +198,11 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
   }, [say]);
 
   // ORILLA_V1: Elia y los vecinos. Elia contesta con su propio chat; los demás aún no tienen la voz conectada, y se dice.
-  const [vecino, setVecino] = useState<{ id: string; nombre: string } | null>(null), [ayuda, setAyuda] = useState<string | null>(null), eliaEspera = useRef<AbortController | null>(null), eliaLista = useRef(false);
+  const [vecino, setVecino] = useState<{ id: string; nombre: string; hace: string | null } | null>(null), [ayuda, setAyuda] = useState<string | null>(null), eliaEspera = useRef<AbortController | null>(null), eliaLista = useRef(false);
   const vecinoCerca = () => { const eng = engineRef.current; if (!eng?.campus) return null; const p = eng.playerAt(); return eng.neighbourNear(p.x, p.z); };
   useEffect(() => {
     const tick = window.setInterval(() => {
-      const v = vecinoCerca(); setVecino((old) => (old?.id === v?.id ? old : v)); const c = engineRef.current?.campus; if (c && !c.alHablar) c.alHablar = (q) => hablarRef.current(q);
+      const v = vecinoCerca(), hace = v ? engineRef.current?.campus?.hace(v.id) ?? null : null; setVecino((old) => (old?.id === v?.id && (old?.hace ?? null) === hace ? old : v ? { id: v.id, nombre: v.nombre, hace } : null)); const c = engineRef.current?.campus; if (c && !c.alHablar) c.alHablar = (q) => hablarRef.current(q);
       if (v?.id === "elia" && !eliaLista.current) { eliaLista.current = true; void wakeElia().catch(() => { eliaLista.current = false; }); }
     }, 400);
     return () => { window.clearInterval(tick); eliaEspera.current?.abort(); };
@@ -490,7 +490,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
         {bubbles.map((b) => <SpeechBubble key={b.key} name={b.name} text={b.text} elRef={(el) => { if (el) bubbleEls.current.set(b.key, el); else bubbleEls.current.delete(b.key); }} />)}
         {notice && <div className="gm-notice" role="status" key={notice.n}>{notice.text}</div>}
         {ayuda && <section className="gm-panel" role="alertdialog" aria-label="Lo que dice Elia"><header><h2>Elia</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar">✕</button></header><p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.5 }}>{ayuda}</p></section>}
-        {vecino && !near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{vecino.nombre}</b>{vecino.id === "elia" ? ` · ${thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}` : ""}</div>}
+        {vecino && !near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{vecino.nombre}</b>{vecino.hace && !thinking ? ` · ${vecino.hace}` : ""}{vecino.id === "elia" ? ` · ${thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}` : ""}</div>}
         {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
         <span className="gm-prompt" aria-hidden="true">{prompt}</span>
 
