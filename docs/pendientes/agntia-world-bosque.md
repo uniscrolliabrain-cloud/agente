@@ -1,0 +1,37 @@
+# El Bosque de las Dos Orillas
+
+Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. Acaba de publicarse el plan y la implementación está pendiente de este primer commit.
+
+## Qué se juega
+
+En la isla, el bosque recuerda los lugares donde el agua cambió de dirección. Sus habitantes discrepan sobre si las raíces guardan lo que sucedió o lo que todavía podría suceder. El jugador llega a un claro acogedor, encuentra un sendero que se hunde y baja a un bosque con suelo, copas y habitantes propios. Debajo cambia la luz. Siguen existiendo senderos, horizontes y refugios.
+
+La historia principal tiene tres olas. **Llegada** alterna curiosidad, humor y una pausa íntima antes del descenso. **Raíces** pasa del vértigo a la ternura, de ahí a una ausencia inquietante y luego a un hogar iluminado. **Regreso** pasa de una despedida a una celebración pequeña; la próxima visita abre otro ramal. Una escena fuerte siempre tiene cerca un lugar para parar.
+
+## Base técnica
+
+`apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx` es el punto de entrada jugable; `open-engine.ts` dibuja el mundo y mueve al jugador; `worldgen.ts` ya reparte el terreno y la flora por semilla. El Campus es la referencia de escala, geometría sencilla y señalética. El Bosque reutiliza los mandos y el motor de Gran Mundo. Los NPC de esta campaña tienen ubicación, aspecto y frases escritas. Se reutilizan las piezas y la composición de colores del juego.
+
+- Cada claro tiene un motivo visual legible desde lejos, una escena breve y una salida de vuelta. Los ramales se calculan por semilla e índice. En memoria quedan únicamente la zona visible y los accesos inmediatos.
+- El paso subterráneo debe partir de un hueco visible en la isla y tener salida en ambos sentidos. Puede representarse como un cambio de zona en el mismo motor. El terreno, luz y controles tienen que coincidir con esa representación.
+- Los encuentros de baja intensidad cuentan como contenido completo. Sentarse, escuchar una frase o mirar un fenómeno tiene el mismo peso que alcanzar un hito.
+- Cambios de partida solo con un contrato explícito. Para el primer corte los hitos y el diálogo pueden ser de sesión. Las ideas de años, civilizaciones y consecuencias tienen una primera escena jugable antes de crecer a sistemas completos.
+
+## Cortes de producción
+
+| Corte | Entrega concreta | Gate focal |
+|---|---|---|
+| 01 · Llegada | Entrada visible en la isla, claro de llegada, caminos en bucles, NPC escritos, puntos de interés y regreso. Primera bajada y vuelta por el mismo motor. | Cargar desde Gran Mundo, entrar, hablar y volver. Comprobar tipos y transiciones. |
+| 02 · Raíces | Bosque subterráneo con ramales repetibles, orientación por colores, claros de respiro, personajes propios y regreso desde cualquier sector. | Recorrer tres sectores, retroceder y entrar de nuevo; número de elementos visibles acotado. |
+| 03 · Estaciones imposibles | Árbol colosal, luces que reaccionan, islas suspendidas, río al revés, floración fugaz, auroras, migración celeste, bosque dentro de tronco, paisaje estacional, pueblo bajo una hoja. | Cada motivo tiene un lugar y una interacción o acontecimiento visible. |
+| 04 · Archivo de lo olvidado | Umbrales, ruina con pistas, glifos, biblioteca en un árbol, sendero cambiante, señal del cielo, artefacto experimental, mapa incompleto, ritual por patrón y misterio heredado. | Seguir un hilo de pistas con rutas alternativas y una salida clara. |
+| 05 · Vecinos | Árbol con recuerdos, animales distintos, compañero que decide seguirte, pueblo diminuto, sentidos de otra especie, amistad que cambia, plantas rítmicas, lluvia con identidad, rescate y reencuentro. | Hablar con cada grupo y comprobar cambios y límites de la sesión. |
+| 06 · La máquina y la semilla | Máquina arraigada, claro de tiempo desigual, dos inteligencias antiguas, una isla alternativa, seres híbridos, eco del futuro, nave en raíces, visión extraña, cambio de forma y jardín simbiótico. | Entrar y salir de cada alteración recuperando controles y aspecto. |
+| 07 · Noche y silencio | Huellas sin dueño, tormenta imposible, aldea vacía, criatura incomprensible, noche profunda, sueño, plaga ficticia del bosque, voces imitadas, tala por tormenta y horizonte silencioso. | La tensión deja descansos y retorno voluntario. |
+| 08 · Cosas que dejan huella | Refugio, jardín, mezclas de materiales, oficios, aldea, restauración, confianza de criatura, mecanismo de transporte, colección personal y expedición. | Usar lo construido, volver y comprobar qué quedó guardado. |
+| 09 · La biografía | Especie naciente, regreso a un lugar transformado, fiesta, legado, afectos, eclipse, renacimiento, memoria de un acto, cultura cambiante y el misterio del origen. | Recorrer al menos dos secuencias de distinta intensidad y comprobar sus consecuencias. |
+| 10 · Continuidad | Revisitar la isla, comprobar los enlaces y los mandos táctiles, y preparar un mapa de puntos de partida para nuevos capítulos. | Gates focales y recorrido móvil completo. |
+
+## Relevo
+
+Cada corte se cierra con un commit de código y su evidencia aquí. Registrar qué se puede recorrer, dónde aparece en el juego, qué datos guarda, qué gate se ejecutó y qué queda pendiente. Publicar en esta misma rama según avance. La versión de una escena en el plan no se cuenta como implementada.
