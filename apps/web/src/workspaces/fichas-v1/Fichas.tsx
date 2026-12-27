@@ -1,6 +1,6 @@
-// FICHAS_V1 - la misma pantalla para todo lo que guarda la empresa. Lo propio de cada sitio sale de su descripción y de Extras.
+// FICHAS_V1 - lo que guarda la empresa. Cada aplicación abre con su propia pantalla (Vistas.tsx); la lista y la ficha son comunes.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArrowRight, Download, Mail, Minus, Phone, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Archive, ArrowRight, Download, LayoutGrid, List, Mail, Minus, Phone, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { aviso, cuentas, hecho, sigue, type Campo, type ModuloId, type Paso } from "@agente/domain/fichas";
 import { changeFicha, createFicha, eraseFicha, listFichas, type Ficha } from "../../api/fichas";
 import { useAppBridge } from "../../lib/app-bridge";
@@ -9,6 +9,8 @@ import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Pedir, said } from "../piel-v1/Pedir";
 import { borrador, busca, cambios, csv, escrito, euros, impuestos, MODULOS, puede, total } from "./modelo";
 import { Avance, Extras, type Contacto } from "./Extras";
+import { nombreVista, Vista } from "./Vistas";
+import { Gestoria } from "./Gestoria";
 import "../piel-v1/espacio.css";
 import "./fichas.css";
 
@@ -23,10 +25,13 @@ const HINTS: Record<ModuloId, string[]> = {
   automatizaciones: ["¿Qué toca hoy?", "Dame ideas de encargos"], procedimientos: ["Escribe los pasos de algo", "¿Qué toca hoy?"], mantenimiento: ["¿Qué hay que revisar?", "Apunta una avería"], produccion: ["¿Qué va tarde?", "¿Qué se entrega esta semana?"], cumplimiento: ["¿Qué vence este mes?", "Apunta una obligación"],
 };
 
+const LISTA = "agntia_fichas_lista_v1";
+const guardadas = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(LISTA) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
+const leeLista = (m: ModuloId) => guardadas().includes(m);
 export default function Fichas({ modulo }: { modulo: ModuloId }) {
   const m = MODULOS[modulo], bridge = useAppBridge(), talk = useTalkTo("laia");
   const [data, setData] = useState<{ dirige: boolean; items: Ficha[] } | null>(null), [clientes, setClientes] = useState<Contacto[]>([]), [bad, setBad] = useState("");
-  const [parte, setParte] = useState<Parte>("abiertas"), [text, setText] = useState(""), [open, setOpen] = useState<Ficha | "nueva" | null>(null), [busy, setBusy] = useState<string | null>(null), [estado, setEstado] = useState(""), [next, setNext] = useState<Paso | null>(null), [ok, setOk] = useState<ModuloId | null>(null), alive = useRef(true);
+  const [parte, setParte] = useState<Parte>("abiertas"), [lista, setLista] = useState(() => leeLista(modulo)), [text, setText] = useState(""), [open, setOpen] = useState<Ficha | "nueva" | null>(null), [busy, setBusy] = useState<string | null>(null), [estado, setEstado] = useState(""), [next, setNext] = useState<Paso | null>(null), [ok, setOk] = useState<ModuloId | null>(null), alive = useRef(true);
   const links = m.campos.some((c) => c.tipo === "cliente") || modulo === "clientes";
   const load = useCallback(async () => { try { const r = await listFichas(modulo); if (alive.current) { setData(r); setBad(""); } } catch (e) { if (alive.current) setBad(said(e)); } }, [modulo]);
   useEffect(() => { alive.current = true; void load(); if (links) listFichas("clientes").then((r) => { if (alive.current) setClientes(r.items.map(({ id, nombre, datos }) => ({ id, nombre, telefono: String(datos.telefono ?? ""), correo: String(datos.correo ?? "") }))); }, () => undefined); return () => { alive.current = false; }; }, [load, links]);
@@ -34,6 +39,9 @@ export default function Fichas({ modulo }: { modulo: ModuloId }) {
   const all = data?.items ?? [], inside = busca(all.filter((f) => text.trim() ? !f.archivada || parte === "archivadas" : parte === "archivadas" ? f.archivada : !f.archivada && m.cerrados.includes(f.estado) === (parte === "cerradas")), text), kinds = m.estados.filter((s) => inside.some((f) => f.estado === s)), shown = kinds.includes(estado) ? inside.filter((f) => f.estado === estado) : inside, sum = total(m, shown), money = all.some((f) => !f.archivada) ? cuentas(modulo, all) : [];
   const put = (f: Ficha) => setData((d) => d && { ...d, items: [f, ...d.items.filter((x) => x.id !== f.id)] });
   const count = async (f: Ficha, by: number) => { setBusy(f.id); setBad(""); try { const next = await changeFicha(modulo, f, { datos: { [m.cuenta!]: Math.max(0, Number(f.datos[m.cuenta!] ?? 0) + by) } }); setData((d) => d && { ...d, items: d.items.map((x) => x.id === f.id ? next : x) }); } catch (e) { setBad(said(e)); await load(); } finally { setBusy(null); } };
+  const own = parte === "abiertas" && !lista && !text.trim() && Boolean(data) && all.some((f) => !f.archivada && !m.cerrados.includes(f.estado));
+  const eligeLista = (on: boolean) => { setLista(on); try { const rest = guardadas().filter((x) => x !== modulo); localStorage.setItem(LISTA, JSON.stringify(on ? [...rest, modulo] : rest)); } catch { /* sin sitio: vale para esta vez */ } };
+  const toca = async (f: Ficha, change: Parameters<typeof changeFicha>[2]) => { setBusy(f.id); setBad(""); try { const saved = await changeFicha(modulo, f, change); setData((d) => d && { ...d, items: d.items.map((x) => x.id === f.id ? saved : x) }); } catch (e) { setBad(said(e)); await load(); } finally { setBusy(null); } };
   const save = () => { const url = URL.createObjectURL(new Blob([csv(m, shown, names)], { type: "text/csv;charset=utf-8" })), a = document.createElement("a"); a.href = url; a.download = `${m.nombre}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   const line = (f: Ficha) => m.resumen.map((id) => { const s = escrito(m.campos.find((c) => c.id === id)!, f.datos[id], names); return s && id === m.cuenta ? `Hay ${s}` : s; }).concat(modulo === "facturas" ? [euros(impuestos(f.datos).total)] : []).filter(Boolean).join(" · ");
   return (
@@ -41,24 +49,27 @@ export default function Fichas({ modulo }: { modulo: ModuloId }) {
       <Cabecera title={m.nombre} star onBack={() => bridge?.go("apps")} action={data && <button type="button" className="pz-round" aria-label={`Añadir ${m.uno}`} onClick={() => setOpen("nueva")}><Plus size={22} /></button>} />
       <nav className="es-tabs" aria-label={`Partes de ${m.nombre}`}>{PARTES.map(([k, label]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => { setParte(k); setEstado(""); }}>{label}</button>)}</nav>
       <div className="es-body">
-        <label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Buscar en ${m.nombre.toLowerCase()}`} aria-label={`Buscar en ${m.nombre}`} enterKeyHint="search" />{text && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setText("")}><X size={18} /></button>}</label>
+        <div className="vi-busca"><label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Buscar en ${m.nombre.toLowerCase()}`} aria-label={`Buscar en ${m.nombre}`} enterKeyHint="search" />{text && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setText("")}><X size={18} /></button>}</label>{parte === "abiertas" && <button type="button" className="vi-cambia" aria-pressed={!lista} aria-label={lista ? `Ver ${nombreVista(modulo)}` : "Ver como lista"} onClick={() => eligeLista(!lista)}>{lista ? <LayoutGrid size={19} /> : <List size={19} />}</button>}</div>
         {m.ojo && data && !all.length && <p className="fi-note">{m.ojo}</p>}
-        {money.length > 0 && <div className="fi-money">{money.map((x) => <div key={x.nombre}><small>{x.nombre}</small><b data-minus={x.euros < 0 || undefined}>{euros(x.euros)}</b></div>)}</div>}
-        {kinds.length > 1 && <div className="es-chips fi-kinds" role="group" aria-label="Filtrar por estado"><button type="button" aria-pressed={!kinds.includes(estado)} onClick={() => setEstado("")}>Todo</button>{kinds.map((s) => <button key={s} type="button" aria-pressed={estado === s} onClick={() => setEstado(estado === s ? "" : s)}>{s} {inside.filter((f) => f.estado === s).length}</button>)}</div>}
+        {!own && money.length > 0 && <div className="fi-money">{money.map((x) => <div key={x.nombre}><small>{x.nombre}</small><b data-minus={x.euros < 0 || undefined}>{euros(x.euros)}</b></div>)}</div>}
+        {!own && kinds.length > 1 && <div className="es-chips fi-kinds" role="group" aria-label="Filtrar por estado"><button type="button" aria-pressed={!kinds.includes(estado)} onClick={() => setEstado("")}>Todo</button>{kinds.map((s) => <button key={s} type="button" aria-pressed={estado === s} onClick={() => setEstado(estado === s ? "" : s)}>{s} {inside.filter((f) => f.estado === s).length}</button>)}</div>}
         {ok && <div className="es-done" role="status"><div>Está en {MODULOS[ok].nombre}.</div><div className="pz-wrap"><button type="button" className="pz-second" onClick={() => bridge?.go(ok)}>Abrir {MODULOS[ok].nombre}</button></div></div>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}
-        {shown.length > 0 && <div className="fi-sum"><span>{shown.length === 1 ? "1 ficha" : `${shown.length.toLocaleString("es-ES")} fichas`}{sum ? <> · <b>{euros(sum)}</b></> : null}</span><button type="button" className="pz-second" onClick={save}><Download size={16} /> Excel</button></div>}
-        {shown.map((f) => { const warn = aviso(modulo, f); return (
+        {own && <Vista modulo={modulo} m={m} items={all.filter((f) => !f.archivada)} names={names} clientes={clientes} dirige={data!.dirige} busy={busy !== null} onOpen={setOpen} pide={talk}
+          onState={(f, s) => void toca(f, { estado: s })} onData={(f, datos) => void toca(f, { datos })} onDone={(f) => void toca(f, hecho(modulo, f))} onAdd={(datos, s) => setNext({ a: modulo, texto: "", nombre: "", datos, ...(s ? { estado: s } : {}) })} />}
+        {!own && shown.length > 0 && <div className="fi-sum"><span>{shown.length === 1 ? "1 ficha" : `${shown.length.toLocaleString("es-ES")} fichas`}{sum ? <> · <b>{euros(sum)}</b></> : null}</span><button type="button" className="pz-second" onClick={save}><Download size={16} /> Excel</button></div>}
+        {!own && shown.map((f) => { const warn = aviso(modulo, f); return (
           <div className="es-row" key={f.id}>
             <button type="button" onClick={() => setOpen(f)}><span className="fi-text"><b>{f.nombre}</b>{line(f) && <small>{line(f)}</small>}<span className="fi-tags"><i>{f.estado}</i>{warn && warn !== f.estado && <i data-warn>{warn}</i>}</span>{m.progreso && <Avance m={m} f={f} />}</span></button>
             {m.cuenta && !f.archivada && (modulo !== "tienda" || typeof f.datos.quedan === "number") && (data?.dirige || !m.decide.includes(f.estado)) && <span className="fi-count"><button type="button" aria-label={`Quitar uno de ${f.nombre}`} disabled={busy === f.id || !Number(f.datos[m.cuenta])} onClick={() => void count(f, -1)}><Minus size={18} /></button><button type="button" aria-label={`Añadir uno a ${f.nombre}`} disabled={busy === f.id} onClick={() => void count(f, 1)}><Plus size={18} /></button></span>}
           </div>); })}
+        {parte === "abiertas" && !text.trim() && all.length > 0 && <Gestoria modulo={modulo} />}
         {!data && !bad && <p className="pz-quiet" role="status">Abriendo…</p>}
         {data && !shown.length && <div className="pz-empty"><p>{text.trim() ? "No encuentro nada con eso." : parte === "archivadas" ? "No hay nada archivado." : parte === "cerradas" ? "Aún no hay nada terminado." : m.vacio}</p>{parte === "abiertas" && !text.trim() && <button type="button" className="pz-main" onClick={() => setOpen("nueva")}><Plus size={18} /> Añadir {m.uno}</button>}</div>}
       </div>
       {talk && data && <Pedir hint={`Pídeselo a LAIA`} busy={false} chips={HINTS[modulo]} onAsk={(q) => talk(`En ${m.nombre}: ${q}`)} />}
       {open && data && <Editor key={open === "nueva" ? "nueva" : open.id} modulo={modulo} ficha={open === "nueva" ? undefined : open} dirige={data.dirige} clientes={clientes} onClose={() => setOpen(null)} onSaved={(f, stay) => { put(f); setOk(null); setOpen(stay ? f : null); }} onGone={() => { setOpen(null); void load(); }} onNext={(p) => { setOpen(null); setNext(p); }} />}
-      {next && data && <Editor key={`sigue-${next.a}`} modulo={next.a} inicio={next} dirige={data.dirige} clientes={clientes} onClose={() => setNext(null)} onSaved={() => { setOk(next.a); setNext(null); }} onGone={() => setNext(null)} />}
+      {next && data && <Editor key={`sigue-${next.a}`} modulo={next.a} inicio={next} dirige={data.dirige} clientes={clientes} onClose={() => setNext(null)} onSaved={(f) => { if (next.a === modulo) put(f); else setOk(next.a); setNext(null); }} onGone={() => setNext(null)} />}
     </Pantalla>
   );
 }
