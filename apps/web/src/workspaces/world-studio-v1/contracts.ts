@@ -1,6 +1,6 @@
 // WORLD_STUDIO_V1 - fronteras entre la interfaz del estudio y lo que venga detrás:
 // motor gráfico, catálogo, guardado y Lucas. Aquí no se ejecuta nada.
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 export interface World { id: string; name: string; sceneId: string }
 export type EntityKind = "edificio" | "personaje" | "vehiculo" | "naturaleza" | "objeto" | "terreno";
@@ -95,6 +95,16 @@ export interface WorldStudioProps {
   live?: boolean;
   carousel?: WorldAsset[]; settings?: SceneSettings; shared?: boolean; canUndo?: boolean; driving?: boolean;
   notice?: { text: string; n: number } | null;
+  /** Herramientas que este mundo no tiene: no se enseñan. */
+  without?: readonly ToolId[];
+  /** Cámara de partida; sin nada, la última. */
+  start?: CameraState;
+  /** Lo propio de este mundo en la pestaña «Juego» del menú. */
+  extra?: ReactNode;
+  /** Más ajustes en el cerebro de un personaje. */
+  brainExtra?: (who: CharacterDraft, onChange: (next: CharacterDraft) => void) => ReactNode;
+  /** Qué pantalla se ve: con otra encima, el mundo puede descansar. */
+  onPage?: (world: boolean) => void;
   onAction?: ActionHandler;
   /** Micrófono del modo jugar. Con Lucas se habla desde el chat de la app. */
   onVoice?: () => void;

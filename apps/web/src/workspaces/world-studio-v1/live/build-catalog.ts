@@ -85,15 +85,18 @@ export function shapeOf(piece: Pick<BigPiece, "asset" | "kind">): BuiltShape {
   return "caja";
 }
 
+const TINTS: Record<string, string> = { Madera: "#b98556", Ladrillo: "#b4553d", Piedra: "#9a9ea7", Césped: "#66a83c", Arena: "#e6c488", Metal: "#c3cad4", Cristal: "#a5d8f5", Plástico: "#a375ec", Rayas: "#d9d4dd", Cuadros: "#bfb9c6", Lunares: "#e4e0e8", Lisa: "#f4f1ea" };
 /** Colores de una pieza guardada: lo puesto desde aquí usa los suyos; lo traído de un mundo v1, unos fijos por forma. */
-export function colorsOf(piece: Pick<BigPiece, "asset" | "kind">): { color: string; color2: string; shape: BuiltShape } {
+export function colorsOf(piece: Pick<BigPiece, "asset" | "kind" | "look">): { color: string; color2: string; shape: BuiltShape } {
   const shape = shapeOf(piece), own = piece.asset.startsWith("gran-mundo/") ? buildItem(piece.asset.slice("gran-mundo/".length)) : undefined;
   const fallback: Record<BuiltShape, [string, string]> = {
     casa: ["#efe0c4", "#c0563f"], cabana: ["#b98556", "#6f4a2c"], torre: ["#d8cfc0", "#87553c"], castillo: ["#cfd6de", "#5d6f8a"],
     arbol: ["#7a5230", "#4f9e3f"], pino: ["#6f4a2c", "#2f7d4a"], roca: ["#9a9ea7", "#868b95"], farol: ["#5a4630", "#ffd76a"],
     banco: ["#b98556", "#7a5230"], valla: ["#d7a86b", "#8a5f3a"], coche: ["#d94f3d", "#2b2734"], caja: ["#9a6a3c", "#ffd76a"], personaje: ["#7a3fd0", "#2b2734"],
   };
-  const [color, color2] = own ? [own.color, own.color2] : fallback[shape];
+  const [color, color2] = own ? [own.color, own.color2] : fallback[shape], paint = piece.look?.color ?? TINTS[piece.look?.material ?? piece.look?.texture ?? ""];
+  // En los árboles se pinta la copa; en lo demás, el cuerpo.
+  if (paint) return shape === "arbol" || shape === "pino" ? { color, color2: paint, shape } : { color: paint, color2, shape };
   return { color, color2, shape };
 }
 
@@ -105,7 +108,7 @@ export function nearestBuilt(built: readonly BigPiece[], x: number, z: number, r
 }
 
 /** Mueve, gira, cambia de tamaño o quita una pieza, sin tocar el resto. */
-export function editBuilt(built: readonly BigPiece[], id: string, change: Partial<Pick<BigPiece, "x" | "y" | "z" | "ry" | "s" | "name" | "who">>): BigPiece[] {
+export function editBuilt(built: readonly BigPiece[], id: string, change: Partial<Pick<BigPiece, "x" | "y" | "z" | "ry" | "s" | "name" | "who" | "look" | "speed">>): BigPiece[] {
   return built.map((p) => {
     if (p.id !== id) return p;
     const next: BigPiece = { ...p, ...change };
@@ -133,4 +136,21 @@ export function bodyOf(p: BigPiece, y: number): { solids: Solido[]; floors: Suel
     solids.push({ ...at, y0: y, y1: y + h * s }); if (top) floors.push({ ...at, y0: y + h * s, y1: y + h * s });
   }
   return { solids, floors };
+}
+
+// ───────── El pueblo del mundo antiguo ─────────
+/** Dónde va el pueblo de 100 x 100 m que se hizo antes del gran mundo: el prado llano junto a la salida, fuera del campus. */
+export const TOWN = { x: -850, z: -25 } as const;
+/** Las piezas del mundo antiguo se guardaron con su sitio de entonces, que en el gran mundo cae en medio del lago. Aquí vuelven al prado, todas juntas. */
+export function bringTown(built: readonly BigPiece[]): BigPiece[] {
+  const old = (p: BigPiece) => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 60 && !p.asset.startsWith("gran-mundo/");
+  // Solo si está el jugador de aquel mundo: lo que alguien ponga hoy en el lago se queda donde lo puso. El de hoy se guarda con su altura; el de entonces no la tenía.
+  if (!built.some((p) => old(p) && p.y === undefined && p.who?.brain.kind === "jugador")) return built.slice();
+  return built.map((p) => (old(p) ? { ...p, x: Math.round((p.x + TOWN.x) * 100) / 100, z: Math.round((p.z + TOWN.z) * 100) / 100 } : p));
+}
+/** Un hueco libre cerca de un punto, en espiral. */
+export function clearSpot(built: readonly Pick<BigPiece, "x" | "z" | "kind">[], x: number, z: number, room: number): { x: number; z: number } {
+  const taken = (px: number, pz: number) => built.some((p) => Math.hypot(p.x - px, p.z - pz) < (room + (p.kind === "edificio" ? 9 : p.kind === "vehiculo" ? 4.5 : 2.2)) / 2);
+  for (let i = 0; i < 90; i++) { const a = i * 2.4, r = room * 0.55 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!taken(px, pz)) return { x: px, z: pz }; }
+  return { x, z };
 }

@@ -40,8 +40,8 @@ const FIRST: Saved = { page: WORLD, selected: "cafeteria-01", tool: "mover", ind
 // Ir a la conversación y volver no pierde dónde estabas. Dura lo que dura la sesión de la pestaña.
 let remembered: Saved = FIRST;
 
-export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, assets = ASSETS, renderer: Renderer = PhotoRenderer, rendererState = "preview", persistence = "sin-conectar", live = false, carousel, settings: worldSettings, shared = false, canUndo = false, driving = false, notice: outside = null, onAction, onVoice }: WorldStudioProps) {
-  const [s, setS] = useState<Saved>(remembered);
+export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, assets = ASSETS, renderer: Renderer = PhotoRenderer, rendererState = "preview", persistence = "sin-conectar", live = false, carousel, settings: worldSettings, shared = false, canUndo = false, driving = false, notice: outside = null, without, start, extra, brainExtra, onPage, onAction, onVoice }: WorldStudioProps) {
+  const [s, setS] = useState<Saved>(() => (start ? { ...remembered, page: WORLD, selected: null, camera: start } : remembered));
   const patch = useCallback((p: Partial<Saved>) => setS((v) => ({ ...v, ...p })), []);
   useEffect(() => { remembered = s; }, [s]);
   const [mode, setMode] = useState<StudioMode>("editor");
@@ -52,7 +52,9 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
 
   const world = worlds.find((w) => w.id === s.worldId) ?? worlds[0] ?? WORLDS[0]!;
   const entity = scene.entities.find((x) => x.id === s.selected) ?? null;
-  const families = familiesFor(entity?.kind ?? null);
+  const offer = (kind: WorldEntity["kind"] | null) => (without ? familiesFor(kind).map((f) => ({ ...f, tools: f.tools.filter((t) => !without.includes(t.id)) })).filter((f) => f.tools.length) : familiesFor(kind));
+  const families = offer(entity?.kind ?? null);
+  useEffect(() => { const t = setTimeout(() => onPage?.(s.page === WORLD), s.page === WORLD ? 0 : 450); return () => clearTimeout(t); }, [s.page, onPage]);
 
   const settings = worldSettings ?? s.settings;
   const say = useCallback((text: string) => setNotice((v) => ({ text, n: (v?.n ?? 0) + 1 })), []);
@@ -178,7 +180,7 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
         <div ref={track} className="ws-track" style={{ "--at": s.page } as CSSProperties} {...(editing ? swipeHandlers : {})}>
           <div role="region" className="ws-page" aria-label="Personajes" {...(s.page === 0 ? {} : { inert: "" })}>
             {editing && <button type="button" className="ws-back" aria-label="Volver al mundo" onClick={() => goTo(WORLD)}><ArrowLeft size={22} /></button>}
-            <CharacterPage who={s.who} section={s.section} onSection={(section) => patch({ section })} onChange={(who) => patch({ who })} onSave={() => void act({ type: "character.save", character: s.who }, `Guardar a ${s.who.name || "tu personaje"}`)} />
+            <CharacterPage extra={brainExtra} who={s.who} section={s.section} onSection={(section) => patch({ section })} onChange={(who) => patch({ who })} onSave={() => void act({ type: "character.save", character: s.who }, `Guardar a ${s.who.name || "tu personaje"}`)} />
           </div>
 
           <div role="region" className="ws-page ws-worldpage" aria-label="Mundo" {...(s.page === WORLD ? {} : { inert: "" })}>
@@ -208,10 +210,10 @@ export default function WorldStudioWorkspace({ worlds = WORLDS, scene = SCENE, a
                   <button type="button" className="ws-card-main" onClick={() => setPanel({ kind: "entity" })}>{entity.thumb && <Thumb asset={entity} />}<span><b>{entity.name}</b></span><ChevronRight size={18} aria-hidden="true" /></button>
                 </div>}
                 <AssetCarousel assets={carousel ?? assets} picked={live ? null : s.asset} onPick={(id) => { patch({ asset: id }); if (live) void act({ type: "asset.place", assetId: id }); }} onOpen={(id) => { patch({ asset: id }); setPanel({ kind: "asset", id }); }} onAll={() => goTo(2, { category: null })} />
-                <SidePanel open={side} onPage={(p) => p === "Personajes" ? goTo(0, mine()) : goTo(2)} world={
+                <SidePanel {...(without ? { without } : {})} extra={extra} open={side} onPage={(p) => p === "Personajes" ? goTo(0, mine()) : goTo(2)} world={
                   <div className="ws-world"><button type="button" aria-haspopup="dialog" onClick={() => setPanel({ kind: "worlds" })}><span><b>{world.name}</b><small data-state={persistence}><SaveIcon size={14} aria-hidden="true" />{save.text}</small></span><ChevronRight size={19} aria-hidden="true" /></button>
                     <div><button type="button" onClick={() => void act({ type: "world.save" }, "Guardar mundo")}>Guardar</button><button type="button" onClick={() => void act({ type: "world.share" }, "Compartir")}>{shared ? "Dejar de compartir" : "Compartir"}</button></div></div>} tab={s.sideTab} onTab={(sideTab) => patch({ sideTab })} onClose={() => setSide(false)} scene={scene} selectedId={s.selected} onFocus={(id) => { const en = scene.entities.find((x) => x.id === id); if (en) { setS((v) => ({ ...v, selected: id })); void act({ type: "entity.select", entityId: id }); focusOn(en); } }}
-                  tool={s.tool} onTool={(t, fam) => { const f = familiesFor(null).find((x) => x.id === fam); if (f) patch({ index: { ...s.index, [fam]: f.tools.indexOf(t) } }); runTool(t); }}
+                  tool={s.tool} onTool={(t, fam) => { const f = offer(null).find((x) => x.id === fam); if (f) patch({ index: { ...s.index, [fam]: f.tools.indexOf(t) } }); runTool(t); }}
                   settings={settings} onSettings={(next) => { patch({ settings: next }); void act({ type: "scene.settings", settings: next }); }} />
                 <button type="button" className="ws-side-btn ws-float" aria-label={side ? "Cerrar el menú de construcción" : "Abrir el menú de construcción"} aria-expanded={side} aria-controls="ws-side" onClick={() => setSide((v) => !v)}>{side ? <X size={24} /> : <PanelRightOpen size={24} />}</button>
               </>}

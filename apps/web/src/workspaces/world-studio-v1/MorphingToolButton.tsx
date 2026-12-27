@@ -9,11 +9,11 @@ export const LABEL_MS = 1500;
 
 export interface MorphItem { id: string; label: string; icon: LucideIcon; hint?: string }
 interface Props {
-  name: string; items: readonly MorphItem[]; index: number; active?: boolean; side?: "left" | "right";
+  name: string; items: readonly MorphItem[]; index: number; active?: boolean; side?: "left" | "right"; /** Tocar pasa al siguiente: para lo que se elige, no para lo que se usa. */ cycle?: boolean;
   onIndex: (index: number) => void; onUse: (item: MorphItem) => void; onGesture?: () => void;
 }
 
-export function MorphingToolButton({ name, items, index, active = false, side = "left", onIndex, onUse, onGesture }: Props) {
+export function MorphingToolButton({ name, items, index, active = false, side = "left", cycle = false, onIndex, onUse, onGesture }: Props) {
   const at = wrap(index, items.length), item = items[at]!;
   const [label, setLabel] = useState<{ text: string; n: number } | null>(null);
   const [turn, setTurn] = useState<{ n: number; dir: 1 | -1 }>({ n: 0, dir: 1 });
@@ -38,7 +38,7 @@ export function MorphingToolButton({ name, items, index, active = false, side = 
     nudge(box.current);
     onIndex(next);
   };
-  const latest = useRef({ step, use: () => {}, onGesture }); latest.current = { step, use: () => { say(item.label); setUsed((n) => n + 1); onUse(item); }, onGesture };
+  const latest = useRef({ step, use: () => {}, onGesture }); latest.current = { step, use: () => { if (cycle) { setUsed((n) => n + 1); step(1); return; } say(item.label); setUsed((n) => n + 1); onUse(item); }, onGesture };
   const gesture = useMemo(() => createMorphGesture(() => ({
     onTap: () => latest.current.use(),
     onHold: () => { latest.current.step(1); latest.current.onGesture?.(); },
