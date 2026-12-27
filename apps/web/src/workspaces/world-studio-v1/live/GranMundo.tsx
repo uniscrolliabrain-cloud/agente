@@ -18,7 +18,7 @@ import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import { useCovered } from "../useCovered";
 import { bringTown, buildItem, clearSpot, editBuilt, pieceFor } from "./build-catalog";
 import { partOf } from "./catalog";
-import { BOCA, LLEGADA_BOSQUE, RAICES, claroCercano, type ClaroBosque } from "./bosque";
+import { BOCA, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, claroCercano, orillaAnterior, orillaDe, ramalRaices, type ClaroBosque } from "./bosque";
 import { pesoRaices, type Quality } from "./worldgen";
 import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
@@ -623,21 +623,24 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       <div className="ws-field"><span>Poderes</span><div className="ws-toolgrid">{MCP_CAPABILITIES.map((x) => { const on = mcp.capabilities.includes(x.id); return <button key={x.id} type="button" aria-pressed={on} onClick={() => set({ ...c, mcp: { ...mcp, capabilities: on ? mcp.capabilities.filter((y) => y !== x.id) : [...mcp.capabilities, x.id] } })}><span>{x.name}</span></button>; })}</div></div>
       <div className="ws-field"><span>Su voz</span><Chips label="Su voz" options={voices.map((v) => v.nombre)} value={voice?.nombre ?? null} onChange={(n) => { const v = voices.find((x) => x.nombre === n); if (v) set({ ...c, mcp: { ...mcp, voice: v.id } }); }} /></div></>;
   };
+  const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA);
   const [dialogoBosque, setDialogoBosque] = useState<{ nombre: string; frase: string } | null>(null);
   const position = engine?.playerAt();
   const claroBosque = position && !position.aboard ? claroCercano(position.x, position.z, 15) : undefined;
   const bajoTierra = position ? pesoRaices(position.x, position.z) > 0.18 : false;
+  const orilla = bajoTierra && sectorBosque > PRIMERA_ORILLA ? orillaDe(sectorBosque, doc.seed) : null;
   const mirarBosque = (claro: ClaroBosque) => {
     setDialogoBosque(null);
     setPanel("bosque");
     showNotice(claro.nombre);
   };
-  const viajarBosque = (destino: typeof BOCA, mensaje: string) => {
+  const viajarBosque = (destino: typeof BOCA, mensaje: string, sector = PRIMERA_ORILLA) => {
     const motor = engineRef.current;
     if (!motor || motor.playerAt().aboard) { showNotice("Baja de la barca antes de internarte en el bosque."); return; }
     clearBubbles();
     setDialogoBosque(null);
     setPanel(null);
+    setSectorBosque(sector);
     motor.goTo(destino.x, destino.z, 90);
     showNotice(mensaje);
   };
@@ -648,7 +651,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     { id: "bosque", label: "Bosque", hint: "La isla y lo que crece debajo", icon: Feather },
     { id: "misiones", label: "Misiones", hint: "Tesoros y escapes", icon: Trophy }, { id: "sala", label: "Jugar juntos", hint: "Dos móviles", icon: Users }, { id: "mastermind", label: "Mastermind", hint: "La IA del mundo", icon: BrainCircuit }, { id: "sonido", label: "Sonido", hint: "Música y voces", icon: Music },
   ];
-  const open = (id: string) => id === "elia" ? conElia() : toggle(id as Panel); // CICERONE_V1
+  const open = (id: string) => {
+    if (id === "elia") conElia();
+    else {
+      if (id === "bosque") setDialogoBosque(null);
+      toggle(id as Panel);
+    }
+  };
   const FAMILIES = [{ id: "explorar", name: "Explorar", items: DOORS.filter((d) => ["mapa", "criaturas", "misiones", "bosque"].includes(d.id)) }, { id: "juntos", name: "Compañía", items: DOORS.filter((d) => ["elia", "sala", "mastermind", "sonido"].includes(d.id)) }];
   const VIEWS = [{ id: "fuera", label: "Desde fuera", icon: PersonStanding }, { id: "dentro", label: "Desde dentro", icon: Eye }];
 
@@ -668,7 +677,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <button type="button" className="ws-tool" aria-label="Girar el móvil" onClick={() => void turnPhone()}><Smartphone size={22} /></button>
             <button type="button" className="ws-tool" aria-label="Construir" onClick={enterBuild}><Hammer size={22} /></button>
           </div></Cajon>
-          {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{stats.heading}</b><span>{stats.at}</span></div>}
+          {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{orilla?.nombre ?? stats.heading}</b><span>{stats.at}</span></div>}
         </>}
         {mode !== "construir" && saving === "error" && <div className="gm-save" data-state="error" role="status">No se ha podido guardar</div>}
         {problem && <div className="ws-state" role="status">{problem}</div>}
@@ -698,14 +707,22 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         </div>}
         {mode === "jugar" && panel === "bosque" && (
           <section className="gm-panel" aria-label="Bosque de las Dos Orillas">
-            <header><h2>{claroBosque?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
+            <header><h2>{claroBosque?.nombre ?? orilla?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
             <p className="gm-hint">{claroBosque?.escena ?? (bajoTierra ? "Sigue las losas verdes. Todos los caminos de esta orilla vuelven a una luz baja." : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
+            {orilla && <div>
+              <p className="gm-hint"><b>{orilla.nombre}</b> · Profundidad {orilla.nivel}</p>
+              <p className="gm-hint">{orilla.escena}</p>
+            </div>}
             {claroBosque?.vecinos.length ? <div className="gm-doors">
               {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => setDialogoBosque(v)}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
             </div> : null}
+            {orilla && claroBosque && <div className="gm-doors"><button type="button" onClick={() => setDialogoBosque({ nombre: orilla.habitante, frase: orilla.frase })}><Feather size={20} /><b>{orilla.habitante}</b><small>Habitante de este ramal</small></button></div>}
             {dialogoBosque && <blockquote aria-live="polite"><b>{dialogoBosque.nombre}</b><p>{dialogoBosque.frase}</p></blockquote>}
             <div className="gm-doors">
               {claroBosque?.id === "boca" && <button type="button" onClick={() => viajarBosque(RAICES, "Bajas entre las raíces. Al fondo crece otro bosque.")}><b>Bajar por la grieta</b></button>}
+              {bajoTierra && claroBosque?.id === "memoria" && <button type="button" onClick={() => viajarBosque(RAICES, "Sigues la raíz marcada hacia otro claro.", ramalRaices(sectorBosque, 0))}><b>Ramal de la memoria</b></button>}
+              {bajoTierra && claroBosque?.id === "hogar" && <button type="button" onClick={() => viajarBosque(RAICES, "La senda de las lámparas se hunde un poco más.", ramalRaices(sectorBosque, 1))}><b>Ramal de las lámparas</b></button>}
+              {bajoTierra && sectorBosque > PRIMERA_ORILLA && <button type="button" onClick={() => viajarBosque(RAICES, "Vuelves a la orilla anterior.", orillaAnterior(sectorBosque) ?? PRIMERA_ORILLA)}><b>Desandar un ramal</b></button>}
               {bajoTierra
                 ? <button type="button" onClick={() => viajarBosque(BOCA, "Vuelve la luz de la isla.")}><b>Volver a la superficie</b></button>
                 : !claroBosque && <button type="button" onClick={() => viajarBosque(LLEGADA_BOSQUE, "El patio de los pasos. Sigue las losas ámbar.")}><b>Ir al patio de la isla</b></button>}
@@ -837,7 +854,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
 
       </div>
       {!problem && mode === "rodaje" && engine && <Suspense fallback={null}><RodajePanel engine={engine} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => { soltarGiro(); setMode("jugar"); }} /></Suspense>}
-      {!problem && mode === "jugar" && <PlayControls talk suelto listening={listening} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => { if (claroBosque && !panel) mirarBosque(claroBosque); else engineRef.current?.use(); }} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />}
+      {!problem && mode === "jugar" && <PlayControls talk suelto listening={listening} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />}
       {!problem && mode === "construir" && obra && <div className="gm-studio"><ObraContext.Provider value={obra}>
         <WorldStudioWorkspace key={`${summary.id}-${campusN}`} live worlds={studioWorlds} scene={{ id: "principal", entities }} assets={assets} carousel={carousel} settings={dataRef.current.settings} renderer={GranVista} rendererState="listo"
           persistence={saving} shared={shared} canUndo={historyRef.current.length > 0} notice={notice} without={WITHOUT} start={start} onPage={onPage} onAction={act} extra={studioExtra()} brainExtra={brainExtra} />
