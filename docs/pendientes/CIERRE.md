@@ -1,6 +1,6 @@
 # Plan de cierre del repositorio
 
-26 de diciembre de 2026. Recoge lo que quiere el fundador. Aquí está el porqué. El encargo, con lo que se hace y en qué orden, es la [campaña de cierre](campana/README.md); si algo no coincide, manda la campaña.
+26 de diciembre de 2026. Recoge lo que quiere el fundador. Aquí está el porqué. Para ver lo que ya llegó a cada rama, qué queda por comprobar y cómo probarlo desde el móvil, consulta el [handoff](campana/HANDOFF.md). El encargo, con lo que se hace y en qué orden, es la [campaña de cierre](campana/README.md); si algo no coincide, manda la campaña.
 
 ## Qué quiere
 
