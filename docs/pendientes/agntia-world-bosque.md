@@ -1,6 +1,6 @@
 # El Bosque de las Dos Orillas
 
-Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. Acaba de publicarse el plan y la implementación está pendiente de este primer commit.
+Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial y los ramales están en el código de la rama. El estado de sus comprobaciones se registra al final.
 
 ## Qué se juega
 
@@ -35,3 +35,16 @@ La historia principal tiene tres olas. **Llegada** alterna curiosidad, humor y u
 ## Relevo
 
 Cada corte se cierra con un commit de código y su evidencia aquí. Registrar qué se puede recorrer, dónde aparece en el juego, qué datos guarda, qué gate se ejecutó y qué queda pendiente. Publicar en esta misma rama según avance. La versión de una escena en el plan no se cuenta como implementada.
+
+## Estado del primer corte
+
+- **Construido.** Once claros, doce sendas, dieciocho vecinos fijos con modelo 3D y diálogo escrito, más doce habitantes de ramales. Hay banco, pista de alas, estanque, buzones, arco de entrada, gotas suspendidas, casas y taller. Seis encuentros modifican lo que dice un vecino al volver a hablarle en la misma sesión.
+- **Subsuelo.** La boca tiene desnivel en el terreno. Al elegir bajar, el motor coloca al jugador en una cuenca con bóveda, árboles, raíces colgantes, luces y niebla. Dos cruces permiten ramificar sin límite fijo de profundidad y desandar. El primer diseño reutiliza la misma geometría subterránea con historias distintas según semilla y dirección. El estado de los ramales y encuentros vive durante la sesión.
+- **Cómo llegar.** En Gaming abre el gran mundo, el menú y **Bosque**. Pulsa **Ir al patio de la isla**. Sigue las losas ámbar hasta **La boca del bosque** y elige **Bajar por la grieta**. Bajo tierra, las sendas verdes llevan a la raíz de los regresos y a la mesa encendida. El panel del bosque permite salir a la isla.
+- **Gate ejecutado.** Comprobación focal de geometría, datos y grafo en el entorno de herramientas. 11 claros alcanzables, 12 sendas, 1860 muestras de terreno en 5 semillas y 256 niveles lógicos con retorno correcto. Quedó un [test focal reproducible](../../apps/web/tests/bosque-dos-orillas.test.ts) en el repositorio. Typecheck web, ejecución del test por el runner del repo y recorrido 3D en navegador quedan por ejecutar.
+- **Siguiente corte.** Haz que cada dirección del ramal cambie la distribución física, con más de una planta y atajos entre cruces. Conserva el motivo de retorno y el límite de geometría visible. Después incorpora los motivos del corte 03 como escenas propias. El mirador, la cuenca y el vivero son los tres primeros puntos de partida.
+
+```sh
+pnpm exec tsx --test apps/web/tests/bosque-dos-orillas.test.ts
+pnpm --filter @agente/web exec tsc --noEmit
+```
