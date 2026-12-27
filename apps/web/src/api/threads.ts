@@ -117,6 +117,7 @@ export interface ResponseEditRequest {
   revisionId: string;
   expectedContent: string;
   content: string;
+  selection?: { start: number; end: number; replacement: string };
 }
 export function getResponseRevisions(threadId: string) {
   return apiFetch<{ series: ResponseRevisionSeries[] }>(`/api/threads/${encodeURIComponent(threadId)}/response-revisions`);
