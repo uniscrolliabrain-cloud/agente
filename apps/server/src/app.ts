@@ -1480,6 +1480,10 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/skills", skillsRoutes(tdb));
   const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
   app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  if (process.env.AGNTIA_LEARNING_REVIEW === "true") {
+    const { learningReviewRoutes } = await import("./skills/learning-review-routes.ts");
+    app.route("/api/sops/learning", learningReviewRoutes(tdb, agent));
+  }
   app.route("/api/sops", sopRoutes(tdb, agent));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
