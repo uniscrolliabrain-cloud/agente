@@ -8,6 +8,7 @@ import { PublicTextStream, TOOL_FAILED, TOOL_OK } from "./public-text-event.ts";
 import { openStream } from "./open-stream.ts";
 import { z } from "zod";
 import type { ChatTool } from "../../chat-tool.ts";
+import { withoutSight, type ChatSight } from "../../chat-images.ts";
 import { emptyOntologyProposal } from "../chromatic/card-ontology.ts";
 import { cardDimensionsSchema } from "../../../../../../packages/domain/src/card-ontology.ts";
 import { slowOutputSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
@@ -16,43 +17,54 @@ export type UsageObserver = (usage:ProviderUsage) => void;
 export interface StreamingProvider {
   /** `models` (MODELOS_POR_AGENTE_V1) replaces the lane profile with an ordered list for this agent. */
   stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools?: readonly ChatTool[]): Promise<string>;
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools?: readonly ChatTool[], sight?: ChatSight | null): Promise<string>;
 }
 /** Model calls allowed in one turn with tools; the last one must answer in words. */
 const MAX_STEPS = 12;
 const NO_TOOLS = "\nAhora mismo no puedes consultar ni usar ninguna herramienta. Si la respuesta depende de ello, dilo y no inventes el dato.\n";
 export class CopilotInferenceProvider implements StreamingProvider, SlowProvider {
   async stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools: readonly ChatTool[] = []): Promise<string> {
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[], tools: readonly ChatTool[] = [], sight: ChatSight | null = null): Promise<string> {
     const candidates = models?.length ? models : [requireLaneProfile(profile)];
     // MODELOS_POR_AGENTE_V1 - a reserve only runs when the previous model failed before
     // delivering any text; a half-written answer is never restarted elsewhere.
-    for (let index = 0; ; index += 1) {
+    for (let index = 0, shown = sight; ; index += 1) {
       let delivered = false;
+      const candidate = candidates[index]!;
       try {
-        return await this.streamWith(candidates[index]!, input, prompt, profile, signal, (event) => { delivered = true; onEvent(event); }, onUsage,
+        return await this.streamWith(candidate, input, prompt, profile, signal, (event) => { delivered = true; onEvent(event); }, onUsage,
           // Once a tool has run, another model must not start the turn again and repeat its effects.
-          tools.map((tool) => ({ ...tool, execute: (args) => { delivered = true; return tool.execute(args); } })));
+          tools.map((tool) => ({ ...tool, execute: (args) => { delivered = true; return tool.execute(args); } })),
+          // The house model only reads text.
+          shown && candidate.provider === "ollama" ? withoutSight(shown) : shown);
       } catch (error) {
         if (delivered || signal.aborted) throw error;
         if (index + 1 < candidates.length) continue;
+        // CHAT_FOTOS_V1 - no model took the photo: same turn, same tools, and the agent says it could not see it.
+        if (shown?.images.length) { shown = withoutSight(shown); index = -1; continue; }
         if (!tools.length) throw error;
         // Not every model takes tools. Nothing has run or been said yet: better words without readings than silence.
-        return await this.streamWith(candidates[0]!, input, prompt + NO_TOOLS, profile, signal, onEvent, onUsage);
+        return await this.streamWith(candidates[0]!, input, prompt + NO_TOOLS, profile, signal, onEvent, onUsage, [], shown);
       }
     }
   }
   private async streamWith(configured: LaneProfile, input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, tools: readonly ChatTool[] = []): Promise<string> {
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, tools: readonly ChatTool[] = [], sight: ChatSight | null = null): Promise<string> {
     const languageModel = languageModelForProfile(configured);
     let usageReported = false;
     // Classic mode injects AG-UI state tools even with tools:[]. The supported
     // custom factory keeps the same lifecycle; without tools it makes one text-only call.
     const agent = new BuiltInAgent({ type: "custom", factory: async function* ({ input: runInput, abortSignal }) {
       let messageId = crypto.randomUUID();
-      const messages = runInput.messages.flatMap(message =>
-        (message.role === "user" || message.role === "assistant") && typeof message.content === "string"
-          ? [{ role: message.role, content: [{ type: "text" as const, text: message.content }] }] : []);
+      const lastSaid = runInput.messages.filter(message => message.role === "user").at(-1);
+      const messages = runInput.messages.flatMap((message): Parameters<typeof languageModel.doStream>[0]["prompt"] => {
+        if (typeof message.content !== "string") return [];
+        if (message.role === "assistant") return [{ role: "assistant", content: [{ type: "text", text: message.content }] }];
+        if (message.role !== "user") return [];
+        const seen = message === lastSaid ? sight : null;
+        return [{ role: "user", content: [{ type: "text", text: seen ? `${message.content}\n\n${seen.note}` : message.content },
+          ...(seen?.images ?? []).map(image => ({ type: "file" as const, mediaType: image.mediaType, data: image.data }))] }];
+      });
       const count = (value: unknown): number | null => {
         const total = typeof value === "object" && value !== null && "total" in value ? value.total : value;
         return typeof total === "number" && Number.isSafeInteger(total) && total >= 0 ? total : null;
