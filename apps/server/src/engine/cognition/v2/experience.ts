@@ -1,7 +1,7 @@
 import { planSignature, similarity } from "../../learning/observer.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import type { CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { receiptMemoryKinds } from "./receipt-memory.ts";
+import { receiptMemoryKinds } from "./receipt-kinds.ts";
 
 export type ProceduralReport = { memory: CognitiveRecord; event: SystemEvent };
 /** A task ID identifies a reported operation, not a verified successful run.

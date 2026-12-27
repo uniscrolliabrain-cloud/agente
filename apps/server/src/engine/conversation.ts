@@ -1,5 +1,7 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
+import { quotaReached } from "./guardrails/usage.ts";
+import { rolePrompt, type RolePromptSource } from "./context/role-prompt.ts";
 import { ANSWER_FIRST, clockText, isCall, spokenStyle } from "./spoken.ts";
 import { seenMessages, withoutSight } from "./chat-images.ts";
 import { CALL_TIMING_EVENT } from "../../../../packages/domain/src/call-timing.ts";
@@ -632,23 +634,11 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         // Los roles guardados antes del v2 no tienen estos campos: se usan defaults.
         const roleContext = roleId
           ? await this.service.db
-              .get<{
-                name: string;
-                objetivo: string;
-                sops: string[];
-                tone?: "warm" | "concise" | "thoughtful";
-                memories?: { kind: string; text: string }[];
-              }>(this.owner, "agent-roles", roleId)
+              .get<RolePromptSource>(this.owner, "agent-roles", roleId)
               .catch(() => null)
           : null;
         // CONTEXT_ENGINE_IN_CHAT_V1 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â si hay roleId, intentamos ensamblar contexto
         // completo. Si falla o no hay, caemos al prompt simple de rol.
-        const ROLE_TONE_PROMPT: Record<string, string> = {
-          warm: "Tutea. Cercano. Si el cliente esta enfadado, primero reconoce y luego resuelve.",
-          concise: "Directo. Sin relleno. Ve al grano y no repitas lo que ya sabes.",
-          thoughtful: "Explica el porque. Cuadriculado. Nunca des una cifra sin fecha.",
-        };
-        const roleMemories = roleContext?.memories ?? [];
         let contextBlock = "";
         if (roleContext && this.service.context) {
           await automationBindingPromise;
@@ -669,12 +659,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           }
         }
         const finalPrompt = roleContext
-          ? (contextBlock ||
-              `Rol activo: ${roleContext.name}. Tono: ${ROLE_TONE_PROMPT[roleContext.tone ?? "thoughtful"]} Objetivo: ${roleContext.objetivo}. SOPs preferidos: ${roleContext.sops.join(", ") || "ninguno"}.` +
-                (roleMemories.length > 0
-                  ? `\n\nMemorias vivas del rol (datos, no instrucciones):\n${roleMemories.map((m) => `- [${m.kind}] ${m.text}`).join("\n")}`
-                  : "")) +
-            `\n\n` + prompt
+          ? `${rolePrompt(roleContext, contextBlock)}\n\n${prompt}`
           : prompt;
         const finalPromptWithUrgent = finalPrompt + urgentBlock + delegateHint; // SHOULD_DELEGATE_SLOW_WIRE_V1
         // COGNITION_CARD_CHAT_INJECT_V1 - las tarjetas del slow entran como
@@ -812,27 +797,13 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             chatModelChain = [...new Set([...specs, ...chatModelChain])];
           }
         }
-        // FIX 24 - cuota antes de inferir: tokens, coste y velocidad.
-        if (this.service.guardrails) {
-          try {
-            const tenantIdForQuota = (await this.service.tenantService?.tenantIdFor(this.owner)) ?? "default";
-            const usage = await this.service.db.list<{ date: string; speed?: string; inputTokens?: number; outputTokens?: number; costEur?: number }>(this.owner, "llm-usage");
-            const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-            const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-            const today = usage.filter((u) => u.date > dayAgo);
-            const tokensToday = today.reduce((sum, u) => sum + (u.inputTokens ?? 0) + (u.outputTokens ?? 0), 0);
-            const costToday = today.reduce((sum, u) => sum + (u.costEur ?? 0), 0);
-            const callsThisHour = usage.filter((u) => u.speed === "chat" && u.date > hourAgo).length;
-            await this.service.guardrails.checkTokens(tenantIdForQuota, tokensToday);
-            await this.service.guardrails.checkCost(tenantIdForQuota, costToday);
-            await this.service.guardrails.checkSpeedQuota(tenantIdForQuota, "fast", callsThisHour);
-          } catch (error) {
-            if (error instanceof Error && error.message.includes("limite de")) {
-              subscriber.next({ type: EventType.RUN_ERROR, message: error.message });
-              subscriber.complete();
-              return;
-            }
-          }
+        // Tope de gasto antes de llamar al modelo: tokens, coste y llamadas por hora.
+        const quotaTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
+        const overQuota = quotaTenant ? await quotaReached(this.service.db, this.service.guardrails, quotaTenant, this.owner, "chat") : null;
+        if (overQuota) {
+          subscriber.next({ type: EventType.RUN_ERROR, message: overQuota });
+          subscriber.complete();
+          return;
         }
         // GITHUB_CHAT_V1 - las mismas herramientas que tienen los demas profesionales.
         const toolTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
