@@ -11,6 +11,10 @@ Reducir latencia audible y visual, interrupciones ignoradas, silencios y cortes 
 - [MT01: contraste de código](MT01/02-CONTRASTE-MAIN.md) — piezas existentes y puntos de bloqueo potencial verificados estáticamente.
 - [MT01: experimentos y código propuesto](MT01/03-EXPERIMENTOS.md) — recetas, instrumentación, criterios de aceptación; no desplegado.
 
+- [MT02: investigación de turnos](MT02/01-INVESTIGACION.md) — hallazgos 27–42 y benchmark español.
+- [MT02: auditoría de turnos](MT02/02-AUDIT-TURNOS.md) — 12 candidatos estáticos.
+- [MT02: recetas y pruebas](MT02/03-RECETAS-Y-PRUEBAS.md) — seis experimentos y código propuesto.
+
 ## Secuencia de macroturnos
 | MT | Tema | Entregable y criterio |
 |---|---|---|
@@ -28,4 +32,4 @@ Reducir latencia audible y visual, interrupciones ignoradas, silencios y cortes 
 Cada nodo registra fecha, SHA base, enlaces primarios, hipótesis separadas de hechos, rutas productoras/consumidoras, propuestas de cambios, pruebas, aceptación, rollback y paso siguiente. No se autoejecuta. Resultados: PASS / FAIL / SKIP / TODO / NOT_RUN; sin falsos éxitos. No sustituir kernel, runtime, store, bus ni cognición.
 
 ## Estado de apertura
-MT01: documentación iniciada; pruebas de ejecución y mediciones reales NOT_RUN. MT02: siguiente nodo, pendiente de turno autorizado. La investigación puede ampliarse sin integrar código.
+MT01 y MT02: documentación publicada; mediciones reales y pruebas de ejecución NOT_RUN. Acumulado: 42 hallazgos de investigación. MT03: siguiente nodo, síntesis/STT/TTS y streaming de voz; pendiente de turno autorizado.
