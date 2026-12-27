@@ -7,10 +7,10 @@ Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6045 línea
 
 Kernel: turnos, pensamientos, autoría y registro inalterable.
 
-- [index.ts](../../../apps/server/src/kernel/index.ts) · 173 líneas · lo usan 9 · 12 pruebas — Entrada pública del kernel.
+- [index.ts](../../../apps/server/src/kernel/index.ts) · 173 líneas · lo usan 10 · 12 pruebas — Entrada pública del kernel.
 - [kernel.ts](../../../apps/server/src/kernel/kernel.ts) · 553 líneas · lo usan 14 · 3 pruebas — El kernel: abre un turno, lo cierra y consolida lo pensado. Dentro: `Kernel`, `KernelDeps`.
 - [lifecycle.ts](../../../apps/server/src/kernel/lifecycle.ts) · 152 líneas · lo usa app.ts · 1 prueba — Contrato de ciclo de vida del kernel. Dentro: `checkKernelHealth`, `initKernel`, `closeKernel`, `KernelHealth`, `KernelLifecycleReport`.
-- [personas-bootstrap.ts](../../../apps/server/src/kernel/personas-bootstrap.ts) · 229 líneas · lo usan 2 · 2 pruebas — Registra a los profesionales en el kernel. Dentro: `wirePersonaBootstrap`, `loadInstalledPersonas`, `refreshInstalledPersona`, `clientsDirFrom`, `createPersonaActivationReconciler`.
+- [personas-bootstrap.ts](../../../apps/server/src/kernel/personas-bootstrap.ts) · 229 líneas · lo usan 3 · 2 pruebas — Registra a los profesionales en el kernel. Dentro: `wirePersonaBootstrap`, `loadInstalledPersonas`, `refreshInstalledPersona`, `clientsDirFrom`, `createPersonaActivationReconciler`.
 - [snapshot.ts](../../../apps/server/src/kernel/snapshot.ts) · 163 líneas · lo usa kernel-routes.ts · 1 prueba — Exporta e importa el grafo de pensamientos de una empresa. Dentro: `KERNEL_SNAPSHOT_VERSION`, `KERNEL_SNAPSHOT_MAX_TURNS`, `snapshotContentHash`, `exportKernelSnapshot`, `SnapshotImportError`.
 
 ## apps/server/src/kernel/audit
