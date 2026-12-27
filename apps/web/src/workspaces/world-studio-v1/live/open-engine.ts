@@ -99,6 +99,60 @@ function bar(g: Geo, a: number[], b: number[], w: number, hex: string) {
   g.quad(r1, t1, t2, r2, hex, 1, mid); g.quad(r2, t2, t3, r3, hex, 0.95, mid); g.quad(r3, t3, t4, r4, hex, 0.9, mid); g.quad(r4, t4, t1, r1, hex, 0.92, mid);
 }
 
+/** Piezas grandes y sencillas que permiten reconocer cada claro al llegar por el sendero. */
+function dibujaClaro(g: Geo, id: string, x: number, y: number, z: number) {
+  const piedra = "#74677e", arcilla = "#bd8869", madera = "#785c47";
+  const banco = (dx: number, dz: number) => {
+    box(g, x + dx, y + 0.6, z + dz, 3.2, 0.23, 0.87, madera);
+    for (const lado of [-1, 1]) box(g, x + dx + lado * 1.15, y, z + dz, 0.38, 0.62, 0.68, piedra);
+  };
+  const cuenco = (dx: number, dz: number, color: string) => {
+    cone(g, x + dx, y + 0.17, z + dz, 0.42, 0.32, 8, arcilla, 0, 0.71);
+    blob(g, x + dx, y + 0.49, z + dz, 0.55, 0.045, 0.55, color);
+  };
+  const arco = (left: string, right: string) => {
+    bar(g, at(x - 2.4, y, z), at(x - 1.3, y + 4.3, z), 0.75, left);
+    bar(g, at(x + 2.4, y, z), at(x + 1.3, y + 4.3, z), 0.75, left);
+    bar(g, at(x - 1.4, y + 4.1, z), at(x + 1.4, y + 4.1, z), 0.65, right);
+  };
+  if (id === "umbral") banco(0, 0);
+  else if (id === "vivero") {
+    const verde = "#a0c983";
+    for (let i = 0; i < 3; i++) {
+      const px = x + i * 1.6 - 1.6;
+      box(g, px, y, z, 0.23, 0.9 + i * 0.6, 0.23, madera);
+      blob(g, px, y + 0.9 + i * 0.6, z, 1.03, 0.10, 0.45, verde);
+    }
+  } else if (id === "estanque") {
+    blob(g, x, y + 0.14, z, 3.5, 0.14, 2.8, "#498d9c");
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; blob(g, x + 3.55 * Math.cos(a), y + 0.28, z + 2.8 * Math.sin(a), 0.6, 0.35, 0.47, piedra); }
+  } else if (id === "alamo") {
+    for (let i = 0; i < 3; i++) box(g, x + i - 1, y + 1 + i * 0.58, z, 0.78, 0.45, 0.64, "#bf9cca");
+    banco(0, 1.5);
+  } else if (id === "boca") arco("#8e636b", "#efb96b");
+  else if (id === "mirador") {
+    for (let i = 0; i < 11; i++) {
+      const a = i * 0.64, k = 0.13 + (i % 3) * 0.12;
+      blob(g, x + Math.cos(a) * 1.8, y + i * 0.78, z + Math.sin(a) * 1.8, k * 1.7, k * 2.1, k * 1.7, i % 2 ? "#badce7" : "#65add0");
+    }
+  } else if (id === "debajo") arco("#665579", "#9ae4c7");
+  else if (id === "silencio" || id === "hogar") {
+    box(g, x, y, z, 0.46, 1.0, 0.46, madera);
+    box(g, x, y + 1, z, 3.3, 0.18, 1.8, madera);
+    banco(0, 1.65);
+    const color = id === "hogar" ? "#ffd697" : "#b4aecb";
+    for (const n of [-1, 0, 1]) blob(g, x + n, y + 1.31, z, 0.37, 0.23, 0.37, color);
+    if (id === "hogar") banco(0, -1.65);
+  } else if (id === "taller") {
+    for (let i = 0; i < 4; i++) {
+      cuenco(i * 1.35 - 2, 0, "#8bcddc");
+      blob(g, x + i * 1.35 - 2, y + 2.4 + (i % 2), z, 0.19, 0.33, 0.19, "#a9e3da");
+    }
+  } else if (id === "memoria") {
+    for (let i = 0; i < 5; i++) box(g, x + i * 0.75 - 1.5, y, z, 0.34, 2.7 + Math.sin(i) * 0.5, 0.6, i % 2 ? "#ac8db7" : "#665579", i * 0.23);
+  }
+}
+
 /** Pinta una cosa del terreno en la malla del trozo. `lod` 1 quita las pequeñas y simplifica los árboles. */
 function emitProp(g: Geo, p: Prop, lod: Lod) {
   const s = p.s, x = p.x, y = p.y, z = p.z;
@@ -483,6 +537,15 @@ export class BigEngine {
       } else rest.push(p);
     }
     for (const p of rest) emitProp(g, p, lod);
+    if (lod < 2) {
+      // Una silueta distinta por claro. Se dibuja en el mismo lote que sus árboles.
+      for (const claro of CLAROS_BOSQUE) {
+        const x = claro.x - 6, z = claro.z + 5;
+        if (x >= ox && x < ox + BIG_CHUNK && z >= oz && z < oz + BIG_CHUNK) {
+          dibujaClaro(g, claro.id, x, this.alto(x, z), z);
+        }
+      }
+    }
 
     const entity = new pc.Entity(`trozo-${cx}-${cz}`, this.app), mesh = g.mesh(device);
     const extra: (pc.Mesh | pc.VertexBuffer)[] = [], mis: pc.MeshInstance[] = [];
@@ -836,7 +899,7 @@ export class BigEngine {
   }
   /** Los personajes con IA y los vecinos: el mastermind manda la lista y el motor les pone su muñeco en el mundo. */
   syncCharacters(list: readonly WorldCharacter[]): void {
-    const reparto: WorldCharacter[] = CLAROS_BOSQUE.flatMap((claro) => claro.vecinos.map((v, i) => {
+    const reparto: WorldCharacter[] = CLAROS_BOSQUE.flatMap((claro) => claro.vecinos.map<WorldCharacter>((v, i) => {
       const id = `bosque-${claro.id}-${i}`, x = claro.x + 2.5 + i * 2.8, z = claro.z - 1.8;
       return { id, name: v.nombre, role: v.oficio, x, z, brain: "script", who: person({
         id, name: v.nombre, role: v.oficio, topColor: v.color,
