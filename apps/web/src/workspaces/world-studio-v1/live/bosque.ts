@@ -118,3 +118,31 @@ export function orillaDe(sector: bigint, seed: number) {
   const [nombre, escena, habitante, frase] = CAPITULOS_RAICES[indice]!;
   return { nombre, escena, habitante, frase, nivel: sector.toString(2).length - 1 };
 }
+
+type RecuerdoBosque = { accion: string; sucede: string; quien: string; despues: string };
+export const RECUERDOS_BOSQUE: Readonly<Record<string, RecuerdoBosque | undefined>> = {
+  umbral: {
+    accion: "Compartir el banco con Bruna", sucede: "Bruna corre una cesta para dejarte sitio. Durante un rato solo se oye un ala entre las hojas.",
+    quien: "Bruna", despues: "Guardé sitio para ti. A Gajo le he dicho que las cestas tampoco tienen derecho a dos plazas.",
+  },
+  vivero: {
+    accion: "Sujetar la hoja de aterrizaje", sucede: "Pizca salta. Durante un segundo la hoja se queda abajo y ella, arriba.",
+    quien: "Pizca", despues: "He vuelto a saltar sin que me sujeten. De todas formas, mañana podemos cambiar la hoja por una más pequeña.",
+  },
+  alamo: {
+    accion: "Dejar una hoja en el buzón vacío", sucede: "La corteza se abre un dedo. Cerca de la silla aparecen los surcos de una palabra nueva.",
+    quien: "Albo", despues: "He guardado tu hoja junto a la carta que nunca envié. Ahora las dos tienen a alguien que las espera.",
+  },
+  silencio: {
+    accion: "Esperar a que cese el eco", sucede: "Se oye rodar una silla. Cuando el sonido se apaga, llega el ruido tranquilo de una taza que alguien recoge.",
+    quien: "Ume", despues: "La cuarta silla era de mi hermana. Ahora que sé a quién espero, el pasillo me devuelve mi voz.",
+  },
+  taller: {
+    accion: "Dejar el cuenco pequeño para el silencio", sucede: "Iria aparta un cuenco de la lluvia. En el hueco se distingue el agua lejos de la bóveda.",
+    quien: "Iria", despues: "Desde que falta ese cuenco se oye el río. Igual estaba haciendo música todo el rato.",
+  },
+  hogar: {
+    accion: "Guardar la silla de Faro", sucede: "Duna la arrima a la mesa. La madera conserva calor al otro lado de la lámpara.",
+    quien: "Duna", despues: "Faro dejó un botón para que le reconozcamos cuando vuelva. Lo he cosido al respaldo.",
+  },
+};
