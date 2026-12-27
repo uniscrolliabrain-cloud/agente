@@ -10,6 +10,7 @@ import type { WorldCharacter } from "./characters";
 import { Construido, modelOf } from "./construido";
 import { person } from "./doc";
 import { CLAROS_BOSQUE, RAICES, claroCercano } from "./bosque";
+import type { LaberintoRamal } from "./bosque-laberinto";
 import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
@@ -284,6 +285,7 @@ export class BigEngine {
   private built: BigPiece[];
   /** Las paredes de lo construido, con el mismo índice que usa el campus. */
   private readonly bodies = new Indice();
+  private ramal: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
   private readonly puestas: Construido;
   private crude: readonly BigPiece[] = [];
   private crudeOld = true;
@@ -375,6 +377,61 @@ export class BigEngine {
     }
   }
 
+  /** Solo se monta el ramal abierto. Su dibujo y sus paredes se sustituyen juntos. */
+  ponerRamal(ramal: LaberintoRamal | null): void {
+    this.bodies.quitar("ramal-bosque");
+    this.ramal?.entity.destroy();
+    this.ramal?.mesh.destroy();
+    this.ramal = null;
+    if (!ramal) return;
+
+    const g = new Geo(), muros: Solido[] = [], suelos: Suelo[] = [];
+    for (const [i, m] of ramal.muros.entries()) {
+      const altoA = this.alto(m.x - m.ancho / 2, m.z - m.fondo / 2);
+      const altoB = this.alto(m.x + m.ancho / 2, m.z + m.fondo / 2);
+      const centro = this.alto(m.x, m.z);
+      const fondo = Math.min(altoA, altoB, centro) - 0.6, cima = Math.max(altoA, altoB, centro) + 3.8;
+      const color = i % 2 ? "#525572" : "#675575";
+      box(g, m.x, fondo, m.z, m.ancho, cima - fondo, m.fondo, color);
+      muros.push({ x: m.x, z: m.z, hw: m.ancho / 2, hd: m.fondo / 2, cos: 1, sin: 0, y0: fondo, y1: cima });
+      if (m.ancho < 12 && m.fondo < 12) {
+        const techo = at(m.x, cima, m.z);
+        bar(g, at(m.x - m.ancho * 0.39, this.alto(m.x, m.z) + 0.5, m.z - m.fondo * 0.39), techo, 0.17, "#9d8baf");
+        blob(g, techo[0]!, techo[1]! + 0.05, techo[2]!, 0.45, 0.20, 0.42, "#75aa96");
+      }
+    }
+
+    const { x, z } = ramal.pasarela, leve = 0.03;
+    const norte = this.alto(x, z - 4.1) + leve, sur = this.alto(x, z + 4.1) + leve;
+    const arriba = Math.max(norte, sur, this.alto(x, z)) + 1.3;
+    const plataforma = (a: number, b: number, y0: number, y1: number) => {
+      const hw = 1.3, hd = (b - a) / 2, mz = (b + a) / 2;
+      suelos.push({ x, z: mz, hw, hd, cos: 1, sin: 0, y0, y1 });
+      g.quad(at(x - hw, y0, a), at(x + hw, y0, a), at(x + hw, y1, b), at(x - hw, y1, b), "#ad886a", 1, [x, Math.min(y0, y1) - 10, mz]);
+    };
+    plataforma(z - 4.1, z - 1.0, norte, arriba);
+    plataforma(z - 1.0, z + 1.0, arriba, arriba);
+    plataforma(z + 1.0, z + 4.1, arriba, sur);
+
+    for (const marca of ramal.marcas) {
+      const y = this.alto(marca.x, marca.z);
+      const color = marca.id === "memoria" ? "#d29bdc" : marca.id === "lamparas" ? "#ffd581" : "#86d9b2";
+      for (const lado of [-1, 1]) {
+        const px = marca.x + lado * 1.8;
+        cone(g, px, y, marca.z, 0.18, 2.35, 7, "#94778a", 0, 0.12);
+        blob(g, px, y + 2.45, marca.z, 0.35, 0.48, 0.35, color);
+      }
+    }
+
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity("laberinto de raíces", this.app);
+    const instancia = new pc.MeshInstance(mesh, this.mat);
+    instancia.castShadows = false;
+    entity.addComponent("render", { meshInstances: [instancia] });
+    this.app.root.addChild(entity);
+    this.ramal = { entity, mesh };
+    this.bodies.poner("ramal-bosque", muros, suelos);
+  }
+
   /** Llevar al jugador a un sitio: el mapa del campus lo usa. */
   goTo(x: number, z: number, ry = 0) { const pl = this.player; if (this.boat.aboard) return; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = x; pl.z = z; pl.y = this.alto(x, z) + 0.3; pl.vy = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
@@ -459,7 +516,7 @@ export class BigEngine {
     this.resize = new ResizeObserver(() => this.layout()); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.ponerRamal(null); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -1112,7 +1169,7 @@ export class BigEngine {
       const { c, doll, go } = q;
       if (c.id.startsWith("bosque-")) {
         const dx = pl.x - c.x, dz = pl.z - c.z;
-        doll.root.enabled = dx * dx + dz * dz < 95 * 95;
+        doll.root.enabled = dx * dx + dz * dz < 95 * 95 && (!this.ramal || pesoRaices(c.x, c.z) <= 0.18);
         if (!doll.root.enabled) continue;
       }
       if (c.brain === "script" && !this.film) this.routine(q, dt);
@@ -1137,7 +1194,7 @@ export class BigEngine {
     }
 
     const techo = this.campus ? this.campus.bajoTecho(pl.x, pl.y, pl.z) : Infinity; let dist = this.zoomTo ?? (this.car ? 12 : this.ride ? 12 : this.campus?.criaturas.montada ? this.lejosCriatura : boat.aboard ? 14 : climbing ? 8 : techo < 4.5 ? 4.6 : techo < 9 ? 6 : 9);
-    if (this.campus) { const y0 = this.camYaw * rad, p0 = this.camPitch * rad, h = pl.y + 1.55, f = (k: number) => [pl.x + Math.sin(y0) * Math.cos(p0) * k, h + Math.sin(p0) * k, pl.z + Math.cos(y0) * Math.cos(p0) * k] as const, libre = Math.max(0.9, Math.min(this.campus.vista([pl.x, h, pl.z], f(dist)), this.bodies.vista([pl.x, h, pl.z], f(dist)))); dist = Math.min(dist, libre); this.lejosCam += (dist - this.lejosCam) * Math.min(1, dt * (dist < this.lejosCam ? 16 : 3.5)); dist = Math.min(this.lejosCam, libre + 0.25); }
+    if (this.campus || this.ramal) { const y0 = this.camYaw * rad, p0 = this.camPitch * rad, h = pl.y + 1.55, f = (k: number) => [pl.x + Math.sin(y0) * Math.cos(p0) * k, h + Math.sin(p0) * k, pl.z + Math.cos(y0) * Math.cos(p0) * k] as const, libre = Math.max(0.9, Math.min(this.campus?.vista([pl.x, h, pl.z], f(dist)) ?? Infinity, this.bodies.vista([pl.x, h, pl.z], f(dist)))); dist = Math.min(dist, libre); this.lejosCam += (dist - this.lejosCam) * Math.min(1, dt * (dist < this.lejosCam ? 16 : 3.5)); dist = Math.min(this.lejosCam, libre + 0.25); }
     const tx = pl.x, ty = pl.y + 1.5, tz = pl.z, yaw = this.camYaw * rad, pitch = this.camPitch * rad;
     let cx = tx + Math.sin(yaw) * Math.cos(pitch) * dist, cz = tz + Math.cos(yaw) * Math.cos(pitch) * dist, cy = ty + Math.sin(pitch) * dist;
     const floor = this.alto(cx, cz) + (this.campus ? 0.5 : 1.3); if (cy < floor) cy = floor;
