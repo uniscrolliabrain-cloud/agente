@@ -2645,22 +2645,6 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     }, inputTokens + outputTokens);
     void this.metrics.record(metricsTenant, "llm.tokens", inputTokens + outputTokens, { source }).catch(() => {});
     void this.metrics.record(metricsTenant, "llm.cost_eur", costEur, { source }).catch(() => {});
-    // GUARDRAILS_CHECK_USAGE_V1 - verificar cuota despues de registrar.
-    try {
-      const tenantIdForGuard = await this.tenantService?.tenantIdFor(owner) ?? owner;
-      const usage = await this.db.list<{ costEur: number; inputTokens: number; outputTokens: number; date: string }>(
-        owner,
-        "llm-usage",
-      );
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const today = usage.filter((u) => u.date >= since);
-      const tokensToday = today.reduce((acc, u) => acc + u.inputTokens + u.outputTokens, 0);
-      const costToday = today.reduce((acc, u) => acc + u.costEur, 0);
-      await this.guardrails.checkTokens(tenantIdForGuard, tokensToday);
-      await this.guardrails.checkCost(tenantIdForGuard, costToday);
-    } catch {
-      /* guardrail no bloquea el record; el check se aplica en el proximo createTask */
-    }
     return value;
   }
 

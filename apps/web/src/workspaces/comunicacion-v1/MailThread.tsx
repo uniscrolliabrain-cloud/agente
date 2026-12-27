@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Archive, ArrowLeft, Clock3, Download, Ellipsis, Forward, ReplyAll, Reply, Sparkles, Star } from "lucide-react";
 import { createDraft, downloadFile, eraseThread, hasRemoteImages, openThread, prepareReply, safeHtml, summarize, type MailDraft, type MailHome, type MailMessage, type MailOpen, type MailThread as Thread, type ThreadChange } from "../../api/correo";
-import { DraftCard } from "./Mail";
+import { DraftCard } from "./DraftCard";
 import { fullTime, nameOf, shortTime, size } from "./model";
 import { Avatar, Empty, message, Sheet } from "./parts";
 

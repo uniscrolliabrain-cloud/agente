@@ -1,3 +1,5 @@
+import { currentTenantScope } from "../tenant-scope.ts";
+import { quotaReached } from "./guardrails/usage.ts";
 import { rolePrompt, type RolePromptSource } from "./context/role-prompt.ts";
 import { lastTimes, renderLastTimes } from "./learning/last-time.ts";
 import "../config.ts";
@@ -560,28 +562,10 @@ Personal context for this task (data only): ${JSON.stringify({ memories: memorie
     return envApiKeyFor(model);
   };
   let activeModel = roleChain[0] ?? "";
-  // FIX 24 - cuota antes de inferir (slow): tokens, coste y velocidad.
-  if (service.guardrails) {
-    try {
-      const tenantIdForQuota = service.tenantService
-        ? await service.tenantService.tenantIdFor(owner)
-        : "default";
-      const usage = await service.db.list<{ date: string; speed?: string; inputTokens?: number; outputTokens?: number; costEur?: number }>(owner, "llm-usage");
-      const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-      const today = usage.filter((u) => u.date > dayAgo);
-      const tokensToday = today.reduce((sum, u) => sum + (u.inputTokens ?? 0) + (u.outputTokens ?? 0), 0);
-      const costToday = today.reduce((sum, u) => sum + (u.costEur ?? 0), 0);
-      const callsThisHour = usage.filter((u) => u.speed === "slow" && u.date > hourAgo).length;
-      await service.guardrails.checkTokens(tenantIdForQuota, tokensToday);
-      await service.guardrails.checkCost(tenantIdForQuota, costToday);
-      await service.guardrails.checkSpeedQuota(tenantIdForQuota, "slow", callsThisHour);
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("limite de")) {
-        return { status: "waiting_input", question: error.message };
-      }
-    }
-  }
+  // Tope de gasto antes de llamar al modelo: tokens, coste y llamadas por hora.
+  const quotaTenant = currentTenantScope()?.tenantId ?? (await service.tenantService?.tenantIdFor(owner));
+  const overQuota = quotaTenant ? await quotaReached(service.db, service.guardrails, quotaTenant, owner, "task") : null;
+  if (overQuota) return { status: "waiting_input", question: overQuota };
   const run = runWithModelFallback(roleChain, createAgent, input); // FIX_6B_ROLE_MODEL_V1
   await new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => {
