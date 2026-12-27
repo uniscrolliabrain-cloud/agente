@@ -327,6 +327,41 @@ export async function createBrowserManager(options: {
         await persist(session);
         return result;
       }),
+    // ESTUDIO_V1 - lo que se puede tocar ahora mismo en pantalla, con su punto.
+    elements: (id: string) =>
+      serial(id, async () => {
+        const { page } = active(id);
+        await validatePublicUrl(page.url());
+        return page.evaluate(() => {
+          const found: { text: string; x: number; y: number }[] = [];
+          for (const node of Array.from(
+            document.querySelectorAll<HTMLElement>(
+              "a,button,input,textarea,select,summary,[role=button],[role=link],[role=tab],[role=menuitem]",
+            ),
+          )) {
+            const box = node.getBoundingClientRect();
+            const x = Math.round(box.x + box.width / 2);
+            const y = Math.round(box.y + box.height / 2);
+            if (box.width < 2 || box.height < 2 || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight)
+              continue;
+            const field = node as HTMLInputElement;
+            const text = (
+              node.getAttribute("aria-label") ||
+              node.innerText ||
+              field.placeholder ||
+              node.title ||
+              field.name ||
+              ""
+            )
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 80);
+            if (text) found.push({ text, x, y });
+            if (found.length >= 150) break;
+          }
+          return found;
+        });
+      }),
     input: (id: string, input: Record<string, unknown>) =>
       serial(id, async () => {
         const { page } = active(id);

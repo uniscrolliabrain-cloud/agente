@@ -23,6 +23,8 @@ import { readSessionNative } from "./native-session.ts";
 import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAction } from "./control.ts";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
+import { Estudio, type CorridaEstudio } from "./estudio/estudio.ts";
+import { rutasEstudio } from "./estudio/rutas.ts";
 import { codeModelCatalog, codexArguments, codexEnvironment } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
@@ -42,6 +44,7 @@ const request = z.strictObject({
   terminalId: z.string().regex(TERMINAL_ID).optional(),
   // El montaje que tenia abierto en el panel de Video.
   videoId: z.string().regex(VIDEO_ID).optional(),
+  estudioId: z.string().regex(VIDEO_ID).optional(),
 });
 type RunRequest = z.infer<typeof request>;
 // Avisos seguidos que pueden abrir turno sin que el fundador escriba nada entre medias.
@@ -57,7 +60,7 @@ function boundedMs(value: string | undefined, fallback: number, min: number, max
 type RunTiming = { acceptedAt: string; spawnMs: number; firstOutputMs: number | null; totalMs: number | null; stoppedBy: "max_duration" | "idle" | null };
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { codex: string }, allowedModels: string[] = [],
-  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]>; video?: VideoControl } = {}) {
+  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]>; video?: VideoControl; estudio?: Estudio } = {}) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
   const defaults = { codex: normalize(models.codex) };
   const allowed = [...new Set([defaults.codex, ...allowedModels.map(normalize)])];
@@ -66,7 +69,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun; video?: VideoRun };
+  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun; video?: VideoRun; estudio?: CorridaEstudio };
   let active: ActiveRun | undefined;
   const activeCodex = new Map<string, ActiveRun & { checkout: string }>();
   const hasActiveWork = () => Boolean(active) || activeCodex.size > 0;
@@ -97,6 +100,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const engineRun=(auth:string)=>[...(active?[active]:[]),...activeCodex.values()].find(run=>timingSafeEqual(digest(auth),digest("Bearer "+run.toolToken)));
   // CODE_VIDEO_V1 - sin motor configurado, ni panel ni herramientas.
   const video=options.video??(process.env.CODE_VIDEO_URL&&process.env.CODE_VIDEO_TOKEN?new VideoControl({base:process.env.CODE_VIDEO_URL,token:process.env.CODE_VIDEO_TOKEN}):undefined);
+  // ESTUDIO_V1 - se enciende con ESTUDIO_ENABLED=1. El navegador es otro contenedor y solo el puente tiene su llave.
+  const estudio=options.estudio??(process.env.ESTUDIO_ENABLED==="1"?new Estudio({raiz:join(state,"estudio"),...(video?{video}:{}),...(process.env.ESTUDIO_NAVEGADOR_URL&&process.env.ESTUDIO_NAVEGADOR_TOKEN?{navegador:{url:process.env.ESTUDIO_NAVEGADOR_URL,llave:process.env.ESTUDIO_NAVEGADOR_TOKEN}}:{})}):undefined);
   // Permiso aparte del sandbox de Codex, apagado por defecto.
   const terminalRequest=options.terminalRequest??(process.env.CODE_TERMINAL_ENABLED==="1"&&process.env.CODE_TERMINAL_SOCKET?socketTerminalRequest(process.env.CODE_TERMINAL_SOCKET):undefined);
   const terminalsEnabled=async()=>process.env.CODE_TERMINAL_ENABLED==="1"&&Boolean(terminalRequest)&&(await readControls(state)).terminal;
@@ -158,6 +163,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if(value.asset)await video.uploaded(project,value.asset).catch(()=>undefined);
     return c.json(value);
   });
+  app.route("/estudio",rutasEstudio(estudio));
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", async c => {
     const firstCodex = activeCodex.values().next().value as (ActiveRun & { checkout: string }) | undefined;
@@ -185,6 +191,14 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     const reply=await video.mcp(run.video,await c.req.json());
     return reply===undefined?c.body(null,202):c.json(reply as object);
   });
+  // ESTUDIO_V1 - servidor MCP "estudio", con el mismo token de ejecucion.
+  app.post("/engine-tools/estudio-mcp",async c=>{
+    const run=engineRun(c.req.header("authorization")??"");
+    if(!run?.estudio||!estudio)return c.json({error:"not_active"},409);
+    const reply=await estudio.mcp(run.estudio,await c.req.json());
+    return reply===undefined?c.body(null,202):c.json(reply as object);
+  });
+  app.get("/engine-tools/estudio-mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/video-mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/receipt/:id",async c=>{
@@ -276,6 +290,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       // Informacion para este turno; en el historial queda solo lo que escribio el fundador.
       const context=withTerminals?await terminalControl!.context(x.terminalId).catch(()=>"[Terminales] Ahora mismo no se pueden leer."):"";
       const videoContext=video?await video.context(x.videoId).catch(()=>"[Video] Ahora mismo no se puede leer el montaje."):"";
+      const estudioContext=estudio?await estudio.context(x.estudioId).catch(()=>"[Estudio] Ahora mismo no se puede leer el proyecto."):"";
       lastExit = undefined;
       const launch=(prompt:string,runId:string)=>{
         const acceptedAt=runId===requestId?requestAcceptedAt:Date.now();
@@ -284,11 +299,12 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_VIDEO_TOOLS:video?"1":"0",CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_VIDEO_TOOLS:video?"1":"0",CODE_ESTUDIO_TOOLS:estudio?"1":"0",CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         const activeRun: ActiveRun = { sessionId: x.sessionId, runId, child, toolToken, checkout: cwd,
           ...(withTerminals?{terminal:{sessionId:x.sessionId,runId,startedAt:requestAcceptedAt,origin:turn.origin,revoked:false,sentSeq:new Map()}}:{}),
-          ...(video?{video:{runId,revoked:false,...(x.videoId?{projectId:x.videoId}:{})}}:{}) };
+          ...(video?{video:{runId,revoked:false,...(x.videoId?{projectId:x.videoId}:{})}}:{}),
+          ...(estudio?{estudio:{revoked:false,...(x.estudioId?{proyecto:x.estudioId}:{})}}:{}) };
         activeCodex.set(x.sessionId, activeRun as ActiveRun & { checkout: string });
         // CODE_RUN_WATCHDOG_V1 + CODE_RUN_TIMING_V1 - el bridge observa el log de
         // salida del runner (crece con cada evento del engine) para medir el
@@ -335,7 +351,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       try{
         const initial=x.prompt;
         firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
-        launch(initial+(context?"\n\n"+context:"")+(videoContext?"\n\n"+videoContext:"")+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){throw e;}
+        launch(initial+(context?"\n\n"+context:"")+(videoContext?"\n\n"+videoContext:"")+(estudioContext?"\n\n"+estudioContext:"")+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){throw e;}
       return {runId:firstTurn.id};
   };
   app.post("/runs", async c => {
@@ -487,6 +503,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if (!run) return watched?c.json({requested:true}):c.json({ error: "not_active" }, 404);
     if(run.terminal)run.terminal.revoked=true;
     if(run.video){run.video.revoked=true;if(run.video.projectId&&video)void video.engine(`/projects/${run.video.projectId}/cancel`,{method:"POST"}).catch(()=>undefined);}
+    if(run.estudio)run.estudio.revoked=true;
     const child=run.child;
     if(run===active&&loop?.status==="running"&&loop.sessionId===run.sessionId){loop.stop=true;await saveLoop();}
     if(run===active&&sprint?.status==="running"&&sprint.sessionId===run.sessionId){cancelSprint();return c.json({requested:true});}

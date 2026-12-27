@@ -1,0 +1,59 @@
+/* ESTUDIO_V1 - la mesa del Estudio. Mismo marco que el terminal y el vídeo, con su versión clara. */
+@font-face{font-family:"Manrope";src:url("../../../components/login-v3/fonts/manrope-latin.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("../../../components/login-v3/fonts/fraunces-latin.woff2") format("woff2");font-weight:400 500;font-display:swap}
+.agest{--f:#17111f;--c:#21182c;--b:#2a2036;--t:#efe9f6;--s:#bcaed0;--l:#4c3a68;--v:#7950c7;--h:#120c19;--m:#ffb3c1}
+:root[data-theme=light] .agest{--f:#f4eff9;--c:#ffffff;--b:#e9e0f4;--t:#28112e;--s:#665577;--l:#d5c8e4;--h:#ffffff;--m:#a3213b;background:var(--f);color:var(--t)}
+:root[data-theme=light] .agest .agterm-title{color:var(--s)}:root[data-theme=light] .agest .agterm-grip i{background:#a996c4}
+.agcode-shell .agest button,.agcode-shell .agest :is(input,textarea,select){color:var(--t)}
+.agcode-shell .agest .agterm-corner{background:var(--b)}
+.agcode-shell .agvid.agest .agterm-title select{background:var(--b);color:var(--t);max-width:none;flex:0 1 auto}
+.agcode-shell .agest-icono{flex:none;display:grid;place-items:center;width:44px;padding:0}.agcode-shell .agest button:disabled{opacity:.5}
+.agest-vista{display:flex;flex-direction:column;gap:6px;padding:4px 10px}
+.agest-aviso{flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:0 4px 0 12px;border-radius:12px;background:var(--b);font-size:13px}.agest-aviso span{flex:1;padding:6px 0}.agest-aviso[data-mal]{color:var(--m)}.agcode-shell .agest-aviso button{width:44px}
+.agest-nota{margin:0;padding:8px 4px;font-size:13px;line-height:1.45;color:var(--s)}
+.agest-menu,.agest-hojas,.agest-mandos{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.agest-menu{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));align-content:start;gap:8px;padding-bottom:8px}
+.agcode-shell .agest-menu button{display:grid;justify-items:start;align-content:start;gap:3px;min-height:104px;padding:12px;border-radius:16px;background:var(--c);text-align:left}.agest-menu svg{color:#a77cf5}.agest-menu b{font-size:15px}.agest-menu small{font-size:12px;line-height:1.3;color:var(--s)}
+.agest-hojas{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.agest-mesa{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.agest-ver{flex:1 1 46%;min-height:0;display:flex;flex-direction:column;gap:6px;position:relative}
+.agest-mandos{flex:1 1 54%;min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
+.agest-lienzo{flex:1;min-height:0;min-width:0;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--h)}.agest-lienzo>div{position:relative}.agest-lienzo canvas{display:block}
+.agest-3d{flex:1;min-height:0;position:relative;border-radius:14px;overflow:hidden;background:var(--h)}.agest-3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
+.agest-botones,.agest-opciones,.agest-subir{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.agcode-shell :is(.agest-botones,.agest-opciones,.agest-subir,.agest-lista,.agest-orden) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0 13px;border-radius:11px;background:var(--b);font-size:13px;font-weight:600}
+.agcode-shell .agest button[aria-pressed=true],.agcode-shell .agest button[data-main]{background:var(--v);color:#fff}
+.agest-botones small{font-weight:500;opacity:.85}.agest-opciones>span{flex:none;min-width:64px;font-size:12px;color:var(--s)}
+.agest-campo,.agest-regla{display:grid;gap:4px;font-size:12px;color:var(--s)}
+.agcode-shell .agest :is(.agest-campo,.agest-subir) :is(input,textarea,select){width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--l);border-radius:11px;background:var(--h);font:inherit;font-size:16px;resize:vertical}.agcode-shell .agest-subir select{width:auto;padding-block:0}
+.agest-subir label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--s)}
+.agest-regla span{display:flex;justify-content:space-between}.agest-regla b{color:var(--t)}.agest-regla input{width:100%;height:36px;margin:0;accent-color:#a77cf5;touch-action:pan-y}
+.agest-reglas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 16px}
+.agest-colores{display:grid;gap:4px;font-size:12px;color:var(--s)}.agest-colores small{margin-left:8px}.agest-colores div{display:flex;flex-wrap:wrap;gap:6px}
+.agcode-shell .agest-colores button,.agcode-shell .agest-colores input{width:44px;height:44px;min-height:44px;padding:0;border:2px solid var(--l);border-radius:50%;overflow:hidden}.agcode-shell .agest-colores button[aria-pressed=true]{outline:3px solid #ffd166;outline-offset:1px}.agest-colores input::-webkit-color-swatch-wrapper{padding:0}.agest-colores input::-webkit-color-swatch{border:0}
+.agest-caja{display:grid;gap:8px;padding:10px;border-radius:14px;background:var(--c)}.agest-caja>b{font-size:14px}
+.agest-hoja{position:absolute;z-index:6;inset:0;display:flex;flex-direction:column;gap:8px;padding:8px 10px;overflow-y:auto;background:var(--f)}.agest-hoja header{display:flex;align-items:center;justify-content:space-between}.agcode-shell .agest-hoja header button{width:44px}
+.agest-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.agcode-shell .agest-rejilla button{display:grid;gap:4px;padding:6px;background:var(--c);font-size:11px}.agest-rejilla span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agest-mini{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--b)}.agest-mini img{width:100%;height:100%;object-fit:cover}.agest-rejilla .agest-mini{width:100%;height:76px}
+.agest-lista,.agest-orden{display:grid;gap:6px;margin:0;padding:0;list-style:none}.agest-lista li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px;border-radius:14px;background:var(--c)}
+.agcode-shell .agest-lista .agest-fila{flex:1;min-width:0;justify-content:flex-start;gap:10px;padding:5px 7px;background:none;text-align:left}.agest-fila span:last-child{min-width:0;display:grid}.agest-fila b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.agest-fila small{color:var(--s);font-weight:500}.agest-fila small[data-mal]{color:var(--m)}
+.agest-lista pre{flex:1 1 100%;margin:0;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--s)}
+.agest-detalle{flex:1 1 100%;display:grid;gap:8px;padding:6px}.agest-detalle :is(img,video){max-width:100%;max-height:240px;margin:auto;border-radius:10px}.agest-detalle audio{width:100%}
+.agest-orden li{display:flex;align-items:center;gap:4px;border-radius:13px;background:var(--c);touch-action:pan-y}.agest-orden li[data-va]{opacity:.55;outline:2px dashed #a77cf5}.agest-orden li[data-aqui]{box-shadow:0 -3px 0 #ffd166}
+.agcode-shell .agest-orden .agest-asa{min-width:44px;padding:0;background:none;touch-action:none;cursor:grab}.agcode-shell .agest-orden .agest-uno{flex:1;min-width:0;justify-content:flex-start;background:none;text-align:left}.agest-orden .agest-uno span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.agcode-shell .agest-orden .agest-uno[aria-pressed=true]{background:var(--v)}.agcode-shell .agest-orden .agest-fuera{padding:0;background:none}
+.agcode-shell .agest-suelto{position:absolute;min-height:0;min-width:0;padding:0;border-radius:4px;touch-action:none;background:none}.agcode-shell .agest-suelto[aria-pressed=true]{background:none;outline:2px dashed #ffd166;outline-offset:2px}
+.agest-tira{flex:none;display:flex;align-items:center;gap:8px}.agcode-shell .agest-tira button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0 12px;border-radius:11px;background:var(--b);font-size:13px;font-weight:600}.agest-tira input[type=range]{flex:1;min-width:0;height:44px;accent-color:#a77cf5}.agest-tira span{font-size:12px;color:var(--s);white-space:nowrap}
+.agcode-shell .agest .agest-tira input[type=text],.agcode-shell .agest .agest-tira input[type=url]{flex:1;min-width:0;height:44px;padding:0 11px;border:1px solid var(--l);border-radius:11px;background:var(--h);font:inherit;font-size:16px}
+.agest-pasos{display:grid;grid-template-columns:58px repeat(16,minmax(0,1fr));gap:3px;align-items:center;font-size:11px;color:var(--s)}.agcode-shell .agest-pasos button{min-height:44px;padding:0;border-radius:6px;background:var(--b)}.agcode-shell .agest-pasos button[data-golpe]{background:color-mix(in srgb,var(--b),var(--v) 22%)}
+.agest-rollo{flex:1;min-height:150px;overflow:auto;border-radius:12px;background:var(--c);overscroll-behavior:contain}.agest-rollo>div{display:grid;grid-template-columns:42px repeat(16,minmax(0,1fr));position:relative}.agest-rollo span{display:grid;place-items:center;font-size:10px;color:var(--s)}.agcode-shell .agest-rollo button{min-height:26px;padding:0;border-radius:0;box-shadow:inset -1px -1px 0 var(--l)}.agcode-shell .agest-rollo button[data-negra]{background:#0002}.agcode-shell .agest-rollo button[data-nota]{background:#a77cf5}.agcode-shell .agest-rollo button[data-nota=ini]{background:var(--v);border-radius:6px 0 0 6px}
+.agest-ver iframe{flex:1;width:100%;border:0;border-radius:14px;background:#fff}
+.agest-pagina{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--h)}.agest-pagina img{max-width:100%;max-height:100%;touch-action:manipulation}
+.agest-tabla{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:14px;background:#faf8fc;touch-action:none}.agest-tabla svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.agest-papel{position:absolute;left:0;top:0;transform-origin:0 0}
+.agcode-shell .agest .agest-ficha{position:absolute;min-height:0;padding:14px;border-radius:16px;box-shadow:0 3px 12px #30174826;color:#21182c;font-size:22px;font-weight:600;line-height:1.3;text-align:left;overflow:hidden;display:block;touch-action:none;background-size:cover;background-position:center;white-space:pre-wrap;overflow-wrap:anywhere}.agcode-shell .agest .agest-ficha[aria-pressed=true]{outline:5px solid #7950c7;color:#21182c}
+.agest-planos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.agest-mezcla{position:relative;flex:none;overflow-x:auto;border-radius:12px;background:var(--c);touch-action:pan-x}.agest-mezcla>div{position:relative}.agcode-shell .agest-mezcla button{position:absolute;min-height:0;height:38px;padding:0 8px;overflow:hidden;border-radius:9px;background:#7950c7;color:#fff;font-size:11px;text-align:left;white-space:nowrap;touch-action:none}.agcode-shell .agest-mezcla button[aria-pressed=true]{outline:3px solid #ffd166;outline-offset:-3px}.agest-mezcla i{position:absolute;top:0;bottom:0;width:2px;background:#ffd166}
+.agest-cadena{display:grid;gap:0;margin:0;padding:0;list-style:none}.agest-cadena li+li::before{content:"";display:block;width:3px;height:16px;margin-left:26px;background:#a77cf5}
+.agcode-shell .agvid.agest .agvid-keys button{color:var(--t);background:var(--b)}.agcode-shell .agvid.agest .agvid-keys button[aria-pressed=true]{background:var(--v);color:#fff}
+/* Girado: la mesa a un lado y los mandos al otro. */
+@media (orientation:landscape) and (min-width:600px){.agest-mesa{flex-direction:row}.agest-ver{flex:1 1 52%}.agest-mandos{flex:1 1 48%}}
+@media (orientation:landscape) and (max-height:520px){.agest .agterm-title{min-height:44px;padding-top:0}.agest .agterm-corner{top:0}.agcode-shell .agvid.agest .agvid-keys button{flex-direction:row;min-height:44px;gap:6px}.agcode-shell .agest-menu button{min-height:84px}}
