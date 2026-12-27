@@ -1,0 +1,55 @@
+// Compila la actividad web de AgntiaPro con el origen y la firma de su instalación.
+import groovy.json.JsonOutput
+
+plugins {
+    id 'com.android.application' version '8.10.1'
+}
+
+def origin = new URI(providers.gradleProperty('twaOrigin').orElse('https://app.agntiapro.com').get())
+if (origin.scheme != 'https' || !origin.host || origin.userInfo || origin.query || origin.fragment ||
+        !(origin.path in ['', '/']) || origin.port != -1) {
+    throw new GradleException('twaOrigin debe ser un origen HTTPS sin ruta, puerto ni credenciales.')
+}
+def originUrl = "https://${origin.host}"
+def assetStatements = JsonOutput.toJson([[
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: [namespace: 'web', site: originUrl]
+]]).replace('"', '\\"')
+
+def signingVars = ['AGNTIA_ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+def signed = signingVars.every { System.getenv(it) }
+
+android {
+    namespace 'com.agntiapro.android'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.agntiapro.android'
+        minSdk 23
+        targetSdk 36
+        versionCode providers.gradleProperty('appVersionCode').orElse('1').get().toInteger()
+        versionName "0.1.${versionCode}"
+        manifestPlaceholders = [twaHost: origin.host, twaStartUrl: "${originUrl}/?acceso=1"]
+        resValue 'string', 'asset_statements', assetStatements
+    }
+
+    signingConfigs {
+        if (signed) {
+            distribution {
+                storeFile file(System.getenv('AGNTIA_ANDROID_KEYSTORE'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signed) signingConfig signingConfigs.distribution
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

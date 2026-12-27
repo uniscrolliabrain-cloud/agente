@@ -208,7 +208,7 @@ const deferred = new DeferredActions(
   if (ownersWithConsumers.length === 0) ownersWithConsumers.push("local-user", "system");
   const metricsConsumer = startMetricsConsumer(ownersWithConsumers);
   const auditConsumer = startAuditConsumer(ownersWithConsumers, db);
-  const notificationsConsumer = startNotificationsConsumer(ownersWithConsumers, db);
+  const notificationsConsumer = startNotificationsConsumer(ownersWithConsumers, db, agent.browserNotice);
   // REACCIONES_SENCILLAS_V1 - solo proponen: ni crean trabajos ni llaman a ningún modelo.
   const { subscribeToBus } = await import("./engine/reactions/engine.ts"), { globalSubscribers: sucesos } = await import("./engine/events/subscriber.ts");
   const reactions = subscribeToBus(sucesos, agent.reactions);

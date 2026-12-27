@@ -52,6 +52,8 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   monitors: "tenant",
   notifications: "tenant",
   // Actor: privado de una persona.
+  "notification-prefs": "actor",
+  "browser-push-subscription": "actor",
   memories: "actor",
   files: "actor",
   "user-tenants": "actor",

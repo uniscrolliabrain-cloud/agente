@@ -11,7 +11,7 @@ Se actualiza en cada PR. Quien siga empieza aquí y luego lee la [campaña](READ
 | 2. Limpieza | Reunido en convergencia | [#247](https://github.com/uniscrolliabrain-cloud/agente/pull/247) (2a) | 2a pasó el [CI](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/51985108272) tras actualizar el fixture de directorio. 2b–2e conservan sus commits y sus pruebas por separado. |
 | 3. Multitenant | Reunido en convergencia | Rama `cierre/03-multitenant` | 20 pruebas en PostgreSQL 17, con el modo autónomo y el rol restringido del fixture RLS. Sin certificar Cognition V2 compartida de extremo a extremo. |
 | 4. Marca por empresa | Reunido en convergencia | Commit `8eebd60c9` | Prueba de autorización del backend en verde y ocho [capturas sintéticas](capturas-marca/) de escritorio y móvil en claro y oscuro. |
-| 5. Aplicación | Sin empezar | | |
+| 5. Aplicación | Implementado en `cierre/05-aplicacion` | [Guía Android](../../manual/APLICACION-ANDROID.md) | Diez pruebas focales, tipos, build web, caché offline en Chromium, APK y AAB de ensayo en local. CI, emulador, firma de distribución, VAPID de la instalación y móvil pendientes de comprobar. |
 | 6. Lo casi acabado | Sin empezar | | |
 | 7. Cerrar | Sin empezar | | |
 
@@ -48,6 +48,7 @@ Estados: sin empezar, en marcha, en `antesala`, en `main`, parado (con el motivo
 - El despliegue de vista previa del proyecto antiguo de Vercel UI Lab marcó error al retirar su carpeta. No se cambiaron sus ajustes. El estado del CI y de la integración se comprueba en el PR.
 
 - La pausa de diez minutos de fábrica hacía esperar a cinco pruebas que encolan sin nadie delante (`c05-agent-disable-worker`, `model-worker`, `workflows`). Ahora marcan presencia antes; sus comprobaciones no cambian.
+- Bloque 5: "Ahora no" se recuerda en el aparato, el aviso de instalar y la pantalla sin conexión siguen el diseño de la app, y Android App se compila y abre en el emulador en cada PR que lo toca, sin firma.
 - La pantalla de marca se rehízo con el diseño de Ajustes: vista previa, imágenes de cualquier tipo que se achican en el navegador y vuelta a la marca de AgntiaPro (`DELETE /api/company/brand`).
 
 ## Falta el responsable

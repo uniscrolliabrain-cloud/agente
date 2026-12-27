@@ -8,6 +8,7 @@
 // Ver: docs/audits/08-bus-de-eventos/miniaudit.md,
 // roadmap §8 ("3 consumidores reales además de ReactionEngine").
 
+import { readNotificationPrefs } from "../../../notification-preferences-store.ts";
 import { globalSubscribers } from "../subscriber.ts";
 import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
@@ -40,7 +41,9 @@ export interface NotificationsConsumerHandle {
 }
 
 /** Same idempotent projection for live dispatch and durable replay. */
-export async function projectNotificationEvent(db: Store | TenantScopedStore, event: SystemEvent): Promise<void> {
+export async function projectNotificationEvent(db: Store | TenantScopedStore, event: SystemEvent,
+  browserNotice?: (notice: import("../../../browser-push.ts").BrowserNotice) => void,
+): Promise<void> {
   const builder = Object.prototype.hasOwnProperty.call(NOTIFY_TYPES,event.type) ? NOTIFY_TYPES[event.type] : undefined;
   if (!builder || !event.owner || !event.tenantId || !event.id) return;
   const content = builder(event);
@@ -49,9 +52,9 @@ export async function projectNotificationEvent(db: Store | TenantScopedStore, ev
   if (scope && scope.tenantId !== event.tenantId) throw Error("NOTIFICATION_TENANT_MISMATCH");
   const storageOwner = db instanceof TenantScopedStore ? event.owner : db.recordsRls ? `${event.tenantId}:${event.owner}` : event.owner;
   const apply = async () => {
-    const prefs = await db.get<{disabled:string[]}>(storageOwner,"notification-prefs","default");
+    const prefs = await readNotificationPrefs(db, event.owner, event.tenantId);
     if (prefs?.disabled.includes(event.type)) return;
-    await db.insertIfAbsent(storageOwner,"notifications",{
+    return db.insertIfAbsent(storageOwner,"notifications",{
       id: `bus-notif-${event.id}`,
       tenantId:event.tenantId, assignedTo:event.owner, eventId:event.id,
       ...(event.correlationId ? {correlationId:event.correlationId}:{}),
@@ -60,9 +63,13 @@ export async function projectNotificationEvent(db: Store | TenantScopedStore, ev
       createdAt:event.emittedAt, read:false,
     });
   };
-  if (db instanceof TenantScopedStore) await runInTenantScope({tenantId:event.tenantId,actorId:event.owner},apply);
-  else if (db.recordsRls) await db.withRecordsTenant(event.tenantId,apply);
-  else await apply();
+  const inserted = db instanceof TenantScopedStore
+    ? await runInTenantScope({tenantId:event.tenantId,actorId:event.owner},apply)
+    : db.recordsRls ? await db.withRecordsTenant(event.tenantId,apply) : await apply();
+  if (inserted && browserNotice) {
+    const publish = () => browserNotice({ tenantId: event.tenantId, owner: event.owner, type: event.type });
+    if (!db.afterCommit(publish)) publish();
+  }
 }
 
 /** First recovery of a tenant must not turn its whole event history into unread
@@ -95,11 +102,12 @@ export async function recoverNotifications(db: TenantScopedStore, bus: Pick<Even
 export function startNotificationsConsumer(
   owners: string[],
   db: Store | TenantScopedStore,
+  browserNotice?: (notice: import("../../../browser-push.ts").BrowserNotice) => void,
 ): NotificationsConsumerHandle {
   const allowedOwners = new Set(owners);
   const handle = globalSubscribers.subscribeAll((event: SystemEvent) => {
     if (!allowedOwners.has(event.owner)) return;
-    return projectNotificationEvent(db,event).catch(error=>backgroundFailure("event.notification.projection",error));
+    return projectNotificationEvent(db,event,browserNotice).catch(error=>backgroundFailure("event.notification.projection",error));
   });
   return {stop(){handle.unsubscribe();}};
 }

@@ -119,6 +119,6 @@ Quién escucha al kernel.
 Separación por empresa dentro del kernel.
 
 - [database-resolver.ts](../../../apps/server/src/kernel/tenancy/database-resolver.ts) · 86 líneas · lo usa index.ts — Empresa de cada usuario desde Supabase. Sin conectar. Dentro: `DatabaseTenantResolver`, `SupabasePort`.
-- [default-resolver.ts](../../../apps/server/src/kernel/tenancy/default-resolver.ts) · 17 líneas · lo usan 3 — Resuelve siempre la misma empresa, para instalaciones de una sola. Dentro: `DEFAULT_TENANT_ID`, `DefaultTenantResolver`.
+- [default-resolver.ts](../../../apps/server/src/kernel/tenancy/default-resolver.ts) · 17 líneas · lo usan 6 — Resuelve siempre la misma empresa, para instalaciones de una sola. Dentro: `DEFAULT_TENANT_ID`, `DefaultTenantResolver`.
 - [resolver.ts](../../../apps/server/src/kernel/tenancy/resolver.ts) · 10 líneas · lo usan 5 — Contrato: de qué empresa es cada usuario. Dentro: `TenantResolver`.
 - [service-resolver.ts](../../../apps/server/src/kernel/tenancy/service-resolver.ts) · 22 líneas · lo usa index.ts — Averigua la empresa preguntando al servicio de empresas. Dentro: `ServiceTenantResolver`.

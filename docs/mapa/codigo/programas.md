@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 177 archivos, 21.846 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 178 archivos, 21.892 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -264,6 +264,7 @@ Piezas comunes de las órdenes.
 - [connections.ts](../../../scripts/lib/connections.ts) · 808 líneas · lo usan 2 · 2 pruebas — Una sola tabla dice que necesita el repo, con que nombre lo publica Doppler y como se comprueba en vivo. Dentro: `CONNECTIONS`, `CONNECTION_NAMES`, `resolveAll`, `resolveOne`, `envReader`.
 - [pmv-enrollment-roster.ts](../../../scripts/lib/pmv-enrollment-roster.ts) · 15 líneas · lo usa pmv-agentes.ts · 1 prueba — Elige qué profesionales se dan de alta. Dentro: `selectEnrollmentRoster`.
 - [professional-corpus.ts](../../../scripts/lib/professional-corpus.ts) · 100 líneas — Prepara y sube documentos revisados de un profesional. Dentro: `prepareProfessionalCorpus`, `ingestReviewedProfessionalDocument`.
+- [provision-company.ts](../../../scripts/lib/provision-company.ts) · 46 líneas · lo usa provision-client.ts · 1 prueba — Registra una empresa y vincula su propietario existente en una sola transacción. Dentro: `provisionCompany`.
 - [sops-seed-plan.ts](../../../scripts/lib/sops-seed-plan.ts) · 26 líneas · lo usa seed-sops-agency.ts · 1 prueba — Plan de carga de recetas en una empresa que ya existe. Dentro: `planificarCargaSops`, `PlanCargaSops`.
 - [vertical-slice-bundle.ts](../../../scripts/lib/vertical-slice-bundle.ts) · 513 líneas · lo usan 4 · 6 pruebas — Contrato del bundle versionado de un cliente y su plan de instalación. Dentro: `BUNDLE_SCHEMA`, `bundleProfessionalProfileSchema`, `findSecretPaths`, `parseVerticalSliceBundle`, `normalizeCompanyName`.
 - [viva-actor-activation.ts](../../../scripts/lib/viva-actor-activation.ts) · 3 líneas · 1 prueba — Reexporta la activación de profesionales del servidor.

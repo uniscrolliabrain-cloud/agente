@@ -1,3 +1,4 @@
+import InstallAppNotice from "./components/InstallAppNotice";
 import { CompanyBrandContext, useCompanyBrand } from "./lib/company-brand";
 import { MODULO_IDS } from "@agente/domain/fichas";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -604,6 +605,7 @@ function Application() {
 
   return (
     <CompanyBrandContext.Provider value={brand}>
+    <InstallAppNotice />
     <AppBridgeContext.Provider value={bridge}>
       <AppShell
         sidebar={sidebar}

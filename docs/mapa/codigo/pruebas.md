@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-728 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+733 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -82,7 +82,7 @@
 - [composer-keys.test.ts](../../../apps/web/tests/composer-keys.test.ts) · 2 — enviar funciona al primer toque: ningún botón del cajón roba el foco ni la barra…
 - [comunicacion.test.ts](../../../apps/web/tests/comunicacion.test.ts) · 3 — los correos se agrupan por día en la hora de aquí
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
-- [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 5 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
+- [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 4 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
 - [formato-chat.test.ts](../../../apps/web/tests/formato-chat.test.ts) · 2 — pasos separados por líneas en blanco son una lista; una sublista no reinicia los números
@@ -186,6 +186,7 @@
 - [auth-personal-termux.test.ts](../../../tests/auth-personal-termux.test.ts) · 2 — personal mode is rejected outside development and on a public bind
 - [auth.test.ts](../../../tests/auth.test.ts) · 5 — a wrong password is a 401 and never leaks whether the user exists
 - [authorized-workspace-reference.test.ts](../../../tests/authorized-workspace-reference.test.ts) · 1 — trusted reference resolver re-reads native workspace and denies mismatched or revoked…
+- [autonomous-tenant.test.ts](../../../tests/autonomous-tenant.test.ts) · 2 — la empresa fija se aplica aunque el usuario pertenezca a dos
 - [backup-postgres.test.ts](../../../tests/backup-postgres.test.ts) · 1 — el backup de PostgreSQL recupera chats y archivos de dos empresas
 - [backup-restore.test.ts](../../../tests/backup-restore.test.ts) · 3 — backup conserva todos los archivos y su contenido íntegro
 - [browser.test.ts](../../../tests/browser.test.ts) · 16 — browser API reopens an owned profile at the edited address and renews console access
@@ -234,12 +235,13 @@
 - [cognition-v2-rls-modules.test.ts](../../../tests/cognition-v2-rls-modules.test.ts) · 1 — restricted Postgres role isolates voice and cyber module records across tenants
 - [cognition-v2-rls.test.ts](../../../tests/cognition-v2-rls.test.ts) · 1 — C01 restricted Postgres role: RLS rejects cross-tenant reads and writes without…
 - [cognition-v2-runtime-outcome.test.ts](../../../tests/cognition-v2-runtime-outcome.test.ts) · 3 — C05 runtime outcome proves a scoped job result; model hypothesis and delivery ACK…
-- [cognition-v2-runtime.test.ts](../../../tests/cognition-v2-runtime.test.ts) · 3 — C10/C11/C12 Fast path uses authorized snapshot while Slow is busy; receipts match…
+- [cognition-v2-runtime.test.ts](../../../tests/cognition-v2-runtime.test.ts) · 4 — C10/C11/C12 Fast path uses authorized snapshot while Slow is busy; receipts match…
 - [cognition-v2-security-context.test.ts](../../../tests/cognition-v2-security-context.test.ts) · 1 — C14→C02→C10 partial child receipt becomes private context without asserting protection
 - [cognition-v2-slow-lanes.test.ts](../../../tests/cognition-v2-slow-lanes.test.ts) · 4 — C07/C08 Slow is durable, validates output/evidence and publishes a reusable private card
 - [cognition-v2-transactions.test.ts](../../../tests/cognition-v2-transactions.test.ts) · 1 — C02 concurrent transaction rollback cannot commit another call chain
 - [cognition-v2-voice.test.ts](../../../tests/cognition-v2-voice.test.ts) · 6 — C13 durable consent/session/final transcript survive restart; private scope and…
 - [cognition-v2-workers.test.ts](../../../tests/cognition-v2-workers.test.ts) · 3 — V2 worker retries failures per tenant, reports readiness and recovers durable receipts…
+- [company-brand.test.ts](../../../tests/company-brand.test.ts) · 1 — cada empresa lee su marca y solo el propietario puede cambiarla
 - [company-brief.test.ts](../../../tests/company-brief.test.ts) · 3 — catálogo: 64 ejercicios y cada foco existe
 - [company-folders.test.ts](../../../tests/company-folders.test.ts) · 4 — …: la carpeta valida, con su equipo profesional y SOPs solo de preparacion
 - [computer-api.test.ts](../../../tests/computer-api.test.ts) · 1 — computer REST endpoints require session ownership and return persisted receipts
@@ -262,6 +264,7 @@
 - [demo-model.test.ts](../../../tests/demo-model.test.ts) · 6 — aquarium research distinguishes exhibit entries from navigation and only quotes…
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock
+- [elia.test.ts](../../../tests/elia.test.ts) · 6 — Elia: el programa y su isla salen de las fichas, y lo que no sabe lo dice
 - [engine.test.ts](../../../tests/engine.test.ts) · 6 — two workers claim one task only once
 - [entity-resolver.test.ts](../../../tests/entity-resolver.test.ts) · 1 — entity resolver encuentra por CIF
 - [espacio.test.ts](../../../tests/espacio.test.ts) · 11 — cuenta: el enlace se usa una vez, la contraseña es de la persona y entrar no revela…
@@ -283,6 +286,7 @@
 - [herramientas-comunes.test.ts](../../../tests/herramientas-comunes.test.ts) · 3 — un profesional ve lo pendiente y el día, y deja un evento y un WhatsApp por aprobar
 - [hojas.test.ts](../../../tests/hojas.test.ts) · 1 — hojas: privadas hasta compartirlas, con control de versión
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
+- [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
 - [jwt-authz.test.ts](../../../tests/jwt-authz.test.ts) · 10 — un JWT valido sin membresia no entra; con la membresia dada de alta, entra en ese tenant
 - [kernel-coherence.test.ts](../../../tests/kernel-coherence.test.ts) · 12 — el tenant del contexto manda aunque el resolver cambie entre operaciones
 - [kernel-consolidate.test.ts](../../../tests/kernel-consolidate.test.ts) · 4 — consolidate detecta duplicados por contenido
@@ -307,6 +311,7 @@
 - [model-chain-resilience.test.ts](../../../tests/model-chain-resilience.test.ts) · 7 — normaliza openrouter al proveedor OpenAI-compatible
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
+- [motores.test.ts](../../../tests/motores.test.ts) · 3 — Modelos: cada motor usa su llave y ninguna prestada
 - [mundos.test.ts](../../../tests/mundos.test.ts) · 3 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
 - [node-ref.test.ts](../../../tests/node-ref.test.ts) · 6 — canonicalNode normaliza acentos, mayusculas y espacios
 - [oauth-account-aliases.test.ts](../../../tests/oauth-account-aliases.test.ts) · 2 — los alias mal escritos no se aceptan
