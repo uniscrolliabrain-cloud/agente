@@ -52,8 +52,9 @@ export function eligeRecuerdos(all: readonly AgentMemory[], text: string, max: n
   const asked = new Set(terms(text));
   return all.map((m) => ({ m, n: terms(m.text).filter((w) => asked.has(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, max).map((x) => x.m);
 }
-const PREGUNTA = /[?¿]|\b(c[oó]mo|d[oó]nde|expl[ií]ca|ens[eé][ñn]a|cu[eé]nta|h[aá]bla|descr[ií]be)/i;
+const PREGUNTA = /[?¿]|\b(c[oó]mo|d[oó]nde|expl[ií]ca|ens[eé][ñn]a(?!rte)|cu[eé]nta|h[aá]bla|descr[ií]be)/i;
 const DE_USO = /\b(qui[eé]n es|c[oó]mo|d[oó]nde|qu[eé] es|qu[eé] son|qu[eé] hay|para qu[eé] (sirve|vale)|qui[eé]n(es)? (ve|puede|lo ve|est[aá]|son)|se puede|puedo|cu[aá]nt[oa]s?|expl[ií]ca|ens[eé][ñn]ame|sabes (usar|algo))/i;
+const ENCARGO = /\b(puedes|podr[ií]as|quiero que|haz|hazme|cr[eé]a|cr[eé]ame|crearme|hacerme|m[aá]nda|m[aá]ndame|env[ií]a|env[ií]ame|escr[ií]beme|ap[uú]ntame|b[oó]rrame|p[aá]game|ll[eé]vame|abre|[aá]breme)\b/i;
 const AQUI = /(qu[eé] (es|hago|se hace|puedo hacer|hay) (en )?(esto|aqu[ií]|esta pantalla)|para qu[eé] (sirve|es) (esto|esta pantalla)|c[oó]mo (va|funciona|se usa) (esto|esta pantalla)|no entiendo (nada|esto|esta pantalla)|expl[ií]came (esto|esta pantalla)|estoy perdid[oa] (aqu[ií]|con esto))/i;
 const DEL_PROGRAMA = /\b(export\w*|import\w*|bot[oó]n|pantalla|programa|aplicaci[oó]n|app|integra\w*|conect\w*|configur\w*|instal\w*|descarg\w*|imprim\w*|sincroniz\w*|agntiapro|men[uú]|archivos?|photoshop|word|google|instagram|api|copia de seguridad|usuarios?|laia)\b/i;
 const HISTORIA = /\b(cu[eé]nta(me|nos)|historia|cuento|aventura)\b/i;
@@ -77,8 +78,9 @@ export function guion(input: { text: string; name?: string | undefined; lineas: 
   const grave = lineas.slice(-6).some((l) => l.aviso === "peligro"), pide = PREGUNTA.test(text) || DE_USO.test(text), memoria = MEMORIA.test(text);
   const aqui = input.pantalla ? FICHAS_ELIA.find((x) => x.va === input.pantalla) : undefined, sabida = pide ? aprendida(text, input.lecciones ?? []) : undefined;
   // «¿y quién lo ve?» sigue hablando de lo de antes.
-  const found = grave || memoria ? [] : busca(text), sigue = !found.length && /^\W*y\b/i.test(text) ? busca(before, 1) : [];
-  const apuntes = [...new Set([...(/\b(qui[eé]n eres|c[oó]mo te llamas)\b/i.test(text) ? [SOBRE_ELLA[0]!] : []), ...(aqui && (AQUI.test(text) || (pide && !found.length)) ? [aqui] : []), ...found, ...sigue])].slice(0, 2);
+  // Quien solo cuenta cómo le va no está preguntando por ninguna pantalla.
+  const found = grave || memoria || !(pide || ENCARGO.test(text) || HISTORIA.test(text)) ? [] : busca(text), sigue = !grave && !memoria && /^\W*y\b/i.test(text) && DE_USO.test(before) ? busca(before, 1) : [];
+  const apuntes = [...new Set([...(/\b(qui[eé]n eres|c[oó]mo te llamas)\b/i.test(text) ? [SOBRE_ELLA[0]!] : []), ...(aqui && (AQUI.test(text) || (pide && !found.length)) ? [aqui] : []), ...(sigue.length ? sigue : found)])].slice(0, 2);
   if (!apuntes.length && !grave && HISTORIA.test(text)) apuntes.push(VIVENCIAS[Math.floor(lineas.length / 2) % VIVENCIAS.length]!);
   const programa = apuntes.find((x) => !VIVENCIAS.includes(x) && !SOBRE_ELLA.includes(x)), duda = !grave && !sabida && !programa && pide && DEL_PROGRAMA.test(text);
   const recuerda = memoria ? (eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 3).length ? eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 3) : recuerdos.slice(0, 3)) : eligeRecuerdos(recuerdos.filter((m) => !last.some((l) => l.texto.includes(m.text))), text, 1);
