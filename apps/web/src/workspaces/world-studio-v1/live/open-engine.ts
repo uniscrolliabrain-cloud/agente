@@ -9,6 +9,8 @@ import { colorsOf, bodyOf } from "./build-catalog";
 import type { WorldCharacter } from "./characters";
 import { Construido, modelOf } from "./construido";
 import { person } from "./doc";
+import { CLAROS_BOSQUE, claroCercano } from "./bosque";
+import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
 import { fovOf, lookOf, type ActorNow, type Ground, type Pose } from "./rodaje";
@@ -796,9 +798,19 @@ export class BigEngine {
   }
   /** Los personajes con IA y los vecinos: el mastermind manda la lista y el motor les pone su muñeco en el mundo. */
   syncCharacters(list: readonly WorldCharacter[]): void {
-    const keep = new Set(list.map((c) => c.id));
+    const reparto: WorldCharacter[] = CLAROS_BOSQUE.flatMap((claro) => claro.vecinos.map((v, i) => {
+      const id = `bosque-${claro.id}-${i}`, x = claro.x + 2.5 + i * 2.8, z = claro.z - 1.8;
+      return { id, name: v.nombre, role: v.oficio, x, z, brain: "script", who: person({
+        id, name: v.nombre, role: v.oficio, topColor: v.color,
+        bottomColor: claro.capa === "raices" ? "#39324d" : "#495a48",
+        hairColor: i % 2 ? "#463128" : "#775745",
+        brain: { ...LEO.brain, kind: "script", routine: "Atiende un local" },
+      }) };
+    }));
+    const cast = [...list, ...reparto.filter(c => !list.some(persona => persona.id === c.id))];
+    const keep = new Set(cast.map((c) => c.id));
     for (const [id, item] of [...this.characters]) if (!keep.has(id)) { item.doll.destroy(); this.characters.delete(id); }
-    for (const c of list) {
+    for (const c of cast) {
       const have = this.characters.get(c.id);
       const same = have && have.home.x === c.x && have.home.z === c.z, home = { x: c.x, z: c.z }, go = same ? have.go : { x: c.x, z: c.z, wait: 1, walk: 0, ry: 180 };
       if (same && !this.build) { c.x = have.c.x; c.z = have.c.z; } // quien paseaba sigue por donde iba
@@ -996,7 +1008,13 @@ export class BigEngine {
     this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
     // Personajes con IA: en su sitio, mirando a quien pasa y saludando si te acercas.
     for (const q of this.characters.values()) {
-      const { c, doll, go } = q; if (c.brain === "script" && !this.film) this.routine(q, dt);
+      const { c, doll, go } = q;
+      if (c.id.startsWith("bosque-")) {
+        const dx = pl.x - c.x, dz = pl.z - c.z;
+        doll.root.enabled = dx * dx + dz * dz < 95 * 95;
+        if (!doll.root.enabled) continue;
+      }
+      if (c.brain === "script" && !this.film) this.routine(q, dt);
       const d = Math.hypot(pl.x - c.x, pl.z - c.z);
       doll.root.setPosition(c.x, Math.max((c.y ?? this.walkY(c.x, c.z, this.alto(c.x, c.z))), WATER_Y - 0.1), c.z);
       if (go.walk > 0.15) { doll.root.setEulerAngles(0, go.ry, 0); doll.pose(this.time, go.walk, "Quieto", false); continue; }
@@ -1087,6 +1105,8 @@ export class BigEngine {
 
 /** Dónde estás, dicho en palabras: prado, lago, isla… y cuánto queda para el muelle o la isla. */
 function whereAt(x: number, z: number, aboard: boolean, seed: number): { heading: string; at: string } {
+  const claro = claroCercano(x, z, 23);
+  if (!aboard && claro) return { heading: claro.capa === "raices" ? "Bosque bajo tierra" : "Bosque de las Dos Orillas", at: claro.nombre };
   const y = heightAt(seed, x, z), dist = (px: number, pz: number) => Math.round(Math.hypot(x - px, z - pz));
   const heading = y < WATER_Y - 0.2 ? (aboard ? "Navegando por el lago" : "Nadando en el lago") : surfaceAt(seed, x, z) === "bosque" ? "Bosque mágico" : y > 40 ? "Montaña" : "Prado";
   const dock = dockOf(seed), toDock = dist(dock.x, dock.z), toIsland = Math.max(0, Math.round(Math.hypot(x - ISLAND.x, z - ISLAND.z) - ISLAND.r)), toSpawn = dist(SPAWN.x, SPAWN.z);
