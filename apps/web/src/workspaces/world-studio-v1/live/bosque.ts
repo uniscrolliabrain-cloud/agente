@@ -81,6 +81,9 @@ export const SENDAS_BOSQUE: readonly [string, string][] = [
 ];
 
 export function claroCercano(x: number, z: number, radio: number): ClaroBosque | undefined {
+  const isla = x >= 420 - radio && x <= 603 + radio && z >= -8 - radio && z <= 122 + radio;
+  const raices = x >= -940 - radio && x <= -820 + radio && z >= -1150 - radio && z <= -1040 + radio;
+  if (!isla && !raices) return undefined;
   let elegido: ClaroBosque | undefined;
   let distancia = radio * radio;
   for (const claro of CLAROS_BOSQUE) {
@@ -88,4 +91,30 @@ export function claroCercano(x: number, z: number, radio: number): ClaroBosque |
     if (d < distancia) { elegido = claro; distancia = d; }
   }
   return elegido;
+}
+
+/** Cada orilla tiene dos ramales y una vuelta. La dirección guarda el camino, sin acumular sectores en memoria. */
+export const PRIMERA_ORILLA = 1n;
+export const ramalRaices = (sector: bigint, ramal: 0 | 1) => 2n * sector + BigInt(ramal);
+export const orillaAnterior = (sector: bigint) => sector > PRIMERA_ORILLA ? sector / 2n : null;
+
+const CAPITULOS_RAICES = [
+  ["Las escaleras del musgo", "Un musgo claro ha cubierto los peldaños. La savia cae del techo en gotas cuadradas.", "Nelo", "Ayer limpié el tercer peldaño. Hoy, para no dejarlo solo, han bajado las plantas del cuarto."],
+  ["El mercado sin pesos", "Los cestos cuelgan del techo junto a las balanzas. Una pesa gira sola, buscando su mitad.", "Oja", "Aquí todo tiene el peso que le das. El chiste de un desconocido cuesta una cereza."],
+  ["Las lámparas del viento", "Un viento suave mueve lámparas de papel. La más oscura gira sin que nadie la empuje.", "Junco", "Si se apaga la última lámpara, camina hacia la que oigas. Tenemos velas que saben toser."],
+  ["El herbario de invierno", "Hay hierba nueva bajo una tela que alguien llama nieve. Las raíces la atraviesan sin romperla.", "Bisa", "Este invierno se quedó dormido. Estamos pensando en dejarle la manta otro rato."],
+  ["Los platos de la luna", "Cada plato guarda un reflejo diferente. En la mesa del fondo los reflejos han empezado a hablar.", "Nubia", "El plato que brilla es mío. El que canta es de mi prima. El que hace las dos cosas no deberías tocarlo."],
+  ["La estación sin tren", "Un hilillo de vapor sale de una raíz cortada. Debajo hay dos bancos y un cartel de andén.", "Tilo", "Lo perdí el día antes de que inauguraran la estación. Todavía me guardan el billete."],
+  ["El país de las bolsitas", "Bolsas translúcidas con flores diminutas iluminan una plaza enterrada.", "Rizo", "Aquí aprendemos primero a abrigar una semilla y después a escribir nuestro nombre."],
+  ["La marea de las semillas", "Miles de semillas han subido a la altura de una persona. Entre todas dejan un camino.", "Anta", "Las del borde quieren viajar. Las del medio solo quieren saber hasta dónde llega el borde."],
+  ["El refugio de la nieve verde", "Copos de luz bajan hasta la mesa. Al tocar madera se quedan quietos, como posavasos.", "Maro", "Hay sitio. Si llegaste junto a alguien y se quedó atrás, también le hemos sacado una silla."],
+  ["El huerto al otro lado", "La misma mata de fresas crece encima y debajo de un arco. Una hormiga cosecha las dos a la vez.", "Aro", "En la otra orilla los frutos salen primero. Yo les mando las flores para que sepan de dónde vienen."],
+  ["El archivo de las alas", "Cientos de alas mudadas cuelgan en un corredor. Las recientes tienen escrita una fecha.", "Níspero", "Un ala sola mide el viento. Guardé la primera hasta que aprendí a despegar con las dos."],
+  ["La fiesta que quedó pequeña", "Guirnaldas antiguas rodean una mesa recién barnizada. Los vecinos han traído instrumentos diminutos.", "Lúa", "Íbamos a dar una fiesta para todos. Llegaron cuatro. La fiesta fue mucho mejor cuando les hicimos sitio."],
+] as const;
+
+export function orillaDe(sector: bigint, seed: number) {
+  const indice = Number((sector + BigInt(seed >>> 0)) % BigInt(CAPITULOS_RAICES.length));
+  const [nombre, escena, habitante, frase] = CAPITULOS_RAICES[indice]!;
+  return { nombre, escena, habitante, frase, nivel: sector.toString(2).length - 1 };
 }
