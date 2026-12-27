@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 148 archivos, 20.386 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 149 archivos, 20.418 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -32,6 +32,7 @@ Cómo aparece el texto del chat, a ritmo de lectura.
 Piezas de la app: chat, menús, barras, ajustes y móvil.
 
 - [AgentCreateModal.tsx](../../../apps/web/src/components/AgentCreateModal.tsx) · 182 líneas · lo usan 4 — Alta rapida de un rol de agente. Se extrajo de AgentsView para poder abrir el mismo formulario desde "Hoy" sin duplicar el contrato con POST /api/agent/roles. Dentro: `AgentCreateModal`.
+- [AntesalaSwitch.tsx](../../../apps/web/src/components/AntesalaSwitch.tsx) · 27 líneas · lo usa SettingsMenu.tsx — Enciende o apaga la antesala: con ella apagada, los cambios van directos a la app. Dentro: `AntesalaSwitch`.
 - [AppShell.tsx](../../../apps/web/src/components/AppShell.tsx) · 78 líneas · lo usa App.tsx — Marco de la app: columna lateral, contenido y chat. Dentro: `AppShell`.
 - [ApprovalModal.tsx](../../../apps/web/src/components/ApprovalModal.tsx) · 257 líneas · lo usa App.tsx — Ventana para revisar y decidir aprobaciones. Dentro: `ApprovalModal`.
 - [AttachmentPreview.tsx](../../../apps/web/src/components/AttachmentPreview.tsx) · 42 líneas · ningún archivo lo importa — Vista de un adjunto. Dentro: `AttachmentPreview`.
@@ -70,8 +71,8 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [NotificationsDropdown.tsx](../../../apps/web/src/components/NotificationsDropdown.tsx) · 172 líneas · lo usa TopBarV2.tsx — Campana en el topbar con lista. Dentro: `NotificationsDropdown`, `subscribeNotificationsSSE`.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
-- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 108 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
-- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 431 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
+- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 111 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
+- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 433 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 218 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 376 líneas · lo usa SidebarV2.tsx — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.

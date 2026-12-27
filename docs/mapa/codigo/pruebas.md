@@ -188,7 +188,7 @@
 - [agntes-workspace-registry.test.ts](../../../tests/agntes-workspace-registry.test.ts) · 1 — G29 distinguishes registered workspace from presentation fallback
 - [alerts.test.ts](../../../tests/alerts.test.ts) · 4 — alerta que cumple condiciÃƒÂ³n dispara
 - [analytics-overview.test.ts](../../../tests/analytics-overview.test.ts) · 6 — agrega el tenant activo: tareas, importes y cartera
-- [antesala.test.ts](../../../tests/antesala.test.ts) · 3 — no actúa hasta que existe antesala; después rechaza otras ramas y otros repos
+- [antesala.test.ts](../../../tests/antesala.test.ts) · 5 — no actúa hasta que existe antesala; después rechaza otras ramas y otros repos
 - [api.test.ts](../../../tests/api.test.ts) · 8 — API protects private data and rejects unrelated web origins
 - [audit-bridge-integration.test.ts](../../../tests/audit-bridge-integration.test.ts) · 1 — registered kernel bridges project audit and notifications, metrics and a bus-to-kernel…
 - [audit-bridge-wiring.test.ts](../../../tests/audit-bridge-wiring.test.ts) · 1 — bridge evidence requires an exported function and real import/call syntax rather than…

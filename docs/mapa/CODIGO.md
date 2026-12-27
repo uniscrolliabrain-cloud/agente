@@ -15,7 +15,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 125 | 25.100 | 30 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 126 | 25.141 | 30 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 103 | 20.677 | 27 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 78 | 11.244 | 22 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5564 | 16 KB |
@@ -24,11 +24,11 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6046 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 80 | 11.745 | 20 KB |
 | [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 207 | 22.069 | 45 KB |
-| [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 148 | 20.386 | 33 KB |
+| [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 149 | 20.418 | 34 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 283 | 32.295 | 69 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 114 | 11.297 | 34 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 184 | 22.565 | 34 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 760 | 63.830 | 114 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 186 | 22.586 | 35 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 760 | 63.857 | 114 KB |
 
 ## Las piezas que más se usan
 
@@ -36,8 +36,8 @@ Cambiar una de estas afecta a mucho código.
 
 - [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 202 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
-- [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 123 — Base de todas las peticiones: sesión, empresa activa y errores.
-- [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 107 — Reexporta los errores comunes de `packages/domain`.
+- [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 124 — Base de todas las peticiones: sesión, empresa activa y errores.
+- [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 108 — Reexporta los errores comunes de `packages/domain`.
 - [apps/server/src/tenant-scope.ts](../../apps/server/src/tenant-scope.ts) · lo usan 95 — Recuerda en qué empresa está la petición en curso.
 - [apps/server/src/engine/cognition/v2/storage.ts](../../apps/server/src/engine/cognition/v2/storage.ts) · lo usan 91 — Tablas y consultas de la memoria V2.
 - [apps/server/src/db-tenant.ts](../../apps/server/src/db-tenant.ts) · lo usan 83 — Envuelve la base de datos para que cada empresa solo vea lo suyo.
@@ -54,7 +54,7 @@ Cambiar una de estas afecta a mucho código.
 
 ### Servidor y rutas
 
-- [apps/server/src](codigo/servidor.md#appsserversrc) · 101 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+- [apps/server/src](codigo/servidor.md#appsserversrc) · 102 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
 - [apps/server/src/demo](codigo/servidor.md#appsserversrcdemo) · 2 archivos — Demostración sin llaves reales.
 - [apps/server/src/espacio](codigo/servidor.md#appsserversrcespacio) · 7 archivos — Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [apps/server/src/mail](codigo/servidor.md#appsserversrcmail) · 5 archivos — Correo propio: buzones, conversaciones, borradores y envío.
@@ -212,7 +212,7 @@ Cambiar una de estas afecta a mucho código.
 
 - [apps/web/src/asistente](codigo/web-chat.md#appswebsrcasistente) · 10 archivos — Asistente de voz: «hey Laia» y reconocer solo tu voz.
 - [apps/web/src/chat-flow](codigo/web-chat.md#appswebsrcchat-flow) · 4 archivos — Cómo aparece el texto del chat, a ritmo de lectura.
-- [apps/web/src/components](codigo/web-chat.md#appswebsrccomponents) · 61 archivos — Piezas de la app: chat, menús, barras, ajustes y móvil.
+- [apps/web/src/components](codigo/web-chat.md#appswebsrccomponents) · 62 archivos — Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [apps/web/src/components/chat](codigo/web-chat.md#appswebsrccomponentschat) · 10 archivos — Piezas de un mensaje: editar, copiar, versiones y espera.
 - [apps/web/src/components/chat-ux-v2](codigo/web-chat.md#appswebsrccomponentschat-ux-v2) · 12 archivos — El chat actual.
 - [apps/web/src/components/command-center](codigo/web-chat.md#appswebsrccomponentscommand-center) · 9 archivos — Piezas del Centro de mando.
@@ -296,10 +296,11 @@ Cambiar una de estas afecta a mucho código.
 - [clientes/agntia/sops](codigo/programas.md#clientesagntiasops) · 10 archivos — Recetas de la empresa por área.
 - [infra/correo](codigo/programas.md#infracorreo) · 1 archivo — Entrada del correo desde Cloudflare.
 - [infra/servidor](codigo/programas.md#infraservidor) · 1 archivo — Publicación automática en el servidor.
+- [infra/servidor/antesala](codigo/programas.md#infraservidorantesala) · 1 archivo — Enciende o apaga SOLO la antesala según lo elegido en Ajustes. No toca la app real ni borra datos.
 - [infra/servidor/voz](codigo/programas.md#infraservidorvoz) · 4 archivos — Voz y dictado propios.
 - [scripts](codigo/programas.md#scripts) · 62 archivos — Órdenes de consola: preparar empresas, copias, pruebas, migraciones y Termux.
 - [scripts/actors](codigo/programas.md#scriptsactors) · 1 archivo — Preparar fichas de profesionales.
-- [scripts/antesala](codigo/programas.md#scriptsantesala) · 1 archivo — Informe de la antesala.
+- [scripts/antesala](codigo/programas.md#scriptsantesala) · 2 archivos — Informe de la antesala.
 - [scripts/audits](codigo/programas.md#scriptsaudits) · 12 archivos — Auditorías automáticas del código.
 - [scripts/branding](codigo/programas.md#scriptsbranding) · 1 archivo — Comprobación de paquetes de marca.
 - [scripts/ci](codigo/programas.md#scriptsci) · 2 archivos — Comprobaciones de la CI.
@@ -319,7 +320,7 @@ Cambiar una de estas afecta a mucho código.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.
 - [ops](../../ops) · 2 archivos — Reglas de alerta e indicadores de observabilidad.
 - [tests](../../tests) · 726 archivos — Pruebas automáticas. Lista en [pruebas](codigo/pruebas.md).
-- [infra](../../infra) · 29 archivos — Servidor propio: publicación automática, correo, voz y métricas.
+- [infra](../../infra) · 32 archivos — Servidor propio: publicación automática, correo, voz y métricas.
 
 ## Cómo se pone al día
 

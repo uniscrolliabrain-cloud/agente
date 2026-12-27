@@ -1,6 +1,6 @@
 name: Antesala
 
-# ANTESALA_V1 - a main solo se llega desde antesala. Comprueba el origen, que lo auditado sea
+# ANTESALA_V1 - a main solo se llega desde antesala, salvo que esté apagada en Ajustes. Comprueba el origen, que lo auditado sea
 # exactamente lo que quedaría en main, y deja un informe en el PR. No aprueba ni fusiona nada.
 on:
   pull_request:
@@ -32,9 +32,9 @@ jobs:
           INFORME: ${{ runner.temp }}/informe.md
         run: |
           git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
-          node scripts/antesala/informe.mjs
+          ANTESALA="$(node scripts/antesala/interruptor.mjs)" node scripts/antesala/informe.mjs
       - name: dejar el informe en el PR
-        if: always() && github.event.pull_request.head.ref == 'antesala' && github.event.pull_request.head.repo.full_name == github.repository
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}

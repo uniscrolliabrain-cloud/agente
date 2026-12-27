@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 184 archivos, 22.565 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 186 archivos, 22.586 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -144,6 +144,10 @@ Publicación automática en el servidor.
 
 - [publicar.sh](../../../infra/servidor/publicar.sh) · 49 líneas — Instala en este servidor lo último de la rama `produccion`. Prepara la versión nueva aparte, cambia de golpe y, si la app no responde, vuelve a la anterior.
 
+## infra/servidor/antesala
+
+- [interruptor.sh](../../../infra/servidor/antesala/interruptor.sh) · 14 líneas — Enciende o apaga SOLO la antesala según lo elegido en Ajustes. No toca la app real ni borra datos.
+
 ## infra/servidor/voz
 
 Voz y dictado propios.
@@ -230,7 +234,8 @@ Preparar fichas de profesionales.
 
 Informe de la antesala.
 
-- [informe.mjs](../../../scripts/antesala/informe.mjs) · 139 líneas — Control e informe del PR antesala - main. Determinista: solo lee Git. Sale con 1 si el PR no viene de antesala o si main quedaría distinto de lo auditado.
+- [informe.mjs](../../../scripts/antesala/informe.mjs) · 141 líneas — Control e informe del PR antesala - main. Determinista: solo lee Git. Sale con 1 si el PR no viene de antesala o si main quedaría distinto de lo auditado.
+- [interruptor.mjs](../../../scripts/antesala/interruptor.mjs) · 5 líneas — Escribe «apagada» solo si la app lo dice sin dudas. Si no contesta, cuenta como encendida.
 
 ## scripts/audits
 

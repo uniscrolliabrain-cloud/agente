@@ -66,6 +66,7 @@ import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
 import { createElia, eliaRoutes } from "./elia.ts";
 import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
+import { antesalaRoutes, interruptor } from "./antesala.ts";
 import { esGratis, Motores, motoresRoutes } from "./motores.ts";
 import { Despertador } from "./despertador.ts";
 import { UserPresence, asksForWork, pauseAfterMs } from "./engine/user-presence.ts";
@@ -911,6 +912,8 @@ export async function createApp(
       browserConfigured: Boolean(config.workerUrl && config.workerToken),
     },
   }, 200, { "Cache-Control": "no-store" }));
+  const antesala = interruptor(config.dataDir);
+  app.get("/api/antesala", (c) => c.json(antesala.lee(), 200, { "Cache-Control": "no-store" }));
   const publicCompanyBrand = async () => {
     const tenantId = config.autonomousTenant;
     if (!tenantId || (await tenantService.tenantState(tenantId)).suspended) return null;
@@ -1582,6 +1585,7 @@ app.post("/api/billing/customer", async (c) => {
     complete: (input) => (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) }) }));
   // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
   const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
+  app.route("/api/antesala", antesalaRoutes(antesala, ({ tenantId, owner, persona }) => persona ? isFounderIdentity(owner, tenantId) : Promise.resolve(false)));
   app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));
   app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
   // DESPERTADOR_V1 - las alarmas de la agenda. El reloj solo lo arranca index.ts; aquí se monta.

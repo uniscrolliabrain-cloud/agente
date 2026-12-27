@@ -1,0 +1,8 @@
+[Unit]
+Description=Espera un cambio en el interruptor de la antesala
+
+[Path]
+PathChanged=/var/lib/agntia/antesala-interruptor
+
+[Install]
+WantedBy=multi-user.target
