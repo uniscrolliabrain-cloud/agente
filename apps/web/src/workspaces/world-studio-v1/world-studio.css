@@ -370,3 +370,8 @@ section.gm-panel h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; col
 @media (max-width: 760px) { .gm-where { top: calc(160px + env(safe-area-inset-top)); } .gm-notice { top: calc(206px + env(safe-area-inset-top)); } }
 @media (max-height: 520px) { .gm-menu { top: calc(12px + env(safe-area-inset-top)); left: 150px; right: 150px; } .gm-where { top: calc(62px + env(safe-area-inset-top)); } }
 .gm-root[data-film] .gm-notice { top: calc(68px + env(safe-area-inset-top)); }
+/* CICERONE_V1 - el plan que propone Elia. */
+.gm-plan { position: absolute; z-index: 9; left: 50%; bottom: calc(270px + env(safe-area-inset-bottom) + var(--ws-covered, 0px)); transform: translateX(-50%); display: flex; justify-content: center; gap: 8px; width: calc(100% - 24px); pointer-events: none; }
+.gm-plan button { pointer-events: auto; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #f0b83c; color: #1e1329; font: inherit; font-size: 16px; font-weight: 800; }
+.gm-plan button + button { min-width: 48px; padding: 0; background: rgba(30, 19, 41, .78); color: #fff; }
+.gm-root[data-film] .gm-plan { display: none; }

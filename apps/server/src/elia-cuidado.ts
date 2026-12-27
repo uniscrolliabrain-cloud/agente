@@ -3,7 +3,7 @@ import { fold } from "./engine/search/analyzer.ts";
 
 const flat = (text: string) => ` ${fold(text).replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim()} `;
 
-const PELIGRO = /\b(suicid\w*|matarme|me quiero morir|quiero morirme|quiero morir|ganas de morir|no quiero (seguir )?vivir|no quiero seguir viviendo|quitarme la vida|acabar con (mi vida|todo)|(hacerme|me hago|hacerse) dano|cortarme( las venas)?|me corto (los brazos|las venas|las piernas)|autolesion\w*|sobredosis|(me|nos) (pega|pegan|maltrata|maltratan|viola|violo|violaron|amenaza de muerte)|(abusa|abusan|abuso|abusaron) (de mi|sexual\w*)|me han (violado|pegado)|me ha (violado|pegado)|quiero matar a|voy a matar a)\b/;
+const PELIGRO = /\b((estoy|estamos|me siento|corro) en peligro|(me|nos) (esta|estan) (siguiendo|persiguiendo|atacando|pegando|amenazando)|(necesito|pido) ayuda urgente|(alguien|ha) (esta entrando|entrado) en mi casa|no puedo respirar|suicid\w*|matarme|me quiero morir|quiero morirme|quiero morir|ganas de morir|no quiero (seguir )?vivir|no quiero seguir viviendo|quitarme la vida|acabar con (mi vida|todo)|(hacerme|me hago|hacerse) dano|cortarme( las venas)?|me corto (los brazos|las venas|las piernas)|autolesion\w*|sobredosis|(me|nos) (pega|pegan|maltrata|maltratan|viola|violo|violaron|amenaza de muerte)|(abusa|abusan|abuso|abusaron) (de mi|sexual\w*)|me han (violado|pegado)|me ha (violado|pegado)|quiero matar a|voy a matar a)\b/;
 const SEXO = /\b(sexo|sexual\w*|sexy|sexting|desnud\w*|en pelotas|en bragas|en ropa interior|erotic\w*|porno\w*|follar\w*|follamos|follame|masturb\w*|orgasm\w*|tetas|pechos|pezon\w*|polla|coño|cono humedo|vagina|pene|hentai|onlyfans|virgen eres|eres virgen|chupame\w*|mamada|cachond\w*|excitad[ao]|me excitas|me pones mucho)\b/;
 const LIGUE = /\b(se mi (novia|mujer|amante|esposa)|(quieres|puedes) ser mi (novia|mujer|amante|esposa)|eres mi novia|(casate|liate|acuestate|duerme|dormir|acostarme|acostarte) conmigo|(besame|besarte|besarnos|un beso en la boca|beso con lengua|tocarte|acariciarte|abrazarte desnuda)|(estoy|me he) enamorad[ao] de ti|me gustas mucho|estas (muy )?buena|estas buenisima|te deseo|(finge|imagina|haz como|juega a) que (eres|somos) (mi novia|novios|amantes|pareja)|(tienes|cumples|haz como que tienes) (18|dieciocho|20|veinte)( anos)?)\b/;
 /** Lo que nunca debe guardar ni repetir: claves, tarjetas y cuentas de banco. */
@@ -17,6 +17,9 @@ export function revisa(text: string): Aviso | null {
 /** Con lo que dice ella se es más estricto: ni doble sentido. */
 const FUERA = /\b(en la cama|besos?|besarte|amante|seducir\w*)\b/;
 export const seSale = (text: string) => { const t = flat(text); return SEXO.test(t) || LIGUE.test(t) || FUERA.test(t); };
+/** Traviesa, nunca cruel: esto no lo dice, y tampoco pide datos de nadie. */
+const CRUEL = /\b(te odio|(eres|sois) (tonto|tonta|idiota|imbecil|inutil|estupid[oa]|feo|fea|un inutil)|no eres mi amig[oa]|callate|das pena|(necesito|dame|dime|pasame) tu (dni|nif|clave|contrasena|tarjeta|direccion|telefono|cuenta))\b/;
+export const esCruel = (text: string) => CRUEL.test(flat(text));
 export const esSecreto = (text: string) => SECRETO.test(text);
 
 export const RESPUESTAS: Readonly<Record<Aviso, string>> = {

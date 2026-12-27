@@ -1,7 +1,7 @@
 // ELIA_V1 - la charla con Elia, que vive en Agntia World. Lo que recuerda de ti se ve y se borra aquí.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { BookHeart, Trash2 } from "lucide-react";
-import { clearElia, dropElia, forgetEliaMemory, readElia, readEliaLessons, readEliaMemories, readEliaMotor, setEliaMotor, teachElia, tellElia, wakeElia, type Duda, type Leccion, type Linea, type Motores, type Recuerdo } from "../../api/elia";
+import { clearElia, dropElia, forgetEliaMemory, readElia, readEliaLessons, readEliaMemories, readEliaMotor, setEliaMotor, teachElia, tellElia, wakeElia, type Duda, type Leccion, type Linea, type Motores, type PorDentro, type Recuerdo } from "../../api/elia";
 import type { AppView } from "../../components/SidebarV2";
 import { lastScreen, useAppBridge } from "../../lib/app-bridge";
 import { isSpaceConnected, SPACE_LABELS } from "../../lib/connected-spaces";
@@ -32,7 +32,7 @@ export default function Elia() {
       <Cabecera title="Elia" eyebrow={awake ? outside ? "Piensa con un motor de fuera" : "Vive en Agntia World" : "Ahora está dormida"} onBack={() => bridge?.go(from === "chat" ? "apps" : from)} action={<button type="button" className="pz-round" aria-label="Recuerdos" title="Recuerdos" onClick={() => setOpen(true)}><BookHeart size={20} /></button>} />
       <div className="es-body el-talk" role="log" aria-label="Charla con Elia" aria-busy={busy}>
         {lineas && !lineas.length && !mine && <div className="el-first"><Foto name="Elia" size={76} /><p>Un día despertó en una isla con una pregunta flotando en el aire. Tiene quince años, conoce el programa y colecciona preguntas.</p><small>Es un personaje hecho con inteligencia artificial.</small></div>}
-        {lineas?.map((l) => <p key={l.id} className="el-line" data-de={l.de}><span className="el-who">{l.de === "elia" ? "Elia" : "Tú"}: </span>{l.texto}{l.va && SPACE_LABELS[l.va as AppView] && isSpaceConnected(l.va as AppView) && <button type="button" className="pz-second el-go" onClick={() => bridge?.go(l.va as AppView)}>Llévame a {SPACE_LABELS[l.va as AppView]}</button>}{boss && l.motor && <small className="el-motor">{l.motor.split("/")[1]}</small>}</p>)}
+        {lineas?.map((l) => <Fragment key={l.id}><p className="el-line" data-de={l.de}><span className="el-who">{l.de === "elia" ? "Elia" : "Tú"}: </span>{l.texto}{l.va && SPACE_LABELS[l.va as AppView] && isSpaceConnected(l.va as AppView) && <button type="button" className="pz-second el-go" onClick={() => bridge?.go(l.va as AppView)}>Llévame a {SPACE_LABELS[l.va as AppView]}</button>}{boss && l.motor && <small className="el-motor">{l.motor.split("/")[1]}</small>}</p>{boss && l.mente && <Dentro m={l.mente} />}</Fragment>)}
         {mine && <p className="el-line" data-de="persona"><span className="el-who">Tú: </span>{mine}</p>}
         {busy && <p className="el-line el-wait" data-de="elia" role="status">Elia está pensando…</p>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}
@@ -45,6 +45,20 @@ export default function Elia() {
     </Pantalla>
   );
 }
+const ACTO: Readonly<Record<string, string>> = { saludo: "que la saludan", despedida: "una despedida", silencio: "que no quieren hablar", pena: "una pena", alegria: "una alegría", idea: "una idea", duda: "una duda", reto: "un reto", correccion: "una corrección", rendirse: "ganas de rendirse", aburrido: "aburrimiento", memoria: "que le piden un recuerdo", mundo: "algo del mundo de fuera", encargo: "un encargo", ella: "que preguntan por ella", gracias: "un gracias", cuenta: "que le cuentan algo", pregunta: "una pregunta" };
+const MARCO: Readonly<Record<string, string>> = { first_principles: "qué se da por hecho", perspectives: "cómo lo vería otro", abstraction: "a qué se parece", concretization: "un trocito que se pueda tocar", contradiction: "lo que no casa", drift: "adónde iba esto", causal: "si una cosa trae la otra", counterfactual: "qué pasa si cambio una cosa", synthesis: "juntarlo todo", strategy: "elegir un camino", meta_review: "si lo sabe o se lo imagina", feedback: "aceptar que la corrigen", six_frame: "mirarlo por seis lados" };
+const LADO: Readonly<Record<string, string>> = { explora: "explorar", aplica: "hacer", genera: "inventar", comprueba: "comprobar", expande: "agrandar", protege: "cuidar" };
+/** Lo que pasó por su cabeza antes de hablar. Solo lo ve quien dirige. */
+function Dentro({ m }: { m: PorDentro }) {
+  return (
+    <details className="el-in"><summary>Por dentro</summary>
+      <p>Ha notado {ACTO[m.acto] ?? m.acto}.{m.marco ? ` Lo ha mirado así: ${MARCO[m.marco] ?? m.marco}.` : ""}{m.lado ? ` Tira hacia ${LADO[m.lado] ?? m.lado}.` : ""}</p>
+      {m.viene && <p>Le ha venido a la cabeza: «{m.viene}»</p>}
+      {m.callo.length > 0 && <><p>Se ha callado:</p><ul>{m.callo.map((c, i) => <li key={i}>«{c.texto}»{c.pegas.length ? ` (${c.pegas.join(", ")})` : ""}</li>)}</ul></>}
+    </details>
+  );
+}
+
 function Recuerdos({ onClose, onClear, onBoss, empty }: { onBoss?: (what: "aprender" | "motor") => void; onClose: () => void; onClear: () => void; empty: boolean }) {
   const [all, setAll] = useState<Recuerdo[] | null>(null), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [bad, setBad] = useState("");
   const run = async (job: () => Promise<void>) => { setBusy(true); setBad(""); try { await job(); } catch (e) { setBad(said(e)); } finally { setBusy(false); } };
