@@ -1154,6 +1154,10 @@ export async function createApp(
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
+    if (process.env.AGNTIA_PROFESSIONAL_CORPUS === "true" && !db.recordsRls) {
+      const { createProfessionalRagBindingReader } = await import("./engine/cognition/v2/professional-rag-bindings.ts");
+      cognitionV2.readProfessionalRagBindings = createProfessionalRagBindingReader(db);
+    }
     cognitionV2.userPresence = userPresence;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     const { KnowledgePreparation } = await import("./engine/cognition/v2/knowledge.ts");
