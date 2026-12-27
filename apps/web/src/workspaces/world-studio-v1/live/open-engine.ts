@@ -9,7 +9,7 @@ import { colorsOf, bodyOf } from "./build-catalog";
 import type { WorldCharacter } from "./characters";
 import { Construido, modelOf } from "./construido";
 import { person } from "./doc";
-import { CLAROS_BOSQUE, claroCercano } from "./bosque";
+import { CLAROS_BOSQUE, RAICES, claroCercano } from "./bosque";
 import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
@@ -18,7 +18,7 @@ import { dollKey, makeDoll, type Doll } from "./doll";
 import { haceFigura, trazaDe } from "./campus/figura"; // CAMPUS_V1
 import type { GameSoundEvent } from "./sound-rules";
 import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
-import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pickQuality, QUALITY, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
+import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pesoRaices, pickQuality, QUALITY, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
 
 const rad = Math.PI / 180, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -282,6 +282,7 @@ export class BigEngine {
   private fps = 60;
   private slow = 0;
   private statsAt = 0;
+  private cieloAntes: { fondo: pc.Color; niebla: pc.Color; inicio: number; fin: number } | null = null;
   private readonly resize: ResizeObserver;
   /** CAMPUS_V1 - el campus, si cabe en este mundo. */
   readonly campus: Campus | null;
@@ -302,6 +303,24 @@ export class BigEngine {
     fog.start = s.weather === "Niebla" ? 14 : s.weather === "Lluvia" ? 60 : 120; fog.end = s.weather === "Niebla" ? 130 : s.weather === "Lluvia" ? 700 : s.weather === "Nublado" ? 1500 : 2300;
   }
   private get pull() { return GRAVITY * (0.35 + ((this.settings?.gravity ?? 50) / 50) * 0.65); }
+  private ambienteDeRaices(dentro: boolean): void {
+    const fog = this.app.scene.fog, camera = this.eye.camera!;
+    if (dentro && !this.cieloAntes) {
+      this.cieloAntes = { fondo: camera.clearColor.clone(), niebla: fog.color.clone(), inicio: fog.start, fin: fog.end };
+      camera.clearColor = new pc.Color(0.10, 0.12, 0.22);
+      fog.color = new pc.Color(0.16, 0.17, 0.29);
+      fog.start = 18;
+      fog.end = 93;
+    } else if (!dentro && this.cieloAntes) {
+      const { fondo, niebla, inicio, fin } = this.cieloAntes;
+      camera.clearColor = fondo;
+      fog.color = niebla;
+      fog.start = inicio;
+      fog.end = fin;
+      this.cieloAntes = null;
+    }
+  }
+
   /** Llevar al jugador a un sitio: el mapa del campus lo usa. */
   goTo(x: number, z: number, ry = 0) { const pl = this.player; if (this.boat.aboard) return; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = x; pl.z = z; pl.y = this.alto(x, z) + 0.3; pl.vy = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
@@ -436,6 +455,25 @@ export class BigEngine {
       g.col.push(c[0] * speck, c[1] * speck, c[2] * speck, 1);
     }
     for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { if (this.conCampus && dentroCampus(ox + (i + 0.5) * cell, oz + (j + 0.5) * cell, -cell * 1.1)) continue; const k = j * stride + i; g.idx.push(k, k + stride, k + stride + 1, k, k + stride + 1, k + 1); }
+
+    // La bóveda y las raíces suspendidas forman parte de la malla de este trozo.
+    if (lod < 2 && Math.abs(ox + BIG_CHUNK / 2 - RAICES.x - 55) < 178 && Math.abs(oz + BIG_CHUNK / 2 - RAICES.z + 4) < 170) {
+      const pasos = 6, d = BIG_CHUNK / pasos;
+      const techo = (x: number, z: number) => 21 + 5 * Math.sin(x * 0.045) + 4 * Math.cos(z * 0.068);
+      for (let j = 0; j < pasos; j++) for (let i = 0; i < pasos; i++) {
+        const x = ox + i * d, z = oz + j * d, mx = x + d / 2, mz = z + d / 2;
+        if (pesoRaices(mx, mz) < 0.28) continue;
+        const y = techo(mx, mz);
+        g.quad(at(x, techo(x, z), z), at(x + d, techo(x + d, z), z),
+          at(x + d, techo(x + d, z + d), z + d), at(x, techo(x, z + d), z + d),
+          (i + j) % 2 ? "#322f51" : "#413653", 1, [mx, y + 20, mz]);
+        if ((i + j * 2) % 3 === 0) {
+          const base = at(mx - 2, y - 6, mz + 1);
+          bar(g, at(mx + 3, y, mz - 1), base, 0.36, "#5b4b73");
+          blob(g, base[0]!, base[1]!, base[2]!, 0.37, 0.55, 0.42, "#86dfbc");
+        }
+      }
+    }
 
     const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id) && !(this.conCampus && dentroCampus(p.x, p.z, 4)) && !(p.kind !== "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, p.kind === "arbol" || p.kind === "pino" ? 2.4 : 0.2)) && !(p.kind === "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, -0.4))).map((p) => (this.conCampus ? { ...p, y: this.alto(p.x, p.z) } : p));
     const groups = new Map<string, Prop[]>(), rest: Prop[] = [];
@@ -1096,6 +1134,7 @@ export class BigEngine {
       if (now - this.statsAt >= 500) {
         this.statsAt = now;
         const stats = this.app.stats as unknown as { drawCalls?: { total?: number }; frame?: { triangles?: number } }, perf = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+        this.ambienteDeRaices(pesoRaices(pl.x, pl.z) > 0.18);
         const spot = whereAt(pl.x, pl.z, boat.aboard, seed);
         this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: this.conCampus && dentroCampus(pl.x, pl.z) ? "Campus AgntiaPro" : this.campus?.orilla?.donde(pl.x, pl.z) ? "La orilla del lago" : spot.heading, at: this.campus && dentroCampus(pl.x, pl.z) ? this.campus.donde(pl.x, pl.z) : this.campus?.orilla?.donde(pl.x, pl.z) ?? spot.at });
       }
