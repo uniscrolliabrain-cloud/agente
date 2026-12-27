@@ -21,6 +21,7 @@
     "test:hanging": "tsx --import ./tests/setup.ts --test --test-timeout=10000 \"tests/**/*.test.ts\"",
     "test:coverage": "c8 --reporter=text --reporter=lcov --reporter=json-summary pnpm test",
     "test:browser": "node --experimental-strip-types --test apps/worker/tests/lifecycle.test.ts",
+    "test:parte": "tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-force-exit --test-shard=$PARTE \"tests/**/*.test.ts\" \"apps/web/tests/*.test.ts\"",
     "typecheck": "tsc --noEmit && npm --prefix apps/worker run typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",

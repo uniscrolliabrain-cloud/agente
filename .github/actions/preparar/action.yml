@@ -1,0 +1,21 @@
+# Deja lista una máquina de GitHub: Node, pnpm y dependencias, con su caché.
+name: preparar
+description: Instala Node, pnpm y las dependencias fijadas
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - shell: bash
+      run: corepack enable
+    - name: Resolve pnpm store path
+      id: pnpm-store
+      shell: bash
+      run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+    - shell: bash
+      run: corepack pnpm install --frozen-lockfile

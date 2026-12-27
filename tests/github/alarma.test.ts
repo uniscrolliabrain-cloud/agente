@@ -28,6 +28,8 @@ test("la alarma despierta al agente, que guarda en su rama y en ninguna otra", {
     } } } });
   t.after(async () => { await h.cerrar(); for (const [k, v] of Object.entries(old)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
   await h.json("a", "/api/github/connect", { method: "POST" }); await h.json("a", "/api/github/status");
+  // Una alarma cuya hora ya pasó al guardarla no suena: si el minuto está a punto de cambiar, se espera al siguiente.
+  const queda = 60_000 - Date.now() % 60_000; if (queda < 15_000) await new Promise((r) => setTimeout(r, queda + 50));
   const now = new Date(), date = now.toISOString().slice(0, 10), time = now.toISOString().slice(11, 16), base = { title: "Escribe tu cuaderno", date, time, minutes: 5, category: "", priority: "media", repeat: "no", despierta: true, zona: "UTC" };
   const pon = (person: string, extra: object = {}) => h.pedir("a", "/api/agenda", { method: "POST", body: { ...base, id: randomUUID(), person, ...extra } });
   assert.equal((await pon("yo")).status, 422); assert.equal((await pon("marcos", { zona: undefined })).status, 422); assert.equal((await pon("marcos", { zona: "Luna/Mar" })).status, 422); assert.equal((await pon("marcos", { minutes: 300 })).status, 422);
