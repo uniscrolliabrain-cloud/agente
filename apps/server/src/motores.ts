@@ -54,8 +54,8 @@ export function cadena(motor: string, env: NodeJS.ProcessEnv = process.env): Lan
 export async function pregunta(profile: LaneProfile, messages: readonly { role: string; content: string }[], tokens: number, options: { fetch?: typeof fetch; signal: AbortSignal }): Promise<string> {
   const google = profile.provider === "google", url = google ? "https://generativelanguage.googleapis.com/v1beta/openai" : profile.baseUrl ?? OPENROUTER_BASE_URL;
   const response = await (options.fetch ?? fetch)(`${url}/chat/completions`, { method: "POST", redirect: "error", signal: options.signal, headers: { "content-type": "application/json", authorization: `Bearer ${profile.apiKey}` },
-    // Los de fuera piensan antes de hablar y ese pensamiento también cuenta en el tope.
-    body: JSON.stringify({ model: profile.model, messages, max_tokens: tokens + 700, ...(profile.provider !== "openrouter" ? {} : { reasoning: { effort: "low" }, ...(profile.model.endsWith(":free") ? {} : { provider: { data_collection: "deny" } }) }) }) });
+    // Los de fuera piensan antes de hablar y ese pensamiento también cuenta en el tope. A los de NVIDIA se les pide que no: tardan medio segundo en vez de diez.
+    body: JSON.stringify({ model: profile.model, messages, max_tokens: tokens + 700, ...(profile.baseUrl === NVIDIA_URL ? { chat_template_kwargs: { enable_thinking: false } } : {}), ...(profile.provider !== "openrouter" ? {} : { reasoning: { effort: "low" }, ...(profile.model.endsWith(":free") ? {} : { provider: { data_collection: "deny" } }) }) }) });
   if (!response.ok) { await response.body?.cancel(); throw Error(`MODEL_${response.status}`); }
   const said = (await response.json() as { choices?: { message?: { content?: unknown } }[] }).choices?.[0]?.message?.content;
   return typeof said === "string" ? said : "";

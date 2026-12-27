@@ -6,10 +6,19 @@ export interface SoundSettings { master: number; ambiente: number; efectos: numb
 const DEFAULT_SETTINGS: SoundSettings = { master: 0.8, ambiente: 0.5, efectos: 0.85, voz: 0.9 };
 const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
+/** ECO_V1 - un poco de sala: dos rebotes cortos y apagados. La voz suena en el mundo y no dentro del móvil. */
+function eco(ctx: AudioContext, from: AudioNode, to: AudioNode): void {
+  const delay = ctx.createDelay(0.5), back = ctx.createGain(), soft = ctx.createBiquadFilter(), wet = ctx.createGain();
+  delay.delayTime.value = 0.095; back.gain.value = 0.22; soft.type = "lowpass"; soft.frequency.value = 2600; wet.gain.value = 0.2;
+  from.connect(to); from.connect(delay); delay.connect(soft); soft.connect(back); back.connect(delay); soft.connect(wet); wet.connect(to);
+}
+
 export class GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private voiceBus: GainNode | null = null;
+  /** Las voces ya con su eco: lo que se oye y lo que se graba. */
+  private voiceOutBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private settings: SoundSettings = { ...DEFAULT_SETTINGS };
@@ -34,7 +43,7 @@ export class GameAudio {
       if (!Ctor) return;
       try { this.context = new Ctor(); } catch { return; }
       this.master = this.context.createGain(); this.master.connect(this.context.destination);
-      this.voiceBus = this.context.createGain(); this.voiceBus.connect(this.context.destination);
+      this.voiceBus = this.context.createGain(); this.voiceOutBus = this.context.createGain(); this.voiceOutBus.connect(this.context.destination); eco(this.context, this.voiceBus, this.voiceOutBus);
       this.sfxBus = this.context.createGain(); this.sfxBus.connect(this.master);
       this.musicBus = this.context.createGain(); this.musicBus.connect(this.master);
       this.applyVolumes();
@@ -46,9 +55,15 @@ export class GameAudio {
   /** Copia de lo que suena, para grabarlo con el vídeo. `voice` añade tu micrófono solo a la grabación. */
   tap(voice?: MediaStream | null): { stream: MediaStream; close(): void } | null {
     if (!this.context || !this.master) return null;
-    const master = this.master, out = this.context.createMediaStreamDestination(); master.connect(out); this.voiceBus?.connect(out); const voices = this.voiceBus;
+    const master = this.master, out = this.context.createMediaStreamDestination(); master.connect(out); this.voiceOutBus?.connect(out); const voices = this.voiceOutBus;
     const mic = voice?.getAudioTracks().length ? this.context.createMediaStreamSource(voice) : null; mic?.connect(out);
     return { stream: out.stream, close: () => { try { master.disconnect(out); voices?.disconnect(out); } catch { /* ya cerrado */ } mic?.disconnect(); } };
+  }
+  /** Tu voz por los cascos, con el mismo eco que las demás. Va aparte: no entra en lo que se graba. Devuelve cómo apagarla. */
+  oirme(stream: MediaStream): (() => void) | null {
+    const ctx = this.context; if (!ctx) return null;
+    const from = ctx.createMediaStreamSource(stream), level = ctx.createGain(), out = ctx.createGain(); level.gain.value = 0.7; from.connect(level); eco(ctx, level, out); out.connect(ctx.destination);
+    return () => { from.disconnect(); level.disconnect(); out.disconnect(); };
   }
   setVolume(kind: keyof SoundSettings, value: number): void { this.settings = { ...this.settings, [kind]: clamp01(value) }; this.applyVolumes(); }
   private applyVolumes(): void {

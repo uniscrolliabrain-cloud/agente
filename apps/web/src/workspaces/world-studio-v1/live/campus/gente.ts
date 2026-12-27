@@ -15,6 +15,8 @@ export function personajesCampus(): WorldCharacter[] {
 }
 export { MENTES_ENCENDIDAS, VECINOS } from "./gente-datos";
 type Vida = ReturnType<typeof vida>;
+/** Por debajo de esto ya es agua: quien acompaña espera en la orilla. */
+const SECO = -0.35;
 /** Un sitio de la semana: por dónde anda allí. `y` fija la altura donde no hay suelo que buscar, como en un muelle. */
 export interface Parada { clave: string; dormir: boolean; ronda: Vecino["ronda"]; y?: number; alto: number }
 interface Vivo { q: Vecino; /** Dónde le toca estar según lo que escribió. */ parada?: Parada; ronda: Vecino["ronda"]; /** Su casa en la orilla, si no duerme en el campus. */ casa?: Vida; f: Figura | null; x: number; y: number; z: number; ry: number; i: number; para: number; sentado: boolean; anda?: number }
@@ -30,7 +32,7 @@ export class Gente {
   private agendaAt = -1;
   /** Cambiar de sitio solo cuando nadie mira: delante de ti no desaparece ni aparece nadie. */
   private mueve(q: Vivo, p: Parada | null, x: number, z: number) {
-    if ((p?.clave ?? "") === (q.parada?.clave ?? "") || this.jinetes.has(q.q.id)) return; const ve = (a: number, b: number) => Math.hypot(a - x, b - z) < 45, [nx, nz] = p && !p.dormir ? p.ronda[0]! : [1e6, 1e6]; if (q.f && (ve(q.x, q.z) || ve(nx, nz))) return;
+    if ((p?.clave ?? "") === (q.parada?.clave ?? "") || this.jinetes.has(q.q.id) || this.conmigo.has(q.q.id)) return; const ve = (a: number, b: number) => Math.hypot(a - x, b - z) < 45, [nx, nz] = p && !p.dormir ? p.ronda[0]! : [1e6, 1e6]; if (q.f && (ve(q.x, q.z) || ve(nx, nz))) return;
     if (p) q.parada = p; else delete q.parada; q.sentado = false; q.para = 2; this.vuelve(q);
   }
   private vuelve(q: Vivo) { const p = q.parada; if (p && !p.dormir) { [q.x, q.z] = p.ronda[0]! as [number, number]; q.y = p.y ?? this.piso(q.x, q.z, p.alto); q.i = 0; return; } [q.x, q.z] = q.ronda[0]! as [number, number]; q.y = q.casa ? this.piso(q.x, q.z, q.casa.noche.y) : nivel(q.x) + 0.1; q.i = 0; }
@@ -40,6 +42,22 @@ export class Gente {
   /** Sentar a alguien en una criatura. `null` lo devuelve a su sitio. */
   monta(id: string, p: { x: number; y: number; z: number; ry: number } | null) { if (p) { this.jinetes.set(id, p); return; } if (!this.jinetes.delete(id)) return; const q = this.vivos.find((v) => v.q.id === id); if (q) { this.vuelve(q); q.para = 2; } }
   private readonly jinetes = new Map<string, { x: number; y: number; z: number; ry: number }>();
+  /** COMPAÑIA_V1 - quien viene contigo: te sigue andando o corriendo y, si la dejas en un sitio, te espera. */
+  private readonly conmigo = new Map<string, { modo: "sigue" | "quieta"; atasco: number }>();
+  /** Las paredes: el campus dice hasta dónde se puede pasar. */
+  choca: ((x: number, z: number, y: number) => { x: number; z: number }) | null = null;
+  acompana(id: string, modo: "sigue" | "quieta"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q) return false; if (this.conmigo.get(id)?.modo !== modo) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
+  viene(id: string) { return this.conmigo.get(id)?.modo ?? null; }
+  private contigo(q: Vivo, c: { modo: "sigue" | "quieta"; atasco: number }, dt: number, x: number, y: number, z: number): number {
+    let k = Math.hypot(x - q.x, z - q.z), anda = 0;
+    // Has viajado de golpe, o hay algo en medio: aparece a tu espalda en vez de cruzar el mapa.
+    if (c.modo === "sigue" && (k > 45 || c.atasco > 2.5)) { q.x = x + 1.9; q.z = z + 1.9; q.y = this.piso(q.x, q.z, y + 0.5); c.atasco = 0; k = Math.hypot(x - q.x, z - q.z); }
+    if (c.modo === "sigue" && k > 2.7) {
+      const v = Math.min(k - 2.4, (k > 9 ? 12.5 : k > 5 ? 6 : 3) * dt), nx = q.x + ((x - q.x) / k) * v, nz = q.z + ((z - q.z) / k) * v, p = this.choca?.(nx, nz, q.y) ?? { x: nx, z: nz }, ny = this.piso(p.x, p.z, q.y);
+      if (ny < SECO || Math.abs(ny - q.y) > 1.3) c.atasco += dt; else { const hecho = Math.hypot(p.x - q.x, p.z - q.z); c.atasco = hecho < v * 0.3 ? c.atasco + dt : 0; q.x = p.x; q.z = p.z; q.y = ny; anda = k > 5 ? 1 : 0.62; }
+    } else { c.atasco = 0; q.y = this.piso(q.x, q.z, q.y); }
+    const a = (Math.atan2(x - q.x, z - q.z) * 180) / Math.PI, r = ((a - q.ry + 540) % 360) - 180; if (k < 60) q.ry += Math.max(-300 * dt, Math.min(300 * dt, r)); return anda;
+  }
   gesto(id: string, g: string, s = 4, t = 0) { this.gestos.set(id, { g, hasta: t + s }); }
   donde() { return this.vivos.map((q) => ({ id: q.q.id, nombre: q.q.nombre, papel: q.q.papel, x: q.x, y: q.y, z: q.z, ry: q.ry, anda: q.anda ?? 0, visible: !!q.f, ropa: q.q.ropa })); }
   cerca(x: number, y: number, z: number, r = 2.6) { let m: Vivo | null = null, d = r; for (const q of this.vivos) { const k = Math.hypot(q.x - x, q.z - z); if (k < d && Math.abs(q.y - y) < 2) { d = k; m = q; } } return m ? { id: m.q.id, nombre: m.q.nombre } : null; }
@@ -49,6 +67,12 @@ export class Gente {
     for (const q of this.vivos) {
       const e = this.puestos.get(q.q.id); if (e) { if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(e.x, e.y, e.z); q.f.root.setLocalEulerAngles(0, e.ry, 0); q.f.pose(t, e.anda, "Quieto"); continue; }
       const j = this.jinetes.get(q.q.id); if (j) { q.x = j.x; q.y = j.y; q.z = j.z; q.ry = j.ry; q.sentado = false; }
+      const c = this.conmigo.get(q.q.id);
+      if (c && !j) {
+        // La dejaste esperando y te has ido lejos: vuelve a su vida.
+        if (c.modo === "quieta" && Math.hypot(q.x - x, q.z - z) > 90) { this.conmigo.delete(q.q.id); this.vuelve(q); }
+        else { const anda = this.contigo(q, c, dt, x, y, z), ge = this.gestos.get(q.q.id); if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(q.x, q.y, q.z); q.f.root.setLocalEulerAngles(0, q.ry, 0); q.f.pose(t + q.q.alto0, anda, ge && ge.hasta > t && !anda ? ge.g : "Quieto"); q.anda = anda; continue; }
+      }
       // De noche, cada cual en su despacho o en su casa; de día, en su sitio.
       const d = DESPACHOS.find((k) => k.id === q.q.id)!; const duerme = q.parada ? q.parada.dormir : noche, ronda = q.parada && !q.parada.dormir ? q.parada.ronda : q.ronda; if (!j && duerme !== q.sentado) { q.sentado = duerme; if (duerme && q.casa) Object.assign(q, q.casa.noche); else if (duerme) { const s = d.norte ? 1 : -1; q.x = d.x + s * 0.1; q.z = d.z - s * 3.1; q.y = nivel(0) + 7 + 0.52; q.ry = d.norte ? 0 : 180; } else this.vuelve(q); }
       const lejos = Math.hypot(q.x - x, q.z - z), alt = Math.abs(q.y - y); if (lejos > R + 12) { if (q.f) { q.f.destroy(); q.f = null; } } else if (lejos < R && !q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } if (!q.f && lejos > R * 1.5) continue;

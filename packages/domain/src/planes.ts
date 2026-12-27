@@ -15,4 +15,14 @@ export const PLANES: readonly Plan[] = [
   p("granja", "La granja", { zona: "granja" }, "protege", "granja animales gallina vaca huerto", "En la granja hay animales y al lado está el huerto. Se va a mirar y a pasear.", "A la granja. Los animales no tienen prisa. Aprende."),
   p("deporte", "Pistas de deporte", { zona: "deporte" }, "aplica", "deporte pádel baloncesto correr pistas", "Están las pistas de pádel y baloncesto. De momento se pasean y se corre por ellas: jugar con pelota todavía no se puede.", "A las pistas. Sin pelota. Con piernas. Corre."),
 ];
+/** Lo que se le pide a Elia con el cuerpo: que venga detrás, que se quede o que lleve a un sitio. */
+export type Orden = "sigue" | "quieta" | "lleva";
+const llano = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+export function ordenDe(text: string): Orden | undefined {
+  const t = llano(text);
+  if (/\b(no me sigas|deja de seguirme|quedate|espera(me)? aqui|parate|no te muevas|quieta|vete a (tu )?casa)\b/.test(t)) return "quieta";
+  if (/\b(sigueme|siguenos|acompana(me|nos)|ven(te)?( aqui| conmigo| con nosotros)?$|ven(te)? (aqui|conmigo|con nosotros|ya|elia)|vienes conmigo|elia ven|no te quedes ahi)\b/.test(t)) return "sigue";
+  if (/\b(llevame|llevanos|vamos (al|a la|a los|a las|a un|a una|con)|quiero ir|ir (al|a la|a los|a las))\b/.test(t)) return "lleva";
+  return undefined;
+}
 export const planDe = (id: string) => PLANES.find((x) => x.id === id);

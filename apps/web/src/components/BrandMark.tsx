@@ -14,11 +14,12 @@ const TONES: Record<Tone, { ribbon: string[]; ret: string[]; gold: string[]; fol
 
 // BRAND_MARK_V2 - emblema de cinta en degradado (morado -> dorado), el mismo
 // de Agntia Code. Sustituye al chevron negro: una sola marca en toda la app.
-export function BrandMark({ size = 28, tone = "color" }: { size?: number; tone?: Tone }) {
+/** `casa`: siempre el emblema dibujado, aunque la empresa tenga su propia imagen. */
+export function BrandMark({ size = 28, tone = "color", casa = false }: { size?: number; tone?: Tone; casa?: boolean }) {
   const id = useId();
   const brand = useBrand()?.brand;
   const image = brand?.logo ?? brand?.icon;
-  if (image) return <img className="company-brand-image" src={brandImage(image)} width={size} height={size} alt="" />;
+  if (image && !casa) return <img draggable={false} className="company-brand-image" src={brandImage(image)} width={size} height={size} alt="" />;
   const t = TONES[tone];
   return (
     <svg width={size} height={size} viewBox="362 178 556 498" fill="none" aria-hidden="true" focusable="false">

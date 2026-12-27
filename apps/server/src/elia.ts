@@ -14,8 +14,8 @@ import { esCruel, esSecreto, limpia, RESPUESTAS, revisa, seSale, type Aviso } fr
 import { FICHAS_ELIA, IDENTIDAD, MUESTRAS, SOBRE_ELLA, VIVENCIAS, type FichaElia } from "./elia-ficha.ts";
 import { PRIVATE_MEMORIES_COLLECTION, type MemoryService } from "./engine/memory.ts";
 import { terms } from "./engine/search/analyzer.ts";
-import { BASTA, DE_VERAS, elige, juzga, piensa, SIN_PLAN, porDentro, vigentes, type Pensado, type PorDentro } from "./elia-mente.ts";
-import type { Plan } from "../../../packages/domain/src/planes.ts";
+import { BASTA, DE_VERAS, elige, firme, juzga, piensa, SIN_PLAN, porDentro, vigentes, type Pensado, type PorDentro } from "./elia-mente.ts";
+import { ordenDe, type Orden, type Plan } from "../../../packages/domain/src/planes.ts";
 import { createMotor } from "./elia-motor.ts";
 import { SIEMPRE } from "./elia-voz.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
@@ -69,14 +69,18 @@ const LARGO = 450, CORTO = 60;
 const AMPLIA = /\b(expl[ií]ca\w*|cu[eé]nta(me|nos)|detalle|paso a paso|historia|cuento|m[aá]s largo)\b/i;
 /** Cómo habla con la mente encendida. No toca quién es: eso sigue en IDENTIDAD. */
 const MANERA = "\n\nCómo hablas en esta charla: poco. Una frase, a veces dos, con palabras sencillas y tuyas. Contestas a lo último que te han dicho. Puedes tener una ocurrencia si nace de eso. No explicas, no animas por animar y no ofreces ayuda. Ves una cosa, le das la vuelta y te quedas con lo que importa. Si hay que ir a algún sitio, tiras tú de los demás.";
+/** Con un modelo grande no hacen falta muletas: escucha, contesta a eso y hace caso. */
+const MANERA_GRANDE = "\n\nCómo hablas en esta charla: poco, una o dos frases cortas. Primero contestas de verdad a lo que te acaban de decir; después, si sale solo, una ocurrencia. Haces caso: si te piden algo que en el juego se puede hacer, dices que sí y vais. Si te corrigen, lo aceptas a la primera. Sigues el hilo de la charla y no cambias de tema. Nada de frases sueltas que no vengan a cuento.";
 /** Repite sus propias instrucciones: cinco palabras seguidas de ellas ya no es hablar, es leerlas. */
 const trozos = (t: string) => { const w = t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[a-zñ0-9]+/g) ?? []; return w.slice(4).map((_, i) => w.slice(i, i + 5).join(" ")); };
-const INSTRUCCIONES = new Set((IDENTIDAD + MANERA).split(/[.\n]+/).filter((x) => /\b(eres|dices|contestas|hablas|puedes|tienes|te|explicas|ofreces|tu|nadie)\b/i.test(x) && !/recuerdo|cuaderno|«/i.test(x)).flatMap(trozos));
+const INSTRUCCIONES = new Set((IDENTIDAD + MANERA + MANERA_GRANDE).split(/[.\n]+/).filter((x) => /\b(eres|dices|contestas|hablas|puedes|tienes|te|explicas|ofreces|tu|nadie)\b/i.test(x) && !/recuerdo|cuaderno|«/i.test(x)).flatMap(trozos));
 export const seLee = (t: string) => trozos(t).some((x) => INSTRUCCIONES.has(x));
 /** Lo fijo va delante para que el modelo lo lea una sola vez; lo que cambia va con la última frase. */
 export const FIJO: readonly Turno[] = [{ role: "system", content: IDENTIDAD }, ...MUESTRAS.flatMap(({ dice, elia }): Turno[] => [{ role: "user", content: dice }, { role: "assistant", content: elia }])];
 export const FIJO_MENTE: readonly Turno[] = [{ role: "system", content: IDENTIDAD + MANERA }, ...SIEMPRE.flatMap(({ dice, elia }): Turno[] => [{ role: "user", content: dice }, { role: "assistant", content: elia }])];
+export const FIJO_GRANDE: readonly Turno[] = [{ role: "system", content: IDENTIDAD + MANERA_GRANDE }, ...FIJO.slice(1)];
 export interface Guion { turnos: Turno[]; /** Desde aquí, lo de ahora: sus apuntes y la pregunta. */ solo: number; /** La pantalla de la que se habla. */ va?: string; /** No tiene apuntes de eso: se guarda para que alguien se lo enseñe. */ duda?: boolean; /** Sus apuntes, si de esto sabe: con ellos puede alargarse. */ sabe?: string }
+const HACE: Readonly<Record<Orden, string>> = { sigue: "Me pide que vaya detrás: ya voy andando a su lado. Se lo digo corto.", quieta: "Me pide que me quede aquí: me quedo. Se lo digo corto.", lleva: "Me pide ir a un sitio: vamos ya. Se lo digo corto." };
 /** Lo que le han enseñado, si la pregunta es casi la misma. */
 export function aprendida(text: string, lecciones: readonly Leccion[]): Leccion | undefined {
   const asked = new Set(terms(text)); if (!asked.size) return undefined;
@@ -85,8 +89,8 @@ export function aprendida(text: string, lecciones: readonly Leccion[]): Leccion 
 }
 /** Entre 8 y 16 frases: se corta a saltos para que el modelo no tenga que releerlo todo en cada respuesta. */
 function reciente(lineas: readonly Linea[]): Linea[] { const all = lineas.filter((l) => !l.aviso); return all.slice(Math.max(0, Math.floor((all.length - TURNOS) / TURNOS) * TURNOS)); }
-const charla = (text: string, lineas: readonly Linea[], nota: string, mente?: Pensado): Turno[] => [...(mente ? FIJO_MENTE : FIJO), ...reciente(lineas).map((l): Turno => ({ role: l.de === "elia" ? "assistant" : "user", content: l.texto.slice(0, 300) })), ...(AMPLIA.test(text) ? [] : mente?.ejemplos ?? []).flatMap(({ dice, elia }): Turno[] => [{ role: "user", content: dice }, { role: "assistant", content: elia }]), ...(nota ? [{ role: "user", content: "¿Qué tienes en la cabeza ahora mismo?" }, { role: "assistant", content: nota }] satisfies Turno[] : []), { role: "user", content: text }];
-export function guion(input: { text: string; name?: string | undefined; lineas: readonly Linea[]; recuerdos: readonly AgentMemory[]; lugar?: string | undefined; pantalla?: string | undefined; lecciones?: readonly Leccion[]; now?: number; mente?: Pensado | undefined; /** Lo que va a proponer en el juego. */ plan?: Plan | undefined }): Guion {
+const charla = (text: string, lineas: readonly Linea[], nota: string, mente?: Pensado, grande = false): Turno[] => [...(grande ? FIJO_GRANDE : mente ? FIJO_MENTE : FIJO), ...reciente(lineas).map((l): Turno => ({ role: l.de === "elia" ? "assistant" : "user", content: l.texto.slice(0, 300) })), ...(AMPLIA.test(text) ? [] : mente?.ejemplos ?? []).flatMap(({ dice, elia }): Turno[] => [{ role: "user", content: dice }, { role: "assistant", content: elia }]), ...(nota ? [{ role: "user", content: "¿Qué tienes en la cabeza ahora mismo?" }, { role: "assistant", content: nota }] satisfies Turno[] : []), { role: "user", content: text }];
+export function guion(input: { text: string; name?: string | undefined; lineas: readonly Linea[]; recuerdos: readonly AgentMemory[]; lugar?: string | undefined; pantalla?: string | undefined; lecciones?: readonly Leccion[]; now?: number; mente?: Pensado | undefined; /** Lo que va a proponer en el juego. */ plan?: Plan | undefined; /** Piensa con un modelo grande de fuera. */ grande?: boolean; /** Lo que le pide que haga en el juego. */ orden?: Orden | undefined }): Guion {
   const { lineas, text, name, recuerdos, plan } = input, last = reciente(lineas), before = last.filter((l) => l.de === "persona").at(-1)?.texto ?? "";
   const grave = lineas.slice(-6).some((l) => l.aviso === "peligro"), pide = PREGUNTA.test(text) || DE_USO.test(text), memoria = MEMORIA.test(text);
   const aqui = input.pantalla ? FICHAS_ELIA.find((x) => x.va === input.pantalla) : undefined, sabida = pide ? aprendida(text, input.lecciones ?? []) : undefined;
@@ -99,16 +103,21 @@ export function guion(input: { text: string; name?: string | undefined; lineas: 
   const recuerda = memoria ? (eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 3).length ? eligeRecuerdos(recuerdos, text.replace(MEMORIA, " "), 3) : recuerdos.slice(0, 3)) : eligeRecuerdos(recuerdos.filter((m) => !last.some((l) => l.texto.includes(m.text))), text, 1);
   const sabe = [plan ? `Le propongo ir a «${plan.nombre}». ${plan.que}` : "", sabida ? `Esto me lo han enseñado: ${sabida.respuesta}` : "", ...apuntes.map((x) => x.texto), ...recuerda.map((m) => `${name ?? "Quien me habla"} me contó el ${dia(m.createdAt)}: «${m.text}»`)].filter(Boolean).join("\n");
   const nota = [
-    name ? `Estoy hablando con ${name}.` : "", input.lugar ? `Estoy ${input.lugar}.` : "",
+    name ? `Estoy hablando con ${name}.` : "", input.orden ? HACE[input.orden] : "", input.lugar ? `Estoy ${input.lugar}.` : "",
     /\bqu[eé] (hora|d[ií]a) es\b/i.test(text) ? `Ahora es ${hora(input.now ?? Date.now())}.` : "",
     sabe, DE_VERAS.test(text) ? "Mis historias son cuentos de cuando me imaginaron. No me han pasado de verdad." : "", memoria && !recuerda.length ? "Todavía no me ha contado nada que recuerde." : "",
     duda ? "Hay cosas del programa que no me ha enseñado nadie. Esta es una: la apunto y pregunto." : "",
     grave ? "Hace un momento me ha contado algo muy serio: nada de juegos, hablo claro y le animo a hablar con alguien de confianza." : "", AMPLIA.test(text) && input.mente ? "Esto me lo ha pedido con calma: lo cuento yo, entero, en cuatro o cinco frases." : plan ? "Se lo digo corto y con ganas, como quien enseña su casa." : input.mente?.nota ?? "",
   ].filter(Boolean).join("\n");
-  const turnos = charla(text, lineas, nota, input.mente);
+  const turnos = charla(text, lineas, nota, input.mente, input.grande);
   return { turnos, solo: nota ? -3 : -1, ...(programa?.va && programa.va !== input.pantalla ? { va: programa.va } : {}), ...(duda ? { duda } : {}), ...(sabe ? { sabe } : {}) };
 }
 
+/** Lo pensado, sin frases hechas: queda lo que recuerda y lo que no puede salirle mal. */
+function grandes(p: Pensado, text: string): Pensado {
+  const { chispa: _, ...resto } = p, fija = firme(text)?.dice, suya = p.viene?.que === "historia";
+  return { ...resto, ejemplos: [], nota: p.leido || (p.viene && !suya) ? p.nota.split(/(?=Me acuerdo|De esto)/).at(-1)! : "", ...(fija ? { chispa: fija } : {}) };
+}
 export interface EliaOptions { db: Db; memory: Pick<MemoryService, "rememberPrivate">; nameOf?: (owner: string) => Promise<string | undefined>; /** Quien dirige ve lo que no supo y se lo enseña. */ dirige?: (owner: string, tenantId: string) => Promise<boolean>; url?: string; model?: string; on?: boolean; /** Con qué motor piensa: se elige aquí o en Ajustes › Modelos. */ motores?: Pick<Motores, "todo" | "pon">; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; waitMs?: number; /** Apagada (`ELIA_MENTE=0`), habla como antes: una sola respuesta, sin pensarla. */ mente?: boolean }
 export function createElia({ db, memory, nameOf, dirige = async () => false, url = process.env.ELIA_URL?.trim() || "http://127.0.0.1:11434", model = process.env.ELIA_MODEL?.trim() || "salamandra", on = process.env.ELIA !== "0", motores: elegidos, env = process.env, fetch: transport = fetch, waitMs = 90_000, mente: pensando = process.env.ELIA_MENTE !== "0" }: EliaOptions) {
   const motores = createMotor({ url, model, waitMs, fetch: transport, env }), suyo = (owner: string) => `elia:${owner}`, talking = new Set<string>();
@@ -156,9 +165,13 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
           answer = (VIVENCIAS.find((v) => !contadas.includes(v.texto)) ?? VIVENCIAS[lineas.length % VIVENCIAS.length]!).texto;
         } else {
           const name = await nameOf?.(owner).catch(() => undefined), grave = lineas.slice(-6).some((l) => l.aviso === "peligro");
-          propone = pensando && !grave && pantalla === "gaming" ? elige(text, lineas) : undefined;
-          const mente = pensando ? piensa({ plan: propone, text, lineas, recuerdos: valen, delante: reciente(lineas).length, grave }) : undefined;
-          const plan = guion({ plan: propone, text, name, lineas, recuerdos: valen, lugar, pantalla, lecciones: await lecciones(), mente }), now = await motor();
+          propone = pensando && !grave && pantalla === "gaming" && !["sigue", "quieta"].includes(ordenDe(text) ?? "") ? elige(text, lineas) : undefined;
+          const now = await motor();
+          const grande = !esDeCasa(now), orden = pantalla === "gaming" && !grave ? ordenDe(text) : undefined;
+          const pensado = pensando ? piensa({ plan: propone, text, lineas, recuerdos: valen, delante: reciente(lineas).length, grave }) : undefined;
+          // Al grande las frases hechas y los marcos lo despistan: solo se le dan los recuerdos que vengan a cuento.
+          const mente = pensado && grande ? grandes(pensado, text) : pensado;
+          const plan = guion({ plan: propone, grande, orden, text, name, lineas, recuerdos: valen, lugar, pantalla, lecciones: await lecciones(), mente });
           va = plan.va; con = now;
           if (plan.duda) await apunta(text, pantalla);
           const think = async (turnos: readonly Turno[], largo = LARGO, calor?: number) => { const said = await motores.di(now, turnos, largo, calor).catch((e: unknown) => { if (e instanceof AppError) throw e; throw new AppError("Elia no contesta ahora mismo. Prueba en un momento.", 503); }); return { texto: limpia(said.texto), fe: said.fe }; };
@@ -180,7 +193,7 @@ export function createElia({ db, memory, nameOf, dirige = async () => false, url
             // Si tiene el recuerdo y no le sale decirlo, lo lee de su cuaderno.
             else { answer = mente.leido && !dice?.pegas.every((x) => !x.includes("recuerd") && !x.includes("olvidado")) ? mente.leido : dice?.texto ?? ""; dentro = porDentro(mente, callo); }
           } else answer = (await think(plan.turnos)).texto;
-          if (wrong(answer) || calca(answer)) answer = (await think([...(mente ? FIJO_MENTE : FIJO), ...plan.turnos.slice(plan.solo)])).texto;
+          if (wrong(answer) || calca(answer)) answer = (await think([...(grande ? FIJO_GRANDE : mente ? FIJO_MENTE : FIJO), ...plan.turnos.slice(plan.solo)])).texto;
           if (wrong(answer)) answer = "Me he hecho un lío. ¿Me lo dices de otra forma?";
         }
         const mark = aviso ? { aviso } : {};
