@@ -17,7 +17,7 @@ export default function AntesalaSwitch() {
   return (
     <>
       <button type="button" className="aj-row" role="switch" aria-checked={state.encendida} disabled={busy} onClick={() => void change()}>
-        <DoorOpen size={20} aria-hidden="true" /><span>Antesala</span><small>{state.encendida ? "Encendida" : "Apagada: directo a la app"}</small>
+        <DoorOpen size={20} aria-hidden="true" /><span>Antesala</span><small>{state.encendida ? "Encendida" : "Apagada"}</small>
         <i className="aj-switch" data-on={state.encendida} aria-hidden="true" />
       </button>
       {error && <p className="aj-text" role="alert">{error}</p>}
