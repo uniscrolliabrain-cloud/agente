@@ -138,7 +138,7 @@ Cuando pasa algo, proponer el siguiente paso.
 
 Buscador general.
 
-- [analyzer.ts](../../../apps/server/src/engine/search/analyzer.ts) · 114 líneas · lo usan 11 · 1 prueba — Analizador de texto para español (y términos ingleses habituales). Dentro: `fold`, `words`, `stem`, `terms`, `editDistance`.
+- [analyzer.ts](../../../apps/server/src/engine/search/analyzer.ts) · 114 líneas · lo usan 12 · 1 prueba — Analizador de texto para español (y términos ingleses habituales). Dentro: `fold`, `words`, `stem`, `terms`, `editDistance`.
 - [engine.ts](../../../apps/server/src/engine/search/engine.ts) · 311 líneas · lo usan 4 · 1 prueba — Motor de búsqueda del patrimonio de información (archivos de los repositorios y chats). Dentro: `passages`, `SearchIndex`, `snippet`, `SearchDocKind`, `SearchDoc`.
 - [store.ts](../../../apps/server/src/engine/search/store.ts) · 57 líneas · lo usan 4 · 1 prueba — Persistencia del índice en disco (JSON comprimido). El índice invertido se reconstruye al cargar: es rápido y evita guardar estructuras frágiles. Dentro: `searchDir`, `indexPath`, `readSnapshot`, `writeSnapshot`, `LiveSearchIndex`.
 

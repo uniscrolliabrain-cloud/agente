@@ -8,7 +8,7 @@ Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza de
 Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 
 - [learning.ts](../../../apps/server/src/engine/learning.ts) · 36 líneas · lo usa service.ts — Guarda hechos aprendidos sin repetirlos. Dentro: `LearningService`.
-- [memory.ts](../../../apps/server/src/engine/memory.ts) · 494 líneas · lo usan 8 · 6 pruebas — Memoria clásica: guardar, recordar por significado y olvidar. Dentro: `PROFILE_FACTS_COLLECTION`, `PRIVATE_MEMORIES_COLLECTION`, `publishProfileFact`, `currentProfileFacts`, `MemoryService`.
+- [memory.ts](../../../apps/server/src/engine/memory.ts) · 494 líneas · lo usan 8 · 7 pruebas — Memoria clásica: guardar, recordar por significado y olvidar. Dentro: `PROFILE_FACTS_COLLECTION`, `PRIVATE_MEMORIES_COLLECTION`, `publishProfileFact`, `currentProfileFacts`, `MemoryService`.
 - [rag.ts](../../../apps/server/src/engine/rag.ts) · 680 líneas · lo usan 13 · 16 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
 
 ## apps/server/src/engine/cognition/chromatic
@@ -88,7 +88,7 @@ Historia larga: comprender a personas y empresas con el tiempo.
 - [pack.ts](../../../apps/server/src/engine/cognition/v2/longitudinal/pack.ts) · 71 líneas · lo usa memory.ts · 1 prueba — Ajusta el contexto al tamaño permitido. Dentro: `packLongitudinalContext`, `ContextPackItem`.
 - [proposal.ts](../../../apps/server/src/engine/cognition/v2/longitudinal/proposal.ts) · 73 líneas · lo usa slow.ts · 2 pruebas — Comprueba los cambios de memoria que propone el modelo. Dentro: `validateLongitudinalProposal`, `candidateDeltaFromCard`.
 - [segments.ts](../../../apps/server/src/engine/cognition/v2/longitudinal/segments.ts) · 52 líneas · lo usan 2 · 2 pruebas — Parte un texto en trozos exactos con su posición. Dentro: `provenanceSegmentDigest`, `segmentText`, `ProvenanceSegment`.
-- [selector.ts](../../../apps/server/src/engine/cognition/v2/longitudinal/selector.ts) · 169 líneas · lo usan 3 · 4 pruebas — Elige qué tipo de análisis toca hacer. Dentro: `skillSchema`, `cognitiveSkillCatalog`, `cognitiveSkillCatalogDigest`, `selectSkills`, `journalSkillGuidance`.
+- [selector.ts](../../../apps/server/src/engine/cognition/v2/longitudinal/selector.ts) · 169 líneas · lo usan 4 · 4 pruebas — Elige qué tipo de análisis toca hacer. Dentro: `skillSchema`, `cognitiveSkillCatalog`, `cognitiveSkillCatalogDigest`, `selectSkills`, `journalSkillGuidance`.
 
 ## apps/server/src/engine/context
 

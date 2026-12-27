@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 272 archivos, 31.163 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 272 archivos, 31.198 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -219,8 +219,8 @@ Drive propio.
 
 ## apps/web/src/workspaces/elia-v1
 
-- [Elia.tsx](../../../apps/web/src/workspaces/elia-v1/Elia.tsx) · 106 líneas · lo usa visual-composition.tsx — La charla con Elia, que vive en Agntia World. Lo que recuerda de ti se ve y se borra aquí. Dentro: `Elia`.
-- [elia.css](../../../apps/web/src/workspaces/elia-v1/elia.css) · 20 líneas · lo usa Elia.tsx — La charla con Elia. Usa los colores de piel.css.
+- [Elia.tsx](../../../apps/web/src/workspaces/elia-v1/Elia.tsx) · 120 líneas · lo usa visual-composition.tsx — La charla con Elia, que vive en Agntia World. Lo que recuerda de ti se ve y se borra aquí. Dentro: `Elia`.
+- [elia.css](../../../apps/web/src/workspaces/elia-v1/elia.css) · 24 líneas · lo usa Elia.tsx — La charla con Elia. Usa los colores de piel.css.
 
 ## apps/web/src/workspaces/escritorio-v1
 
@@ -370,13 +370,13 @@ Gaming: crear mundos y personajes.
 - [tools.ts](../../../apps/web/src/workspaces/world-studio-v1/tools.ts) · 99 líneas · lo usan 2 · 1 prueba — Familias de herramientas y qué familias tocan según lo seleccionado. Dentro: `FAMILIES`, `familiesFor`, `ALL_FAMILIES`, `CAMERA_TOOLS`, `findTool`.
 - [useCovered.ts](../../../apps/web/src/workspaces/world-studio-v1/useCovered.ts) · 44 líneas · lo usan 2 · 1 prueba — Cuando la hoja del chat tapa la parte de abajo, el estudio se queda con el hueco libre. Dentro: `coveredBy`, `useCovered`.
 - [useStudioChat.ts](../../../apps/web/src/workspaces/world-studio-v1/useStudioChat.ts) · 66 líneas · lo usa App.tsx — Aplica lo que decide studio-chat.ts sobre las conversaciones y el chat de siempre. Dentro: `useStudioChat`.
-- [world-studio.css](../../../apps/web/src/workspaces/world-studio-v1/world-studio.css) · 373 líneas · lo usa WorldStudioWorkspace.tsx — Usa los tokens CLARO_V3/OSCURO_V3 de la app. El mundo conserva sus colores en los dos temas.
+- [world-studio.css](../../../apps/web/src/workspaces/world-studio-v1/world-studio.css) · 378 líneas · lo usa WorldStudioWorkspace.tsx — Usa los tokens CLARO_V3/OSCURO_V3 de la app. El mundo conserva sus colores en los dos temas.
 
 ## apps/web/src/workspaces/world-studio-v1/live
 
 El mundo en 3D en marcha.
 
-- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 713 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
+- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 725 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
 - [LiveRenderer.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/LiveRenderer.tsx) · 89 líneas · lo usa WorldStudio.tsx — La ventana al mundo en 3D: monta el motor, le pasa los dedos y pinta encima nombres y viñetas. Dentro: `LiveRenderer`.
 - [RodajePanel.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/RodajePanel.tsx) · 162 líneas · lo usa GranMundo.tsx — Los mandos del plató dentro del juego: cámaras, quién las lleva, acción, tomas y paso al editor. Dentro: `RodajePanel`, `StageHandle`.
 - [SpeechBubble.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/SpeechBubble.tsx) · 21 líneas · lo usa GranMundo.tsx — Lo que dicen los personajes y los jugadores sale sobre su cabeza, escrito con la misma técnica que el chat (useTypewriter + cursor parpadeante). Dentro: `SpeechBubble`, `SpeechBubbleProps`.
@@ -394,7 +394,7 @@ El mundo en 3D en marcha.
 - [looks.ts](../../../apps/web/src/workspaces/world-studio-v1/live/looks.ts) · 77 líneas · lo usa engine.ts — Pintar piezas: color, material y dibujo sobre cualquier modelo. Dentro: `applyLook`, `groundColor`.
 - [names.ts](../../../apps/web/src/workspaces/world-studio-v1/live/names.ts) · 40 líneas · lo usan 2 · 1 prueba — Del catálogo del servidor a piezas con nombre en español. Sin archivos ni red. Dentro: `spanish`, `group`, `fromServer`, `PieceKind`, `Part`.
 - [open-engine.ts](../../../apps/web/src/workspaces/world-studio-v1/live/open-engine.ts) · 918 líneas · lo usan 3 — El motor del mundo abierto: dibuja los trozos cercanos, olvida los lejanos y mueve al jugador, al barco y a la cámara. Dentro: `BigEngine`, `BigStats`, `BigHooks`, `BigOptions`, `PeerView`.
-- [quests.ts](../../../apps/web/src/workspaces/world-studio-v1/live/quests.ts) · 116 líneas · lo usa GranMundo.tsx · 1 prueba — Misiones, escapes y búsquedas del tesoro del gran mundo. Solo reglas: sin motor ni red. Dentro: `emptyProgress`, `normalizeAnswer`, `questsForWorld`, `allQuests`, `customQuest`.
+- [quests.ts](../../../apps/web/src/workspaces/world-studio-v1/live/quests.ts) · 116 líneas · lo usa GranMundo.tsx · 2 pruebas — Misiones, escapes y búsquedas del tesoro del gran mundo. Solo reglas: sin motor ni red. Dentro: `emptyProgress`, `normalizeAnswer`, `questsForWorld`, `allQuests`, `customQuest`.
 - [rodaje-salida.ts](../../../apps/web/src/workspaces/world-studio-v1/live/rodaje-salida.ts) · 61 líneas · lo usa RodajePanel.tsx · 1 prueba — Lo que sale del plató: grabar el lienzo, guardar las tomas en este aparato y montar en el editor de Vídeo. Dentro: `videoType`, `extensionOf`, `CanvasRecorder`, `MAX_TAKES`, `listTakes`.
 - [rodaje.ts](../../../apps/web/src/workspaces/world-studio-v1/live/rodaje.ts) · 296 líneas · lo usan 5 · 1 prueba — El plató dentro del gran mundo: cámaras y grúas, quién las maneja, las tomas y lo que se mide de ellas. Dentro: `LENSES`, `MAX_RIGS`, `KIND_NAMES`, `MOVE_NAMES`, `FORMATS`.
 - [sound-rules.ts](../../../apps/web/src/workspaces/world-studio-v1/live/sound-rules.ts) · 128 líneas · lo usan 3 · 2 pruebas — Inteligencia sonora: qué suena con cada cosa y con cada sitio, y la librería de efectos. Dentro: `SOUND_LIBRARY`, `soundDef`, `AMBIENT_THEMES`, `ambientTheme`, `ambientFor`.
@@ -415,7 +415,7 @@ El mundo en 3D en marcha.
 - [bosque.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/bosque.ts) · 26 líneas · lo usan 2 — Todos los árboles del campus juntos: de cerca con todas sus hojas, a media distancia con las justas y de lejos, una copa. Dentro: `Bosque`.
 - [campus.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/campus.ts) · 150 líneas · lo usa open-engine.ts — El Campus AgntiaPro dentro del gran mundo: carga las zonas según te acercas, abre puertas, no deja atravesar paredes y lleva a los animales y a la gente. Dentro: `Campus`, `CalidadCampus`, `CuentasCampus`, `AccionCampus`.
 - [cielo.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/cielo.ts) · 59 líneas · lo usa campus.ts — La hora del día: sol, luz de relleno, niebla y cielo. De 0 a 24. El lago queda al este: el sol sale por él. Dentro: `Cielo`.
-- [criaturas-datos.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas-datos.ts) · 45 líneas · lo usan 2 · 1 prueba — Las criaturas que se montan: quién es cada una, dónde vive y cómo se mueve. Solo datos. Dentro: `PORTES`, `CRIATURAS`, `Medio`, `Forma`, `Porte`.
+- [criaturas-datos.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas-datos.ts) · 45 líneas · lo usan 2 · 2 pruebas — Las criaturas que se montan: quién es cada una, dónde vive y cómo se mueve. Solo datos. Dentro: `PORTES`, `CRIATURAS`, `Medio`, `Forma`, `Porte`.
 - [criaturas-formas.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas-formas.ts) · 127 líneas · lo usan 2 — Las formas de las criaturas. Diseño propio, hechas aquí con tubos suaves. Miran hacia +z y pisan en y = 0. Dentro: `tubo`, `FORMAS`, `Hueso`.
 - [criaturas-rutas.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas-rutas.ts) · 31 líneas · lo usa criaturas.ts — Por dónde pueden ir solas las criaturas de tierra: caminos y césped libre, sin pisar edificios ni patios. Dentro: `cx`, `enCamino`, `Rutas`.
 - [criaturas.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas.ts) · 204 líneas · lo usan 2 — Las criaturas: van a su aire, las montas tú o las lleva un agente. Un solo mando a la vez y siempre mandas tú. Dentro: `Criaturas`, `HERRAMIENTAS_CRIATURAS`, `mentesCriaturas`, `Mundo`, `Accion`.
@@ -429,7 +429,7 @@ El mundo en 3D en marcha.
 - [partes.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/partes.ts) · 85 líneas · lo usan 4 — Combinaciones que se usan en muchas zonas: arcadas, soportales, fuentes, estanques, salas amuebladas. Dentro: `farola`, `banco`, `hilera`, `seto`, `arcada`.
 - [piezas.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/piezas.ts) · 62 líneas · lo usa pintor.ts — Las piezas propias que se repiten: árboles, setos, columnas, bancos, faroles, butacas, puestos… Cada una se hace una vez y la tarjeta gráfica la copia. Dentro: `hacePieza`, `PIEZAS`, `DE_LEJOS`, `SIN_SOMBRA`.
 - [pintor.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/pintor.ts) · 136 líneas · lo usan 7 — El pintor: convierte lo que levanta el taller en mallas ligeras de PlayCanvas y guarda materiales y piezas. Dentro: `Pintor`, `Hecho`, `Ficha`.
-- [plano.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/plano.ts) · 115 líneas · lo usan 17 · 2 pruebas — El plano del Campus AgntiaPro: dónde está, a qué altura y qué hay en cada sitio. Dentro: `ORIGEN`, `LIMITE`, `BORDE`, `TERRAZAS`, `nivel`.
+- [plano.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/plano.ts) · 115 líneas · lo usan 17 · 3 pruebas — El plano del Campus AgntiaPro: dónde está, a qué altura y qué hay en cada sitio. Dentro: `ORIGEN`, `LIMITE`, `BORDE`, `TERRAZAS`, `nivel`.
 - [semana.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/semana.ts) · 48 líneas · lo usan 2 · 1 prueba — La vida escrita de los habitantes: lee la semana de cada uno, dice qué hace ahora y avisa de lo que no cuadra. Dentro: `DIAS`, `nombreCorto`, `SITIOS`, `leeSemana`, `cuando`.
 - [semanas.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/semanas.ts) · 11 líneas · lo usa campus.ts · 1 prueba — La semana que ha escrito cada habitante, tal como la entregó. Vacío hasta que la escriban: aquí nadie decide por ellos. Dentro: `SEMANA`, `FALLOS`.
 - [solidos.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/solidos.ts) · 84 líneas · lo usan 5 · 2 pruebas — Paredes que no se atraviesan y suelos que se pisan. Sin motor: se puede probar andando por dentro. Dentro: `Indice`, `Solido`, `Suelo`, `Grupo`.

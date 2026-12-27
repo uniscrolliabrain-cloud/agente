@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-752 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+754 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -99,6 +99,7 @@
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected; knowledge stays a live-only pilot
+- [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
 - [product-code-work.test.ts](../../../apps/web/tests/product-code-work.test.ts) · 3 — read validates source response and rejects duplicate work IDs
@@ -272,6 +273,7 @@
 - [despertador.test.ts](../../../tests/despertador.test.ts) · 8 — suena a la hora del reloj de quien la puso, y solo si tiene alarma
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock
+- [elia-mente.test.ts](../../../tests/elia-mente.test.ts) · 10 — Mente de Elia: nota qué está pasando y no analiza un saludo
 - [elia.test.ts](../../../tests/elia.test.ts) · 5 — Elia: contesta siempre ella, y lo que sabe lo lee antes
 - [engine.test.ts](../../../tests/engine.test.ts) · 6 — two workers claim one task only once
 - [entity-resolver.test.ts](../../../tests/entity-resolver.test.ts) · 1 — entity resolver encuentra por CIF

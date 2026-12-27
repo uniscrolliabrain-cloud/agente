@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 121 archivos, 24.463 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 124 archivos, 25.023 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -46,14 +46,17 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [config.ts](../../../apps/server/src/config.ts) · 339 líneas · lo usan 41 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 13 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 408 líneas · lo usan 83 · 55 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
-- [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 202 · 285 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 202 · 286 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 167 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `despiertoAhora`, `enSuReloj`, `zonaValida`, `toca`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
-- [elia-cuidado.ts](../../../apps/server/src/elia-cuidado.ts) · 33 líneas · lo usa elia.ts · 1 prueba — Límites de Elia que no dependen del modelo: peligro, sexo o ligue (tiene quince años) y claves. Dentro: `revisa`, `seSale`, `esSecreto`, `RESPUESTAS`, `limpia`.
-- [elia-ficha.ts](../../../apps/server/src/elia-ficha.ts) · 104 líneas · lo usa elia.ts · 2 pruebas — Quién es Elia, cómo habla y lo que sabe del programa y de su isla. Se edita aquí; el modelo no lo cambia. Dentro: `IDENTIDAD`, `MUESTRAS`, `SOBRE_ELLA`, `VIVENCIAS`, `FICHAS_ELIA`.
-- [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 41 líneas · lo usa elia.ts — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `createMotor`, `MotorOptions`.
-- [elia.ts](../../../apps/server/src/elia.ts) · 202 líneas · lo usan 2 · 1 prueba — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `FIJO`, `aprendida`.
+- [elia-cuidado.ts](../../../apps/server/src/elia-cuidado.ts) · 36 líneas · lo usa elia.ts · 2 pruebas — Límites de Elia que no dependen del modelo: peligro, sexo o ligue (tiene quince años) y claves. Dentro: `revisa`, `seSale`, `esCruel`, `esSecreto`, `RESPUESTAS`.
+- [elia-ficha.ts](../../../apps/server/src/elia-ficha.ts) · 104 líneas · lo usan 2 · 3 pruebas — Quién es Elia, cómo habla y lo que sabe del programa y de su isla. Se edita aquí; el modelo no lo cambia. Dentro: `IDENTIDAD`, `MUESTRAS`, `SOBRE_ELLA`, `VIVENCIAS`, `FICHAS_ELIA`.
+- [elia-frases.ts](../../../apps/server/src/elia-frases.ts) · 237 líneas · lo usa elia-mente.ts · 1 prueba — La voz de Elia: ver algo, darle la vuelta y quedarse con lo que importa. Agrupada por de qué se habla. Dentro: `TEMAS`, `Tema`.
+- [elia-mente.ts](../../../apps/server/src/elia-mente.ts) · 239 líneas · lo usa elia.ts · 1 prueba — La mente de Elia: lo que pasa alrededor del modelo antes y después de que hable. Dentro: `queHace`, `POLOS`, `croma`, `contrapeso`, `marco`.
+- [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 45 líneas · lo usa elia.ts — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `createMotor`, `MotorOptions`.
+- [elia-voz.ts](../../../apps/server/src/elia-voz.ts) · 45 líneas · lo usan 2 · 1 prueba — Cómo suena Elia en cada momento: ejemplos cortos, elegidos según lo que está pasando en la charla. Dentro: `CON_RECUERDO`, `PRESENTA`, `EJEMPLOS`, `VOZ`, `SIEMPRE`.
+- [elia.ts](../../../apps/server/src/elia.ts) · 234 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
 - [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 106 · 13 pruebas — Reexporta los errores comunes de `packages/domain`.
 - [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
 - [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.
@@ -94,7 +97,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [search-routes.ts](../../../apps/server/src/search-routes.ts) · 26 líneas · lo usa app.ts · 1 prueba — Búsqueda en el patrimonio de información (repos y chats). Dentro: `searchRoutes`.
 - [social-routes.ts](../../../apps/server/src/social-routes.ts) · 41 líneas · lo usa app.ts — Conexión con redes sociales. Es una maqueta: ver el tema 14 del mapa. Dentro: `socialRoutes`.
 - [tenant-principal.ts](../../../apps/server/src/tenant-principal.ts) · 201 líneas · lo usan 2 · 5 pruebas — Averigua en qué empresa trabaja la persona de esta petición. Dentro: `syntheticHumanActor`, `resolveTenantPrincipal`, `PrincipalFailureCode`, `TenantPrincipal`, `PrincipalFailure`.
-- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 95 · 109 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
+- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 95 · 110 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
 - [threads-routes.ts](../../../apps/server/src/threads-routes.ts) · 411 líneas · lo usa app.ts — Rutas de las conversaciones: lista, mensajes, nombre, proyecto y borrado. Dentro: `threadRoutes`.
 - [transversal-routes.ts](../../../apps/server/src/transversal-routes.ts) · 44 líneas · lo usa app.ts — Lo que le llega a una persona aunque haya cambiado de interlocutor: resultados de encargos y mensajes de su equipo. Dentro: `transversalRoutes`.
 - [users.ts](../../../apps/server/src/users.ts) · 204 líneas · lo usan 35 · 50 pruebas — Usuarios: alta, contraseña, rol y datos de cada persona. Dentro: `userRoleSchema`, `userSetupSchema`, `userSchema`, `hashPassword`, `verifyPassword`.

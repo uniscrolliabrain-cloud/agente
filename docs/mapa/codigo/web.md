@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 205 archivos, 21.991 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 205 archivos, 21.995 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -60,7 +60,7 @@ Peticiones al servidor, una por tema.
 - [company-notebook.ts](../../../apps/web/src/api/company-notebook.ts) · 43 líneas · lo usan 2 · 1 prueba — Lee y guarda el cuaderno de Mi Empresa. Dentro: `canUseCompanyNotebook`, `loadNotebookPage`, `saveNotebookPage`, `readTeamKnowledge`, `initializeAgntiaNotebook`.
 - [company.ts](../../../apps/web/src/api/company.ts) · 70 líneas · lo usan 24 · 1 prueba — Pide los datos del espacio «Hoy». Dentro: `getCompanyOverview`, `addCompanyMember`, `CompanyRole`, `CompanyMember`, `CompanyAgent`.
 - [correo.ts](../../../apps/web/src/api/correo.ts) · 100 líneas · lo usan 7 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
-- [elia.ts](../../../apps/web/src/api/elia.ts) · 20 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
+- [elia.ts](../../../apps/web/src/api/elia.ts) · 21 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
 - [espacio.ts](../../../apps/web/src/api/espacio.ts) · 109 líneas · lo usan 8 · 1 prueba — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
 - [fichas.ts](../../../apps/web/src/api/fichas.ts) · 15 líneas · lo usan 3 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.
 - [files.ts](../../../apps/web/src/api/files.ts) · 106 líneas · lo usan 2 — Sube archivos, con progreso. Dentro: `uploadFile`, `uploadFileWithProgress`, `UploadedFile`.
@@ -102,7 +102,7 @@ Datos inventados de la demostración.
 - [chat.ts](../../../apps/web/src/demo/chat.ts) · 99 líneas · lo usa chat.ts — Respuesta guionizada para el chat del demo. Dentro: `streamDemoChat`, `DemoChatInput`.
 - [correo.ts](../../../apps/web/src/demo/correo.ts) · 72 líneas · lo usa router.ts · 1 prueba — Correo de ejemplo, solo en memoria. No envía nada. Dentro: `demoMail`.
 - [demoChats.ts](../../../apps/web/src/demo/demoChats.ts) · 58 líneas · lo usa App.tsx — Conversaciones de ejemplo para probar el joystick de LAIA. Se crean con la sesión del usuario y la API normal de hilos (sin acceso directo a la base). Dentro: `runDemoChatsFromUrl`.
-- [elia.ts](../../../apps/web/src/demo/elia.ts) · 22 líneas · lo usa router.ts — Elia en la demostración: respuestas de ejemplo, sin modelo y sin guardar nada fuera de la página. Dentro: `demoElia`.
+- [elia.ts](../../../apps/web/src/demo/elia.ts) · 25 líneas · lo usa router.ts — Elia en la demostración: respuestas de ejemplo, sin modelo y sin guardar nada fuera de la página. Dentro: `demoElia`.
 - [espacio.ts](../../../apps/web/src/demo/espacio.ts) · 58 líneas · lo usa router.ts · 1 prueba — Drive, muro y cuenta de ejemplo, solo en memoria. En una empresa real no aparecen. Dentro: `demoSpace`.
 - [fichas.ts](../../../apps/web/src/demo/fichas.ts) · 40 líneas · lo usa router.ts · 1 prueba — Ejemplos solo en memoria. En una empresa real no aparecen. Dentro: `demoFichas`.
 - [fixtures.ts](../../../apps/web/src/demo/fixtures.ts) · 1380 líneas · lo usan 4 — Datos sinteticos del tenant "Agntia-demo". Dentro: `demoUser`, `whatsappConnection`, `viewSpecs`, `viewOrder`, `workspaceDetail`.

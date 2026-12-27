@@ -6,6 +6,7 @@ import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
+import { planDe, type Plan } from "../../../../../../packages/domain/src/planes";
 import type { CharacterDraft } from "../contracts";
 import { PlayControls } from "../PlayMode";
 import { useCovered } from "../useCovered";
@@ -207,12 +208,21 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
     }, 400);
     return () => { window.clearInterval(tick); eliaEspera.current?.abort(); };
   }, []);
+  // CICERONE_V1: Elia propone un plan de verdad y, si se quiere, lleva hasta él.
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const vamos = (p: Plan) => {
+    setPlan(null); const { va } = p;
+    if ("mision" in va) { const q = quests.find((x) => x.id === va.mision); if (!q) return; setProgress(startQuest(progress, quests, q.id)); setAnswer(""); showNotice(`Misión empezada: ${q.title}. ${q.steps[0]?.text ?? ""}`); return; }
+    const eng = engineRef.current, l = eng?.campus?.llegar(va.zona); if (!eng || !l) return; eng.goTo(l.x, l.z, l.ry); showNotice(`${p.nombre}. ${p.que}`);
+  };
+  const conElia = () => { const eng = engineRef.current, l = eng?.campus?.juntoA("elia") ?? eng?.campus?.llegar("elia"); if (!eng || !l) return; setPanel(null); clearBubbles(); eng.goTo(l.x, l.z, l.ry); showNotice("Elia te enseña la isla. Pregúntale: ¿qué hacemos?"); };
   const sayElia = async (text: string) => {
     if (eliaEspera.current) { showNotice("Elia está pensando. Espera un momento."); return; }
-    const turno = eliaEspera.current = new AbortController(), corta = window.setTimeout(() => turno.abort(), 60_000); setThinking(true); say("player", "me", who.name, text); say("vecino", "elia", "Elia", "…");
+    const turno = eliaEspera.current = new AbortController(), corta = window.setTimeout(() => turno.abort(), 60_000); setThinking(true); setPlan(null); say("player", "me", who.name, text); say("vecino", "elia", "Elia", "…");
     try {
       const { lineas } = await tellElia(text, "gaming", turno.signal); if (!alive.current) return;
       const suyas = lineas.filter((l) => l.de === "elia"), dice = suyas.map((l) => l.texto).join("\n\n"), serio = suyas.some((l) => l.aviso === "peligro");
+      setPlan(serio ? null : planDe(suyas.at(-1)?.plan ?? "") ?? null);
       // Lo importante no se va solo de la pantalla: se queda hasta que la persona lo cierra.
       if (serio || dice.length > 420) setAyuda(dice); say("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > 420 ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.");
       engineRef.current?.campus?.gente.gesto("elia", "Hablar", Math.min(9, 2 + dice.length * 0.03), engineRef.current.clock);
@@ -475,6 +485,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
           {stats && <span>{stats.fps} fps</span>}
         </div>
         <div className="gm-menu" role="toolbar" aria-label="Juego">
+          {engineRef.current?.campus && <button type="button" onClick={conElia}>Elia</button>}{/* CICERONE_V1 */}
           {engineRef.current?.campus && <button type="button" aria-pressed={panel === "mapa"} onClick={() => setPanel(panel === "mapa" ? null : "mapa")}>Mapa</button>}{/* CAMPUS_V1 */}
           {engineRef.current?.campus && <button type="button" aria-pressed={panel === "criaturas"} onClick={() => setPanel(panel === "criaturas" ? null : "criaturas")}>Criaturas</button>}
           <button type="button" aria-pressed={panel === "misiones"} onClick={() => setPanel(panel === "misiones" ? null : "misiones")}>Misiones</button>
@@ -492,6 +503,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], onOpen, onCr
         {ayuda && <section className="gm-panel" role="alertdialog" aria-label="Lo que dice Elia"><header><h2>Elia</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar">✕</button></header><p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.5 }}>{ayuda}</p></section>}
         {vecino && !near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{vecino.nombre}</b>{vecino.hace && !thinking ? ` · ${vecino.hace}` : ""}{vecino.id === "elia" ? ` · ${thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}` : ""}</div>}
         {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
+        {plan && mode === "jugar" && !panel && !ayuda && <div className="gm-plan" role="group" aria-label="Plan de Elia"><button type="button" onClick={() => vamos(plan)}>Vamos: {plan.nombre}</button><button type="button" onClick={() => setPlan(null)} aria-label="Ahora no">✕</button></div>}
         <span className="gm-prompt" aria-hidden="true">{prompt}</span>
 
         {panel === "mapa" && engineRef.current && <MapaCampus motor={engineRef.current} cerrar={() => setPanel(null)} />}

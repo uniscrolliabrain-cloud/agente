@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 113 archivos, 11.268 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 114 archivos, 11.287 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -18,7 +18,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [actor-screen-catalog.ts](../../../packages/domain/src/actor-screen-catalog.ts) · 1533 líneas · lo usan 2 · 1 prueba — Catálogo generado de pantallas y sus partes. Dentro: `actorScreenAuditSource`, `actorScreenIds`, `actorScreenCategories`, `actorScreenRosterReference`, `ActorScreenId`.
 - [actor.ts](../../../packages/domain/src/actor.ts) · 118 líneas · lo usan 17 · 8 pruebas — Quién actúa: persona o agente, con sus roles. Dentro: `actorKindSchema`, `actorRoleSchema`, `actorProfileSchema`, `actorRolesSchema`, `humanActorSchema`.
 - [agent-persona.ts](../../../packages/domain/src/agent-persona.ts) · 185 líneas · lo usan 17 · 13 pruebas — Forma de la ficha de un profesional: carácter, tono, capacidades y avatar. Dentro: `agentArchetypeSchema`, `agentStatusSchema`, `agentGenderSchema`, `agentFormalitySchema`, `agentPersonalitySchema`.
-- [agent.ts](../../../packages/domain/src/agent.ts) · 399 líneas · lo usan 46 · 48 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`, `agentMemoryKindSchema`.
+- [agent.ts](../../../packages/domain/src/agent.ts) · 399 líneas · lo usan 47 · 49 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`, `agentMemoryKindSchema`.
 - [assignment.ts](../../../packages/domain/src/assignment.ts) · 105 líneas · lo usan 14 — Forma común de un encargo. Dentro: `assignmentKindSchema`, `assignmentStatusSchema`, `assignmentPlanStepSchema`, `assignmentPlanSchema`, `assignmentEvidenceSchema`.
 - [business-facts.ts](../../../packages/domain/src/business-facts.ts) · 80 líneas · solo lo usan pruebas · 2 pruebas — Clasifica hechos de la empresa y suma importes exactos. Dentro: `businessFactSchema`, `partitionBusinessFacts`, `calculateMonetaryFacts`, `calculateObservedRatio`, `BusinessFact`.
 - [business-schema.ts](../../../packages/domain/src/business-schema.ts) · 66 líneas · lo usan 2 — Qué tipos de datos tiene una empresa, con sus campos y estados (versión 2). Dentro: `fieldTypeSchema`, `fieldDefinitionSchema`, `stateDefinitionSchema`, `entityDefinitionSchema`, `relationDefinitionSchema`.
@@ -66,6 +66,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [organizational-primitives.ts](../../../packages/domain/src/organizational-primitives.ts) · 152 líneas · solo lo usan pruebas · 2 pruebas — Piezas experimentales para describir una organización. Dentro: `exactOrganizationalRefKey`, `organizationalAssessmentDraftSchema`, `summarizeChecks`, `describePair`, `candidateRank`.
 - [outcome.ts](../../../packages/domain/src/outcome.ts) · 42 líneas · lo usan 6 · 2 pruebas — Resultado estructurado de una ejecucion. Dentro: `outcomeStatusSchema`, `outcomeEvidenceSchema`, `outcomeMetricSchema`, `outcomeSchema`, `OutcomeStatus`.
 - [plan.ts](../../../packages/domain/src/plan.ts) · 63 líneas · lo usan 5 · 2 pruebas — Forma de un plan y sus versiones. Dentro: `planStatusSchema`, `planStepStatusSchema`, `planStepSchema`, `planSchema`, `PlanStatus`.
+- [planes.ts](../../../packages/domain/src/planes.ts) · 19 líneas · lo usan 4 · 2 pruebas — Lo que se puede hacer de verdad en Agntia World y Elia presenta. Solo lo que ya existe: ni un sitio inventado. Dentro: `PLANES`, `planDe`, `Plan`.
 - [policy-context.ts](../../../packages/domain/src/policy-context.ts) · 60 líneas · lo usan 4 — Datos que se miran para decidir un permiso. Dentro: `policyContextActionSchema`, `policyContextSchema`, `fieldPolicySchema`, `reactionConditionSchema`, `reactionActionSchema`.
 - [policy.ts](../../../packages/domain/src/policy.ts) · 47 líneas · lo usan 5 · 1 prueba — Forma de una regla de permiso. Dentro: `policyActionSchema`, `policyResourceSchema`, `policySubjectSchema`, `policyConditionSchema`, `policyEffectSchema`.
 - [professional-domains.ts](../../../packages/domain/src/professional-domains.ts) · 54 líneas · lo usa viva-domain-plan.ts · 1 prueba — Áreas profesionales. Dentro: `PROFESSIONAL_DOMAIN_CANDIDATES`, `compileProfessionalDomains`.

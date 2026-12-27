@@ -14,6 +14,27 @@ Un personaje de Agntia World con quien se habla en la pantalla **Elia**. Tiene q
 
 Contesta siempre el modelo con sus palabras; las fichas, las lecciones y los recuerdos son apuntes que lee antes. Lo único fijo es lo de peligro y límites. Puede equivocarse, sobre todo con Salamandra: es lo que se ha querido, para que la charla no se corte. Para cambiar su carácter o enseñarle algo se edita `elia-ficha.ts`. Las fichas de la empresa (Clientes, Facturas…) se escriben solas desde [fichas.ts](../../packages/domain/src/fichas.ts).
 
+## Cómo piensa
+
+Salamandra es pequeña: pone las palabras. Lo demás lo hace el código, sin gastar modelo ([elia-mente.ts](../../apps/server/src/elia-mente.ts)):
+
+1. **Escucha.** Mira qué le hacen: saludo, pena, idea, reto, encargo…
+2. **Color.** Seis polos (explora, aplica, genera, comprueba, expande, protege). Si la charla se va entera a uno, ella tira al contrario.
+3. **Marco.** Elige una de las 13 maneras de mirar que ya usaba el diario ([selector.ts](../../apps/server/src/engine/longitudinal/selector.ts)). En un saludo o una pena, ninguna.
+4. **Grafo.** Une lo de ahora con lo que esa persona contó antes y con sus historias. Una corrección tapa el dato viejo.
+5. **Voz.** Coge de [elia-frases.ts](../../apps/server/src/elia-frases.ts) y [elia-voz.ts](../../apps/server/src/elia-voz.ts) solo lo que toca el tema. El catálogo entero no va nunca al modelo.
+6. **Se oye antes de hablar.** Se le ocurren hasta tres respuestas, las juzga y dice la mejor. Si ninguna vale, dice una frase suya de ese tema.
+
+Quien dirige lo ve en «Por dentro», debajo de cada respuesta. `ELIA_MENTE=0` vuelve a la Elia de antes sin perder nada.
+
+Las historias que cuenta cuando se le pide «una historia» son las escritas en su ficha, tal cual. Que no es humana y que los impuestos son de Juan lo dice siempre.
+
+Límite medido: Salamandra admite 8.192 tokens y aquí se usan 4.096, porque con 8.192 Ollama se quedó sin memoria. Diez mil no caben hoy. Contesta en 4 a 18 segundos.
+
+## Cicerone del juego
+
+En Gaming, el botón «Elia» lleva hasta ella. Si le piden un plan, propone uno de [planes.ts](../../packages/domain/src/planes.ts) y sale «Vamos», que lleva al sitio o empieza la misión. No repite plan hasta enseñarlos todos. Solo habla si le hablan. Para añadir un plan se escribe en ese archivo; `apps/web/tests/planes.test.ts` comprueba que el sitio existe.
+
 ## Reglas
 
 - Solo contesta cuando alguien le habla. No tiene herramientas ni ve datos de la empresa.
@@ -42,6 +63,7 @@ En «Recuerdos › Cambiar de motor» o en «Ajustes › Modelos», quien dirige
 |---|---|
 | `ELIA_URL` | `http://127.0.0.1:11434`. Solo se admite esta máquina |
 | `ELIA_MODEL` | `salamandra`, el de casa mientras no se elija otro |
+| `ELIA_MENTE` | Encendida. `0` contesta como antes |
 | `ELIA` | Encendida. `0` la apaga |
 
 Sin Ollama la pantalla se abre y dice que está dormida. Contesta a una persona cada vez.
@@ -52,4 +74,4 @@ Sin Ollama la pantalla se abre y dice que está dormida. Contesta a una persona 
 
 ## Todavía no
 
-Su figura dentro del juego, su voz, su retrato y el entrenamiento propio. Prueba: `tests/elia.test.ts`.
+Su voz, su retrato, contextos de 10.000 tokens y el entrenamiento propio. Pruebas: `tests/elia.test.ts` y `tests/elia-mente.test.ts`.
