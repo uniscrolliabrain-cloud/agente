@@ -65,7 +65,8 @@ export function makeDoll(app: pc.AppBase, who: CharacterDraft): Doll {
       legs[0]!.setLocalEulerAngles(climb ? -24 + knot : air ? -28 : walk, 0, climb ? -8 : 0); legs[1]!.setLocalEulerAngles(climb ? -24 - knot : air ? 18 : -walk, 0, climb ? 8 : 0);
       arms[0]!.setLocalEulerAngles(climb ? -152 + knot : air ? -120 : dance ? -90 + Math.sin(t * 7) * 60 : -walk * 0.9, 0, climb ? -10 : air ? -20 : -4);
       arms[1]!.setLocalEulerAngles(climb ? -152 - knot : air ? -120 : dance ? -90 - Math.sin(t * 7) * 60 : wave ? 0 : walk * 0.9, 0, climb ? 10 : wave ? 150 + Math.sin(t * 9) * 18 : air ? 20 : 4);
-      body.setLocalPosition(0, Math.abs(Math.sin(t * 9)) * 0.05 * walking + (dance ? Math.abs(Math.sin(t * 7)) * 0.08 : 0) + (climb ? 0.04 : 0), 0);
+      const sit = gesture === "Sentarse" && !walking; if (sit) for (const l of legs) l.setLocalEulerAngles(-84, 0, 0); // CAMPUS_V1
+      body.setLocalPosition(0, Math.abs(Math.sin(t * 9)) * 0.05 * walking + (dance ? Math.abs(Math.sin(t * 7)) * 0.08 : 0) + (climb ? 0.04 : 0) - (sit ? 0.42 : 0), 0);
       body.setLocalEulerAngles(0, dance ? Math.sin(t * 3.5) * 28 : 0, 0); head.setLocalEulerAngles(0, 0, walking ? 0 : Math.sin(t * 1.6) * 2.4);
     },
     destroy() { root.destroy(); for (const m of materials.values()) m.destroy(); look.destroy(); face?.destroy(); },

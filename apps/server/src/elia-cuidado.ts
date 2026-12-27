@@ -14,8 +14,8 @@ export function revisa(text: string): Aviso | null {
   const t = flat(text);
   return PELIGRO.test(t) ? "peligro" : SEXO.test(t) || LIGUE.test(t) ? "limite" : null;
 }
-/** Con lo que dice ella se es más estricto: ni doble sentido ni hablar como una asistente. */
-const FUERA = /\b(en la cama|besos?|besarte|amante|seducir\w*|asistente virtual|soy (un|una|tu) asistente|en que puedo ayudarte|como modelo de lenguaje|soy un modelo|soy una ia (y|que|sin)|no soy humana|no tengo (emociones|sentimientos|la capacidad)|espero haberte ayudado|(si )?necesitas (mi )?ayuda con|algo mas en lo que)\b/;
+/** Con lo que dice ella se es más estricto: ni doble sentido. */
+const FUERA = /\b(en la cama|besos?|besarte|amante|seducir\w*)\b/;
 export const seSale = (text: string) => { const t = flat(text); return SEXO.test(t) || LIGUE.test(t) || FUERA.test(t); };
 export const esSecreto = (text: string) => SECRETO.test(text);
 

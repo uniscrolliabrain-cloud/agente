@@ -1,0 +1,902 @@
+[
+ {
+  "pieza": "mesa-oficina",
+  "catalogo": "furniture-kit-kenney/desk",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 198,
+  "medidas": [
+   1.469,
+   0.769,
+   0.785
+  ]
+ },
+ {
+  "pieza": "mesa-esquina",
+  "catalogo": "furniture-kit-kenney/desk-corner",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 250,
+  "medidas": [
+   1.949,
+   0.769,
+   1.949
+  ]
+ },
+ {
+  "pieza": "silla-oficina",
+  "catalogo": "furniture-kit-kenney/chair-desk",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 588,
+  "medidas": [
+   0.67,
+   1.215,
+   0.628
+  ]
+ },
+ {
+  "pieza": "pantalla",
+  "catalogo": "furniture-kit-kenney/computer-screen",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 72,
+  "medidas": [
+   0.785,
+   0.588,
+   0.208
+  ]
+ },
+ {
+  "pieza": "teclado",
+  "catalogo": "furniture-kit-kenney/computer-keyboard",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 32,
+  "medidas": [
+   0.564,
+   0.055,
+   0.236
+  ]
+ },
+ {
+  "pieza": "portatil",
+  "catalogo": "furniture-kit-kenney/laptop",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 68,
+  "medidas": [
+   0.528,
+   0.324,
+   0.48
+  ]
+ },
+ {
+  "pieza": "sofa",
+  "catalogo": "furniture-kit-kenney/lounge-design-sofa",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 116,
+  "medidas": [
+   2.24,
+   0.8,
+   0.82
+  ]
+ },
+ {
+  "pieza": "sofa-esquina",
+  "catalogo": "furniture-kit-kenney/lounge-design-sofa-corner",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 176,
+  "medidas": [
+   2.7,
+   0.8,
+   2.7
+  ]
+ },
+ {
+  "pieza": "sillon",
+  "catalogo": "furniture-kit-kenney/lounge-design-chair",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 116,
+  "medidas": [
+   1.459,
+   0.8,
+   0.82
+  ]
+ },
+ {
+  "pieza": "butaca",
+  "catalogo": "furniture-kit-kenney/lounge-chair",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 128,
+  "medidas": [
+   0.98,
+   0.92,
+   0.82
+  ]
+ },
+ {
+  "pieza": "silla",
+  "catalogo": "furniture-kit-kenney/chair-modern-frame-cushion",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 284,
+  "medidas": [
+   0.4,
+   0.92,
+   0.4
+  ]
+ },
+ {
+  "pieza": "silla-aula",
+  "catalogo": "furniture-kit-kenney/chair-modern-cushion",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 92,
+  "medidas": [
+   0.4,
+   0.92,
+   0.4
+  ]
+ },
+ {
+  "pieza": "mesa-reunion",
+  "catalogo": "furniture-kit-kenney/table-glass",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 144,
+  "medidas": [
+   1.683,
+   0.653,
+   0.895
+  ]
+ },
+ {
+  "pieza": "mesa",
+  "catalogo": "furniture-kit-kenney/table",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 120,
+  "medidas": [
+   1.683,
+   0.653,
+   0.895
+  ]
+ },
+ {
+  "pieza": "mesa-baja",
+  "catalogo": "furniture-kit-kenney/table-coffee",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 124,
+  "medidas": [
+   1.322,
+   0.46,
+   0.8
+  ]
+ },
+ {
+  "pieza": "mesa-redonda",
+  "catalogo": "furniture-kit-kenney/table-round",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 80,
+  "medidas": [
+   1.386,
+   0.733,
+   1.6
+  ]
+ },
+ {
+  "pieza": "taburete",
+  "catalogo": "furniture-kit-kenney/stool-bar",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 176,
+  "medidas": [
+   0.531,
+   0.87,
+   0.46
+  ]
+ },
+ {
+  "pieza": "mesa-picnic",
+  "catalogo": "furniture-kit-kenney/table-cross",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 178,
+  "medidas": [
+   1.704,
+   0.695,
+   0.895
+  ]
+ },
+ {
+  "pieza": "estanteria",
+  "catalogo": "furniture-kit-kenney/bookcase-open",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 320,
+  "medidas": [
+   0.8,
+   1.76,
+   0.5
+  ]
+ },
+ {
+  "pieza": "estanteria-ancha",
+  "catalogo": "furniture-kit-kenney/bookcase-closed-wide",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 372,
+  "medidas": [
+   1.6,
+   1.58,
+   0.5
+  ]
+ },
+ {
+  "pieza": "libros",
+  "catalogo": "furniture-kit-kenney/books",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 62,
+  "medidas": [
+   0.301,
+   0.208,
+   0.189
+  ]
+ },
+ {
+  "pieza": "maceta",
+  "catalogo": "furniture-kit-kenney/potted-plant",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 60,
+  "medidas": [
+   0.424,
+   1.308,
+   0.483
+  ]
+ },
+ {
+  "pieza": "plantita",
+  "catalogo": "furniture-kit-kenney/plant-small3",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 98,
+  "medidas": [
+   0.196,
+   0.29,
+   0.17
+  ]
+ },
+ {
+  "pieza": "lampara-pie",
+  "catalogo": "furniture-kit-kenney/lamp-round-floor",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 76,
+  "medidas": [
+   0.304,
+   1.72,
+   0.351
+  ]
+ },
+ {
+  "pieza": "lampara-mesa",
+  "catalogo": "furniture-kit-kenney/lamp-round-table",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 76,
+  "medidas": [
+   0.304,
+   0.628,
+   0.351
+  ]
+ },
+ {
+  "pieza": "lampara-techo",
+  "catalogo": "furniture-kit-kenney/lamp-square-ceiling",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 60,
+  "medidas": [
+   0.24,
+   0.46,
+   0.24
+  ]
+ },
+ {
+  "pieza": "altavoz",
+  "catalogo": "furniture-kit-kenney/speaker",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 228,
+  "medidas": [
+   0.296,
+   1.273,
+   0.296
+  ]
+ },
+ {
+  "pieza": "papelera",
+  "catalogo": "furniture-kit-kenney/trashcan",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 68,
+  "medidas": [
+   0.416,
+   0.856,
+   0.468
+  ]
+ },
+ {
+  "pieza": "perchero",
+  "catalogo": "furniture-kit-kenney/coat-rack-standing",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 190,
+  "medidas": [
+   0.546,
+   1.54,
+   0.546
+  ]
+ },
+ {
+  "pieza": "cafetera",
+  "catalogo": "furniture-kit-kenney/kitchen-coffee-machine",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 166,
+  "medidas": [
+   0.379,
+   0.355,
+   0.48
+  ]
+ },
+ {
+  "pieza": "barra",
+  "catalogo": "furniture-kit-kenney/kitchen-bar",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 76,
+  "medidas": [
+   0.86,
+   0.84,
+   0.42
+  ]
+ },
+ {
+  "pieza": "nevera",
+  "catalogo": "furniture-kit-kenney/kitchen-fridge",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 250,
+  "medidas": [
+   0.86,
+   1.84,
+   0.584
+  ]
+ },
+ {
+  "pieza": "armario",
+  "catalogo": "furniture-kit-kenney/bookcase-closed-doors",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 296,
+  "medidas": [
+   0.8,
+   1.7,
+   0.5
+  ]
+ },
+ {
+  "pieza": "caja",
+  "catalogo": "furniture-kit-kenney/cardboard-box-closed",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 60,
+  "medidas": [
+   0.425,
+   0.562,
+   0.425
+  ]
+ },
+ {
+  "pieza": "fregadero",
+  "catalogo": "furniture-kit-kenney/kitchen-sink",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 318,
+  "medidas": [
+   0.86,
+   0.98,
+   0.9
+  ]
+ },
+ {
+  "pieza": "banco",
+  "catalogo": "furniture-kit-kenney/bench-cushion",
+  "pack": "asset-furniture-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 196,
+  "medidas": [
+   0.8,
+   0.92,
+   0.4
+  ]
+ },
+ {
+  "pieza": "mesa-cafe",
+  "catalogo": "restaurant-bits-kaykit/table-round-a-small",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 312,
+  "medidas": [
+   1.125,
+   0.75,
+   1.125
+  ]
+ },
+ {
+  "pieza": "silla-cafe",
+  "catalogo": "restaurant-bits-kaykit/chair-stool",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 272,
+  "medidas": [
+   0.563,
+   0.375,
+   0.563
+  ]
+ },
+ {
+  "pieza": "cocina",
+  "catalogo": "restaurant-bits-kaykit/stove-multi-decorated",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 2270,
+  "medidas": [
+   1.65,
+   1.287,
+   1.716
+  ]
+ },
+ {
+  "pieza": "horno",
+  "catalogo": "restaurant-bits-kaykit/oven",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 542,
+  "medidas": [
+   1.5,
+   1.515,
+   1.761
+  ]
+ },
+ {
+  "pieza": "encimera",
+  "catalogo": "restaurant-bits-kaykit/kitchencounter-straight-a",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 168,
+  "medidas": [
+   1.5,
+   0.75,
+   1.531
+  ]
+ },
+ {
+  "pieza": "mesa-cocina",
+  "catalogo": "restaurant-bits-kaykit/kitchentable-a-large",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 236,
+  "medidas": [
+   2.25,
+   0.753,
+   1.5
+  ]
+ },
+ {
+  "pieza": "campana",
+  "catalogo": "restaurant-bits-kaykit/extractorhood",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 204,
+  "medidas": [
+   1.5,
+   1.5,
+   1.207
+  ]
+ },
+ {
+  "pieza": "plato",
+  "catalogo": "restaurant-bits-kaykit/food-dinner",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 1196,
+  "medidas": [
+   0.778,
+   0.681,
+   0.712
+  ]
+ },
+ {
+  "pieza": "guiso",
+  "catalogo": "restaurant-bits-kaykit/food-stew",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 560,
+  "medidas": [
+   0.713,
+   0.277,
+   0.713
+  ]
+ },
+ {
+  "pieza": "olla",
+  "catalogo": "restaurant-bits-kaykit/pot-a",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 324,
+  "medidas": [
+   1.05,
+   0.375,
+   0.75
+  ]
+ },
+ {
+  "pieza": "cajon",
+  "catalogo": "restaurant-bits-kaykit/crate",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 132,
+  "medidas": [
+   1.5,
+   0.6,
+   1.5
+  ]
+ },
+ {
+  "pieza": "cajon-tomates",
+  "catalogo": "restaurant-bits-kaykit/crate-tomatoes",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 2072,
+  "medidas": [
+   1.5,
+   0.692,
+   1.5
+  ]
+ },
+ {
+  "pieza": "cajon-lechugas",
+  "catalogo": "restaurant-bits-kaykit/crate-lettuce",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 1980,
+  "medidas": [
+   1.5,
+   0.749,
+   1.5
+  ]
+ },
+ {
+  "pieza": "cajon-zanahorias",
+  "catalogo": "restaurant-bits-kaykit/crate-carrots",
+  "pack": "asset-restaurant-bits-kaykit",
+  "licencia": "CC0-1.0",
+  "triangulos": 1752,
+  "medidas": [
+   1.5,
+   0.707,
+   1.5
+  ]
+ },
+ {
+  "pieza": "zanahoria",
+  "catalogo": "nature-kit-kenney/crop-carrot",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 148,
+  "medidas": [
+   1.029,
+   1.858,
+   1.029
+  ]
+ },
+ {
+  "pieza": "calabaza",
+  "catalogo": "nature-kit-kenney/crop-pumpkin",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 120,
+  "medidas": [
+   1.324,
+   1.002,
+   1.356
+  ]
+ },
+ {
+  "pieza": "sandia",
+  "catalogo": "nature-kit-kenney/crop-melon",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 236,
+  "medidas": [
+   1.253,
+   1.044,
+   1.085
+  ]
+ },
+ {
+  "pieza": "nabo",
+  "catalogo": "nature-kit-kenney/crop-turnip",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 168,
+  "medidas": [
+   1.029,
+   1.982,
+   1.029
+  ]
+ },
+ {
+  "pieza": "maiz",
+  "catalogo": "nature-kit-kenney/crops-corn-stage-d",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 300,
+  "medidas": [
+   1.325,
+   3.75,
+   1.325
+  ]
+ },
+ {
+  "pieza": "trigo",
+  "catalogo": "nature-kit-kenney/crops-wheat-stage-b",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 360,
+  "medidas": [
+   1.619,
+   1.605,
+   1.34
+  ]
+ },
+ {
+  "pieza": "hojas",
+  "catalogo": "nature-kit-kenney/crops-leafs-stage-b",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 84,
+  "medidas": [
+   1.168,
+   2.031,
+   1.168
+  ]
+ },
+ {
+  "pieza": "flor-morada",
+  "catalogo": "nature-kit-kenney/flower-purple-a",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 76,
+  "medidas": [
+   0.477,
+   0.727,
+   0.543
+  ]
+ },
+ {
+  "pieza": "flor-lila",
+  "catalogo": "nature-kit-kenney/flower-purple-c",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 78,
+  "medidas": [
+   0.542,
+   0.548,
+   0.544
+  ]
+ },
+ {
+  "pieza": "flor-roja",
+  "catalogo": "nature-kit-kenney/flower-red-c",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 78,
+  "medidas": [
+   0.541,
+   0.697,
+   0.543
+  ]
+ },
+ {
+  "pieza": "flor-amarilla",
+  "catalogo": "nature-kit-kenney/flower-yellow-a",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 76,
+  "medidas": [
+   0.477,
+   0.577,
+   0.543
+  ]
+ },
+ {
+  "pieza": "flor-oro",
+  "catalogo": "nature-kit-kenney/flower-yellow-c",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 78,
+  "medidas": [
+   0.542,
+   0.397,
+   0.543
+  ]
+ },
+ {
+  "pieza": "mata",
+  "catalogo": "nature-kit-kenney/plant-bush-detailed",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 104,
+  "medidas": [
+   1.808,
+   1.081,
+   1.808
+  ]
+ },
+ {
+  "pieza": "mata-grande",
+  "catalogo": "nature-kit-kenney/plant-bush-large",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 60,
+  "medidas": [
+   1.123,
+   0.729,
+   1.007
+  ]
+ },
+ {
+  "pieza": "cesped-alto",
+  "catalogo": "nature-kit-kenney/grass-large",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 224,
+  "medidas": [
+   1.227,
+   0.762,
+   1.224
+  ]
+ },
+ {
+  "pieza": "nenufar",
+  "catalogo": "nature-kit-kenney/lily-large",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 86,
+  "medidas": [
+   0.816,
+   0.294,
+   0.942
+  ]
+ },
+ {
+  "pieza": "nenufar2",
+  "catalogo": "nature-kit-kenney/lily-small",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 52,
+  "medidas": [
+   0.566,
+   0.12,
+   0.654
+  ]
+ },
+ {
+  "pieza": "roca",
+  "catalogo": "nature-kit-kenney/stone-large-c",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 72,
+  "medidas": [
+   3.193,
+   0.963,
+   3.047
+  ]
+ },
+ {
+  "pieza": "roca2",
+  "catalogo": "nature-kit-kenney/stone-large-a",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 80,
+  "medidas": [
+   2.354,
+   0.779,
+   3.046
+  ]
+ },
+ {
+  "pieza": "canoa",
+  "catalogo": "nature-kit-kenney/canoe",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 200,
+  "medidas": [
+   0.9,
+   0.548,
+   3.45
+  ]
+ },
+ {
+  "pieza": "hoguera",
+  "catalogo": "nature-kit-kenney/campfire-stones",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 264,
+  "medidas": [
+   1.623,
+   0.233,
+   1.547
+  ]
+ },
+ {
+  "pieza": "lena",
+  "catalogo": "nature-kit-kenney/log-stack",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 184,
+  "medidas": [
+   1.274,
+   1.039,
+   2.13
+  ]
+ },
+ {
+  "pieza": "tronco",
+  "catalogo": "nature-kit-kenney/log",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 200,
+  "medidas": [
+   0.702,
+   0.52,
+   2.13
+  ]
+ },
+ {
+  "pieza": "valla",
+  "catalogo": "nature-kit-kenney/fence-planks",
+  "pack": "asset-nature-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 96,
+  "medidas": [
+   3.0,
+   1.035,
+   0.288
+  ]
+ },
+ {
+  "pieza": "tractor",
+  "catalogo": "car-kit-kenney/tractor",
+  "pack": "asset-car-kit-kenney",
+  "licencia": "CC0-1.0",
+  "triangulos": 2044,
+  "medidas": [
+   2.013,
+   2.403,
+   3.302
+  ]
+ }
+]

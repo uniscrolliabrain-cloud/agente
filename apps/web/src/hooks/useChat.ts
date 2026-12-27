@@ -1,9 +1,11 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
+import { toldToAgent } from "../lib/attachment-mark";
+import { sentText } from "../components/chat/sent-text";
 import type { AheadState } from "../api/calls";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
-import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
+import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseEditRequest, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
 import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
@@ -191,9 +193,7 @@ export function useChat(
       abortRef.current = controller;
       const isCurrentRun = () => abortRef.current === controller && session.isCurrent() && activeThreadRef.current === threadId;
 
-      const llmContent = attachment
-        ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
-        : trimmed;
+      const llmContent = toldToAgent(trimmed, attachment);
 
       const runId = uid();
       let assistantText = "";
@@ -247,7 +247,7 @@ export function useChat(
             messages: history.map((m, i) =>
               i === history.length - 1
                 ? { id: m.id, role: m.role, content: llmContent }
-                : { id: m.id, role: m.role, content: m.content },
+                : { id: m.id, role: m.role, content: toldToAgent(m.attachment ? sentText(m) : m.content, m.attachment) },
             ).slice(personaId ? -16 : 0),
           },
           (event: AgUiEvent) => {
@@ -406,7 +406,7 @@ export function useChat(
   const shown = useMemo(() => partials.length === 0 ? messages
     : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);
 
-  const editResponse = useCallback(async (edit: { messageId: string; expectedContent: string; content: string }) => {
+  const editResponse = useCallback(async (edit: Omit<ResponseEditRequest, "revisionId">) => {
     const session = captureSession();
     const scope = editScope.current;
     if (!enabled || !scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||

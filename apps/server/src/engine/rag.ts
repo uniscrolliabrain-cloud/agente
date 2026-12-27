@@ -326,7 +326,7 @@ export class RagService {
     }
     if (!embeddingsConfigured()) return false;
     const rows = await this.db.rawQuery<{ id: string; text: string; generation: string | null }>(`SELECT id,data->>'text' AS text,data->>'generation' AS generation FROM records
-      WHERE owner=$1 AND kind='rag-chunks' AND (NOT ${HAS_VECTOR} OR data->>'model' IS DISTINCT FROM $2) ORDER BY id LIMIT $3`, [physical, model, batch]);
+      WHERE owner=$1 AND kind='rag-chunks' AND data->>'sourceId' NOT LIKE 'professional:%' AND (NOT ${HAS_VECTOR} OR data->>'model' IS DISTINCT FROM $2) ORDER BY id LIMIT $3`, [physical, model, batch]);
     if (!rows.length) return false;
     const vectors = await embedTexts(rows.map((r) => r.text), undefined, await this.apiKeyFor(owner));
     let done = 0;
@@ -360,6 +360,7 @@ export class RagService {
     text: string,
     maxChunks = RAG_MAX_CHUNKS_PER_SOURCE,
   ) {
+    if (sourceId.startsWith("professional:")) throw new AppError("Fuente reservada al corpus profesional", 403);
     const record = await this.ingestSource(
       owner,
       { sourceId, sourceName, kind: "upload" },

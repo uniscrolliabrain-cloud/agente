@@ -9,7 +9,7 @@ import RoleSelector from "./RoleSelector";
 import PersonaSelector from "./PersonaSelector";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 import type { ToolCall } from "../lib/toolsReducer";
-import { uploadFile } from "../api/files";
+import { uploadForChat } from "../lib/chat-photo";
 import ChatPanelUX from "./chat-ux-v2/ChatPanelUX";
 import type { ChatInterlocutor } from "../transversal/InterlocutorLine";
 import { ChatUXFrame } from "./chat-ux-v2/ChatUXFrame";
@@ -17,11 +17,6 @@ import { ChatUXFrame } from "./chat-ux-v2/ChatUXFrame";
 // CHAT_UX_V2_SWITCH - la composición nueva queda activa salvo que se pida lo
 // contrario en build. No cambia ningún contrato: usa el mismo `chat` real.
 const USE_CHAT_UX_V2 = import.meta.env.VITE_CHAT_UX_V2 !== "false";
-
-async function uploadForChat(file: File): Promise<ChatAttachment> {
-  const uploaded = await uploadFile(file);
-  return { id: uploaded.id, name: uploaded.name, size: uploaded.size };
-}
 
 interface ChatState {
   roleId?: string;
