@@ -1,8 +1,9 @@
 // VOCES_V1 - los personajes con IA y los MCP hablan con las voces propias del servidor (Pocket TTS).
 // Si el servidor no tiene motor de voz o falla, habla la voz del navegador. También el micrófono para hablarles.
 import { captureSession, isDemoSession, apiFetch } from "../../../api/client";
-import { hear } from "../../../api/calls";
+import { hear, openEar } from "../../../api/calls";
 import { loudspeaker, openMic, type Mic } from "../../../lib/call-audio";
+import { LiveEar } from "../../../lib/call-listen";
 import { speakable } from "../../../lib/call-voice";
 import type { BrainRequest } from "./characters";
 import type { GameAudio } from "./sound";
@@ -41,27 +42,32 @@ export class GameVoice {
   private abort: AbortController | null = null;
   private speaker: ReturnType<typeof loudspeaker> | null = null;
   constructor(private readonly audio: GameAudio) {}
+  /** Lo último que ha sonado: si vuelve por el micrófono, no lo has dicho tú. */
+  last = "";
+  /** Con el volumen de voces a cero no hay nada que esperar. */
+  get audible(): boolean { return this.audio.volume.voz > 0; }
   get isSpeaking(): boolean { return this.speaking; }
   stop(): void { this.abort?.abort(); this.abort = null; this.speaker?.stop(); this.speaker = null; try { globalThis.speechSynthesis?.cancel(); } catch { /* sin voz del navegador */ } this.speaking = false; }
 
-  async speak(text: string, voz: string, hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<void> {
+  async speak(text: string, voz: string, hooks: { onSound?: () => void; onEnd?: () => void } = {}): Promise<void> {
     const said = speakable(text).slice(0, 600);
     if (!said) return;
     this.stop();
     await this.audio.unlock();
-    const ctrl = new AbortController(); this.abort = ctrl; this.speaking = true; hooks.onStart?.();
+    const ctrl = new AbortController(); this.abort = ctrl; this.speaking = true; this.last = said;
     try {
       const stream = await requestSpeech(voz, said, ctrl.signal);
-      if (stream && this.audio.ctx) { await this.playPcm(stream, ctrl.signal); return; }
+      if (stream && this.audio.ctx) { await this.playPcm(stream, ctrl.signal, hooks.onSound); return; }
       if (stream) await stream.cancel().catch(() => undefined);
+      if (!ctrl.signal.aborted) hooks.onSound?.();
       if (!ctrl.signal.aborted) await this.browserSpeak(said, voz, ctrl.signal);
     } finally {
       if (this.abort === ctrl) { this.abort = null; this.speaking = false; }
       hooks.onEnd?.();
     }
   }
-  private async playPcm(stream: ReadableStream<Uint8Array>, signal: AbortSignal): Promise<void> {
-    const ctx = this.audio.ctx; if (!ctx) { await stream.cancel().catch(() => undefined); return; }
+  private async playPcm(stream: ReadableStream<Uint8Array>, signal: AbortSignal, onSound?: () => void): Promise<void> {
+    let first = true; const ctx = this.audio.ctx; if (!ctx) { await stream.cancel().catch(() => undefined); return; }
     const speaker = loudspeaker(ctx, 24000, this.audio.voiceOut ?? undefined); this.speaker = speaker; speaker.level(this.audio.volume.voz);
     const reader = stream.getReader();
     const stop = () => { speaker.stop(); void reader.cancel().catch(() => undefined); };
@@ -70,7 +76,7 @@ export class GameVoice {
       for (;;) {
         const { done, value } = await reader.read();
         if (done || signal.aborted) break;
-        if (value?.length) speaker.push(value);
+        if (value?.length) { speaker.push(value); if (first) { first = false; onSound?.(); } }
       }
       while (!signal.aborted && speaker.remaining() > 20) await new Promise((r) => setTimeout(r, 60));
     } finally { speaker.stop(); signal.removeEventListener("abort", stop); if (this.speaker === speaker) this.speaker = null; }
@@ -109,37 +115,56 @@ export async function characterModel(req: BrainRequest): Promise<string> {
   return JSON.stringify({ decir: answer.decir, accion: answer.accion });
 }
 
-/** Micrófono para hablar con los personajes: escucha, corta la frase al callar y la pasa a texto con el oído propio. */
+const palabras = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[a-zñ0-9]+/g) ?? [];
+/** Lo que se ha colado por el altavoz mientras hablaba un personaje. */
+export function esEco(oido: string, dicho: string): boolean {
+  const en = new Set(palabras(dicho)), mias = palabras(oido); return mias.length > 0 && mias.filter((w) => en.has(w)).length >= mias.length * 0.6;
+}
+
+/** MICRO_VIVO_V1 - micrófono del juego: escribe lo que dices mientras lo dices y, al callar, lo da por dicho. */
 export class ConversationEar {
   private mic: Mic | null = null;
+  private live: LiveEar | null = null;
   private ctrl = new AbortController();
-  private busy = false;
+  /** Las frases van en fila: hablar deprisa no pierde ninguna. */
+  private line: Promise<void> = Promise.resolve();
+  private over = false;
   constructor(private readonly opts: {
     /** Mientras habla un personaje no se le escucha a sí mismo. */
-    talking(): boolean; onText(text: string): void; onError?(message: string): void; onHeard?(): void;
+    talking(): boolean; /** Lo último que ha dicho un personaje. */ said?(): string;
+    onText(text: string): void; /** Lo que va de frase; vacío si no era nada. */ onWords?(text: string): void; onError?(message: string): void;
   }) {}
   get open(): boolean { return this.mic !== null; }
-  async start(): Promise<void> {
+  get stream(): MediaStream | null { return this.mic?.stream ?? null; }
+  /** `fuera`: deja pasar también lo que suena a tu alrededor. */
+  async start(fuera = false): Promise<void> {
     if (this.mic) return;
     if (isDemoSession()) throw new Error("Para hablar por voz hace falta una sesión real.");
+    const { opts, ctrl } = this, mine = (text: string) => !(this.over && esEco(text, opts.said?.() ?? ""));
+    const live = this.live = new LiveEar({ token: openEar, onWords: (text) => { if (!ctrl.signal.aborted && mine(text)) opts.onWords?.(text); } });
     const mic = await openMic({
-      talking: () => this.opts.talking(), onStart() {}, onAudio() {}, onReady() {}, onResume() {}, patience: () => 650,
-      onSaid: (audio) => { void this.hearIt(audio); }, onDrop() {}, onLevel() {},
-    });
+      talking: () => opts.talking(), onReady: (rate) => live.open(rate), patience: () => 750, onResume() {}, onLevel() {},
+      onStart: (before, rate) => { this.over = opts.talking(); live.start(before, rate); }, onAudio: (chunk) => live.push(chunk),
+      onDrop: () => { live.drop(); opts.onWords?.(""); },
+      onSaid: (audio) => { const over = this.over, text = live.finish(); this.line = this.line.then(() => this.hearIt(audio, text, over, ctrl.signal)); },
+    }, !fuera).catch((e: unknown) => { live.close(); throw e; });
+    if (ctrl.signal.aborted) { mic.close(); live.close(); return; }
     this.mic = mic;
   }
-  private async hearIt(audio: Blob): Promise<void> {
-    if (this.busy) return;
-    this.busy = true;
+  private async hearIt(audio: Blob, live: Promise<string | null>, over: boolean, signal: AbortSignal): Promise<void> {
     try {
-      const text = (await hear(audio, this.ctrl.signal)).trim().slice(0, 600);
-      if (text) { this.opts.onHeard?.(); this.opts.onText(text); }
-    } catch { this.opts.onError?.("No te he podido oír. Prueba a escribir."); }
-    finally { this.busy = false; }
+      // Vacío es que no había palabras; nulo, que la vía en directo ha fallado y hay que mandar el audio entero.
+      const text = ((await live) ?? await hear(audio, signal)).trim().slice(0, 600); if (signal.aborted) return;
+      if (/[\p{L}\p{N}]/u.test(text) && !(over && esEco(text, this.opts.said?.() ?? ""))) this.opts.onText(text); else this.opts.onWords?.("");
+    } catch { if (!signal.aborted) { this.opts.onWords?.(""); this.opts.onError?.("No te he podido oír. Prueba a escribir."); } }
   }
   stop(): void {
-    this.ctrl.abort(); this.ctrl = new AbortController();
+    this.ctrl.abort(); this.ctrl = new AbortController(); this.live?.close(); this.live = null;
     try { this.mic?.close(); } catch { /* ya cerrado */ }
     this.mic = null;
   }
+}
+/** Con cascos se puede oír uno sin que el altavoz pite. El móvil solo dice qué hay enchufado después de dar permiso. */
+export async function hayCascos(): Promise<boolean> {
+  try { return (await navigator.mediaDevices.enumerateDevices()).some((d) => /headset|headphone|earphone|airpods|buds|bluetooth|auricular|casco|manos libres/i.test(d.label)); } catch { return false; }
 }

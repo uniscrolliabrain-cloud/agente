@@ -42,7 +42,7 @@ export class Campus {
     const s = new Obra("cerca", "suelo", true); suelo(s); const q = this.pintor.entidad(s, "suelo"); this.raiz.addChild(q.e); this.suela = q;
     for (const z of this.obras) this.levanta(z, "lejos"); this.bosque = new Bosque(app, this.pintor, this.plantados); this.raiz.addChild(this.bosque.e); this.hora(hora);
     const lejos = () => (this.calidad === "baja" ? 45 : this.calidad === "media" ? 70 : 100), h = () => this.reloj;
-    this.gente = new Gente(app, this.pintor, this.raiz, (gx, gz, y) => this.indice.suelo(gx, gz, y, nivel(gx)), h, lejos); this.animales = new Animales(app, this.pintor, this.raiz, h, lejos); this.criaturas = new Criaturas(app, this.pintor, this.raiz, (id, p) => this.gente.monta(id, p));
+    this.gente = new Gente(app, this.pintor, this.raiz, (gx, gz, y) => this.indice.suelo(gx, gz, y, nivel(gx)), h, lejos); this.animales = new Animales(app, this.pintor, this.raiz, h, lejos); this.criaturas = new Criaturas(app, this.pintor, this.raiz, (id, p) => this.gente.monta(id, p)); this.gente.choca = (gx, gz, y) => this.indice.empuja(gx, gz, y, 0.3);
   }
   /** Las casas de la orilla del lago. */
   orilla: Orilla | null = null;

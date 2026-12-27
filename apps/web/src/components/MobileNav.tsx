@@ -119,7 +119,7 @@ export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, 
         aria-expanded={chatVisible ? undefined : chatOpen}
         aria-current={chatVisible ? "page" : undefined}
       >
-        <span className="mnav-orb" ref={joystick.orb}><BrandMark size={26} /></span>
+        <span className="mnav-orb" ref={joystick.orb}>{/* Una foto se arrastra y se come el gesto del botón. */}<BrandMark size={26} casa /></span>
         <span>{name}</span>
       </button>
       {ITEMS.slice(2).map(item)}

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 148 archivos, 20.385 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 148 archivos, 20.386 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -35,7 +35,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [AppShell.tsx](../../../apps/web/src/components/AppShell.tsx) · 78 líneas · lo usa App.tsx — Marco de la app: columna lateral, contenido y chat. Dentro: `AppShell`.
 - [ApprovalModal.tsx](../../../apps/web/src/components/ApprovalModal.tsx) · 257 líneas · lo usa App.tsx — Ventana para revisar y decidir aprobaciones. Dentro: `ApprovalModal`.
 - [AttachmentPreview.tsx](../../../apps/web/src/components/AttachmentPreview.tsx) · 42 líneas · ningún archivo lo importa — Vista de un adjunto. Dentro: `AttachmentPreview`.
-- [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 72 líneas · lo usan 16 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
+- [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 73 líneas · lo usan 16 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
 - [BrowserPushSetting.tsx](../../../apps/web/src/components/BrowserPushSetting.tsx) · 63 líneas · lo usa SettingsMenu.tsx — Deja elegir si este navegador muestra avisos al cerrar la aplicación. Dentro: `BrowserPushSetting`.
 - [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 104 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
 - [CallTimes.tsx](../../../apps/web/src/components/CallTimes.tsx) · 25 líneas · lo usan 2 — Dónde se van los segundos de cada respuesta. Se enciende en Ajustes Voces y caras. Dentro: `CopyTimes`, `CallTimes`.

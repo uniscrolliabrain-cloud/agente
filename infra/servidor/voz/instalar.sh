@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 FUENTE=$PWD
 HF=https://huggingface.co
 POCKET=$HF/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish
-OIDO=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-320ms-int8-2026-06-11.tar.bz2
+OIDO=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
 VOCES="lola estelle alba anna azelma caro_davy eponine eve fantine jane mary vera giovanni bill_boerst charles george javert marius michael paul peter_yearsley stuart_bell"
 
 prepara() { # nombre
@@ -27,9 +27,9 @@ echo "c4988ff376692f2a  model" | grep -q "^$(sha256sum "$M/model.safetensors" | 
 baja "$POCKET/tokenizer.json" "$M/tokenizer.json"
 for v in $VOCES; do baja "$POCKET/embeddings/$v.safetensors" "$M/embeddings/$v.safetensors"; done
 prepara oido
-D=/opt/agntia-oido/modelos/m320
+D=/opt/agntia-oido/modelos/parakeet-v3
 [ -s "$D/encoder.int8.onnx" ] || { install -d "$D"; curl -fsSL "$OIDO" | tar xj -C "$D" --strip-components=1 --no-same-owner; }
-echo "f79c3fcc149f268b  encoder" | grep -q "^$(sha256sum "$D/encoder.int8.onnx" | cut -c1-16) " || { echo "El modelo de dictado no es el esperado"; exit 1; }
+for x in "d3b34b1c10a55f13 onnx" "20ae5418d9d0a91e weights"; do set -- $x; [ "$(sha256sum "$D/encoder.int8.$2" | cut -c1-16)" = "$1" ] || { echo "El modelo de dictado no es el esperado"; exit 1; }; done
 install -m 640 voz.py decir.py pocket-es.yaml /opt/agntia-voz/
 install -m 640 oido.py /opt/agntia-oido/
 for n in voz oido; do

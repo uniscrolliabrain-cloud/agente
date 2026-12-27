@@ -54,15 +54,20 @@ En «Recuerdos › Cambiar de motor» o en «Ajustes › Modelos», quien dirige
 
 - Con uno de casa, lo del programa se dice tal cual está en la ficha. Uno de fuera lo cuenta con sus palabras, solo con lo que dice la ficha.
 - Los límites, los recuerdos, las historias y lo aprendido son iguales con todos.
-- Con uno de fuera, lo que se le cuenta va a ese proveedor, con `data_collection: deny` salvo los gratis, y la pantalla lo dice. Si falla, Elia avisa: no cambia de motor por su cuenta.
+- Con uno de fuera, lo que se le cuenta va a ese proveedor, con `data_collection: deny` salvo los gratis, y la pantalla lo dice. Si falla uno gratis, contesta otro gratis; si falla uno de pago, Elia avisa y no cambia por su cuenta.
 - Quien dirige ve debajo de cada respuesta qué motor la pensó.
+
+## Hacer caso
+
+- Con un modelo de fuera no se le dan frases hechas ni marcos (`FIJO_GRANDE`): solo quién es, la charla y los recuerdos que vengan a cuento.
+- `ordenDe` (`packages/domain/src/planes.ts`) entiende «sígueme», «quédate» y «llévame». En el juego su cuerpo obedece al momento; las palabras llegan después.
 
 ## Variables
 
 | Variable | Si falta |
 |---|---|
 | `ELIA_URL` | `http://127.0.0.1:11434`. Solo se admite esta máquina |
-| `ELIA_MODEL` | `salamandra`, el de casa mientras no se elija otro |
+| `ELIA_MODEL` | El gratis de NVIDIA si está `ENVIDIA_API`; si no, `salamandra`, el de casa |
 | `ELIA_MENTE` | Encendida. `0` contesta como antes |
 | `ELIA` | Encendida. `0` la apaga |
 

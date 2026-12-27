@@ -18,17 +18,17 @@ export function GameJoystick({ onMove }: { onMove: (x: number, y: number) => voi
     </div>
   );
 }
-export function PlayControls({ driving = false, exitLabel = "Construir", talk = true, listening = false, onMove, onExit, onUse, onSay, onVoice }: { driving?: boolean; listening?: boolean; exitLabel?: string; talk?: boolean; onMove: (x: number, y: number) => void; onExit: () => void; onUse: () => void; onSay: (t: string) => void; onVoice: () => void }) {
+export function PlayControls({ driving = false, exitLabel = "Construir", talk = true, suelto = false, listening = false, onMove, onExit, onUse, onSay, onVoice }: { driving?: boolean; listening?: boolean; exitLabel?: string; talk?: boolean; /** Salir y escribir están en los cajones del juego. */ suelto?: boolean; onMove: (x: number, y: number) => void; onExit: () => void; onUse: () => void; onSay: (t: string) => void; onVoice: () => void }) {
   const [writing, setWriting] = useState(false), [text, setText] = useState("");
   const root = useRef<HTMLDivElement>(null);
   useCascade(root, ".ws-exit, .ws-joy, .ws-pads > *", "open", { first: true, from: "bottom", base: 260 });
   return (
     <div ref={root} className="ws-play">
-      <button type="button" className="ws-exit" onClick={onExit}><Hammer size={18} />{exitLabel}</button>
+      {!suelto && <button type="button" className="ws-exit" onClick={onExit}><Hammer size={18} />{exitLabel}</button>}
       <GameJoystick onMove={onMove} />
       <div className="ws-pads">
         {talk && <button type="button" aria-label="Hablar por el micrófono" aria-pressed={listening} onClick={onVoice}><Mic size={22} /></button>}
-        {talk && <button type="button" aria-label="Escribir un mensaje" aria-expanded={writing} onClick={() => setWriting((v) => !v)}><MessageCircle size={22} /></button>}
+        {talk && !suelto && <button type="button" aria-label="Escribir un mensaje" aria-expanded={writing} onClick={() => setWriting((v) => !v)}><MessageCircle size={22} /></button>}
         <button type="button" className="ws-pad-main" aria-label={driving ? "Bajar del coche" : "Usar o saltar"} onClick={onUse}>{driving ? <LogOut size={26} /> : <Hand size={28} />}</button>
       </div>
       {talk && writing && <form className="ws-say" onSubmit={(ev) => { ev.preventDefault(); const t = text.trim(); if (!t) return; onSay(t); setText(""); setWriting(false); }}>

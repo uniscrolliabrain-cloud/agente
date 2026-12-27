@@ -1,17 +1,18 @@
-"""Dictado propio de Agntia (Nemotron 3.5 ASR, español). Solo escucha en 127.0.0.1 y pide llave.
+"""Dictado propio de Agntia (Parakeet TDT 0.6B v3, español). Solo escucha en 127.0.0.1 y pide llave.
 
 POST /oir  audio WAV entero -> {text}.
 WS /directo  el mismo protocolo que Scribe en tiempo real: session_started, partial_transcript, committed_transcript.
+El modelo lee frases enteras y muy deprisa: en directo se vuelve a leer lo que va de frase cada poco.
 El audio no se guarda ni se escribe en el registro.
 """
-import asyncio, base64, hmac, json, os, struct
+import asyncio, base64, hmac, json, os, struct, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 import sherpa_onnx
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 
-M = Path(__file__).resolve().parent / "modelos" / "m320"
+M = Path(__file__).resolve().parent / "modelos" / "parakeet-v3"
 LLAVE = f"Bearer {os.environ['AGNTIA_OIDO_KEY']}".encode()
 A_LA_VEZ = int(os.environ.get("AGNTIA_OIDO_A_LA_VEZ", "2"))
 SALAS = int(os.environ.get("AGNTIA_OIDO_LLAMADAS", "4"))
@@ -19,42 +20,62 @@ HZ = {8000, 16000, 22050, 24000, 44100, 48000}
 MAX_WAV = 6 * 1024 * 1024
 FRASE_MAX = 120  # segundos de una sola frase
 CALLADA = 200  # segundos sin recibir nada: se cierra
-motor = sherpa_onnx.OnlineRecognizer.from_transducer(
+NUEVO = 0.35  # segundos de voz nueva para volver a leer
+LARGA = 14  # segundos: a partir de aquí lo leído se da por bueno en la última pausa
+motor = sherpa_onnx.OfflineRecognizer.from_transducer(
     tokens=str(M / "tokens.txt"), encoder=str(M / "encoder.int8.onnx"), decoder=str(M / "decoder.int8.onnx"), joiner=str(M / "joiner.int8.onnx"),
-    num_threads=int(os.environ.get("AGNTIA_OIDO_HILOS", "3")),
-    # Con 0 calla ante palabras sueltas; por encima de 1,5 empieza a inventar.
-    blank_penalty=float(os.environ.get("AGNTIA_OIDO_ATREVIDO", "1")))
+    num_threads=int(os.environ.get("AGNTIA_OIDO_HILOS", "3")), model_type="nemo_transducer")
 trabajo = ThreadPoolExecutor(A_LA_VEZ)
 abiertas = 0
 
 
 class Frase:
     def __init__(self):
-        self.s, self.segundos, self.hz = motor.create_stream(), 0.0, 0
-        self.s.set_option("language", "es")
+        self.trozos, self.firme, self.dicho, self.segundos, self.hz = [], "", "", 0.0, 0
+        self.sin_leer, self.tarda = 0.0, 0.0
 
     def oye(self, audio, hz) -> str:
+        """Guarda lo que llega y, si hay bastante nuevo, lo lee. Nunca gasta más de la mitad del tiempo en leer."""
         if len(audio):
-            # El motor cierra el proceso entero si la frecuencia cambia dentro de una frase.
             if hz != (self.hz or hz):
                 raise ValueError
-            if not self.hz:
-                # Un poco de silencio delante: sin él se pierden los «sí» y los «no» sueltos.
-                self.s.accept_waveform(hz, np.zeros(int(hz * 0.4), "float32"))
             self.hz = hz
-            self.s.accept_waveform(hz, audio)
+            self.trozos.append(audio)
             self.segundos += len(audio) / hz
-        return self.lee()
+            self.sin_leer += len(audio) / hz
+        if self.sin_leer >= max(NUEVO, self.tarda * 2):
+            self.dicho = self.lee()
+        return self.dicho
+
+    def _texto(self, audio) -> str:
+        s, hz = motor.create_stream(), self.hz or 16000
+        # Un poco de silencio a cada lado: sin él se pierden los «sí» y los «no» sueltos.
+        s.accept_waveform(hz, np.concatenate([np.zeros(int(hz * 0.3), "float32"), audio, np.zeros(int(hz * 0.4), "float32")]))
+        motor.decode_stream(s)
+        return " ".join(s.result.text.split())
+
+    def _corta(self, audio) -> int:
+        """El punto más callado de la segunda mitad."""
+        paso = int(self.hz * 0.2)
+        desde = len(audio) // 2 // paso
+        nivel = [float(np.abs(audio[i * paso:(i + 1) * paso]).mean()) for i in range(desde, len(audio) // paso)]
+        return (desde + int(np.argmin(nivel))) * paso + paso // 2
 
     def lee(self) -> str:
-        while motor.is_ready(self.s):
-            motor.decode_stream(self.s)
-        return " ".join(motor.get_result(self.s).split())
+        if not self.trozos:
+            return self.firme
+        desde, audio = time.monotonic(), np.concatenate(self.trozos)
+        self.sin_leer = 0.0
+        while len(audio) > LARGA * self.hz:
+            corte = self._corta(audio[:LARGA * self.hz])
+            self.firme = f"{self.firme} {self._texto(audio[:corte])}".strip()
+            audio = audio[corte:]
+        self.trozos = [audio]
+        texto = f"{self.firme} {self._texto(audio)}".strip()
+        self.tarda = time.monotonic() - desde
+        return texto
 
     def cierra(self) -> str:
-        hz = self.hz or 16000
-        self.s.accept_waveform(hz, np.zeros(int(hz * 0.6), "float32"))
-        self.s.input_finished()
         return self.lee()
 
 
@@ -109,7 +130,7 @@ async def oir(r: Request):
     if not len(audio):
         return {"text": ""}
     f = Frase()
-    await corre(f.oye, audio, hz)
+    f.trozos, f.hz = [audio], hz
     return {"text": await corre(f.cierra)}
 
 
@@ -131,11 +152,16 @@ async def directo(ws: WebSocket):
             crudo = base64.b64decode(m.get("audio_base_64", ""), validate=True)
             if m.get("message_type") != "input_audio_chunk" or hz not in HZ or f.segundos > FRASE_MAX:
                 raise ValueError
-            ahora = await corre(f.oye, np.frombuffer(crudo[:len(crudo) // 2 * 2], "<i2").astype("float32") / 32768, hz)
+            audio = np.frombuffer(crudo[:len(crudo) // 2 * 2], "<i2").astype("float32") / 32768
             if m.get("commit"):
+                if len(audio):
+                    f.trozos.append(audio)
+                    f.hz = f.hz or hz
                 await ws.send_json({"message_type": "committed_transcript", "text": await corre(f.cierra)})
                 f, dicho = Frase(), ""
-            elif ahora and ahora != dicho:
+                continue
+            ahora = await corre(f.oye, audio, hz)
+            if ahora and ahora != dicho:
                 dicho = ahora
                 await ws.send_json({"message_type": "partial_transcript", "text": ahora})
     except (WebSocketDisconnect, asyncio.TimeoutError, RuntimeError):

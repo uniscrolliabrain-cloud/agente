@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-758 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+760 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -95,6 +95,7 @@
 - [live-document-model.test.ts](../../../apps/web/tests/live-document-model.test.ts) · 2 — foreign tenant and duplicate identifiers rejected
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
 - [live-task-board.test.ts](../../../apps/web/tests/live-task-board.test.ts) · 2 — waiting and unknown states never become success
+- [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 1 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 4 — los mundos de partida son válidos y cada uno lleva a quien entra
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
@@ -277,6 +278,7 @@
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock
 - [elia-mente.test.ts](../../../tests/elia-mente.test.ts) · 10 — Mente de Elia: nota qué está pasando y no analiza un saludo
+- [elia-obedece.test.ts](../../../tests/elia-obedece.test.ts) · 3 — sígueme, quédate y llévame; hablar de otra cosa no la mueve
 - [elia.test.ts](../../../tests/elia.test.ts) · 5 — Elia: contesta siempre ella, y lo que sabe lo lee antes
 - [engine.test.ts](../../../tests/engine.test.ts) · 6 — two workers claim one task only once
 - [entity-resolver.test.ts](../../../tests/entity-resolver.test.ts) · 1 — entity resolver encuentra por CIF

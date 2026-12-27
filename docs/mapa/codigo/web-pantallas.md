@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 282 archivos, 32.084 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 283 archivos, 32.295 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -376,17 +376,18 @@ Gaming: crear mundos y personajes.
 - [tools.ts](../../../apps/web/src/workspaces/world-studio-v1/tools.ts) · 99 líneas · lo usan 2 · 1 prueba — Familias de herramientas y qué familias tocan según lo seleccionado. Dentro: `FAMILIES`, `familiesFor`, `ALL_FAMILIES`, `CAMERA_TOOLS`, `findTool`.
 - [useCovered.ts](../../../apps/web/src/workspaces/world-studio-v1/useCovered.ts) · 44 líneas · lo usan 2 · 1 prueba — Cuando la hoja del chat tapa la parte de abajo, el estudio se queda con el hueco libre. Dentro: `coveredBy`, `useCovered`.
 - [useStudioChat.ts](../../../apps/web/src/workspaces/world-studio-v1/useStudioChat.ts) · 66 líneas · lo usa App.tsx — Aplica lo que decide studio-chat.ts sobre las conversaciones y el chat de siempre. Dentro: `useStudioChat`.
-- [world-studio.css](../../../apps/web/src/workspaces/world-studio-v1/world-studio.css) · 407 líneas · lo usa WorldStudioWorkspace.tsx — Usa los tokens CLARO_V3/OSCURO_V3 de la app. El mundo conserva sus colores en los dos temas.
+- [world-studio.css](../../../apps/web/src/workspaces/world-studio-v1/world-studio.css) · 438 líneas · lo usa WorldStudioWorkspace.tsx — Usa los tokens CLARO_V3/OSCURO_V3 de la app. El mundo conserva sus colores en los dos temas.
 
 ## apps/web/src/workspaces/world-studio-v1/live
 
 El mundo en 3D en marcha.
 
-- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 761 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
+- [Cajon.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cajon.tsx) · 55 líneas · lo usa GranMundo.tsx — Los dos cajones del juego: la charla sale de izquierda a derecha y los mandos, de derecha a izquierda. Dentro: `useCajones`, `Cajon`, `Charla`, `Dicho`.
+- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 809 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
 - [GranVista.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranVista.tsx) · 77 líneas · lo usa GranMundo.tsx — La ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo. Dentro: `ObraContext`, `spotOf`, `cameraAt`, `GranVista`, `Obra`.
 - [LiveRenderer.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/LiveRenderer.tsx) · 89 líneas · lo usa WorldStudio.tsx — La ventana al mundo en 3D: monta el motor, le pasa los dedos y pinta encima nombres y viñetas. Dentro: `LiveRenderer`.
 - [RodajePanel.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/RodajePanel.tsx) · 183 líneas · lo usa GranMundo.tsx — Los mandos del plató dentro del juego: cámaras, quién las lleva, acción, tomas y paso al editor. Dentro: `RodajePanel`, `StageHandle`.
-- [SpeechBubble.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/SpeechBubble.tsx) · 21 líneas · lo usa GranMundo.tsx — Lo que dicen los personajes y los jugadores sale sobre su cabeza, escrito con la misma técnica que el chat (useTypewriter + cursor parpadeante). Dentro: `SpeechBubble`, `SpeechBubbleProps`.
+- [SpeechBubble.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/SpeechBubble.tsx) · 34 líneas · lo usa GranMundo.tsx — Lo que dicen los personajes y los jugadores sale sobre su cabeza, escrito con la misma técnica que el chat (useTypewriter + cursor parpadeante). Dentro: `LETRA_MS`, `SpeechBubble`, `SpeechBubbleProps`.
 - [WorldStudio.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/WorldStudio.tsx) · 162 líneas · lo usa visual-composition.tsx — Une el estudio con el mundo de verdad: catálogo, motor, acciones de los botones y guardado. Dentro: `WorldStudio`.
 - [build-catalog.ts](../../../apps/web/src/workspaces/world-studio-v1/live/build-catalog.ts) · 157 líneas · lo usan 3 · 3 pruebas — Construir dentro del gran mundo: el mismo catálogo y el mismo sitio donde juegas. Dentro: `BUILD_CATALOG`, `buildItem`, `pieceFor`, `shapeOf`, `colorsOf`.
 - [catalog.ts](../../../apps/web/src/workspaces/world-studio-v1/live/catalog.ts) · 38 líneas · lo usan 6 — Piezas para construir: las que trae la app, siempre a mano, y las del World Computer cuando responde. Dentro: `partOf`, `starterParts`, `loadCatalog`, `readFile`, `picture`.
@@ -408,9 +409,9 @@ El mundo en 3D en marcha.
 - [rodaje-salida.ts](../../../apps/web/src/workspaces/world-studio-v1/live/rodaje-salida.ts) · 61 líneas · lo usa RodajePanel.tsx · 1 prueba — Lo que sale del plató: grabar el lienzo, guardar las tomas en este aparato y montar en el editor de Vídeo. Dentro: `videoType`, `extensionOf`, `CanvasRecorder`, `MAX_TAKES`, `listTakes`.
 - [rodaje.ts](../../../apps/web/src/workspaces/world-studio-v1/live/rodaje.ts) · 296 líneas · lo usan 5 · 1 prueba — El plató dentro del gran mundo: cámaras y grúas, quién las maneja, las tomas y lo que se mide de ellas. Dentro: `LENSES`, `MAX_RIGS`, `KIND_NAMES`, `MOVE_NAMES`, `FORMATS`.
 - [sound-rules.ts](../../../apps/web/src/workspaces/world-studio-v1/live/sound-rules.ts) · 128 líneas · lo usan 3 · 2 pruebas — Inteligencia sonora: qué suena con cada cosa y con cada sitio, y la librería de efectos. Dentro: `SOUND_LIBRARY`, `soundDef`, `AMBIENT_THEMES`, `ambientTheme`, `ambientFor`.
-- [sound.ts](../../../apps/web/src/workspaces/world-studio-v1/live/sound.ts) · 193 líneas · lo usan 3 — El sonido del gran mundo: efectos fabricados con ondas, música de ambiente, sonidos naturales y pistas que sube la familia. Dentro: `GameAudio`, `TrackLibrary`, `SoundSettings`, `TrackInfo`.
+- [sound.ts](../../../apps/web/src/workspaces/world-studio-v1/live/sound.ts) · 208 líneas · lo usan 3 — El sonido del gran mundo: efectos fabricados con ondas, música de ambiente, sonidos naturales y pistas que sube la familia. Dentro: `GameAudio`, `TrackLibrary`, `SoundSettings`, `TrackInfo`.
 - [streaming.ts](../../../apps/web/src/workspaces/world-studio-v1/live/streaming.ts) · 43 líneas · lo usa open-engine.ts · 1 prueba — Qué trozos hay que tener cerca, cuáles se piden antes y cuáles se sueltan. Sin motor: solo listas, para poder probarlo. Dentro: `lodFor`, `planChunks`, `chunksToDrop`, `chunkBudget`, `farHideRadius`.
-- [voices.ts](../../../apps/web/src/workspaces/world-studio-v1/live/voices.ts) · 146 líneas · lo usa GranMundo.tsx — Los personajes con IA y los MCP hablan con las voces propias del servidor (Pocket TTS). Dentro: `FALLBACK_VOICES`, `listVoices`, `GameVoice`, `characterModel`, `ConversationEar`.
+- [voices.ts](../../../apps/web/src/workspaces/world-studio-v1/live/voices.ts) · 171 líneas · lo usa GranMundo.tsx · 1 prueba — Los personajes con IA y los MCP hablan con las voces propias del servidor (Pocket TTS). Dentro: `FALLBACK_VOICES`, `listVoices`, `GameVoice`, `characterModel`, `esEco`.
 - [worldgen.ts](../../../apps/web/src/workspaces/world-studio-v1/live/worldgen.ts) · 280 líneas · lo usan 5 · 3 pruebas — El terreno del gran mundo: prado, lago inmenso, isla y bosque mágico. Solo matemáticas: sin motor, sin dibujo y sin azar. Dentro: `WATER_Y`, `SPAWN`, `LAKE`, `ISLAND`, `ZONES`.
 - [worlds.ts](../../../apps/web/src/workspaces/world-studio-v1/live/worlds.ts) · 48 líneas · lo usan 2 — Dónde se guardan los mundos: en el servidor con tu sesión; en la demo, en este navegador. Dentro: `worldsFor`, `familyOf`, `sonName`, `Worlds`.
 
@@ -431,7 +432,7 @@ El mundo en 3D en marcha.
 - [criaturas.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas.ts) · 204 líneas · lo usan 2 — Las criaturas: van a su aire, las montas tú o las lleva un agente. Un solo mando a la vez y siempre mandas tú. Dentro: `Criaturas`, `HERRAMIENTAS_CRIATURAS`, `mentesCriaturas`, `Mundo`, `Accion`.
 - [figura.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/figura.ts) · 100 líneas · lo usan 3 · 1 prueba — El cuerpo de los personajes del campus: articulado, con cara, pelo y ropa propios. Dentro: `haceFigura`, `trazaDe`, `Traza`, `Figura`.
 - [gente-datos.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/gente-datos.ts) · 26 líneas · lo usan 2 · 1 prueba — Quién vive en el campus: los 8 agentes de AgntiaPro y cinco vecinos de la orilla del lago. Dentro: `MENTES_ENCENDIDAS`, `VECINOS`, `Vecino`.
-- [gente.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/gente.ts) · 62 líneas · lo usa campus.ts — La gente del campus: aparece cuando te acercas, pasea por su sitio y te saluda. Su mente va vacía. Dentro: `personajesCampus`, `Gente`, `Parada`.
+- [gente.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/gente.ts) · 86 líneas · lo usa campus.ts — La gente del campus: aparece cuando te acercas, pasea por su sitio y te saluda. Su mente va vacía. Dentro: `personajesCampus`, `Gente`, `Parada`.
 - [letras.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/letras.ts) · 15 líneas · lo usan 2 — Los rótulos: todas las letras de una zona van en una sola hoja y en una sola llamada de dibujo. Dentro: `ponLetras`.
 - [mapa.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/mapa.ts) · 28 líneas · lo usan 2 — El mapa del campus: se dibuja del mismo plano que el suelo, así nunca miente. Sirve para el panel, los carteles y el plano. Dentro: `dibujaMapa`, `hojaMapa`, `OpcionesMapa`.
 - [orilla-datos.ts](../../../apps/web/src/workspaces/world-studio-v1/live/campus/orilla-datos.ts) · 57 líneas · lo usan 5 · 1 prueba — Dónde vive cada habitante de la orilla del lago y cómo busca su casa un sitio llano. Dentro: `HOGARES`, `largoRampa`, `sitios`, `CASAS`, `vida`.

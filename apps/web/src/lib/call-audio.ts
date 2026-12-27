@@ -81,10 +81,11 @@ export function wav(chunks: Float32Array[], rate: number): Blob {
 }
 
 const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
-export interface Mic { mute(muted: boolean): void; close(): void }
+export interface Mic { mute(muted: boolean): void; close(): void; /** Lo que entra, para oírse a uno mismo. */ stream: MediaStream }
 
-export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; onPause?(silence: number): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+/** `limpio`: quita el ruido de fondo. Sin él se oye también lo que te rodea. */
+export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; onPause?(silence: number): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }, limpio = true): Promise<Mic> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: limpio, autoGainControl: true, channelCount: 1 } });
   let context: AudioContext, source: MediaStreamAudioSourceNode;
   // A 16 kHz pesa la tercera parte; si el navegador no lo admite, se usa el suyo.
   try { context = new AudioContext({ sampleRate: 16000 }); source = context.createMediaStreamSource(stream); }
@@ -119,7 +120,7 @@ export async function openMic(events: { talking(): boolean; onStart(before: Floa
         if (change === "end") events.onSaid(wav(said, context.sampleRate), gate.waited); else events.onDrop();
       }
     };
-    return { close, mute(value) {
+    return { close, stream, mute(value) {
       muted = value; stream.getAudioTracks().forEach((track) => { track.enabled = !value; });
       if (recording) events.onDrop();
       gate = new SpeechGate(); chunks = []; recording = false;

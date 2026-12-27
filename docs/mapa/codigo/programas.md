@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 184 archivos, 22.539 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 184 archivos, 22.565 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -150,7 +150,7 @@ Voz y dictado propios.
 
 - [decir.py](../../../infra/servidor/voz/decir.py) · 82 líneas — Cifras, horas, fechas y euros en palabras: el modelo de voz solo lee bien texto corrido.
 - [instalar.sh](../../../infra/servidor/voz/instalar.sh) · 42 líneas — Instala o actualiza la voz y el dictado propios. Como root, desde esta carpeta. No toca la aplicación.
-- [oido.py](../../../infra/servidor/voz/oido.py) · 159 líneas — Dictado propio de Agntia (Nemotron 3.5 ASR, español). Solo escucha en 127.0.0.1 y pide llave.
+- [oido.py](../../../infra/servidor/voz/oido.py) · 185 líneas — Dictado propio de Agntia (Parakeet TDT 0.6B v3, español). Solo escucha en 127.0.0.1 y pide llave.
 - [voz.py](../../../infra/servidor/voz/voz.py) · 144 líneas — Voz propia de Agntia (Pocket TTS, español). Solo escucha en 127.0.0.1 y pide llave.
 
 ## scripts

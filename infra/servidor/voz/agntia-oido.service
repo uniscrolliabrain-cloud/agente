@@ -1,5 +1,5 @@
 [Unit]
-Description=AgntiaPro: dictado propio (Nemotron)
+Description=AgntiaPro: dictado propio (Parakeet)
 After=network.target
 StartLimitIntervalSec=300
 StartLimitBurst=10

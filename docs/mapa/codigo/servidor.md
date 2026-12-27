@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 125 archivos, 25.078 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 125 archivos, 25.100 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -53,10 +53,10 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [elia-cuidado.ts](../../../apps/server/src/elia-cuidado.ts) · 36 líneas · lo usa elia.ts · 2 pruebas — Límites de Elia que no dependen del modelo: peligro, sexo o ligue (tiene quince años) y claves. Dentro: `revisa`, `seSale`, `esCruel`, `esSecreto`, `RESPUESTAS`.
 - [elia-ficha.ts](../../../apps/server/src/elia-ficha.ts) · 104 líneas · lo usan 2 · 3 pruebas — Quién es Elia, cómo habla y lo que sabe del programa y de su isla. Se edita aquí; el modelo no lo cambia. Dentro: `IDENTIDAD`, `MUESTRAS`, `SOBRE_ELLA`, `VIVENCIAS`, `FICHAS_ELIA`.
 - [elia-frases.ts](../../../apps/server/src/elia-frases.ts) · 237 líneas · lo usa elia-mente.ts · 1 prueba — La voz de Elia: ver algo, darle la vuelta y quedarse con lo que importa. Agrupada por de qué se habla. Dentro: `TEMAS`, `Tema`.
-- [elia-mente.ts](../../../apps/server/src/elia-mente.ts) · 239 líneas · lo usa elia.ts · 1 prueba — La mente de Elia: lo que pasa alrededor del modelo antes y después de que hable. Dentro: `queHace`, `POLOS`, `croma`, `contrapeso`, `marco`.
-- [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 45 líneas · lo usa elia.ts — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `createMotor`, `MotorOptions`.
+- [elia-mente.ts](../../../apps/server/src/elia-mente.ts) · 241 líneas · lo usa elia.ts · 2 pruebas — La mente de Elia: lo que pasa alrededor del modelo antes y después de que hable. Dentro: `queHace`, `POLOS`, `croma`, `contrapeso`, `marco`.
+- [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 52 líneas · lo usa elia.ts · 1 prueba — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `DE_FUERA`, `createMotor`, `MotorOptions`.
 - [elia-voz.ts](../../../apps/server/src/elia-voz.ts) · 45 líneas · lo usan 2 · 1 prueba — Cómo suena Elia en cada momento: ejemplos cortos, elegidos según lo que está pasando en la charla. Dentro: `CON_RECUERDO`, `PRESENTA`, `EJEMPLOS`, `VOZ`, `SIEMPRE`.
-- [elia.ts](../../../apps/server/src/elia.ts) · 234 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
+- [elia.ts](../../../apps/server/src/elia.ts) · 247 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
 - [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 107 · 14 pruebas — Reexporta los errores comunes de `packages/domain`.
 - [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
 - [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.

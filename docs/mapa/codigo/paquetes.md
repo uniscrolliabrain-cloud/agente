@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 114 archivos, 11.287 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 114 archivos, 11.297 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -66,7 +66,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [organizational-primitives.ts](../../../packages/domain/src/organizational-primitives.ts) · 152 líneas · solo lo usan pruebas · 2 pruebas — Piezas experimentales para describir una organización. Dentro: `exactOrganizationalRefKey`, `organizationalAssessmentDraftSchema`, `summarizeChecks`, `describePair`, `candidateRank`.
 - [outcome.ts](../../../packages/domain/src/outcome.ts) · 42 líneas · lo usan 6 · 2 pruebas — Resultado estructurado de una ejecucion. Dentro: `outcomeStatusSchema`, `outcomeEvidenceSchema`, `outcomeMetricSchema`, `outcomeSchema`, `OutcomeStatus`.
 - [plan.ts](../../../packages/domain/src/plan.ts) · 63 líneas · lo usan 5 · 2 pruebas — Forma de un plan y sus versiones. Dentro: `planStatusSchema`, `planStepStatusSchema`, `planStepSchema`, `planSchema`, `PlanStatus`.
-- [planes.ts](../../../packages/domain/src/planes.ts) · 19 líneas · lo usan 4 · 2 pruebas — Lo que se puede hacer de verdad en Agntia World y Elia presenta. Solo lo que ya existe: ni un sitio inventado. Dentro: `PLANES`, `planDe`, `Plan`.
+- [planes.ts](../../../packages/domain/src/planes.ts) · 29 líneas · lo usan 4 · 3 pruebas — Lo que se puede hacer de verdad en Agntia World y Elia presenta. Solo lo que ya existe: ni un sitio inventado. Dentro: `PLANES`, `ordenDe`, `planDe`, `Plan`, `Orden`.
 - [policy-context.ts](../../../packages/domain/src/policy-context.ts) · 60 líneas · lo usan 4 — Datos que se miran para decidir un permiso. Dentro: `policyContextActionSchema`, `policyContextSchema`, `fieldPolicySchema`, `reactionConditionSchema`, `reactionActionSchema`.
 - [policy.ts](../../../packages/domain/src/policy.ts) · 47 líneas · lo usan 5 · 1 prueba — Forma de una regla de permiso. Dentro: `policyActionSchema`, `policyResourceSchema`, `policySubjectSchema`, `policyConditionSchema`, `policyEffectSchema`.
 - [professional-domains.ts](../../../packages/domain/src/professional-domains.ts) · 54 líneas · lo usa viva-domain-plan.ts · 1 prueba — Áreas profesionales. Dentro: `PROFESSIONAL_DOMAIN_CANDIDATES`, `compileProfessionalDomains`.

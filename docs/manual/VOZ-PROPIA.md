@@ -5,7 +5,7 @@ Las llamadas hablan y escuchan con dos servicios de este servidor, sin tarjeta g
 | Servicio | Qué hace | Puerto, solo en `127.0.0.1` |
 |---|---|---|
 | `agntia-voz` | Pocket TTS en español, con el modelo en memoria. Dos frases a la vez | 8821 |
-| `agntia-oido` | Nemotron 3.5 ASR a trozos de 320 ms: audio entero y en directo | 8822 |
+| `agntia-oido` | Parakeet TDT 0.6B v3: audio entero y en directo. Lee la frase entera muy deprisa, así que en directo la vuelve a leer cada poco | 8822 |
 
 Cada uno tiene su usuario sin permisos, sin salida a internet, con límite de procesador y memoria y menos prioridad que la aplicación. Piden una llave guardada en `/etc/agntia`.
 
