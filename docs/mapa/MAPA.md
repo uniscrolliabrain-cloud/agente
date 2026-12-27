@@ -117,6 +117,8 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 ## 5. Documentos propios de cada profesional
 
+> El [PR #259](https://github.com/uniscrolliabrain-cloud/agente/pull/259) reúne las conexiones de los apartados 5, 6, 8 y 9. Los estados de abajo describen el código previo a su integración. La disponibilidad sigue ligada a la instalación y a los interruptores del bloque 6.
+
 **Qué quiero:** que cada uno sepa lo suyo, no solo lo de la empresa.
 
 **Estado:** las piezas existen sin unir: las listas están vacías en los ocho y nadie conecta el lector al arrancar. Rellenar las listas sin conectarlo no cambia nada.

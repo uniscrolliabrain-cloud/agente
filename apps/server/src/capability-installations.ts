@@ -22,6 +22,8 @@ export interface CapabilityInstallationContext {
   webstudioSource?: Pick<import("./db-tenant.ts").TenantScopedStore, "get">;
 }
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
+import { installGestoriaCapabilityPackage, GESTORIA_PACKAGE_NAME, type GestoriaHostPorts } from "./engine/capabilities/gestoria-package.ts";
+import { installFormacionCapabilityPackage, FORMACION_PACKAGE_NAME } from "./engine/capabilities/formacion-package.ts";
 import { installCyberCapabilityPackage } from "./engine/capabilities/cyber-package.ts";
 import { installVideoCapabilityPackage } from "./engine/capabilities/video-package.ts";
 import { createBrandingCapabilityPackage, installBrandingPackage, type BrandingCompilerPort } from "./engine/capabilities/branding-package.ts";
@@ -33,6 +35,7 @@ import type { CapabilityPackage } from "../../../packages/domain/src/capability-
 
 /** Explicit in-process composition; never from an HTTP body, tenant pin or model. */
 export interface ChildCapabilityPorts extends FinalChildHostPorts {
+  gestoria?: GestoriaHostPorts;
   cyber?: { bridge: Parameters<typeof installCyberCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installCyberCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
   video?: { bridge: Parameters<typeof installVideoCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installVideoCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
   branding?: { compiler: BrandingCompilerPort; version: string; verifyArtifact: PackageArtifactVerifier };
@@ -103,6 +106,12 @@ const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<st
   } }],
   ["@agntia/marketing-sdk", { install: (target, pin) => installFinalChildPackage(target, "@agntia/marketing-sdk", pin) }],
   [WEBSTUDIO_PACKAGE_NAME, {install: (target, pin, context) => installWebstudioInspection(target, pin, context?.webstudioSource)}],
+  [GESTORIA_PACKAGE_NAME, {native:true, async install(target,pin) {
+    return installGestoriaCapabilityPackage(target, pin, target.gestoria);
+  }}],
+  [FORMACION_PACKAGE_NAME, {native:true, async install(target,pin) {
+    return installFormacionCapabilityPackage(target, pin);
+  }}],
   ["@agntia/google-drive-read", {native:true, async install(target,pin,context) {
     if(!context) throw Error("GOOGLE_READ_TRUSTED_CONTEXT_REQUIRED");
     return installGoogleReadPackage(target,createGoogleReadAuthorization(context.google,context.authorizeWorkspaceRead),

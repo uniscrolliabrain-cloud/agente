@@ -1,0 +1,2 @@
+# Lucas — Agntia Game Studio
+Estado: planificación, no implementación. Rama Lucas desde main. Freebuf ejecutará posteriormente, no ahora. Interfaz se construirá por separado. Leer MISION.md, ARQUITECTURA.md, ASSETS.md y SERVIDOR.md. No merge a main sin autorización.

@@ -1,15 +1,22 @@
 # Ramas
 
-Contadas el 26-12-2026: 629 en GitHub. Esta lista sirve para cerrarlas sin perder nada; no autoriza a borrar.
+## Inventario del bloque 7
 
-| Grupo | Cuántas | Qué hacer |
-|---|---|---|
-| Ya guardadas en [`archivo`](https://github.com/uniscrolliabrain-cloud/agente/blob/archivo/INDICE.md), con enlace y forma de recuperarlas | 540 | Se pueden borrar |
-| Con todo su trabajo dentro de `antesala` | 54 | Se pueden borrar cuando se compruebe que nadie sigue en ellas |
-| Con trabajo propio que no está en `antesala` (lista de abajo) | 28 | Guardarlas en `archivo` antes de borrarlas |
-| En uso: `main`, `antesala`, `antesala-lista`, `produccion`, `observatorio`, `archivo` y la de este PR | 7 | Se quedan; la del PR, hasta unirlo |
+La consulta a GitHub encontró **654 ramas**. Se comparó cada punta con el [índice de archivo](https://github.com/uniscrolliabrain-cloud/agente/blob/40912e30c96fef7da54c2f14c3436b0c9d1bad4b/INDICE.md) y se comprobó su alcance en el historial Git completo de ese commit. Para la incorporación se usó `antesala` en `e56df9a3eecce653270a9b9820dfc4e314b5f4a2`.
 
-Cómo comprobar una antes de borrarla: `git merge-base --is-ancestor origin/<rama> origin/antesala`. Si no da error, todo está dentro.
+| Evidencia | Ramas |
+|---|---:|
+| Entradas del índice que todavía existen como ramas remotas | 540 |
+| Punta idéntica a la indexada y alcanzable desde `archivo` | 539 |
+| Punta idéntica y alcanzable, después de excluir las ramas reservadas o en uso identificadas | 535 |
+| Rama indexada cuya punta cambió después del archivo | 1 |
+| Ya incluidas por ascendencia en `antesala` y fuera de las 539 anteriores y de las exclusiones | 62 |
+
+Las 62 últimas requieren confirmar que nadie las tocó durante siete días. La fecha del último commit no acredita la actividad de la rama. El inventario no borró ninguna rama.
+
+- Conserva `main`, `antesala`, `antesala-lista`, `produccion`, `observatorio`, `archivo`, `mapa`, `laboratorio`, `android`, `unused/session-signing-key`, las ramas de cierre mientras se complete la campaña y las de la lista de trabajo propio. Se excluyeron también los orígenes y destinos de los PR abiertos #253, #255 y #259.
+- Conserva `claude/serene-keller-gt1x0r`. La punta remota era `6b45d09ed05dae1f0d4befeb97fb76b52401c3df` y la archivada es `1bf84d9d534b6eaca2a9c8a3013f9784981fb03e`.
+- Justo antes de retirar una rama archivada, vuelve a comparar su SHA remoto con el índice y ejecuta `git merge-base --is-ancestor <sha-indexado> origin/archivo` con historial completo. Para las incorporadas, comprueba la ascendencia sobre `origin/antesala` y los siete días de inactividad. Comprueba los PR abiertos y el uso de la rama en ambos casos.
 
 **Cuidado con `campaign/agntia-convergencia-operativa`:** `scripts/cargar-sprints.ts` lee de ella los planes de los sprints.
 

@@ -1,4 +1,4 @@
-// SOP_CATALOGO_N10_V1 - prueba general de las 66 recetas de la empresa.
+// SOP_CATALOGO_N10_V1 - prueba general de las 99 recetas de la empresa.
 // Estática: ids únicos, estructura de receta buena, relevo real, referencias
 // {{...}} que existen, pasos en allowedTools, herramientas del motor v1,
 // cuentas con calculate y salidas al exterior solo como propuesta.
@@ -104,6 +104,42 @@ const MUESTRAS: Record<string, Record<string, unknown>> = {
   "caso-de-exito": { cliente: "Cliente Prueba", antes: "Las consultas tardaban días", despues: "Se contestan el mismo día", permiso: "Solo alias" },
   "proponer-renovacion": { cliente: "Cliente Prueba", servicio_actual: "Piloto de ejemplo" },
   "aprender-de-un-proyecto": { proyecto: "Piloto de ejemplo", hechos: "La formación se dejó para el final" },
+  // Gestoría
+  "revisar-verifactu-huella": { datos: {"nif_emisor": "89890001K", "num_serie": "12345678/G33", "fecha_expedicion": "01-01-2024", "tipo_factura": "F1", "cuota_total": "12.35", "importe_total": "123.45", "fecha_hora_huso": "2024-01-01T19:20:30+01:00"} },
+  "preparar-registro-verifactu": { datos: {"nif_emisor": "89890001K", "num_serie": "12345678/G33", "fecha_expedicion": "01-01-2024", "tipo_factura": "F1", "cuota_total": "12.35", "importe_total": "123.45", "fecha_hora_huso": "2024-01-01T19:20:30+01:00"} },
+  "preparar-anulacion-verifactu": { datos: {"nif_emisor": "89890001K", "num_serie": "12345678/G33", "fecha_expedicion": "01-01-2024", "huella_anterior": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "fecha_hora_huso": "2024-01-02T10:00:00+01:00", "motivo": "Factura emitida por error"} },
+  "generar-qr-verifactu": { datos: {"nif": "89890001K", "num_serie": "12345678/G33", "fecha": "2024-01-01", "importe": "123.45"} },
+  "validar-cadena-verifactu": { datos: {"registros": [{"nif_emisor": "89890001K", "num_serie": "12345678/G33", "fecha_expedicion": "01-01-2024", "tipo_factura": "F1", "cuota_total": "12.35", "importe_total": "123.45", "fecha_hora_huso": "2024-01-01T19:20:30+01:00"}]} },
+  "preparar-lote-verifactu": { datos: {"registros": [{"nif_emisor": "89890001K", "num_serie": "12345678/G33", "fecha_expedicion": "01-01-2024", "tipo_factura": "F1", "cuota_total": "12.35", "importe_total": "123.45", "fecha_hora_huso": "2024-01-01T19:20:30+01:00"}]} },
+  "simular-envio-verifactu": { datos: {"registros": [{"nif_emisor": "89890001K", "num_serie": "12345678/G33", "fecha_expedicion": "01-01-2024", "tipo_factura": "F1", "cuota_total": "12.35", "importe_total": "123.45", "fecha_hora_huso": "2024-01-01T19:20:30+01:00"}]} },
+  "revisar-numeracion-verifactu": { datos: {"serie": "A", "numeros": ["A001", "A002"]} },
+  "calendario-fiscal": { datos: {"hoy": "2026-12-26"} },
+  "revisar-iva-periodo": { datos: {"year": 2026, "period": "4T"} },
+  "calcular-prorrata-iva": { datos: {"cuotas_deducibles": "75", "cuotas_totales": "100"} },
+  "preparar-borrador-factura": { datos: {"lineas": [{"descripcion": "Servicio", "cantidad": "1", "precio_unitario": "100", "tipo_impuesto": "21"}]} },
+  "calcular-vencimiento-factura": { datos: {"fecha_emision": "2027-01-01", "dias": 30} },
+  "revisar-antiguedad-cobros": { datos: {"fecha_corte": "2026-12-26", "facturas": [{"cliente": "Cliente ejemplo", "importe": "121.00", "vencimiento": "2026-12-01"}]} },
+  "preparar-recordatorios-cobro": { datos: {"fecha_corte": "2026-12-26", "facturas": [{"cliente": "Cliente ejemplo", "importe": "121.00", "vencimiento": "2026-12-01"}]} },
+  "validar-asiento-contable": { datos: {"entry_date": "2026-12-01", "concept": "Compra", "lines": [{"account": "621", "debit": "100", "credit": "0"}, {"account": "572", "debit": "0", "credit": "100"}]} },
+  "preparar-amortizacion": { datos: {"valor_adquisicion": "1000", "valor_residual": "100", "vida_util_anios": 3, "anio_inicio": 2026} },
+  "revisar-ratios-empresa": { datos: {"activo_corriente": "150", "pasivo_corriente": "100"} },
+  "preparar-finiquito": { datos: {"salario_mensual": "1500", "dias_trabajados_mes": 15, "vacaciones_pendientes_dias": 2} },
+  "revisar-rgpd-actividades": { datos: {"actividades": [{"nombre": "Clientes", "finalidad": "Facturar", "base_juridica": "Contrato", "categorias_datos": ["nombre", "nif"], "destinatarios": ["AEAT"], "plazo_conservacion": "6 anos"}]} },
+  "plan-retencion-documental": { datos: {"documentos": [{"id": "doc-1", "tipo": "fiscal", "fecha": "2024-01-01"}], "fecha_corte": "2026-12-26"} },
+  "buscar-modulos-odoo": { datos: {"consulta": "verifactu"} },
+  // Formación (reels)
+  "listar-fichas-reel": { datos: { "bloque": "VeriFactu", "limite": 5 } },
+  "obtener-ficha-reel": { datos: { "id": "G-001" } },
+  "revisar-ficha-reel": { datos: { "id": "G-001" } },
+  "preparar-guion-reel": { datos: { "ficha": "G-001" } },
+  "validar-guion-reel": { datos: { "ficha": "G-001", "guion": { "schema": "reel-guion/1", "ficha": "G-001", "titulo": "Ficha resumida de cliente", "escenas": [] } } },
+  "preparar-objetivo-reel": { datos: { "ficha": "G-001" } },
+  "preparar-pistas-reel": { datos: { "ficha": "G-001", "nivel": 2 } },
+  "preparar-rubrica-reel": { datos: { "ficha": "G-001" } },
+  "revisar-licencias-reel": { datos: { "medios": [{ "archivo": "stock/a.mp4", "tipo": "stock", "licencia": "CC0" }] } },
+  "preparar-plan-editor-reel": { datos: { "guion": { "schema": "reel-guion/1", "ficha": "G-001", "titulo": "Ficha resumida de cliente", "escenas": [] } } },
+  "preparar-temario-reel": { datos: { "incluir_odoo": false } },
+
 };
 
 const refsDe = (value: unknown, out: string[] = []): string[] => {
@@ -114,10 +150,10 @@ const refsDe = (value: unknown, out: string[] = []): string[] => {
   return out;
 };
 
-test("N10: catálogo de 66 recetas con estructura, relevo, referencias y herramientas válidas", () => {
-  assert.equal(agencySops.length, 66, "el catálogo tiene 66 recetas");
+test("N10: catálogo de 99 recetas con estructura, relevo, referencias y herramientas válidas", () => {
+  assert.equal(agencySops.length, 99, "el catálogo tiene 99 recetas");
   const ids = new Set(agencySops.map((sop) => sop.id));
-  assert.equal(ids.size, 66, "los identificadores son únicos");
+  assert.equal(ids.size, 99, "los identificadores son únicos");
   for (const sop of agencySops) {
     comprobarEstructura(sop, ids, true);
     const inputs = new Set(sop.inputs.map((input) => input.name));
@@ -162,10 +198,10 @@ test("N10: catálogo de 66 recetas con estructura, relevo, referencias y herrami
       assert.ok(input.name in muestra!, `la muestra de ${sop.id} incluye el input obligatorio ${input.name}`);
     }
   }
-  assert.equal(Object.keys(MUESTRAS).length, 66);
+  assert.equal(Object.keys(MUESTRAS).length, 99);
 });
 
-test("N10: las 66 recetas corren enteras con datos de ejemplo y modelo simulado", async (t) => {
+test("N10: las 99 recetas corren enteras con datos de ejemplo y modelo simulado", async (t) => {
   // Worker de navegador simulado en el borde para read_web (no hay navegador real en tests).
   const worker = createServer(async (req, res) => {
     let body = "";
