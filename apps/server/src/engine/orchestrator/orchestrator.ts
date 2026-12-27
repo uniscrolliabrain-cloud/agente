@@ -2,6 +2,7 @@
 // ORCHESTRATOR_GUARDRAILS_V1 - cada paso pasa por GuardrailService.
 // BUSINESS_OS_ORCHESTRATOR_V1 - ciclo completo Goal -> Verify -> Replan.
 
+import { backgroundFailure } from "../../log.ts";
 import type {
   ExecutionContext,
   Goal,
@@ -136,7 +137,7 @@ export class BusinessOSOrchestrator {
     if (this.deps.observer) {
       await this.deps.observer
         .observe({ tenantId: ctx.tenantId, goal, plan, outcome })
-        .catch(() => {});
+        .catch((error) => backgroundFailure("aprender del resultado", error));
     }
 
     if (verification.verified) {

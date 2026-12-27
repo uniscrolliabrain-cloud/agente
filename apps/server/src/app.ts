@@ -22,7 +22,7 @@ import { emailDraftSchema, proposalSchema } from "../../../packages/domain/src/i
 import { ActionService } from "./actions.ts";
 import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
-import { agentConfigured, makeRuntime } from "./agent.ts";
+import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
@@ -67,6 +67,7 @@ import { worldRoutes } from "./worlds.ts";
 import { createElia, eliaRoutes } from "./elia.ts";
 import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { esGratis, Motores, motoresRoutes } from "./motores.ts";
+import { Despertador } from "./despertador.ts";
 import { UserPresence, asksForWork, pauseAfterMs } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -269,7 +270,7 @@ export async function createApp(
         );
       }
     })
-    .catch(() => {});
+    .catch((error) => backgroundFailure("cargar los agentes", error));
   // BUSINESS_OS_FIXED_V1
   // EVENTBUS_TENANT_RESOLVER_V1 - fuera de una peticion no hay scope; el bus
   // resuelve el tenant real del owner en vez de usar owner como tenant.
@@ -411,8 +412,9 @@ export async function createApp(
   runtimeSweepTimer.unref?.();
   const workspaceRegistry = new WorkspaceRegistry();
   const marketplace = new SkillMarketplace(db);
-  const memory = new MemoryService(db, rag);
-  const context = new ContextEngine(db, graph, memory, bus);
+  // Una sola memoria para toda la app, sobre el almacén separado por empresa.
+  const memory = new MemoryService(tdb, rag);
+  const context = new ContextEngine(tdb, graph, memory, bus);
   // COGNITION_CARD_APP_WIRE_V1 - store persistente de tarjetas del slow.
   const { CognitionCardStore } = await import("./kernel/cognition/card-store.ts");
   const cognitionCards = new CognitionCardStore(db);
@@ -577,7 +579,7 @@ export async function createApp(
     rag,
     undefined,
     bus,
-    { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
+    { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, memory, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
     // WS_ENGINE_DISPATCH_V1
   );
   if (browserPush) agent.browserNotice = browserPush.schedule;
@@ -1580,9 +1582,18 @@ app.post("/api/billing/customer", async (c) => {
   const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
   app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));
   app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
+  // DESPERTADOR_V1 - las alarmas de la agenda. El reloj solo lo arranca index.ts; aquí se monta.
+  const despertador = new Despertador(tdb, {
+    chat: (owner) => chatAgent(config, agent, owner, automationThreads),
+    identidad: (tenantId, person, owner) => talkIdOf(personaRegistry, tenantId, person, owner),
+    impide: async (tenantId, owner, person) => config.agentBackend === "agui" || (!agentConfigured(config) && !cognitionV2?.enabledForRequest()) ? "No hay un modelo configurado."
+      : (await tenantService.tenantState(tenantId)).suspended ? "La empresa está suspendida."
+        : !await memberOf(owner, tenantId) ? "Quien puso la alarma ya no tiene acceso." : (await motores.de(tenantId, person)).enPausa ?? null,
+    avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+  });
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
-      ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
+      ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null, despertador));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
   app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
@@ -2208,6 +2219,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
+  return { app, despertador, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED

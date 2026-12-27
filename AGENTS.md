@@ -6,13 +6,13 @@ Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agn
 
 ## Dónde estamos
 
-26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo.
+26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo. La congelación se declara tras comprobar el mismo contenido en `antesala` y `main`, la salud del despliegue y la etiqueta de cierre.
 
-- El cierre está encargado a Codex en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.
+- El cierre está en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.
 - La [plataforma](docs/pendientes/PLATAFORMA.md) y las [ideas](docs/pendientes/IDEAS.md) están registradas, no encargadas.
 - Los grafos y el bus se conservan: se seguirá con ellos más adelante.
 - La voz, el teléfono y el vídeo se quedan como están. No apagar ni revertir.
-- Los agentes no trabajan ni gastan si nadie está hablando con ellos.
+- Los agentes no trabajan ni gastan si nadie está hablando con ellos, **salvo que los despierte una alarma** que haya puesto una persona. Toda alarma lleva un tiempo máximo: al acabar la tarea, o al llegar a ese tope, el agente se apaga. Cómo funciona: [Alarmas](docs/manual/MODELOS.md#alarmas).
 - Si una ruta `docs/algo` no existe, está en `docs/legacy/docs/algo`.
 
 **Últimos días (del 19 al 26 de diciembre):** paso al servidor propio y publicación por la antesala; chat, llamadas y agenda; memoria y contexto de los agentes; correo, hojas y espacio propio; vídeo y terminal en Agntia Code; Gaming; observabilidad; y retirada de empresas antiguas y piezas sin uso. El detalle, en el [registro de cambios](CHANGELOG.md).
@@ -46,7 +46,7 @@ Antes de integrar, comprobar la base actual y el alcance autorizado. No asumir q
 La antesala está activa: todo cambio pasa por ella antes de llegar a producción, las urgencias también.
 
 1. Sal de `antesala` actualizada y abre el PR **hacia `antesala`, nunca hacia `main`**. No hagas push directo a ninguna de las dos.
-2. Al entrar, la CI repite las pruebas, marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
+2. Al entrar, la CI comprueba que ese contenido exacto ya pasó las pruebas (si no, las repite), marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
 3. Solo el responsable decide el PR `antesala` → `main`. Mientras dure la [campaña de cierre](docs/pendientes/campana/README.md), ha autorizado a quien la lleva a unirlo con las condiciones que allí se dicen. Se une con merge commit, sin squash. Entrar en `main` publica en producción.
 4. Un cambio rechazado se revierte en `antesala`.
 

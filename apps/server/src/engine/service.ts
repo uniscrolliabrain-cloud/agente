@@ -157,6 +157,7 @@ export interface BusinessOsServices {
   stateMachine?: StateMachineEngine;
   stateMachineRegistry?: StateMachineRegistry;
   context?: ContextEngine;
+  memory?: MemoryService;
   runtime?: AgentRuntimeManager;
   governance?: AgentGovernance;
   workspaceRegistry?: WorkspaceRegistry;
@@ -322,7 +323,7 @@ export class AgentService {
     // `query_business` ejecuta la query que escribe el SOP contra este DSN. Lo normal es que
     // sea un rol de solo lectura sobre otra base de datos, separado de la de la app.
     this.business = new BusinessDataService(db, config.businessDatabaseUrl);
-    this.memory = new MemoryService(db, this.rag);
+    this.memory = business?.memory ?? new MemoryService(db, this.rag);
     this.guardrails = new GuardrailService(db);
     // CTOR_DUP_METRICS_FIX_V1 - metrics y feedback se instanciaban dos veces
     // seguidas (duplicado). El segundo par sobreescribia al primero sin
@@ -583,7 +584,7 @@ export class AgentService {
           taskId: value.id,
           from: "running",
           to: "queued",
-        }).catch(() => {});
+        }).catch((error) => backgroundFailure("avisar de tarea recuperada", error));
       }
       });
     }
@@ -1050,7 +1051,7 @@ export class AgentService {
               date: new Date().toISOString(),
               title: `meta:${hint.rule}`,
               detail: hint.message.slice(0, 500),
-            }).catch(() => {});
+            }).catch((error) => backgroundFailure("guardar observación", error));
           }
         }
       } catch (error) {
@@ -1138,7 +1139,7 @@ export class AgentService {
       id: "default",
       tenantId,
       updatedAt: new Date().toISOString(),
-    }).catch(() => {});
+    }).catch((error) => backgroundFailure("asegurar empresa", error));
   }
   /**
    * Contexto de sistema para el chat. Presupuesto duro: cada campo tiene su tope,
@@ -2208,7 +2209,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } catch (error) {
       // Si la tarea falla, el goal queda huerfano. Lo borramos para no
       // dejar basura y que el proximo refresh no lo vuelva a proponer.
-      await this.db.remove(owner, "goals", goal.id).catch(() => {});
+      await this.db.remove(owner, "goals", goal.id).catch((error) => backgroundFailure("borrar objetivo sin tarea", error));
       throw error;
     }
     // DECIDE_IDEA_TASKID_FIX_V1 - la idea ya esta en "accepted" desde el primer
@@ -2644,22 +2645,6 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     }, inputTokens + outputTokens);
     void this.metrics.record(metricsTenant, "llm.tokens", inputTokens + outputTokens, { source }).catch(() => {});
     void this.metrics.record(metricsTenant, "llm.cost_eur", costEur, { source }).catch(() => {});
-    // GUARDRAILS_CHECK_USAGE_V1 - verificar cuota despues de registrar.
-    try {
-      const tenantIdForGuard = await this.tenantService?.tenantIdFor(owner) ?? owner;
-      const usage = await this.db.list<{ costEur: number; inputTokens: number; outputTokens: number; date: string }>(
-        owner,
-        "llm-usage",
-      );
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const today = usage.filter((u) => u.date >= since);
-      const tokensToday = today.reduce((acc, u) => acc + u.inputTokens + u.outputTokens, 0);
-      const costToday = today.reduce((acc, u) => acc + u.costEur, 0);
-      await this.guardrails.checkTokens(tenantIdForGuard, tokensToday);
-      await this.guardrails.checkCost(tenantIdForGuard, costToday);
-    } catch {
-      /* guardrail no bloquea el record; el check se aplica en el proximo createTask */
-    }
     return value;
   }
 

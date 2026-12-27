@@ -38,7 +38,7 @@ export function AgendaSheet({ draft, editing, done, onClose, onSave, onToggle, o
     const title = form.title.trim();
     if (!title) { setError("Escribe qué hay que hacer."); return; }
     if ((!form.date && !idea) || !form.time) { setError("Elige el día y la hora."); return; }
-    void run(() => onSave({ ...form, title, notes: (form.notes ?? "").trim(), repeat: form.date ? form.repeat : "no", category: form.category.trim() }));
+    void run(() => onSave({ ...form, ...(form.despierta && form.person !== "yo" ? { zona: Intl.DateTimeFormat().resolvedOptions().timeZone } : form.despierta ? { despierta: false } : {}), title, notes: (form.notes ?? "").trim(), repeat: form.date ? form.repeat : "no", category: form.category.trim() }));
   };
   const durations = DURATIONS.includes(form.minutes) ? DURATIONS : [...DURATIONS, form.minutes].sort((a, b) => a - b);
 
@@ -56,11 +56,13 @@ export function AgendaSheet({ draft, editing, done, onClose, onSave, onToggle, o
           {!idea && <label className="ag-field"><span>Hora</span><input type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} /></label>}
         </div>
         <div className="ag-pair">
-          {!idea && <label className="ag-field"><span>Duración</span><select value={form.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })}>{durations.map((m) => <option key={m} value={m}>{span(m)}</option>)}</select></label>}
+          {!idea && <label className="ag-field"><span>{form.despierta && form.person !== "yo" ? "Despierto como mucho" : "Duración"}</span><select value={form.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })}>{durations.map((m) => <option key={m} value={m}>{span(m)}</option>)}</select></label>}
           <label className="ag-field"><span>Categoría</span><input value={form.category} maxLength={60} onChange={(e) => set({ category: e.target.value })} placeholder="Opcional" /></label>
         </div>
         <div className="ag-field"><span id="ag-pri">{form.person === "yo" ? "Columna" : "Prioridad"}</span><div className="ag-seg" role="group" aria-labelledby="ag-pri">{(form.person === "yo" ? LISTS : PRIORITIES).map(([id, text]) => <button key={id} type="button" aria-pressed={form.priority === id} onClick={() => set({ priority: id })}>{text}</button>)}</div></div>
         {!idea && <div className="ag-field"><span id="ag-rep">Se repite</span><div className="ag-seg" role="group" aria-labelledby="ag-rep">{REPEATS.map(([id, text]) => <button key={id} type="button" aria-pressed={form.repeat === id} onClick={() => set({ repeat: id })}>{text}</button>)}</div></div>}
+        {form.person !== "yo" && <div className="ag-field"><span id="ag-wake">Alarma</span><div className="ag-seg" role="group" aria-labelledby="ag-wake">{([[false, "Solo apuntar"], [true, "Despertarle a esa hora"]] as const).map(([on, text]) => <button key={text} type="button" aria-pressed={Boolean(form.despierta) === on} onClick={() => set({ despierta: on })}>{text}</button>)}</div>
+          {form.despierta && <small className="ag-hint">Hará la tarea aunque no estés y se apagará al acabar, o al llegar a {span(form.minutes)}. Explica en la descripción qué tiene que hacer y dónde guardarlo.</small>}</div>}
         {error && <p className="ag-notice" role="alert">{error}</p>}
         <footer>
           <button type="submit" className="ag-main" disabled={busy}>{editing ? "Guardar cambios" : "Añadir a la agenda"}</button>

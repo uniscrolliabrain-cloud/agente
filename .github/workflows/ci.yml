@@ -7,38 +7,64 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  statuses: read
+
+# UNA_VEZ_V1 - cada código se prueba entero una vez. Al aprobar se sella su contenido exacto
+# (scripts/ci/sello.mjs) y, si ese mismo contenido entra después en antesala o en main, no se repite.
+# Si cambia un solo archivo, o si no se puede leer el sello, se prueba todo.
 jobs:
-  unit:
-    name: unit (typecheck + test, no network)
+  visto:
+    name: ya probado
+    runs-on: ubuntu-latest
+    outputs:
+      ya: ${{ steps.sello.outputs.ya }}
+      arbol: ${{ steps.sello.outputs.arbol }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: sello
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          CABEZA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/sello.mjs
+
+  # La suite completa, sin red y con red, en cuatro partes a la vez.
+  pruebas:
+    name: pruebas (red ${{ matrix.red }}, parte ${{ matrix.parte }})
+    needs: visto
+    if: ${{ !cancelled() && needs.visto.outputs.ya != 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        red: ["0", "1"]
+        parte: ["1/4", "2/4", "3/4", "4/4"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
+      - uses: ./.github/actions/preparar
+      - run: pnpm test:parte
+        env:
+          ALLOW_NETWORK: ${{ matrix.red }}
+          PARTE: ${{ matrix.parte }}
+
+  revision:
+    name: tipos, auditorías y arranque
+    needs: visto
+    if: ${{ !cancelled() && needs.visto.outputs.ya != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: corepack enable
-      - name: Resolve pnpm store path
-        id: pnpm-store
-        run: |
-          store_path="$(pnpm store path)"
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: corepack pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparar
       # CI_TYPECHECK_SERVER_V1 — typecheck explícito del server.
       - run: pnpm typecheck
-      - name: typecheck server (filter)
-        if: hashFiles('apps/server/package.json') != ''
-        run: pnpm exec tsc --noEmit
-      - run: pnpm test
-        env:
-          ALLOW_NETWORK: "0"
-      - run: pnpm test:capacidades
-      - run: pnpm test:arquitectura
       # CI_AUDITS_ENFORCED_V1 — antes los audits tenían `continue-on-error: true`,
       # así que un audit rojo no rompía el CI. Ahora sí lo rompe.
       - name: audits
@@ -51,114 +77,65 @@ jobs:
           pnpm audit:idempotency
           pnpm audit:contracts
       # VERTICAL_SLICE_SMOKE_V1 - arranque real y HTTP autenticado sin
-      # proveedores. No sustituye al gate: typecheck y suite ya corrieron arriba,
-      # asi que aqui solo se ejecuta el smoke.
+      # proveedores. No sustituye al gate.
       - name: vertical slice smoke
         run: pnpm verify:slice --only smoke
 
-    # Use the frozen workspace install for worker dependencies.
   worker:
     name: worker (typecheck)
+    needs: visto
+    if: ${{ !cancelled() && needs.visto.outputs.ya != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: corepack enable
-      - name: Resolve pnpm store path
-        id: pnpm-store
-        run: |
-          store_path="$(pnpm store path)"
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: corepack pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparar
       - run: pnpm --filter @agente/browser-worker --fail-if-no-match typecheck
 
   web:
     name: web (typecheck)
+    needs: visto
+    if: ${{ !cancelled() && needs.visto.outputs.ya != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: corepack enable
-      - name: Resolve pnpm store path
-        id: pnpm-store
-        run: |
-          store_path="$(pnpm store path)"
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: corepack pnpm install --frozen-lockfile
+      - uses: ./.github/actions/preparar
       - run: pnpm --filter @agente/web exec tsc --noEmit
-  integration:
-    name: integration (network + Docker, main y antesala)
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/antesala'
+
+  # La puerta. Corre siempre: GitHub da por buena una comprobación saltada, así que aquí se exige
+  # el resultado de cada parte una por una. Conserva el nombre que pide la protección de antesala.
+  unit:
+    name: unit (typecheck + test, no network)
+    needs: [visto, pruebas, revision, worker, web]
+    if: always()
     runs-on: ubuntu-latest
+    permissions:
+      statuses: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: corepack enable
-      - name: Resolve pnpm store path
-        id: pnpm-store
-        run: |
-          store_path="$(pnpm store path)"
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: corepack pnpm install --frozen-lockfile
-      - run: pnpm test
+      - name: exigir que todo haya pasado
         env:
-          ALLOW_NETWORK: "1"
-# CI_RELEASE_GATE_V1 - gate adicional antes de release.
-  release-gate:
-    name: release gate (main only)
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    needs: [unit, worker]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: corepack enable
-      - name: Resolve pnpm store path
-        id: pnpm-store
+          YA: ${{ needs.visto.outputs.ya }}
+          TODO: ${{ needs.pruebas.result }} ${{ needs.revision.result }} ${{ needs.worker.result }} ${{ needs.web.result }}
         run: |
-          store_path="$(pnpm store path)"
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: corepack pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm exec tsx scripts/release-check.ts
+          echo "ya probado: ${YA:-no se sabe} · pruebas, revisión, worker y web: $TODO"
+          test "$YA" = true || test "$TODO" = "success success success success"
+      - name: sellar este código
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARBOL: ${{ needs.visto.outputs.arbol }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test -n "$ARBOL" || { echo "Sin huella: no se sella"; exit 0; }
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" -f state=success -f "context=probado/$ARBOL" -f description="Este contenido exacto pasó todas las pruebas" --silent
 
 # PUBLICAR_V1 - lo que llega a main y pasa las pruebas se publica en el servidor propio. Este
 # trabajo solo adelanta la rama `produccion`; el servidor la recoge con infra/servidor/publicar.sh.
 # GitHub no tiene ninguna llave del servidor.
   publicar:
     name: publicar (main only)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.unit.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    needs: [unit, worker, web]
+    needs: [unit]
     permissions:
       contents: write
     concurrency:
@@ -178,13 +155,13 @@ jobs:
           git push origin "$GITHUB_SHA:refs/heads/produccion"
 
 # ANTESALA_V1 - el clon de main que se ve en internet antes de publicar. Igual que `publicar`, pero
-# adelanta `antesala-lista` y exige también las pruebas de integración. El estado `antesala/probada`
+# adelanta `antesala-lista`. El estado `antesala/probada`
 # queda en el commit exacto: es lo que debe exigir la protección de main.
   publicar-antesala:
     name: publicar antesala
-    if: github.event_name == 'push' && github.ref == 'refs/heads/antesala'
+    if: ${{ !cancelled() && needs.unit.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/antesala' }}
     runs-on: ubuntu-latest
-    needs: [unit, worker, web, integration]
+    needs: [unit]
     permissions:
       contents: write
       statuses: write

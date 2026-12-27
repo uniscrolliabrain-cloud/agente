@@ -26,7 +26,7 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
   process.env.AGENTE_KERNEL_STORE = "store";
 }
 // createApp loads explicitly installed tenant personas into the registry it actually uses.
-const { app, agent, bus } = await createApp(db, config, {
+const { app, agent, bus, despertador } = await createApp(db, config, {
   jevEgressPolicies: jevPoliciesFromEnvironment(),
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
@@ -76,6 +76,8 @@ if (processRole !== "api" && process.env.OBSERVATION_DAILY_REPORTS) {
     return Array.from(new Set(rows.map((r) => r.tenantId)));
   });
 }
+// DESPERTADOR_V1 - las alarmas de la agenda. En la antesala no suenan (TASK_WORKER_ENABLED=false): su copia repetiría las de verdad.
+if (config.taskWorkerEnabled && processRole !== "worker") despertador.start();
 // CORREO_V1 - saca los correos que una persona ya ha aprobado, pasado el margen de deshacer.
 if (processRole !== "worker" && agent.mail?.options.send) setInterval(() => void agent.mail!.tick().catch((error) => backgroundFailure("correo", error)), 2_000).unref();
 // OBSERVATION_METRICS_REFRESH_V1 - el proceso que sirve /metrics refresca censo y alertas
@@ -252,7 +254,7 @@ alerts.start();
           for (const tenantId of ownersWithConsumers) {
             await store.purgeOlderThan(tenantId, 10 * 60 * 1000).catch(() => 0);
           }
-        } catch { /* noop */ }
+        } catch (error) { backgroundFailure("limpieza de pistas", error); }
       })();
     }, 5 * 60 * 1000);
     metaHintsCleanup.unref?.();
@@ -268,7 +270,7 @@ alerts.start();
             "kernel-audit-index": 365,
             "meta-hints": 30,
           });
-        } catch { /* noop */ }
+        } catch (error) { backgroundFailure("limpieza por antigüedad", error); }
       })();
     }, 60 * 60 * 1000);
     retentionPurge.unref?.();

@@ -26,7 +26,7 @@ Slow propone → Kernel valida y autoriza → Runtime ejecuta → Fast comunica.
 
 ## Estado
 
-El repositorio se está cerrando para congelarlo. Qué queda, qué sale y qué se guarda está en el [plan de cierre](docs/pendientes/CIERRE.md); qué hay y cómo está cada cosa, en el [mapa](docs/mapa/MAPA.md); las ramas con trabajo propio, en [ramas](docs/pendientes/RAMAS.md).
+La campaña de cierre está en marcha. Su estado y las comprobaciones pendientes están en el [handoff](docs/pendientes/campana/HANDOFF.md). Qué queda, qué sale y qué se guarda está en el [plan de cierre](docs/pendientes/CIERRE.md); qué hay y cómo está cada cosa, en el [mapa](docs/mapa/MAPA.md); las ramas con trabajo propio, en [ramas](docs/pendientes/RAMAS.md).
 
 ## Documentación
 

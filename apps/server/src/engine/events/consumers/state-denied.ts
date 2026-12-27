@@ -1,4 +1,5 @@
 // STATE_DENIED_CONSUMER_V1
+import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
 import { logWarn } from "../../../log.ts";
 import type { SystemEvent } from "../types.ts";
@@ -33,7 +34,7 @@ export function startStateDeniedConsumer(
           reason: typeof p.reason === "string" ? p.reason : "",
           occurredAt: event.emittedAt,
         })
-        .catch(() => {});
+        .catch((error) => backgroundFailure("apuntar cambio de estado denegado", error));
     }),
   );
   return {
