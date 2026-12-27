@@ -18,7 +18,7 @@ import { dollKey, makeDoll, type Doll } from "./doll";
 import { haceFigura, trazaDe } from "./campus/figura"; // CAMPUS_V1
 import type { GameSoundEvent } from "./sound-rules";
 import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
-import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pesoRaices, pickQuality, QUALITY, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
+import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pesoRaices, pickQuality, QUALITY, sendasDelBosque, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
 
 const rad = Math.PI / 180, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -424,7 +424,7 @@ export class BigEngine {
     this.boatMesh = bg.mesh(app.graphicsDevice); this.boatEntity = new pc.Entity("barca", app); this.boatEntity.addComponent("render", { meshInstances: [new pc.MeshInstance(this.boatMesh, this.mat)], castShadows: true }); app.root.addChild(this.boatEntity);
 
     // Fase 2: los tres caminos de colores de la isla, la tirolina y la capa de luces que se encienden al pisar.
-    this.paths = pathsOf(this.seed);
+    this.paths = [...pathsOf(this.seed), ...sendasDelBosque(this.seed)];
     const pg = new Geo();
     for (const path of this.paths) for (const tile of path.tiles) { this.tileById.set(tile.id, tile); const r = 1.7, y = tile.y; pg.quad(at(tile.x - r, y, tile.z - r), at(tile.x + r, y, tile.z - r), at(tile.x + r, y, tile.z + r), at(tile.x - r, y, tile.z + r), mix(tile.color, "#3a4a52", 0.42), 1, [tile.x, y - 5, tile.z]); }
     this.pathsMesh = pg.mesh(app.graphicsDevice); this.pathsEntity = new pc.Entity("caminos", app); const pmi = new pc.MeshInstance(this.pathsMesh, this.mat); pmi.castShadows = false; pmi.receiveShadows = false; this.pathsEntity.addComponent("render", { meshInstances: [pmi] }); app.root.addChild(this.pathsEntity);
