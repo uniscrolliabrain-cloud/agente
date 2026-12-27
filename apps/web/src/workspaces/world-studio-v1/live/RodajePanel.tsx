@@ -1,10 +1,14 @@
 // RODAJE_V1 - los mandos del plató dentro del juego: cámaras, quién las lleva, acción, tomas y paso al editor.
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
-import { ArrowDown, ArrowUp, Camera, Clapperboard, Eye, EyeOff, Hand, Mic, Plus, Settings2, Sparkles, X } from "lucide-react";
+import { Aperture, ArrowDown, ArrowUp, Bot, Camera, CircleDot, Construction, Eye, EyeOff, Footprints, Gamepad2, Hand, LogOut, Mic, MoveHorizontal, PanelRightOpen, Plane, RectangleEllipsis, RectangleHorizontal, RectangleVertical, RotateCw, Smartphone, Sparkles, TrainTrack, Users, Vibrate, Video, X, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
+import { MorphingToolButton, type MorphItem } from "../MorphingToolButton";
+import { useCascade } from "../motion";
+import { Segments } from "../parts";
 import { GameJoystick } from "../PlayMode";
 import type { CoopRoom } from "./coop";
 import { newId } from "./doc";
 import { Film, type FilmState } from "./film";
+import { alGirar, girar, tumbado } from "./girar";
 import type { BigEngine } from "./open-engine";
 import { aspectOf, clipsOf, FORMATS, KIND_NAMES, LENSES, MAKERS, MAX_TAKE_SECONDS, MOVE_NAMES, orderOf, readStage, scriptOf, type Format, type Move, type Operator, type RigKind, type Take } from "./rodaje";
 import { CanvasRecorder, download, dropTake, extensionOf, fileName, inOrder, keepTake, listTakes, MAX_TAKES, toEditor, type SavedTake } from "./rodaje-salida";
@@ -14,21 +18,31 @@ export interface StageHandle { /** Devuelve true si era una orden de rodaje. */ 
 interface Props { engine: BigEngine; audio: RefObject<GameAudio | null>; coop: RefObject<CoopRoom | null>; handle: MutableRefObject<StageHandle | null>; place: string; listening: boolean; onMic: () => void; onNotice: (t: string) => void; onExit: () => void }
 const KINDS: [RigKind, string][] = [["fija", "Quieta, sobre tres patas"], ["grua", "Sube, baja y vuela por encima"], ["carril", "Se desliza de lado a lado"], ["seguir", "Va contigo a donde vayas"], ["mano", "Temblor leve, como un reportero"], ["dron", "Desde el aire"]];
 const WHO: Record<Operator, string> = { yo: "Yo", agente: "Un operador", companero: "Mi compañero", nadie: "Nadie" };
+const KIND_ICONS: Record<RigKind, LucideIcon> = { fija: Video, grua: Construction, carril: TrainTrack, seguir: Footprints, mano: Vibrate, dron: Plane };
+const MOVE_ICONS: Record<Move, LucideIcon> = { quieta: CircleDot, acercar: ZoomIn, alejar: ZoomOut, subir: ArrowUp, bajar: ArrowDown, rodear: RotateCw, deslizar: MoveHorizontal };
+const FORMAT_ICONS: Record<Format, LucideIcon> = { horizontal: RectangleHorizontal, vertical: RectangleVertical, cine: RectangleEllipsis };
+const RIGS: MorphItem[] = KINDS.map(([id]) => ({ id, label: `Montar ${KIND_NAMES[id].toLocaleLowerCase("es")}`, icon: KIND_ICONS[id] }));
+const MOVES: MorphItem[] = (Object.keys(MOVE_NAMES) as Move[]).map((id) => ({ id, label: MOVE_NAMES[id], icon: MOVE_ICONS[id] }));
+const GLASS: MorphItem[] = LENSES.map((mm) => ({ id: String(mm), label: `Lente ${mm} mm`, icon: Aperture }));
+const SHAPES: MorphItem[] = (Object.keys(FORMATS) as Format[]).map((id) => ({ id, label: FORMATS[id].name, icon: FORMAT_ICONS[id] }));
 const PIXELS = { alta: 1920, media: 1280, baja: 960 } as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export default function RodajePanel({ engine, audio, coop, handle, place, listening, onMic, onNotice, onExit }: Props) {
-  const [state, setState] = useState<FilmState | null>(null), [sheet, setSheet] = useState<"montar" | "ajustes" | "tomas" | null>(null), [picked, setPicked] = useState<string | null>(null);
+  const [state, setState] = useState<FilmState | null>(null), [sheet, setSheet] = useState<"ajustes" | "tomas" | null>(null), [kindAt, setKindAt] = useState(0), [picked, setPicked] = useState<string | null>(null);
   const [takes, setTakes] = useState<SavedTake[]>([]), [opened, setOpened] = useState<string | null>(null), [busy, setBusy] = useState<string | null>(null), [voice, setVoice] = useState(false), [order, setOrder] = useState("");
   const recorder = useRef<CanvasRecorder | null>(null), closing = useRef(false), sound = useRef<{ stream: MediaStream; close(): void } | null>(null), mic = useRef<MediaStream | null>(null), placeRef = useRef(place), ending = useRef<() => void>(() => undefined);
   const notice = useRef(onNotice); notice.current = onNotice; placeRef.current = place;
-  const film = useMemo(() => new Film(setState, () => ending.current()), []);
+  const film = useMemo(() => new Film(setState, () => ending.current()), []), rail = useRef<HTMLDivElement>(null);
+  useCascade(rail, ".ws-morph", "rodaje", { first: true, from: "left" });
 
   useEffect(() => {
+    // El cuadro sigue al móvil: tumbado se rueda en horizontal y de pie, en vertical.
+    film.setFormat(tumbado() ? "horizontal" : "vertical"); const off = alGirar((wide) => { if (film.format !== "cine" || !wide) film.setFormat(wide ? "horizontal" : "vertical"); });
     engine.setFilm(film); engine.setFrame(aspectOf(film.format)); setState(film.state());
     void listTakes().then(setTakes).catch(() => undefined);
     const send = window.setInterval(() => { const out = coop.current?.joined ? film.outbox(Date.now()) : null; if (out) coop.current?.sendStage(out); }, 120);
-    return () => { window.clearInterval(send); void recorder.current?.stop(); recorder.current = null; sound.current?.close(); for (const t of mic.current?.getTracks() ?? []) t.stop(); engine.setFilm(null); };
+    return () => { off(); window.clearInterval(send); void recorder.current?.stop(); recorder.current = null; sound.current?.close(); for (const t of mic.current?.getTracks() ?? []) t.stop(); engine.setFilm(null); };
   }, [engine, film, coop]);
   const format = state?.format ?? "vertical";
   useEffect(() => { if (!recorder.current) engine.setFrame(aspectOf(format)); }, [engine, format]);
@@ -78,13 +92,30 @@ export default function RodajePanel({ engine, audio, coop, handle, place, listen
     try { const made = await toEditor(name, files, setBusy, take.format === "vertical" ? "vertical" : "horizontal"); onNotice(`Listo: abre «${made}» en Vídeo, dentro de Agentia Code`); }
     catch (e) { onNotice(e instanceof Error && e.message && e.message.length < 120 ? e.message : "No se ha podido enviar al editor"); } finally { setBusy(null); }
   };
+  const turn = async () => { if (!(await girar(tumbado() ? "portrait" : "landscape"))) onNotice("Quita el bloqueo de giro del móvil y túmbalo"); };
+  const crew: MorphItem[] = [{ id: "agente", label: "La lleva un operador", icon: Bot }, { id: "yo", label: "La llevo yo", icon: Gamepad2 }, ...(coop.current?.joined ? [{ id: "companero", label: "La lleva mi compañero", icon: Users }] : [])];
+  const mount = (id: string) => { const made = film.add(id as RigKind); if (made) { setPicked(made.id); onNotice(`${made.name} montada`); } else onNotice("Ya hay seis cámaras. Quita una para montar otra"); };
+  const tab = rec || (sheet === "ajustes" && rig) ? "Cámara" : "Tomas";
   return (
-    <div className="gr" data-rec={rec}>
-      <div className="gr-top">
-        {!rec && <button type="button" className="gr-chip" onClick={onExit}><X size={17} />Salir</button>}
-        <span className="gr-air" data-on={rec} role="status">{state.replay ? `${state.replay.own ? "Viendo la toma" : "Repite la toma"} ${clock(state.replay.t)}` : rec ? `Grabando ${clock(state.recording!)}` : !state.look && !driving ? "Plató" : driving ? `Llevas ${driving.name}` : air?.name ?? "Cámara del juego"}</span>
-        {!rec && !state.replay && <button type="button" className="gr-chip" onClick={() => film.setFormat((Object.keys(FORMATS) as Format[])[(Object.keys(FORMATS).indexOf(format) + 1) % 3]!)} aria-label="Cambiar formato">{FORMATS[format].name}</button>}
-        {!rec && !state.replay && <button type="button" className="gr-chip" aria-label={state.look ? "Ver el plató" : "Mirar por la cámara"} disabled={Boolean(driving)} onClick={() => film.setLook(!state.look)}>{state.look ? <Eye size={18} /> : <EyeOff size={18} />}</button>}
+    <div className="gr" data-rec={rec} data-sheet={sheet !== null || undefined}>
+      {!rec && <button type="button" className="ws-exit" onClick={onExit}><LogOut size={18} />Salir</button>}
+      <span className="gr-air" data-on={rec} role="status">{state.replay ? `${state.replay.own ? "Viendo la toma" : "Repite la toma"} ${clock(state.replay.t)}` : rec ? `Grabando ${clock(state.recording!)}` : !state.look && !driving ? "Plató" : driving ? `Llevas ${driving.name}` : air?.name ?? "Cámara del juego"}</span>
+
+      <div ref={rail} className="gm-rail" role="toolbar" aria-label="Cámaras de cine">
+        {!state.replay?.own && !rec && <MorphingToolButton name="Montar cámara" items={RIGS} index={kindAt} onIndex={setKindAt} onUse={(x) => mount(x.id)} />}
+        {rig && !state.replay?.own && <>
+          <MorphingToolButton name="Quién la lleva" cycle items={crew} index={Math.max(0, crew.findIndex((x) => x.id === rig.op))} active={rig.op === "yo"} onIndex={(i) => film.edit(rig.id, { op: crew[i]!.id as Operator })} onUse={() => undefined} />
+          {rig.op === "agente" && <MorphingToolButton name="Movimiento" cycle items={MOVES} index={Math.max(0, MOVES.findIndex((x) => x.id === rig.move))} active={rig.move !== "quieta"} onIndex={(i) => film.edit(rig.id, { move: MOVES[i]!.id as Move })} onUse={() => undefined} />}
+          <MorphingToolButton name="Lente" cycle items={GLASS} index={LENSES.reduce((best, mm, i) => (Math.abs(mm - rig.lens) < Math.abs(LENSES[best]! - rig.lens) ? i : best), 0)} onIndex={(i) => film.edit(rig.id, { lens: LENSES[i]! })} onUse={() => undefined} />
+        </>}
+        {!rec && !state.replay && <MorphingToolButton name="Formato" cycle items={SHAPES} index={SHAPES.findIndex((x) => x.id === format)} onIndex={(i) => film.setFormat(SHAPES[i]!.id as Format)} onUse={() => undefined} />}
+      </div>
+      <div className="gm-corner">
+        <button type="button" className="gm-violet" aria-label={sheet ? "Cerrar el panel" : "Abrir ajustes y tomas"} aria-expanded={sheet !== null} onClick={() => setSheet(sheet ? null : rec ? (rig ? "ajustes" : null) : takes.length || !rig ? "tomas" : "ajustes")}>{sheet ? <X size={24} /> : <PanelRightOpen size={24} />}</button>
+        <button type="button" className="ws-tool" aria-label="Hacer una foto" onClick={() => void photo()}><Camera size={21} /></button>
+        {state.rigs.length > 1 && <button type="button" className="ws-tool" aria-label="Realizador automático" aria-pressed={state.auto} onClick={() => { film.setAuto(!state.auto); onNotice(state.auto ? "Eliges tú la cámara" : "El realizador cambia de cámara solo"); }}><Sparkles size={21} /></button>}
+        {!rec && !state.replay && state.rigs.length > 0 && <button type="button" className="ws-tool" aria-label={state.look ? "Ver el plató" : "Mirar por la cámara"} aria-pressed={!state.look} disabled={Boolean(driving)} onClick={() => film.setLook(!state.look)}>{state.look ? <Eye size={21} /> : <EyeOff size={21} />}</button>}
+        {!rec && <button type="button" className="ws-tool" aria-label="Girar el móvil" onClick={() => void turn()}><Smartphone size={21} /></button>}
       </div>
 
       {!state.replay && <GameJoystick key={driving?.id ?? "actor"} onMove={move} />}
@@ -92,39 +123,29 @@ export default function RodajePanel({ engine, audio, coop, handle, place, listen
         {driving ? <><button type="button" aria-label="Subir la cámara" {...lift(1)}><ArrowUp size={24} /></button><button type="button" aria-label="Bajar la cámara" {...lift(-1)}><ArrowDown size={24} /></button><button type="button" className="gr-word" onClick={() => film.drive(null)}>Soltar</button></>
           : !state.replay && <button type="button" aria-label="Usar o saltar" onClick={() => engine.use()}><Hand size={24} /></button>}
       </div>
-
-      <div className="gr-bar">
-        <div className="gr-cams" role="group" aria-label="Cámaras">
-          {!state.replay?.own && <><button type="button" aria-pressed={state.air === "juego"} onClick={() => film.cut("juego")}>Juego</button>
-          {state.rigs.map((r) => <button key={r.id} type="button" aria-pressed={state.air === r.id} aria-label={`${r.name}, ${KIND_NAMES[r.kind]}`} data-mine={state.driving === r.id} onClick={() => { film.cut(r.id); setPicked(r.id); }}><b>{r.id.slice(3)}</b>{KIND_NAMES[r.kind]}</button>)}
-          {!rec && state.rigs.length < 6 && <button type="button" aria-label="Montar otra cámara" onClick={() => setSheet("montar")}><Plus size={18} /></button>}</>}
-        </div>
-        <div className="gr-main">
-          <button type="button" aria-label="Ajustes de la cámara" disabled={!rig || Boolean(state.replay?.own)} onClick={() => setSheet(sheet === "ajustes" ? null : "ajustes")}><Settings2 size={21} /></button>
-          <button type="button" aria-label="Hacer una foto" onClick={() => void photo()}><Camera size={21} /></button>
-          <button type="button" className="gr-rec" aria-label={rec ? "Corten" : "Acción"} onClick={() => void (rec ? stop() : action())}><span /></button>
-          <button type="button" aria-label="Realizador automático" aria-pressed={state.auto} disabled={state.rigs.length < 2} onClick={() => { film.setAuto(!state.auto); onNotice(state.auto ? "Eliges tú la cámara" : "El realizador cambia de cámara solo"); }}><Sparkles size={21} /></button>
-          {state.replay && !rec ? <button type="button" aria-label="Dejar de repetir" onClick={() => film.endReplay()}><X size={21} /></button> : <button type="button" aria-label={`Tomas (${takes.length})`} disabled={rec} onClick={() => setSheet(sheet === "tomas" ? null : "tomas")}><Clapperboard size={21} /></button>}
-        </div>
+      <div className="gr-cams" role="group" aria-label="Cámaras">
+        {!state.replay?.own && state.rigs.length > 0 && <><button type="button" className="ws-asset" aria-pressed={state.air === "juego"} onClick={() => film.cut("juego")}><span className="ws-nothumb"><Gamepad2 size={22} /></span><span>Juego</span></button>
+        {state.rigs.map((r) => { const Icon = KIND_ICONS[r.kind]; return <button key={r.id} type="button" className="ws-asset" aria-pressed={state.air === r.id} aria-label={`${r.name}, ${KIND_NAMES[r.kind]}`} data-mine={state.driving === r.id} onClick={() => { film.cut(r.id); setPicked(r.id); }}><span className="ws-nothumb"><Icon size={22} /><i>{r.id.slice(3)}</i></span><span>{KIND_NAMES[r.kind]}</span></button>; })}</>}
+        {!state.rigs.length && !state.replay && !rec && <p>Toca el primer botón para montar una cámara. Mantenlo o deslízalo para cambiar de tipo.</p>}
+        {state.replay && !rec && <button type="button" className="gr-word" onClick={() => film.endReplay()}><X size={18} />Dejar de repetir</button>}
       </div>
+      <button type="button" className="gr-rec" aria-label={rec ? "Corten" : "Acción"} onClick={() => void (rec ? stop() : action())}><span /></button>
 
-      {sheet === "montar" && <section className="gm-panel gr-sheet" aria-label="Montar una cámara"><header><h2>Montar una cámara</h2><button type="button" onClick={() => setSheet(null)} aria-label="Cerrar">✕</button></header>
-        <div className="gr-kinds">{KINDS.map(([k, text]) => <button key={k} type="button" onClick={() => { const r = film.add(k); if (r) { setPicked(r.id); setSheet("ajustes"); } }}><b>{KIND_NAMES[k]}</b><small>{text}</small></button>)}</div></section>}
-
-      {sheet === "ajustes" && rig && <section className="gm-panel gr-sheet" aria-label={`Ajustes de ${rig.name}`}><header><h2>{rig.name} · {KIND_NAMES[rig.kind]}</h2><button type="button" onClick={() => setSheet(null)} aria-label="Cerrar">✕</button></header>
-        <h3>Quién la lleva</h3><div className="gm-row">{(["yo", "agente", ...(coop.current?.joined ? ["companero"] : [])] as Operator[]).map((o) => <button key={o} type="button" aria-pressed={rig.op === o} onClick={() => { film.edit(rig.id, { op: o }); if (o === "yo") setSheet(null); }}>{WHO[o]}</button>)}</div>
-        {rig.op === "agente" && <><h3>Qué hace</h3><div className="gm-row">{(Object.keys(MOVE_NAMES) as Move[]).map((m) => <button key={m} type="button" aria-pressed={rig.move === m} onClick={() => film.edit(rig.id, { move: m })}>{MOVE_NAMES[m]}</button>)}</div></>}
-        <h3>Lente</h3><div className="gm-row">{LENSES.map((l) => <button key={l} type="button" aria-pressed={Math.round(rig.lens) === l} onClick={() => film.edit(rig.id, { lens: l })}>{l} mm</button>)}</div>
-        <h3>A quién mira</h3><div className="gm-row">{state.actors.slice(0, 8).map((a) => <button key={a.id} type="button" aria-pressed={rig.aim === a.id} onClick={() => film.edit(rig.id, { aim: a.id })}>{a.name}</button>)}{rig.kind !== "seguir" && <button type="button" aria-pressed={rig.aim === null} onClick={() => film.edit(rig.id, { aim: null })}>A nadie</button>}</div>
-        {!rec && <button type="button" className="gm-soft" onClick={() => { film.remove(rig.id); setPicked(null); setSheet(null); }}>Quitar esta cámara</button>}</section>}
-
-      {sheet === "tomas" && !rec && <section className="gm-panel gr-sheet" aria-label="Tomas"><header><h2>Tomas</h2><button type="button" onClick={() => setSheet(null)} aria-label="Cerrar">✕</button></header>
+      {sheet && <section className="gm-panel gr-sheet" aria-label={tab === "Cámara" && rig ? `Ajustes de ${rig.name}` : "Tomas"}><header><h2>{tab === "Cámara" && rig ? `${rig.name} · ${KIND_NAMES[rig.kind]}` : "Tomas"}</h2><button type="button" onClick={() => setSheet(null)} aria-label="Cerrar"><X size={20} /></button></header>
+        {rig && !rec && <Segments label="Qué se ve" options={["Cámara", "Tomas"] as const} value={tab} onChange={(v) => setSheet(v === "Cámara" ? "ajustes" : "tomas")} />}
+        {tab === "Cámara" && rig && <>
+          <h3>Quién la lleva</h3><div className="gm-row">{(["yo", "agente", ...(coop.current?.joined ? ["companero"] : [])] as Operator[]).map((o) => <button key={o} type="button" aria-pressed={rig.op === o} onClick={() => { film.edit(rig.id, { op: o }); if (o === "yo") setSheet(null); }}>{WHO[o]}</button>)}</div>
+          {rig.op === "agente" && <><h3>Qué hace</h3><div className="gm-row">{(Object.keys(MOVE_NAMES) as Move[]).map((m) => <button key={m} type="button" aria-pressed={rig.move === m} onClick={() => film.edit(rig.id, { move: m })}>{MOVE_NAMES[m]}</button>)}</div></>}
+          <h3>Lente</h3><div className="gm-row">{LENSES.map((l) => <button key={l} type="button" aria-pressed={Math.round(rig.lens) === l} onClick={() => film.edit(rig.id, { lens: l })}>{l} mm</button>)}</div>
+          <h3>A quién mira</h3><div className="gm-row">{state.actors.slice(0, 8).map((a) => <button key={a.id} type="button" aria-pressed={rig.aim === a.id} onClick={() => film.edit(rig.id, { aim: a.id })}>{a.name}</button>)}{rig.kind !== "seguir" && <button type="button" aria-pressed={rig.aim === null} onClick={() => film.edit(rig.id, { aim: null })}>A nadie</button>}</div>
+          {!rec && <button type="button" className="gm-soft" onClick={() => { film.remove(rig.id); setPicked(null); setSheet(null); }}>Quitar esta cámara</button>}</>}
+        {tab === "Tomas" && !rec && <>
         <label className="gm-check"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /><span>Grabar también mi voz</span></label>
         <form className="gr-order" onSubmit={(e) => { e.preventDefault(); if (order.trim() && !say(order)) onNotice("No la entiendo. Prueba «grúa 2 sube» o «corta a la 1»"); setOrder(""); }}><input value={order} maxLength={80} aria-label="Orden de rodaje" placeholder="Grúa 2 sube, corta a la 1…" onChange={(e) => setOrder(e.target.value)} /><button type="button" aria-label="Dar órdenes con la voz" aria-pressed={listening} onClick={onMic}><Mic size={18} /></button></form>
         {!takes.length && <p className="gm-hint">Aún no hay tomas. Pulsa el botón rojo para grabar. Máximo {MAX_TAKE_SECONDS / 60} minutos por toma.</p>}
         <ul className="gr-takes">{takes.map((t) => <li key={t.id}><button type="button" className="gr-take" aria-expanded={opened === t.id} onClick={() => setOpened(opened === t.id ? null : t.id)}><b>{t.take.name}</b><small>{clock(t.take.seconds)} · {t.take.cuts.length} {t.take.cuts.length === 1 ? "plano" : "planos"}</small></button>
           {opened === t.id && <TakeView item={t} busy={busy} onNotice={onNotice} onDeliver={deliver} onReplay={(own) => { film.replay(t.take, own); setSheet(null); if (!own) onNotice("Los actores repiten. Monta tus cámaras y pulsa el botón rojo"); }}
-            onDrop={() => { void dropTake(t.id).then(() => { setTakes((all) => all.filter((x) => x.id !== t.id)); setOpened(null); }, () => onNotice("No se ha podido borrar")); }} />}</li>)}</ul></section>}
+            onDrop={() => { void dropTake(t.id).then(() => { setTakes((all) => all.filter((x) => x.id !== t.id)); setOpened(null); }, () => onNotice("No se ha podido borrar")); }} />}</li>)}</ul></>}</section>}
     </div>
   );
 }

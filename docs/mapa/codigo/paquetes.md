@@ -45,7 +45,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [entity-source-index.ts](../../../packages/domain/src/entity-source-index.ts) · 36 líneas · lo usa viva-domain-plan.ts · 1 prueba — De qué fuente sale cada entidad. Dentro: `compileEntitySourceIndex`.
 - [errors.ts](../../../packages/domain/src/errors.ts) · 19 líneas · lo usan 15 · 6 pruebas — Errores comunes, incluido «no se sabe si se hizo». Dentro: `AppError`, `OutcomeUnknownError`.
 - [execution-context.ts](../../../packages/domain/src/execution-context.ts) · 46 líneas · lo usan 6 · 1 prueba — Quién ejecuta algo y con qué efecto. Dentro: `executionRoleSchema`, `executionContextSchema`, `workspaceExecutionEffectSchema`, `ExecutionRole`, `ExecutionContext`.
-- [fichas.ts](../../../packages/domain/src/fichas.ts) · 199 líneas · lo usan 19 · 4 pruebas — Lo que guarda la empresa sin depender de otro programa. Dentro: `MODULO_IDS`, `CADA`, `MODULOS`, `despues`, `proxima`.
+- [fichas.ts](../../../packages/domain/src/fichas.ts) · 199 líneas · lo usan 25 · 6 pruebas — Lo que guarda la empresa sin depender de otro programa. Dentro: `MODULO_IDS`, `CADA`, `MODULOS`, `despues`, `proxima`.
 - [flow.ts](../../../packages/domain/src/flow.ts) · 33 líneas · lo usan 2 · 1 prueba — Relaciones de un organigrama. Dentro: `flowRelationSchema`, `flowSchema`, `FlowRelation`, `Flow`.
 - [form-spec.ts](../../../packages/domain/src/form-spec.ts) · 29 líneas · lo usa form-builder.ts — Contrato de formularios asistidos con procedencia. Dentro: `formFieldSpecSchema`, `formSpecSchema`, `FormFieldSpec`, `FormSpec`.
 - [goal.ts](../../../packages/domain/src/goal.ts) · 61 líneas · lo usan 3 · 2 pruebas — Forma de un objetivo: estado, prioridad y cuándo se cumple. Dentro: `goalStatusSchema`, `goalPrioritySchema`, `successCriterionSchema`, `goalConstraintSchema`, `goalSchema`.
@@ -85,7 +85,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [view-envelope.ts](../../../packages/domain/src/view-envelope.ts) · 61 líneas · lo usan 13 · 5 pruebas — Vista lista para pintar, con sus datos. Dentro: `viewProvenanceSchema`, `viewFreshnessSchema`, `viewPermissionsSchema`, `viewSourceSchema`, `viewEnvelopeSchema`.
 - [views.ts](../../../packages/domain/src/views.ts) · 154 líneas · lo usan 14 · 3 pruebas — Descripción de una vista. Dentro: `runtimeViewSpecSchema`, `parseRuntimeViewSpec`, `RuntimeViewSpec`, `ViewKpi`, `ViewQueueItem`.
 - [workspace-spec.ts](../../../packages/domain/src/workspace-spec.ts) · 109 líneas · lo usan 3 — Descripción de un espacio según los datos de la empresa. Dentro: `viewKindSchema`, `columnSpecSchema`, `actionSpecSchema`, `dataSourceSpecSchema`, `provenanceChipSchema`.
-- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 82 líneas · lo usan 10 · 6 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
+- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 82 líneas · lo usan 12 · 7 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
 
 ## packages/domain/src/actors
 

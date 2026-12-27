@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 205 archivos, 21.995 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 207 archivos, 22.068 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -36,8 +36,8 @@ Entrada de la web comercial.
 
 Armazón de la aplicación y arranque.
 
-- [App.tsx](../../../apps/web/src/App.tsx) · 802 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
-- [index.css](../../../apps/web/src/index.css) · 4430 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
+- [App.tsx](../../../apps/web/src/App.tsx) · 807 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
+- [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
 ## apps/web/src/api
@@ -62,7 +62,7 @@ Peticiones al servidor, una por tema.
 - [correo.ts](../../../apps/web/src/api/correo.ts) · 100 líneas · lo usan 7 · 1 prueba — Cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md. Dentro: `mailHome`, `prepareBoxes`, `createBox`, `editBox`, `chooseAssistant`.
 - [elia.ts](../../../apps/web/src/api/elia.ts) · 21 líneas · lo usan 3 — Hablar con Elia y ver o borrar lo que recuerda. Dentro: `readElia`, `wakeElia`, `tellElia`, `clearElia`, `readEliaMemories`.
 - [espacio.ts](../../../apps/web/src/api/espacio.ts) · 109 líneas · lo usan 8 · 1 prueba — Cliente de Drive, documentos, PDF, perfil y cuenta. La guía está en docs/manual/ESPACIO.md. Dentro: `listDrive`, `openItem`, `createFolder`, `changeItem`, `shareItem`.
-- [fichas.ts](../../../apps/web/src/api/fichas.ts) · 15 líneas · lo usan 3 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.
+- [fichas.ts](../../../apps/web/src/api/fichas.ts) · 18 líneas · lo usan 6 · 1 prueba — Cliente de las fichas de la empresa. Dentro: `listFichas`, `listAvisos`, `linkPortal`, `createFicha`, `changeFicha`.
 - [files.ts](../../../apps/web/src/api/files.ts) · 106 líneas · lo usan 2 — Sube archivos, con progreso. Dentro: `uploadFile`, `uploadFileWithProgress`, `UploadedFile`.
 - [gift.ts](../../../apps/web/src/api/gift.ts) · 19 líneas · lo usan 4 — El enlace con el que el hijo del fundador entra en la aplicación. Dentro: `giftToken`, `openGift`, `choosePassword`, `readGift`, `createGift`.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
@@ -110,7 +110,7 @@ Datos inventados de la demostración.
 - [interlocutor.ts](../../../apps/web/src/demo/interlocutor.ts) · 39 líneas · lo usan 2 — En la demo también se puede pedir «pásame con…». Imita los avisos del servidor, sin red. Dentro: `demoPersonOf`, `demoInterlocutor`, `askedFor`, `demoHandoff`.
 - [motores.ts](../../../apps/web/src/demo/motores.ts) · 18 líneas · lo usa router.ts — Los modelos de la demostración: se eligen, pero no se llama a ninguno. Dentro: `demoMotores`.
 - [professionals.ts](../../../apps/web/src/demo/professionals.ts) · 32 líneas · lo usa router.ts — Fichas de ejemplo, solo en memoria. Dentro: `demoProfessional`.
-- [router.ts](../../../apps/web/src/demo/router.ts) · 641 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
+- [router.ts](../../../apps/web/src/demo/router.ts) · 642 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
 - [team.ts](../../../apps/web/src/demo/team.ts) · 165 líneas · lo usa TeamWorkspace.tsx — Equipo sintetico del tenant "Interfaz". Dentro: `demoTeam`, `DEMO_AGENT_CATALOG`, `activateDemoAgent`.
 - [tenant.ts](../../../apps/web/src/demo/tenant.ts) · 25 líneas · lo usan 6 · 1 prueba — Tenant de ejemplo "Agntia-demo". Dentro: `DEMO_TENANT_ID`, `DEMO_TENANT_NAME`, `DEMO_TOKEN`, `DEMO_OWNER_ID`, `DEMO_AUTH_KEY`.
 
@@ -198,7 +198,9 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 13 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.
 - [fresh-version.ts](../../../apps/web/src/lib/fresh-version.ts) · 22 líneas · lo usa main.tsx · 1 prueba — Una pestaña abierta desde antes de publicar sigue con la app antigua: el servidor ya enseña cosas que ella no sabe pintar. Dentro: `entryOf`, `keepFresh`.
 - [hoja-calculo.ts](../../../apps/web/src/lib/hoja-calculo.ts) · 167 líneas · lo usa SheetWorkspace.tsx · 1 prueba — Celdas, números en español y fórmulas. Sin efectos. Dentro: `MAX_ROWS`, `colName`, `nameOf`, `at`, `readNumber`.
-- [install-app.ts](../../../apps/web/src/lib/install-app.ts) · 28 líneas · lo usan 2 — Registra la web instalable y ofrece el diálogo del navegador cuando está disponible. Dentro: `installOffer`, `onInstallOfferChange`, `clearInstallOffer`, `registerInstallation`, `InstallOffer`.
+- [install-app.ts](../../../apps/web/src/lib/install-app.ts) · 50 líneas · lo usan 3 · 1 prueba — Registra la web instalable y ofrece el diálogo del navegador cuando está disponible. Dentro: `installOffer`, `onInstallOfferChange`, `clearInstallOffer`, `isInstalled`, `isPhone`.
+- [nav-groups.ts](../../../apps/web/src/lib/nav-groups.ts) · 14 líneas · lo usa NavGroup.tsx · 1 prueba — Recuerda en este dispositivo qué grupos del menú están plegados. Dentro: `foldedGroups`, `foldGroup`.
+- [return-home.ts](../../../apps/web/src/lib/return-home.ts) · 26 líneas · lo usa App.tsx · 1 prueba — Android no cierra la aplicación al salir: al volver seguía el chat de antes. Pasado un rato fuera se vuelve a Inicio, salvo que haya algo a medias. Dentro: `AWAY_MS`, `comesHome`, `useReturnHome`.
 - [thread-list.ts](../../../apps/web/src/lib/thread-list.ts) · 13 líneas · lo usa useThreads.ts · 1 prueba — Concilia la lista del servidor con lo creado mientras llegaba. Dentro: `reconcileThreads`, `retryDelay`.
 - [tool-names.ts](../../../apps/web/src/lib/tool-names.ts) · 38 líneas · lo usa ToolCallsGroup.tsx · 1 prueba — Lo que hace un agente mientras trabaja, dicho para la persona. Dentro: `toolName`.
 - [toolsReducer.ts](../../../apps/web/src/lib/toolsReducer.ts) · 44 líneas · lo usan 9 · 2 pruebas — Sigue cada herramienta usada en un turno. Dentro: `toolsReducer`, `toolFailed`, `ToolCall`, `ToolsAction`.

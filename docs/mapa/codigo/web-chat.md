@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 147 archivos, 20.327 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 148 archivos, 20.385 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -51,7 +51,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [DesktopChatDock.tsx](../../../apps/web/src/components/DesktopChatDock.tsx) · 102 líneas · lo usan 2 — Chat lateral de escritorio, con ancho ajustable. Dentro: `DesktopChatDock`.
 - [FloatingDictation.tsx](../../../apps/web/src/components/FloatingDictation.tsx) · 153 líneas · lo usa CompanyNotebook.tsx — Botón flotante para dictar sobre un bloque. Dentro: `FloatingDictation`, `FloatingDictationProps`.
 - [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 19 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
-- [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 26 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio en un navegador compatible. Dentro: `InstallAppNotice`.
+- [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 16 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
 - [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 281 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
@@ -66,15 +66,16 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [MobileSheetDiagnostics.tsx](../../../apps/web/src/components/MobileSheetDiagnostics.tsx) · 89 líneas · lo usa App.tsx — Medidas de la hoja del móvil para arreglar fallos. Dentro: `MobileSheetDiagnostics`.
 - [MobileVoiceButton.tsx](../../../apps/web/src/components/MobileVoiceButton.tsx) · 146 líneas · ningún archivo lo importa — Botón de voz del móvil. Dentro: `MobileVoiceButton`.
 - [ModelsPage.tsx](../../../apps/web/src/components/ModelsPage.tsx) · 69 líneas · lo usa SettingsMenu.tsx — Ajustes Modelos: arriba se pasan los agentes con el dedo; debajo, el modelo del que está en el centro. Dentro: `ModelsPage`.
+- [NavGroup.tsx](../../../apps/web/src/components/NavGroup.tsx) · 70 líneas · lo usa SidebarV2.tsx — «Mi espacio» y «Mi empresa» en el menú: se pliegan tocando su nombre y sus entradas se reordenan como las demás. Dentro: `NavGroup`.
 - [NotificationsDropdown.tsx](../../../apps/web/src/components/NotificationsDropdown.tsx) · 172 líneas · lo usa TopBarV2.tsx — Campana en el topbar con lista. Dentro: `NotificationsDropdown`, `subscribeNotificationsSSE`.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
-- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 105 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
-- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 417 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
+- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 108 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
+- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 431 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 218 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 376 líneas · lo usa SidebarV2.tsx — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
-- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 544 líneas · lo usan 12 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
+- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 525 líneas · lo usan 13 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
 - [SpaceNotConnected.tsx](../../../apps/web/src/components/SpaceNotConnected.tsx) · 37 líneas · lo usa App.tsx — Estado honesto de un espacio sin capa de datos real en una sesion real: no se muestran datos de ejemplo mezclados con la empresa. Dentro: `SpaceNotConnected`.
 - [SuggestionChips.tsx](../../../apps/web/src/components/SuggestionChips.tsx) · 28 líneas · lo usan 2 — Sugerencias para empezar. Dentro: `SuggestionChips`.
 - [TaskDetailModal.tsx](../../../apps/web/src/components/TaskDetailModal.tsx) · 165 líneas · lo usa App.tsx — Detalle de una tarea. Dentro: `TaskDetailModal`.
@@ -217,10 +218,10 @@ Cambio de interlocutor en el chat.
 
 Gestos: ordenar, dividir pantalla, deslizar y dictar.
 
-- [OrderGhost.tsx](../../../apps/web/src/ux/OrderGhost.tsx) · 27 líneas · lo usan 7 — Las dos piezas visuales que el gesto necesita y que no pueden vivir dentro de un hook: la pieza que sigue al puntero y el anuncio para lectores de pantalla. Dentro: `OrderGhost`, `OrderAnnounce`.
+- [OrderGhost.tsx](../../../apps/web/src/ux/OrderGhost.tsx) · 27 líneas · lo usan 8 — Las dos piezas visuales que el gesto necesita y que no pueden vivir dentro de un hook: la pieza que sigue al puntero y el anuncio para lectores de pantalla. Dentro: `OrderGhost`, `OrderAnnounce`.
 - [SplitPane.tsx](../../../apps/web/src/ux/SplitPane.tsx) · 98 líneas · lo usa ObservabilityApp.tsx — Dos vistas a la vez, con el mismo comportamiento que en la app: a la derecha en escritorio, arriba en móvil, separador ajustable con el puntero y con las flechas. Dentro: `SplitDropHint`, `SplitPane`.
 - [meta-order.css](../../../apps/web/src/ux/meta-order.css) · 58 líneas · lo usa OrderGhost.tsx — La misma lectura que en la app: la pieza que sigue al puntero y una línea callada en la fila donde va a caer.
 - [speech-recognition.ts](../../../apps/web/src/ux/speech-recognition.ts) · 44 líneas · lo usan 5 · 1 prueba — Dictado con el micrófono del navegador. Dentro: `dictating`, `onDictation`, `speechRecognitionConstructor`, `collectSpeech`, `SpeechRecognitionLike`.
 - [split-pane.css](../../../apps/web/src/ux/split-pane.css) · 125 líneas · lo usa SplitPane.tsx — La misma lectura que en la app: una línea callada con un tirador corto en el centro, y el panel secundario con su propio borde.
-- [useOrderedList.ts](../../../apps/web/src/ux/useOrderedList.ts) · 378 líneas · lo usan 7 — Un solo gesto de orden para toda la capa compartida. Dentro: `useOrderedList`, `OrderDrag`, `OrderDropMarker`, `OrderedList`.
+- [useOrderedList.ts](../../../apps/web/src/ux/useOrderedList.ts) · 378 líneas · lo usan 8 — Un solo gesto de orden para toda la capa compartida. Dentro: `useOrderedList`, `OrderDrag`, `OrderDropMarker`, `OrderedList`.
 - [useRailSwipe.ts](../../../apps/web/src/ux/useRailSwipe.ts) · 78 líneas · lo usan 4 — Un solo gesto para abrir y cerrar los menús laterales. Deslizar desde el borde izquierdo hacia el centro abre el menú; deslizar hacia el borde lo cierra. Dentro: `useRailSwipe`.

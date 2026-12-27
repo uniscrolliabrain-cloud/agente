@@ -117,7 +117,6 @@ Parte del [mapa de Agntia](MAPA.md). 83 piezas, con enlaces fijados a [`a33b6f0e
 - `CHAT_RAG_HISTORY` · [conversation.ts:570](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/engine/conversation.ts#L570)
 - `CHAT_TOTAL_MS` · [conversation.ts:885](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/engine/conversation.ts#L885) **Sin etiqueta.**
 - `ELEVENLABS_API_KEY` · [config.ts:232](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/config.ts#L232)
-- `ELEVENLABS_VOICE_ID` · [config.ts:236](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/config.ts#L236)
 - `SIMLI_API_KEY` · [config.ts:237](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/config.ts#L237)
 - `SIMLI_FACE_ID` · [config.ts:238](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/config.ts#L238)
 - `VAPI_API_KEY` · [config.ts:241](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/apps/server/src/config.ts#L241)

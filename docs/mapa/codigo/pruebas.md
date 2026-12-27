@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-754 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+758 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -68,6 +68,7 @@
 - [agenda-model.test.ts](../../../apps/web/tests/agenda-model.test.ts) · 4 — semana de lunes a domingo, con cambio de año y de hora
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match
 - [app-bridge.test.ts](../../../apps/web/tests/app-bridge.test.ts) · 2 — el borrador avisa, se recoge una sola vez y uno vacío no molesta
+- [arranque.test.ts](../../../apps/web/tests/arranque.test.ts) · 4 — la aplicación abre siempre en Inicio, también en el modo personal
 - [campus-construir.test.ts](../../../apps/web/tests/campus-construir.test.ts) · 3 — el mundo guarda si tiene campus, las zonas quitadas y el piso de cada pieza; los…
 - [chat-audit.test.ts](../../../apps/web/tests/chat-audit.test.ts) · 8 — DEEP-003: el cajón solo se vacía si el mensaje se ha admitido, y una edición en curso…
 - [chat-draft.test.ts](../../../apps/web/tests/chat-draft.test.ts) · 5 — lo escrito en una conversación no aparece en otra y sigue al volver
@@ -123,6 +124,7 @@
 - [product-project-board.test.ts](../../../apps/web/tests/product-project-board.test.ts) · 2 — project lifecycle remains distinct from runtime execution
 - [product-work-schedule.test.ts](../../../apps/web/tests/product-work-schedule.test.ts) · 2 — agenda excludes completed work, missing dates and planning records
 - [product-work.test.ts](../../../apps/web/tests/product-work.test.ts) · 7 — execution states retain different business meanings
+- [pueblo.test.ts](../../../apps/web/tests/pueblo.test.ts) · 4 — un mundo antiguo se lleva al prado sin cambiar cómo estaba colocado y sin tocar el…
 - [real-session.test.ts](../../../apps/web/tests/real-session.test.ts) · 1 — sesión real
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
 - [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él
@@ -130,6 +132,7 @@
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado
 - [studio-chat.test.ts](../../../apps/web/tests/studio-chat.test.ts) · 9 — entrar en Gaming abre el chat de Gonzo y salir devuelve el que había
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact
+- [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session
 - [whatsapp-read-model.test.ts](../../../apps/web/tests/whatsapp-read-model.test.ts) · 3 — provider acceptance is not delivery
 - [world-studio.test.ts](../../../apps/web/tests/world-studio.test.ts) · 9 — tocar usa la herramienta una sola vez, aunque el dedo tiemble
@@ -290,6 +293,7 @@
 - [format.test.ts](../../../tests/format.test.ts) · 5 — fmtDur segundos
 - [fractal-identity-reconciliation.test.ts](../../../tests/fractal-identity-reconciliation.test.ts) · 2 — G04.01: FRACTAL identities retain provenance, homonyms and quarantine
 - [fractal-reconciled-organization.test.ts](../../../tests/fractal-reconciled-organization.test.ts) · 1 — G05: complete FRACTAL organization preserves identity boundaries
+- [gestoria-fichas.test.ts](../../../tests/gestoria-fichas.test.ts) · 3 — solo usa capacidades que existen y que no cambian nada
 - [goal-principal.test.ts](../../../tests/goal-principal.test.ts) · 1 — crear una meta conserva el objetivo aunque la ejecución quede bloqueada sin rol
 - [google.test.ts](../../../tests/google.test.ts) · 25 — mail reads nested plain text and attachment references over authenticated Gmail paths
 - [guardrails.test.ts](../../../tests/guardrails.test.ts) · 2 — checkTaskCreation bloquea al superar cuota
@@ -824,7 +828,7 @@
 - [servidor.test.ts](../../../tests/llamadas/servidor.test.ts) · 1 — cada profesional llama con su voz y su cara, y las llaves no salen
 - [simli.test.ts](../../../tests/llamadas/simli.test.ts) · 3 — pasa de 24 a 16 kHz sin cambiar el tono, sin cortes entre trozos y sin colar lo que no…
 - [tiempos.test.ts](../../../tests/llamadas/tiempos.test.ts) · 3 — los tramos suman el total, desde que se calla hasta que se oye
-- [voz-propia.test.ts](../../../tests/llamadas/voz-propia.test.ts) · 10 — las voces propias salen junto a las de ElevenLabs y se eligen igual; nadie cambia de…
+- [voz-propia.test.ts](../../../tests/llamadas/voz-propia.test.ts) · 10 — solo hay voces propias: ni la lista ni quien no ha elegido usan ElevenLabs
 - [voz.test.ts](../../../tests/llamadas/voz.test.ts) · 14 — cambia de uno a otro varias veces seguidas: cada uno con su voz y su cara
 
 ## tests/load
