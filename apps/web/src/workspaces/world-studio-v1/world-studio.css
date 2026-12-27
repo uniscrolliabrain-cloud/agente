@@ -435,3 +435,10 @@ section.gm-panel h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; col
   .ws-root .gm-cajon-tab { height: 64px; }
 }
 @media (max-width: 640px) { .gm-root[data-charla] .gm-bubble { visibility: hidden; } .gm-root[data-charla] :is(.gm-near, .gm-prompt) { display: none; } } /* De pie, con la charla abierta, ya se lee ahí. */
+
+/* El acceso a los claros comparte la posición del aviso del juego y admite un toque. */
+.gm-root .gm-near.gm-bosque-entrada { padding: 0; pointer-events: auto; overflow: visible; }
+.gm-bosque-entrada button { min-height: 44px; max-width: 90vw; padding: 7px 16px; border: 1px solid #e6c895; border-radius: 999px; background: #31263d; color: #fff3da; font: inherit; white-space: normal; cursor: pointer; }
+.gm-bosque-entrada button:focus-visible { outline: 2px solid #ffdc94; outline-offset: 3px; }
+.gm-bosque blockquote { margin: 12px 0; padding: 10px 12px; border-inline-start: 2px solid var(--cv3-accent, #956ab3); }
+.gm-bosque .gm-doors + .gm-doors { margin-top: 8px; }
