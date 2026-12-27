@@ -11,6 +11,7 @@ import { Construido, modelOf } from "./construido";
 import { person } from "./doc";
 import { CLAROS_BOSQUE, RAICES, claroCercano } from "./bosque";
 import type { LaberintoRamal } from "./bosque-laberinto";
+import { FENOMENOS, momentoFenomeno, type Fenomeno } from "./bosque-fenomenos";
 import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
@@ -131,12 +132,8 @@ function dibujaClaro(g: Geo, id: string, x: number, y: number, z: number) {
     for (let i = 0; i < 3; i++) box(g, x + i - 1, y + 1 + i * 0.58, z, 0.78, 0.45, 0.64, "#bf9cca");
     banco(0, 1.5);
   } else if (id === "boca") arco("#8e636b", "#efb96b");
-  else if (id === "mirador") {
-    for (let i = 0; i < 11; i++) {
-      const a = i * 0.64, k = 0.13 + (i % 3) * 0.12;
-      blob(g, x + Math.cos(a) * 1.8, y + i * 0.78, z + Math.sin(a) * 1.8, k * 1.7, k * 2.1, k * 1.7, i % 2 ? "#badce7" : "#65add0");
-    }
-  } else if (id === "debajo") arco("#665579", "#9ae4c7");
+  else if (id === "mirador") { banco(0, 0); banco(0, 2.4); }
+  else if (id === "debajo") arco("#665579", "#9ae4c7");
   else if (id === "silencio" || id === "hogar") {
     box(g, x, y, z, 0.46, 1.0, 0.46, madera);
     box(g, x, y + 1, z, 3.3, 0.18, 1.8, madera);
@@ -286,6 +283,7 @@ export class BigEngine {
   /** Las paredes de lo construido, con el mismo índice que usa el campus. */
   private readonly bodies = new Indice();
   private ramal: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
+  private readonly fenomenos = new Map<Fenomeno["id"], { entity: pc.Entity; mesh: pc.Mesh; suelo: number; inicio: number }>();
   private readonly puestas: Construido;
   private crude: readonly BigPiece[] = [];
   private crudeOld = true;
@@ -437,6 +435,62 @@ export class BigEngine {
     this.bodies.poner("ramal-bosque", muros, suelos);
   }
 
+  private escenaFenomeno(fenomeno: Fenomeno) {
+    const { id, color, x, z, y } = fenomeno;
+    const g = new Geo();
+    if (id === "corriente") {
+      for (let i = 0; i < 10; i++) {
+        const a = i * 0.68, radio = 1.25 + 0.12 * i, r = 0.16 + (i % 3) * 0.09;
+        blob(g, Math.cos(a) * radio, i * 0.43, Math.sin(a) * radio, r, r * 1.7, r, i % 2 ? color : "#b4e9f2");
+      }
+    } else if (id === "capullo") {
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        blob(g, Math.cos(a) * 0.86, 0.45, Math.sin(a) * 0.86, 0.64, 0.37, 0.60, i % 2 ? color : "#e6a3e6");
+      }
+      blob(g, 0, 0.58, 0, 0.48, 0.40, 0.48, "#ffdda7");
+    } else {
+      for (let i = 0; i < 9; i++) {
+        const x0 = i * 2.4 - 10.8, x1 = x0 + 2.4;
+        const h0 = Math.cos(i * 0.6) * 1.3, h1 = Math.cos((i + 1) * 0.6) * 1.3;
+        const z0 = Math.sin(i * 0.6) * 2, z1 = Math.sin((i + 1) * 0.6) * 2;
+        g.quad(at(x0, h0, z0), at(x1, h1, z1), at(x1, h1 + 1.2, z1), at(x0, h0 + 1.2, z0),
+          i % 2 ? color : "#b2bcff", 1, [x0, h0, z0 + 10]);
+        g.quad(at(x0, h0 + 1.4, z0), at(x1, h1 + 1.4, z1), at(x1, h1 + 1.7, z1), at(x0, h0 + 1.7, z0),
+          "#c5e8e4", 1, [x0, h0, z0 - 10]);
+      }
+    }
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity(id, this.app);
+    const instancia = new pc.MeshInstance(mesh, this.matGlow);
+    instancia.castShadows = false;
+    entity.addComponent("render", { meshInstances: [instancia] });
+    this.app.root.addChild(entity);
+    return { entity, mesh, suelo: this.alto(x, z) + y, inicio: this.time };
+  }
+
+  private animaFenomenos(x: number, z: number): void {
+    for (const fenomeno of FENOMENOS) {
+      const dx = x - fenomeno.x, dz = z - fenomeno.z;
+      const cerca = dx * dx + dz * dz < fenomeno.alcance * fenomeno.alcance;
+      let efecto = this.fenomenos.get(fenomeno.id);
+      if (!cerca) {
+        if (efecto) efecto.entity.enabled = false;
+        continue;
+      }
+      if (!efecto) {
+        efecto = this.escenaFenomeno(fenomeno);
+        this.fenomenos.set(fenomeno.id, efecto);
+      } else if (!efecto.entity.enabled) {
+        efecto.inicio = this.time;
+        efecto.entity.enabled = true;
+      }
+      const estado = momentoFenomeno(fenomeno.id, this.time - efecto.inicio);
+      efecto.entity.setPosition(fenomeno.x, efecto.suelo + estado.altura, fenomeno.z);
+      efecto.entity.setEulerAngles(0, estado.giro, 0);
+      efecto.entity.setLocalScale(Math.max(0.001, estado.escala), Math.max(0.001, estado.escala), Math.max(0.001, estado.escala));
+    }
+  }
+
   /** Llevar al jugador a un sitio: el mapa del campus lo usa. */
   goTo(x: number, z: number, ry = 0) { const pl = this.player; if (this.boat.aboard) return; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = x; pl.z = z; pl.y = this.alto(x, z) + 0.3; pl.vy = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
@@ -521,7 +575,7 @@ export class BigEngine {
     this.resize = new ResizeObserver(() => this.layout()); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.ponerRamal(null); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.ponerRamal(null); for (const efecto of this.fenomenos.values()) { efecto.entity.destroy(); efecto.mesh.destroy(); } this.fenomenos.clear(); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -1232,6 +1286,7 @@ export class BigEngine {
     }
 
     this.velX = (pl.x - this.lastX) / Math.max(dt, 1e-3) * 2.2; this.velZ = (pl.z - this.lastZ) / Math.max(dt, 1e-3) * 2.2; this.lastX = pl.x; this.lastZ = pl.z;
+    this.animaFenomenos(this.build?.x ?? pl.x, this.build?.z ?? pl.z);
     this.syncChunks(); if (this.build) this.campus?.actualiza(dt, this.time, this.build.x, this.build.y, this.build.z); else this.campus?.actualiza(dt, this.time, pl.x, pl.y, pl.z);
     // Los caminos de colores y las plantas de luz se encienden al pisarlos y se apagan solos detrás.
     if (!this.ride && !this.climb) {
