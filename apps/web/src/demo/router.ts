@@ -92,6 +92,7 @@ export async function demoRequest<T>(
 
   if ((p === "/api/profesionales" || p.startsWith("/api/profesionales/"))) return clone(demoProfessional(method, p, body)) as T;
   if (p === "/api/correo" || p.startsWith("/api/correo/")) return clone(demoMail(method, url, body)) as T;
+  if (p === "/api/gestoria") return { unida: false, donde: [] } as T;
   if (p.startsWith("/api/fichas/")) return clone(demoFichas(method, p, body)) as T;
   if (p === "/api/elia" || p.startsWith("/api/elia/")) return clone(demoElia(method, p, body)) as T;
   if (p === "/api/motores" || p.startsWith("/api/motores/")) return clone(demoMotores(method, p, body)) as T;

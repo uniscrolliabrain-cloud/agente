@@ -92,6 +92,7 @@ import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
 import { MODULO_IDS } from "../../../packages/domain/src/fichas.ts";
 import { fichasDe, mencionadas, pintaFichas, todoDeToolset } from "./fichas-contexto.ts";
 import { recallToolset, searchChats } from "./engine/cognition/v2/recall-tools.ts";
+import { gestoriaDelEntorno, gestoriaRoutes } from "./gestoria-fichas.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
@@ -1563,6 +1564,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/correo", mailRoutes(mail, completa));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
+  app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
   {
     const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
