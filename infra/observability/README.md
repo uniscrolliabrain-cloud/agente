@@ -118,6 +118,6 @@ espacio *Métricas y SLO*.
 | Pieza | Qué falta |
 | --- | --- |
 | Informe de código dentro de la app | Token de GitHub de solo lectura en el servidor; hoy enlaza a GitHub Actions. |
-| Lanzar auditorías o biopsias desde la app | `workflow_dispatch` con token; botón en construcción. Diseño en [2026-12-24-diseno-botones-auditoria.md](../../docs/observabilidad/2026-12-24-diseno-botones-auditoria.md). |
+| Lanzar auditorías o biopsias desde la app | `workflow_dispatch` con token; botón en construcción. Diseño en [2026-12-24-diseno-botones-auditoria.md](../../docs/legacy/docs/observabilidad/2026-12-24-diseno-botones-auditoria.md). |
 | Contexto, entregas, RAG, RLS, egress, auditoría | Espacios reservados en la mega-app, marcados «en construcción». |
 | Despliegue | Prometheus, Grafana, colector OTLP y `SENTRY_DSN` en producción. |

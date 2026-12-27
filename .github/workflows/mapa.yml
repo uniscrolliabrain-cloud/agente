@@ -1,0 +1,49 @@
+name: Mapa del código
+
+# MAPA_CODIGO_V1 - cada vez que algo llega a main, rehace el mapa del código y lo deja en la rama `mapa`.
+# No usa ningún modelo, no toca main ni antesala y no despliega nada.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mapa
+  cancel-in-progress: false
+
+jobs:
+  mapa:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile --ignore-scripts
+      - name: Rehacer el mapa
+        run: |
+          npx tsx scripts/mapa-codigo.ts
+          npx tsx scripts/mapa-codigo.ts --repasar > docs/mapa/codigo/repasar.md
+          cat docs/mapa/codigo/repasar.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardarlo en la rama mapa
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/mapa
+          tree=$(git write-tree)
+          padres=(-p HEAD)
+          if git fetch --no-tags origin '+refs/heads/mapa:refs/remotes/origin/mapa' 2>/dev/null; then
+            if [ "$(git rev-parse 'origin/mapa^{tree}')" = "$tree" ]; then echo "Ya estaba al día"; exit 0; fi
+            padres=(-p origin/mapa -p HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${padres[@]}" -m "docs: mapa del código al día [vercel skip]")
+          git push origin "$commit:refs/heads/mapa"

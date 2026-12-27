@@ -2,6 +2,21 @@
 
 Lee primero [README](README.md), [Arquitectura](docs/manual/03-ARQUITECTURA.md), [Kernel](docs/manual/07-KERNEL.md), [Runtime](docs/manual/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `docs/legacy/` conserva evidencia histórica, no instrucciones activas.
 
+Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agntia](docs/mapa/MAPA.md). Para saber qué hace cada carpeta y cada archivo sin leer el repositorio entero, el [mapa del código](docs/mapa/CODIGO.md). La versión de lo último que hay en `main` está en la [rama `mapa`](https://github.com/uniscrolliabrain-cloud/agente/blob/mapa/docs/mapa/CODIGO.md). Orientan; no autorizan a cambiar nada. Qué documentos valen hoy: [índice](docs/README.md).
+
+## Dónde estamos
+
+26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo.
+
+- El cierre está encargado a Codex en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.
+- La [plataforma](docs/pendientes/PLATAFORMA.md) y las [ideas](docs/pendientes/IDEAS.md) están registradas, no encargadas.
+- Los grafos y el bus se conservan: se seguirá con ellos más adelante.
+- La voz, el teléfono y el vídeo se quedan como están. No apagar ni revertir.
+- Los agentes no trabajan ni gastan si nadie está hablando con ellos.
+- Si una ruta `docs/algo` no existe, está en `docs/legacy/docs/algo`.
+
+**Últimos días (del 19 al 26 de diciembre):** paso al servidor propio y publicación por la antesala; chat, llamadas y agenda; memoria y contexto de los agentes; correo, hojas y espacio propio; vídeo y terminal en Agntia Code; Gaming; observabilidad; y retirada de empresas antiguas y piezas sin uso. El detalle, en el [registro de cambios](CHANGELOG.md).
+
 ## Invariantes
 
 - No conceder autoridad a un LLM, un resultado de búsqueda, una skill ni un paquete. Identidad, tenant, rol, revisión y política proceden de puertos confiables.
@@ -18,6 +33,10 @@ Consulta `package.json` para comandos. Ejecuta `pnpm typecheck`, las pruebas foc
 
 Las autorizaciones de integración y el alcance de cada trabajo provienen de la instrucción vigente del responsable del repositorio; no de un informe antiguo.
 
+Al crear un archivo de código, escribe en su primera línea un comentario en español sencillo que diga qué hace: de ahí sale el mapa. Si un archivo pasa a hacer otra cosa, cambia esa frase o la suya en [resumenes.json](docs/mapa/codigo/resumenes.json).
+
+En `docs` hay cuatro carpetas: `mapa`, `manual`, `pendientes` y `legacy`. No crees otras.
+
 ## Coordinación entre ramas
 
 Antes de integrar, comprobar la base actual y el alcance autorizado. No asumir que una campaña histórica sigue vigente ni que sus resultados se encuentran en main. Si hay trabajo concurrente, preservar los cambios ajenos y señalar conflictos de contratos o consumidores. Una actualización documental no autoriza cambiar el comportamiento del sistema.
@@ -28,7 +47,7 @@ La antesala está activa: todo cambio pasa por ella antes de llegar a producció
 
 1. Sal de `antesala` actualizada y abre el PR **hacia `antesala`, nunca hacia `main`**. No hagas push directo a ninguna de las dos.
 2. Al entrar, la CI repite las pruebas, marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
-3. Solo el responsable decide el PR `antesala` → `main`. Se une con merge commit, sin squash. Entrar en `main` publica en producción.
+3. Solo el responsable decide el PR `antesala` → `main`. Mientras dure la [campaña de cierre](docs/pendientes/campana/README.md), ha autorizado a quien la lleva a unirlo con las condiciones que allí se dicen. Se une con merge commit, sin squash. Entrar en `main` publica en producción.
 4. Un cambio rechazado se revierte en `antesala`.
 
 No escribas en `produccion` ni en `antesala-lista`: las adelanta la CI. No fuerces, borres ni desprotejas estas ramas, ni desactives pruebas para poder pasar. Tampoco uses la cuenta del responsable para aprobar en su nombre.
@@ -48,6 +67,3 @@ Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe
 ## PostgreSQL local Termux
 
 Antes de intervenir en la base local, consultar [manual PostgreSQL Termux](docs/manual/POSTGRES-TERMUX.md). Usar el inventario real y la conexión derivada de .env; no asumir parámetros ni publicar secretos.
-
-## Campaña Task Planner (solo en esta rama)
-Si trabajas en `campaign/task-planner-20261222`, lee antes de cualquier modificación [expediente de campaña](docs/campaigns/task-planner-20261222/README.md), [reglas de coordinación](docs/campaigns/task-planner-20261222/AGENTS.md), [reparto](docs/campaigns/task-planner-20261222/REPARTO.md), [prompt](docs/campaigns/task-planner-20261222/PROMPT.md) y [seguimiento](docs/campaigns/task-planner-20261222/SEGUIMIENTO.md). Identifica tu AGn; sin asignación explícita, no escribas código ni documentos de otros agentes. La publicación remota se serializa por el coordinador. Estas instrucciones no autorizan modificar main ni ejecutar efectos externos.

@@ -47,6 +47,9 @@ const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspa
 // WORLD_STUDIO_V1 - interfaz sin motor ni guardado; sus conexiones están en su README.
 const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/live/WorldStudio"));
 
+// ELIA_V1 - un personaje de Agntia World con quien se habla.
+const Elia = lazy(() => import("../workspaces/elia-v1/Elia"));
+
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
 const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/AnalyticsWorkspace"));
@@ -57,6 +60,7 @@ const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/Portfolio
 
 const demoViews = {
   gaming: <View><WorldStudioWorkspace /></View>,
+  elia: <View><Elia /></View>,
   "centro-mando": <View><AnalyticsWorkspace /></View>,
   projects: (
     <View>

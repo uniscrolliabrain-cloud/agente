@@ -69,9 +69,6 @@ import { executeModelTask } from "./model.ts";
 import { BusinessDataService } from "./business.ts";
 import { LearningService } from "./learning.ts";
 import { SOPExecutor } from "./sop-executor.ts";
-import { SPRINTS_KIND, type SprintPlan } from "./agents/personas/professional-sprints.ts";
-import { SPRINT_SOP_ID, ensureSprintSop, isSprintTask } from "./agents/personas/sprint-sop.ts";
-import { dueSprints } from "./agents/personas/sprint-schedule.ts";
 import type { BusinessGraph } from "./business/graph.ts";
 import type { BusinessTruth } from "./business/truth.ts";
 import type { PolicyEngine } from "./policy/engine.ts";
@@ -197,6 +194,8 @@ export class AgentService {
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   /** GITHUB_CHAT_V1 - herramientas de GitHub de quien habla, si conecto su cuenta. */
   github?: Pick<import("../github.ts").GitHubService, "toolset">;
+  /** MOTORES_V1 - el modelo elegido para cada agente y si está en pausa. */
+  motores?: Pick<import("../motores.ts").Motores, "de">;
   /** VISTAS_CHAT_V1 - permiso de lectura de las vistas; lo pone app.ts. */
   authorizeViews?: import("./views/chat-views.ts").AuthorizeRead;
   /** CORREO_V1 - nulo si la instalación no tiene correo propio. */
@@ -234,6 +233,16 @@ export class AgentService {
   readonly tenantService?: TenantService;
   /** USER_PRESENCE_V1 - la pone la composicion; sin ella el trabajo de fondo no espera a nadie. */
   userPresence?: import("./user-presence.ts").UserPresence;
+  browserNotice?: (notice: import("../browser-push.ts").BrowserNotice) => void;
+
+  private publishBrowserNotice(owner: string, type: string, tenantId = currentTenantScope()?.tenantId): void {
+    const notify = this.browserNotice;
+    if (!notify || !tenantId) return;
+    const publish = () => notify({ owner, tenantId, type });
+    if (!this.db.afterCommit?.(publish)) publish();
+  }
+
+  modelPresence?: import("./user-presence.ts").UserPresence;
   // GUARDRAILS_V1 - limites duros por tenant.
   readonly guardrails: GuardrailService;
   // SERVICE_METRICS_WIRE_V1 - metricas por tenant.
@@ -464,9 +473,13 @@ export class AgentService {
       ...(this.tenantService
         ? {
             // USER_PRESENCE_V1 - sin nadie delante la tarea espera en cola, como con una empresa suspendida.
-            // Los sprints son la excepción: se hacen a su hora aunque no haya nadie.
-            tenantActive: async (tenantId: string, task: AgentTask) =>
-              !(await this.tenantService!.tenantState(tenantId)).suspended && (isSprintTask(task) || (await this.userPresence?.active(tenantId) ?? true)),
+            tenantActive: async (tenantId: string, task: AgentTask) => {
+              if ((await this.tenantService!.tenantState(tenantId)).suspended) return false;
+              const usesModels = task.kind === "agent" || task.kind === "plan" ||
+                task.kind === "monitor" || task.kind === "document";
+              const presence = this.userPresence ?? (usesModels ? this.modelPresence : undefined);
+              return await presence?.active(tenantId) ?? true;
+            },
           }
         : {}),
       // WORKER_ASSIGNEE_ACTIVE_V1 - el agente asignado se revalida en cada
@@ -774,8 +787,6 @@ export class AgentService {
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
       // are driven by their callers and never scanned here.
       await this.evaluateSopTriggers();
-      // SPRINT_HORA_V1 - a su hora, un sprint del plan se convierte en tarea durable.
-      await this.evaluateSprints().catch((error) => backgroundFailure("sprint schedule", error));
       // EVENTBUS_DEDUPE_MAINTENANCE_V1 - system.maintenance se emite cada
       // minuto. Deduplicamos con key explicita para no escribir 1440 eventos
       // por dia por owner. Es la unica emision con dedupe en maintain().
@@ -1552,8 +1563,6 @@ export class AgentService {
           ? { threadId: input.input.threadId.trim() }
           : {}),
         ...(input.kind === "sop" ? { sopId: input.input.sopId, sopStepIndex: 0, sopResults: {}, sopStack: [input.input.sopId] } : {}),
-        // SPRINT_MARCA_V1 - las tareas de sprint se distinguen de las demás.
-        ...(input.kind === "sop" && input.input.sprint ? { sprint: input.input.sprint } : {}),
         ...(typedLeadWork && leadWork
           ? {
               work: { id: LEAD_INVESTIGATION_SOP, version: LEAD_INVESTIGATION_VERSION },
@@ -1653,10 +1662,8 @@ export class AgentService {
       createdAt: date(),
       read: false,
     };
-    await this.db.insertIfAbsent(owner, "notifications", {
-      ...notification,
-      assignedTo: toUserId,
-    } as AgentNotification & { assignedTo: string });
+    const inserted = await this.db.insertIfAbsent(owner, "notifications", { ...notification, assignedTo: toUserId });
+    if (inserted) this.publishBrowserNotice(toUserId, "escalate", updated.tenantId);
     return updated;
   }
   // SERVICE_TASK_TRANSITION_GUARD_V1
@@ -2222,7 +2229,8 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       createdAt: date(),
       read: false,
     };
-    await this.db.insertIfAbsent(owner, "notifications", value);
+    const inserted = await this.db.insertIfAbsent(owner, "notifications", value);
+    if (inserted) this.publishBrowserNotice(owner, "info");
   }
   mailEvidence(mail: Mail): Evidence {
     return { id: mail.id, kind: "mail", title: mail.subject, excerpt: mail.body.slice(0, 400) };
@@ -2870,47 +2878,6 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
    * evaluacion corre en ese scope. Si se alcanza el tope, el cursor persiste y
    * la pasada siguiente continua; si no, se reinicia.
    */
-  /**
-   * SPRINT_HORA_V1 - mira los planes guardados y crea la tarea del sprint que
-   * ya pasó su hora en la jornada de hoy. La clave de idempotencia es por
-   * empresa, sprint y fecha: dos workers o un reinicio no lo repiten. La tarea
-   * la pide el propietario (el dueño del plan), no el profesional.
-   */
-  async evaluateSprints(now = new Date()): Promise<number> {
-    const rows = await this.maintenanceRows<SprintPlan>(SPRINTS_KIND, 5000);
-    const plans = rows
-      .filter((row) => row.tenantId && row.owner && row.value && typeof row.value.id === "string" && Array.isArray(row.value.sprints))
-      .map((row) => ({ tenantId: row.tenantId!, owner: row.owner, plan: row.value }));
-    const due = dueSprints(plans, now, process.env);
-    let created = 0;
-    for (const item of due) {
-      try {
-        await runInTenantScope({ tenantId: item.tenantId, actorId: item.owner }, async () => {
-          await ensureSprintSop(this.db as TenantScopedStore, item.owner);
-          const key = `sprint:${item.tenantId}:${item.sprint.id}:${item.day}`;
-          const existing = await this.db.get<AgentTask>(item.owner, "tasks", hash(`task:${key}`));
-          await this.createTask(item.owner, {
-            kind: "sop",
-            title: `Sprint ${item.sprint.id}: ${item.sprint.title}`.slice(0, 160),
-            prompt: `Sprint ${item.sprint.id} (${item.plan.id}): ${item.sprint.title}. ${item.sprint.objective}`.slice(0, 2000),
-            input: {
-              sopId: SPRINT_SOP_ID,
-              person: item.plan.id,
-              sprintId: item.sprint.id,
-              day: item.day,
-              sprint: { person: item.plan.id, sprintId: item.sprint.id, day: item.day },
-            },
-            roleId: item.plan.id,
-          }, key);
-          if (!existing) created += 1;
-        });
-      } catch (error) {
-        backgroundFailure(`sprint ${item.sprint.id}`, error);
-      }
-    }
-    return created;
-  }
-
   private async evaluateSopTriggers(): Promise<void> {
     const sopEvaluator = new SOPTriggerEvaluator(this);
     const pageSize = 200;
@@ -2940,6 +2907,10 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         swept.add(ownerKey);
         const run = async () => {
           if (sweep) await sopEvaluator.sweepFollowUps(row.owner).catch((error) => backgroundFailure("seguimiento respuesta", error));
+          const paid = sop.steps.some((step) => step.tool === "llm_generate");
+          const code = sop.steps.some((step) => step.tool === "code_run" || step.tool === "code_await");
+          if (paid && !code && this.modelPresence &&
+              (!row.tenantId || !(await this.modelPresence.active(row.tenantId)))) return;
           return sopEvaluator.evaluate(row.owner, sop, { sweep: false });
         };
         try {

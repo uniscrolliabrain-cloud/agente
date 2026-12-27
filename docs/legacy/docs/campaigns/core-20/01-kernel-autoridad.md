@@ -1,7 +1,7 @@
 # Aspecto 01 — Kernel, invariantes, autoridad y gobierno
 
 Rama `campaign/core-01-kernel-autoridad`, base `main` = `6d2bb09f68293108e7ab8cef8fc7299931b7d676` (6 dic 2026).
-Fuente: [informe 01 y propuesta de patchsets](https://github.com/uniscrolliabrain-cloud/agente/blob/audit/product-completion-20/docs/audit-product-completion-20/01.md).
+Fuente: [informe 01 y propuesta de patchsets](https://github.com/uniscrolliabrain-cloud/agente/blob/4a902d45cc6f58dd5fecdc34c3a7902a66cb1bfe/docs/audit-product-completion-20/01.md).
 Estado: **terminado**. Los 10 patchsets implementados, probados y verificados. No fusionado en `main`.
 
 ## Objetivo

@@ -128,7 +128,7 @@ Además de las entregas incorporadas, he encontrado una rama nueva, `plano/disen
 
 * Implementar conciliación de resultados externos pendientes.
 
-Fuentes: [Cierre AG1](https://github.com/uniscrolliabrain-cloud/agente/blob/main/docs/plano/informes/AG1-CIERRE-01.md?utm_source=chatgpt.com), [diseño del núcleo](https://github.com/uniscrolliabrain-cloud/agente/blob/plano/diseno-nucleo-autoridad/docs/plano/convergencia-5-agentes/DISENO-NUCLEO-AUTORIDAD.md?utm_source=chatgpt.com) y [diseño de orígenes y disparadores](https://github.com/uniscrolliabrain-cloud/agente/blob/plano/diseno-nucleo-autoridad/docs/plano/convergencia-5-agentes/DISENO-ORIGENES-Y-DISPARADORES.md?utm_source=chatgpt.com).
+Fuentes: [Cierre AG1](https://github.com/uniscrolliabrain-cloud/agente/blob/main/docs/plano/informes/AG1-CIERRE-01.md?utm_source=chatgpt.com), [diseño del núcleo](https://github.com/uniscrolliabrain-cloud/agente/blob/e94a6099147d3f9f1c42853666c63198e36f095e/docs/plano/convergencia-5-agentes/DISENO-NUCLEO-AUTORIDAD.md?utm_source=chatgpt.com) y [diseño de orígenes y disparadores](https://github.com/uniscrolliabrain-cloud/agente/blob/e94a6099147d3f9f1c42853666c63198e36f095e/docs/plano/convergencia-5-agentes/DISENO-ORIGENES-Y-DISPARADORES.md?utm_source=chatgpt.com).
 
 ### 2\. SOPs, capacidades, skills y pipelines
 
@@ -918,7 +918,7 @@ Los códigos de error corresponden a las sondas del 10 de diciembre, no a una nu
 
 No necesitamos integrar todos estos proveedores para cerrar el núcleo. Constituyen una cartera posterior de capacidades y conectores.
 
-Fuentes: [handoff de infraestructura](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/external-infrastructure-readiness/docs/campaigns/external-infrastructure-readiness/16-HANDOFF-AGENTES.md?utm_source=chatgpt.com) y [proveedores pendientes](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/external-infrastructure-readiness/docs/campaigns/external-infrastructure-readiness/14-PROVEEDORES-PENDIENTES.md?utm_source=chatgpt.com).
+Fuentes: [handoff de infraestructura](https://github.com/uniscrolliabrain-cloud/agente/blob/99aaa76fbb1ee0defd40ef9285cbdf7c9bd7c24f/docs/campaigns/external-infrastructure-readiness/16-HANDOFF-AGENTES.md?utm_source=chatgpt.com) y [proveedores pendientes](https://github.com/uniscrolliabrain-cloud/agente/blob/99aaa76fbb1ee0defd40ef9285cbdf7c9bd7c24f/docs/campaigns/external-infrastructure-readiness/14-PROVEEDORES-PENDIENTES.md?utm_source=chatgpt.com).
 
 ### 12\. Supabase, persistencia y multitenancy real
 
@@ -1024,7 +1024,7 @@ Grado de reutilización identificado
 
 Familias empresariales pendientes: CRM, ventas, comunicaciones, citas, documentos, finanzas, comercio electrónico, logística, RRHH y verticales especializadas.
 
-Fuente: [cierre de la campaña BA](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/business-automation-contracts/docs/campaigns/business-automation-contracts/MT10-CIERRE-Y-HANDOFF.md?utm_source=chatgpt.com).
+Fuente: [cierre de la campaña BA](https://github.com/uniscrolliabrain-cloud/agente/blob/07f1d4ddad731eb91647a5c354d6907cade6d50a/docs/campaigns/business-automation-contracts/MT10-CIERRE-Y-HANDOFF.md?utm_source=chatgpt.com).
 
 ### 14\. AutoWeb y WebStudio
 
@@ -1060,7 +1060,7 @@ La rama `campaign/autoweb-ux` contiene cinco commits adicionales de ayer y diez 
 
 Actualmente la superficie entregada permite exploración y borradores locales, no construcción web real de extremo a extremo.
 
-Fuente: [rama AutoWeb UX](https://github.com/uniscrolliabrain-cloud/agente/tree/campaign/autoweb-ux?utm_source=chatgpt.com).
+Fuente: [rama AutoWeb UX](https://github.com/uniscrolliabrain-cloud/agente/tree/26cce7663a799db6326f9d764358ee8395029c7a?utm_source=chatgpt.com).
 
 ### 15\. Carla, branding y redes sociales
 
@@ -1102,7 +1102,7 @@ La campaña de Carla ha seguido avanzando hoy independientemente del núcleo.
 
 La propuesta visual rechazada queda excluida. No debe recuperarse ni ejecutarse como si estuviese aprobada.
 
-Fuente: [campaña Carla](https://github.com/uniscrolliabrain-cloud/agente/tree/dogfooding/carla-community-manager?utm_source=chatgpt.com).
+Fuente: [campaña Carla](https://github.com/uniscrolliabrain-cloud/agente/tree/20e36b647b8a11215ac55ba0926eb99476a67321?utm_source=chatgpt.com).
 
 ### 16\. Dogfooding de nuestras tres empresas
 

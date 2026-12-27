@@ -1,4 +1,4 @@
-/* BRAND_V4_V1 - nuevo branding (Guía Maestra V4, docs/ux-estilo/). Capa final:
+/* BRAND_V4_V1 - nuevo branding (Guía Maestra V4, docs/manual/ux-estilo/). Capa final:
    se carga la última y solo reasigna tokens y superficies compartidas; no cambia
    estructura ni datos. Agntia Code (.ac-root) queda fuera. Para desactivarla
    basta con quitar su import en App.tsx. */

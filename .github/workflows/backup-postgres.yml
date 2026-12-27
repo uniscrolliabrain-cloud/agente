@@ -1,0 +1,54 @@
+# Prueba el volcado y la recuperación en un PostgreSQL sin datos reales.
+name: Copias PostgreSQL
+on:
+  pull_request:
+    branches: [antesala, main]
+    paths:
+      - 'apps/server/src/backup*.ts'
+      - 'apps/server/src/db.ts'
+      - 'scripts/backup*.ts'
+      - 'scripts/restore.ts'
+      - 'tests/backup*.test.ts'
+      - '.github/workflows/backup-postgres.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore:
+    name: Recuperación PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: agntia_backup_fixture
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agntia_backup_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Preparar herramientas y base de recuperación
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client-16
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_fixture
+      - name: Probar volcado y restauración
+        env:
+          ALLOW_NETWORK: '0'
+          BACKUP_TEST_DATABASE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_backup_fixture
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/backup-restore.test.ts tests/backup-postgres.test.ts

@@ -1,9 +1,12 @@
+// Compone el servidor HTTP y sus servicios autorizados.
+import { configuredBrowserPush } from "./browser-push.ts";
+import { androidAssetLinks, installationWebRoutes } from "./installation-web.ts";
 import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MessageSchema } from "@ag-ui/core";
@@ -21,6 +24,7 @@ import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
+import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
 import { TenantScopedStore } from "./db-tenant.ts";
@@ -59,7 +63,10 @@ import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
-import { UserPresence, asksForWork } from "./engine/user-presence.ts";
+import { createElia, eliaRoutes } from "./elia.ts";
+import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
+import { esGratis, Motores, motoresRoutes } from "./motores.ts";
+import { UserPresence, asksForWork, pauseAfterMs } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
 import { ComposioPersonalClient, isPersonalKey } from "../../../packages/integrations/src/composio-personal.ts";
@@ -73,7 +80,6 @@ import { byteRange, mediaRoutes } from "./media-routes.ts";
 import { chatViewsRoutes } from "./routes/chat-views.ts";
 import { viewToolset, type AuthorizeRead } from "./engine/views/chat-views.ts";
 import { waitingOrder } from "./engine/views/waiting-cards.ts";
-import { sprintToolset } from "./engine/agents/personas/sprint-proposals.ts";
 import { professionalRoutes } from "./professional-routes.ts";
 import { agendaRoutes, founderBoard } from "./agenda-routes.ts";
 import { completeWithModel, mailToolset } from "./mail/agent.ts";
@@ -169,6 +175,7 @@ export async function createApp(
     composioFetch?: typeof fetch;
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
+    eliaFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
     mailComplete?: import("./mail/agent.ts").Complete;
@@ -207,13 +214,24 @@ export async function createApp(
   // Ver: docs/KNOWN_ISSUES.md FASE0_DEBT_FILES_TDB_V1 y
   // docs/audits/07-aislamiento-multi-tenant/miniaudit.md.
   const tenantService = new TenantService(db, config);
+  if ([...configuredTenants, ...personaTenants].some(tenantId => !tenantService.allowsTenant(tenantId))) {
+    throw new Error("La cognición debe pertenecer a la empresa de la instalación autónoma.");
+  }
   // TENANT_SCOPE_RESOLVER_V1 - si la peticion trae un tenant fijado por el JWT
   // (runInTenantScope), ese manda: el usuario puede estar en varias empresas y
   // la membership unica no alcanza para decidir donde escribir. Sin scope
   // (modo session) se resuelve como antes.
   const tdb = new TenantScopedStore(
     db,
-    async (owner) => currentTenantScope()?.tenantId ?? tenantService.tenantIdFor(owner),
+    async (owner) => {
+      const scope = currentTenantScope();
+      const tenantId = scope?.tenantId ?? await tenantService.tenantIdFor(owner);
+      const platformJournal = owner === "system" && scope?.tenantId === "system" && scope.actorId === "system";
+      if (!platformJournal && !tenantService.allowsTenant(tenantId)) {
+        throw new AppError("Empresa fuera de la instalación.", 403);
+      }
+      return tenantId;
+    },
   );
   const auth = await createAuth(db, config),
     files = new Files(tdb, config, auth),
@@ -261,8 +279,19 @@ export async function createApp(
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
   if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
+  const browserPush = config.mode === "live" && config.authProvider === "session"
+    ? configuredBrowserPush(db, async (owner, tenantId) => {
+        if (!tenantService.allowsTenant(tenantId)) return false;
+        const member = await db.withRecordsTenant("system", async () => {
+          await auth.assertActiveAccount(owner);
+          return tenantService.findMembership(owner, tenantId);
+        });
+        return Boolean(member) && !(await tenantService.tenantState(tenantId)).suspended;
+      })
+    : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
+    ...(browserPush ? { browserNotice: browserPush.schedule } : {}),
   });
   const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
   // POLICY_EARLY_V1
@@ -550,6 +579,7 @@ export async function createApp(
     { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
     // WS_ENGINE_DISPATCH_V1
   );
+  if (browserPush) agent.browserNotice = browserPush.schedule;
   const slowProposalCurrent = async (proposal: OperationProposal): Promise<boolean> => {
     const { proposer, tenantId, executorRoleId } = proposal;
     return Boolean(cognitionV2 && proposer.kind === "slow" && executorRoleId &&
@@ -866,14 +896,25 @@ export async function createApp(
   };
   app.get("/api/health-deep", deepHealth);
   app.get("/api/health/deep", deepHealth);
+  const releaseFile = new URL("./.release-sha", import.meta.url);
+  const revision = existsSync(releaseFile) ? readFileSync(releaseFile, "utf8").trim() : "";
   app.get("/api/health", (c) => c.json({
     ok: true,
+    ...(revision ? { revision } : {}),
     mode: config.mode,
     checks: {
       agentConfigured: agentConfigured(config),
       browserConfigured: Boolean(config.workerUrl && config.workerToken),
     },
   }, 200, { "Cache-Control": "no-store" }));
+  const publicCompanyBrand = async () => {
+    const tenantId = config.autonomousTenant;
+    if (!tenantId || (await tenantService.tenantState(tenantId)).suspended) return null;
+    return readCompanyBrand(db, tenantId);
+  };
+  app.get("/api/app-brand", async c =>
+    c.json(await publicCompanyBrand(), 200, { "Cache-Control": "no-store" }));
+  app.route("/", installationWebRoutes(publicCompanyBrand, () => androidAssetLinks(process.env.ANDROID_ASSET_LINKS_SHA256)));
   // SESSION_RATE_LIMIT
   const sessionLimiter = new RateLimiter(30, 60000);
   const sessionAddress = (c: Context) => {
@@ -944,6 +985,7 @@ export async function createApp(
   // el mismo resolver (previewTenantSwitch) que aplicara la peticion siguiente.
   const isTenantSelectionPath = (path: string) => path === "/api/auth/switch-tenant";
   const personalTenant = config.personalSession?.tenantId;
+  const fixedTenant = personalTenant ?? config.autonomousTenant;
   const principalMemberships = async (owner: string) => {
     if (!personalTenant) return tenantService.membershipsFor(owner);
     const membership = await tenantService.findMembership(owner, personalTenant);
@@ -968,7 +1010,7 @@ export async function createApp(
     // SIGNED_LINK_TENANT_V2 - un enlace v2 fija la empresa: el resolver la exige
     // con membership vigente y empresa activa; no vale la primaria del usuario.
     const signedLink = signedRoute && c.req.query("signature") ? auth.verifySigned(new URL(c.req.url)) : undefined;
-    if (signedLink && !signedLink.tenantId && (personalTenant || !legacyFallbackAllowed()))
+    if (signedLink && !signedLink.tenantId && (fixedTenant || !legacyFallbackAllowed()))
       return c.json({ error: "Document link expired; refresh the workspace", code: "SIGNED_LINK_TENANT_REQUIRED" }, 401);
     const owner =
       signedLink
@@ -992,11 +1034,11 @@ export async function createApp(
       if (personalTenant && account?.email !== config.personalSession?.email)
         return c.json({ error: "Cuenta ajena al perfil personal" }, 403);
     }
-    if (personalTenant && (c.req.path === "/api/admin" || c.req.path.startsWith("/api/admin/"))) {
-      return c.json({ error: "Administración de plataforma fuera del perfil personal" }, 403);
+    if (fixedTenant && (c.req.path === "/api/admin" || c.req.path.startsWith("/api/admin/"))) {
+      return c.json({ error: "Administración de plataforma fuera de esta instalación" }, 403);
     }
     if (isTenantSelectionPath(c.req.path)) {
-      if (personalTenant) return c.json({ error: "La empresa del perfil personal es fija" }, 403);
+      if (fixedTenant) return c.json({ error: "La empresa de la instalación es fija" }, 403);
       await next();
       return;
     }
@@ -1014,18 +1056,21 @@ export async function createApp(
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     if(signedLink?.tenantId&&((queryTenant!==undefined&&queryTenant!==signedLink.tenantId)||(headerTenant!==undefined&&headerTenant!==signedLink.tenantId)))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
-    const requestedTenant=signedLink?.tenantId??queryTenant??headerTenant??personalTenant;
+    const explicitTenant = signedLink?.tenantId ?? queryTenant ?? headerTenant;
+    if (explicitTenant && fixedTenant && explicitTenant !== fixedTenant)
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
+    const requestedTenant = explicitTenant ?? fixedTenant;
     if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
       requestedTenant.length>100||requestedTenant.includes(":")))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: !personalTenant && legacyFallbackAllowed(),
+      legacyFallbackAllowed: !fixedTenant && legacyFallbackAllowed(),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
-      sessionTenant: personalTenant || signedLink?.tenantId
-        ? async () => personalTenant ?? signedLink?.tenantId
+      sessionTenant: fixedTenant || signedLink?.tenantId
+        ? async () => fixedTenant ?? signedLink?.tenantId
         : () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
       membershipTenant: (o) => tenantService.resolveStrict(o),
       membershipsFor: principalMemberships,
@@ -1095,8 +1140,10 @@ export async function createApp(
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
   // USER_PRESENCE_V1 - quien pide trabajo despierta el de fondo de su empresa.
-  const userPresence = new UserPresence(db);
-  agent.userPresence = userPresence;
+  const configuredPause = process.env.AGENT_PAUSE_AFTER_MINUTES;
+  const userPresence = new UserPresence(db, pauseAfterMs(configuredPause ?? "10"));
+  agent.modelPresence = userPresence;
+  if (configuredPause !== undefined) agent.userPresence = userPresence;
   app.use("/api/*", async (c, next) => {
     const ctx = c.get("ctx");
     if (ctx && ctx.actor.kind === "human" && asksForWork(c.req.method, c.req.path))
@@ -1158,6 +1205,14 @@ export async function createApp(
     agent.cognitionV2 = cognitionV2;
   }
   agent.github = github;
+  // MOTORES_V1 - quien está en pausa no ayuda. Con el correo no se usan los gratis: el de Google puede aprender de lo que lee.
+  const motores = new Motores(db);
+  agent.motores = motores;
+  const completa: typeof completeWithModel = async (input) => {
+    const { enPausa, perfiles } = await motores.de(input.tenantId, input.agent), chosen = perfiles?.[0];
+    if (enPausa) throw new AppError(enPausa, 409);
+    return (options.mailComplete ?? completeWithModel)({ ...input, ...(chosen?.provider === "openrouter" && !esGratis(chosen.model) ? { elegido: chosen.model } : {}) });
+  };
   // VISTAS_CHAT_V1 - el mismo permiso de lectura que las vistas de siempre.
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
@@ -1201,7 +1256,7 @@ export async function createApp(
   // RECUERDO_COMPARTIDO_V1 - las mismas dos herramientas para LAIA y para los demás.
   if (cognitionV2) agent.recallTools = (scope, owner, threadId, signal, messageId) => recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId);
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), sprintToolset(tdb, scope, owner, threadId, signal, personaId), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1426,7 +1481,7 @@ app.post("/api/billing/customer", async (c) => {
   // destino como eleccion de sesion: membership vigente, compat legacy,
   // suspension y 403/503 coinciden con la peticion siguiente.
   const previewTenantSwitch = (owner: string, tenantId: string) => resolveTenantPrincipal({
-    legacyFallbackAllowed: !personalTenant && legacyFallbackAllowed(),
+    legacyFallbackAllowed: !fixedTenant && legacyFallbackAllowed(),
     owner,
     sessionTenant: async () => tenantId,
     membershipTenant: (o) => tenantService.resolveStrict(o),
@@ -1439,9 +1494,9 @@ app.post("/api/billing/customer", async (c) => {
   // USER_COMPANIES_V1 - empresas del selector: mismas reglas que el resolver.
   app.route("/api/auth", authRoutes(db, users, {
     config,
-    ...(!personalTenant ? { afterLogin: ensureOwnerWorkspace } : {}),
+    ...(!fixedTenant ? { afterLogin: ensureOwnerWorkspace } : {}),
     previewTenantSwitch,
-    listCompanies: (owner) => tenantService.companiesFor(owner, personalTenant),
+    listCompanies: (owner) => tenantService.companiesFor(owner, fixedTenant),
   }, bus));
   // OAUTH_LOGIN_V1 - login con Google y GitHub. Se monta aparte de authRoutes
   // porque sus endpoints son redirects completos del navegador, no JSON.
@@ -1452,7 +1507,7 @@ app.post("/api/billing/customer", async (c) => {
     app.route("/api/auth/oauth", oauthLoginRoutes(db, users, config, tenantService));
   }
   // APP_SIGNUP_ROUTES_V1 - endpoints publicos de signup y verify.
-  {
+  if (!config.autonomousTenant) {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
   }
@@ -1491,19 +1546,26 @@ app.post("/api/billing/customer", async (c) => {
       }, ctx);
     },
   }));
-  app.route("/api/correo", mailRoutes(mail, options.mailComplete ?? completeWithModel));
+  app.route("/api/correo", mailRoutes(mail, completa));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
   {
-    const space = { drive, profiles, auth, users, complete: options.mailComplete ?? completeWithModel, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/perfil", profileRoutes(space));
-    if (config.personalSession === undefined) { app.route("/api/auth/agntia", accountEntryRoutes(accounts)); app.route("/api/cuenta", accountRoutes(accounts)); }
+    if (config.personalSession === undefined) {
+      if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
+      app.route("/api/cuenta", accountRoutes(accounts));
+    }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}) }));
+  // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
+  const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
+  app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));
+  app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null));
@@ -1687,7 +1749,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   {
     const { notificationPrefsRoutes } = await import("./notification-prefs.ts");
     // TENANT_WIRE_NOTIFICATIONS_V1 — pasa tenantService para resolver tenantId de prefs.
-    app.route("/api/notifications", notificationPrefsRoutes(db, tenantService));
+    app.route("/api/notifications", notificationPrefsRoutes(db, tenantService, undefined, browserPush));
   }
   // APP_FORM_ROUTES_V1 - formularios asistidos.
   {
@@ -2010,7 +2072,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     } } : {}),
     // ASISTENTE_VOZ_V1 - Claude y Codex solo contestan a quien puede abrir Agntia Code.
     canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),
-    brief: (ctx, system, user, signal) => (options.mailComplete ?? completeWithModel)({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
+    brief: (ctx, system, user, signal) => completa({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
@@ -2092,6 +2154,13 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // Van aparte de /api: son archivos públicos, como los de la web, y los pide el navegador por su cuenta.
   app.route("/modelos-voz", voiceModelRoutes({ dir: join(config.dataDir, "modelos-voz") }));
   if (webDist) {
+    if (config.autonomousTenant) {
+      app.get("/", c => {
+        c.header("Cache-Control", "no-store");
+        return c.html(readFileSync(join(webDist, "index.html"), "utf8")
+          .replace("</head>", '<meta name="agntia-autonomous" content="true"></head>'));
+      });
+    }
     app.use("/*", serveStatic({ root: webDist }));
     // PUBLIC_ROUTE_LEGAL_V1 - /legal es una ruta pública del cliente; sin este
     // fallback el servidor devolvería 404 al recargar o abrir un enlace directo.

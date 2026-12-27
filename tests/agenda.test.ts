@@ -4,9 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { agendaRoutes, founderBoard, routinesBetween, type AgendaItem } from "../apps/server/src/agenda-routes.ts";
+import { agendaRoutes, founderBoard, ideaId, routinesBetween, type AgendaItem } from "../apps/server/src/agenda-routes.ts";
 import { createStore } from "../apps/server/src/db.ts";
-import { agendaIdOf } from "../apps/server/src/engine/agents/personas/sprint-proposals.ts";
 import { readView } from "../apps/server/src/engine/views/catalog.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
 
@@ -62,7 +61,7 @@ test("agenda: crear, repetir envío, versión, hecha, pendientes de antes, aisla
   assert.equal((await week("ana")).items.length, 0);
 });
 
-test("agenda propia: ideas preparadas, sin día, descripción del sprint y nada para los demás", async (t) => {
+test("agenda propia: ideas preparadas, sin día, planes antiguos ignorados y nada para los demás", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "agenda-yo-"));
   const db = await createStore({ dataDir });
   t.after(async () => { await db.close(); await rm(dataDir, { recursive: true, force: true }); });
@@ -75,14 +74,23 @@ test("agenda propia: ideas preparadas, sin día, descripción del sprint y nada 
     return a.request(`/a${path}`, { method, ...(body ? { body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}) });
   };
   const week = async (owner: string) => (await (await call(owner, "GET", "?desde=2026-12-21&hasta=2026-12-27")).json()) as { items: (AgendaItem & { about?: string })[]; me?: { photo?: string; ideas: number } };
-  const total = founderBoard("agntia", ["clientes"])!.ideas.length;
+  const all = founderBoard("agntia", ["clientes"])!.ideas.length;
   assert.equal(founderBoard("../agntia", ["clientes"]), null);
   assert.equal(founderBoard("otra", ["clientes"]), null);
-  assert.deepEqual((await week("ana")).me, { photo: "fundador", ideas: total });
+  assert.deepEqual((await week("ana")).me, { photo: "fundador", ideas: all });
   assert.equal((await week("juan")).me, undefined);
   assert.equal((await call("juan", "POST", "/ideas")).status, 404);
-  assert.deepEqual(await (await call("ana", "POST", "/ideas")).json(), { created: total });
+  assert.deepEqual(await (await call("ana", "POST", "/ideas")).json(), { created: all });
   assert.deepEqual(await (await call("ana", "POST", "/ideas")).json(), { created: 0 }, "repetir no duplica");
+  const ideas = founderBoard("agntia", ["clientes"])!.ideas, of = (id: string) => ideaId("agntia", "ana", id), first = ideas.filter((i) => i.batch === 1);
+  for (const i of ideas.filter((x) => x.batch > 1)) await db.remove("ana", "agenda-items", of(i.id));
+  await db.remove("ana", "agenda-items", of(first[0]!.id));
+  assert.equal((await week("ana")).me!.ideas, ideas.length - first.length, "con las de antes puestas, se ofrecen las nuevas");
+  assert.deepEqual(await (await call("ana", "POST", "/ideas")).json(), { created: ideas.length - first.length }, "la borrada no vuelve");
+  assert.equal((await db.get("ana", "agenda-items", of(first[0]!.id))), null);
+  await call("ana", "DELETE", `/${of(ideas.at(-1)!.id)}`);
+  assert.equal((await week("ana")).me!.ideas, 0, "borrar una nueva no la vuelve a ofrecer");
+  const total = ideas.length - 2;
   const mine = await week("ana"), idea = mine.items[0]!;
   assert.equal(mine.me!.ideas, 0);
   assert.equal(mine.items.length, total);
@@ -95,9 +103,12 @@ test("agenda propia: ideas preparadas, sin día, descripción del sprint y nada 
 
   await db.put("ana", "professional-sprints", { id: "marcos", start: "2026-12-22", revision: "r", importedAt: "", sprints: [
     { id: "MAR-01-1", day: 1, time: "09:00", minutes: 60, title: "Buscar", objective: "Tres negocios elegidos.", sops: [], needs: [{ what: "La oferta", from: "Laia" }], produces: ["Lista corta"], handoffs: [], missing: "" }] } as unknown as { id: string });
-  const id = agendaIdOf("agntia", "MAR-01-1");
+  const id = "aaaa1111-1111-8111-8111-111111111111";
   assert.equal((await call("ana", "POST", "", { ...draft, id, title: "Buscar" })).status, 201);
-  assert.equal((await week("ana")).items.find((i) => i.id === id)!.about, "Tres negocios elegidos.\nNecesita: La oferta, de Laia.\nEntrega: Lista corta.");
+  const saved = (await week("ana")).items.find((i) => i.id === id);
+  assert.equal(saved?.title, "Buscar");
+  assert.equal(saved?.about, undefined);
+  assert.equal((await db.list("ana", "professional-sprints")).length, 1);
   const view = await readView(db, { tenantId: "agntia", owner: "ana" }, async () => true, "agenda", { dia: "2026-12-22" }, { now: new Date("2026-12-22T08:00:00") });
   assert.doesNotMatch(JSON.stringify(view), /Chat maestro/, "una idea sin día no es una cita");
 });

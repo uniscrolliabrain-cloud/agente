@@ -4,8 +4,6 @@
 import { createHash } from "node:crypto";
 import { runInTenantScope } from "../../tenant-scope.ts";
 import { AGENDA_KIND, NAMES, PROFESSIONALS, occursOn, professionalOf, today, type PlannedItem, type Professional } from "../agents/personas/professional-brief.ts";
-import { SPRINTS_KIND, type SprintPlan } from "../agents/personas/professional-sprints.ts";
-import { agendaIdOf } from "../agents/personas/sprint-proposals.ts";
 import type { AuthorizeRead } from "./chat-views.ts";
 import { agendaOf, columnOf, dayAfter, dayLabel, leadsOf, readView, tasksOf, type ViewDb, type ViewId, type ViewScope } from "./catalog.ts";
 
@@ -16,7 +14,7 @@ const DAY = 86_400_000, KEPT = 16, OFFERED = 8;
 const STALE_DAYS = 14, AHEAD = 7;
 
 export interface WaitingCard {
-  id: string; version: string; kind: "aprobar" | "terminado" | "sprint" | "entrega" | "cliente";
+  id: string; version: string; kind: "aprobar" | "terminado" | "agenda" | "cliente";
   /** De quién trata; vacío si es de la empresa. */
   people: Professional[];
   lead: string; title: string; detail: string;
@@ -37,7 +35,7 @@ const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 /** Las que hoy son ciertas, en el orden por código. Es también la comprobación de justo antes de enseñarla. */
 export async function currentCards(db: ViewDb, scope: ViewScope, now = new Date()): Promise<WaitingCard[]> {
   const { tenantId, owner } = scope;
-  const [agenda, tasks, leads, plans] = await Promise.all([agendaOf(db, owner), tasksOf(db, owner), leadsOf(db, tenantId), db.list<SprintPlan>(owner, SPRINTS_KIND)]);
+  const [agenda, tasks, leads] = await Promise.all([agendaOf(db, owner), tasksOf(db, owner), leadsOf(db, tenantId)]);
   const card = (c: Omit<WaitingCard, "id" | "version">): WaitingCard => ({ ...c, title: cut(c.title, 90), detail: cut(c.detail, 120),
     id: hash([tenantId, owner, c.kind, c.source], 12), version: hash([c.lead, c.title, c.detail], 12) });
   const day = today(now), at = clock(now), out: WaitingCard[] = [];
@@ -57,30 +55,19 @@ export async function currentCards(db: ViewDb, scope: ViewScope, now = new Date(
   // Lo siguiente de cada uno. La agenda manda sobre las horas del plan.
   const pending = (i: PlannedItem, on: string) => occursOn(i, on) && !i.done.includes(on) && (on > day || i.time > at);
   const agendaDay = (person: Professional, on: string) => ({ view: "agenda" as const, filters: { profesional: person, dia: on } });
-  const byId = new Map(agenda.map((i) => [i.id, i]));
-  const next: { on: string; card: WaitingCard }[] = [], waits: { on: string; card: WaitingCard }[] = [];
+  const next: { on: string; card: WaitingCard }[] = [];
   for (const person of PROFESSIONALS) {
     const mine = agenda.filter((i) => i.person === person);
     for (let n = 0; n <= AHEAD; n++) {
       const on = dayAfter(day, n), item = mine.filter((i) => pending(i, on)).sort((a, b) => a.time.localeCompare(b.time))[0];
       if (!item) continue;
       const when = `${dayLabel(on, now)} a las ${item.time}`;
-      next.push({ on: `${on} ${item.time}`, card: card({ kind: "sprint", people: [person], lead: `Lo siguiente de ${NAMES[person]}`, title: item.title, detail: capital(when), source: { kind: AGENDA_KIND, id: item.id }, ...agendaDay(person, on) }) });
-      // Quien espera una entrega: su próximo sprint cuenta con otro que en la agenda sigue sin hacer.
-      const sprint = plans.find((p) => p.id === person)?.sprints.find((s) => agendaIdOf(tenantId, s.id) === item.id);
-      for (const need of sprint?.needs ?? []) {
-        const [name = "", ref = ""] = need.from.split(",").map((x) => x.trim());
-        const giver = PROFESSIONALS.find((p) => NAMES[p] === name), source = ref ? byId.get(agendaIdOf(tenantId, ref)) : undefined;
-        if (!giver || giver === person || !source || source.done.length) continue;
-        waits.push({ on: `${on} ${item.time}`, card: card({ kind: "entrega", people: [person, giver], lead: `${NAMES[person]} cuenta con ${NAMES[giver]}`, title: need.what, detail: `Para «${cut(item.title, 60)}», ${when}`,
-          source: { kind: AGENDA_KIND, id: source.id }, ...agendaDay(giver, source.date) }) });
-        break;
-      }
+      next.push({ on: `${on} ${item.time}`, card: card({ kind: "agenda", people: [person], lead: `Lo siguiente de ${NAMES[person]}`, title: item.title, detail: capital(when), source: { kind: AGENDA_KIND, id: item.id }, ...agendaDay(person, on) }) });
       break;
     }
   }
   const soon = (list: typeof next) => list.sort((a, b) => a.on.localeCompare(b.on)).map((x) => x.card);
-  out.push(...soon(next), ...soon(waits));
+  out.push(...soon(next));
   const limit = new Date(now.getTime() - STALE_DAYS * DAY).toISOString();
   for (const l of leads.filter((x) => x.updatedAt <= limit).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).slice(0, 2))
     out.push(card({ kind: "cliente", people: ["marcos"], lead: "Cliente sin movimiento", title: l.name,
@@ -102,7 +89,7 @@ const key = (c: WaitingCard) => [c.id, c.version];
 export const waitingCards = (db: ViewDb, scope: ViewScope): Promise<WaitingCard[]> => inScope(scope, async () => {
   const [list, order] = await Promise.all([db.get<List>(scope.owner, WAITING_KIND, LIST), db.get<Order>(scope.owner, WAITING_KIND, ORDER)]);
   const rank = (c: WaitingCard) => { const n = order?.ids.indexOf(c.id) ?? -1; return n < 0 ? Infinity : n; };
-  return (list?.cards ?? []).map((card, n) => ({ card, n })).sort((a, b) => (rank(a.card) === rank(b.card) ? a.n - b.n : rank(a.card) - rank(b.card))).map((x) => x.card);
+  return (list?.cards ?? []).filter((c) => c.source.kind !== AGENDA_KIND || c.kind === "agenda").map((card, n) => ({ card, n })).sort((a, b) => (rank(a.card) === rank(b.card) ? a.n - b.n : rank(a.card) - rank(b.card))).map((x) => x.card);
 });
 
 /** Lo que Slow ve para ordenar, y lo que se le acepta: identificadores de esa lista y nada más. */

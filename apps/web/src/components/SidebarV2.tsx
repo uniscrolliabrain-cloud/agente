@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronsRight,
   ClipboardList,
+  Feather,
   Files,
   FolderKanban,
   Gamepad2,
@@ -39,7 +40,7 @@ import type { ModuloId } from "@agente/domain/fichas";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | ModuloId;
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "elia" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | ModuloId;
 
 interface Props {
   preferenceOwner?:PreferenceOwner;
@@ -138,6 +139,8 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   { id: "perfil", label: "Perfil y cuenta", icon: CircleUserRound },
   // WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Lucas.
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
+  // ELIA_V1 - la charla con Elia, que vive en ese mundo.
+  { id: "elia", label: "Elia", icon: Feather },
   { id: "tasks", label: "Tareas", icon: LayoutDashboard },
   { id: "whatsapp", label: "Comunicación", icon: MessageCircle },
   { id: "documents", label: "Archivos de la empresa", icon: Files },

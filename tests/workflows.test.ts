@@ -19,6 +19,8 @@ before(async () => {
   // con tenantId "default". El test escribe y lee con la misma clave compuesta.
   tdb = new TenantScopedStore(db, async () => "default");
   server = await createApp(db, testConfig({ dataDir: directory }));
+  // La persona que pide el trabajo está delante: sin ella, lo que usa modelos espera (user-presence.test.ts).
+  await server.agent.modelPresence!.mark("default");
   await server.workspace.ensureSample(owner, server.actions);
 });
 after(async () => {

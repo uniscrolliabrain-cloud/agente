@@ -1,0 +1,132 @@
+# Construye la aplicación Android, comprueba el arranque y permite publicar un APK firmado.
+name: Android App
+on:
+  # Un cambio en la app Android se compila y se abre en el emulador sin firma ni publicación.
+  pull_request:
+    paths: ["apps/android/**", ".github/workflows/android-app.yml"]
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: Origen HTTPS de la instalación
+        type: string
+        default: https://app.agntiapro.com
+      publish:
+        description: Publicar los binarios firmados como versión preliminar
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TWA_ORIGIN: ${{ inputs.origin || 'https://app.agntiapro.com' }}
+    outputs:
+      signed: ${{ steps.build.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # El SDK viene en la máquina de GitHub. Aquí solo se aseguran las piezas que se usan.
+      - name: Preparar el SDK de Android
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdk" --licenses > /dev/null
+          "$sdk" "platforms;android-36" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - id: build
+        name: Compilar APK y AAB
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          args=(-p apps/android "-PtwaOrigin=$TWA_ORIGIN" "-PappVersionCode=$GITHUB_RUN_NUMBER")
+          gradle "${args[@]}" assembleDebug bundleDebug
+          echo "signed=false" >> "$GITHUB_OUTPUT"
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" ||
+                -z "$ANDROID_KEY_ALIAS" || -z "$ANDROID_KEY_PASSWORD" ]]; then
+            echo "APK y AAB de ensayo. Faltan los secretos de firma de distribución." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          export AGNTIA_ANDROID_KEYSTORE
+          AGNTIA_ANDROID_KEYSTORE="$(mktemp "$RUNNER_TEMP/agntia-sign.XXXXXX")"
+          trap 'rm -f "$AGNTIA_ANDROID_KEYSTORE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$AGNTIA_ANDROID_KEYSTORE"
+          gradle "${args[@]}" assembleRelease bundleRelease
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs apps/android/app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify apps/android/app/build/outputs/bundle/release/app-release.aab
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-ensayo
+          if-no-files-found: error
+          path: |
+            apps/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/android/app/build/outputs/bundle/debug/app-debug.aab
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outputs.signed == 'true'
+        with:
+          name: android-distribucion
+          if-no-files-found: error
+          path: |
+            apps/android/app/build/outputs/apk/release/app-release.apk
+            apps/android/app/build/outputs/bundle/release/app-release.aab
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-ensayo
+          path: android-ensayo
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis_playstore
+          arch: x86_64
+          disable-animations: true
+          script: apps/android/comprobar-emulador.sh android-ensayo/apk/debug/app-debug.apk arranque-android.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura-android
+          path: arranque-android.png
+          if-no-files-found: error
+
+  publish:
+    needs: [build, emulator]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-distribucion
+          path: android-distribucion
+      - name: Publicar los binarios probados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-0.1.$GITHUB_RUN_NUMBER" \
+            android-distribucion/apk/release/app-release.apk android-distribucion/bundle/release/app-release.aab \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "AgntiaPro Android 0.1.$GITHUB_RUN_NUMBER" \
+            --notes "Instala app-release.apk en Android. app-release.aab es el archivo para Google Play."

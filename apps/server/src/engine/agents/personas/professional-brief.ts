@@ -6,7 +6,6 @@ import type { Store } from "../../../db.ts";
 import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { activityForPersona, type AgentActivityEntry } from "./activity.ts";
 import { DAYS_KIND, renderStoryDays, type StoryDay, type StoryDays } from "./professional-days.ts";
-import { SPRINTS_KIND, archivedSprint, renderSprints, sprintRuntimeEnabled, type Sprint, type SprintPlan } from "./professional-sprints.ts";
 import { MEMORIES_KIND, renderMemories, type SprintMemory } from "./professional-memories.ts";
 import { renderCompanyBrief, type CompanyBrief } from "./company-brief.ts";
 import type { PersonaRegistry } from "./registry.ts";
@@ -43,7 +42,7 @@ export const today = (now: Date) => `${now.getFullYear()}-${String(now.getMonth(
 type Db = Store | TenantScopedStore;
 /** La agenda que cuenta: sin los sprints archivados. */
 export async function plannedOf<T extends PlannedItem = PlannedItem>(db: Pick<Db, "list">, owner: string): Promise<T[]> {
-  return (await db.list<T>(owner, AGENDA_KIND, { limit: 2000 })).filter((i) => !archivedSprint(i));
+  return (await db.list<T>(owner, AGENDA_KIND, { limit: 2000 })).filter((i) => !(i.category === "Sprint" && i.id[14] === "8" && !i.done.length));
 }
 type Registry = Pick<PersonaRegistry, "get">;
 
@@ -68,8 +67,6 @@ export interface Dossier {
   work: { trabajo: string; estado: string; cuando: string }[];
   /** HISTORIA_POR_DIAS_V1 - ausentes en fichas anteriores y mientras nadie las cargue. */
   start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
-  /** SPRINTS_EN_GRAFO_V1 - ausente mientras nadie los cargue. */
-  plan?: { start: string; sprints: Sprint[] };
   /** RECUERDOS_PROFESIONALES_V1 - lo que el runtime hizo en sus sprints. */
   memories?: SprintMemory[];
   /** LAIA recuerda además los resúmenes del equipo. */
@@ -97,7 +94,6 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
   const { tenantId, owner } = scope, day = today(now);
   const story = await db.get<ProfessionalStory>(owner, STORY_KIND, person);
   const chapters = await db.get<StoryDays>(owner, DAYS_KIND, person);
-  const plan = sprintRuntimeEnabled().has(person) ? await db.get<SprintPlan>(owner, SPRINTS_KIND, person) : null;
   const allMemories = await db.list<SprintMemory>(owner, MEMORIES_KIND, { limit: 1000 }).catch(() => [] as SprintMemory[]);
   const personMemories = allMemories.filter((m) => m && m.person === person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
   const teamMemories = person === "laia" ? allMemories.filter((m) => m && m.person !== person).sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at)) : undefined;
@@ -109,7 +105,6 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
     procedures: (await proceduresOf(db, registry, tenantId, owner, person)).slice(0, 12).map((s) => ({ nombre: s.name, para: s.description.slice(0, 200), activo: s.active })),
     work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })),
     ...(business ? { business } : {}),
-    ...(plan ? { plan: { start: plan.start, sprints: plan.sprints } } : {}),
     ...(personMemories.length ? { memories: personMemories } : {}),
     ...(teamMemories?.length ? { teamMemories: teamMemories.slice(0, 200) } : {}),
     ...(chapters ? { start: chapters.start, days: chapters.days,
@@ -131,8 +126,6 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
     out.push([...(ABOUT_WORK.test(question) ? [text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work })] : []),
       text({ hoy: d.day, agenda: agenda.slice(0, 5).map((a) => `${a.hora} ${a.tarea.slice(0, 80)}`), procedimientos: d.procedures.map((p) => p.nombre), trabajos: d.work.slice(0, 3) })]);
   }
-  const sprints = renderSprints(d.plan, today(now), question);
-  if (sprints.length) out.push(sprints);
   const memories = renderMemories(d.memories ?? [], today(now), question);
   if (memories.length) out.push(memories);
   if (d.teamMemories?.length) {

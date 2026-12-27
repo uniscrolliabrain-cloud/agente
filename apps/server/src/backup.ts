@@ -1,8 +1,8 @@
-import { mkdir, cp, readdir, stat, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdir, cp, readdir, stat, writeFile, readFile, rm, mkdtemp, rename, lstat } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { logWarn } from "./log.ts";
+import { connection, writePostgresDump } from "./backup-postgres.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../../..");
@@ -15,6 +15,7 @@ export interface BackupOptions {
   // imagen), no en <repo>/.agente: dentro del contenedor `repoRoot` resuelve a
   // /app/dist y el backup fallaba con "No existe /app/dist/.agente".
   dataDir?: string;
+  databaseUrl?: string;
 }
 
 export interface BackupResult {
@@ -24,25 +25,17 @@ export interface BackupResult {
   pruned: number;
 }
 
-/**
- * BACKUP_DATABASE_MODE_V1 - con DATABASE_URL remota el estado del negocio NO
- * esta en DATA_DIR: PGlite solo se usa cuando no hay Postgres. Copiar
- * DATA_DIR/postgres daba un backup de "0.00 MB" que parecia correcto y no
- * contenia ni un tenant. Este es el aviso que faltaba.
- */
-export function databaseMode(): {
-  mode: "embedded" | "external";
-  host: string | null;
-} {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return { mode: "embedded", host: null };
-  try {
-    const host = new URL(url).hostname;
-    const local = host === "localhost" || host === "127.0.0.1" || host === "::1";
-    return { mode: local ? "embedded" : "external", host };
-  } catch {
-    return { mode: "embedded", host: null };
+/** DATABASE_URL selecciona PostgreSQL aunque se conecte por loopback o socket. */
+export function databaseMode(databaseUrl = process.env.DATABASE_URL): "embedded" | "postgres" {
+  return databaseUrl ? "postgres" : "embedded";
+}
+
+export async function assertBackupEntry(path: string): Promise<true> {
+  const entry = await lstat(path);
+  if (!entry.isDirectory() && !entry.isFile()) {
+    throw new Error("La copia solo admite archivos y carpetas normales.");
   }
+  return true;
 }
 
 async function dirSize(path: string): Promise<number> {
@@ -91,56 +84,50 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   // directorio del compilado (que es de solo lectura y se pierde al desplegar).
   const backupsDir = join(options.dataDir ? resolve(options.dataDir) : repoRoot, "backups");
   const out = options.outDir ? resolve(options.outDir) : join(backupsDir, stamp);
-  await mkdir(out, { recursive: true });
-
-  const database = databaseMode();
-  // Con base externa no hay ficheros de Postgres que copiar: el estado vive en
-  // el proveedor y su recuperacion es PITR/branch, no este directorio.
-  const paths =
-    database.mode === "external"
-      ? ["files", "session-signing-key"]
-      : ["postgres", "files", "session-signing-key"];
+  const targetInSource = relative(source, out).split(sep)[0];
+  if (!targetInSource || ["files", "tenants", "postgres", "session-signing-key"].includes(targetInSource)) {
+    throw new Error("La copia debe quedar fuera de los archivos que se respaldan.");
+  }
+  if (existsSync(out)) throw new Error("El destino de la copia ya existe.");
+  await mkdir(dirname(out), { recursive: true, mode: 0o700 });
+  const stage = await mkdtemp(join(dirname(out), ".backup-"));
+  const databaseUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  const mode = databaseMode(databaseUrl);
+  const createdAt = new Date().toISOString();
   let totalBytes = 0;
-  for (const name of paths) {
-    const from = join(source, name);
-    if (!existsSync(from)) continue;
-    const to = join(out, name);
-    await cp(from, to, { recursive: true });
-    const size = (await stat(from)).isDirectory() ? await dirSize(from) : (await stat(from)).size;
-    totalBytes += size;
-  }
-
-  const manifest = {
-    createdAt: new Date().toISOString(),
-    source,
-    node: process.version,
-    bytes: totalBytes,
-    // BACKUP_DATABASE_MODE_V1 - el manifiesto declara explicitamente que la
-    // base no viaja aqui cuando es externa. Sin esto, un backup vacio se lee
-    // como un backup valido.
-    database: {
-      mode: database.mode,
-      host: database.host,
-      recovery:
-        database.mode === "external"
-          ? "La base de datos NO esta en este backup. Recuperacion: PITR/restore del proveedor (Neon). Ver docs/manual/14-OPERACIONES.md"
-          : "Postgres embebido (PGlite) en DATA_DIR/postgres.",
-    },
-    empty: totalBytes === 0,
-  };
-  if (database.mode === "external") {
-    logWarn("backup.external_database", {
-      host: database.host,
+  try {
+    let sourceDatabase: string | undefined;
+    if (mode === "postgres" && databaseUrl) {
+      sourceDatabase = connection(databaseUrl).env.PGDATABASE;
+      const dump = await writePostgresDump(databaseUrl, join(stage, "database.dump"));
+      totalBytes += dump.bytes;
+    }
+    const paths = mode === "postgres"
+      ? ["files", "tenants", "session-signing-key"]
+      : ["postgres", "files", "tenants", "session-signing-key"];
+    for (const name of paths) {
+      const from = join(source, name);
+      if (!existsSync(from)) continue;
+      await cp(from, join(stage, name), { recursive: true, filter: assertBackupEntry });
+      const info = await stat(from);
+      totalBytes += info.isDirectory() ? await dirSize(from) : info.size;
+    }
+    await writeFile(join(stage, "manifest.json"), JSON.stringify({
+      createdAt,
+      node: process.version,
       bytes: totalBytes,
-      note: "Este backup cubre ficheros y clave de sesion; la base vive en el Postgres gestionado.",
-    });
+      database: { mode, sourceDatabase },
+      empty: totalBytes === 0,
+    }, null, 2), { mode: 0o600 });
+    await rename(stage, out);
+  } finally {
+    await rm(stage, { recursive: true, force: true });
   }
-  await writeFile(join(out, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
 
   const pruned =
     options.retentionDays && !options.outDir
       ? await pruneOld(backupsDir, options.retentionDays)
       : 0;
 
-  return { outDir: out, createdAt: manifest.createdAt, bytes: totalBytes, pruned };
+  return { outDir: out, createdAt, bytes: totalBytes, pruned };
 }

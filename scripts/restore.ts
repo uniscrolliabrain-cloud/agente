@@ -1,43 +1,26 @@
-// Restore script. Copia un backup de vuelta a .agente/. El backend debe estar parado.
-// Uso: pnpm exec tsx scripts/restore.ts --from DIR
-
-import { cp, readFile, rm } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "..");
-const target = join(root, ".agente");
+// Restaura una copia global en una carpeta nueva y, si procede, PostgreSQL.
+import { parseArgs } from "node:util";
+import { restoreBackup } from "../apps/server/src/backup-restore.ts";
 
 async function main() {
-  const args = process.argv.slice(2);
-  const fromIdx = args.indexOf("--from");
-  if (fromIdx < 0 || !args[fromIdx + 1]) {
-    console.error("Uso: pnpm exec tsx scripts/restore.ts --from DIR");
-    process.exit(1);
+  const { values } = parseArgs({ options: { from: { type: "string" }, to: { type: "string" } } });
+  if (!values.from || !values.to) throw new Error("Uso: pnpm backup:restore --from DIR --to DIR_NUEVO");
+  try {
+    await restoreBackup({
+      from: values.from,
+      to: values.to,
+      databaseUrl: process.env.RESTORE_DATABASE_URL,
+    });
+  } catch (error) {
+    if (error instanceof Error && ("code" in error || !error.message.includes(" "))) {
+      throw new Error("No se pudo restaurar la copia. Revisa las rutas, la conexión y pg_restore.");
+    }
+    throw error;
   }
-  const from = resolve(args[fromIdx + 1]);
-  if (!existsSync(join(from, "manifest.json"))) {
-    console.error(`No hay manifest en ${from}. Asegurate de que es un backup de Laia.`);
-    process.exit(1);
-  }
-  const manifest = JSON.parse(await readFile(join(from, "manifest.json"), "utf8"));
-  console.log(`Restore desde ${from}`);
-  console.log(`  createdAt: ${manifest.createdAt}`);
-  if (existsSync(target)) {
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const keep = `${target}.before-restore-${stamp}`;
-    console.log(`  Muevo ${target} -> ${keep}`);
-    await cp(target, keep, { recursive: true });
-    await rm(target, { recursive: true, force: true });
-  }
-  await cp(from, target, { recursive: true });
-  await rm(join(target, "manifest.json"), { force: true });
-  console.log("Restore completo. Arranca el backend con pnpm dev.");
+  console.log("Restauración completa en el destino de ensayo.");
 }
 
-main().catch((err) => {
-  console.error("Restore failed:", err);
-  process.exit(1);
+main().catch(error => {
+  console.error(error instanceof Error ? error.message : "Falló la restauración.");
+  process.exitCode = 1;
 });

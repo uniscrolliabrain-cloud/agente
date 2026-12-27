@@ -21,7 +21,7 @@
 //     - `orphan`: la marca esta en un comentario y despues no hay ni una linea
 //       de codigo en el resto del fichero. La marca afirma un cambio que no
 //       existe. V1 media "menos de 3 lineas", que daba falsos positivos en los
-//       barrel (`log-reexport.ts` es un `export {...}` de una linea: eso es
+//       barrel (uno que solo es un `export {...}` de una linea: eso es
 //       implementacion, no hueco). V2 cuenta presencia, no volumen.
 //     - `double-paste`: misma marca, mismo fichero y **mismo cuerpo** dos veces.
 //       Eso si es el bloque pegado dos veces.

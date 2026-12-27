@@ -30,8 +30,8 @@ Reconstruir **con evidencia actual** todas las ramas, PRs, commits, código, tes
 
 ## Fuentes primarias
 - PR móvil: https://github.com/uniscrolliabrain-cloud/agente/pull/16
-- Branch móvil: https://github.com/uniscrolliabrain-cloud/agente/tree/fix/mobile-chat-sheet-keyboard-gestures
-- Branch avatar: https://github.com/uniscrolliabrain-cloud/agente/tree/feat/voice-avatar-scaffold
+- Branch móvil: https://github.com/uniscrolliabrain-cloud/agente/tree/18ee1c1f0387e5a9f3cf7044936bbb687dac77c6
+- Branch avatar: https://github.com/uniscrolliabrain-cloud/agente/tree/f530eee1325a166dfd62794f1f73731245a1ce06
 - `docs/implementation/cognition-v2/`
 - `docs/audits/mobile-chat-sheet/` (rama móvil)
 - `docs/08-auditorias/avatar-voz-scaffold-2026-11-11.md` (rama avatar)

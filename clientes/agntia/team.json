@@ -10,8 +10,7 @@
         "aprender-de-un-proyecto",
         "salud-cliente",
         "cierre-semanal",
-        "resumen-negocio",
-        "hacer-sprint"
+        "resumen-negocio"
       ]
     },
     {
@@ -28,8 +27,7 @@
         "follow-up-3-dias",
         "primer-contacto",
         "preparar-propuesta-piloto",
-        "proponer-renovacion",
-        "hacer-sprint"
+        "proponer-renovacion"
       ]
     },
     {
@@ -46,8 +44,7 @@
         "revisar-calidad",
         "entregar-proyecto",
         "resolver-incidencia",
-        "plan-implementacion-piloto",
-        "hacer-sprint"
+        "plan-implementacion-piloto"
       ]
     },
     {
@@ -61,8 +58,7 @@
         "calcular-presupuesto",
         "preparar-factura",
         "recordar-pago-vencido",
-        "conciliacion-mensual",
-        "hacer-sprint"
+        "conciliacion-mensual"
       ]
     },
     {
@@ -74,8 +70,7 @@
         "revisar-publicidad",
         "atender-reclamacion",
         "ordenar-expediente",
-        "verificar-base-contacto",
-        "hacer-sprint"
+        "verificar-base-contacto"
       ]
     },
     {
@@ -88,8 +83,7 @@
         "escribir-anuncios",
         "preparar-landing",
         "leer-resultados-campana",
-        "caso-de-exito",
-        "hacer-sprint"
+        "caso-de-exito"
       ]
     },
     {
@@ -100,8 +94,7 @@
         "guion-video-corto",
         "responder-comunidad",
         "revisar-perfiles",
-        "pedir-testimonio",
-        "hacer-sprint"
+        "pedir-testimonio"
       ]
     },
     {
@@ -109,8 +102,7 @@
       "sopIds": [
         "idear-juego",
         "preparar-prototipo",
-        "probar-juego",
-        "hacer-sprint"
+        "probar-juego"
       ]
     }
   ]

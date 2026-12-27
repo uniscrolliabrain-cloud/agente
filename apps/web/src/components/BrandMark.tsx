@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { brandImage, useBrand } from "../lib/company-brand";
 
 // BRAND_MARK_V2 - emblema de cinta en degradado (morado -> dorado), el mismo
 // de Agntia Code. Sustituye al chevron negro: una sola marca en toda la app.
@@ -15,6 +16,9 @@ const TONES: Record<Tone, { ribbon: string[]; ret: string[]; gold: string[]; fol
 // de Agntia Code. Sustituye al chevron negro: una sola marca en toda la app.
 export function BrandMark({ size = 28, tone = "color" }: { size?: number; tone?: Tone }) {
   const id = useId();
+  const brand = useBrand()?.brand;
+  const image = brand?.logo ?? brand?.icon;
+  if (image) return <img className="company-brand-image" src={brandImage(image)} width={size} height={size} alt="" />;
   const t = TONES[tone];
   return (
     <svg width={size} height={size} viewBox="362 178 556 498" fill="none" aria-hidden="true" focusable="false">
@@ -50,13 +54,14 @@ export function BrandMark({ size = 28, tone = "color" }: { size?: number; tone?:
 }
 
 export function BrandLockup({ markSize = 32, compact = false }: { markSize?: number; compact?: boolean }) {
+  const name = useBrand()?.brand?.name;
   return (
     <span className="cc-brand">
       <BrandMark size={markSize} />
       {!compact && (
         <span className="cc-brand-copy">
           <span className="cc-brand-name">
-            Agntia<b>Pro</b>
+            {name ?? <>Agntia<b>Pro</b></>}
           </span>
           <span className="cc-brand-sub">LAIA</span>
         </span>

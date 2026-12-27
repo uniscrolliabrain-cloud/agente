@@ -44,7 +44,7 @@ function anchored<T extends { evidenceRefs: SlowInput["evidence"] }>(ontology: T
 const deliberationOutputSchema = slowOutputSchema.extend({ proposals: z.array(operationDraftSchema).max(3).optional() });
 export type SlowInput = z.infer<typeof jobInput>;
 export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[]; known?: KnownNote[] };
-export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal, onUsage?: import("./provider.ts").UsageObserver): Promise<unknown> }
+export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal, onUsage?: import("./provider.ts").UsageObserver, models?: readonly import("../../../llm-config.ts").LaneProfile[]): Promise<unknown> }
 export interface SemanticEvaluationContext {
   identity: CognitiveIdentity; evidence: SlowInput["evidence"]; contextDigest: string; operationId?: string;
   origin?: SlowInput["origin"];

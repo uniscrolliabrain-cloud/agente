@@ -1,3 +1,4 @@
+import { readNotificationPrefs } from "../../notification-preferences-store.ts";
 import { cognitiveHumanTurnPayloadSchema } from "../../../../../packages/domain/src/cognition-v2.ts";
 import { createHash } from "node:crypto";
 import { transactionOutcome, type Store } from "../../db.ts";
@@ -102,6 +103,7 @@ export class EventBus {
     private readonly options: {
       /** Resuelve el tenant real de un owner cuando no hay scope de peticion. */
       tenantForOwner?: (owner: string) => Promise<string>;
+      browserNotice?: (notice: import("../../browser-push.ts").BrowserNotice) => void;
     } = {},
   ) {}
 
@@ -309,14 +311,13 @@ export class EventBus {
         // notification-prefs. Ahora consultamos prefs y, si el tipo esta
         // deshabilitado, no escribimos la notificacion. El evento sigue
         // emitiendose al bus por si otros consumidores lo quieren.
-        const prefs = await emitInTenant(() => this.db
-          .get<{ disabled: string[] }>(owner, "notification-prefs", "default")
+        const prefs = await emitInTenant(() => readNotificationPrefs(this.db, owner, event.tenantId)
           .catch(() => null));
         // EVENTBUS_NOTIFY_PREF_FILTER_V1
         const disabled = prefs?.disabled ?? [];
         if (!disabled.includes(type)) {
           const notify = options.notify;
-          await emitInTenant(() => this.db.insertIfAbsent(owner, "notifications", {
+          const inserted = await emitInTenant(() => this.db.insertIfAbsent(owner, "notifications", {
             id: createHash("sha256").update(notify.key).digest("hex"),
             taskId: source.kind === "task" ? source.id : undefined,
             title: notify.title.slice(0, 200),
@@ -324,6 +325,7 @@ export class EventBus {
             createdAt: event.emittedAt,
             read: false,
           }));
+          if (inserted) this.options.browserNotice?.({ owner, tenantId: event.tenantId, type });
         }
       }
 

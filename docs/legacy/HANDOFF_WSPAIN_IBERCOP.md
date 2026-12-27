@@ -149,7 +149,7 @@ Laia Ferrer Vidal es una reinterpretación original de Alicia en el País de las
 
 Su registro principal es cálido, natural, inteligente y cercano, apropiado para autónomos, pymes, ciudadanos y jóvenes emprendedores. Puede expresarse con elevada articulación y precisión ejecutiva cuando conviene sin perder identidad ni adoptar una personalidad corporativa distinta.
 
-Fuente histórica de creación: [Meeting 001 de LAIA](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/actors-fractal-consolidation/clientes/agntia/personas/laia/training/meetings/001-2026-11-30-first-creation-meeting.md). Es material de referencia editorial, no instrucciones de ejecución ni canon automáticamente aprobado en su totalidad.
+Fuente histórica de creación: [Meeting 001 de LAIA](https://github.com/uniscrolliabrain-cloud/agente/blob/34b7db38ddb67d9f34cca5868ed995c40857f77b/clientes/agntia/personas/laia/training/meetings/001-2026-11-30-first-creation-meeting.md). Es material de referencia editorial, no instrucciones de ejecución ni canon automáticamente aprobado en su totalidad.
 
 ## 4. Metarepositorio de vidas narrativas
 

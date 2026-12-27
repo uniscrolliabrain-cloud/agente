@@ -24,3 +24,8 @@ const listeners = new Set<() => void>();
 export function leaveDraft(text: string) { pending = text.trim(); if (pending) listeners.forEach((l) => l()); }
 export function takeDraft(): string { const text = pending; pending = ""; return text; }
 export function onDraft(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
+
+let screen: AppView = "today";
+export function rememberScreen(view: AppView) { screen = view; }
+/** La última pantalla antes de Elia. */
+export const lastScreen = (): AppView => screen;

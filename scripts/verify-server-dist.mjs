@@ -1,7 +1,7 @@
 // Compiled-distribution smoke, no TS loader or inherited provider credentials.
 // Run after a successful clean build. Never loads the operator .env.
 import assert from "node:assert/strict";
-import {mkdtemp,rm} from "node:fs/promises";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 const keep=new Set(["PATH","HOME","TMPDIR","TMP","TEMP","SYSTEMROOT","WINDIR","LANG","LC_ALL","TZ"]);
@@ -28,7 +28,11 @@ try{
   await assert.rejects(createScopedActorActivationService(db).request({},"no scope"),/ACTOR_AUTHENTICATED_SCOPE_REQUIRED/);
   server=await createApp(db,config);
   const health=await server.app.request("/api/health");
-  assert.equal(health.status,200);assert.equal((await health.json()).ok,true);
+  assert.equal(health.status,200);
+  const healthBody=await health.json();
+  assert.equal(healthBody.ok,true);
+  const revision=(await readFile(new URL(".release-sha",root),"utf8")).trim();
+  assert.equal(healthBody.revision,revision||undefined);
   const path="/api/actor-activation/requests";
   const body=JSON.stringify({publicationId:"a".repeat(64),approvalId:"actor-activation:dist-smoke",enabled:false,owners:[],sopIds:[],reason:"synthetic smoke"});
   const post=token=>server.app.request(path,{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body});
