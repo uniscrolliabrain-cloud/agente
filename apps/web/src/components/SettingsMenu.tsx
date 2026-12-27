@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type React
 import { AudioLines, Download, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
+import AntesalaSwitch from "./AntesalaSwitch";
 import BrowserPushSetting from "./BrowserPushSetting";
 import LearningReview from "./LearningReview";
 import CompanyBrandSettings from "./CompanyBrandSettings";
@@ -157,6 +158,7 @@ function SettingsDialog({
               {row(<AudioLines size={20} aria-hidden="true" />, "Asistente", () => setPage("assistant"), listens ? "Encendido" : "Apagado")}
               {directs && row(<Cpu size={20} aria-hidden="true" />, "Modelos", () => setPage("models"), "Agentes y Slow")}
               {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
+              {founder && <AntesalaSwitch />}
               {founder && row(<Gift size={20} aria-hidden="true" />, "Regalo para mi hijo", () => setPage("gift"))}
               <div className="aj-row aj-row--static">
                 <span className="aj-swatch" aria-hidden="true" />

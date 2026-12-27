@@ -25,7 +25,9 @@ if (spawnSync("git", ["rev-parse", "-q", "--verify", ANTESALA]).status !== 0) {
   console.log("La rama antesala todavía no existe: el circuito no está activo.");
   process.exit(0);
 }
-if (HEAD_REF !== "antesala" || HEAD_REPO !== GITHUB_REPOSITORY) {
+// Con la antesala apagada en Ajustes, una rama propia puede ir directa: las pruebas se exigen igual.
+const directa = process.env.ANTESALA === "apagada" && HEAD_REPO === GITHUB_REPOSITORY;
+if ((HEAD_REF !== "antesala" && !directa) || HEAD_REPO !== GITHUB_REPOSITORY) {
   console.error("A main solo se llega desde antesala. Cambia la rama de destino de este PR a `antesala`.");
   process.exit(1);
 }

@@ -1,0 +1,11 @@
+[Unit]
+Description=Enciende o apaga la antesala según el interruptor de Ajustes
+After=postgresql.service agntia-antesala.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/antesala-interruptor
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

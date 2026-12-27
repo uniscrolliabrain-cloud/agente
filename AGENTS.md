@@ -43,7 +43,11 @@ Antes de integrar, comprobar la base actual y el alcance autorizado. No asumir q
 
 ### Antesala
 
-La antesala está activa: todo cambio pasa por ella antes de llegar a producción, las urgencias también.
+El responsable la enciende y la apaga en Ajustes › Antesala. `node scripts/antesala/interruptor.mjs` dice cómo está.
+
+**Apagada:** sal de `main` actualizada y abre el PR hacia `main`. Las mismas pruebas son obligatorias y se une con merge commit.
+
+**Encendida:** todo cambio pasa por ella antes de llegar a producción, las urgencias también. Si ha estado apagada, lleva antes `main` a `antesala` con un PR.
 
 1. Sal de `antesala` actualizada y abre el PR **hacia `antesala`, nunca hacia `main`**. No hagas push directo a ninguna de las dos.
 2. Al entrar, la CI comprueba que ese contenido exacto ya pasó las pruebas (si no, las repite), marca el commit con `antesala/probada` y el servidor lo publica en https://antesala.agntiapro.com para que el responsable lo audite.
