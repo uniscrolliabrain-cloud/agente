@@ -718,7 +718,17 @@ export class BigEngine {
   setWho(who: CharacterDraft): void { this.who = who; if (this.doll.key === dollKey(who)) return; this.doll.destroy(); this.doll = this.cuerpo(who); this.app.root.addChild(this.doll.root); }
 
   // ───────── CONSTRUIR_V2: cámara suelta, tocar y arrastrar piezas ─────────
+  /** Si una pieza se ha quedado encima del jugador, sale a su lado. */
+  private salDeLaPieza() {
+    const pl = this.player; if (this.boat.aboard || this.car) return;
+    for (let i = 0; i < 160; i++) {
+      const a = i * 2.4, r = 0.9 * Math.sqrt(i), x = pl.x + Math.cos(a) * r, z = pl.z + Math.sin(a) * r;
+      if (this.bodies.empuja(x, z, pl.y, 0.4).tocado || this.campus?.empuja(x, z, pl.y)) continue;
+      if (i) this.carry(x, z); return;
+    }
+  }
   setBuilding(on: boolean): void {
+    if (!on) this.salDeLaPieza();
     if (on === (this.build !== null)) return; const pl = this.player;
     if (!on) { this.build = null; this.chosen = null; this.ring.enabled = false; this.campus?.cargaYa(pl.x, pl.z); this.planAt = 0; this.camPitch = this.inside ? 2 : 22; return; }
     this.leaveCar(); if (this.campus?.criaturas.montada) this.bajaDeCriatura(); this.joy.x = this.joy.y = 0;

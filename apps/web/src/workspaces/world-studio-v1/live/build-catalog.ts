@@ -144,12 +144,12 @@ export const TOWN = { x: -850, z: -25 } as const;
 /** Las piezas del mundo antiguo se guardaron con su sitio de entonces, que en el gran mundo cae en medio del lago. Aquí vuelven al prado, todas juntas. */
 export function bringTown(built: readonly BigPiece[]): BigPiece[] {
   const old = (p: BigPiece) => Math.abs(p.x) <= 60 && Math.abs(p.z) <= 60 && !p.asset.startsWith("gran-mundo/");
-  // Solo si está el jugador de aquel mundo: lo que alguien ponga hoy en el lago se queda donde lo puso.
-  if (!built.some((p) => old(p) && p.who?.brain.kind === "jugador")) return built.slice();
+  // Solo si está el jugador de aquel mundo: lo que alguien ponga hoy en el lago se queda donde lo puso. El de hoy se guarda con su altura; el de entonces no la tenía.
+  if (!built.some((p) => old(p) && p.y === undefined && p.who?.brain.kind === "jugador")) return built.slice();
   return built.map((p) => (old(p) ? { ...p, x: Math.round((p.x + TOWN.x) * 100) / 100, z: Math.round((p.z + TOWN.z) * 100) / 100 } : p));
 }
 /** Un hueco libre cerca de un punto, en espiral. */
-export function clearSpot(built: readonly BigPiece[], x: number, z: number, room: number): { x: number; z: number } {
+export function clearSpot(built: readonly Pick<BigPiece, "x" | "z" | "kind">[], x: number, z: number, room: number): { x: number; z: number } {
   const taken = (px: number, pz: number) => built.some((p) => Math.hypot(p.x - px, p.z - pz) < (room + (p.kind === "edificio" ? 9 : p.kind === "vehiculo" ? 4.5 : 2.2)) / 2);
   for (let i = 0; i < 90; i++) { const a = i * 2.4, r = room * 0.55 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!taken(px, pz)) return { x: px, z: pz }; }
   return { x, z };

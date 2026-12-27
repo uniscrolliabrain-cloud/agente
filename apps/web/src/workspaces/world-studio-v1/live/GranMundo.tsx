@@ -271,7 +271,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
           const node = bubbleEls.current.get(b.key); if (!node) continue;
           const at = b.kind === "player" && eng.fromInside ? { x: w / 2, y: (root.current?.clientHeight ?? 600) * 0.62, behind: false } : eng.above(b.kind, b.id);
           if (!at || at.behind) { node.style.display = "none"; continue; }
-          node.style.display = ""; const half = node.offsetWidth / 2, x = Math.min(Math.max(left + half, w - half - 10), Math.max(left + half, at.x)); let y = at.y;
+          node.style.display = ""; const half = node.offsetWidth / 2, edge = at.y - node.offsetHeight < 132 ? 72 : 10, x = Math.min(Math.max(left + half, w - half - edge), Math.max(left + half, at.x)); let y = at.y;
           if (b.kind !== "player" && yo && !yo.behind && Math.abs(yo.x - x) < half + 34 && y > yo.y - 8) y = yo.y - 14;
           node.style.left = `${x}px`; node.style.top = `${Math.max(free + node.offsetHeight, y)}px`;
           node.style.setProperty("--tip", `${at.x - x}px`);
@@ -384,12 +384,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   };
   const change = (id: string, next: Parameters<typeof editBuilt>[2]) => { rememberBuilt(); ownPiece(id); dataRef.current.built = editBuilt(dataRef.current.built, id, next); commitBuilt(); };
   const add = (piece: BigPiece) => { rememberBuilt(); dataRef.current.built = [...dataRef.current.built, piece]; commitBuilt(); };
+  /** Lo que ya ocupa sitio, tú incluido: una casa nueva no te cae encima. */
+  const taken = (): Pick<BigPiece, "x" | "z" | "kind">[] => { const p = engineRef.current?.playerAt(); return p ? [...dataRef.current.built, { x: p.x, z: p.z, kind: "personaje" }] : dataRef.current.built; };
   const full = (): ActionResult | null => (dataRef.current.built.length >= 2000 ? { status: "cancelada", message: "Este mundo ya está lleno" } : null);
   const place = (assetId: string, variant?: string): ActionResult => {
     const stop = full(), eng = engineRef.current; if (stop) return stop; if (!eng) return { status: "error", message: "El mundo aún se está cargando" }; ensureAudio();
     const part = assetId.startsWith("gran-mundo/") ? undefined : catalog.pick(assetId, variant), own = part ? (part.id === PERSON ? "vecino" : null) : assetId.replace("gran-mundo/", ""), item = own ? buildItem(own) : undefined;
     if (!part && !item) return { status: "error", message: "Esa pieza no está" };
-    const kind = item?.kind ?? part!.kind, room = kind === "edificio" ? 10 : kind === "vehiculo" ? 5 : part?.category === "Terrenos" ? 6 : 2.4, at = clearSpot(dataRef.current.built, eng.center.x, eng.center.z, room);
+    const kind = item?.kind ?? part!.kind, room = kind === "edificio" ? 10 : kind === "vehiculo" ? 5 : part?.category === "Terrenos" ? 6 : 2.4, at = clearSpot(taken(), eng.center.x, eng.center.z, room);
     const piece = item ? pieceFor(item.id, { ...at, ry: 0 }, dataRef.current.built.filter((p) => p.kind === "personaje").length)
       : { id: newId(), asset: part!.id, name: part!.name.slice(0, 60), kind, x: Math.round(at.x * 2) / 2, z: Math.round(at.z * 2) / 2, ry: 0, s: 1 };
     if (!piece) return { status: "error", message: "Esa pieza no está" };
@@ -403,14 +405,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const b = draft.brain, name = draft.name.trim().slice(0, 40) || "Sin nombre";
     const next = person({ ...draft, name, role: draft.role.slice(0, 60), brain: { ...b, personality: b.personality.slice(0, 600), goals: b.goals.slice(0, 600), story: b.story.slice(0, 2000), prompt: b.prompt.slice(0, 2000), knowledge: b.knowledge.slice(0, 2000), model: b.model.slice(0, 60) } });
     if (draft.id === "yo" || next.brain.kind === "jugador") {
-      const mine: CharacterDraft = { ...next, id: "yo", brain: { ...next.brain, kind: "jugador" } }, p = engineRef.current?.playerAt() ?? { x: 0, z: 0 }; rememberBuilt();
-      dataRef.current.built = [...dataRef.current.built.filter((x) => x.who?.brain.kind !== "jugador" && x.id !== "yo"), { id: "yo", asset: PERSON, name, kind: "personaje", x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, ry: 180, s: 1, who: mine }];
+      const mine: CharacterDraft = { ...next, id: "yo", brain: { ...next.brain, kind: "jugador" } }, p = engineRef.current?.playerAt() ?? { x: 0, y: 0, z: 0 }; rememberBuilt();
+      dataRef.current.built = [...dataRef.current.built.filter((x) => x.who?.brain.kind !== "jugador" && x.id !== "yo"), { id: "yo", asset: PERSON, name, kind: "personaje", x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, ry: 180, s: 1, who: mine }];
       setMe(mine); commitBuilt(); return done(`${name} ya está cambiado`, "yo");
     }
     if (next.brain.kind === "ia" && !next.mcp) next.mcp = { server: "gran-mundo", capabilities: ["pista"] };
     if (pieceById(draft.id) || charById(draft.id)) { change(draft.id, { who: next, name }); return done(`${name} ya está cambiado`, draft.id); }
     const stop = full(), at = engineRef.current?.center ?? { x: 0, z: 0 }; if (stop) return stop;
-    add({ id: draft.id, asset: PERSON, name, kind: "personaje", ...clearSpot(dataRef.current.built, at.x, at.z, 2.4), ry: 0, s: 1, who: next }); return done(`${name} ya está en el mundo`, draft.id);
+    add({ id: draft.id, asset: PERSON, name, kind: "personaje", ...clearSpot(taken(), at.x, at.z, 2.4), ry: 0, s: 1, who: next }); return done(`${name} ya está en el mundo`, draft.id);
   };
   const setSettings = (next: SceneSettings) => { dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
   const act = async (a: WorldAction): Promise<ActionResult | void> => {
@@ -419,7 +421,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       case "entity.duplicate": {
         const p = a.entityId === "yo" ? null : pieceById(a.entityId), c = p ? null : charById(a.entityId), from = p ?? (c ? { asset: PERSON, name: c.name, kind: "personaje" as const, x: c.x, z: c.z, ry: 180, s: 1, who: c.who } : null);
         if (!from) return { status: "cancelada", message: "De ti solo hay uno" }; const stop = full(); if (stop) return stop;
-        const id = newId(); add({ ...from, id, y: undefined, ...clearSpot(dataRef.current.built, from.x + 3, from.z + 3, from.kind === "edificio" ? 10 : 2.6), ...(from.who ? { who: { ...from.who, id } } : {}) }); return done(`Otra copia de ${from.name}`, id);
+        const id = newId(); add({ ...from, id, y: undefined, ...clearSpot(taken(), from.x + 3, from.z + 3, from.kind === "edificio" ? 10 : 2.6), ...(from.who ? { who: { ...from.who, id } } : {}) }); return done(`Otra copia de ${from.name}`, id);
       }
       case "entity.delete": return removePiece(a.entityId);
       case "entity.look": {
@@ -549,7 +551,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const look = (on: boolean) => { setInside(on); engineRef.current?.setInside(on); };
   const turnPhone = async () => { const to = tumbado() ? "portrait" : "landscape"; setPanel(null); if (!(await girar(to))) showNotice("Quita el bloqueo de giro del móvil y túmbalo"); };
   useEffect(() => soltarGiro, []);
-  const toggle = (next: Panel) => { ensureAudio(); setPanel((now) => (now === next ? null : next)); };
+  const toggle = (next: Panel) => { ensureAudio(); setPlan(null); setPanel((now) => (now === next ? null : next)); };
   const film = () => { setPanel(null); clearBubbles(); setMode("rodaje"); };
   const onPage = useCallback((world: boolean) => engineRef.current?.sleep(!world), []);
   /** Lo que solo tiene este mundo: las zonas del campus y las misiones que pones tú. */
@@ -595,7 +597,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <MorphingToolButton name="Vista" cycle items={VIEWS} index={inside ? 1 : 0} active={inside} onIndex={(i) => look(i === 1)} onUse={() => undefined} />
           </div>
           <div className="gm-corner">
-            <button type="button" className="gm-violet" aria-label={panel === "menu" ? "Cerrar el menú del juego" : "Abrir el menú del juego"} aria-expanded={panel === "menu"} onClick={() => toggle("menu")}>{panel ? <X size={24} /> : <LayoutGrid size={24} />}</button>
+            <button type="button" className="gm-violet" aria-label={panel ? "Cerrar el panel" : "Abrir el menú del juego"} aria-expanded={panel !== null} onClick={() => (panel ? setPanel(null) : toggle("menu"))}>{panel ? <X size={24} /> : <LayoutGrid size={24} />}</button>
             <button type="button" className="ws-tool" aria-label="Rodaje de cine" onClick={film}><Clapperboard size={22} /></button>
           </div>
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{stats.heading}</b><span>{stats.at}</span></div>}

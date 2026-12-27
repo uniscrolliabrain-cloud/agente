@@ -54,6 +54,7 @@
 .ws-tool-icon[data-dir="1"] { animation: ws-next .26s cubic-bezier(.22, 1, .36, 1); } .ws-tool-icon[data-dir="-1"] { animation: ws-prev .26s cubic-bezier(.22, 1, .36, 1); }
 .ws-dots { position: absolute; bottom: 7px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
 .ws-dots i { width: 4px; height: 4px; border-radius: 4px; background: currentColor; opacity: .3; transition: width .2s, opacity .2s; } .ws-dots i[data-on] { width: 9px; opacity: 1; }
+.ws-dots:has(i:nth-child(6)) { gap: 2px; } .ws-dots:has(i:nth-child(6)) i:not([data-on]) { width: 3px; }
 .ws-tool[data-holding]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 3px solid var(--cv3-accent); animation: ws-hold var(--hold) linear both; pointer-events: none; }
 .ws-tool[aria-pressed="true"][data-holding]::after { border-color: #ffd876; }
 .ws-label { position: absolute; top: 50%; left: calc(100% + 9px); transform: translateY(-50%); z-index: 5; padding: 9px 14px; border-radius: 13px; background: #1e1329; color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .6); animation: ws-label 1.5s ease both; }
@@ -211,7 +212,7 @@
 
 /* Alto y ancho disponibles */
 .ws-mouse { display: none !important; }
-@container ws (min-height: 641px) { .ws-side-body { padding-bottom: 24px; margin-bottom: 78px; mask-image: linear-gradient(#000 calc(100% - 22px), transparent); } }
+@container ws (min-height: 441px) { .ws-side-body { padding-bottom: 24px; margin-bottom: 78px; mask-image: linear-gradient(#000 calc(100% - 22px), transparent); } }
 @container ws (max-height: 440px) {
   .ws-carousel { left: 72px; right: 76px; padding-top: 10px; } .ws-asset > span:last-child { display: none; } .ws-rail { bottom: 10px; } .ws-card { display: none; } .ws-root .ws-side-btn { bottom: 12px; }
 }
@@ -393,8 +394,13 @@ section.gm-panel h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 700; col
   .gr-cams { left: calc(166px + env(safe-area-inset-left)); right: calc(178px + env(safe-area-inset-right)); } .gr-side { right: calc(104px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); grid-auto-flow: column; } .gr:has(.gr-side .gr-word) .gr-cams { right: calc(300px + env(safe-area-inset-right)); }
 }
 @keyframes gm-side { from { opacity: 0; translate: 40px 0; } }
+/* Construir tumbado: la columna de la derecha se parte en dos para no quedar debajo del botón morado. */
+@container ws (max-height: 440px) {
+  .ws-cam { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-items: center; direction: rtl; } .ws-root .ws-side-btn { bottom: 12px; } .ws-carousel { right: 136px; }
+}
 /* CICERONE_V1 - el plan que propone Elia. */
 .gm-plan { position: absolute; z-index: 9; left: 50%; bottom: calc(270px + env(safe-area-inset-bottom) + var(--ws-covered, 0px)); transform: translateX(-50%); display: flex; justify-content: center; gap: 8px; width: calc(100% - 24px); pointer-events: none; }
 .gm-plan button { pointer-events: auto; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #f0b83c; color: #1e1329; font: inherit; font-size: 16px; font-weight: 800; }
 .gm-plan button + button { min-width: 48px; padding: 0; background: rgba(30, 19, 41, .78); color: #fff; }
 .gm-root[data-film] .gm-plan { display: none; }
+@media (orientation: landscape) and (max-height: 560px) { .gm-plan { bottom: calc(72px + env(safe-area-inset-bottom)); width: auto; } }
