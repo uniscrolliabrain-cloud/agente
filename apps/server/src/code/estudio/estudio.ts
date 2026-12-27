@@ -102,7 +102,7 @@ export class Estudio {
     catch { throw new Negado("El navegador no responde ahora mismo."); }
     if (r.ok) return r;
     const e = (await r.json().catch(() => null) as { error?: { code?: string } } | null)?.error?.code ?? "";
-    throw new Negado({ BLOCKED_URL: "Esa dirección no está permitida: solo webs públicas.", DNS_UNAVAILABLE: "Esa web no existe o no responde.", NAVIGATION_FAILED: "La página no se ha podido abrir.", SESSION_CLOSED: "La página se cerró por no usarla. Ábrela otra vez.", SESSION_LIMIT: "Hay demasiadas páginas abiertas.", INVALID_INPUT: "Ese toque no vale.", NOT_FOUND: "Este navegador es antiguo y no sabe hacer eso." }[e] ?? "El navegador no ha podido hacerlo.");
+    throw new Negado({ BLOCKED_URL: "Esa dirección no está permitida: solo webs públicas.", DNS_UNAVAILABLE: "Esa web no existe o no responde.", NAVIGATION_FAILED: "La página no se ha podido abrir.", SESSION_CLOSED: "La página se cerró por no usarla.", SESSION_LIMIT: "Hay demasiadas páginas abiertas.", INVALID_INPUT: "Ese toque no vale.", NOT_FOUND: "Este navegador es antiguo y no sabe hacer eso." }[e] ?? "El navegador no ha podido hacerlo.");
   }
   async pantalla(proyecto: string): Promise<Uint8Array> {
     const p = await this.almacen.proyecto(proyecto), s = p.herramienta === "navegador" ? (p.datos as Datos["navegador"]).sesion : null; if (!s) throw new Negado("No hay ninguna página abierta.");
@@ -162,7 +162,7 @@ export class Estudio {
     }
     if (que === "pagina") return lanza(`Página · ${p.nombre}`, "pesado", async (f) => {
       const d = datos as Datos["web"], dentro = new Map<string, string>(); for (const b of d.bloques) if (b.medio) { const m = await this.almacen.medio(b.medio); dentro.set(m.id, `data:${m.mime};base64,${(await readFile(this.almacen.ruta(m))).toString("base64")}`); }
-      const m = await this.almacen.entra({ nombre: `${p.nombre}.html`, mime: "text/html", ...nuestro }, Buffer.from(paginaWeb(d, (id) => dentro.get(id)))); f.apunta(`Guardada con ${dentro.size} fotos dentro`); return { medio: m.id };
+      const m = await this.almacen.entra({ nombre: `${p.nombre}.html`, mime: "text/html", ...nuestro }, Buffer.from(paginaWeb(d, (id) => dentro.get(id), `data:font/woff2;base64,${(await readFile(fileURLToPath(new URL(`./taller/letras/${d.letra.toLowerCase()}.woff2`, import.meta.url)))).toString("base64")}`))); f.apunta(`Guardada con ${dentro.size} fotos dentro`); return { medio: m.id };
     });
     if (que === "render") {
       falta(puede.blender, "Blender"); const d = datos as Datos["escena"], buena = o.calidad === "buena", [ancho, alto] = { horizontal: [1280, 720], vertical: [720, 1280], cuadrado: [960, 960] }[String(o.formato)] ?? [1280, 720];

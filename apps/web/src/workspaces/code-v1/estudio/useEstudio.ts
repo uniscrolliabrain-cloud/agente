@@ -11,7 +11,7 @@ function lee(): Guardado {
   return { ratio: 0.74, proyecto: null, abierto: false };
 }
 export function useEstudio(enabled: boolean, tapado: boolean) {
-  const [vista, setVista] = useState<VistaEstudio | null>(null), [proyecto, setProyecto] = useState<Proyecto | null>(null), [g, setG] = useState(lee), [error, setError] = useState(""), [aviso, setAviso] = useState(""), [ocupado, setOcupado] = useState(0);
+  const [vista, setVista] = useState<VistaEstudio | null>(null), [proyecto, setProyecto] = useState<Proyecto | null>(null), [g, setG] = useState(lee), [error, setError] = useState(""), [encargo, setEncargo] = useState<string | null>(null), [ocupado, setOcupado] = useState(0);
   const guarda = useCallback((c: Partial<Guardado>) => setG((v) => { const n = { ...v, ...c }; try { localStorage.setItem(CLAVE, JSON.stringify(n)); } catch { /* solo esta vez */ } return n; }), []);
   const ahora = useRef({ g, proyecto, tapado }); ahora.current = { g, proyecto, tapado };
   const foco = useRef<number | null>(null), fila = useRef<Promise<unknown>>(Promise.resolve()), pendientes = useRef(0);
@@ -47,23 +47,27 @@ export function useEstudio(enabled: boolean, tapado: boolean) {
   }, [falla]);
   const mando = useCallback((comando: string, args: Record<string, unknown> = {}) => enFila(async () => {
     const id = ahora.current.g.proyecto; if (!id) return null; setError("");
-    const r = await api.manda(id, comando, args); if (ahora.current.g.proyecto === id) setProyecto(r.proyecto); if (r.trabajo) { setAviso(r.texto); void mira().catch(() => undefined); } return r;
+    const r = await api.manda(id, comando, args); if (ahora.current.g.proyecto === id) setProyecto(r.proyecto); if (r.trabajo) { setEncargo(r.trabajo.id); void mira().catch(() => undefined); } return r;
   }), [enFila, mira]);
   const abreHerramienta = useCallback((h: HerramientaId, nuevo = false) => {
     const ya = nuevo ? undefined : vista?.proyectos.find((p) => p.herramienta === h); if (ya) { guarda({ proyecto: ya.id }); void mira().catch(falla); return; }
     const n = (vista?.proyectos.filter((p) => p.herramienta === h).length ?? 0) + 1, base = { navegador: "Navegador", motion: "Motion", escena: "Escena", personaje: "Personaje", imagen: "Imagen", musica: "Canción", web: "Web", guion: "Guion", pizarra: "Pizarra", sonido: "Mezcla", marca: "Mi marca", nodos: "Receta" }[h];
     void enFila(async () => { const p = await api.crea(h, `${base} ${n}`); setProyecto(p); guarda({ proyecto: p.id }); });
   }, [vista, enFila, falla, guarda, mira]);
+  // El aviso sigue al trabajo: en espera, en marcha, hecho o qué ha fallado. Hecho, se quita solo.
+  const trabajo = vista?.trabajos.find((t) => t.id === encargo), acabado = trabajo?.estado === "hecho";
+  useEffect(() => { if (!acabado) return; const t = window.setTimeout(() => setEncargo(null), 7000); return () => window.clearTimeout(t); }, [acabado, encargo]);
+  const aviso = trabajo ? trabajo.estado === "fallido" ? `${trabajo.titulo}: ${trabajo.error ?? "ha fallado"}` : `${trabajo.titulo}: ${{ espera: "en espera", marcha: "en marcha", hecho: trabajo.medio ? "hecho. Está en la mediateca" : "hecho" }[trabajo.estado]}` : "";
   return {
     hay: enabled && vista !== null, abierto, vista, proyecto: proyecto?.id === g.proyecto ? proyecto : null, id: g.proyecto, ratio: g.ratio, error, aviso, ocupado: ocupado > 0,
     tapado, mando, abreHerramienta, mira, falla,
     muestra: () => guarda({ abierto: true }), esconde: () => guarda({ abierto: false }), estira: (ratio: number) => guarda({ ratio: Math.min(0.92, Math.max(0.12, ratio)) }),
-    elige: (id: string | null) => { setError(""); setAviso(""); guarda({ proyecto: id }); if (id) void api.abre(id).then((p) => { if (ahora.current.g.proyecto === p.id) setProyecto(p); }, falla); },
+    elige: (id: string | null) => { setError(""); setEncargo(null); guarda({ proyecto: id }); if (id) void api.abre(id).then((p) => { if (ahora.current.g.proyecto === p.id) setProyecto(p); }, falla); },
     deshacer: (rehacer = false) => enFila(async () => { const id = ahora.current.g.proyecto; if (id) setProyecto(await api.deshace(id, rehacer)); }),
     renombra: (nombre: string) => enFila(async () => { const id = ahora.current.g.proyecto; if (id) setProyecto(await api.renombra(id, nombre)); await mira(); }),
     borra: () => enFila(async () => { const id = ahora.current.g.proyecto; if (id) { await api.borraProyecto(id); guarda({ proyecto: null }); setProyecto(null); await mira(); } }),
     sube: (b: Blob, nombre: string, licencia: string, origen?: string) => enFila(async () => { const m = await api.sube(b, nombre, licencia, origen); await mira(); return m; }),
-    limpia: () => { setError(""); setAviso(""); },
+    limpia: () => { setError(""); setEncargo(null); },
   };
 }
 export type EstudioVivo = ReturnType<typeof useEstudio>;

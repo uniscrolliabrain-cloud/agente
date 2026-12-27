@@ -366,6 +366,19 @@ export async function createBrowserManager(options: {
       serial(id, async () => {
         const { page } = active(id);
         const { type, x, y, key, text, deltaY } = input;
+        // Un toque o Intro puede abrir otra página: se le da un momento para que la dirección ya sea la nueva.
+        const moved =
+          type === "click" || key === "Enter"
+            ? page
+                .waitForEvent("framenavigated", {
+                  predicate: (frame) => frame === page.mainFrame(),
+                  timeout: 1200,
+                })
+                .then(
+                  () => page.waitForLoadState("domcontentloaded", { timeout: 8000 }),
+                )
+                .catch(() => undefined)
+            : undefined;
         if (
           type === "click" &&
           typeof x === "number" &&
@@ -396,6 +409,7 @@ export async function createBrowserManager(options: {
         )
           await page.mouse.wheel(0, deltaY);
         else throw new WorkerError("INVALID_INPUT", "Unsupported browser input or coordinates.");
+        await moved;
         return refresh(id);
       }),
     downloads: async (id: string) => {

@@ -14,7 +14,7 @@ const nombre = z.string().trim().min(1).max(100), id = z.string().regex(ID), lee
 export function rutasEstudio(e: Estudio | undefined) {
   const app = new Hono();
   app.use("*", async (c, next) => { if (!e) return c.req.method === "GET" && /\/estudio\/?$/.test(c.req.path) ? c.json({ enabled: false }) : c.json({ error: "estudio_disabled" }, 403); await next(); });
-  app.onError((x, c) => x instanceof Negado ? c.json({ error: "estudio_negado", detail: x.message }, 422) : x instanceof z.ZodError || x instanceof SyntaxError ? c.json({ error: "invalid_request" }, 400) : (console.warn(JSON.stringify({ event: "estudio_ruta", error: x.message.slice(0, 200) })), c.json({ error: "estudio_error" }, 500)));
+  app.onError((x, c) => x instanceof Negado ? c.json({ error: x.message, code: "estudio_negado" }, 422) : x instanceof z.ZodError || x instanceof SyntaxError ? c.json({ error: "invalid_request" }, 400) : (console.warn(JSON.stringify({ event: "estudio_ruta", error: x.message.slice(0, 200) })), c.json({ error: "estudio_error" }, 500)));
   // Los archivos del móvil entran enteros, antes del límite pequeño de lo demás.
   const archivo = bodyLimit({ maxSize: ESTUDIO_MB, onError: (c) => c.json({ error: "body_too_large" }, 413) });
   app.post("/medios", archivo, async (c) => { const licencia = lee(c.req.header("x-licencia")), origen = lee(c.req.header("x-origen")); return c.json(await e!.sube(new Uint8Array(await c.req.arrayBuffer()), { nombre: lee(c.req.header("x-nombre")) ?? "Archivo", mime: c.req.header("content-type") ?? "", quien: "persona", ...(licencia ? { licencia: licencia.slice(0, 200) } : {}), ...(origen ? { origen: origen.slice(0, 300) } : {}) }), 201); });

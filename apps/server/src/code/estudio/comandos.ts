@@ -51,7 +51,9 @@ export const CAJAS: { [H in HerramientaId]: Caja<H> } = {
       const mueve = async (d: N, x: Contexto, cuerpo: unknown, texto: string) => { deja(d, x); const r = await x.navega(sesion(d), "input", cuerpo); d.url = String(r.url ?? d.url); d.titulo = String(r.title ?? d.titulo); return `${texto} Página: ${d.titulo} (${d.url})`; };
       return {
         ir: mando<N, { url: z.ZodString }>("Abre una página pública. Solo http o https", { url: txt(2000).min(3) }, async (d, a, x) => {
-          deja(d, x); const url = /^https?:\/\//i.test(a.url) ? a.url : "https://" + a.url, s = d.sesion ?? randomUUID(); const r = await x.navega(s, "abrir", { url });
+          deja(d, x); const entera = /^https?:\/\//i.test(a.url), s = d.sesion ?? randomUUID(); let url = entera ? a.url : "https://" + a.url;
+          // Hay webs viejas sin candado: si no se dijo cuál, se prueba también sin él.
+          const r = await x.navega(s, "abrir", { url }).catch((e: unknown) => { if (entera || !(e instanceof Negado) || !e.message.startsWith("La página no se ha podido")) throw e; url = "http://" + a.url; return x.navega(s, "abrir", { url }); });
           d.sesion = s; d.url = String(r.url ?? url); d.titulo = String(r.title ?? ""); return `Abierta: ${d.titulo} (${d.url})`;
         }),
         clic: mando<N, { x: z.ZodNumber; y: z.ZodNumber }>("Toca un punto de la pantalla, de 1280 por 800", { x: n(0, 1279), y: n(0, 799) }, (d, a, x) => mueve(d, x, { type: "click", x: a.x, y: a.y }, "Tocado.")),

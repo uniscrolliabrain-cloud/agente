@@ -7,7 +7,7 @@ const parrafos = (t: string) => t.split(/\n{2,}/).filter(Boolean).map((p) => `<p
 export const enlaceBueno = (u: string) => /^(https?:\/\/|mailto:|tel:|#)[^\s"'<>]*$/i.test(u) ? u : "#";
 const claro = (hex: string) => { const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 150; };
 
-export function paginaWeb(d: Web, foto: (medio: string) => string | undefined): string {
+export function paginaWeb(d: Web, foto: (medio: string) => string | undefined, letra?: string): string {
   const tinta = claro(d.fondo) ? "#1d1a22" : "#f6f3fa", sobre = claro(d.color) ? "#1d1a22" : "#ffffff";
   const cuerpo = d.bloques.map((b) => {
     const src = b.medio ? foto(b.medio) : undefined, img = src ? `<img src="${src}" alt="${limpio(b.titulo)}">` : "", boton = b.boton ? `<a class="b" href="${limpio(enlaceBueno(b.enlace))}">${limpio(b.boton)}</a>` : "", h = b.titulo ? `<h2>${limpio(b.titulo)}</h2>` : "";
@@ -18,7 +18,7 @@ export function paginaWeb(d: Web, foto: (medio: string) => string | undefined): 
   }).join("\n");
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${limpio(d.titulo)}</title>
-<style>*{box-sizing:border-box}body{margin:0;background:${d.fondo};color:${tinta};font:17px/1.6 ${d.letra === "Fraunces" ? "Fraunces,Georgia,serif" : "Manrope,system-ui,sans-serif"}}h1{font-size:clamp(34px,8vw,64px);line-height:1.05;margin:0 0 16px}h2{font-size:clamp(25px,5vw,38px);line-height:1.15;margin:0 0 14px}h3{margin:0 0 6px}p{margin:0 0 14px}img{display:block;width:100%;border-radius:18px;margin:0 0 16px}section,footer{max-width:960px;margin:auto;padding:44px 20px}.portada{padding:96px 20px;text-align:center;background:${d.color};color:${sobre};background-size:cover;background-position:center}.c,footer{text-align:center}.b{display:inline-block;padding:14px 26px;border-radius:99px;background:${d.color};color:${sobre};text-decoration:none;font-weight:700}.portada .b{background:#fff;color:#1d1a22}.t{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}article{padding:20px;border-radius:18px;background:${claro(d.fondo) ? "#0000000a" : "#ffffff14"}}footer{opacity:.75;font-size:15px}</style></head>
+<style>${letra ? `@font-face{font-family:"${d.letra}";src:url("${letra}") format("woff2");font-weight:400 800}` : ""}*{box-sizing:border-box}body{margin:0;background:${d.fondo};color:${tinta};font:17px/1.6 ${d.letra === "Fraunces" ? "Fraunces,Georgia,serif" : "Manrope,system-ui,sans-serif"}}h1{font-size:clamp(34px,8vw,64px);line-height:1.05;margin:0 0 16px}h2{font-size:clamp(25px,5vw,38px);line-height:1.15;margin:0 0 14px}h3{margin:0 0 6px}p{margin:0 0 14px}img{display:block;width:100%;border-radius:18px;margin:0 0 16px}section,footer{max-width:960px;margin:auto;padding:44px 20px}.portada{padding:96px 20px;text-align:center;background:${d.color};color:${sobre};background-size:cover;background-position:center}.c,footer{text-align:center}.b{display:inline-block;padding:14px 26px;border-radius:99px;background:${d.color};color:${sobre};text-decoration:none;font-weight:700}.portada .b{background:#fff;color:#1d1a22}.t{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}article{padding:20px;border-radius:18px;background:${claro(d.fondo) ? "#0000000a" : "#ffffff14"}}footer{opacity:.75;font-size:15px}</style></head>
 <body>
 ${cuerpo}
 </body></html>`;

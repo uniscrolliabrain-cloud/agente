@@ -2,7 +2,7 @@
 import type { Hono, MiddlewareHandler } from "hono";
 import { ownVoices, own, type OwnService } from "./own-speech.ts";
 
-const RUTA = /^\/(?:latido|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar)?$/;
+const RUTA = /^(?:\/(?:latido|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
 const SUBE = 60 * 1024 * 1024;
 interface Encargo { id: string; tipo: "voz" | "imagen"; voz?: string; texto?: string; descripcion?: string }
 export interface EstudioApp {

@@ -9,7 +9,7 @@ async function crudo(ruta: string, init: RequestInit = {}) {
   if (!session?.tenantId || session.mode !== "live") throw new ApiError(403, "Sin sesión");
   const r = await fetch(RAIZ + ruta, { ...init, headers: { ...init.headers, Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId }, redirect: "error" });
   assertCurrent(); if (r.status === 401) { handleUnauthorized(); throw new ApiError(401, "Sin sesión"); }
-  if (!r.ok) { const v = await r.json().catch(() => ({})) as { detail?: string; error?: string }; throw new ApiError(r.status, v.detail ?? v.error ?? "estudio"); }
+  if (!r.ok) { const v = await r.json().catch(() => ({})) as { error?: string }; throw new ApiError(r.status, v.error ?? "estudio"); }
   return r;
 }
 export const vista = () => pide<VistaEstudio | { enabled: false }>("");
