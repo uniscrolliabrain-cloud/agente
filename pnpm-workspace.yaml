@@ -9,6 +9,18 @@ allowBuilds:
   protobufjs: false
 
 overrides:
+  # Versiones con fallos de seguridad ya corregidos, sin cambiar de versión mayor. Quitar cada una cuando su dueño la suba.
+  '@modelcontextprotocol/sdk@1': ^1.32.0
+  axios@1: ^1.21.0
+  body-parser@1: ^1.20.9
+  body-parser@2: ^2.4.0
+  cross-spawn@7: ^7.1.1
+  follow-redirects@1: ^1.16.2
+  shell-quote@1: ^1.11.0
+  source-map-js@1: ^1.2.2
+  undici@6: ^6.29.1
+  ws@8: ^8.23.0
+  zod@4: ^4.6.6
   '@agntia-branding/adapters': file:vendor/dogfooding-02/agntia-branding-adapters-0.1.0.tgz
   '@agntia-branding/api': file:vendor/dogfooding-02/agntia-branding-api-0.1.0.tgz
   '@agntia-branding/contracts': file:vendor/dogfooding-02/agntia-branding-contracts-0.1.0.tgz
