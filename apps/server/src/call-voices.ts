@@ -1,20 +1,18 @@
-// CALLS_V1 - voz de partida de cada profesional de AgntiaPro. Son voces publicas de
-// ElevenLabs, una distinta por persona; lo que se elija en Ajustes manda. LAIA no esta
-// aqui: la suya viene de ELEVENLABS_VOICE_ID.
-export const STARTING_VOICES: Readonly<Record<string, { id: string; name: string }>> = {
-  "agntia-marcos": { id: "DdKbXdRlBmj7Ty7N0FVr", name: "Juanjo Relatos" },
-  "agntia-ana-publicista": { id: "eZxqQzb5CuYo3Kl6EXfZ", name: "Sofia" },
-  "agntia-carla": { id: "GB7fZx4ubHWxbBE05abF", name: "Marina" },
-  "agntia-pedro": { id: "y2LYi48sSxgK0hpAS0Io", name: "Alexandersen" },
-  "agntia-antonio": { id: "JBFqnCBsd6RMkjVDRZzb", name: "George" },
-  "agntia-juan-gestoria": { id: "cjVigY5qzO86Huf0OWal", name: "Eric" },
-  "agntia-lucas": { id: "bIHbv24MWmeRgasZH58o", name: "Will" },
+// CALLS_V1 - voz de partida de cada profesional de AgntiaPro. Son voces propias, hechas en este servidor
+// (infra/servidor/voz), una distinta por persona; lo que se elija en Ajustes manda.
+export interface OwnVoice { id: string; name: string; provider: "own" }
+const own = (id: string, name: string): OwnVoice => ({ id, name, provider: "own" });
+/** LAIA y quien no tenga otra. */
+export const HOME_VOICE = own("lola", "Lola");
+export const STARTING_VOICES: Readonly<Record<string, OwnVoice>> = {
+  "agntia-marcos": own("paul", "Paul"), "agntia-ana-publicista": own("eve", "Eve"), "agntia-carla": own("vera", "Vera"), "agntia-pedro": own("giovanni", "Giovanni"),
+  "agntia-antonio": own("george", "George"), "agntia-juan-gestoria": own("charles", "Charles"), "agntia-lucas": own("marius", "Marius"),
 };
 
 /** ASISTENTE_VOZ_V1 - Claude y Codex no son profesionales: solo tienen voz, para leer lo que contestan en el terminal. */
 export const TOOL_SPEAKERS = [
-  { key: "claude", name: "Claude", role: "Terminal de Agntia Code", voice: { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel" } },
-  { key: "codex", name: "Codex", role: "Terminal de Agntia Code", voice: { id: "nPczCjzI2devNBz1zQrb", name: "Brian" } },
+  { key: "claude", name: "Claude", role: "Terminal de Agntia Code", voice: own("michael", "Michael") },
+  { key: "codex", name: "Codex", role: "Terminal de Agntia Code", voice: own("peter_yearsley", "Peter") },
 ] as const;
 
 /** SIMLI_V1 - cara de muestra de Simli, la que propone su guia. */

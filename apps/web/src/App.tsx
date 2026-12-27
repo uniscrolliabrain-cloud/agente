@@ -15,6 +15,7 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
+import { useReturnHome } from "./lib/return-home";
 import { AppBridgeContext, leaveDraft, rememberScreen } from "./lib/app-bridge";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
@@ -173,8 +174,8 @@ function Application() {
     clear: clearView,
   } = useViewResolver();
 
-  // COMMAND_CENTER_VIEW_V1 - la sesion abre en el centro de mando, no en el chat vacio.
-  const [view, setViewNow] = useState<AppView>(() => auth.personal ? "chat" : "today");
+  // COMMAND_CENTER_VIEW_V1 - la sesion abre siempre en Inicio, nunca en el chat.
+  const [view, setViewNow] = useState<AppView>("today");
   // MOTION_V1 - cambiar de pantalla: la actual se disuelve y la nueva se materializa.
   const viewNow = useRef(view);
   viewNow.current = view;
@@ -206,6 +207,7 @@ function Application() {
   const [mobileChat, setMobileChat] = useState(false);
   const chatFabRef = useRef<HTMLButtonElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [installSteps, setInstallSteps] = useState(false);
   // TU_EMPRESA_V1 - la meta-app sustituye el shell mientras está abierta.
   const [companyOpen, setCompanyOpen] = useState(() => auth.personal && new URLSearchParams(location.search).get("empresa") === "1");
   // AGNTIA_CODE_V1 - mismo patrón para el clon de código.
@@ -273,6 +275,8 @@ function Application() {
     onClose: () => { setSplit(null); setView("chat"); },
   });
   const { keep: keepThread } = studio;
+  // VOLVER_A_INICIO_V1 - solo sale del chat; cualquier otra pantalla se queda como estaba.
+  useReturnHome(Boolean(call) || activeChat.busy, () => { setMobileChat(false); if (viewNow.current === "chat") { setSplit(null); setView("today"); } });
   // REGALO_V1 - entrar por el enlace abre una conversación nueva con LAIA y, al terminar la animación, la llamada.
   const [gift, setGift] = useState(giftToken);
   const giftStage = useGiftStage(), giftThread = useRef<string | "opening" | null>(null);
@@ -605,7 +609,7 @@ function Application() {
 
   return (
     <CompanyBrandContext.Provider value={brand}>
-    <InstallAppNotice />
+    <InstallAppNotice onSteps={() => { setInstallSteps(true); setSettingsOpen(true); }} />
     <AppBridgeContext.Provider value={bridge}>
       <AppShell
         sidebar={sidebar}
@@ -735,7 +739,8 @@ function Application() {
 
       <SettingsMenu
         open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        startPage={installSteps ? "install" : "home"}
+        onClose={() => { setSettingsOpen(false); setInstallSteps(false); }}
         user={auth.user ?? null}
         identityReadOnly={!demoSession && isSyntheticWorkspace()}
         onSaved={(u) => {

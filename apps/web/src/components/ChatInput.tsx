@@ -287,9 +287,9 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
                 className="v2-composer-tool"
                 type="button"
                 disabled
-                aria-label="Próximamente: conversación de voz con ElevenLabs"
+                aria-label="Próximamente: conversación de voz"
                 aria-describedby={availabilityId}
-                title="Próximamente: conversación de voz con ElevenLabs"
+                title="Próximamente: conversación de voz"
               >
                 <MessageCircle size={16} aria-hidden="true" />
               </button>

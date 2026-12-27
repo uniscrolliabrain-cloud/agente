@@ -3,7 +3,7 @@ import { serverTimes, type ServerTimes } from "../lib/call-timing";
 import { apiFetch, ApiError, captureSession, handleUnauthorized } from "./client";
 
 export interface CallPick { id: string; name: string }
-/** De quién es la voz. Sin decirlo, de ElevenLabs; `own`, de este servidor (VOZ_PROPIA_V1). */
+/** De quién es la voz. Solo quedan las de este servidor (VOZ_PROPIA_V1). */
 export interface VoicePick extends CallPick { provider?: "own" }
 /** Quién pone la cara. Sin decirlo, Anam. */
 export type FaceProvider = "anam" | "simli";
