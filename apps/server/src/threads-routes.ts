@@ -1,3 +1,5 @@
+// Conversaciones y revisiones de presentación.
+import { projectResponseEdit, responseDigest } from "./engine/response-edit-patch.ts";
 import { appendResponseRevision, type ResponseRevisionSeries } from "./engine/response-revisions.ts";
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
@@ -189,7 +191,9 @@ export function threadRoutes(
       revisionId: z.uuid(),
       expectedContent: z.string().max(32000),
       content: z.string().max(32000).refine(v => !!v.trim()),
+      selection: z.strictObject({ start: z.number().int().nonnegative(), end: z.number().int().positive(), replacement: z.string().max(32000) }).optional(),
     }).strict().parse(await c.req.json());
+    if (body.selection && process.env.AGNTIA_RESPONSE_SELECTION !== "true") throw new AppError("Edición parcial desactivada", 404);
     const series = await db.transaction(async tx => {
       const thread = await tx.get<Thread>(owner, "threads", id);
       if (!thread) throw new AppError("Thread not found", 404);
@@ -205,7 +209,22 @@ export function threadRoutes(
       const all = record?.series ?? [];
       let next: ResponseRevisionSeries;
       try {
-        next = appendResponseRevision(all.find(s => s.messageId === body.messageId), original.data, body.expectedContent,
+        const previous = all.find(s => s.messageId === body.messageId);
+        if (body.selection) {
+          const { start, end, replacement } = body.selection;
+          const index = previous?.revisions.findIndex(r => r.id === body.revisionId) ?? -1;
+          const base = index < 0 ? previous?.revisions.at(-1) : previous?.revisions[index - 1];
+          const content = base?.content ?? original.data.content;
+          if (end <= start || body.expectedContent !== content) throw Error("Selección obsoleta");
+          const snapshot = { threadId: id, messageId: body.messageId, revisionId: base?.id ?? null, content };
+          const patched = projectResponseEdit(snapshot, {
+            threadId: id, messageId: body.messageId, baseRevisionId: snapshot.revisionId,
+            baseDigest: responseDigest(content), authority: "none",
+            patches: [{ start, end, replacement, expected: content.slice(start, end) }],
+          });
+          if (patched !== body.content) throw Error("Cambios fuera de la selección");
+        }
+        next = appendResponseRevision(previous, original.data, body.expectedContent,
           { id: body.revisionId, actorId, createdAt: new Date().toISOString(), content: body.content });
       } catch {
         throw new AppError("Response revision conflict or limit exceeded", 409);

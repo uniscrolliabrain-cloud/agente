@@ -102,6 +102,7 @@ import { LlmPlanner } from "./planner/llm-planner.ts";
 import { LlmReplanner } from "./planner/replanner.ts";
 // VERIFIER_V1 - verifica outcomes.
 import { DeterministicVerifier } from "./verification/verifier.ts";
+import { verificationReports } from "./verification/events.ts";
 import { LlmVerifier } from "./verification/llm-verifier.ts";
 // BUSINESS_OS_ORCHESTRATOR_V1 - ciclo completo.
 import { BusinessOSOrchestrator } from "./orchestrator/orchestrator.ts";
@@ -351,7 +352,8 @@ export class AgentService {
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
     this.planner = new LlmPlanner(config, new StubPlanner(), (tenantId) => this.tenantConfigForTenant(tenantId));
     const deterministic = new DeterministicVerifier();
-    this.verifier = new LlmVerifier(config, deterministic, (tenantId) => this.tenantConfigForTenant(tenantId));
+    this.verifier = new LlmVerifier(config, deterministic, (tenantId) => this.tenantConfigForTenant(tenantId),
+      process.env.AGNTIA_VERIFICATION_EVENTS === "true" && bus ? verificationReports(bus) : undefined);
     // ORCHESTRATOR_DEPS_WIRE_V1 - el orquestador recibe las deps.
     this.orchestrator = new BusinessOSOrchestrator({
       context: {

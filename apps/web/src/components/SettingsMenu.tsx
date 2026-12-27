@@ -6,6 +6,7 @@ import { AudioLines, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight,
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import BrowserPushSetting from "./BrowserPushSetting";
+import LearningReview from "./LearningReview";
 import CompanyBrandSettings from "./CompanyBrandSettings";
 import CallFacesPage from "./CallFacesPage";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
@@ -39,8 +40,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs" | "brand";
-const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "welabs" | "brand" | "recipes";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", welabs: "WeLabs", brand: "Marca de empresa", recipes: "Recetas propuestas" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -178,6 +179,7 @@ function SettingsDialog({
             <div className="aj-group">
               {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}
               {!demo && <BrowserPushSetting key={user.tenantId} />}
+              {canEditBrand && import.meta.env.VITE_AGNTIA_LEARNING_REVIEW === "true" && row(<Sparkles size={20} aria-hidden="true" />, "Recetas propuestas", () => setPage("recipes"))}
               {canEditBrand && row(<Building2 size={20} aria-hidden="true" />, "Marca de empresa", () => setPage("brand"))}
               {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
               {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
@@ -212,6 +214,7 @@ function SettingsDialog({
             ))}
           </div>
         )}
+        {page === "recipes" && canEditBrand && <LearningReview key={user.tenantId} />}
         {page === "brand" && canEditBrand && <CompanyBrandSettings initialName={tenantLabel} />}
         {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
         {page === "github" && <GitHubPage status={github} failed={githubFailed} onRefresh={refreshGithub} />}

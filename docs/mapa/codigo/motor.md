@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 100 archivos, 20.555 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 101 archivos, 20.630 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -31,11 +31,11 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [presence.ts](../../../apps/server/src/engine/presence.ts) · 105 líneas · lo usan 2 — Quién está mirando ahora mismo cada cosa. Dentro: `PresenceService`, `globalPresence`, `PresenceEntry`.
 - [published-card.ts](../../../apps/server/src/engine/published-card.ts) · 154 líneas · lo usan 2 · 2 pruebas — Tarjeta de texto aprobada: publicarla y comprobar que no ha cambiado. Dentro: `CARD_CHANNELS`, `CARD_REFERENCE_KINDS`, `cardContentHash`, `makePublishedCard`, `publishCardVersion`.
 - [reading-tools.ts](../../../apps/server/src/engine/reading-tools.ts) · 215 líneas · lo usan 2 · 1 prueba — Lo que cualquier agente del chat puede consultar mientras conversa. Dentro: `readingTools`, `professionalReadings`.
-- [response-edit-patch.ts](../../../apps/server/src/engine/response-edit-patch.ts) · 55 líneas · lo usan 4 · 1 prueba — Calcula cómo queda una respuesta al cambiar un trozo. Dentro: `responseDigest`, `responseEditProposalSchema`, `projectResponseEdit`, `ResponseEditProposal`, `ResponseEditSnapshot`.
+- [response-edit-patch.ts](../../../apps/server/src/engine/response-edit-patch.ts) · 55 líneas · lo usan 5 · 1 prueba — Calcula cómo queda una respuesta al cambiar un trozo. Dentro: `responseDigest`, `responseEditProposalSchema`, `projectResponseEdit`, `ResponseEditProposal`, `ResponseEditSnapshot`.
 - [response-revisions.ts](../../../apps/server/src/engine/response-revisions.ts) · 34 líneas · lo usan 4 · 1 prueba — Versiones de una respuesta editada. Dentro: `appendResponseRevision`, `ResponseRevision`, `ResponseRevisionSeries`.
 - [retry.ts](../../../apps/server/src/engine/retry.ts) · 92 líneas · lo usan 4 · 2 pruebas — Reintenta esperando cada vez más. Dentro: `defaultIsRetryable`, `retryWithBackoff`, `RetryOptions`.
 - [routes.ts](../../../apps/server/src/engine/routes.ts) · 806 líneas · lo usa app.ts — Rutas del agente: tareas, roles, memoria, avisos y búsqueda. Dentro: `agentRoutes`.
-- [service.ts](../../../apps/server/src/engine/service.ts) · 3558 líneas · lo usan 27 · 7 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
+- [service.ts](../../../apps/server/src/engine/service.ts) · 3560 líneas · lo usan 28 · 7 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
 - [sop-executor.ts](../../../apps/server/src/engine/sop-executor.ts) · 1511 líneas · lo usa service.ts · 6 pruebas — Ejecuta un procedimiento paso a paso: modelo, herramientas, cálculos y aprobaciones. Pieza central. Dentro: `SOPExecutor`, `assertSopResumeBinding`, `communicationProposalKey`.
 - [sop-triggers.ts](../../../apps/server/src/engine/sop-triggers.ts) · 284 líneas · lo usan 3 · 6 pruebas — Decide cuándo salta un procedimiento: por hora, correo o aviso. Dentro: `parseCron`, `EMAIL_HAYSTACK_MAX`, `compileEmailMatcher`, `validateSopTrigger`, `SOPTriggerEvaluator`.
 - [spoken.ts](../../../apps/server/src/engine/spoken.ts) · 34 líneas · lo usan 6 · 4 pruebas — En una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. Dentro: `isCall`, `spokenStyle`, `clockText`, `ANSWER_FIRST`, `localTime`.
@@ -43,7 +43,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [task-board-read.ts](../../../apps/server/src/engine/task-board-read.ts) · 56 líneas · lo usa routes.ts · 1 prueba — Lista de tareas para el tablero, por páginas y con permiso. Dentro: `readTaskBoard`.
 - [task-plans.ts](../../../apps/server/src/engine/task-plans.ts) · 52 líneas · lo usa service.ts · 1 prueba — Pasos previstos para cada tipo de tarea. Dentro: `DEFAULT_PLANS`, `planForKind`, `TaskKind`.
 - [tenant-records.ts](../../../apps/server/src/engine/tenant-records.ts) · 300 líneas · lo usa migrate-vertical-slice-records.ts · 1 prueba — Lee y guarda registros comprobando siempre la empresa. Dentro: `RECORD_KINDS`, `scopeOfKind`, `isClassified`, `recordOwner`, `parseRecordOwner`.
-- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 382 líneas · lo usan 35 · 83 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
+- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 382 líneas · lo usan 36 · 83 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
 - [transaction.ts](../../../apps/server/src/engine/transaction.ts) · 76 líneas · lo usa service.ts — Ayudas para guardar varias cosas de una vez. Dentro: `withTransaction`, `upsertIdempotent`, `withIdempotency`.
 - [user-presence.ts](../../../apps/server/src/engine/user-presence.ts) · 61 líneas · lo usan 3 · 1 prueba — Sabe si hay alguien delante: sin nadie, no se gasta. Dentro: `asksForWork`, `pauseAfterMs`, `UserPresence`.
 - [whatsapp-inbound.ts](../../../apps/server/src/engine/whatsapp-inbound.ts) · 175 líneas · lo usa whatsapp-routes.ts · 1 prueba — Recibe mensajes de WhatsApp y los pone en cola. Dentro: `whatsappBindings`, `extractIncomingMessages`, `bindingFor`, `validateBinding`, `enqueueIncoming`.
@@ -144,8 +144,9 @@ Buscador general.
 
 Comprobar si un trabajo está bien hecho.
 
-- [llm-verifier.ts](../../../apps/server/src/engine/verification/llm-verifier.ts) · 140 líneas · lo usa service.ts — Un modelo opina si un trabajo está bien; si falla, vale la comprobación por reglas. Dentro: `LlmVerifier`, `rememberFewShot`, `VerifierFewShot`.
-- [verifier.ts](../../../apps/server/src/engine/verification/verifier.ts) · 72 líneas · lo usan 2 · 2 pruebas — Comprueba por reglas si un trabajo cumple su objetivo. Dentro: `DeterministicVerifier`, `Verifier`.
+- [events.ts](../../../apps/server/src/engine/verification/events.ts) · 53 líneas · lo usan 2 · 1 prueba — Registra los veredictos y cuenta el acuerdo solo cuando hubo una segunda opinión. Dentro: `verificationReports`, `readVerificationStats`.
+- [llm-verifier.ts](../../../apps/server/src/engine/verification/llm-verifier.ts) · 160 líneas · lo usan 2 — Un modelo opina si un trabajo está bien; si falla, vale la comprobación por reglas. Dentro: `LlmVerifier`, `rememberFewShot`, `VerificationObservation`, `VerifierFewShot`.
+- [verifier.ts](../../../apps/server/src/engine/verification/verifier.ts) · 72 líneas · lo usan 2 · 3 pruebas — Comprueba por reglas si un trabajo cumple su objetivo. Dentro: `DeterministicVerifier`, `Verifier`.
 
 ## apps/server/src/engine/views
 

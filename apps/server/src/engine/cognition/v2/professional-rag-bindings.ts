@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { resolvePublishedKnowledgeReferences } from "../../agents/personas/actor-knowledge.ts";
+import { digest } from "./storage.ts";
 import { preparedRagSourceVersion, type PreparedRagPort, type ProfessionalRagPin } from "./rag.ts";
 import { professionalRagScopeSchema, type ProfessionalRagScope } from "./professional-rag-scope.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
@@ -16,7 +17,7 @@ const bindingSchema=z.strictObject({
 /** Trusted host supplies authorized bindings, not browser data. This adapter does
  * not issue approvals, register documents, or expand the underlying RAG ACL. */
 export async function resolveProfessionalRagPins(
-  identity:CognitiveIdentity, rawScope:ProfessionalRagScope, declaredRefs:readonly string[],
+  identity:Pick<CognitiveIdentity,"tenantId"|"actorId"|"owner">, rawScope:ProfessionalRagScope, declaredRefs:readonly string[],
   rawBindings:readonly unknown[], rag:Pick<PreparedRagPort,"source">,
   assertCurrent:()=>Promise<void>,
 ):Promise<ProfessionalRagPin[]> {
@@ -49,7 +50,7 @@ export async function resolveProfessionalRagPins(
  * Rows are owner-specific, not tenant-wide grants. No rows means no pins.
  * The writer/approval workflow must be certified before enabling this port. */
 export function createProfessionalRagBindingReader(db: Pick<import("../../../db.ts").Store,"select">) {
-  return async (identity:CognitiveIdentity, rawScope:ProfessionalRagScope, refs:readonly string[]):Promise<readonly unknown[]> => {
+  return async (identity:Pick<CognitiveIdentity,"tenantId"|"actorId"|"owner">, rawScope:ProfessionalRagScope, refs:readonly string[]):Promise<readonly unknown[]> => {
     const scope=professionalRagScopeSchema.parse(rawScope);
     if(scope.tenantId!==identity.tenantId||scope.actorId!==identity.actorId||refs.length>100)
       throw Error("RAG_PROFESSIONAL_SCOPE");
@@ -67,26 +68,29 @@ export function createProfessionalRagBindingReader(db: Pick<import("../../../db.
   };
 }
 
+export function professionalRagBindingDigest(scope: ProfessionalRagScope, owner: string, rawBinding: unknown): string {
+  return digest(["professional-rag-binding-approval-v1", professionalRagScopeSchema.parse(scope), owner, bindingSchema.parse(rawBinding)]);
+}
+
 /** Internal publication adapter. The caller must supply a trusted governance
  * verifier binding the exact document, owner, source version and activation.
  * Not an HTTP handler and not enabled by default. */
 export async function registerProfessionalRagBinding(
   db: import("../../../db.ts").Store,
-  identity:CognitiveIdentity, rawScope:ProfessionalRagScope,
+  identity:Pick<CognitiveIdentity,"tenantId"|"actorId"|"owner">, rawScope:ProfessionalRagScope,
   declaredRefs:readonly string[], rawBinding:unknown,
   rag:Pick<PreparedRagPort,"source">,
   approvalId:string,
   assertApproved:(proof:{tenantId:string;approvalId:string;digest:string},tx:import("../../../db.ts").Store)=>Promise<void>,
   assertCurrent:()=>Promise<void>,
 ) {
-  const {digest}=await import("./storage.ts");
   const scope=professionalRagScopeSchema.parse(rawScope);
   const binding=bindingSchema.parse(rawBinding);
   if(!approvalId.trim()||!binding.documentId.startsWith("professional:")||
     binding.classification!=="professional"||!declaredRefs.includes(binding.ref))
     throw Error("RAG_BINDING_PUBLICATION_DENIED");
   const id=digest(["professional-rag-binding-v1",scope.tenantId,identity.actorId,identity.owner,scope.publicationId,binding.ref]);
-  const proof={tenantId:scope.tenantId,approvalId,digest:digest(["professional-rag-binding-approval-v1",scope,identity.owner,binding])};
+  const proof={tenantId:scope.tenantId,approvalId,digest:professionalRagBindingDigest(scope,identity.owner,binding)};
   return db.transaction(async tx=>{
     await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+scope.tenantId]);
     await assertApproved(proof,tx);

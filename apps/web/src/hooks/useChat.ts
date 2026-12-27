@@ -3,7 +3,7 @@ import type { AheadState } from "../api/calls";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
-import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
+import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseEditRequest, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
 import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
@@ -406,7 +406,7 @@ export function useChat(
   const shown = useMemo(() => partials.length === 0 ? messages
     : messages.flatMap((m) => [m, ...partials.filter((p) => p.after === m.id).map((p) => p.message)]), [messages, partials]);
 
-  const editResponse = useCallback(async (edit: { messageId: string; expectedContent: string; content: string }) => {
+  const editResponse = useCallback(async (edit: Omit<ResponseEditRequest, "revisionId">) => {
     const session = captureSession();
     const scope = editScope.current;
     if (!enabled || !scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||

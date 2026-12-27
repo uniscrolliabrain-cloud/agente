@@ -205,12 +205,15 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
     verified: z.boolean(),
     method: z.enum(["deterministic", "llm", "hybrid", "manual"]),
     confidence: z.number().min(0).max(1),
+    deterministic: z.boolean().optional(),
+    advisory: z.boolean().optional(),
   }),
   "verification.disagreement": z.object({
     ...base,
     goalId: z.string().max(200).optional(),
     deterministic: z.boolean(),
     llm: z.boolean(),
+    advisoryOnly: z.literal(true).optional(),
   }),
   // WORKSPACE_EVENT_SCHEMAS_V1 - sobre comun de eventos de workspace.
   // Los payloads especificos se validan en el adapter del bus por workspace.

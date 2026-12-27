@@ -15,16 +15,35 @@ import type {
   VerificationResult,
 } from "../../../../../packages/domain/src/index.ts";
 import type { Verifier } from "./verifier.ts";
+import { backgroundFailure } from "../../log.ts";
+
+export type VerificationObservation = {
+  goal: Goal;
+  result: VerificationResult;
+  deterministic: boolean;
+  advisory?: boolean;
+};
 
 export class LlmVerifier implements Verifier {
   constructor(
     private readonly config: Config,
     private readonly inner: Verifier,
     private readonly tenantConfigFor?: (tenantId: string) => Promise<TenantConfig | undefined>,
+    private readonly report?: (observed: VerificationObservation) => Promise<void>,
   ) {}
 
   async verify(goal: Goal, outcome: Outcome): Promise<VerificationResult> {
     const base = await this.inner.verify(goal, outcome);
+    let advisory: boolean | undefined;
+    const result = await this.advise(goal, outcome, base, opinion => { advisory = opinion; });
+    if (this.report) {
+      await this.report({ goal, result, deterministic: base.verified, advisory })
+        .catch(error => backgroundFailure("aviso del verificador", error));
+    }
+    return result;
+  }
+
+  private async advise(goal: Goal, outcome: Outcome, base: VerificationResult, note: (opinion: boolean) => void): Promise<VerificationResult> {
     // VERIFIER_DETERMINISTIC_VETO_V1 (core-10 PS-03 O76): model cannot override failed criteria.
     if (base.verified || outcome.status !== "achieved" || base.failedCriteria.length > 0) return base;
     if (outcome.evidence.length === 0) return base;
@@ -100,6 +119,7 @@ export class LlmVerifier implements Verifier {
       if (jsonStart < 0 || jsonEnd < 0) return base;
       const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1));
       if (typeof parsed.verified !== "boolean") return base;
+      note(parsed.verified);
       return {
         // Advisory only: missing deterministic evidence cannot be certified by a model.
         verified: false,
