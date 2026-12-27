@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BIG_SEED } from "../../../packages/domain/src/world-doc.ts";
 import { BOCA, CLAROS_BOSQUE, PRIMERA_ORILLA, RAICES, SENDAS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices } from "../src/workspaces/world-studio-v1/live/bosque.ts";
-import { WATER_Y, heightAt, pathsOf, pesoRaices } from "../src/workspaces/world-studio-v1/live/worldgen.ts";
+import { WATER_Y, heightAt, pathsOf, pesoRaices, sendasDelBosque } from "../src/workspaces/world-studio-v1/live/worldgen.ts";
 
 test("los claros tienen vecinos y todos se alcanzan desde el comienzo de su capa", () => {
   for (const [capa, inicio] of [["isla", "umbral"], ["raices", "debajo"]] as const) {
@@ -33,7 +33,8 @@ test("la boca baja sobre suelo seco y los senderos dibujados mantienen la altura
     assert.ok(fondo > WATER_Y);
     assert.ok(heightAt(seed, BOCA.x + 29, BOCA.z) - fondo > 6);
     assert.ok(pesoRaices(RAICES.x, RAICES.z) > 0.18);
-    const trazos = pathsOf(seed).slice(-SENDAS_BOSQUE.length);
+    assert.equal(pathsOf(seed).length, 3);
+    const trazos = sendasDelBosque(seed);
     assert.equal(trazos.length, SENDAS_BOSQUE.length);
     for (const camino of trazos) {
       assert.ok(camino.tiles.length > 1);
