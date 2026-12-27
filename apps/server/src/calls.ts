@@ -1,4 +1,4 @@
-// CALLS_V1 - voz (ElevenLabs) y cara (Anam o Simli) de cada profesional en las llamadas del chat.
+// CALLS_V1 - voz (la de este servidor) y cara (Anam o Simli) de cada profesional en las llamadas del chat.
 //
 // El cerebro sigue siendo el chat de siempre: aqui solo se convierte texto en voz, voz en
 // texto y se abre la cara. Las llaves no salen del servidor. Cada profesional usa la voz y
@@ -8,11 +8,11 @@ import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { resolveAllSkins } from "./engine/agents/personas/resolver.ts";
-import { SIMLI_RUBY, STARTING_FACES, STARTING_VOICES, TOOL_SPEAKERS } from "./call-voices.ts";
+import { HOME_VOICE, SIMLI_RUBY, STARTING_FACES, STARTING_VOICES, TOOL_SPEAKERS } from "./call-voices.ts";
 import { redactSecrets } from "./code/terminal-control.ts";
 import type { AheadReply } from "./engine/cognition/v2/anticipation.ts";
 import { AppError } from "./errors.ts";
-import { earPasses, own, ownVoices, ownSpeech, SPARE_VOICES, type OwnService } from "./own-speech.ts";
+import { earPasses, own, ownVoices, ownSpeech, type OwnService } from "./own-speech.ts";
 
 const KIND = "callFaces";
 /** El asistente general, cuando la empresa no tiene una LAIA publicada. */
@@ -20,13 +20,13 @@ const HOME = "home";
 const MAX_AUDIO = 6 * 1024 * 1024;
 
 const pick = z.strictObject({ id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), name: z.string().trim().min(1).max(120) });
-/** Sin decir de quién es, la voz es de ElevenLabs: así siguen valiendo las ya elegidas. */
-const voicePick = pick.extend({ provider: z.literal("own").optional() });
+/** Todas las voces son de este servidor. Lo guardado sin `own` era de ElevenLabs, que ya no habla: le toca la suya de partida. */
+const voicePick = pick.extend({ provider: z.literal("own") });
 type Voice = z.infer<typeof voicePick>;
 /** Sin decir quién la pone, la cara es de Anam: así siguen valiendo las ya elegidas. */
 const facePick = pick.extend({ provider: z.enum(["anam", "simli"]).optional() });
 type Face = z.infer<typeof facePick>;
-interface Look { id: string; voice?: Voice | null; /** La última de ElevenLabs: el repuesto si la propia falla. */ spare?: Voice | null; face?: Face | null }
+interface Look { id: string; voice?: { id: string; name: string; provider?: string | undefined } | null; face?: Face | null }
 const lookInput = z.strictObject({ voice: voicePick.nullable().optional(), face: facePick.nullable().optional() });
 const speechInput = z.strictObject({ agent: z.string().min(1).max(200), text: z.string().trim().min(1).max(1500), rate: z.union([z.literal(16000), z.literal(24000)]) });
 
@@ -35,14 +35,13 @@ export interface CallsDeps {
   db: Pick<Store, "get" | "put">;
   registry: PersonaRegistry;
   elevenLabsApiKey?: string;
-  /** VOZ_PROPIA_V1 - voz y dictado de este servidor. ElevenLabs queda de repuesto. */
+  /** VOZ_PROPIA_V1 - voz y dictado de este servidor. ElevenLabs solo queda de repuesto para el dictado. */
   ownVoice?: OwnService;
   ownEar?: OwnService;
   anamApiKey?: string;
   simliApiKey?: string;
   simliFaceId?: string;
-  /** Voz y cara de LAIA que ya vienen en la configuracion. */
-  elevenLabsVoiceId?: string;
+  /** Cara de LAIA que ya viene en la configuracion. */
   anamAvatarId?: string;
   /** PRESENTER_EN_VIVO_V1 - lo que se le va entendiendo a la persona, para ir preparando la respuesta. */
   hearing?: (scope: { tenantId: string; owner: string }, threadId: string, text: string, agent?: string) => Promise<void>;
@@ -84,6 +83,9 @@ export function callsRoutes(deps: CallsDeps) {
         : `${service} no pudo completarlo (${response.status}).`, 502);
   };
 
+  /** Lo elegido, si es una voz propia o «sin voz». Quien tenía una de ElevenLabs habla con la suya de partida. */
+  const chosen = (look: Look | null | undefined, starting: Voice | null): Voice | null => !look?.voice ? look?.voice === null ? null : starting
+    : look.voice.provider === "own" ? { ...look.voice, provider: "own" } : starting ?? HOME_VOICE;
   const agents = async (owner: string, tenantId: string): Promise<CallAgent[]> => {
     const people = resolveAllSkins(deps.registry, tenantId).filter((skin) => {
       const entry = deps.registry.get(tenantId, skin.personaId);
@@ -97,13 +99,13 @@ export function callsRoutes(deps: CallsDeps) {
       const look = await deps.db.get<Look>(owner, KIND, a.key);
       // La configurada es solo de LAIA: a los demas no se les presta. Lo elegido en Ajustes manda, tambien «sin elegir».
       const laia = a.key === HOME || a.name.trim().toLowerCase() === "laia";
-      const usual = (id: string | undefined, name: string): Voice | null => laia && id && pick.shape.id.safeParse(id).success ? { id, name } : null;
-      return { ...a, voice: look?.voice === undefined ? usual(deps.elevenLabsVoiceId, "Voz de LAIA") ?? STARTING_VOICES[a.key] ?? null : look.voice, face: look?.face === undefined ? usual(deps.anamAvatarId, "Cara de LAIA") ?? STARTING_FACES[a.key] ?? null : look.face };
+      const usual = (id: string | undefined, name: string): { id: string; name: string } | null => laia && id && pick.shape.id.safeParse(id).success ? { id, name } : null;
+      return { ...a, voice: chosen(look, STARTING_VOICES[a.key] ?? (laia ? HOME_VOICE : null)), face: look?.face === undefined ? usual(deps.anamAvatarId, "Cara de LAIA") ?? STARTING_FACES[a.key] ?? null : look.face };
     }));
   };
   const tools = async (owner: string): Promise<CallAgent[]> => Promise.all(TOOL_SPEAKERS.map(async ({ key, name, role, voice }) => {
     const look = await deps.db.get<Look>(owner, KIND, key);
-    return { key, name, role, portrait: null, voice: look?.voice === undefined ? voice : look.voice, face: null };
+    return { key, name, role, portrait: null, voice: chosen(look, voice), face: null };
   }));
   const agent = async (owner: string, tenantId: string, key: string): Promise<CallAgent> => {
     const tool = (await tools(owner)).find((a) => a.key === key);
@@ -114,23 +116,11 @@ export function callsRoutes(deps: CallsDeps) {
     return found;
   };
 
-  /** La voz de ElevenLabs de alguien que ahora habla con una propia: la que tenía o, si no, la suya de partida. */
-  const usualVoice = async (owner: string, who: CallAgent): Promise<{ id: string } | null> => {
-    const spare = (await deps.db.get<Look>(owner, KIND, who.key))?.spare;
-    if (spare) return spare;
-    const laia = who.key === HOME || who.name.trim().toLowerCase() === "laia";
-    return laia && deps.elevenLabsVoiceId ? { id: deps.elevenLabsVoiceId } : STARTING_VOICES[who.key] ?? TOOL_SPEAKERS.find((tool) => tool.key === who.key)?.voice ?? null;
-  };
-
-  app.get("/", async (c) => c.json({ voice: Boolean((deps.elevenLabsApiKey || deps.ownVoice) && (deps.elevenLabsApiKey || deps.ownEar)), video: Boolean(deps.anamApiKey || deps.simliApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId),
+  app.get("/", async (c) => c.json({ voice: Boolean(deps.ownVoice && (deps.ownEar || deps.elevenLabsApiKey)), video: Boolean(deps.anamApiKey || deps.simliApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId),
     tools: await deps.canUseCode?.(c.get("ctx")!) ? await tools(c.get("owner")) : [] }));
 
   app.get("/options", async (c) => {
     const signal = c.req.raw.signal;
-    const voices = async () => {
-      const data = await (await ask("ElevenLabs", "https://api.elevenlabs.io/v1/voices", {}, signal)).json() as { voices?: { voice_id: string; name: string; preview_url?: string | null }[] };
-      return (data.voices ?? []).map((v) => ({ id: v.voice_id, name: v.name, preview: v.preview_url?.startsWith("https://") ? v.preview_url : null }));
-    };
     const faces = async () => {
       const all: { id: string; name: string; image: string | null }[] = [];
       for (let page = 1; page <= 10; page++) {
@@ -147,17 +137,17 @@ export function callsRoutes(deps: CallsDeps) {
       try { return { items: await work(), error: null }; }
       catch (e) { return { items: [] as T[], error: e instanceof AppError ? e.message : "No se pudo leer la lista." }; }
     };
-    const [mine, v, f] = await Promise.all([settle(Boolean(deps.ownVoice), () => ownVoices(http, deps.ownVoice!, signal)), settle(Boolean(deps.elevenLabsApiKey), voices), settle(Boolean(deps.anamApiKey), faces)]);
+    const [mine, f] = await Promise.all([settle(Boolean(deps.ownVoice), () => ownVoices(http, deps.ownVoice!, signal)), settle(Boolean(deps.anamApiKey), faces)]);
     const own = pick.shape.id.safeParse(deps.simliFaceId).data;
     const simli = deps.simliApiKey ? [...(own ? [{ id: own, name: "LAIA · Simli" }] : []), ...(own === SIMLI_RUBY.id ? [] : [SIMLI_RUBY])].map((face) => ({ ...face, image: null, provider: "simli" as const })) : [];
-    return c.json({ voices: { items: [...mine.items, ...v.items], error: [mine.error, v.error].filter(Boolean).join(" ") || null }, faces: { ...f, items: [...simli, ...f.items] } });
+    return c.json({ voices: mine, faces: { ...f, items: [...simli, ...f.items] } });
   });
 
   app.put("/agents/:key", async (c) => {
     const input = lookInput.parse(await c.req.json());
     const owner = c.get("owner"), current = await agent(owner, c.get("ctx")!.tenantId, c.req.param("key"));
     const voice = input.voice === undefined ? current.voice : input.voice, face = input.face === undefined ? current.face : input.face;
-    await deps.db.put<Look>(owner, KIND, { ...(await deps.db.get<Look>(owner, KIND, current.key)), id: current.key, ...(input.voice === undefined ? {} : { voice, ...(voice?.provider === "own" && current.voice && current.voice.provider !== "own" ? { spare: current.voice } : {}) }), ...(input.face === undefined ? {} : { face }) });
+    await deps.db.put<Look>(owner, KIND, { ...(await deps.db.get<Look>(owner, KIND, current.key)), id: current.key, ...(input.voice === undefined ? {} : { voice }), ...(input.face === undefined ? {} : { face }) });
     return c.json({ ...current, voice, face });
   });
 
@@ -168,23 +158,13 @@ export function callsRoutes(deps: CallsDeps) {
     const who = await agent(c.get("owner"), c.get("ctx")!.tenantId, input.agent);
     const found = performance.now();
     if (!who.voice) throw new AppError(`${who.name} todavía no tiene voz. Elígesela en Ajustes.`, 409);
-    const signal = c.req.raw.signal, stream = (body: BodyInit | null, by = "proveedor") => new Response(body, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "Server-Timing": took({ quien: found - from, [by]: performance.now() - found }) } });
-    // VOZ_PROPIA_V1 - sin llave de ElevenLabs, quien tenía una voz suya habla con una propia.
-    const mine = who.voice.provider === "own" ? who.voice.id : deps.elevenLabsApiKey ? null : deps.ownVoice ? SPARE_VOICES[who.key] ?? "lola" : null;
-    let voice = who.voice.id;
-    if (mine) {
-      const body = deps.ownVoice ? await ownSpeech(http, deps.ownVoice, { voz: mine, texto: input.text, hz: input.rate }, signal) : null;
-      if (body) return stream(body, "propio");
-      signal.throwIfAborted();
-      const spare = await usualVoice(c.get("owner"), who);
-      if (!deps.elevenLabsApiKey || !spare) throw new AppError("La voz propia no responde ahora mismo.", 502);
-      voice = spare.id;
-    }
-    const response = await ask("ElevenLabs", `https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=pcm_${input.rate}`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: input.text, model_id: "eleven_flash_v2_5", language_code: "es" }),
-    }, signal);
-    return stream(response.body);
+    if (!deps.ownVoice) throw new AppError("Las voces de este servidor no están encendidas.", 503);
+    const signal = c.req.raw.signal, say = () => ownSpeech(http, deps.ownVoice!, { voz: who.voice!.id, texto: input.text, hz: input.rate }, signal);
+    // Un tropiezo suelto se repite una vez: no hay otra voz que la sustituya.
+    let body = await say();
+    if (!body) { signal.throwIfAborted(); body = await say(); }
+    if (!body) throw new AppError("La voz no responde ahora mismo.", 502);
+    return new Response(body, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "Server-Timing": took({ quien: found - from, propio: performance.now() - found }) } });
   });
 
   /** VOZ_PROPIA_V1 - muestra de una voz propia, para elegirla de oído. El texto es siempre el mismo. */
@@ -223,7 +203,7 @@ export function callsRoutes(deps: CallsDeps) {
     const response = await ask("Anam", "https://api.anam.ai/v1/auth/session-token", {
       method: "POST", headers: { "Content-Type": "application/json" },
       // En vertical, como un teléfono; ese formato es del modelo cara-4.
-      // La voz llega de ElevenLabs y las respuestas del chat: Anam solo pone la cara.
+      // La voz llega de este servidor y las respuestas del chat: Anam solo pone la cara.
       body: JSON.stringify({ personaConfig: { avatarId: who.face.id, avatarModel: "cara-4", enableAudioPassthrough: true }, sessionOptions: { videoWidth: 768, videoHeight: 1152 } }),
     }, c.req.raw.signal);
     const { sessionToken } = await response.json() as { sessionToken?: unknown };
