@@ -102,3 +102,6 @@ html[data-theme="dark"] .aj-field em { color: #ff9b8f; }
 .aj .mo-chips button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px; border: 0; border-radius: 23px; background: var(--aj-fill); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .aj .mo-chips button[aria-checked="true"] { background: var(--aj-deep); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .mo-card, .mo-switch, .mo-switch::after { transition: none; } }
+
+.aj-install p, .aj-install li { font-size: 16px; line-height: 1.5; }
+.aj-install ol { display: grid; gap: 14px; margin: 12px 0 0; padding-left: 22px; }

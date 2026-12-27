@@ -31,44 +31,42 @@ function room(deps: Partial<CallsDeps> = {}, saved: Record<string, unknown> = {}
   app.use("*", async (c, next) => { c.set("owner", "u1"); c.set("ctx", { tenantId: "agntia" }); await next(); });
   app.onError((e, c) => c.json({ error: e.message }, (e instanceof AppError ? e.status : 422) as 422));
   app.route("/", callsRoutes({ db: { get: async (_o: string, _k: string, id: string) => db.get(id) ?? null, put: async (_o: string, _k: string, row: { id: string }) => { db.set(row.id, row); } } as never,
-    registry: { list: () => [], get: () => undefined } as never, elevenLabsVoiceId: "voz-laia", fetch: http, ...deps }));
+    registry: { list: () => [], get: () => undefined } as never, fetch: http, ...deps }));
   const ask = (path: string, body?: unknown, method = body === undefined ? "GET" : "POST") => app.request(path, { method, ...(body === undefined ? {} : { body: body instanceof Uint8Array ? body as BodyInit : JSON.stringify(body) }) });
   const said = async () => { const r = await ask("/speech", { agent: "home", text: "Hola", rate: 24000 }); return r.ok ? [...new Uint8Array(await r.arrayBuffer())] : r.status; };
   return { ask, said, calls, db, state, look: (voice: unknown) => ask("/agents/home", { voice }, "PUT"), urls: () => calls.splice(0).map((c) => c.url.replace("https://api.elevenlabs.io/v1", "11").replace(/\?.*/, "")) };
 }
 const LOLA = { id: "lola", name: "Lola", provider: "own" }, FULL = { elevenLabsApiKey: "llave-11", ownVoice: VOZ, ownEar: OIDO }, SOUND = new Uint8Array(200);
 
-test("las voces propias salen junto a las de ElevenLabs y se eligen igual; nadie cambia de voz solo", async () => {
+test("solo hay voces propias: ni la lista ni quien no ha elegido usan ElevenLabs", async () => {
   const r = room(FULL);
   const { voices } = await (await r.ask("/options")).json() as any;
-  assert.deepEqual(voices.items.map((v: any) => [v.id, v.provider]), [["lola", "own"], ["v1", undefined]]);
-  assert.equal((await (await r.ask("/")).json() as any).agents[0].voice.id, "voz-laia"); r.urls();
-  assert.deepEqual([await r.said(), r.urls()], [[1, 0], ["11/text-to-speech/voz-laia/stream"]]);
-  assert.deepEqual((await (await r.look(LOLA)).json() as any).voice, LOLA);
+  assert.deepEqual(voices.items.map((v: any) => [v.id, v.provider]), [["lola", "own"]]);
+  assert.deepEqual((await (await r.ask("/")).json() as any).agents[0].voice, LOLA); r.urls();
   assert.deepEqual([await r.said(), r.calls[0]!.init.headers && new Headers(r.calls[0]!.init.headers).get("authorization"), JSON.parse(String(r.calls[0]!.init.body)), r.urls()], [[7, 0, 8, 0], "Bearer llave-voz", { voz: "lola", texto: "Hola", hz: 24000 }, [`${VOZ.url}/habla`]]);
-  assert.equal((await r.look({ id: "lola", name: "x", provider: "otro" })).status, 422);
+  assert.deepEqual((await (await r.look({ id: "paul", name: "Paul", provider: "own" })).json() as any).voice, { id: "paul", name: "Paul", provider: "own" });
+  for (const provider of ["otro", undefined]) assert.equal((await r.look({ id: "lola", name: "x", provider })).status, 422);
   assert.doesNotMatch(JSON.stringify([voices, await (await r.ask("/")).json()]), /llave-/);
 });
-test("lo guardado antes, sin proveedor, sigue siendo de ElevenLabs", async () => {
-  const r = room(FULL, { home: { id: "home", voice: { id: "vieja", name: "La de siempre" }, face: { id: "c", name: "Cara" } } });
-  assert.deepEqual([await r.said(), r.urls()], [[1, 0], ["11/text-to-speech/vieja/stream"]]);
-  await r.look(LOLA); assert.deepEqual(r.db.get("home"), { id: "home", voice: LOLA, face: { id: "c", name: "Cara" }, spare: { id: "vieja", name: "La de siempre" } });
-  await r.look({ id: "paul", name: "Paul", provider: "own" }); assert.equal(r.db.get("home").spare.id, "vieja", "cambiar entre propias no pierde el repuesto");
+test("quien tenía una voz de ElevenLabs habla con la suya de partida; lo guardado no se borra y «sin voz» se respeta", async () => {
+  const saved = { id: "home", voice: { id: "vieja", name: "La de siempre" }, face: { id: "c", name: "Cara" } }, r = room(FULL, { home: saved });
+  assert.deepEqual([await r.said(), r.urls()], [[7, 0, 8, 0], [`${VOZ.url}/habla`]]);
+  assert.deepEqual(r.db.get("home"), saved);
+  assert.equal((await (await room(FULL, { home: { id: "home", voice: null } }).ask("/")).json() as any).agents[0].voice, null);
 });
-test("si la voz propia falla, tarda, llega vacía o se apaga, habla con la de ElevenLabs de esa persona", async () => {
+test("si la voz falla se repite una vez y nunca se llama a otro proveedor", async () => {
   for (const mode of ["down", "slow", "empty"] as const) {
-    const r = room(FULL, { home: { id: "home", voice: LOLA, spare: { id: "vieja", name: "V" } } }); r.state.voz = mode;
-    assert.deepEqual([await r.said(), r.urls()], [[1, 0], [`${VOZ.url}/habla`, "11/text-to-speech/vieja/stream"]], mode);
+    const r = room(FULL); r.state.voz = mode;
+    assert.deepEqual([await r.said(), r.urls()], [502, [`${VOZ.url}/habla`, `${VOZ.url}/habla`]], mode);
   }
-  const off = room({ elevenLabsApiKey: "llave-11" }, { home: { id: "home", voice: LOLA } }); assert.deepEqual([await off.said(), off.urls()], [[1, 0], ["11/text-to-speech/voz-laia/stream"]], "apagada, y sin repuesto guardado: la suya de partida");
-  const cut = room(FULL, { home: { id: "home", voice: LOLA } }); cut.state.voz = "cut"; assert.deepEqual(await cut.said(), [7, 0], "a medias: la frase acaba ahí y la llamada sigue");
+  const off = room({ elevenLabsApiKey: "llave-11" }); assert.deepEqual([await off.said(), off.urls()], [503, []], "voz apagada");
+  const cut = room(FULL); cut.state.voz = "cut"; assert.deepEqual(await cut.said(), [7, 0], "a medias: la frase acaba ahí y la llamada sigue");
 });
 test("sin llave de ElevenLabs se habla y se escucha con lo propio; sin nada, se dice", async () => {
   const r = room({ ownVoice: VOZ, ownEar: OIDO });
   assert.equal((await (await r.ask("/")).json() as any).voice, true);
-  assert.deepEqual([await r.said(), r.urls()], [[7, 0, 8, 0], [`${VOZ.url}/habla`]]);
   assert.deepEqual(await (await r.ask("/hear", SOUND)).json(), { text: "Pásame con Marcos." });
-  r.state.voz = r.state.oido = "down"; assert.equal(await r.said(), 502); assert.equal((await r.ask("/hear", SOUND)).status, 503);
+  r.state.voz = r.state.oido = "down"; assert.equal((await r.ask("/hear", SOUND)).status, 503);
   const list = await (await r.ask("/options")).json() as any; assert.match(list.voices.error, /no responde/);
   for (const deps of [{}, { ownVoice: VOZ }]) assert.equal((await (await room(deps).ask("/")).json() as any).voice, false, "hace falta hablar y escuchar");
 });

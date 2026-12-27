@@ -34,6 +34,7 @@ import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "./SidebarListPanel";
 import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
 import {QuickAccess} from "../product/navigation/QuickAccess";
 import type {PreferenceOwner} from "../product/navigation/preferences";
+import NavGroup from "./NavGroup";
 import { MI_ESPACIO } from "./mi-espacio";
 import { MI_EMPRESA } from "./mi-empresa";
 import type { ModuloId } from "@agente/domain/fichas";
@@ -156,7 +157,7 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   { id: "centro-mando", label: "Analítica", icon: BarChart3 },
 ];
 
-const FIXED: [string, readonly { id: AppView; label: string; icon: typeof MessageSquareText }[]][] = [["Mi espacio", MI_ESPACIO], ["Mi empresa", MI_EMPRESA]];
+const FIXED = [["espacio", "Mi espacio", MI_ESPACIO], ["empresa", "Mi empresa", MI_EMPRESA]] as const;
 
 export default function SidebarV2({
   preferenceOwner,
@@ -360,31 +361,11 @@ export default function SidebarV2({
           aria-label="Principal"
           aria-describedby={reorderableNav ? "v2-nav-order-help" : undefined}
         >
-          {/* MI_ESPACIO_V1 - grupo fijo: no entra en el orden guardado, así que nunca queda abajo del todo. */}
-          {FIXED.map(([group, items]) => <Fragment key={group}>
-          {!collapsed && <div className="v2-nav-group" aria-hidden="true">{group}</div>}
-          <div className="v2-nav-fixed" role="group" aria-label={group}>
-            {items.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={`v2-nav-item ${activeView === id ? "active" : ""}`}
-                aria-current={activeView === id ? "page" : undefined}
-                onClick={(event) => { if (collapsed) pinTip(label, event.currentTarget); else onSelectView(id); }}
-                onDoubleClick={() => { if (collapsed) openFromRail(id); }}
-                onKeyDown={(event) => { if (collapsed && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openFromRail(id); } }}
-                onMouseEnter={showTip(label)}
-                onMouseLeave={hideTip}
-                aria-label={collapsed ? label : undefined}
-              >
-                <span className="v2-nav-main">
-                  <Icon className="v2-nav-icon" />
-                  {!collapsed && <span className="v2-nav-label">{label}</span>}
-                </span>
-              </button>
-            ))}
-          </div>
-          </Fragment>)}
+          {/* MI_ESPACIO_V1 - grupos fijos, siempre arriba: cada uno se pliega y se ordena por dentro. */}
+          {FIXED.map(([id, title, items]) => (
+            <NavGroup key={id} id={id} title={title} items={items} activeView={activeView} rail={collapsed}
+              onOpen={collapsed ? openFromRail : onSelectView} onPin={pinTip} showTip={showTip} hideTip={hideTip} />
+          ))}
           {orderedNav.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;

@@ -50,8 +50,8 @@ export default function CallFacesPage() {
   };
   const listen = (url: string) => { sample.current?.pause(); sample.current = new Audio(url); void sample.current.play().catch(() => setError("No se pudo oír la muestra.")); };
 
-  const missing = status ? [!status.voice && "ElevenLabs (o la voz y el dictado propios)", !status.video && "Anam o Simli"].filter(Boolean).join(" y ") : "";
-  const notices = [missing && `Falta la llave de ${missing} en el servidor.`, options?.voices.error, options?.faces.error, error].filter(Boolean) as string[];
+  const missing = status ? [!status.voice && "la voz y el dictado de este servidor", !status.video && "la llave de Anam o Simli"].filter(Boolean).join(" y ") : "";
+  const notices = [missing && `Falta ${missing} en el servidor.`, options?.voices.error, options?.faces.error, error].filter(Boolean) as string[];
   // Lo ya elegido se ve aunque la lista no haya llegado.
   const choices = <T extends { id: string; name: string }>(items: T[] | undefined, chosen: { id: string; name: string } | null) =>
     chosen && !items?.some((item) => item.id === chosen.id) ? [chosen, ...(items ?? [])] : items ?? [];

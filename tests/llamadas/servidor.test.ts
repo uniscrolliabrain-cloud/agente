@@ -19,16 +19,16 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   const callsFetch = (async (input: string, init: RequestInit) => {
     calls.push({ url: input, init });
     if (down) return new Response("secreto del proveedor", { status: down });
-    if (input.endsWith("/v1/voices")) return Response.json({ voices: [{ voice_id: "v1", name: "Voz uno", preview_url: "https://x.test/a.mp3" }] });
+    if (input.endsWith("/voces")) return Response.json({ voces: [{ id: "v1", nombre: "Voz uno", tipo: "mujer" }] });
     if (input.includes("/v1/avatars")) return Response.json({ data: [{ id: "c1", displayName: "Leo", variantName: "oficina", imageUrl: "https://x.test/a.png" }], meta: { lastPage: 1 } });
-    if (input.includes("/text-to-speech/")) return new Response(new Uint8Array([1, 0, 2, 0]));
+    if (input.endsWith("/habla")) return new Response(new Uint8Array([1, 0, 2, 0]));
     if (input.endsWith("/speech-to-text")) return Response.json({ text: " Pásame con Marcos. " });
     if (input === "https://api.elevenlabs.io/v1/single-use-token/realtime_scribe") return Response.json({ token: "pase-oido" });
     if (input === "https://api.simli.ai/compose/token") return Response.json({ session_token: "pase-simli" });
     return Response.json({ sessionToken: "pase" });
   }) as unknown as typeof fetch;
   const h = await arrancar({
-    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam", simliApiKey: "llave-simli", elevenLabsVoiceId: "voz-laia", anamAvatarId: "cara-laia" } as never,
+    config: { model: "openai/m", agentBackend: "builtin", elevenLabsApiKey: "llave-11", anamApiKey: "llave-anam", simliApiKey: "llave-simli", ownVoice: { url: "http://127.0.0.1:8821", key: "llave-voz" }, anamAvatarId: "cara-laia" } as never,
     preparar: async (db, email) => { await publicar(EMPRESAS.a, email, db, "agntia-iadev"); await publicar(EMPRESAS.b, email, db, "agntia-sevende"); },
     app: { callsFetch, cognitionProvider: { async stream(_i: unknown, text: string, lane: string, _s: unknown, emit: (e: never) => void) {
       if (lane === "fast") prompt = text; const messageId = randomUUID();
@@ -45,7 +45,7 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
   assert.equal(before.agents.filter((a: any) => /laia/i.test(a.name)).length, 1);
   assert.ok(before.agents.some((a: any) => a.key === antonia && a.voice === null));
   const laia = before.agents.find((a: any) => /laia/i.test(a.name));
-  assert.deepEqual([laia.voice.id, laia.face.id], ["voz-laia", "cara-laia"], "LAIA parte de lo configurado");
+  assert.deepEqual([laia.voice.id, laia.face.id], ["lola", "cara-laia"], "LAIA parte de su voz propia y de la cara configurada");
   assert.equal(before.agents.filter((a: any) => a.voice).length, 1, "a los demás no se les presta");
   const off = await (await ask("a", `/api/calls/agents/${laia.key}`, "PUT", { voice: null })).json() as any;
   const after = (await (await ask("a", "/api/calls")).json() as any).agents.find((a: any) => a.key === laia.key);
@@ -61,15 +61,15 @@ test("cada profesional llama con su voz y su cara, y las llaves no salen", { tim
 
   const options = await (await ask("a", "/api/calls/options")).json() as any;
   assert.deepEqual([options.voices.items[0].id, options.faces.items.map((f: any) => f.name)], ["v1", ["Ruby · Simli", "Leo · oficina"]]);
-  assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "v1", name: "Voz uno" } })).status, 200);
+  assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "v1", name: "Voz uno", provider: "own" } })).status, 200);
   const both = await (await ask("a", `/api/calls/agents/${antonia}`, "PUT", { face: { id: "c1", name: "Leo" } })).json() as any;
   assert.deepEqual([both.voice.id, both.face.id], ["v1", "c1"], "elegir la cara conserva la voz");
-  assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "../../x", name: "x" } })).status, 422);
+  assert.equal((await ask("a", `/api/calls/agents/${antonia}`, "PUT", { voice: { id: "../../x", name: "x", provider: "own" } })).status, 422);
 
   const said = await ask("a", "/api/calls/speech", "POST", { agent: antonia, text: "Hola", rate: 16000 });
   assert.deepEqual([...new Uint8Array(await said.arrayBuffer())], [1, 0, 2, 0]);
-  assert.match(said.headers.get("server-timing") ?? "", /^quien;dur=[\d.]+, proveedor;dur=[\d.]+$/);
-  assert.match(calls.at(-1)!.url, /text-to-speech\/v1\/stream\?output_format=pcm_16000$/);
+  assert.match(said.headers.get("server-timing") ?? "", /^quien;dur=[\d.]+, propio;dur=[\d.]+$/);
+  assert.deepEqual([calls.at(-1)!.url, JSON.parse(String(calls.at(-1)!.init.body))], ["http://127.0.0.1:8821/habla", { voz: "v1", texto: "Hola", hz: 16000 }]);
   const face = await (await ask("a", "/api/calls/face", "POST", { agent: antonia })).json();
   assert.deepEqual(face, { token: "pase" });
   assert.deepEqual(JSON.parse(String(calls.at(-1)!.init.body)), { personaConfig: { avatarId: "c1", avatarModel: "cara-4", enableAudioPassthrough: true }, sessionOptions: { videoWidth: 768, videoHeight: 1152 } });

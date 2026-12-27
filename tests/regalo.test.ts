@@ -25,7 +25,7 @@ test("el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo
   Object.assign(process.env, { WORKSPACE_MODE: "sample", TASK_WORKER_ENABLED: "false", CAPABILITY_RUNNER_PROFILE: "governed_v2", COGNITION_V2_PERSONA_TENANTS: TENANT, TRANSVERSAL_V3: "1",
     TRANSVERSAL_V3_TENANTS: TENANT, OBSERVER_LLM_ENABLED: "false", AGENTE_OTEL_ENABLED: "false", AGENTE_SENTRY_ENABLED: "false", COPILOTKIT_TELEMETRY_DISABLED: "true" });
   const prompts: string[] = [], db = await createStore({ dataDir: join(directory, "db") });
-  const config = testConfig({ mode: "live", dataDir: directory, agentBackend: "model", model: "openai/gpt-4o-mini", elevenLabsApiKey: "voz", elevenLabsVoiceId: "laia-voz" });
+  const config = testConfig({ mode: "live", dataDir: directory, agentBackend: "model", model: "openai/gpt-4o-mini", elevenLabsApiKey: "voz" });
   const { requests } = await modelFixture(t, () => {
     const body = JSON.parse(requests.at(-1)!.body) as { input: { role?: string; content?: unknown }[] };
     const heard = body.input.map((m) => typeof m.content === "string" ? m.content : JSON.stringify(m.content)).join("\n"); if (!heard.includes("Preparas a un profesional")) prompts.push(heard);
