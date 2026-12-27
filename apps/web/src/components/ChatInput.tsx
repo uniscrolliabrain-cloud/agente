@@ -1,7 +1,7 @@
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Plus, Square, Video, X } from "lucide-react";
-import { uploadFile } from "../api/files";
+import { uploadForChat } from "../lib/chat-photo";
 import { useChatDraft } from "../shared/drafts/useChatDraft";
 import { addSuggestion } from "../shared/drafts/chat-draft";
 import type { ChatAttachment } from "../types/api";
@@ -28,11 +28,6 @@ interface Props {
   };
   /** CODE_WORK_UI_V1 - encarga el borrador al agente de codigo (solo si el tenant lo tiene). */
   onDelegateCode?: (text: string) => Promise<void>;
-}
-
-async function uploadForChat(file: File): Promise<ChatAttachment> {
-  const uploaded = await uploadFile(file);
-  return { id: uploaded.id, name: uploaded.name, size: uploaded.size };
 }
 
 export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
