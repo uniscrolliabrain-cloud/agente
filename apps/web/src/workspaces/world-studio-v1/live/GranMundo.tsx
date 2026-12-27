@@ -187,8 +187,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
           onSound: (event) => audioRef.current?.playEvent(event),
         },
       });
-    } catch (e) { console.error("El gran mundo no ha arrancado", e); setProblem("El mundo no ha podido arrancar. Sal de Gaming y vuelve a entrar."); return; }
-    made.ponerRamal(ramalActivo.current);
+      made.ponerRamal(ramalActivo.current);
+    } catch (e) { made?.destroy(); console.error("El gran mundo no ha arrancado", e); setProblem("El mundo no ha podido arrancar. Sal de Gaming y vuelve a entrar."); return; }
     engineRef.current = made; made.setInside(insideRef.current); if (modeRef.current === "construir") made.setBuilding(true); setEngine(made);
     // Desde ahora el mundo recuerda que tiene campus: construir dentro ya no lo quita.
     if (made.campus && !dataRef.current.campus) dataRef.current.campus = { on: true, sin: [] };
@@ -633,6 +633,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const claroBosque = position && !position.aboard && !ramalActivo.current ? claroCercano(position.x, position.z, 15) : undefined;
   const marcaRamal = position && ramalActivo.current ? marcaCercana(ramalActivo.current.marcas, position.x, position.z) : undefined;
   const nombreEncuentro = marcaRamal?.nombre ?? claroBosque?.nombre;
+  const ambienteRamal = ramalActivo.current?.ambiente;
   const bajoTierra = position ? pesoRaices(position.x, position.z) > 0.18 : false;
   const recuerdo = claroBosque ? RECUERDOS_BOSQUE[claroBosque.id] : undefined;
   const idRecuerdo = claroBosque ? `${claroBosque.capa === "raices" ? sectorBosque : "isla"}/${claroBosque.id}` : "";
@@ -734,8 +735,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <header><h2>{nombreEncuentro ?? orilla?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
             <p className="gm-hint">{claroBosque?.escena ?? (bajoTierra ? (orilla ? "Busca los dos cruces entre los muros de raíces. La luz verde marca la vuelta." : "Sigue las losas verdes. Los caminos de esta orilla vuelven a una luz baja.") : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
             {orilla && <div>
-              <p className="gm-hint"><b>{orilla.nombre}</b> · Profundidad {orilla.nivel}</p>
-              <p className="gm-hint">{orilla.escena}</p>
+              <p className="gm-hint"><b>{ambienteRamal?.nombre ?? orilla.nombre}</b> · Profundidad {orilla.nivel}</p>
+              <p className="gm-hint">{marcaRamal?.id === "respiro" ? ambienteRamal?.pausa : orilla.escena}</p>
             </div>}
             {claroBosque?.vecinos.length ? <div className="gm-doors">
               {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => setDialogoBosque({ nombre: v.nombre, frase: recordado && recuerdo?.quien === v.nombre ? recuerdo.despues : v.frase })}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
