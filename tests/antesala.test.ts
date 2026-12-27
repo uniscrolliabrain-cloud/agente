@@ -5,6 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { Hono } from "hono";
+import { antesalaRoutes, interruptor } from "../apps/server/src/antesala.ts";
 
 const script = resolve("scripts/antesala/informe.mjs");
 function repo(t: { after(fn: () => void): void }) {
@@ -114,4 +116,29 @@ test("avisa de las zonas delicadas y no interpreta los títulos", (t) => {
   ])
     assert.match(text, expected);
   assert.doesNotMatch(text, /YA_ESTABA|Automatizaciones/);
+});
+
+test("apagada en Ajustes, una rama propia va directa; una ajena no", (t) => {
+  const { git, commit, run } = repo(t);
+  git("branch", "antesala"); git("switch", "-qc", "arreglo"); commit("b.txt", "1\n");
+  assert.equal(run({ HEAD_REF: "arreglo" }).status, 1);
+  assert.equal(run({ HEAD_REF: "arreglo", ANTESALA: "apagada" }).status, 0);
+  assert.equal(run({ HEAD_REF: "arreglo", ANTESALA: "apagada", HEAD_REPO: "ajeno/b" }).status, 1);
+  git("switch", "-q", "main"); commit("c.txt", "1\n"); git("switch", "-q", "arreglo");
+  assert.equal(run({ HEAD_REF: "arreglo", ANTESALA: "apagada" }).status, 1, "tiene que llevar lo último de main");
+});
+
+test("el interruptor: sin él no hay nada que tocar, y solo lo cambia quien puede", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "llave-")); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const llave = interruptor(dir); let puede = false;
+  const app = new Hono<any>(); app.use(async (c, next) => { c.set("owner", "ana"); c.set("ctx", { tenantId: "t", owner: "ana", actor: { kind: "human", userId: "ana" } }); await next(); });
+  app.route("/", antesalaRoutes(llave, async () => puede)); app.onError((e, c) => c.json({}, (e as unknown as { status: 500 }).status));
+  const pon = (body: unknown) => app.request("/", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.deepEqual(llave.lee(), { hay: false, encendida: true });
+  assert.equal((await pon({ encendida: false })).status, 403); puede = true;
+  assert.equal((await pon({ encendida: false })).status, 404);
+  writeFileSync(join(dir, "antesala-interruptor"), "1\n");
+  assert.equal((await pon({ encendida: "no" })).status, 422);
+  assert.deepEqual(await (await pon({ encendida: false })).json(), { hay: true, encendida: false });
+  assert.equal(readFileSync(join(dir, "antesala-interruptor"), "utf8"), "0\n");
 });

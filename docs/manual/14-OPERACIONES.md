@@ -43,6 +43,8 @@ Cada contenido se prueba entero una sola vez: la suite completa, sin red y con r
 
 El control solo bloquea si `main` está protegida en GitHub exigiendo PR y los checks `solo desde antesala` y `antesala/probada`, sin excepciones para administradores. Quien use la cuenta del responsable puede aprobar como él. Mientras no exista la rama `antesala`, el control no actúa. Crear la rama con commits que ya estaban en GitHub no lanza la CI; empieza con el primer commit nuevo.
 
+**Interruptor.** En Ajustes, quien fundó la empresa la enciende o la apaga. La app escribe `antesala-interruptor` en su carpeta de datos y [un servicio aparte](../../infra/servidor/antesala/interruptor.sh) para o arranca la antesala y su base, sin borrar nada. GitHub pregunta a `/api/antesala`: apagada, acepta ramas propias directas a `main` y es la CI quien pone `antesala/probada`. Si la app no contesta, cuenta como encendida.
+
 La antesala puede usar las claves reales, pero trabaja sobre una copia de la base, nunca sobre la misma: dos versiones compartirían cola de tareas y esquema, y volver atrás no deshace datos. Sus tareas de fondo quedan [apagadas](../../infra/servidor/antesala/app.env.example), porque la copia trae pendientes que se ejecutarían dos veces. Con claves reales, un envío hecho a mano desde la antesala llega a su destinatario. Los webhooks externos siguen llegando a producción.
 
 ## Copias globales y restauración de ensayo

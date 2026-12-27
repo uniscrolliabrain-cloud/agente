@@ -127,6 +127,17 @@ jobs:
         run: |
           test -n "$ARBOL" || { echo "Sin huella: no se sella"; exit 0; }
           gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" -f state=success -f "context=probado/$ARBOL" -f description="Este contenido exacto pasó todas las pruebas" --silent
+      # INTERRUPTOR_ANTESALA_V1 - con la antesala apagada, quien certifica es esta misma CI.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'antesala' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: marcar como probado si va directo a main
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref != 'antesala' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(node scripts/antesala/interruptor.mjs)" = apagada || { echo "La antesala está encendida"; exit 0; }
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" -f state=success -f context=antesala/probada -f description="Pruebas correctas; antesala apagada" --silent
 
 # PUBLICAR_V1 - lo que llega a main y pasa las pruebas se publica en el servidor propio. Este
 # trabajo solo adelanta la rama `produccion`; el servidor la recoge con infra/servidor/publicar.sh.
