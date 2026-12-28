@@ -110,3 +110,39 @@ Di “sigue” para avanzar.
 
 **Siguiente**: Turno 3 — Alternativas web / AdSense y otras redes generales.  
 Di “sigue” para avanzar.
+
+## Turno 3 — Alternativas web / AdSense y otras redes generales (simulado)
+
+**Estado**: Completado.
+
+### Google AdSense (web)
+- Ideal si la app tiene versión web o PWA.
+- Formatos: display, responsive, native, auto ads.
+- Alta fill rate global.
+- Mínimo de pago ~$100.
+- Políticas estrictas (contenido, tráfico, etc.).
+
+### Otras redes web / display
+| Red              | Tipo                  | Payout mínimo | Notas |
+|------------------|-----------------------|---------------|-------|
+| **Media.net**    | Contextual / display  | Variable      | Buena en mercados EN (US, UK, CA). |
+| **Ezoic**        | Optimización AI       | Bajo          | Requiere cierto tráfico. |
+| **Adsterra**     | Performance / multi   | ~$5           | Fácil aprobación, muchos formatos (banner, native, push…). |
+| **Monetag**      | Multi-formato         | ~$5           | Bajo mínimo. |
+| **PropellerAds** | Push / pop / native   | Bajo          | Más agresivo. |
+| **Infolinks**    | In-text / banners     | ~$50          | Buena para contenido. |
+| **Taboola / Outbrain** | Native content | Alto          | Más para publishers grandes. |
+| **Amazon Publisher Services** | Programmatic | Variable | Buena demanda. |
+
+### Redes de mediación / bidding adicionales
+- **Prebid** (open source header bidding).
+- **Appodeal**.
+- **IronSource / Unity LevelPlay** (ya mencionado).
+
+### Notas para AgntiaPro
+- Si la experiencia principal es **web**: AdSense + Adsterra/Media.net como complementos.
+- Si es **app nativa / PWA**: priorizar AdMob + mediation.
+- Evitar formatos demasiado intrusivos (popunders, etc.) para no dañar la UX del chat/empresa.
+
+**Siguiente**: Turno 4 — Comparativa y criterios de selección.  
+Di “sigue” para avanzar.
