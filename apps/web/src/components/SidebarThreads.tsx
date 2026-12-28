@@ -4,7 +4,7 @@
 // la conversacion a una persona del equipo o a un agente del tenant.
 import { useOrderedList } from "../ux/useOrderedList";
 import { OrderGhost } from "../ux/OrderGhost";
-import { Fragment, useEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { FolderKanban, MoreHorizontal, Pin, Send, Trash2, UserRound } from "lucide-react";
 import type { Thread } from "../api/threads";
 import { listProjects, type Project } from "../api/projects";
@@ -34,6 +34,13 @@ interface Props {
   /** SPLIT_PANE_V1 - sacar la fila de la barra abre el chat en el otro panel. */
   onSplitDrop?: (id: string) => void;
   onSplitHover?: (over: boolean) => void;
+  /** UN_CHAT_POR_AGENTE_V1 - cada fila es un agente: no se renombra ni se borra, se empieza otro chat con él. */
+  onFresh?: (id: string) => void;
+  /** Lo que acompaña a una fila en la línea del tiempo: su fecha y lo que se abre al tocarla. */
+  when?: (id: string) => string;
+  detail?: (id: string) => ReactNode;
+  /** Filas que son solo una parte de una conversación: sin menú. */
+  part?: (id: string) => boolean;
 }
 
 // CHATS_ORDER_V1 - el gesto de reordenar vive en apps/web/src/ux/useOrderedList.
@@ -70,6 +77,10 @@ export default function SidebarThreads({
   onMoveToTop,
   onSplitDrop,
   onSplitHover,
+  onFresh,
+  when,
+  detail,
+  part,
 }: Props) {
   const isPinned = (id: string) => Boolean(pinned?.includes(id));
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
@@ -223,10 +234,10 @@ export default function SidebarThreads({
                   )}
                   {thread.title}
                 </span>
-                <span className="conv-meta">{meta || shortTime(thread.updatedAt)}</span>
+                <span className="conv-meta">{[meta, when?.(thread.id)].filter(Boolean).join(" · ") || shortTime(thread.updatedAt)}</span>
               </button>
             )}
-            <button
+            {!part?.(thread.id) && <button
               type="button"
               className="conv-kebab"
               onClick={(e) => openMenu(thread.id, e)}
@@ -236,8 +247,9 @@ export default function SidebarThreads({
               title="Acciones"
             >
               <MoreHorizontal size={15} />
-            </button>
+            </button>}
           </div>
+          {detail?.(thread.id)}
           </Fragment>
         );
       })}
@@ -252,9 +264,9 @@ export default function SidebarThreads({
         <>
           <button type="button" className="conv-menu-backdrop" aria-label="Cerrar menú" onClick={closeMenu} />
           <div className="conv-menu" role="menu" style={{ top: anchor.top, left: anchor.left }}>
-            <button type="button" className="conv-menu-item" role="menuitem" onClick={() => startRename(menuThread)}>
-              Renombrar
-            </button>
+            {onFresh
+              ? <button type="button" className="conv-menu-item" role="menuitem" onClick={() => { closeMenu(); onFresh(menuThread.id); }}>Empezar un chat nuevo</button>
+              : <button type="button" className="conv-menu-item" role="menuitem" onClick={() => startRename(menuThread)}>Renombrar</button>}
             {onTogglePin && (
               <button
                 type="button"
@@ -269,7 +281,7 @@ export default function SidebarThreads({
               </button>
             )}
 
-            <div className="conv-menu-label">
+            {!onFresh && <><div className="conv-menu-label">
               <FolderKanban size={12} aria-hidden="true" /> Proyecto
             </div>
             <div className="conv-menu-scroll">
@@ -351,7 +363,7 @@ export default function SidebarThreads({
               >
                 Quitar responsable
               </button>
-            )}
+            )}</>}
 
             {onDelete && (
               <button

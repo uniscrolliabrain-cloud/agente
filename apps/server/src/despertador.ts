@@ -144,7 +144,7 @@ export class Despertador {
   /** La conversación queda en el chat para poder leerla y seguirla. */
   private async charla(owner: string, d: Despertar, title: string, messages: unknown[]) {
     if (!messages.length) return; const at = new Date(this.ahora()).toISOString();
-    await this.db.transaction(async (tx) => { await tx.put(owner, "threads", { id: d.threadId, title, createdAt: d.desde, updatedAt: at, messageCount: messages.length } as { id: string }); await tx.put(owner, "conversations", { id: d.threadId, messages } as { id: string }); });
+    await this.db.transaction(async (tx) => { await tx.put(owner, "threads", { id: d.threadId, title, createdAt: d.desde, updatedAt: at, messageCount: messages.length, agent: d.person } as { id: string }); await tx.put(owner, "conversations", { id: d.threadId, messages } as { id: string }); });
   }
   private turno(owner: string, input: RunAgentInput, signal: AbortSignal): Promise<{ texto: string; herramientas: number; error?: string }> {
     return new Promise((resolve) => {

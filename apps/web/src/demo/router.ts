@@ -3,7 +3,7 @@
 // Responde a los mismos endpoints que la API real usando los fixtures en
 // memoria. Las mutaciones se aplican al store para que la UI se comporte como
 // si hablara con el backend (crear hilos, aprobar acciones, enviar borradores).
-import { demoInterlocutor } from "./interlocutor";
+import { demoInterlocutor, demoOwner } from "./interlocutor";
 import { DEMO_OWNER_ID, DEMO_TENANT_ID, DEMO_TENANT_NAME } from "./tenant";
 import { demoAgenda } from "./agenda";
 import { demoMail } from "./correo";
@@ -14,6 +14,7 @@ import { demoMotores } from "./motores";
 import { demoSpace } from "./espacio";
 import { demoFichas } from "./fichas";
 import { demoProfessional } from "./professionals";
+import { AGENT_NAMES, CHAT_AGENTS, piecesOf, type ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import type { ProjectBlock } from "../api/projects";
 import type { AgentTask, ChatMessage } from "../types/api";
 import {
@@ -377,6 +378,21 @@ export async function demoRequest<T>(
     if (typeof body.title === "string" && body.title.trim()) thread.title = body.title.trim();
     return clone(thread) as T;
   }
+  // UN_CHAT_POR_AGENTE_V1 - igual que el servidor, con los datos de la demostración.
+  const agentMatch = p.match(/^\/api\/threads\/agentes(?:\/([a-z-]+)(\/abrir)?)?$/);
+  if (agentMatch) {
+    const all = store.threads.map((thread) => ({ thread, pieces: piecesOf(thread, thread.messages) }));
+    const own = (agent: ChatAgent) => store.threads.filter((t) => t.agent === agent).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    const said = (agent: ChatAgent) => all.flatMap((x) => x.pieces).filter((x) => x.agent === agent).sort((a, b) => a.at.localeCompare(b.at));
+    const agent = CHAT_AGENTS.find((a) => a === agentMatch[1]);
+    if (!agent) return clone({ agents: CHAT_AGENTS.map((a) => ({ agent: a, name: AGENT_NAMES[a], threadId: own(a)?.id ?? null, pieces: said(a).length, updatedAt: said(a).at(-1)?.until ?? null })) }) as T;
+    if (!agentMatch[2]) return clone({ agent, name: AGENT_NAMES[agent], threadId: own(agent)?.id ?? null, pieces: said(agent) }) as T;
+    const now = own(agent);
+    if (now && (!url.searchParams.has("nuevo") || now.messages.length === 0)) return clone(now) as T;
+    const thread = ensureThread(nextDemoId("thread")); thread.title = "Nuevo chat"; thread.agent = agent;
+    demoOwner(thread.id, agent);
+    return clone(thread) as T;
+  }
   const threadMatch = p.match(/^\/api\/threads\/([^/]+)$/);
   if (threadMatch) {
     const id = decodeURIComponent(threadMatch[1]);
@@ -400,7 +416,7 @@ export async function demoRequest<T>(
     if (method === "PUT") {
       const messages = Array.isArray(body.messages) ? (body.messages as ChatMessage[]) : [];
       thread.messages = messages;
-      if (thread.title === "Conversación nueva") {
+      if (thread.title === "Conversación nueva" || thread.title === "Nuevo chat") {
         const firstUser = messages.find((message) => message.role === "user");
         if (firstUser) thread.title = firstUser.content.slice(0, 42).trim();
       }

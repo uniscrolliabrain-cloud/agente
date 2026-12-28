@@ -11,6 +11,8 @@ import { globalPresence } from "./engine/presence.ts";
 import { globalEditLock } from "./engine/edit-lock.ts"; // TYPE_FIX_EDIT_LOCK_IMPORT_V1
 import type { AuthzDeps } from "./engine/authz/pdp.ts";
 import type { AutomationThreads } from "./engine/automation-thread.ts";
+import { agentChatRoutes } from "./agent-chats.ts";
+import { PROFESSIONALS } from "./engine/agents/personas/professional-brief.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
 // THREADS_EDIT_LOCK_FIX_V1
 
@@ -21,6 +23,8 @@ interface Thread {
   createdAt: string;
   updatedAt: string;
   messageCount: number;
+  /** UN_CHAT_POR_AGENTE_V1 - de quién es. Ausente en las conversaciones de antes, que podían mezclar agentes. */
+  agent?: string;
   // THREAD_ORGANIZE_V1 - proyecto y responsable, opcionales y persistidos en el
   // mismo registro JSONB (sin migracion).
   projectId?: string | null;
@@ -34,7 +38,7 @@ export function threadRoutes(
   automationThreads: AutomationThreads,
   authz?: AuthzDeps,
   /** TRANSVERSAL_V3 - quien atiende el hilo segun el servidor; null con la funcion apagada. */
-  interlocutor?: (threadId: string) => Promise<unknown>,
+  interlocutor?: (threadId: string, agent?: string) => Promise<unknown>,
 ) {
   const app = new Hono<{ Variables: { owner: string; threadTenantId: string; threadActorId: string } }>();
   // THREAD_TENANT_SCOPE_V1 (A19 PS1): the selected session also partitions
@@ -85,7 +89,7 @@ export function threadRoutes(
       throw new AppError("Limite de conversaciones alcanzado. Prueba en " + retrySec + "s.", 429);
     }
     const body = z
-      .object({ title: z.string().trim().max(200).optional() })
+      .object({ title: z.string().trim().max(200).optional(), agent: z.enum(PROFESSIONALS).optional() })
       .parse(await c.req.json().catch(() => ({})));
     const id = randomUUID();
     const now = new Date().toISOString();
@@ -95,6 +99,7 @@ export function threadRoutes(
       createdAt: now,
       updatedAt: now,
       messageCount: 0,
+      ...(body.agent ? { agent: body.agent } : {}),
     };
     await db.transaction(async (tx) => {
       await tx.put(owner, "threads", thread);
@@ -102,6 +107,9 @@ export function threadRoutes(
     });
     return c.json(thread, 201);
   });
+
+  // UN_CHAT_POR_AGENTE_V1 - antes de «/:id»: quién tiene chat, sus trozos en orden y abrir el que toca.
+  agentChatRoutes(app, db, automationThreads);
 
   // PRESENCE_TOUCH_V1 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â el cliente marca su presencia al editar un thread.
   // Devuelve quiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©n mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡s estÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ editando. Ver miniaudit 04.
@@ -163,7 +171,7 @@ export function threadRoutes(
     // AUTOMATION_THREAD_EXPOSE_V1 (campana 13) - el panel ve a que automatizacion
     // y ejecucion esta vinculado el hilo, para enlazar la evidencia.
     const automation = await automationThreads.get({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
-    const transversalInterlocutor = await interlocutor?.(id) ?? null;
+    const transversalInterlocutor = await interlocutor?.(id, thread.agent) ?? null;
     return c.json({ ...thread, messages, automation, ...(transversalInterlocutor ? { transversalInterlocutor } : {}) });
   });
 

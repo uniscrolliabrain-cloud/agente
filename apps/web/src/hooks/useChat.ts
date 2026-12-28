@@ -9,6 +9,7 @@ import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevi
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
 import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
+import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { requestOf, type AskedTurn } from "../lib/asked-turn";
@@ -47,6 +48,8 @@ export function useChat(
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
   workspaceReference?: WorkspaceReferenceHint,
   navigationContext?: ChatNavigationContext,
+  /** UN_CHAT_POR_AGENTE_V1 - la persona ha pedido hablar con otro: se abre su chat. */
+  onHandoff?: (to: InterlocutorRef, draft: string) => void,
 ) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const loadedRevision = useRef<number | null>(null);
@@ -81,6 +84,7 @@ export function useChat(
   // TRANSVERSAL_V3 - el servidor dice quién atiende este hilo; la web lo muestra y solo
   // envía una elección cuando la persona la hace. Sin instantánea, todo sigue como antes.
   const [line, setLine] = useState<ThreadInterlocutor | null>(null);
+  const [agent, setAgent] = useState<ChatAgent | null>(null);
   const [choice, setChoice] = useState<InterlocutorRef | null>(null);
   const interlocutor = useInterlocutor(threadId ?? "", line?.current ?? { kind: "home" }, line?.revision ?? 0, revision);
   const onInterlocutorEvent = interlocutor.onAgUiEvent;
@@ -94,6 +98,7 @@ export function useChat(
 
   useEffect(() => {
     setLine(null);
+    setAgent(null);
     setChoice(null);
     speaker.current = null;
     const scope = {};
@@ -130,6 +135,7 @@ export function useChat(
         threadVersion.current = thread.updatedAt;
         setLoadedThreadId(threadId);
         setMessages(thread.messages ?? []);
+        setAgent(thread.agent ?? null);
         setLine(thread.transversalInterlocutor?.threadId === threadId ? thread.transversalInterlocutor : null);
         setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
         setError(null);
@@ -200,6 +206,7 @@ export function useChat(
       let author = speaker.current ?? line?.display?.displayName;
       let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
       let interrupted = true;
+      let handoff: { to: InterlocutorRef; draft: string } | null = null;
       const selection = line ? chosen ?? choice : null;
       // Con alguien recién elegido (Gonzo en Gaming), la llamada no vuelve a la voz de LAIA mientras contesta.
       call.current?.({ type: "start", key: (line ? speakerKey(selection ?? interlocutor.current) : personaId) ?? "home" });
@@ -259,6 +266,7 @@ export function useChat(
             }
             if (line && event.type === "CUSTOM") {
               const shown = parseInterlocutorEvent(event);
+              if (shown?.phase === "opens" && shown.to) handoff = { to: shown.to, draft: shown.draft ?? "" };
               if (shown) {
                 const next = reduceInterlocutor(attribution, shown);
                 if (next !== attribution && next.revision > attribution.revision &&
@@ -347,6 +355,8 @@ export function useChat(
             threadVersion.current = saved.updatedAt;
             if (!threadVersion.current) setHistoryBlocked(true);
             onSaved?.(threadId);
+            const next = handoff as { to: InterlocutorRef; draft: string } | null;
+            if (next) onHandoff?.(next.to, next.draft);
           }
         } catch {
           if (isCurrentRun()) {
@@ -377,7 +387,7 @@ export function useChat(
         }
       }
     },
-    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
+    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, onSaved, onHandoff, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
   );
 
   // CHAT_SEND_RECEIPT_V1 - dice al momento si el mensaje se admite: sin un sí, el cajón conserva el texto.
@@ -475,6 +485,8 @@ export function useChat(
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
     listen,
     threadId,
+    /** De quién es el chat abierto; nulo en una conversación antigua. */
+    agent: loadedRevision.current === revision && loadedThreadId === threadId ? agent : null,
     roleId: loadedRevision.current === revision ? roleId : undefined,
     setRoleId,
     personaId: loadedRevision.current !== revision ? undefined

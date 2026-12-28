@@ -7,6 +7,10 @@ import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
 import { useThreads } from "./hooks/useThreads";
+import { agentOf, useAgentChats } from "./hooks/useAgentChats";
+import { createThread } from "./api/threads";
+import { AGENT_NAMES, CHAT_AGENTS } from "../../../packages/domain/src/agent-timeline";
+import type { InterlocutorRef } from "../../../packages/domain/src/transversal";
 import { useViewResolver } from "./hooks/useViewResolver";
 import { usePanel } from "./hooks/usePanel";
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -138,6 +142,9 @@ function canonicalView(view: string): AppView {
 }
 
 /** REGALO_V1 - el telón va por encima mientras debajo se abre la aplicación de siempre. */
+/** Lo que necesita saber la casa de Gonzo: qué chats hay, uno por agente. */
+const GONZO_ROWS = CHAT_AGENTS.map((id) => ({ id, title: AGENT_NAMES[id], messageCount: 0 }));
+
 export default function App() {
   const stage = useGiftStage();
   return <><Application />{stage && <Suspense fallback={null}><GiftCurtain /></Suspense>}</>;
@@ -227,6 +234,7 @@ function Application() {
   // THREADS_AUTOCREATE_ONCE_V1 - la conversacion inicial solo se crea tras una
   // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
   // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
+  // UN_CHAT_POR_AGENTE_V1 - al entrar se abre el chat del último agente; una conversación antigua no es de nadie y se lee en su línea.
   const autoCreatedThread = useRef(false);
   // CUENTA_V1 - quien dijo «es mi primera vez» al entrar llega directo a crear su dirección.
   useEffect(() => {
@@ -237,17 +245,14 @@ function Application() {
     setView("perfil");
   }, [auth.isAuthenticated, setView]);
   const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
+  const chats = useAgentChats(threads, threadSessionKey);
   useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
   useEffect(() => {
     if (!auth.isAuthenticated) return;
-    if (threads.activeId) return;
-    if (threads.loading || !threads.loaded) return;
-    if (threads.threads.length > 0) threads.select(threads.threads[0].id);
-    else if (!autoCreatedThread.current) {
-      autoCreatedThread.current = true;
-      void threads.createNew();
-    }
-  }, [auth.isAuthenticated, threads]);
+    if (chats.agent || threads.loading || !threads.loaded || autoCreatedThread.current) return;
+    autoCreatedThread.current = true;
+    void chats.open(chats.last() ?? "laia");
+  }, [auth.isAuthenticated, threads, chats]);
 
   useEffect(() => {
     clearView();
@@ -268,7 +273,9 @@ function Application() {
 
   const call = useCall();
   const assistantOn = useChoices().on;
-  const activeChat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+  // Nadie entra en el chat de otro: «pásame con Marcos» abre el de Marcos, con lo pedido escrito y sin enviar. En llamada, sigue la llamada.
+  const handoff = useRef<(to: InterlocutorRef, draft: string) => void>(() => undefined);
+  const activeChat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView, undefined, undefined, (to, draft) => handoff.current(to, draft));
   // GONZO_CHAT_V1 - Gaming es la casa de Gonzo: entrar abre su chat, y si alguien te pasa con él, se abre Gaming.
   const openStudio = () => {
     setSplit(null); setCompanyOpen(false);
@@ -279,11 +286,23 @@ function Application() {
     scope: threadSessionKey,
     studio: view === "gaming" || split === "gaming",
     chatVisible: view === "chat" || split === "chat",
-    threads, chat: activeChat,
+    threads: { loaded: threads.loaded, activeId: chats.agent, threads: GONZO_ROWS, select: (id: string) => { void chats.open(agentOf(id)); },
+      createNew: async (title?: string) => { const who = title ? "lucas" : "laia"; return await chats.open(who) ? { id: who } : null; } },
+    chat: activeChat,
     onOpen: openStudio,
     onClose: () => { setSplit(null); setView("chat"); },
   });
   const { keep: keepThread } = studio;
+  const talkTo = (id: string | null, draft = "", fresh = false) => {
+    if (isGonzo(id) && !fresh) { leaveDraft(draft); openStudio(); return Promise.resolve(null); }
+    keepThread(); setView("chat"); setMobileNav(false);
+    return chats.open(agentOf(id), fresh).then((thread) => { if (thread) leaveDraft(draft); return thread; });
+  };
+  handoff.current = (to, draft) => {
+    if (to.kind === "human") return;
+    const mode = call; if (mode) endCall();
+    void talkTo(to.kind === "persona" ? to.personaId : null, draft).then((thread) => { if (mode && thread) startCall(mode); });
+  };
   // VOLVER_A_INICIO_V1 - solo sale del chat; cualquier otra pantalla se queda como estaba.
   useReturnHome(Boolean(call) || activeChat.busy, () => { setMobileChat(false); if (viewNow.current === "chat") { setSplit(null); setView("today"); } });
   // REGALO_V1 - entrar por el enlace abre una conversación nueva con LAIA y, al terminar la animación, la llamada.
@@ -295,7 +314,7 @@ function Application() {
     if (!giftThread.current) {
       giftThread.current = "opening"; autoCreatedThread.current = true;
       keepThread(); setView("chat");
-      void threads.createNew("Mi regalo").then(async (thread) => {
+      void threads.createNew("Mi regalo", () => createThread("Mi regalo", "laia")).then(async (thread) => {
         if (!thread) { giftThread.current = null; setGiftStage(null); return; }
         await arrive(thread.id).catch(() => undefined);
         if (giftThread.current !== "opening") return;
@@ -316,12 +335,14 @@ function Application() {
       if (!auth.isAuthenticated || !(e.metaKey || e.ctrlKey)) return;
       const k = e.key.toLowerCase();
       if (k === "k") { e.preventDefault(); setPaletteOpen((v) => !v); }
-      if (k === "n") { e.preventDefault(); keepThread(); setView("chat"); void threads.createNew(); }
+      if (k === "n") { e.preventDefault(); void talkTo(chats.agent, "", true); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [auth.isAuthenticated, threads.createNew, keepThread]);
-  const chat = { ...activeChat, who: studio.who,
+  }, [auth.isAuthenticated, chats.agent, keepThread]);
+  const chat = { ...activeChat, who: studio.who ?? (activeChat.agent ? AGENT_NAMES[activeChat.agent] : null), timeline: threads,
+    // El selector abre el chat de ese agente; no cambia a quién pertenece este.
+    setPersonaId: (id: string | undefined) => { void talkTo(id ?? null); },
     ...(studio.who && activeChat.interlocutor ? { interlocutor: { ...activeChat.interlocutor, name: studio.who } } : {}) };
 
   // Entering an existing chat closes the alternate presentation rather than
@@ -365,9 +386,7 @@ function Application() {
   }
 
   const handleNewChat = () => {
-    keepThread();
-    setView("chat");
-    void threads.createNew();
+    void talkTo(chats.agent, "", true);
   };
 
   const status: "ok" | "working" | "offline" = chat.streaming
@@ -406,13 +425,9 @@ function Application() {
     setMobileChat(false);
     if (direction === "down") { handleNewChat(); return; }
     if (direction === "up") {
-      const list = threads.threads;
-      if (list.length === 0) { handleNewChat(); return; }
-      const at = list.findIndex((t) => t.id === threads.activeId);
-      keepThread();
+      const list = chats.rows, at = list.findIndex((t) => t.id === chats.agent);
       const next = view !== "chat" || at < 0 ? (at < 0 ? 0 : at) : (at + 1) % list.length;
-      setView("chat");
-      threads.select(list[next]!.id);
+      void talkTo(list[next]!.id);
       return;
     }
     const cycle: AppView[] = ["today", "apps", "whatsapp", "tasks", "documents", "formation"];
@@ -436,7 +451,7 @@ function Application() {
     setMobileNav(false);
     if (target.kind === "thread") {
       keepThread();
-      threads.select(target.id);
+      void chats.open(agentOf(target.id));
       // Con el chat ya en pantalla, la conversación se abre ahí: el mismo hilo no va dos veces.
       if (view !== "chat") setSplit("chat");
       return;
@@ -562,12 +577,12 @@ function Application() {
       activeView={view}
       onSelectView={selectView}
       isAdmin={auth.user?.role === "admin"}
-      activeThreadId={threads.activeId}
-      threads={threads.threads}
-      onSelectThread={(id) => { keepThread(); setView("chat"); setMobileNav(false); threads.select(id); }}
+      activeThreadId={chats.agent}
+      threads={chats.rows}
+      onSelectThread={(id) => { void talkTo(id); }}
+      onFreshThread={(id) => { void talkTo(id, "", true); }}
       onRenameThread={(id, title) => threads.rename(id, title)}
       onPatchThread={(id, patch) => threads.patch(id, patch)}
-      onDeleteThread={(id) => threads.remove(id)}
       onOpenPalette={() => { setMobileNav(false); setPaletteOpen(true); }}
       onNewChat={() => { setMobileNav(false); handleNewChat(); }}
       demo={{
@@ -601,9 +616,7 @@ function Application() {
   const bridge = {
     openTask: (id: string) => setOpenTaskId(id),
     talk: (personaId: string | null, draft = "") => {
-      if (isGonzo(personaId)) { openStudio(); return; }
-      if (personaId) chat.setPersonaId(personaId);
-      leaveDraft(draft); setCompanyOpen(false); setView("chat");
+      setCompanyOpen(false); void talkTo(personaId, draft);
     },
     openCompany: () => setCompanyOpen(true),
     open: (layer: "ajustes" | "codigo" | "observabilidad") => {
@@ -798,16 +811,16 @@ function Application() {
           chat,
           tenantLabel: contextLabel,
           actorId: auth.user?.id,
-          threads: threads.threads,
-          activeThreadId: threads.activeId,
-          onSelectThread: threads.select,
-          onNewThread: () => { void threads.createNew(); },
+          threads: chats.rows,
+          activeThreadId: chats.agent,
+          onSelectThread: (id: string) => { void chats.open(agentOf(id)); },
+          onNewThread: () => { void chats.open(chats.agent ?? "laia", true); },
           onOpenWorkspaces: () => { setCompanyOpen(false); setView("apps"); },
           onOpenFullChat: () => { setCompanyOpen(false); setView("chat"); },
           onOpenSettings: () => { setCompanyOpen(false); setSettingsOpen(true); },
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
-      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
+      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:chats.rows,activeId:chats.agent,onSelect:(id:string)=>{void chats.open(agentOf(id));},onNew:()=>{void chats.open(chats.agent??"laia",true);}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
       {observabilityOpen && (auth.personal || demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("observability"))
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}

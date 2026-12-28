@@ -6,9 +6,10 @@ import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
 import type { ChatTool, ChatToolset } from "../../chat-tool.ts";
 import type { CognitionV2Runtime } from "./runtime.ts";
+import { sentAt } from "../../../../../../packages/domain/src/agent-timeline.ts";
 import { searchTerms, textHits } from "./storage.ts";
 
-interface Conversation { id: string; messages?: { role?: string; content?: unknown; timestamp?: string }[] }
+interface Conversation { id: string; messages?: { id?: string; role?: string; content?: unknown; timestamp?: string }[] }
 const FOUND_MAX = 10, EXCERPT = 500;
 /** The part of a long message that talks about it. */
 function around(text: string, hits: (text: string) => number): string {
@@ -24,11 +25,12 @@ export async function searchChats(records: Pick<Store, "list"> | Pick<TenantScop
     records.list<{ id: string; title?: string }>(owner, "threads", { limit: 1000 })]);
   const titles = new Map(threads.map((t) => [t.id, t.title])), hits = textHits(searchTerms(input.texto)), found = [];
   for (const conversation of conversations) for (const message of conversation.messages ?? []) {
-    const text = typeof message.content === "string" ? message.content.trim() : "", day = message.timestamp?.slice(0, 10) ?? "";
+    const text = typeof message.content === "string" ? message.content.trim() : "", sent = sentAt(message), when = sent ? new Date(sent).toISOString() : message.timestamp ?? "", day = /^\d{4}-/u.test(when) ? when.slice(0, 10) : "";
     if (!text || text === exceptText || (message.role !== "user" && message.role !== "assistant")) continue;
-    if ((input.desde && day < input.desde) || (input.hasta && day > input.hasta)) continue;
+    // Un mensaje antiguo sin fecha no se descarta: se enseña diciendo que no se sabe cuándo fue.
+    if ((day && input.desde && day < input.desde) || (day && input.hasta && day > input.hasta)) continue;
     const score = hits(text);
-    if (score) found.push({ score: score - (/^[^.!]*\?\s*$/u.test(text) ? .5 : 0), at: message.timestamp ?? "", text, role: message.role, id: conversation.id });
+    if (score) found.push({ score: score - (/^[^.!]*\?\s*$/u.test(text) ? .5 : 0), at: when, text, role: message.role, id: conversation.id });
   }
   found.sort((a, b) => b.score - a.score || b.at.localeCompare(a.at));
   return { hay: found.length, mensajes: found.slice(0, FOUND_MAX).map((m) => ({ conversacion: titles.get(m.id) || "Sin título", id: m.id, cuando: m.at || "fecha desconocida",

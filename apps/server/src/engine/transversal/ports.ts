@@ -153,6 +153,8 @@ export interface TransversalOrchestrator {
     selectedPersonaId?: string;
     /** Elección explícita de la web: selector o botón de aclaración. */
     selected?: InterlocutorRef;
+    /** UN_CHAT_POR_AGENTE_V1 - de quién es este chat según el servidor. Ausente: conversación antigua, como siempre. */
+    agent?: string;
     /** Cada fase sale hacia el chat cuando ocurre, no al final del turno. */
     emit?: (presentation: InterlocutorPresentation) => void;
     signal?: AbortSignal;
