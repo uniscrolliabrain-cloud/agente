@@ -235,6 +235,16 @@ Pruebas: `npx tsx --test apps/web/tests/semana.test.ts`
 
 Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
 
+## Personajes que hacen caso y su ficha (ACOMPAÑAR_V1, GUION_V1, VOZ_FX_V1)
+
+- **El cuerpo obedece antes que la charla.** `ordenCuerpo` (`packages/domain/src/planes.ts`) entiende la orden y `BigEngine.encarga` la cumple: `sigue`, `espera`, `lleva` o `vuelve`. El cerebro recibe lo que ya está pasando para que lo que dice cuadre. Si no hay orden clara, puede elegir él una de las acciones `seguir`, `esperar`, `llevar` y `volver`.
+- **Llevar:** andando hasta 180 m sin agua por medio; más lejos, saltan los dos. A un edificio se llega a su puerta. El destino sale de `destinoDicho` (`viaje.ts`): sitios del mundo, zonas del campus y edificios construidos.
+- **Guion** (`packages/domain/src/guion.ts`): hasta 12 pistas y 12 etapas por personaje. Una etapa espera un suceso (`cerca`, `hablar`, `clave`, `llegar`, `recoger`), dice su frase y hace lo suyo. El avance vive en `settings.avance`. La palabra secreta no se manda al cerebro.
+- **Voz** (`packages/domain/src/voz-fx.ts`, `apps/web/src/voz-fx/`): se guarda en `who.voz`, y la de Elia en `settings.voces`. El tono y el autotune corren en el hilo de sonido, con menos de 40 ms añadidos. Sin efectos, el sonido no pasa por el motor. Tu voz con efectos es la que oye tu compañero, por conexión directa o por el servidor. Nada de lo que se graba en la pantalla se envía.
+- **Pantalla** `live/FichaPersonaje.tsx`: menú del juego › Personajes, o «Diseñar su voz y su guion» en Cerebro. Trabaja sobre una copia hasta «Guardar».
+- **Edificios por dentro** (INTERIOR_V1): `starter/interiores.json` guarda paredes, suelos y techos de `agntia/loft-oficina` y `agntia/sala-academia`. **Figura hecha:** `who.modelo` (`personas.ts`, `live/figura-hecha.ts`); si no carga, sale el muñeco.
+- **Límites:** entre dos móviles, cada uno ve a los acompañantes del suyo. Los despachos laterales de la oficina están cerrados con cristal.
+
 ## Mandos: construir, jugar y rodar
 
 - **Construir** es `WorldStudioWorkspace` (botones que cambian, panel, personajes, recursos y carrusel) puesto sobre el gran mundo. `live/GranVista.tsx` pasa los dedos al motor y `act` en `GranMundo.tsx` aplica cada `WorldAction`. El personaje se queda donde estaba: la cámara de construir va suelta (`BigEngine.setBuilding`).

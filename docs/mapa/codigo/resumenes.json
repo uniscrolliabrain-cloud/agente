@@ -255,6 +255,7 @@
   "apps/web/src/lib": "Utilidades: llamadas, voz, fotos, nombres y formato.",
   "apps/web/src/observer": "Pantalla del Observer.",
   "apps/web/src/portal": "Portal para personas de fuera.",
+  "apps/web/src/voz-fx": "Cambiar una voz en directo: tono, autotune y efectos.",
   "apps/web/src/product/base": "Bases comunes de las pantallas de producto.",
   "apps/web/src/product/code": "Trabajos de código.",
   "apps/web/src/product/communications": "Conversaciones y borradores.",

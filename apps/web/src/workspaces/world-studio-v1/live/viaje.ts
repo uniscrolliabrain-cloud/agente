@@ -23,6 +23,23 @@ export function sitiosDelMundo(seed: number, conCampus: boolean): Sitio[] {
     { id: "raices", nombre: "Las raíces", ...RAICES, ry: 90, color: "#6a5acd" },
   ];
 }
+const llano = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
+/** ACOMPAÑAR_V1 - a dónde puede llevarte un personaje: los sitios del mundo, las zonas del campus y lo que has construido con nombre. */
+export function destinos(seed: number, conCampus: boolean, built: readonly { id: string; name: string; kind: string; x: number; z: number }[] = []): Destino[] {
+  return [...sitiosDelMundo(seed, conCampus).map((s) => ({ nombre: s.nombre, x: s.x, z: s.z, ry: s.ry ?? 0 })),
+    ...(conCampus ? ZONAS.map((z) => ({ nombre: z.nombre, x: z.llegada.x + ORIGEN.x, z: z.llegada.z + ORIGEN.z, ry: z.llegada.ry })) : []),
+    ...built.filter((p) => p.kind === "edificio").map((p) => ({ nombre: p.name, x: p.x, z: p.z, ry: 0 }))].filter((d, i, all) => all.findIndex((q) => llano(q.nombre) === llano(d.nombre)) === i);
+}
+/** El destino que se nombra en una frase: gana el que más letras acierta. */
+export function destinoDicho(texto: string, lista: readonly Destino[]): Destino | null {
+  const dicho = ` ${llano(texto)} `, vacias = new Set(["del", "de", "la", "el", "los", "las", "y", "tu"]); let mejor: Destino | null = null, puntos = 0;
+  for (const d of lista) {
+    const todo = llano(d.nombre), palabras = todo.split(" ").filter((w) => w.length > 2 && !vacias.has(w)); if (!palabras.length) continue;
+    const hay = palabras.filter((w) => dicho.includes(` ${w} `)), n = dicho.includes(` ${todo} `) ? 100 + todo.length : hay.length === palabras.length ? 50 + todo.length : hay.includes(palabras[0]!) ? hay.join("").length : 0;
+    if (n > puntos) { puntos = n; mejor = d; }
+  }
+  return mejor;
+}
 /** El sitio con nombre que se ha tocado, si el dedo cae cerca. */
 export function sitioCerca(sitios: readonly Sitio[], x: number, z: number, radio: number): Sitio | null {
   let mejor: Sitio | null = null, d = radio;

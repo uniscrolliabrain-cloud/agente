@@ -83,14 +83,15 @@ export function wav(chunks: Float32Array[], rate: number): Blob {
 export const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
 export interface Mic { mute(muted: boolean): void; close(): void }
 
-export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; onPause?(silence: number): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }): Promise<Mic> {
+export async function openMic(events: { talking(): boolean; onStart(before: Float32Array[], rate: number): void; onAudio(chunk: Float32Array): void; onReady(rate: number): void; onResume(): void; onPause?(silence: number): void; patience(): number; onSaid(audio: Blob, silence: number): void; onDrop(): void; onLevel(level: number): void }, /** Cambia el micrófono antes de usarlo; el juego le pone efectos. */ cambia?: (micro: MediaStream) => Promise<{ stream: MediaStream; close(): void }>): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  const oido = cambia ? await cambia(stream).catch(() => ({ stream, close() {} })) : { stream, close() {} };
   let context: AudioContext, source: MediaStreamAudioSourceNode;
   // A 16 kHz pesa la tercera parte; si el navegador no lo admite, se usa el suyo.
-  try { context = new AudioContext({ sampleRate: 16000 }); source = context.createMediaStreamSource(stream); }
-  catch { context = new AudioContext(); source = context.createMediaStreamSource(stream); }
+  try { context = new AudioContext({ sampleRate: 16000 }); source = context.createMediaStreamSource(oido.stream); }
+  catch { context = new AudioContext(); source = context.createMediaStreamSource(oido.stream); }
   let closed = false;
-  const close = () => { closed = true; stream.getTracks().forEach((track) => track.stop()); void context.close().catch(() => {}); };
+  const close = () => { closed = true; oido.close(); stream.getTracks().forEach((track) => track.stop()); void context.close().catch(() => {}); };
   try {
     const url = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
     await context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));

@@ -112,7 +112,7 @@ export async function characterModel(req: BrainRequest): Promise<string> {
   const answer = await apiFetch<{ decir: string; accion: string | null }>("/api/mundos/personaje", {
     method: "POST",
     body: {
-      nombre: req.profile.name, rol: req.profile.role, personalidad: req.profile.personality, historia: req.profile.story, metas: req.profile.goals,
+      nombre: req.profile.name, rol: req.profile.role, personalidad: req.profile.personality, historia: req.profile.story, metas: req.profile.goals, instrucciones: req.profile.prompt,
       conocimiento: req.profile.knowledge, contexto: req.context, mensaje: req.message,
       historial: req.history.slice(-10).map((m) => ({ dice: m.dice, texto: m.texto })), capacidades: req.capabilities,
     },
