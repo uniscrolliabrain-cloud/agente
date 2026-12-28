@@ -1,50 +1,40 @@
-# Gate 3 — Atribución completa
+# Gate 3 — Atribución y cadena causal completa
 
-Campaña: cerrar el circuito entero. Simulado, nada construido. 2026-12-28.
-Depende del Gate 2: sin identidad cierta, atribuir es etiquetar mentiras.
+Campaña: cerrar el circuito. Simulación documental en `Muse`; nada construido.
+Depende del Gate 2: sin identidad resuelta, la atribución debe quedar unknown, nunca inventarse.
 
 ## Diagnóstico
 
-La atribución se pierde en el centro del circuito:
-
-- `OperationProposal` (`packages/domain/src/operation-proposal.ts:40-70`): proposer es slow/human/system, sin `personaId` ni `conversationId`. Cuando Laia propone algo en una conversación, la propuesta que llega a la puerta ya no sabe que fue Laia ni dónde se habló.
-- `remember()` sin rol (`memory.ts:381-405`): id `mem-<hash texto>`, el mismo texto dicho por dos actores colapsa en un recuerdo con una sola atribución. Quién lo dijo se pierde por diseño.
-- `entity.updated` sin antes/después: se sabe que algo cambió y qué campos, no quién lo cambió desde qué valor. Histórico irrecuperable.
-- `correlationId` solo en HTTP: fuera de la petición, el hilo se corta; eventos, receipts y memoria no comparten identificador de causa.
-- Escenario A de la auditoría: "Laia pide a Juan que llame mañana" es PARTIAL porque Juan no existe en el contrato de propuesta y "mañana" no tiene representación. La delegación entre actores no cabe en el tipo.
-
-Consecuencia: aunque el Gate 5 cree receipt de efecto, sin atribución el receipt probaría que algo pasó, no quién lo causó ni en qué conversación. Y la memoria del Gate 6 no podría responder "¿quién me dijo esto?".
+La auditoría señaló pérdida de persona/conversación en `OperationProposal`, colisión de recuerdos por hash de texto, eventos de entidad sin antes/después y correlación que no atraviesa workers. Revalidar cada punto en el commit de ejecución: no asumir que las líneas o contratos siguen iguales.
 
 ## Contrato
 
-1. **Causa en todo.** Todo objeto del circuito (propuesta, decisión, ejecución, receipt, evento, memoria) lleva `cause: { tenantId, actorId, personaId?, conversationId?, correlationId, causedBy? }`. `causedBy` enlaza con la causa anterior: la cadena conversación → propuesta → decisión → efecto es navegable.
-2. **Propuesta con delegación.** `OperationProposal` gana `personaId`, `conversationId` y `assigneePersonaId?` + `dueAt?` con zona horaria: "Laia pide a Juan que llame mañana" cabe en el tipo, con mañana como instante, no como texto.
-3. **Memoria con autor.** `remember()` exige rol/actor; el id incluye actor: mismo texto, dos autores, dos recuerdos enlazados, no uno colapsado.
-4. **Entidad con historia.** `entity.updated` lleva actor y valores antes/después de los campos cambiados; emit dentro de la misma transacción que el cambio (outbox), no después.
-5. **CorrelationId de punta a punta.** Nace en la entrada (Gate 2) y viaja por bus, gate, worker y memoria. Un solo hilo para reconstruir cualquier historia.
+1. **Causa tipada:** cada frontera conserva tenant, actor iniciador, persona/avatar si aplica, conversación/origen, correlation ID, actor aprobador, ejecutor Runtime y destinatario/asignado. No todos los campos son intercambiables ni todos deben ser obligatorios en eventos de sistema; el schema declara explícitamente cuándo son null y por qué.
+2. **Cadena causal:** propuesta → decisión → intento → receipt → evento → proyección debe poder recorrerse con IDs estables y referencias verificables. El actor iniciador no se sobrescribe con el ejecutor ni con el owner.
+3. **Delegación:** separar `proposedBy`, `approvedBy`, `executedBy` y `assignedTo`. `assigneePersonaId` no concede permisos ni convierte a la persona asignada en ejecutora automáticamente.
+4. **Tiempo:** “mañana” se resuelve en la frontera conversacional usando zona horaria IANA configurada del usuario/empresa, guardando instante UTC + timezone original + expresión original si es útil. No fijar Atlantic/Canary como literal para todos.
+5. **Memoria:** autor y procedencia forman parte de la identidad del recuerdo; mismo texto de actores distintos no colapsa. Los recuerdos históricos sin autor recuperable permanecen unknown.
+6. **Eventos de entidad:** antes/después solo para campos permitidos y con límites de tamaño/redacción de secretos. Usar outbox/transacción existente si la hay; no crear otro mecanismo sin inspección.
+7. **Correlation:** se propaga por HTTP, jobs, bus, workers y proyecciones. Los procesos autónomos crean causa de sistema explícita, no simulan una conversación humana.
 
-## Patchset simulado
+## Patchset a estudiar
 
-- `packages/domain`: tipo `Cause` compartido; `OperationProposal` extendido; migración de propuestas en vuelo con causa parcial marcada, no inventada.
-- Gate y worker: propagar causa sin tocarla; prohibido reescribir actor en tránsito.
-- `memory.ts`: firma con actor obligatoria; reindexado de recuerdos colapsados marcados `attribution: unknown` donde no se pueda recuperar, honesto, no fabricado.
-- `business/graph.ts`: antes/después + outbox transaccional.
-- Presentación: bandeja y dossier muestran quién propuso, en qué conversación, para quién y para cuándo.
+- Revisar `OperationProposal` y todos sus productores/consumidores antes de ampliar schema.
+- Añadir compatibilidad/versionado para nuevas referencias de causa.
+- Revisar `remember()` y sus claves de deduplicación sin reescribir históricos.
+- Revisar `entity.updated` y su transacción/outbox real.
+- Hacer visible en bandejas/dossiers la diferencia entre iniciador, aprobador, ejecutor y asignado.
 
-## Puertas que pueden fallar
+## Puertas
 
-- Test escenario A completo: Laia propone, Juan es asignado con `dueAt` mañana 09:00 Atlantic/Canary, la propuesta en bandeja lo muestra todo sin abrir la conversación.
-- Test: mismo texto recordado por Laia y por Juan = dos recuerdos, cada uno con su autor.
-- Test: matar el proceso entre commit de entidad y emit; al volver, el evento existe (outbox) o el cambio no existe. Nunca cambio sin evento.
-- Test: reconstruir la cadena entera de una operación solo con `correlationId`.
+- Reconstruir cadena completa por correlation/cause ID.
+- Dos actores recuerdan mismo texto: no se pierde autoría.
+- Delegación muestra asignado y vencimiento correctamente localizado, sin conceder permiso implícito.
+- Caída entre cambio de entidad y publicación no deja estado inconsistente.
+- Los datos históricos ambiguos aparecen como unknown; ningún test permite rellenarlos con owner/Laia por defecto.
 
-## Riesgos si se hace mal
+## No hacer
 
-- Causa opcional "por compatibilidad" = atribución que falta justo cuando importa. Obligatoria o no sirve; lo viejo se marca desconocido, no se rellena.
-- Antes/después sin límite de tamaño infla el bus: valores truncados con hash del completo y referencia al registro.
+No imponer un único `Cause` gigante a todos los eventos si los dominios requieren subtipos; no inventar persona; no hacer obligatorios campos que no aplican; no usar zona horaria fija; no cambiar autoridad del Kernel.
 
-## Criterio de cierre del gate
-
-Toda propuesta, evento y recuerdo responde quién, dónde, para quién y por qué causa; escenario A pasa entero; ningún colapso de autoría.
-
-Siguiente: Gate 4, Slow propone SOPs.
+**Cierre:** se conoce quién inició, quién decidió, quién ejecutó y quién puede recibir el encargo; los huecos históricos siguen honestamente desconocidos.
