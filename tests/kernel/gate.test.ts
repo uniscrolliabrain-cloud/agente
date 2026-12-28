@@ -290,8 +290,14 @@ test("puerta: bandeja de revisiones: solo pendientes vigentes, solo aprobadores,
   assert.deepEqual(second.items.map((r) => r.id), [ids[2]]);
   assert.equal(second.nextCursor, null);
   assert.equal(JSON.stringify([first, second]).includes("no-mostrar"), false);
-  assert.deepEqual((await gate.reviewStatus(ids[0]!, ctx)).review, first.items[0]);
-  assert.equal((await gate.reviewStatus(ids[1]!, ctx)).review, null);
+  const abierta = await gate.reviewStatus(ids[0]!, ctx);
+  assert.deepEqual(abierta.review, { ...first.items[0], content: { ...first.items[0]!.content, payloadAvailable: true } });
+  assert.deepEqual(abierta.payload?.input, { secreto: "no-mostrar" }, "al abrirla, quien aprueba ve lo que se hará");
+  const cerrada = await gate.reviewStatus(ids[1]!, ctx);
+  assert.deepEqual([cerrada.review, cerrada.payload], [null, null], "decidida, ya no se enseña");
+  // Si lo guardado no es lo que se ejecutaría, no hay contenido que aprobar.
+  const tocada = [...m.rows.values()].find((row) => row.id === ids[2] && "hash" in row)!, antes = tocada.data; tocada.data = { secreto: "otra cosa" };
+  const rara = await gate.reviewStatus(ids[2]!, ctx); assert.deepEqual([rara.payload, rara.review?.content.payloadAvailable], [null, false]); tocada.data = antes;
   // Un registro incoherente se omite; nunca se muestra como aprobable.
   const review = [...m.rows.values()].find((row) => row.id === ids[2] && "hash" in row)!;
   const hash = review.hash; review.hash = "0".repeat(64);

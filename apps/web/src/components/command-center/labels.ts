@@ -9,7 +9,11 @@ export const ROLE_LABEL: Record<CompanyRole, string> = {
   member: "Miembro",
 };
 
-export function statusLabel(status: string): string {
+/** HECHO_ES_HECHO_V1 - `state` dice si algún paso se quedó sin hacer. */
+export function statusLabel(status: string, state?: Record<string, unknown>): string {
+  const kind = (state?.sopOutcome as { kind?: unknown } | undefined)?.kind;
+  if (status === "succeeded" && kind === "partial") return "Hecha a medias";
+  if (status === "succeeded" && kind === "no_op") return "Sin hacer";
   if (status === "running") return "En curso";
   if (status === "waiting_approval") return "Tu OK";
   if (status === "waiting_input") return "Falta dato";

@@ -41,6 +41,7 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
     slow: async (tenant) => {
       // USER_PRESENCE_V1 - las notas y los recados esperan en su cola a que vuelva la persona.
       if (runtime.userPresence && !(await runtime.userPresence.active(tenant)) && !(await runtime.aloneBudget?.(tenant))) return false;
+      if (await runtime.overDailyCap?.(tenant)) return false;
       // B33: preserve admitted work even when observation fails; keep health honest.
       try {
         await runtime.observeCompletedTurn(tenant);

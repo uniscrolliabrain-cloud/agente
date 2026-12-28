@@ -63,6 +63,7 @@ test("cada carril solo puede tocar su carpeta y nadie el contrato ni el código 
 test("versión del contrato", () => {
   assert.equal(TRANSVERSAL_CONTRACT_VERSION, "transversal-v3.1");
   // Huella del contrato congelado: si cambia, alguien editó el contrato fuera del cableado.
+  // 28-12-2026, UN_CHAT_POR_AGENTE_V1: se añade la fase «opens» y el campo opcional `draft`; lo anterior sigue igual.
   const source = readFileSync(new URL("../../packages/domain/src/transversal.ts", import.meta.url), "utf8");
-  assert.equal(createHash("sha256").update(source).digest("hex"), "304b6d522ed091b6d190bc405db7b70e6b19c5d8ee90a9930afd3e0a96ac43a5");
+  assert.equal(createHash("sha256").update(source).digest("hex"), "c4d1fb1c549af372679e29cf3319729a3da9293c5eb1d616ab2e72e08c410f40");
 });

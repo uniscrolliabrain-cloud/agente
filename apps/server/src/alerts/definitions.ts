@@ -76,7 +76,7 @@ export function buildAlertDefinitions(deps: AlertDeps): AlertDefinition[] {
   return [
     {
       id: "http_5xx_high",
-      description: "Errores 5xx superan el 5% de los requests desde el inicio del proceso",
+      description: "La aplicación está fallando más de lo normal: más de 5 de cada 100 peticiones",
       severity: "critical",
       cooldownSec: 300,
       condition: async () => {
@@ -87,28 +87,28 @@ export function buildAlertDefinitions(deps: AlertDeps): AlertDefinition[] {
     },
     {
       id: "tasks_failing_burst",
-      description: "MÃ¡s de 10 tareas fallidas en la Ãºltima hora",
+      description: "Han fallado más de 10 trabajos en la última hora",
       severity: "critical",
       cooldownSec: 600,
       condition: async () => { const value = (await deps.metricsSnapshot()).taskFailuresLastHour; return value !== undefined && value > 10; },
     },
     {
       id: "tenant_quota_repeated",
-      description: "AlgÃºn tenant ha superado su cuota mÃ¡s de 5 veces",
+      description: "Una empresa ha pasado su límite de uso más de 5 veces",
       severity: "warning",
       cooldownSec: 3600,
       condition: async () => { const value = (await deps.metricsSnapshot()).tenantQuotaExceeded; return value !== undefined && value > 5; },
     },
     {
       id: "worker_down",
-      description: "El worker no estÃ¡ corriendo",
+      description: "Los trabajos están parados: nadie los está haciendo",
       severity: "critical",
       cooldownSec: 300,
       condition: async () => (await deps.metricsSnapshot()).workerRunning === false,
     },
     {
       id: "http_latency_p99",
-      description: "Latencia p99 de HTTP superior a 2s",
+      description: "La aplicación va lenta: hay respuestas de más de 2 segundos",
       severity: "warning",
       cooldownSec: 600,
       condition: async () => {
@@ -122,21 +122,21 @@ export function buildAlertDefinitions(deps: AlertDeps): AlertDefinition[] {
     // Ver: docs/audits/03-resiliencia/roadmap.md Â§8.
     {
       id: "circuit_breaker_open",
-      description: "Hay un circuit breaker abierto",
+      description: "Un servicio de fuera no responde y se ha dejado de llamar por ahora",
       severity: "critical",
       cooldownSec: 600,
       condition: async () => { const value = (await deps.metricsSnapshot()).circuitOpenCount; return value !== undefined && value > 0; },
     },
     {
       id: "dead_letter_growing",
-      description: "MÃ¡s de 10 tareas en el dead-letter queue sin resolver",
+      description: "Hay más de 10 trabajos que no se han podido terminar y esperan revisión",
       severity: "warning",
       cooldownSec: 1800,
       condition: async () => { const value = (await deps.metricsSnapshot()).deadLetterCount; return value !== undefined && value > 10; },
     },
     {
       id: "outcome_unknown_accumulating",
-      description: "MÃ¡s de 3 acciones en outcome_unknown sin reconciliar",
+      description: "Hay más de 3 acciones que no se sabe si salieron. Compruébalo antes de repetirlas",
       severity: "warning",
       cooldownSec: 1800,
       condition: async () => { const value = (await deps.metricsSnapshot()).outcomeUnknownCount; return value !== undefined && value > 3; },

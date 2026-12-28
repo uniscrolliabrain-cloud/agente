@@ -84,7 +84,7 @@ export function ragRoutes(
     const owner = c.get("owner");
     // TAKE_FOR_TENANT_TENANTID_V1 â€” tenantId real, no owner.
     const tenantIdForRate = tenantService
-      ? await tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
+      ? await tenantService.tenantIdFor(owner) // FALLBACK_TENANT_V1
       : "default"; // FALLBACK_TENANT_V1
     const verdict = limiter.takeForTenant(tenantIdForRate, owner, "rag.search");
     if (!verdict.allowed) {

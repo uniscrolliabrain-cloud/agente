@@ -122,3 +122,11 @@ export class LogAlertHandler implements AlertHandler {
     });
   }
 }
+
+/** ALERTA_A_UNA_PERSONA_V1 - un aviso que solo está en el registro no lo lee nadie: también le llega a quien lleva la casa. */
+export class PersonAlertHandler<P extends { id: string }> implements AlertHandler {
+  constructor(private readonly who: () => Promise<P[]>, private readonly notify: (who: P, title: string, body: string, key: string) => Promise<unknown>) {}
+  async fire(alert: AlertFired): Promise<void> {
+    for (const person of await this.who()) await this.notify(person, "Aviso del sistema", alert.description, `alerta:${alert.id}:${alert.firedAt.slice(0, 13)}`);
+  }
+}

@@ -5,7 +5,25 @@ import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import type { ProviderUsage, UsageObserver } from "../cognition/v2/provider.ts";
 export const PROVIDER_USAGE_KIND = "observation-provider-usage";
 export type UsageScope = {tenantId:string;lane:"fast"|"slow";persona:string|null;correlation:string|null};
+// TOPE_DEL_DIA_V1 - lo que una empresa puede gastar en modelos en un día, hable una persona, trabaje el fondo o suene una alarma.
+// Todas las llamadas gobernadas pasan por aquí. Si la cuenta falla, no se corta la conversación.
+const TOPE = 3_000_000, RATO = 20_000;
+export const topeDelDia = () => { const n = Number(process.env.TOPE_TOKENS_DIA); return Number.isSafeInteger(n) && n > 0 ? n : TOPE; };
+export class TopeDelDia extends Error { constructor() { super("Hoy ya se ha llegado al tope de uso de la inteligencia. Mañana sigue sola; si hace falta antes, se puede subir."); this.name = "TopeDelDia"; } }
+const cuentas = new WeakMap<object, Map<string, { at: number; dia: string; tokens: number }>>();
+export async function gastadoHoy(db: Store, tenantId: string, now = Date.now()): Promise<number> {
+  const mine = cuentas.get(db) ?? new Map<string, { at: number; dia: string; tokens: number }>(); cuentas.set(db, mine);
+  const dia = new Date(now).toISOString().slice(0, 10), known = mine.get(tenantId);
+  if (known && known.dia === dia && now - known.at < RATO) return known.tokens;
+  const [row] = await withCognitionTenant(db, tenantId, () => db.rawQuery<{ n: number | string | null }>(`
+    SELECT sum(coalesce((data->>'inputTokens')::bigint,0)+coalesce((data->>'outputTokens')::bigint,0)) AS n FROM records
+    WHERE owner=$1 AND kind=$2 AND data->>'tenantId'=$3 AND data->>'at' >= $4`, [tenantId + ":observation", PROVIDER_USAGE_KIND, tenantId, dia]));
+  const tokens = Number(row?.n ?? 0); mine.set(tenantId, { at: now, dia, tokens }); return tokens;
+}
+export const enElTope = async (db: Store, tenantId: string, parte = 1): Promise<boolean> => { try { return await gastadoHoy(db, tenantId) >= topeDelDia() * parte; } catch { return false; } };
+
 export async function observeProviderCall<T>(db:Store,scope:UsageScope,call:(observer:UsageObserver)=>Promise<T>):Promise<T>{
+  if(await enElTope(db,scope.tenantId))throw new TopeDelDia();
   const id=randomUUID();
   let usage:ProviderUsage|null=null;
   let outcome="failed";
@@ -21,6 +39,7 @@ export async function observeProviderCall<T>(db:Store,scope:UsageScope,call:(obs
     const record={id,tenantId:scope.tenantId,lane:scope.lane,persona:scope.persona,correlation:scope.correlation,
       at:new Date().toISOString(),outcome,provider:u?.provider??null,model:u?.model??null,
       inputTokens:valid(u?.inputTokens),outputTokens:valid(u?.outputTokens)};
+    const suma=cuentas.get(db)?.get(scope.tenantId); if(suma)suma.tokens+=(record.inputTokens??0)+(record.outputTokens??0);
     const persist=()=>{void withCognitionTenant(db,scope.tenantId,()=>db.put(scope.tenantId+":observation",PROVIDER_USAGE_KIND,record))
       .catch(()=>console.warn("[observation] provider usage persistence failed"));};
     try{ if(!db.afterCommit(persist)) persist(); }catch{ console.warn("[observation] provider usage persistence failed"); }

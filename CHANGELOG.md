@@ -4,6 +4,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Terminar todo
+
+- Un chat por agente, con sus conversaciones cosidas en una línea del tiempo: título, fecha y dos líneas.
+- Sin empresa conocida no se hace nada. Una llamada no se marca dos veces y se aprueba justo lo que se ve.
+- «Hecha a medias» y «Sin hacer»: un trabajo ya no dice que está hecho si no lo está.
+- El agente recuerda lo que hizo, con su nombre y lo que salió, también en Drive, la agenda y las alarmas.
+- Cualquier agente puede poner en marcha un procedimiento suyo mientras habla, y llevar la agenda.
+- «Borrar y olvidar», correo semanal de chats (apagado) y registros sin direcciones de correo.
+- Tope de uso al día para el chat, las notas y las alarmas.
+
 ### Modelos IA
 
 - Una aplicación por cada casa de modelos, con sus chats, proyectos y ajustes. Se habla con el modelo tal como sale de fábrica. [Guía](docs/manual/MODELOS-CHAT.md).

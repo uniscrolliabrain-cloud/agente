@@ -79,6 +79,17 @@ export class BusinessGraph {
     private readonly stateMachines?: StateMachineRegistry,
   ) {}
 
+  /** JUNTOS_V1 - el cambio y su aviso se guardan en la misma operación. Si el bus guarda en otro sitio, se avisa después, como antes. */
+  private async together<T>(change: (tx: Store) => Promise<T>, tell: (saved: T) => Promise<unknown>): Promise<T> {
+    if (!this.bus?.usesTransactionStore?.(this.db)) { const saved = await this.db.transaction(change); await tell(saved); return saved; }
+    return this.db.transaction(async (tx) => { const saved = await change(tx); await tell(saved); return saved; });
+  }
+  private async tell(...event: Parameters<EventBus["emit"]>): Promise<void> {
+    if (!this.bus) return;
+    const said = await this.bus.emit(...event);
+    if (this.bus.usesTransactionStore?.(this.db) && !said.persisted && !said.pendingCommit && !said.duplicate) throw new AppError("No se ha podido guardar. Prueba otra vez.", 503);
+  }
+
   // GRAPH_RESOLVER_WIRE_V1 - busca duplicados por cif/email/name antes de crear.
   async createEntity(owner: string, input: CreateEntityInput): Promise<BusinessEntity> {
     // BUSINESS_SCHEMA_WIRE_V2 - validar contra el schema del tenant.
@@ -128,14 +139,14 @@ export class BusinessGraph {
         ...(input.confidence !== undefined ? { confidence: input.confidence } : {}),
       },
     });
-    const inserted = await this.db.insertIfAbsent(owner, ENTITY_KIND, entity);
-    if (!inserted) throw new AppError(`Entity already exists: ${id}`, 409);
-    await this.bus?.emit(owner, "entity.created", { kind: "entity", id: entity.id }, {
+    return this.together(async (tx) => {
+      if (!await tx.insertIfAbsent(owner, ENTITY_KIND, entity)) throw new AppError(`Entity already exists: ${id}`, 409);
+      return entity;
+    }, () => this.tell(owner, "entity.created", { kind: "entity", id: entity.id }, {
       entityId: entity.id,
       entityType: entity.type,
       version: 1,
-    });
-    return entity;
+    }));
   }
 
   async updateEntity(owner: string, id: string, patch: UpdateEntityInput): Promise<BusinessEntity> {
@@ -197,15 +208,17 @@ export class BusinessGraph {
         ...(patch.confidence !== undefined ? { confidence: patch.confidence } : {}),
       },
     });
-    await this.db.put(owner, ENTITY_KIND, next);
-    await this.bus?.emit(owner, "entity.updated", { kind: "entity", id }, {
+    return this.together(async (tx) => {
+      // Dos cambios a la vez: el segundo se entera, no pisa al primero.
+      if (!await tx.compareAndSwap(owner, ENTITY_KIND, id, { version: current.version }, next)) throw new AppError(`Entity conflict (client-retry): ${id} changed between reads`, 409);
+      return next;
+    }, () => this.tell(owner, "entity.updated", { kind: "entity", id }, {
       entityId: id,
       entityType: next.type,
       // BUSINESS_GRAPH_VERSION_V1 - la version real, no 1.
       version: nextVersion,
       changedFields: Object.keys(patch).filter((key) => key !== "actor" && key !== "source"),
-    });
-    return next;
+    }));
   }
 
   async getEntity(owner: string, id: string): Promise<BusinessEntity | null> {
@@ -220,19 +233,14 @@ export class BusinessGraph {
   async deleteEntity(owner: string, id: string, actor: string): Promise<void> {
     const current = await this.db.get<BusinessEntity>(owner, ENTITY_KIND, id);
     if (!current) throw new AppError(`Entity not found: ${id}`, 404);
-    const relations = await this.db.list<BusinessRelation>(owner, RELATION_KIND);
-    for (const relation of relations) {
-      if (relation.fromEntityId === id || relation.toEntityId === id) {
-        await this.db.remove(owner, RELATION_KIND, relation.id);
-        await this.bus?.emit(owner, "relation.deleted", { kind: "relation", id: relation.id }, {
-          relationId: relation.id,
-        });
-      }
-    }
-    await this.db.remove(owner, ENTITY_KIND, id);
-    await this.bus?.emit(owner, "entity.deleted", { kind: "entity", id }, {
-      entityId: id,
-      entityType: current.type,
+    await this.together(async (tx) => {
+      const gone = (await tx.list<BusinessRelation>(owner, RELATION_KIND)).filter((r) => r.fromEntityId === id || r.toEntityId === id);
+      for (const relation of gone) await tx.remove(owner, RELATION_KIND, relation.id);
+      await tx.remove(owner, ENTITY_KIND, id);
+      return gone;
+    }, async (gone) => {
+      for (const relation of gone) await this.tell(owner, "relation.deleted", { kind: "relation", id: relation.id }, { relationId: relation.id });
+      await this.tell(owner, "entity.deleted", { kind: "entity", id }, { entityId: id, entityType: current.type });
     });
     void actor;
   }
@@ -351,21 +359,17 @@ export class BusinessGraph {
     // BUSINESS_SCHEMA_CARDINALITY_V1 - el chequeo y el insert van en la misma
     // transaccion del Store. Sin indice unico en DB dos transacciones
     // concurrentes en Postgres aun podrian pasar ambas; queda como limite.
-    const inserted = await this.db.transaction(async (tx) => {
+    await this.together(async (tx) => {
       if (def && def.cardinality !== "many-to-many") {
         await this.assertCardinality(tx, owner, def, input);
       }
-      return tx.insertIfAbsent(owner, RELATION_KIND, relation);
-    });
-    if (inserted) {
-      await this.bus?.emit(owner, "relation.created", { kind: "relation", id: relation.id }, {
-        relationId: relation.id,
-        fromEntityId: relation.fromEntityId,
-        toEntityId: relation.toEntityId,
-        relationType: relation.type,
-      });
-    }
-    if (!inserted) throw new AppError(`Relation already exists: ${id}`, 409);
+      if (!await tx.insertIfAbsent(owner, RELATION_KIND, relation)) throw new AppError(`Relation already exists: ${id}`, 409);
+    }, () => this.tell(owner, "relation.created", { kind: "relation", id: relation.id }, {
+      relationId: relation.id,
+      fromEntityId: relation.fromEntityId,
+      toEntityId: relation.toEntityId,
+      relationType: relation.type,
+    }));
     return relation;
   }
 

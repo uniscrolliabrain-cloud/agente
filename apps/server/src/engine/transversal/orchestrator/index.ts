@@ -3,6 +3,7 @@
 // lo aplica el estado durable del hilo. Fast recibe hechos, nunca permisos.
 import type { TransversalOrchestrator, TransversalPorts } from "../ports.ts";
 import { digest } from "../../cognition/v2/storage.ts";
+import { professionalOf } from "../../agents/personas/professional-brief.ts";
 import { turnOrchestrationSchema, transferReceiptSchema } from "../../../../../../packages/domain/src/transversal.ts";
 import type { ConversationalIntent, InterlocutorCandidate, InterlocutorPresentation, InterlocutorRef, TransferProposal, TurnOrchestration } from "../../../../../../packages/domain/src/transversal.ts";
 
@@ -62,7 +63,7 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       });
 
       /** Propuesta -> decisión -> aplicación durable -> estado releído. Solo entonces «está contigo». */
-      const transfer = async (to: InterlocutorRef, reason: TransferProposal["reason"], step: string): Promise<boolean> => {
+      const transfer = async (to: InterlocutorRef, reason: TransferProposal["reason"], step: string, quiet = false): Promise<boolean> => {
         const target = entry(to) ?? null, from = current;
         const proposal = propose(to, reason, step);
         const decision = await ports.authority.decide(identity, proposal);
@@ -88,10 +89,17 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         if (receipt.tenantId !== identity.tenantId || receipt.threadId !== turn.threadId || receipt.proposalId !== proposal.proposalId ||
             !same(receipt.to, state.current) || state.revision !== receipt.revisionAfter) throw Error("STALE_REVISION");
         present(reason === "return_request" ? "returned" : "connected", transferReceiptSchema.parse({ ...receipt, state: "applied" }));
-        fact(`La persona acaba de pasar de ${nameOf(from)} a ti, ${nameOf(current)}. Salúdala en una frase y continúa con lo que estaba tratando según el contexto previo; no le pidas que lo repita. No digas que la vas a pasar con nadie: ya está contigo.`);
+        if (!quiet) fact(`La persona acaba de pasar de ${nameOf(from)} a ti, ${nameOf(current)}. Salúdala en una frase y continúa con lo que estaba tratando según el contexto previo; no le pidas que lo repita. No digas que la vas a pasar con nadie: ya está contigo.`);
         return true;
       };
 
+      /** UN_CHAT_POR_AGENTE_V1 - este chat es de un solo agente: a los demás se les habla en el suyo. */
+      const opens = (to: InterlocutorRef, about = "") => {
+        const target = entry(to), name = to.kind === "home" ? target?.display.displayName ?? "LAIA" : nameOf(to);
+        show({ schemaVersion: 1, threadId: turn.threadId, proposalId: null, phase: "opens", to, display: target?.display ?? null,
+          line: `Te paso con ${name}.`.slice(0, 160), options: [], reason: null, revision: null, ...(about ? { draft: clip(about, 4000) } : {}), authority: "none" });
+        return finish(`Te paso con ${name}. Seguís en su chat.`);
+      };
       const describe = (c: InterlocutorCandidate) => `${c.display.displayName} (${c.ref.kind === "human" ? "persona del equipo" : clip(c.display.role || "profesional digital", 80)})`;
       const clarify = (options: InterlocutorCandidate[]) => {
         show({ schemaVersion: 1, threadId: turn.threadId, proposalId: null, phase: "clarify", to: null, display: null,
@@ -138,8 +146,15 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         const applied = (await ports.threads.history(identity, turn.threadId, 20)).some(r => r.proposalId === keyFor("transfer") || r.proposalId === keyFor("select"));
         check();
         if (!applied) {
+          const resident = turn.agent ? entries.find(e => e.ref.kind === "persona" && professionalOf(e.ref.personaId) === turn.agent)?.ref ?? (turn.agent === "laia" ? home : null) : undefined;
+          if (resident === null) {
+            refuse("TARGET_DISABLED", "Ahora no está disponible.");
+            return finish("Ahora no está disponible. No se ha perdido nada: lo que hablasteis sigue aquí.");
+          }
+          if (resident && !same(resident, current) && !await transfer(resident, "human_request", "select", true))
+            return finish("No he podido abrir este chat con quien lo lleva. Prueba otra vez.");
           // Un interlocutor revocado o apagado no habla, y tampoco deja a la persona atrapada en el hilo.
-          if (current.kind !== "home" && !entry(current)) {
+          if (!resident && current.kind !== "home" && !entry(current)) {
             const gone = current;
             refuse("TARGET_DISABLED", "Quien te atendía ya no está disponible.");
             const back: InterlocutorRef = entry(home) && !same(home, gone) ? home : { kind: "home" };
@@ -157,8 +172,9 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
           let target: InterlocutorCandidate | null = null;
           if (intent.kind === "return" && !intent.mentions.length) {
             const last = (await ports.threads.history(identity, turn.threadId, 1))[0];
-            const previous = last ? actual(last.from) : home;
+            const previous = last && !resident ? actual(last.from) : home;
             target = entry(previous) ?? entry(home) ?? null;
+            if (resident && !target) return opens(home);
             if (!target && !same(current, home)) { await transfer(home, "return_request", "transfer"); intent = { ...intent, kind: "none" }; }
           } else if (intent.kind !== "none" && intent.kind !== "status") {
             const options: InterlocutorCandidate[] = [];
@@ -187,12 +203,13 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
             else if (choice.kind === "persona" && !entry(choice)) {
               refuse("TARGET_NOT_AUTHORIZED", "No tienes acceso a esa persona.");
               fact("No se ha cambiado de interlocutor: la persona elegida no está disponible para este usuario.");
-            } else if (!same(choice, current)) await transfer(choice, "human_request", "select");
+            } else if (!same(choice, current)) { if (resident) return opens(choice); await transfer(choice, "human_request", "select"); }
           }
           if (target) {
             const end = intent.mentions.at(-1)?.end ?? turn.text.length;
             if (moves && target.ref.kind === "human") await toHuman(target, bodyAfter(end) || "Quiere hablar contigo por el chat.");
             else if (moves && same(target.ref, current)) fact(`La persona pide hablar con ${nameOf(current)}, y ya está hablando contigo: eres ${nameOf(current)}. Díselo con naturalidad.`);
+            else if (moves && resident) return opens(target.ref, bodyAfter(end));
             else if (moves) await transfer(target.ref, intent.kind === "return" ? "return_request" : "human_request", "transfer");
             else if (intent.kind === "errand") await toErrand(target, intent.errandText);
             else if (intent.kind === "human_contact") {
@@ -221,7 +238,7 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       }
 
       // Continuidad en todos los turnos posteriores a un cambio, no solo en el primero.
-      if (state.lastReceiptId) {
+      if (state.lastReceiptId && !turn.agent) {
         try {
           const receipt = (await ports.threads.history(identity, turn.threadId, 1))[0];
           if (receipt) {

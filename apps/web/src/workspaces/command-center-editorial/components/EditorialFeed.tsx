@@ -48,7 +48,7 @@ export function EditorialFeed({
               </span>
               <span className="cce-row-side">
                 <span className={`cce-tag ${taskToneClass(task.status)}`.trim()}>
-                  {statusLabel(task.status)}
+                  {statusLabel(task.status, task.state)}
                 </span>
               </span>
             </>

@@ -7,7 +7,7 @@
 // y tarea aunque dos peticiones compitan.
 import { createHash } from "node:crypto";
 import { AppError } from "../../errors.ts";
-import { operationProposalSchema, pendingReviewViewSchema, type PendingReviewPage, type PendingReviewView, type ReviewCursor, type AuthorityDecision, type OperationProposal, type OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
+import { operationProposalSchema, pendingReviewViewSchema, reviewPayloadSchema, type PendingReviewPage, type PendingReviewView, type ReviewCursor, type AuthorityDecision, type OperationProposal, type OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
 import type { AuthorityPort } from "./contract.ts";
 import type { PolicyContext } from "../authz/pdp.ts";
 import { evaluateAuthority, type Risk } from "./policy.ts";
@@ -236,25 +236,30 @@ export class AuthorityGate implements AuthorityPort {
     return { record, review };
   }
   /** Null unless a human can still decide it: open, unexpired and coherent. */
-  private pendingView({ record, review }: { record: DecisionRecord; review: ReviewRecord }): PendingReviewView | null {
+  private pendingView({ record, review }: { record: DecisionRecord; review: ReviewRecord }, payloadAvailable = false): PendingReviewView | null {
     if (record.status !== "pending_approval" || review.status !== "awaiting_review" ||
         !(Date.parse(review.expiresAt) > this.ports.now().getTime())) return null;
     return pendingReviewViewSchema.parse({ id: review.id, proposalId: record.proposalId, tenantId: record.tenantId,
       revision: record.revision, expiresAt: review.expiresAt, status: "awaiting_review",
       content: { capabilityId: record.target.id, operation: record.target.operation, roleId: record.roleId,
         principal: record.owner, inputDigest: digest(review.data), purpose: "operation.execute",
-        connection: null, payloadAvailable: false } });
+        connection: null, payloadAvailable } });
   }
 
-  /** Read-only review metadata; never expose arbitrary proposal input via this endpoint. */
+  /** Read-only review. APROBAR_VIENDO_V1: an approver of this tenant also gets the exact content, only while it can still
+   * be decided and only if it is what the kernel will execute; otherwise it says there is none and it cannot be approved. */
   async reviewStatus(reviewId: string, ctx: PolicyContext) {
     await this.assertApprover(ctx);
     const pointer = await this.ports.store.get<ReviewPointer>(KERNEL_OWNER, "operation-reviews", reviewId);
     const bound = await this.boundReview(reviewId, pointer, ctx.tenantId);
     if (!bound) throw new AppError("Review not found", 404);
     const { record, review } = bound;
-    return { decision: this.view(record), reviewStatus: review.status, expiresAt: review.expiresAt,
-      capabilityId: record.target.id, operation: record.target.operation, review: this.pendingView(bound) };
+    const proposal = (await this.ports.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", record.id))?.proposal;
+    const open = this.pendingView(bound);
+    const payload = open && proposal && digest(proposal.input) === digest(review.data) ? reviewPayloadSchema.safeParse({ why: proposal.rationale,
+      input: proposal.input, risk: String(record.target.risk ?? ""), effects: (record.target.effects ?? []).map(String) }).data ?? null : null;
+    return { payload, decision: this.view(record), reviewStatus: review.status, expiresAt: review.expiresAt,
+      capabilityId: record.target.id, operation: record.target.operation, review: open && this.pendingView(bound, payload !== null) };
   }
 
   /** Open reviews of the tenant for an approver, newest first. Each page scans at most

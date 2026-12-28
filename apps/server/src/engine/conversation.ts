@@ -1,5 +1,6 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
+import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import { quotaReached } from "./guardrails/usage.ts";
 import { rolePrompt, type RolePromptSource } from "./context/role-prompt.ts";
@@ -327,7 +328,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
     const tools = [
       // COMPUTER_TOOLS_WIRE_V1 â€” pasa el tenantId resuelto como promesa para
   // que computerTools lo use al importar PDFs. La promesa se resuelve una
-  // vez por request; si falla, cae a "default".
+  // vez por request; si falla, no se guarda nada.
   ...computerTools(
     this.service.computer,
     this.service.files,
@@ -542,7 +543,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         // intento antes de cualquier trabajo de LLM. En clone-por-cliente
         // tenantId="default"; en shared, el real.
         const tenantIdForRate = this.service.tenantService
-          ? await this.service.tenantService.tenantIdFor(this.owner).catch(() => "default")
+          ? await this.service.tenantService.tenantIdFor(this.owner)
           : "default";
         // CHAT_RATE_LIMIT_PUBLIC_V1 - AgentService expone checkTenantRateLimit, no
         // el limiter privado. Mismos limites que el limiter compartido (500/hora).
@@ -966,7 +967,11 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           return () => inner.unsubscribe();
         });
         subscription = counted.subscribe(subscriber);
-      })();
+      })().catch((error: unknown) => {
+        // SIN_ADIVINAR_V1 - si no se sabe quién es o algo falla antes de empezar, se dice; el chat no se queda esperando.
+        subscriber.next({ type: EventType.RUN_ERROR, message: error instanceof AppError ? error.message : "No he podido empezar. Prueba otra vez." });
+        subscriber.complete();
+      });
 
       return () => {
         cancelled = true;

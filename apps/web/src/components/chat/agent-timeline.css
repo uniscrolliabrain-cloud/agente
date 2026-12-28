@@ -1,0 +1,16 @@
+/* Línea del tiempo de un agente: usa las filas y los colores que ya tiene la lista de chats. */
+.agent-timeline { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+.agent-timeline > .v2-pill { align-self: center; min-height: 40px; font-size: 14px; }
+.agent-timeline .conv-list { gap: 6px; }
+.agent-timeline .conv-row { border-radius: 12px; }
+.agent-timeline .conv-main { padding: 8px 10px 2px 12px; min-height: 44px; justify-content: center; }
+.agent-timeline .conv-title { font-size: 15px; }
+.agent-timeline .conv-meta { font-size: 13px; }
+.agent-timeline .conv-kebab { flex-basis: 44px; width: 44px; height: 44px; opacity: 1; }
+.at-piece { padding: 0 12px 8px; }
+.at-piece > p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: var(--v2-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-said { display: flex; flex-direction: column; gap: 12px; padding: 10px 0 4px; }
+.at-break { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 13px; color: var(--v2-text-3); }
+.at-break::before, .at-break::after { content: ""; flex: 1; min-width: 16px; height: 1px; background: var(--v2-border); }
+.cux-stage[data-phase="home"] .agent-timeline { flex: 0 1 auto; max-height: 42%; overflow-y: auto; overscroll-behavior: contain; }
+.cux-stage[data-phase="home"] .agent-timeline[data-open] { max-height: 62%; }
