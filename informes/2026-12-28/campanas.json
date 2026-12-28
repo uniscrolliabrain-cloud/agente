@@ -1,0 +1,195 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-28T12:16:35.200Z",
+  "since": "2026-12-27T12:16:34.236Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "entrar-con-mi-correo",
+      "label": "#283",
+      "filesChanged": 6
+    },
+    {
+      "ref": "feat/estudio-creativo",
+      "label": "#282",
+      "filesChanged": 52
+    }
+  ],
+  "collisions": [],
+  "mainDrift": [
+    {
+      "label": "#282",
+      "ref": "feat/estudio-creativo",
+      "behind": 2,
+      "files": [
+        "apps/server/src/app.ts"
+      ]
+    }
+  ],
+  "stale": [],
+  "agents": [
+    {
+      "agent": "core12 · AG01",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG02",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03",
+        "MT04"
+      ]
+    },
+    {
+      "agent": "core12 · AG03",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG04",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG05",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG06",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG07",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG08",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG09",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG10",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG11",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG12",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    }
+  ],
+  "convergences": [
+    {
+      "campaign": "core12",
+      "file": "CONV01",
+      "ref": "campaign/core12-entrega",
+      "pending": [
+        "apps/server/src/app.ts",
+        "apps/server/src/capability-installations.ts",
+        "apps/server/src/engine/cognition/v2/context.ts",
+        "apps/server/src/engine/cognition/v2/workers.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/server/src/engine/authority/operations.ts",
+        "apps/server/src/engine/sop-executor.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/cognition/v2/storage.ts"
+      ]
+    }
+  ],
+  "docs": {
+    "areas": {
+      "README.md": 1,
+      "legacy": 5054,
+      "manual": 127,
+      "mapa": 29,
+      "pendientes": 44
+    },
+    "activity": {
+      "manual": {
+        "added": 3,
+        "modified": 8,
+        "deleted": 0,
+        "renamed": 2
+      },
+      "(estructura antigua)": {
+        "added": 0,
+        "modified": 1,
+        "deleted": 0,
+        "renamed": 0
+      }
+    },
+    "catalogs": []
+  }
+}

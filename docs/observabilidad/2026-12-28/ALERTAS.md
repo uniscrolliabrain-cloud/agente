@@ -1,0 +1,32 @@
+# Alertas del observatorio · 2026-12-28
+
+- **biopsia** · BIO-23: nuevo fichero de más de 800 líneas
+- **biopsia** · BIO-28: 19 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28: nuevo fichero de más de 800 líneas
+- **dependencias** · 1 críticas y 13 altas
+- **configuración** · variable nueva sin documentar: ELIA_MENTE
+- **configuración** · variable nueva sin documentar: ANTESALA
+- **configuración** · variable nueva sin documentar: ANTESALA_ESTADO_URL
+- **configuración** · variable nueva sin documentar: EVENTO
+- **configuración** · variable nueva sin documentar: CABEZA
+- **api** · 15 endpoint(s) nuevos, 0 retirados
+- **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
+- **repos hijos** · cobertura incompleta
+- **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
+- **repos hijos** · agntia-iamotion: TOKEN_MISSING
+- **repos hijos** · agntia-webstudio: TOKEN_MISSING
+- **repos hijos** · agntia-clientes: TOKEN_MISSING
+- **repos hijos** · agntia-branding: TOKEN_MISSING
+- **repos hijos** · agntia-video: TOKEN_MISSING
+- **repos hijos** · agntia-marketing: TOKEN_MISSING
+- **repos hijos** · agntia-redes: TOKEN_MISSING
+- **repos hijos** · agntia-ventas: TOKEN_MISSING
+- **repos hijos** · agntia-coder: TOKEN_MISSING
+- **empresa** · evolución del cuaderno y métodos sin cobertura completa
+- **consumo y recibos** · cobertura incompleta
+- **instalaciones** · evidencia del API incompleta
+- **circuito determinista** · cobertura incompleta
+- **infraestructura** · API metrics: NO_DATA (CONFIG_MISSING)
+- **infraestructura** · agente_otel_estado no observado
+- **infraestructura** · agente_sentry_estado no observado
+- **runtime** · sin conexión acreditada al API desplegado; revisar credenciales y conectividad
