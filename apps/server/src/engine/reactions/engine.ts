@@ -5,6 +5,8 @@ import type { TenantScopedStore } from "../../db-tenant.ts";
 import type { EventBus } from "../events/index.ts";
 import type { EventSubscriberRegistry } from "../events/subscriber.ts";
 import { backgroundFailure } from "../../log.ts";
+import { runInTenantScope } from "../../tenant-scope.ts";
+import { recoverListener } from "../events/consumers/notifications.ts";
 import { simpleRules } from "./simple-rules.ts";
 import type { ExecutionRole } from "../../../../../packages/domain/src/execution-context.ts";
 import {
@@ -92,13 +94,15 @@ export class ReactionEngine {
 
   // REACTION_EVAL_EXEC_V1 - evalua condition y ejecuta actions.
   /** `owner`: a quien se le propone; es quien provocó el suceso, así que puede ver de qué se habla. */
-  async evaluate(tenantId: string, eventType: string, payload: Record<string, unknown>, owner = tenantId): Promise<void> {
+  async evaluate(tenantId: string, eventType: string, payload: Record<string, unknown>, owner = tenantId, again = false): Promise<void> {
     const own = this.rules.get(tenantId) ?? [], list = [...own, ...simpleRules(tenantId).filter((rule) => !own.some((r) => r.id === rule.id))];
     for (const rule of list) {
       if (!rule.enabled) continue;
       if (!matchesTrigger(rule.trigger, eventType, payload)) continue;
       if (rule.condition && !this.matches(rule.condition, payload)) continue;
-      if (!this.executor || rule.actions.length === 0) continue;
+      // REACCION_RECUPERADA_V1 - al releer lo que pasó con el servidor parado solo se repite lo que no puede salir dos veces: proponer.
+      const actions = again ? rule.actions.filter((action) => action.kind === "create_task" || action.kind === "run_sop") : rule.actions;
+      if (!this.executor || actions.length === 0) continue;
       const role: ExecutionRole = "system";
       const ctx = {
         tenantId,
@@ -108,8 +112,8 @@ export class ReactionEngine {
         // KERNEL_ACTOR_PORT_V1 - el motor de reacciones actua como sistema.
         actorId: "system",
       };
-      await this.executor(ctx, rule.actions, { type: eventType, payload }).catch((error: unknown) => backgroundFailure("reaction " + rule.id, error));
-      await this.deliverToTargets(tenantId, rule);
+      await this.executor(ctx, actions, { type: eventType, payload }).catch((error: unknown) => backgroundFailure("reaction " + rule.id, error));
+      if (!again) await this.deliverToTargets(tenantId, rule);
     }
   }
 
@@ -140,6 +144,12 @@ export class ReactionEngine {
     if (!m) return false;
     return String(payload[m[1]]) === m[2];
   }
+}
+/** Lo que pasó mientras nadie escuchaba. La primera vez empieza desde ahora: lo antiguo ya no viene a cuento. */
+export async function recoverReactions(db: TenantScopedStore, bus: Pick<EventBus, "replayTenant">, engine: Pick<ReactionEngine, "evaluate" | "load">, tenantId: string): Promise<number> {
+  await runInTenantScope({ tenantId, actorId: tenantId }, () => engine.load(tenantId));
+  return recoverListener(db, bus, tenantId, { id: "reactions-replay-v1", windowMs: 0,
+    project: (event) => event.owner ? engine.evaluate(tenantId, event.type, event.payload as Record<string, unknown>, event.owner, true) : Promise.resolve() });
 }
 // REACTION_BUS_SUBSCRIBE_V2 - cada suceso se mira una vez, cuando ocurre. La versión anterior releía los últimos 200 cada
 // minuto y habría repetido la misma reacción sin fin; por eso nadie la arrancaba.

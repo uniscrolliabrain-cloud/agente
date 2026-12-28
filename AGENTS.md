@@ -6,6 +6,8 @@ Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agn
 
 ## Dónde estamos
 
+28 de diciembre de 2026: **el fundador ha decidido terminarlo todo**, por los pasos de [Terminar todo](docs/pendientes/TERMINAR.md), sin rehacer lo que ya hay. Lo de debajo es del plan anterior.
+
 26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo. La congelación se declara tras comprobar el mismo contenido en `antesala` y `main`, la salud del despliegue y la etiqueta de cierre.
 
 - El cierre está en la [campaña de cierre](docs/pendientes/campana/README.md); por dónde va, en su [handoff](docs/pendientes/campana/HANDOFF.md). Si no eres quien la lleva, no la empieces ni toques lo que tiene entre manos.

@@ -99,6 +99,8 @@ export const SYSTEM_EVENT_TYPES = [
   "transversal.transfer.decided", "transversal.errand.updated", "transversal.delivery.created", "transversal.human_message.sent",
   // FICHAS_V1
   "ficha.changed",
+  // APPS_QUE_CUENTAN_V1
+  "agent.did",
   // Inventory
   "stock.received", "stock.issued", "stock.transferred", "stock.adjusted", "stock.low",
   // Maintenance

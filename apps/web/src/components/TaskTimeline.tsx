@@ -11,6 +11,7 @@ const ICON: Record<TaskStep["status"], string> = {
   succeeded: "✓",
   failed: "×",
   waiting: "⏸",
+  skipped: "–",
 };
 
 const LABEL: Record<TaskStep["status"], string> = {
@@ -19,6 +20,7 @@ const LABEL: Record<TaskStep["status"], string> = {
   succeeded: "hecho",
   failed: "error",
   waiting: "esperando",
+  skipped: "no se hizo",
 };
 
 export default function TaskTimeline({ plan }: Props) {

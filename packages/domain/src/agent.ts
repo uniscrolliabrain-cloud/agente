@@ -42,7 +42,7 @@ export interface Evidence {
 export interface TaskStep {
   id: string;
   title: string;
-  status: "pending" | "running" | "succeeded" | "failed" | "waiting";
+  status: "pending" | "running" | "succeeded" | "failed" | "waiting" | "skipped";
   detail?: string;
   // C1_TASKSTEP_DURATION_V1 - duracion en ms cuando esta disponible.
   durationMs?: number;
@@ -395,4 +395,11 @@ export interface Project {
   linkedArtifactIds: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** HECHO_ES_HECHO_V1 - un trabajo que terminó sin poder hacer algún paso no está «hecho»: está a medias, o sin hacer. */
+export function howItWent(task: Pick<AgentTask, "status" | "state">): "done" | "partial" | "nothing" | null {
+  if (task.status !== "succeeded") return null;
+  const kind = (task.state?.sopOutcome as { kind?: unknown } | undefined)?.kind;
+  return kind === "partial" ? "partial" : kind === "no_op" ? "nothing" : "done";
 }

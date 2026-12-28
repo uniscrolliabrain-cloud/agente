@@ -17,7 +17,7 @@ import { readCompanyBrief } from "./engine/agents/personas/company-brief.ts";
 import { agntiaInitialBlocks } from "./agntia-notebook-seed.ts";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
-import type { AgentRole } from "../../../packages/domain/src/agent.ts";
+import { howItWent, type AgentRole, type AgentTask } from "../../../packages/domain/src/agent.ts";
 import {
   resolveTenantCapabilityBundle,
   tenantCapabilityBundleSchema,
@@ -48,7 +48,8 @@ interface StoredTask {
   id: string;
   title: string;
   kind: string;
-  status: string;
+  status: AgentTask["status"];
+  state: AgentTask["state"];
   updatedAt: string;
   assignedTo?: string;
 }
@@ -327,6 +328,8 @@ export function companyRoutes(
       updatedAt: value.updatedAt,
       ...(value.assignedTo ? { assignedTo: value.assignedTo } : {}),
       owner: peelOwner(owner, ctx.tenantId),
+      // HECHO_ES_HECHO_V1 - solo si quedó a medias o sin hacer.
+      ...(["partial", "nothing"].includes(howItWent(value) ?? "") ? { state: { sopOutcome: { kind: howItWent(value) === "partial" ? "partial" : "no_op" } } } : {}),
     }));
     // scanByOwnerPrefix devuelve orden ascendente por updated_at: las ultimas
     // filas son las mas recientes.

@@ -26,6 +26,8 @@ export interface CompanyTask {
   updatedAt: string;
   assignedTo?: string;
   owner: string;
+  /** Solo si algún paso se quedó sin hacer. */
+  state?: { sopOutcome: { kind: string } };
 }
 
 export interface CompanyOverview {

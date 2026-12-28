@@ -6,13 +6,15 @@ import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // panel de Cline en VS Code. No inventa un chat paralelo: usa el mismo hilo y
 // el mismo hook que la vista Chat, asi que la conversacion continua estes en la
 // pantalla que estes. En movil se monta como hoja a pantalla completa.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, PanelLeftClose, Settings } from "lucide-react";
 import MessageListUX from "./chat-ux-v2/MessageListUX";
 import ChatErrorNotice from "./ChatErrorNotice";
 import ChatInput from "./ChatInput";
 import { BrandMark } from "./BrandMark";
 import CodeWorkDock from "./code-work/CodeWorkDock";
+import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
+import { AgentTimeline, PieceBreak, pieceStarts, type TimelineActions } from "./chat/AgentTimeline";
 import { useCodeWork } from "./code-work/useCodeWork";
 import MobileAudioNote, { type AudioNote } from "./MobileAudioNote";
 import MobileChatCall, { type MobileCallMode, type MobileCallReport } from "./MobileChatCall";
@@ -37,6 +39,8 @@ export interface DockChat {
   cancel: () => void;
   retry?: () => void;
   threadId: string | null;
+  agent?: ChatAgent | null;
+  timeline?: TimelineActions;
   interlocutor?: ChatInterlocutor | null;
   /** Quien atiende desde esta pantalla, aunque aún no haya respondido. */
   who?: string | null;
@@ -64,6 +68,8 @@ export default function SidebarChat({
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
   const [reports, setReports] = useState<{ thread: string | null; report: MobileCallReport }[]>([]);
   const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
+  const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
+  const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
   const mounted = useRef(false);
   const urls = useRef<string[]>([]);
   const callTrigger = useRef<HTMLElement | null>(null);
@@ -183,7 +189,7 @@ export default function SidebarChat({
       )}
       <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
-          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.who ?? chat.interlocutor?.name ?? "LAIA"}</b></div>
+          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.who ?? chat.interlocutor?.name ?? "LAIA"}</b>{before}</div>
         ) : (
           <MessageListUX
             key={chat.threadId ?? "no-thread"}
@@ -195,10 +201,10 @@ export default function SidebarChat({
             streamBuf={chat.streamBuf}
             tools={chat.tools}
             afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(undefined, chat.interlocutor?.name)} /></>}
-            afterMessage={(index, settled) => <>{views.after(index, settled)}{hasLocalEntries && threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
+            afterMessage={(index, settled) => <>{views.after(index, settled)}<PieceBreak text={starts.get(index + 1)} />{hasLocalEntries && threadNotes.filter(({ after }) => after === index + 1).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
             dressed={views.ready}
             meanwhile={{ cards: views.waiting, person: talkingTo(undefined, chat.interlocutor?.name) }}
-            beforeMessages={threadNotes.filter(({ after }) => after === 0 || after > chat.messages.length).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}
+            beforeMessages={<>{before}{threadNotes.filter(({ after }) => after === 0 || after > chat.messages.length).map(({ note }) => <MobileAudioNote key={note.id} note={note} />)}</>}
           />
         )}
         {threadReports.map(({ report }) => (

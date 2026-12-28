@@ -5,11 +5,14 @@ import {
   createThread as apiCreateThread,
   deleteThread as apiDeleteThread,
   getThread,
+  openAgentChat,
   listThreads,
   renameThread as apiRenameThread,
   updateThread as apiUpdateThread,
   type Thread,
 } from "../api/threads";
+
+import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 
 const ACTIVE_KEY = "agente_active_thread";
 
@@ -108,15 +111,15 @@ export function useThreads(enabled: boolean) {
   }, [activeId]);
 
   const createNew = useCallback(
-    async (title?: string): Promise<Thread | null> => {
+    async (title?: string, get: () => Promise<Thread> = () => apiCreateThread(title)): Promise<Thread | null> => {
       const session = captureSession();
       try {
-        const thread = await apiCreateThread(title);
+        const thread = await get();
         if (!session.isCurrent()) return null;
-        created.current = [thread, ...created.current];
+        created.current = [thread, ...created.current.filter((t) => t.id !== thread.id)];
         const at = getSessionRevision();
         if (verifiedRef.current === at) {
-          setThreads((current) => [thread, ...current]);
+          setThreads((current) => [thread, ...current.filter((t) => t.id !== thread.id)]);
           setActiveId(thread.id);
         } else {
           // La acaba de crear esta sesión: es válida aunque la lista no haya llegado.
@@ -133,6 +136,9 @@ export function useThreads(enabled: boolean) {
     },
     [adopt],
   );
+
+  /** UN_CHAT_POR_AGENTE_V1 - el chat de un agente; `fresh`: empieza otro y el anterior queda en su línea. */
+  const open = useCallback((agent: ChatAgent, fresh = false) => createNew(undefined, () => openAgentChat(agent, fresh)), [createNew]);
 
   const rename = useCallback(async (id: string, title: string) => {
     const session = captureSession();
@@ -222,6 +228,7 @@ export function useThreads(enabled: boolean) {
     loaded: enabled && loaded && verifiedRevision === revision,
     refresh,
     createNew,
+    open,
     rename,
     patch,
     remove,

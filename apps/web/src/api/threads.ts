@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type { ChatMessage } from "../types/api";
+import type { AgentLine, ChatAgent, Piece } from "../../../../packages/domain/src/agent-timeline";
 import type { InterlocutorDisplay, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 
 export interface Thread {
@@ -12,6 +13,8 @@ export interface Thread {
   projectId?: string | null;
   assignedTo?: string | null;
   assignedKind?: "human" | "agent" | null;
+  /** UN_CHAT_POR_AGENTE_V1 - de quién es este chat. Ausente en las conversaciones de antes. */
+  agent?: ChatAgent;
 }
 
 export interface ThreadWithMessages extends Thread {
@@ -30,12 +33,19 @@ export async function listThreads(): Promise<Thread[]> {
   return apiFetch<Thread[]>("/api/threads");
 }
 
-export async function createThread(title?: string): Promise<Thread> {
+export async function createThread(title?: string, agent?: ChatAgent): Promise<Thread> {
   return apiFetch<Thread>("/api/threads", {
     method: "POST",
-    body: title ? { title } : {},
+    body: { ...(title ? { title } : {}), ...(agent ? { agent } : {}) },
   });
 }
+
+/** UN_CHAT_POR_AGENTE_V1 - quién tiene chat, lo hablado con uno en orden y abrir el suyo. */
+export const listAgentLines = () => apiFetch<{ agents: AgentLine[] }>("/api/threads/agentes");
+export const readAgentLine = (agent: ChatAgent, signal?: AbortSignal) =>
+  apiFetch<{ agent: ChatAgent; name: string; threadId: string | null; pieces: Piece[] }>(`/api/threads/agentes/${agent}`, signal ? { signal } : {});
+export const openAgentChat = (agent: ChatAgent, fresh = false) =>
+  apiFetch<Thread>(`/api/threads/agentes/${agent}/abrir${fresh ? "?nuevo=1" : ""}`, { method: "POST", body: {} });
 
 export async function getThread(id: string): Promise<ThreadWithMessages> {
   return apiFetch<ThreadWithMessages>(`/api/threads/${encodeURIComponent(id)}`);

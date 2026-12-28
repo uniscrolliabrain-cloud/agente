@@ -41,6 +41,12 @@ import type { Actor } from "../../../packages/domain/src/actor.ts";
 import type { PolicyContext } from "./engine/authz/pdp.ts";
 import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
+import { agentOfProcedure, encargoToolset } from "./engine/encargo-tools.ts";
+import { Olvido, privacidadRoutes } from "./olvido.ts";
+import { enElTope } from "./engine/observation/provider-usage.ts";
+import { loHizo } from "./lo-hizo.ts";
+import { agendaToolset } from "./agenda-tools.ts";
+import { Semanal } from "./semanal.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
 import { AgentService } from "./engine/service.ts";
@@ -329,7 +335,7 @@ export async function createApp(
       },
     }),
     requireTypedEffect: true,
-    requireExplicitApprover: compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
+    requireExplicitApprover: tenantService.strict || compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
     expectedEffectMode: config.mode,
     prepare: (owner, input, connectionId) => workspace.prepare(owner, input, connectionId),
     connected: (owner) => workspace.connected(owner),
@@ -343,7 +349,7 @@ export async function createApp(
       // EFFECT_APPROVER_IDENTITY_V1 (B01, CORE01 R01): membership is
       // not identity evidence. Only explicit legacy composition without
       // durable memberships may use the historical session/sample fallback.
-      const legacySingleTenant = compositionMode === "legacy" &&
+      const legacySingleTenant = !tenantService.strict && compositionMode === "legacy" &&
         (config.mode === "sample" || config.authProvider === "session");
       if (!tenantId) {
         if (legacySingleTenant) return;
@@ -531,7 +537,7 @@ export async function createApp(
   // B33_IDENTITY_WIRING_V1: use the same live membership resolver for the PDP.
   const { createHumanRoleResolver } = await import("./engine/authz/human-authority.ts");
   const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
-    legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
+    legacyFallbackAllowed: !tenantService.strict && compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
   });
   const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:true, resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
     // PUESTO_CONCEDIDO_V1 - el puesto se lee donde lo guarda la empresa. Sin permiso escrito para esa capacidad, se deniega:
@@ -987,6 +993,7 @@ export async function createApp(
     (config.personalSession !== undefined && path === "/api/auth/personal") ||
     path === "/api/auth/logout" ||
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
+    path === "/api/auth/semanal/baja" || // el enlace del correo semanal: su firma es el permiso
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
@@ -1004,7 +1011,7 @@ export async function createApp(
     return membership?.role === "owner" ? [membership] : [];
   };
   const legacyFallbackAllowed = () =>
-    compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
+    !tenantService.strict && compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
   app.use("/api/*", async (c, next) => {
     if (isPublicAuthPath(c.req.path)) {
       await next();
@@ -1233,11 +1240,12 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
-  const fichas = new Fichas(tdb, (q, cambio) => {
+  const fichas = new Fichas(tdb, async (q, cambio) => {
     const tenantId = currentTenantScope()?.tenantId;
-    if (!tenantId) return Promise.resolve();
-    // La ficha ya está guardada: si el aviso falla, no se le dice a la persona que no se guardó.
-    return bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId }).catch((error: unknown) => backgroundFailure("ficha.changed", error));
+    if (!tenantId) return;
+    // JUNTOS_V1 - va dentro de la misma operación que la ficha: si el aviso no se guarda, la ficha tampoco, y se dice.
+    const said = await bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId });
+    if (!said.persisted && !said.pendingCommit && !said.duplicate) throw new AppError("No se ha podido guardar. Prueba otra vez.", 503);
   });
   const quienEs: QuienEs = async (userId, tenantId) => {
     const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
@@ -1245,7 +1253,7 @@ export async function createApp(
   };
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1253,6 +1261,7 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
+  agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
     return person && known ? (await fichas.una(known, id, person).catch(() => null))?.nombre : undefined;
@@ -1275,7 +1284,7 @@ export async function createApp(
   agent.chatImages = (scope, owner, messages, onlyNow) => chatSight(files, scope, owner, messages, onlyNow);
   if (cognitionV2) cognitionV2.chatImages = agent.chatImages;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), encargoToolset(agent, tdb, personaRegistry, scope, owner, signal, { threadId, messageId, personaId }), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
@@ -1352,6 +1361,7 @@ export async function createApp(
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
   montaEstudio(app as never, { puente: codeBridgeBase, llave: () => process.env.CODE_BRIDGE_TOKEN, dueno: (c) => isFounder(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
+    gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
     ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
@@ -1609,8 +1619,11 @@ app.post("/api/billing/customer", async (c) => {
     identidad: (tenantId, person, owner) => talkIdOf(personaRegistry, tenantId, person, owner),
     impide: async (tenantId, owner, person) => config.agentBackend === "agui" || (!agentConfigured(config) && !cognitionV2?.enabledForRequest()) ? "No hay un modelo configurado."
       : (await tenantService.tenantState(tenantId)).suspended ? "La empresa está suspendida."
-        : !await memberOf(owner, tenantId) ? "Quien puso la alarma ya no tiene acceso." : (await motores.de(tenantId, person)).enPausa ?? null,
+        : !await memberOf(owner, tenantId) ? "Quien puso la alarma ya no tiene acceso."
+        // Solas, las alarmas no pueden dejar sin uso a la persona: como mucho, la mitad del día.
+        : await enElTope(db, tenantId, 0.5) ? "Hoy ya se ha usado mucho la inteligencia y las alarmas se han parado hasta mañana." : (await motores.de(tenantId, person)).enPausa ?? null,
     avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+    hizo: (owner, hecho) => loHizo(bus, owner)(hecho),
   });
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
@@ -1619,12 +1632,21 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
   app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
+  const olvido = new Olvido(tdb, db, cognitionV2 ? cognitionV2.context : null);
+  // CHATS_SEMANALES_V1 - solo lo arranca index.ts, y solo con CHATS_SEMANALES=1.
+  const personas = async () => (await Promise.all((await users.list()).filter((u) => u.active !== false && u.email).map(async (u) =>
+    (await tenantService.membershipsFor(u.id)).map((m) => ({ id: u.id, tenantId: m.tenantId, nombre: u.name, correo: u.email, dirige: m.role === "owner" }))))).flat();
+  const semanalFrom = config.emailFrom, semanalSend = options.mailSend ?? (config.mode === "live" && resendKey && semanalFrom ? (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: semanalFrom }).send(message) : undefined);
+  const semanal = new Semanal({ db: tdb, url: config.publicUrl.replace(/\/$/, ""), quienes: personas, firma: (m) => auth.seal(m), vale: (m, f) => auth.sealed(m, f),
+    ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) });
+  app.route("/api/auth/semanal", semanal.bajaRoutes());
+  app.route("/api/privacidad", privacidadRoutes(tdb, olvido));
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
-    async (threadId) => {
+    async (threadId, agent) => {
       const scope = currentTenantScope();
       if (!scope || !cognitionV2?.transversal?.enabledFor(scope.tenantId)) return null;
-      return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId);
-    }));
+      return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId, agent);
+    }, (tenantId, owner, threadId) => olvido.chat(tenantId, owner, threadId)));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
@@ -2239,6 +2261,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, despertador, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
+  return { app, despertador, semanal, personas, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED

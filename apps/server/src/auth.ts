@@ -95,6 +95,10 @@ export class Auth {
     return `${this.config.publicUrl}${path}?owner=${encodeURIComponent(owner)}&expires=${expires}&signature=${signature}`;
   }
 
+  /** Sello para un enlace que se manda por correo y no caduca. Va con su propio nombre delante: no sirve para abrir archivos. */
+  seal(material: string): string { return createHmac("sha256", this.signingKey).update(`sello-v1\n${material}`).digest("hex"); }
+  sealed(material: string, given: string): boolean { return /^[a-f0-9]{64}$/.test(given) && timingSafeEqual(Buffer.from(this.seal(material)), Buffer.from(given)); }
+
   verify(url: URL) {
     return this.verifySigned(url).owner;
   }
