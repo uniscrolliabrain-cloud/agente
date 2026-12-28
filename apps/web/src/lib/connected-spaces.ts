@@ -7,6 +7,7 @@
 // la API real de la empresa activa y esta probada con dos empresas.
 import type { AppView } from "../components/SidebarV2";
 import { MODULO_IDS, MODULOS, type ModuloId } from "@agente/domain/fichas";
+import { APPS_MODELO, MODELO_APP_IDS, type ModeloAppId } from "@agente/domain/modelos-chat";
 
 const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "today", // Centro de mando: /api/company y /api/actions.
@@ -26,6 +27,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "pdf", // los PDF de /api/drive (MI_ESPACIO_V1).
   "perfil", // /api/perfil y /api/cuenta: su página, el muro y su acceso (ESPACIO_V1).
   ...MODULO_IDS, // /api/fichas (FICHAS_V1).
+  ...MODELO_APP_IDS, // /api/modelos: los chats de cada persona (MODELOS_CHAT_V1).
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
@@ -62,6 +64,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   pdf: "PDF",
   perfil: "Perfil y cuenta",
   ...(Object.fromEntries(MODULO_IDS.map((id) => [id, MODULOS[id].nombre])) as Record<ModuloId, string>),
+  ...(Object.fromEntries(APPS_MODELO.map((a) => [a.id, a.nombre])) as Record<ModeloAppId, string>),
   whatsapp: "Comunicación",
   documents: "Archivos de la empresa",
   memory: "Conocimiento",

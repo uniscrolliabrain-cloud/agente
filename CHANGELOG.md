@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Modelos IA
+
+- Una aplicación por cada casa de modelos, con sus chats, proyectos y ajustes. Se habla con el modelo tal como sale de fábrica. [Guía](docs/manual/MODELOS-CHAT.md).
+
 ### Voz y juego
 
 - Dictado propio con Parakeet v3 en lugar de Nemotron. Con las mismas frases de prueba, los fallos bajan del 7 % al 2 % en limpio y del 61 % al 36 % con mucho ruido.
