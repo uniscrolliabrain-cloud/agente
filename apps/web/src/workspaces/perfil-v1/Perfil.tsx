@@ -16,7 +16,9 @@ const TABS: [Tab, string][] = [["muro", "Muro"], ["yo", "Mi perfil"], ["memoria"
 export function Cara({ person, size = 44 }: { person: { nombre: string; foto: string | null }; size?: number }) { return <span className="es-photo" style={{ width: size, height: size, fontSize: size * .4 }} aria-hidden="true">{person.foto ? <img src={person.foto} alt="" /> : (person.nombre.trim()[0] ?? "·").toUpperCase()}</span>; }
 
 export default function Perfil() {
-  const bridge = useAppBridge(), [tab, setTab] = useState<Tab>("muro"), [other, setOther] = useState<string | null>(null);
+  const bridge = useAppBridge(), [tab, setTab] = useState<Tab>(() => { const cuenta = sessionStorage.getItem("agntia_perfil") === "cuenta"; sessionStorage.removeItem("agntia_perfil"); return cuenta ? "cuenta" : "muro"; }), [other, setOther] = useState<string | null>(null);
+  // Desde Ajustes se llega directo a la cuenta, también si esta pantalla ya estaba abierta.
+  useEffect(() => { const go = () => { sessionStorage.removeItem("agntia_perfil"); setOther(null); setTab("cuenta"); }; window.addEventListener("agntia:cuenta", go); return () => window.removeEventListener("agntia:cuenta", go); }, []);
   return (
     <Pantalla className="es-root">
       <Cabecera title={other ? "Perfil" : TABS.find(([k]) => k === tab)![1]} star onBack={() => other ? setOther(null) : bridge?.go("today")} action={null} />

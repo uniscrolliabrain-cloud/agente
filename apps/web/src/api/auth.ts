@@ -34,6 +34,13 @@ export function loginWithCredentials(email: string, password: string): Promise<L
 
 /** CUENTA_V1 - dirección @ del dominio y contraseña propias. */
 export const loginWithAgntia = (direccion: string, clave: string) => startLogin("/api/auth/agntia/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ direccion, clave }) });
+const FIRST = "agntia_primera_vez", FIRST_MS = 20 * 60 * 1000;
+/** Primera vez con esta dirección: se apunta cuál quiere y, al volver de Google, se abre su cuenta para crearla. */
+export function rememberFirstTime(direccion: string): void { try { localStorage.setItem(FIRST, JSON.stringify({ direccion: direccion.trim().toLowerCase(), at: Date.now() })); } catch { /* sin memoria se crea desde Ajustes */ } }
+/** La dirección pedida, una sola vez. Vacía si no puso ninguna; nulo si no viene de ahí. */
+export function takeFirstTime(): string | null {
+  try { const saved = JSON.parse(localStorage.getItem(FIRST) ?? "null") as { direccion?: unknown; at?: unknown } | null; localStorage.removeItem(FIRST); return saved && typeof saved.direccion === "string" && typeof saved.at === "number" && Date.now() - saved.at < FIRST_MS ? saved.direccion : null; } catch { return null; }
+}
 /** La clave del enlace va detrás de #: no viaja al servidor ni queda en sus registros. */
 export const inviteToken = () => new URLSearchParams(window.location.hash.slice(1)).get("estrenar") ?? "";
 export async function readInvitation(token: string): Promise<{ direccion: string; nombre: string }> {

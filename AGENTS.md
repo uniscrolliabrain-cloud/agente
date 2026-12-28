@@ -58,6 +58,10 @@ No escribas en `produccion` ni en `antesala-lista`: las adelanta la CI. No fuerc
 
 La antesala trabaja sobre una copia de los datos y con las tareas de fondo apagadas, pero usa claves reales: un envío hecho a mano llega a su destinatario. No la conectes a la base de producción. Ver [Operaciones](docs/manual/14-OPERACIONES.md#antesala).
 
+## Diseño: no se toca sin permiso
+
+No cambies el sitio, la forma, el color, el icono ni lo que hace un botón o una pantalla sin un «sí» del responsable con capturas de antes y después. Un arreglo no rediseña. Ver [normas de diseño](docs/manual/ux-estilo/05-NORMAS.md).
+
 ## Criterios de entrega
 
 Antes de entregar, identifica el cambio funcional, el contrato afectado, su consumidor, el comportamiento ante fallo y las pruebas efectivamente ejecutadas. Conserva los cambios concurrentes y comprueba la rama antes de publicar. Si una dependencia no está disponible, registra la limitación sin simular su resultado. Para cambios documentales, verifica enlaces y rutas consumidas por código o automatizaciones.

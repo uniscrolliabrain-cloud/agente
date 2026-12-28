@@ -6,10 +6,12 @@ import { Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
 
 const firstWord = (name: string) => (name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/) ?? [""])[0];
+/** La que escribió en la entrada al decir que era su primera vez. */
+const pedida = () => { const d = sessionStorage.getItem("agntia_direccion") ?? ""; sessionStorage.removeItem("agntia_direccion"); return d.split("@")[0]!.replace(/[^a-z0-9._-]/g, ""); };
 export default function Cuenta() {
   const [me, setMe] = useState<Account | null>(null), [team, setTeam] = useState<Member[]>([]), [bad, setBad] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [address, setAddress] = useState(""), [now, setNow] = useState(""), [next, setNext] = useState(""), [change, setChange] = useState(false);
   const [sheet, setSheet] = useState<{ do: "nueva" } | { do: "persona"; who: Member } | { do: "enlace"; direccion: string; enlace: string } | null>(null), [person, setPerson] = useState({ nombre: "", direccion: "", tocada: false });
-  const load = useCallback(async (signal?: AbortSignal) => { const a = await myAccount(signal); setMe(a); if (!a.direccion) setAddress((old) => old || firstWord(a.nombre)); if (a.dirige) setTeam((await members(signal)).items); }, []);
+  const load = useCallback(async (signal?: AbortSignal) => { const a = await myAccount(signal); setMe(a); if (!a.direccion) setAddress((old) => old || pedida() || firstWord(a.nombre)); if (a.dirige) setTeam((await members(signal)).items); }, []);
   useEffect(() => { const c = new AbortController(); load(c.signal).catch((e) => { if (!c.signal.aborted) setBad(said(e)); }); return () => c.abort(); }, [load]);
   const run = async (job: () => Promise<string | void>) => { setBusy(true); setBad(""); setNote(""); try { const done = await job(); await load(); if (done) setNote(done); } catch (e) { setBad(said(e)); } finally { setBusy(false); } };
   if (!me) return <p className="pz-quiet">{bad || "Abriendo…"}</p>;

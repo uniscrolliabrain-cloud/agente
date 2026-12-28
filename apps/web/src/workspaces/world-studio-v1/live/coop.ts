@@ -2,6 +2,7 @@
 // con IA oyen a los dos. La voz va cifrada de un navegador a otro (WebRTC); el servidor solo pasa recados pequeños.
 import { apiFetch, isDemoSession } from "../../../api/client";
 import type { CharacterDraft } from "../contracts";
+import { VozSala } from "./voz-sala";
 
 export interface Montura { id: string; x: number; y: number; z: number; ry: number; anda: number; vuela: boolean }
 export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft; /** La criatura que monta, para que el otro también la vea. */ cria?: Montura }
@@ -15,6 +16,8 @@ interface Signal { n: number; de: string; tipo: string; datos: unknown }
 /** El código de sala: 4 a 8 letras o números, en mayúsculas. */
 export const normalizeRoomCode = (raw: string): string => raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 
+/** Lo que se espera a la voz directa antes de pasarla por el servidor. */
+const RELEVO_MS = 7000;
 export class CoopRoom {
   readonly me = Math.random().toString(36).slice(2, 10);
   private code = ""; private desde = 0; private pollTimer = 0; private polling = false;
@@ -23,6 +26,8 @@ export class CoopRoom {
   private peerId: string | null = null; private connected = false; private lastPeerAt = 0; private offerAt = 0;
   private muted = false; private stopped = true; private lastSent = 0; private pendingState: PeerState | null = null;
   private pendingIce: RTCIceCandidateInit[] = [];
+  /** Muchos móviles no dejan que otro les llame directo: entonces la voz pasa por el servidor. */
+  private relay: VozSala | null = null; private metAt = 0;
   constructor(private readonly handlers: CoopHandlers) {}
 
   get joined(): boolean { return this.code !== ""; }
@@ -58,7 +63,10 @@ export class CoopRoom {
       if (!this.peerId && others.length) {
         const other = others[0]!;
         if (this.me < other) void this.call(other);
-      } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > 5500) void this.call(this.peerId);
+      } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > (this.relay ? 60_000 : 5500)) void this.call(this.peerId);
+      if (this.connected || !this.peerId) { this.dropRelay(); if (!this.peerId) this.metAt = 0; }
+      else if (!this.metAt) this.metAt = Date.now();
+      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
       if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); }
     } catch (error) {
       if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
@@ -92,6 +100,7 @@ export class CoopRoom {
     this.local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
     for (const track of this.local.getAudioTracks()) track.enabled = !this.muted;
   }
+  private dropRelay(): void { this.relay?.close(); this.relay = null; }
   private closePcOnly(): void {
     if (this.pc) { try { this.pc.onicecandidate = null; this.pc.ontrack = null; this.pc.onconnectionstatechange = null; this.pc.close(); } catch { /* ya cerrada */ } this.pc = null; }
     this.connected = false;
@@ -125,7 +134,7 @@ export class CoopRoom {
     try {
       const pc = await this.makePc(peer), offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      this.handlers.onStatus("Llamando a tu compañero…", "joining");
+      if (!this.relay) this.handlers.onStatus("Llamando a tu compañero…", "joining");
       await this.post("offer", { type: pc.localDescription?.type, sdp: pc.localDescription?.sdp });
     } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
   }
@@ -137,11 +146,11 @@ export class CoopRoom {
       for (const c of this.pendingIce.splice(0)) await pc.addIceCandidate(c).catch(() => undefined);
       const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
       await this.post("answer", { type: pc.localDescription?.type, sdp: pc.localDescription?.sdp });
-      this.handlers.onStatus("Conectando la voz…", "joining");
+      if (!this.relay) this.handlers.onStatus("Conectando la voz…", "joining");
     } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
   }
   private dropPeer(status: RoomStatus): void {
-    const old = this.peerId; this.closePcOnly(); this.pendingIce = [];
+    const old = this.peerId; this.closePcOnly(); this.dropRelay(); this.metAt = 0; this.pendingIce = [];
     for (const el of this.remote.values()) { el.srcObject = null; }
     this.remote.clear(); this.peerId = null;
     if (old) this.handlers.onPeer(old, null);
@@ -155,11 +164,11 @@ export class CoopRoom {
   sendHabla(msg: SpeechMessage): void { void this.post("habla", msg); }
   /** Las cámaras del plató: quién lleva cada una y cuál está en el aire. */
   sendStage(data: unknown): void { void this.post("rodaje", data); }
-  setMuted(muted: boolean): void { this.muted = muted; for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !muted; }
+  setMuted(muted: boolean): void { this.muted = muted; this.relay?.mute(muted); for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !muted; }
   leave(): void {
     const was = this.peerId; this.stopped = true; this.code = ""; this.desde = 0;
     if (this.pollTimer) { window.clearInterval(this.pollTimer); this.pollTimer = 0; }
-    this.closePcOnly(); this.pendingIce = [];
+    this.closePcOnly(); this.dropRelay(); this.metAt = 0; this.pendingIce = [];
     if (this.local) { for (const track of this.local.getTracks()) track.stop(); this.local = null; }
     for (const el of this.remote.values()) { el.srcObject = null; }
     this.remote.clear();
