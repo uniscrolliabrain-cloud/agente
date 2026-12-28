@@ -1,49 +1,45 @@
-# Gate 4 — Slow propone SOPs
+# Gate 4 — Slow propone SOPs; el Kernel conserva la decisión
 
-Campaña: cerrar el circuito entero. Simulado, nada construido. 2026-12-28.
-Depende de Gates 2-3: propuesta con identidad y atribución ciertas.
+Campaña: cerrar el circuito. Simulación documental en rama `Muse`; nada construido.
 
-## Diagnóstico
+## Dependencias
+Gates 2 y 3: identidad resuelta y causa/atribución preservadas. La infraestructura durable del Gate 7 se prepara antes de receipts y proyecciones, pero no es requisito para que Slow describa una propuesta.
 
-- Slow solo propone capabilities: catálogo filtrado `kind === "capability"` en `app.ts:617`, ahora comentado como decisión consciente. Los 104 SOPs de `clientes/agntia/sops/` (9 áreas) existen, están definidos con patrón redactar → revisar → propuesta y `FALTA_DATO`, pero **no se pueden proponer conversando**. La conversación no puede poner en marcha el trabajo real de la empresa; solo piezas sueltas.
-- Slow sí es buen oficio cognitivo: catálogo congelado con digest verificado, criterio de parada, candidato con fuentes o unknown, no ejecuta ni autoriza, evidencia fabricada rechazada (`FABRICATED_EVIDENCE`), presupuesto 16.000 bytes, salida ≤3 propuestas. La máquina de proponer es sólida; el catálogo que ve está amputado.
-- Aprobación humana siempre para propuestas Slow (`gate.ts:189`). Con bandeja informada (hoy) aprobar ya es aprobar viendo; pero aprobar todo siempre convierte a Alfonso en cuello de botella y contradice el diseño: agentes proponen, kernel dispone.
-- Salidas SOP `prepare_email/event` esperan al fundador; publicación strict no verificada; paso legacy sin claim puede duplicar tras reinicio; dos semánticas de aprobación v1/v2; sin trigger SOP por evento.
+## Diagnóstico contrastado
 
-## La decisión
+En `apps/server/src/app.ts`, la composición de `cognitionV2.slow.operationCatalog` obtiene `authorityGate.slowCatalog(...)` y filtra `target.kind === "capability"`. El catálogo tipado de la puerta ya distingue SOP y capability. No se debe crear un segundo catálogo ni presentar el digest de un SOP como si fuera el digest contractual de una capability.
 
-No es "meter SOPs en el filtro y ya". Es decidir qué es una propuesta SOP: una capability es una acción; un SOP es un procedimiento con pasos, datos que faltan y salidas. Slow debe proponer el procedimiento con sus huecos declarados (`FALTA_DATO`), no fingir que está completo.
+Slow ya tiene una cola durable de trabajos, digest de contexto, evidencia validada, catálogo de habilidades cognitivas y salida limitada. Esas garantías se conservan. Los SOPs existentes son procedimientos, no herramientas ejecutables por el modelo.
 
-## Contrato
+## Contrato corregido
 
-1. **Catálogo único tipado.** Capabilities y SOPs en el mismo catálogo congelado con digest; cada entrada declara tipo, entradas requeridas, salidas, riesgo y coste. Slow ve todo; el filtro por kind desaparece.
-2. **Propuesta SOP honesta.** Proponer un SOP incluye: pasos que ejecutaría, datos presentes, `FALTA_DATO` explícitos y qué salida espera aprobación. Una propuesta con huecos se aprueba como plan, no como ejecución ciega.
-3. **Aprobación por riesgo, no por origen.** Fuera "Slow siempre review": el kernel dispone según riesgo declarado y verificado — lectura y borrador pasan, envío externo, dinero y borrado esperan a Alfonso. La bandeja informada sigue para lo que espera.
-4. **Una semántica de aprobación.** v1 muere; v2 con digest es la única. Paso legacy sin claim muere o gana claim CAS como el resto.
-5. **Trigger por evento.** Un evento del bus puede proponer un SOP (con causa del Gate 3), no solo la conversación: correo entrante → SOP de respuesta como propuesta, nunca envío automático.
+1. **Descubrimiento tipado:** Slow puede descubrir SOPs y capabilities mediante una representación discriminada. Cada tipo conserva su contrato, versión, digest, entradas, salidas, riesgo y estado de publicación. Nunca se intercambian IDs/digests entre tipos.
+2. **Propuesta SOP:** Slow devuelve referencia/versionado del SOP, objetivo, pasos previstos, datos disponibles, huecos `FALTA_DATO`, evidencias y resultado esperado. No copia ni reescribe el SOP canónico y no inventa pasos que no existan.
+3. **Selección acotada:** no cargar los 104 SOPs completos en el prompt. La selección por área/intent se hace determinísticamente antes de inferencia; Slow recibe fichas resumidas y el digest del conjunto exacto.
+4. **Kernel como autoridad:** el LLM solo propone. El Kernel vuelve a resolver el SOP/capability vigente, verifica digest, permisos, política, tenant, actor, riesgo y precondiciones. La propuesta no transporta autoridad.
+5. **Aprobación conservadora:** mantener la política actual de revisión humana para propuestas Slow y todas las acciones externas/sensibles. No introducir todavía aprobación automática por riesgo ni retirar la ruta legacy. Una política de riesgo revisable se diseña después de Gate 5 + Gate 7, con evidencia y aprobación de Alfonso.
+6. **Ejecución:** Runtime ejecuta pasos mediante capacidades autorizadas. Fast comunica estado; no ejecuta ni decide.
+7. **Disparadores:** un evento puede originar una propuesta, nunca un envío/efecto automático por el mero hecho de llegar. Debe conservar causa, idempotencia y límites de frecuencia.
 
-## Patchset simulado
+## Patchset mínimo a estudiar
 
-- `app.ts`: fuera filtro kind; catálogo unificado con digest.
-- `prompts.ts` Slow: catálogo con SOPs, formato de propuesta con huecos, mismo presupuesto y criterio de parada.
-- `gate.ts`: política por riesgo; fuera review forzado por origen.
-- SOP runtime: claim en paso legacy, publicación strict verificada con test, salidas `prepare_*` como propuestas atribuidas.
-- Bandeja: propuesta SOP se ve como plan con pasos y huecos, aprobar viendo.
+- Adaptar el contrato de catálogo para discriminar `sop` y `capability`; mantener adaptadores existentes.
+- Eliminar únicamente el filtro que excluye SOPs cuando la nueva representación tipada esté validada. No hacer cast de SOP a capability.
+- Añadir schema de propuesta SOP con referencias inmutables, digest y `FALTA_DATO`.
+- Reutilizar la cola, validación de evidencia y verificación de propuesta publicada existentes.
+- Mantener la bandeja humana y el comportamiento actual hasta que la política nueva supere auditoría adversarial.
 
-## Puertas que pueden fallar
+## Puertas de aceptación
 
-- Test: conversando, Laia propone el SOP de captación con un dato que falta; la bandeja lo muestra como `FALTA_DATO`, no como listo.
-- Test: SOP de solo lectura/borrador pasa sin Alfonso; SOP con envío externo espera siempre.
-- Test: reinicio a mitad de paso legacy no duplica el efecto.
-- Test: correo entrante genera propuesta SOP atribuida al correo, cero envíos automáticos.
+- Un SOP no publicado, revocado o con digest cambiado no puede ser propuesto como ejecutable.
+- Un SOP con huecos se presenta como incompleto; aprobar el plan no convierte huecos en datos.
+- Una propuesta de Slow nunca ejecuta por sí misma ni obtiene credenciales.
+- La aprobación no se relaja: acciones externas/sensibles siguen esperando autorización humana.
+- Un evento entrante crea propuesta atribuida, no envía ni modifica nada.
+- El contrato conserva límites de contexto y no inyecta el catálogo completo.
 
-## Riesgos si se hace mal
+## No hacer
 
-- Catálogo de 104 SOPs + capabilities en 16.000 bytes: Slow elegirá peor si todo entra crudo. Catálogo por área con selección previa determinista (la conversación declara área, el runtime filtra), no volcar la empresa entera en el prompt.
-- Aprobación por riesgo mal calibrada = envíos sin ver. Empezar conservador: todo lo externo espera; bajar el listón con evidencia, no con fe.
+No sustituir el motor SOP, no fusionar catálogo de SOP y capabilities en un tipo ambiguo, no cambiar la política de aprobación en este gate, no eliminar v1/legacy y no alterar el comportamiento de Fast.
 
-## Criterio de cierre del gate
-
-Conversando se propone trabajo real de empresa como plan honesto con huecos; el kernel dispone por riesgo; una sola semántica de aprobación; ningún SOP se ejecuta duplicado tras reinicio.
-
-Siguiente: Gate 5, receipt de efecto.
+**Cierre:** Slow puede proponer trabajo empresarial real con referencias verificables y huecos explícitos; el Kernel sigue siendo la única autoridad.
