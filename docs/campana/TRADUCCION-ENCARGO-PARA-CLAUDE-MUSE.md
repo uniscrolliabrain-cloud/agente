@@ -1,23 +1,36 @@
-# Traducción AgntiaPro — Encargo para Claude (preparado por Muse)
+# Internacionalización AgntiaPro — handoff de ejecución
 
-2026-12-28. Muse solo lectura y simulación; este encargo es para que Claude construya si Alfonso lo decide. Base: campaña por macroturnos en esta carpeta (`TRADUCCION-CAMPANA-MACROTURNOS-MUSE.md` y macroturnos 2-6).
+Documento preparado en Muse. No autoriza cambios en `main`. El ejecutor debe trabajar en una rama de ejecución separada y volver a Alfonso en cada gate.
 
-## Encargo
+## Orden
 
-Internacionalizar AgntiaPro sin rehacer la app, en este orden, parando en cada gate para que Alfonso valide:
+1. Repetir inventario en el commit real; clasificar UI, contenido, prompts, logs, datos demo y memoria. No usar conteos de líneas como conteo de traducciones.
+2. Infraestructura i18n y piloto completo shell + Agenda en inglés.
+3. Extracción web pantalla a pantalla con componentes compartidos primero.
+4. Servidor: errores API código+clave+variables; logs/receipts/events permanecen estables.
+5. Portal/login/HTML y plantillas salientes por locale del destinatario.
+6. Catálogos visibles de SOPs/agentes. No traducir masivamente instrucciones, memoria ni documentos fuente.
+7. Voz en fase separada.
+8. Añadir idiomas uno por uno, con revisión y pruebas.
 
-1. **Infraestructura i18n web**: `apps/web/src/i18n/` con catálogos ICU, `t(clave, vars)`, locale perfil → tenant → navegador → es, `Intl` fechas/números, `dir` espejable RTL desde el primer día. Puerta: clave faltante en lengua publicada = test rojo; español nuevo en .tsx fuera de catálogo = test rojo.
-2. **Piloto Agenda + shell en inglés** completo, capturas antes/después para Alfonso. Gate.
-3. **Extracción web por pantallas** en orden de uso: Correo/Mensajes, resto de `workspaces/` (1.269 líneas), `components/` compartidos primero. Concatenaciones a ICU, plurales a plural ICU, 71 fechas fijas a `Intl`.
-4. **Servidor**: formalizar código+clave+vars, registro de códigos visibles, 27 textos sueltos a código. Logs/receipts sin traducir.
-5. **Portal y login públicos**: `portal.*`/`login.*`, lang/dir dinámicos, locale del visitante. Envoltorio saliente `saliente.*` por locale del destinatario. Legales con revisión humana.
-6. **Contenido**: línea de lengua de salida en SOPs/personas; nombres/descripciones visibles a `catalogo.*`; memoria sin traducir.
-7. **Lenguas en cadena**: en → fr/it → el → de/pt → ar/he → zh/ja/ko → demanda. Cada lengua: generación con glosario, puerta automática, revisión de marcados, pseudo-localización.
+## Contrato técnico
 
-## Reglas
+- ICU MessageFormat y catálogos tipados.
+- Preferencia explícita del usuario → perfil → empresa → Accept-Language (solo visitante sin sesión) → es.
+- Locale, timezone y currency son datos separados.
+- `lang`/`dir` dinámicos y CSS con propiedades lógicas para RTL.
+- Catálogo incompleto, variable ausente o plural inválido bloquea build/publicación.
+- Pseudo-localización y capturas visuales en idiomas largos y RTL.
+- Cambiar locale nunca cambia tenant, identidad, permisos ni contenido fuente.
 
-- Glosario intocable: AgntiaPro, Laia, nombres propios.
-- Ninguna lengua se publica con claves faltantes.
-- Diseño no se toca sin sí de Alfonso con capturas.
-- Rama y PR según antesala; nunca push directo a main.
-- Tests que puedan fallar en cada gate; declarar NOT RUN lo no ejecutado.
+## Límites
+
+- Glosario de marca intocable salvo aprobación.
+- Legal/consentimiento/pagos: revisión humana antes de publicar.
+- Prompts pueden seguir en español; lengua de salida debe ser parámetro explícito.
+- Memoria y documentos conservan original; traducción derivada nunca reemplaza fuente.
+- Voz/TTS/STT no bloquea la primera entrega de texto.
+
+## Evidencia por gate
+
+Informe de archivos y claves, diff, tests ejecutados y NOT RUN, capturas, fallos y decisión de seguir. No declarar completo por porcentaje de líneas ni por generación automática sin revisión.
