@@ -5,12 +5,12 @@ import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 
-const SHARED = "hojas", KIND = "sheets", MAX_SHEETS = 300, MAX_CELLS = 10_000;
-const title = z.string().trim().min(1, "Ponle un nombre").max(80);
+export const SHARED = "hojas", KIND = "sheets", MAX_SHEETS = 300, MAX_CELLS = 10_000;
+export const title = z.string().trim().min(1, "Ponle un nombre").max(80);
 const cell = z.strictObject({ v: z.string().max(2000), b: z.literal(true).optional(), i: z.literal(true).optional(), f: z.enum(["lila", "oro"]).optional() });
 const tab = z.strictObject({ id: z.uuid(), name: z.string().trim().min(1).max(40), cells: z.record(z.string().regex(/^[A-Z][1-9]\d{0,2}$/), cell) });
-const tabs = z.array(tab).min(1).max(20).refine((t) => t.reduce((n, x) => n + Object.keys(x.cells).length, 0) <= MAX_CELLS, "La hoja es demasiado grande").refine((t) => new Set(t.map((x) => x.id)).size === t.length, "Pestañas repetidas");
-const createSchema = z.strictObject({ id: z.uuid(), title, tabs });
+export const tabs = z.array(tab).min(1).max(20).refine((t) => t.reduce((n, x) => n + Object.keys(x.cells).length, 0) <= MAX_CELLS, "La hoja es demasiado grande").refine((t) => new Set(t.map((x) => x.id)).size === t.length, "Pestañas repetidas");
+export const createSchema = z.strictObject({ id: z.uuid(), title, tabs });
 const editSchema = z.strictObject({ version: z.number().int().positive(), title: title.optional(), tabs: tabs.optional(), shared: z.boolean().optional() });
 
 export type Sheet = z.infer<typeof createSchema> & { owner: string; shared: boolean; version: number; createdAt: string; updatedAt: string };
