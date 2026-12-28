@@ -1,29 +1,29 @@
-# Gate 9 — Empresa real
+# Gate 9 — Empresa real: seguridad operativa antes de exposición externa
 
-Campaña: cerrar el circuito entero, continuación tras auditoría adversarial 2026-12-28.
-Simulado, nada construido. Regla: el repo no pierde nada, solo gana; intervención grande = diagnóstico para auditoría cruzada.
-Cuándo: antes de meter a la primera persona ajena.
+Campaña: extensión de cierre del circuito. Simulación documental en `Muse`; nada construido.
+Alcance: proteger el entorno real de AgntiaPro y a sus usuarios autorizados. No presupone comercialización multi-tenant.
 
-## Diagnóstico
+## Diagnóstico a revalidar
 
-- Clave literal en repo público (`dev.ps1:11`), `auth.ts` la convierte en sesión `local-user`; sin escaneo de secretos. Rotar y purgar historial no es borrar una línea: diagnóstico urgente para auditoría cruzada y acción de Alfonso.
-- Auth incompleta: contraseña mínima 8, sin MFA ni reset, sesión Bearer 7 días en `localStorage`, token de signup en claro en URL, error de membresía tragado emitiendo sesión sin empresa. Fundador hardcodeado (`canonical-owner.ts`).
-- Aislamiento tenant no probado: RLS solo en `records`; archivos, backup y Stripe fuera. Sin matriz de permisos, baja de empleado, traspaso de owner ni separación para aprobar dinero. Admin de plataforma único.
-- Compilar empresa es manual: sin compilador desde lenguaje natural, provisionar es JSON a mano + CLI con admin preexistente, `clientes/_example/` promete siembra que el script no hace, cuaderno hardcodeado a tenant `agntia`. Gate 4 propondría a otra empresa los 104 SOPs de Agntia en español: contaminación entre tenants.
-- Aprobador conceptualmente Alfonso, sin política de delegación.
+La auditoría anterior reportó secreto literal en repo, autenticación/sesiones mejorables, membresía fail-open, permisos incompletos y ausencia de matriz de baja/traspaso. Son hallazgos de alta prioridad si siguen presentes; Freebuf debe confirmar estado, exposición, alcance y mitigación sin publicar secretos ni reproducirlos en logs.
 
 ## Contrato
 
-1. Secretos fuera del repo con escaneo en CI; clave rotada; historial purgado según diagnóstico cruzado.
-2. Auth de empresa: MFA, reset, sesiones cortas revocables fuera de `localStorage`, signup sin token en claro, membresía que falla cierra, no emite sesión.
-3. Tenant probado con dos empresas adversas: datos, archivos, backup y billing aislados; matriz de permisos; baja y traspaso con recibo.
-4. Bootstrap: empresa nueva desde conversación hasta primer SOP aprobado por alguien que no sea Alfonso; catálogo por empresa, cero contaminación de contenido.
-5. Política de aprobadores delegable por riesgo y área; dinero exige separación de funciones.
+1. Escaneo de secretos en historia y árbol; rotación de cualquier credencial expuesta con plan aprobado. No copiar el valor a documentación ni a issues.
+2. Autenticación: recuperación de cuenta, sesiones revocables, almacenamiento seguro, expiración y MFA según exposición. La membresía/tenant no resuelta falla cerrado.
+3. Autorización: matriz explícita de roles y acciones; separar identidad de persona/personaje; baja revoca acceso sin borrar atribución histórica.
+4. Aislamiento: probar los límites que realmente existan (tenant, usuario, archivos, backups, conectores, memoria). Si hoy es instalación propia, demostrar aislamiento entre usuarios/roles y no crear un sistema multiempresa nuevo por anticipación.
+5. Bootstrap: datos y SOPs de AgntiaPro no se propagan a otro entorno por defecto. Plantillas reutilizables deben separar estructura de contenido privado.
+6. Aprobaciones sensibles: dinero, exportación, borrado, envío externo y cambios de permisos requieren autoridad explícita y auditada.
 
-## Puertas que pueden fallar
+## Puertas
 
-- Test adverso dos tenants: ningún camino cruza datos, archivos ni memoria.
-- Test: empleado dado de baja pierde acceso en el acto, su historia queda atribuida.
-- Test bootstrap completo con empresa ficticia y aprobador no Alfonso.
+- No se exponen credenciales en artefactos, logs o prompts.
+- Membresía y autorización no resueltas fallan cerrado.
+- Baja revoca sesiones y accesos; la historia operativa permanece atribuida según retención.
+- Dos usuarios/roles adversariales no cruzan datos privados.
+- Backup/restauración y exportación respetan permisos y cifrado.
 
-Siguiente: Gate 10, canal real.
+## No hacer
+
+No ejecutar rotación o purga de historia sin autorización de Alfonso; no publicar hallazgos secretos; no implantar multi-tenancy comercial como consecuencia automática de este gate.
