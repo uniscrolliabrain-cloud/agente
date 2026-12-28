@@ -68,3 +68,35 @@ Al final tendrás un plan de campaña completo, listo para que un equipo (o un a
 ---
 
 *Campaña iniciada. Esperando instrucción “sigue” para Turno 1.*
+
+## Turno 1 — Alcance y locales objetivo (simulado)
+
+**Estado**: Completado en esta pasada documental.
+
+### Locales prioritarios
+| Código | Idioma          | Prioridad | Notas |
+|--------|-----------------|-----------|-------|
+| es     | Español         | Base      | Source of truth actual. Se mantiene. |
+| en     | English         | Alta      | Primer idioma objetivo. |
+| fr     | Français        | Alta      | |
+| it     | Italiano        | Alta      | |
+| el     | Ελληνικά (Griego)| Media    | Textos pueden ser más largos; probar layout. |
+
+### Alcance de esta campaña
+- UI de la aplicación web (`apps/web`).
+- Mensajes de estado, errores y etiquetas.
+- Formatos de fecha, número y moneda.
+- Respuestas del modelo de lenguaje (idioma configurable).
+- No incluye en esta fase: documentación completa del manual, contenidos de marketing, ni “todas las lenguas del mundo”.
+
+### Extensibilidad
+- La arquitectura debe permitir añadir locales sin cambiar código de componentes (solo añadir archivos de traducción).
+- Preferencia de idioma: selector explícito + fallback a `navigator.language` + persistencia en localStorage o preferencia de usuario.
+
+### Criterios de aceptación del Turno 1
+- Locales objetivo definidos.
+- Español permanece como referencia.
+- Alcance delimitado (UI + formatos + LLM, no docs completos).
+
+**Siguiente**: Turno 2 — Elección de estrategia técnica.  
+Di “sigue” para avanzar.
