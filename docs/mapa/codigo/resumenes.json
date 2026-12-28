@@ -106,6 +106,7 @@
    "rutas": [
     "apps/web/src/components",
     "apps/web/src/asistente",
+    "apps/web/src/voces",
     "apps/web/src/chat-flow",
     "apps/web/src/transversal",
     "apps/web/src/shared",

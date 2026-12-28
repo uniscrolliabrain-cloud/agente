@@ -6,6 +6,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Voz y juego
 
+- Prueba de voces en directo (GPT-Live 1.2, Muse Realtime y Gemini Duplex) en una ventana que no tapa la app. Solo para el fundador. Sin probar todavía con OpenRouter de verdad.
 - Dictado propio con Parakeet v3 en lugar de Nemotron. Con las mismas frases de prueba, los fallos bajan del 7 % al 2 % en limpio y del 61 % al 36 % con mucho ruido.
 - Juego con dos cajones, bocadillos que se escriben mientras se habla, eco en las voces y Elia que sigue y lleva a los sitios.
 - Elia piensa por defecto con el modelo gratis de NVIDIA. El botón central del móvil vuelve a llevar el emblema dibujado.

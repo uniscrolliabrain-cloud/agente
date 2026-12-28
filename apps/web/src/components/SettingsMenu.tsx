@@ -10,6 +10,7 @@ import BrowserPushSetting from "./BrowserPushSetting";
 import LearningReview from "./LearningReview";
 import CompanyBrandSettings from "./CompanyBrandSettings";
 import CallFacesPage from "./CallFacesPage";
+import { showVoces } from "../voces/estado";
 import { connectGitHub, disconnectGitHub, githubStatus, type GitHubStatus } from "../api/github";
 import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
 import { useChoices } from "../asistente/ajustes";
@@ -158,6 +159,7 @@ function SettingsDialog({
               {row(<AudioLines size={20} aria-hidden="true" />, "Asistente", () => setPage("assistant"), listens ? "Encendido" : "Apagado")}
               {directs && row(<Cpu size={20} aria-hidden="true" />, "Modelos", () => setPage("models"), "Agentes y Slow")}
               {!demo && row(<Phone size={20} aria-hidden="true" />, "Voces y caras", () => setPage("calls"))}
+              {founder && row(<AudioLines size={20} aria-hidden="true" />, "Probar voces en directo", () => { showVoces(true); onClose(); })}
               {founder && <AntesalaSwitch />}
               {founder && row(<Gift size={20} aria-hidden="true" />, "Regalo para mi hijo", () => setPage("gift"))}
               <div className="aj-row aj-row--static">

@@ -1,7 +1,8 @@
 // CALLS_V1 - altavoz y micrófono de una llamada.
 import type { Speaker } from "./call-voice.ts";
 
-export function loudspeaker(context: AudioContext, rate: number, out: AudioNode = context.destination): Speaker {
+/** `lead`: margen al empezar, que evita cortes si el siguiente trozo tarda. */
+export function loudspeaker(context: AudioContext, rate: number, out: AudioNode = context.destination, lead = 0.2): Speaker {
   let next = 0;
   const volume = context.createGain();
   volume.connect(out);
@@ -14,8 +15,7 @@ export function loudspeaker(context: AudioContext, rate: number, out: AudioNode 
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(volume);
-      // Un margen al empezar evita cortes si el siguiente trozo tarda.
-      if (next < context.currentTime) next = context.currentTime + 0.2;
+      if (next < context.currentTime) next = context.currentTime + lead;
       source.start(next);
       next += buffer.duration;
       playing.add(source);
@@ -80,7 +80,7 @@ export function wav(chunks: Float32Array[], rate: number): Blob {
   return new Blob([out.buffer as ArrayBuffer], { type: "audio/wav" });
 }
 
-const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
+export const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
 export interface Mic { mute(muted: boolean): void; close(): void; /** Lo que entra, para oírse a uno mismo. */ stream: MediaStream }
 
 /** `limpio`: quita el ruido de fondo. Sin él se oye también lo que te rodea. */

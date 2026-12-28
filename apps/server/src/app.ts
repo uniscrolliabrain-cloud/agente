@@ -62,6 +62,7 @@ import { sucesos, workToolset } from "./engine/work-tools.ts";
 import { teamToolset } from "./engine/agents/personas/team-tool.ts";
 import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
+import { vozDirectaKey, vozDirectaRoutes } from "./voz-directa.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
 import { createElia, eliaRoutes } from "./elia.ts";
@@ -2104,6 +2105,9 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     canUseCode: async (ctx) => process.env.CODE_PROXY_ENABLED === "1" && await isFounder(ctx as AppCtx),
     brief: (ctx, system, user, signal) => completa({ tenantId: ctx.tenantId, agent: "laia", system, user, signal }),
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
+  // VOZ_DIRECTA_V1 - probar voces que conversan solas. Solo el fundador; cada petición vuelve a comprobarlo.
+  app.route("/api/voz-directa", vozDirectaRoutes({ key: vozDirectaKey(), allowed: (ctx) => isFounder(ctx as AppCtx),
+    notes: async ({ tenantId, owner }, input) => cognitionV2?.tenants.has(tenantId) ? cognitionV2.voiceNotes(await cognitionV2.identity(tenantId, owner, owner, "chat"), input) : null }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));
   app.post("/api/github/connect", async (c) => {

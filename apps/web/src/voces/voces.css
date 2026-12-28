@@ -1,0 +1,37 @@
+/* VOZ_DIRECTA_V1 - ventanita flotante: no tapa la app ni atrapa el foco. */
+.voces {
+  --vo-bg: #fff; --vo-ink: #28112e; --vo-soft: #655a70; --vo-line: #e6ddf1; --vo-key: #f4eefb; --vo-ring: #7a52c9;
+  position: fixed; right: 18px; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 1100; width: min(340px, calc(100vw - 24px)); box-sizing: border-box; padding: 6px 12px 12px;
+  border: 1px solid var(--vo-line); border-radius: 20px; background: var(--vo-bg); color: var(--vo-ink); box-shadow: 0 22px 54px -22px rgba(40, 17, 46, .45); font-size: 15px; line-height: 1.4;
+}
+html[data-theme="dark"] .voces { --vo-bg: #211e27; --vo-ink: #f4f4f5; --vo-soft: #b9b2c3; --vo-line: #3a3543; --vo-key: #2f2b38; --vo-ring: #a88be0; }
+.voces[data-small] { width: auto; min-width: 230px; padding-bottom: 6px; border-radius: 32px; }
+.voces header { display: flex; align-items: center; gap: 4px; cursor: grab; touch-action: none; user-select: none; }
+.voces header:active { cursor: grabbing; }
+.voces header i { width: 10px; height: 10px; flex: none; margin: 0 6px 0 4px; border-radius: 50%; background: var(--vo-line); }
+.voces[data-on] header i { background: #2f9e5b; }
+.voces header div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.voces header b { font-weight: 650; }
+.voces header span { font-size: 13px; color: var(--vo-soft); }
+.voces button { color: inherit; font: inherit; cursor: pointer; }
+.voces header button, .voces footer button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; }
+.voces footer button { background: var(--vo-key); }
+.voces header button:hover { background: var(--vo-key); }
+.voces .voces-end, .voces header .voces-end:hover { background: #c8322b; color: #fff; }
+.voces button:focus-visible, .voces-lines:focus-visible { outline: 3px solid var(--vo-ring); outline-offset: 2px; }
+.voces-pick { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.voces-pick p { margin: 4px; color: var(--vo-soft); }
+.voces-pick button { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; border: 1px solid var(--vo-line); border-radius: 13px; background: none; text-align: left; }
+.voces-pick button[aria-pressed="true"] { border-color: var(--vo-ring); background: var(--vo-key); box-shadow: inset 0 0 0 1px var(--vo-ring); }
+.voces-pick button:disabled { opacity: .5; cursor: default; }
+.voces-pick b { font-weight: 600; }
+.voces-pick small { font-size: 13px; color: var(--vo-soft); font-variant-numeric: tabular-nums; }
+.voces-lines { max-height: min(190px, 24vh); overflow: auto; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; overscroll-behavior: contain; }
+.voces-lines p { margin: 0; max-width: 88%; padding: 7px 11px; border-radius: 13px; background: var(--vo-key); overflow-wrap: anywhere; }
+.voces-lines p[data-who="yo"] { align-self: flex-end; background: var(--vo-ring); color: #fff; }
+html[data-theme="dark"] .voces-lines p[data-who="yo"] { color: #1b1523; }
+.voces-problem { margin: 10px 2px 0; color: #a8261f; }
+html[data-theme="dark"] .voces-problem { color: #ff9d95; }
+.voces footer { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.voces footer span { flex: 1; font-size: 13px; color: var(--vo-soft); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .voces { right: 12px; top: calc(64px + env(safe-area-inset-top)); bottom: auto; } }

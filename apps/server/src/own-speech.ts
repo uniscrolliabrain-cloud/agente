@@ -76,12 +76,13 @@ export class Passes {
 export const earPasses = new Passes();
 export const EAR_PATH = "/api/calls/ear/live";
 
-/** Une el WebSocket del navegador con el dictado propio. Sin pase válido no se llega a él. */
-export function attachOwnEar(server: Pick<Server, "on">, service: OwnService, passes: Passes = earPasses): void {
+/** Une el WebSocket del navegador con el dictado propio. Sin pase válido no se llega a él. `others`: rutas que atiende otro. */
+export function attachOwnEar(server: Pick<Server, "on">, service: OwnService, passes: Passes = earPasses, others: readonly string[] = []): void {
   server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (others.includes(url.pathname)) return;
     socket.on("error", () => socket.destroy());
     const refuse = (status: string) => { socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); };
-    const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname !== EAR_PATH) return refuse("404 Not Found");
     if (!passes.use(url.searchParams.get("token"))) return refuse("401 Unauthorized");
     const headers: Record<string, string> = { Connection: "Upgrade", Upgrade: "websocket", Authorization: `Bearer ${service.key}` };
