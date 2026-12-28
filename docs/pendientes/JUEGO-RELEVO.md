@@ -111,6 +111,28 @@ Cada jugador ve a los acompañantes del suyo, no a los del otro. Las posiciones 
 - El juego en el móvil, con las voces y el cerebro del servidor. Aquí las respuestas eran simuladas.
 - La sala de dos con dos móviles y la voz cambiada.
 
+## Blender desde Agntia Code, con modelos gratis
+
+El Computer de Agntia Code ya trae Blender 4.5 sin pantalla y `blender-fotos`. El chat de Agntia Code no tiene modelos gratis en su lista (`CODE_MODELS`); el camino gratis es su **Terminal** con FreeBuff. Escrito leyendo el código: falta probarlo allí.
+
+En el Terminal, una sola vez:
+
+```bash
+cd ~/repos/agente && git fetch origin && git switch claude/intelligent-brahmagupta-63zgeo
+(cd scripts/juego && npm install --no-package-lock)
+npx freebuff
+```
+
+Para el agente que trabaje ahí:
+
+- **Abrir:** `node scripts/juego/abre.mjs robot-companero.glb /tmp/robot/antes.glb`. Los archivos de `por-mejorar` no se abren directamente en Blender.
+- **Mirar:** `blender-fotos /tmp/robot/antes.glb /tmp/robot/fotos-antes`. Hace cuatro fotos y da los datos del modelo.
+- **Cambiar:** escribe un guion de Python y lánzalo con `blender -b --factory-startup --python-exit-code 1 --python guion.py`. Un cambio pequeño por guion.
+- **Comparar:** otras cuatro fotos del resultado. Si no puedes ver imágenes, dilo y enséñaselas al fundador; no digas que ha quedado bien.
+- **No perder nada:** en las figuras conserva los 17 huesos, sus nombres y los movimientos `Idle`, `Walk`, `Run`, `Jump`, `Wave`, `Disco` y `Cheer`. No sobrescribas los originales: guarda como `robot-companero-2.glb`.
+- **Guardar:** `node scripts/juego/guarda.mjs /tmp/robot/despues.glb robot-companero-2`.
+- **Qué se le da bien:** colores, brillo, tamaño, separar o quitar piezas, colocar cosas. **Qué no:** esculpir caras o pelo a ciegas.
+
 ## Cómo comprobar tu trabajo
 
 ```bash
