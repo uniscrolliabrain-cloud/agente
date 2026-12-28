@@ -1,6 +1,6 @@
 # El Bosque de las Dos Orillas
 
-Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial, las galerías, las excursiones, el ciclo estacional y el misterio del álamo están en el código de la rama. El estado de sus comprobaciones se registra al final.
+Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial, las galerías, las excursiones, el ciclo estacional, la carta del álamo y su archivo están en el código de la rama. El estado de sus comprobaciones se registra al final.
 
 ## Qué se juega
 
@@ -93,12 +93,29 @@ El código comprobado quedó en `8337d0e`. Pasaron las 25 pruebas focales, el ty
 
 La misión guarda su final con el documento de mundo existente. La piedra cambia la estación de esa sesión. Al abrir una partida completada, la arboleda vuelve a otoño. La bandada y la arboleda se dibujan en el motor del juego y quedan ocultas al alejarse. La misión usa diálogos escritos.
 
-**Siguiente corte.** Abrir el Archivo de lo olvidado a partir del último anillo del álamo. Construir una sala de corteza con tres pistas físicas y un regreso. Los glifos deben dar una regla que el jugador pueda comprobar en el espacio, aprovechando las balizas y las paradas de las excursiones.
+**Continuación.** El último anillo abre el Archivo de lo olvidado cuando Albo recupera su carta.
 
 **Gates de este corte.** El código `d0e3af4` pasó 27 pruebas focales, el typecheck web y los builds de app y sitio. En Chromium con viewport móvil y entradas táctiles se comprobó el encuadre de la bandada, el rechazo de un color incorrecto, la entrega de la carta y su guardado. Se cambió de primavera a verano y se verificó que el otoño se recupera después de recargar una partida completada. El navegador usó una partida sintética con guardado local; falta probar el móvil físico.
 
 ```sh
 node --import tsx --test apps/web/tests/bosque-*.test.ts apps/web/tests/gran-mundo.test.ts
+pnpm --filter @agente/web typecheck
+pnpm --filter @agente/web build
+```
+
+## Quinto corte · El Archivo de lo olvidado
+
+- Tras entregar la carta a Albo, entra en el álamo. En **La semilla de la carta**, pulsa **Abrir el último anillo**. El regreso desde el Archivo devuelve a esa parada.
+- Abre el cuaderno y recorre los tres estantes. Las figuras están talladas en tablas del escenario. Leerlas registra la pista y su descripción en el cuaderno. Las balizas conducen al cierre.
+- El cierre solo acepta una combinación después de leer las tres tallas. Si pruebas otro orden, puedes seguir investigando. Al acertar, el motor cambia la escena y aparece un libro abierto donde estaban los huecos. La primera memoria y la apertura se recuperan mediante el guardado de misiones.
+- Las tres misiones clásicas conservan su lista original. El juego monta las historias del bosque al componer la partida. El Archivo aparece en esa lista después de la carta.
+
+**Siguiente corte.** Continuar el Archivo con una salida distinta, el sendero del agua quieta. Un reflejo del lago deberá revelar un paso físico entre dos claros. Introducir un descanso con NPC, una pista que se pueda llevar al estanque y una ruta de vuelta que no dependa de completar el acertijo.
+
+**Gates.** Pasaron 41 pruebas que incluyen el bosque, Gran Mundo, las misiones clásicas y los planes de Elia. El typecheck y los builds de app y sitio pasaron en `f17404f`. En Chromium táctil se comprobó la entrada, la lectura de las tres tallas, el rechazo de un orden incorrecto, la apertura visible, el regreso al último anillo y la recuperación de la apertura al recargar la partida. La prueba usó una partida sintética con guardado local. Falta probar en móvil físico.
+
+```sh
+node --import tsx --test apps/web/tests/bosque-*.test.ts apps/web/tests/gran-mundo*.test.ts apps/web/tests/planes.test.ts
 pnpm --filter @agente/web typecheck
 pnpm --filter @agente/web build
 ```

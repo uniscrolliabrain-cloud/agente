@@ -31,7 +31,7 @@ export const MISION_ARCHIVO: WorldQuest = {
   kind: "mision",
   intro: "En el interior del álamo hay tres tallas. Sigue su surco para reconstruir el orden de los glifos.",
   steps: [
-    ...TALLAS_ARCHIVO.map(talla => ({ id: talla.id, kind: "objeto" as const, target: `archivo-${talla.id}`, text: `Examina la ${talla.nombre.toLowerCase()} en el archivo` })),
+    ...TALLAS_ARCHIVO.map(talla => ({ id: talla.id, kind: "objeto" as const, target: `archivo-${talla.id}`, text: `Lee el grabado de «${talla.nombre}»` })),
     { id: "orden", kind: "codigo", answer: "raiz hoja anillo", text: "Coloca los tres glifos en el cierre de los anillos" },
   ],
   reward: "El archivo se abre y devuelve una memoria del bosque.",
