@@ -50,3 +50,13 @@ test("una acción aprobada y su aviso quedan juntos; un efecto que ya salió se 
   assert.equal((await s.in(() => s.db.get<{ status: string }>("ana", "actions", a.id)))?.status, "succeeded", "aunque falle el aviso, consta que salió");
   assert.deepEqual((await s.events()).sort(), ["action.approved", "action.proposed"]);
 });
+test("en el grafo, el cambio y su aviso van juntos, y dos cambios a la vez no se pisan", async (t) => {
+  const s = await scene(); t.after(() => s.root.close());
+  const { BusinessGraph } = await import("../apps/server/src/engine/business/graph.ts"), graph = new BusinessGraph(s.db as never, s.bus), who = { actor: "ana", source: "chat" };
+  s.cut(true); await assert.rejects(s.in(() => graph.createEntity("ana", { id: "b", type: "cliente", name: "Bruma", ...who }))); s.cut(false);
+  assert.equal(await s.in(() => graph.getEntity("ana", "b")), null, "sin aviso no queda nada");
+  await s.in(() => graph.createEntity("ana", { id: "b", type: "cliente", name: "Bruma", ...who }));
+  const both = await Promise.allSettled([1, 2].map((n) => s.in(() => graph.updateEntity("ana", "b", { properties: { [`n${n}`]: n }, ...who }))));
+  const saved = (await s.in(() => graph.getEntity("ana", "b")))!, won = both.filter((r) => r.status === "fulfilled").length;
+  assert.equal(Object.keys(saved.properties).length, won, "lo que se dijo guardado, está guardado"); assert.equal((await s.events()).filter((e) => e === "entity.updated").length, won);
+});
