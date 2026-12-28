@@ -1,5 +1,6 @@
 // ASISTENTE_VOZ_V1 - a quién se llama y qué se le pide. Solo texto: ni micrófono ni pantalla.
 import { MODULO_IDS, MODULOS } from "../../../../packages/domain/src/fichas.ts";
+import { APPS_MODELO } from "../../../../packages/domain/src/modelos-chat.ts";
 export type WakeName = "laia" | "marcos" | "carla" | "ana" | "pedro" | "antonio" | "juan" | "gonzo" | "claude" | "codex";
 export const TOOLS = ["claude", "codex"] as const;
 export type ToolName = (typeof TOOLS)[number];
@@ -77,6 +78,7 @@ const SCREENS: readonly [RegExp, string, string][] = [
   [/^(?:inventario|almacen|existencias)$/, "inventario", "el inventario"], [/^(?:contratos)$/, "contratos", "los contratos"], [/^(?:personal|plantilla)$/, "personal", "el personal"],
   [/^(?:tareas)$/, "tasks", "las tareas"], [/^(?:documentos|documento|docs|mis documentos)$/, "docs", "tus documentos"], [/^(?:pdf|pdfs|mis pdf)$/, "pdf", "tus PDF"], [/^(?:archivos de la empresa)$/, "documents", "los archivos de la empresa"], [/^(?:proyectos)$/, "projects", "los proyectos"],
   ...MODULO_IDS.filter((id) => !["clientes", "compras", "gastos", "inventario", "contratos", "personal"].includes(id)).map((id): [RegExp, string, string] => [new RegExp(`^${plain(MODULOS[id].nombre)}$`), id, MODULOS[id].nombre]),
+  ...APPS_MODELO.map((a): [RegExp, string, string] => [new RegExp(`^${plain(a.nombre)}$`), a.id, a.nombre]),
   [/^(?:chat|conversacion)$/, "chat", "el chat"], [/^(?:gaming|juego|juegos|videojuegos)$/, "gaming", "Gaming"], [/^(?:elia|el chat de elia)$/, "elia", "la charla con Elia"], [/^(?:equipo)$/, "team", "el equipo"],
   [/^(?:whatsapp|wasap)$/, "whatsapp", "WhatsApp"], [/^(?:aplicaciones|apps)$/, "apps", "las aplicaciones"], [/^(?:formacion|cursos)$/, "formation", "la formación"],
   [/^(?:memoria)$/, "memory", "la memoria"], [/^(?:ajustes|configuracion)$/, "settings", "los ajustes"], [/^(?:codigo|terminal|agntia code|agencia code)$/, "code", "Agntia Code"],

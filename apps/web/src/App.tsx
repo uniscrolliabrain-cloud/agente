@@ -1,6 +1,7 @@
 import InstallAppNotice from "./components/InstallAppNotice";
 import { CompanyBrandContext, useCompanyBrand } from "./lib/company-brand";
 import { MODULO_IDS } from "@agente/domain/fichas";
+import { MODELO_APP_IDS } from "@agente/domain/modelos-chat";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
@@ -132,7 +133,7 @@ function canonicalView(view: string): AppView {
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
     case "command-studio": case "apps": case "formation": case "agenda": case "gaming": case "elia": case "correo": case "hojas": case "drive": case "docs": case "pdf": case "perfil": return view;
-    default: return MODULO_IDS.find((id) => id === view) ?? "today";
+    default: return [...MODULO_IDS, ...MODELO_APP_IDS].find((id) => id === view) ?? "today";
   }
 }
 
@@ -387,7 +388,8 @@ function Application() {
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
   // En móvil lo sustituye el botón central de MobileNav.
-  const showChatFab = !codeOpen && !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible;
+  // Las apps de modelos ya son un chat: ahí taparía el botón de enviar.
+  const showChatFab = !codeOpen && !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible && (chatOpen || !MODELO_APP_IDS.some((id) => id === view));
 
   // JOYSTICK_V1 - gestos desde el botón de LAIA en la barra inferior.
   // Arriba: la conversación anterior (como pasar reels). Abajo: un chat nuevo.
@@ -678,7 +680,7 @@ function Application() {
         </div>
         {isMobile && !companyOpen && (
           <MobileNav
-            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", ...MODULO_IDS].includes(view) ? "apps" : view === "perfil" ? "team" : view}
+            activeView={view === "correo" ? "whatsapp" : ["hojas", "drive", "docs", "pdf", ...MODULO_IDS, ...MODELO_APP_IDS].includes(view) ? "apps" : view === "perfil" ? "team" : view}
             chatOpen={mobileSheetOpen}
             chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
