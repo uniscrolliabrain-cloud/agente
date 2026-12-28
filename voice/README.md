@@ -15,6 +15,10 @@ Reducir latencia audible y visual, interrupciones ignoradas, silencios y cortes 
 - [MT02: auditoría de turnos](MT02/02-AUDIT-TURNOS.md) — 12 candidatos estáticos.
 - [MT02: recetas y pruebas](MT02/03-RECETAS-Y-PRUEBAS.md) — seis experimentos y código propuesto.
 
+- [MT03: investigación STT/TTS](MT03/01-INVESTIGACION.md) — hallazgos 43–60, fuentes y métricas comparables.
+- [MT03: auditoría voz propia](MT03/02-AUDIT-VOZ-PROPIA.md) — 12 candidatos estáticos de Pocket/Nemotron, colas, cuotas y buffers.
+- [MT03: recetas y pruebas](MT03/03-RECETAS-Y-PRUEBAS.md) — ocho experimentos, ejemplos de código y rollback.
+
 ## Secuencia de macroturnos
 | MT | Tema | Entregable y criterio |
 |---|---|---|
@@ -32,4 +36,4 @@ Reducir latencia audible y visual, interrupciones ignoradas, silencios y cortes 
 Cada nodo registra fecha, SHA base, enlaces primarios, hipótesis separadas de hechos, rutas productoras/consumidoras, propuestas de cambios, pruebas, aceptación, rollback y paso siguiente. No se autoejecuta. Resultados: PASS / FAIL / SKIP / TODO / NOT_RUN; sin falsos éxitos. No sustituir kernel, runtime, store, bus ni cognición.
 
 ## Estado de apertura
-MT01 y MT02: documentación publicada; mediciones reales y pruebas de ejecución NOT_RUN. Acumulado: 42 hallazgos de investigación. MT03: siguiente nodo, síntesis/STT/TTS y streaming de voz; pendiente de turno autorizado.
+MT01–MT03: documentación publicada; mediciones reales y pruebas de ejecución NOT_RUN. Acumulado: 60 hallazgos de investigación; 36 candidatos estáticos y 24 experimentos acumulados (pueden solaparse). MT04: transporte, buffers, WebRTC/WS, jitter y audio móvil; pendiente de turno autorizado.
