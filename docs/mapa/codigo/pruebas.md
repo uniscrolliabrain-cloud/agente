@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-776 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+784 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -70,6 +70,11 @@
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match
 - [app-bridge.test.ts](../../../apps/web/tests/app-bridge.test.ts) · 2 — el borrador avisa, se recoge una sola vez y uno vacío no molesta
 - [arranque.test.ts](../../../apps/web/tests/arranque.test.ts) · 4 — la aplicación abre siempre en Inicio, también en el modo personal
+- [bosque-archivo.test.ts](../../../apps/web/tests/bosque-archivo.test.ts) · 2 — las tres tallas tienen parada propia y un recorrido seco distinto del tronco
+- [bosque-cartas.test.ts](../../../apps/web/tests/bosque-cartas.test.ts) · 2 — la carta usa el registro de misiones y solo se entrega tras reunir las pistas
+- [bosque-dos-orillas.test.ts](../../../apps/web/tests/bosque-dos-orillas.test.ts) · 4 — los claros tienen vecinos y todos se alcanzan desde el comienzo de su capa
+- [bosque-excursiones.test.ts](../../../apps/web/tests/bosque-excursiones.test.ts) · 2 — las tres puertas salen de claros de la isla y las paradas se pueden distinguir
+- [bosque-laberinto.test.ts](../../../apps/web/tests/bosque-laberinto.test.ts) · 2 — los 49 claros del ramal siguen conectados y las tres vueltas cortas abren caminos nuevos
 - [campus-construir.test.ts](../../../apps/web/tests/campus-construir.test.ts) · 3 — el mundo guarda si tiene campus, las zonas quitadas y el piso de cada pieza; los…
 - [chat-audit.test.ts](../../../apps/web/tests/chat-audit.test.ts) · 8 — DEEP-003: el cajón solo se vacía si el mensaje se ha admitido, y una edición en curso…
 - [chat-draft.test.ts](../../../apps/web/tests/chat-draft.test.ts) · 5 — lo escrito en una conversación no aparece en otra y sigue al volver
@@ -143,6 +148,10 @@
 
 - [docker.test.ts](../../../apps/worker/tests/docker.test.ts) · 1 — Docker Chromium opens public sites, renders, navigates and restores its saved profile
 - [lifecycle.test.ts](../../../apps/worker/tests/lifecycle.test.ts) · 1 — real Chromium cleans failed profiles and restores a saved UUID after worker restart
+
+## juego/nacar-aerea/mundo/tests
+
+- [mundo.test.ts](../../../juego/nacar-aerea/mundo/tests/mundo.test.ts) · 11 — cada zona tiene identificador único y su centro cae en ella misma
 
 ## tests
 
@@ -845,6 +854,8 @@
 - [servidor.test.ts](../../../tests/llamadas/servidor.test.ts) · 1 — cada profesional llama con su voz y su cara, y las llaves no salen
 - [simli.test.ts](../../../tests/llamadas/simli.test.ts) · 3 — pasa de 24 a 16 kHz sin cambiar el tono, sin cortes entre trozos y sin colar lo que no…
 - [tiempos.test.ts](../../../tests/llamadas/tiempos.test.ts) · 3 — los tramos suman el total, desde que se calla hasta que se oye
+- [voz-directa-contexto.test.ts](../../../tests/llamadas/voz-directa-contexto.test.ts) · 1 — los apuntes salen de la empresa y de la conversación de verdad
+- [voz-directa.test.ts](../../../tests/llamadas/voz-directa.test.ts) · 10 — solo entra el fundador, la llave nunca sale y se apaga con VOZ_DIRECTA=0
 - [voz-propia.test.ts](../../../tests/llamadas/voz-propia.test.ts) · 10 — solo hay voces propias: ni la lista ni quien no ha elegido usan ElevenLabs
 - [voz.test.ts](../../../tests/llamadas/voz.test.ts) · 14 — cambia de uno a otro varias veces seguidas: cada uno con su voz y su cara
 

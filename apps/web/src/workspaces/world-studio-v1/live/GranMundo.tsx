@@ -825,6 +825,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
               <button type="button" onClick={() => void turnPhone()}><Smartphone size={24} /><b>Girar el móvil</b><small>De pie o tumbado</small></button>
               <button type="button" onClick={cycle}><Gauge size={24} /><b>{NAMES[quality]}</b><small>{stats ? `${stats.fps} imágenes por segundo` : "Toca para cambiar"}</small></button>
               <button type="button" onClick={enterBuild}><Globe size={24} /><b>Mundos</b><small>En Construir, pestaña Juego</small></button>
+              <button type="button" onClick={() => { window.location.assign("/nacar/"); }}><Globe size={24} /><b>Nácar y Aérea</b><small>El mar y las islas del cielo</small></button>
             </div>
           </section>
         )}

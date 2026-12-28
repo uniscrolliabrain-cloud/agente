@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 134 archivos, 25.926 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 136 archivos, 26.293 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2267 líneas · lo usan 5 · 72 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2271 líneas · lo usan 5 · 72 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -60,7 +60,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 52 líneas · lo usan 2 · 1 prueba — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `DE_FUERA`, `createMotor`, `MotorOptions`.
 - [elia-voz.ts](../../../apps/server/src/elia-voz.ts) · 45 líneas · lo usan 2 · 1 prueba — Cómo suena Elia en cada momento: ejemplos cortos, elegidos según lo que está pasando en la charla. Dentro: `CON_RECUERDO`, `PRESENTA`, `EJEMPLOS`, `VOZ`, `SIEMPRE`.
 - [elia.ts](../../../apps/server/src/elia.ts) · 247 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
-- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 114 · 16 pruebas — Reexporta los errores comunes de `packages/domain`.
+- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 115 · 17 pruebas — Reexporta los errores comunes de `packages/domain`.
 - [estudio-app.ts](../../../apps/server/src/estudio-app.ts) · 88 líneas · lo usa app.ts · 1 prueba — El lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave. Dentro: `wavDe`, `montaEstudio`, `EstudioApp`.
 - [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
 - [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.
@@ -76,7 +76,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [gmb-routes.ts](../../../apps/server/src/gmb-routes.ts) · 36 líneas · lo usa app.ts — OAuth y publicacion en Google Business Profile. Dentro: `gmbRoutes`.
 - [google-auth.ts](../../../apps/server/src/google-auth.ts) · 453 líneas · lo usan 4 · 8 pruebas — Conexión con Google: permiso, renovación y cuenta de cada persona. Dentro: `GoogleAuth`, `GoogleConnection`, `GoogleAuthChecks`.
 - [hojas-routes.ts](../../../apps/server/src/hojas-routes.ts) · 59 líneas · lo usa app.ts · 1 prueba — Hojas de cálculo de la empresa. Guarda lo escrito; las fórmulas se calculan al enseñarlas. Dentro: `sheetRoutes`, `Sheet`.
-- [index.ts](../../../apps/server/src/index.ts) · 318 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
+- [index.ts](../../../apps/server/src/index.ts) · 321 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
 - [installation-web.ts](../../../apps/server/src/installation-web.ts) · 57 líneas · lo usa app.ts · 1 prueba — Sirve el manifiesto instalable y los iconos públicos de la instalación. Dentro: `installationWebRoutes`, `androidAssetLinks`.
 - [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
 - [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
@@ -86,14 +86,14 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [media-routes.ts](../../../apps/server/src/media-routes.ts) · 201 líneas · lo usa app.ts · 1 prueba — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `mediaRoutes`, `byteRange`, `MediaCollection`.
 - [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
 - [modelos-chat.ts](../../../apps/server/src/modelos-chat.ts) · 193 líneas · lo usa app.ts · 1 prueba — Hablar directamente con cada modelo, tal como sale de fábrica: sin herramientas, sin conectores y sin datos de la empresa. Dentro: `deFabrica`, `loQueCabe`, `peticion`, `lee`, `modelosChatRoutes`.
-- [modelos.ts](../../../apps/server/src/modelos.ts) · 99 líneas · lo usan 4 · 1 prueba — El único sitio donde se decide qué modelo usa cada agente. Dentro: `MODELOS`, `modelosSchema`, `PRINCIPAL`, `openRouterLaneKey`, `modelosDeAgente`.
+- [modelos.ts](../../../apps/server/src/modelos.ts) · 99 líneas · lo usan 5 · 1 prueba — El único sitio donde se decide qué modelo usa cada agente. Dentro: `MODELOS`, `modelosSchema`, `PRINCIPAL`, `openRouterLaneKey`, `modelosDeAgente`.
 - [motores.ts](../../../apps/server/src/motores.ts) · 124 líneas · lo usan 6 · 4 pruebas — Con qué modelo piensa cada agente y si está encendido, elegido desde Ajustes › Modelos por quien dirige. Dentro: `MOTOR_ID`, `esDeCasa`, `MOTORES`, `perfilDe`, `esGratis`.
 - [notification-preferences-store.ts](../../../apps/server/src/notification-preferences-store.ts) · 22 líneas · lo usan 4 — Lee las preferencias canónicas por actor y conserva la lectura de registros antiguos. Dentro: `NOTIFICATION_PREFS`, `readNotificationPrefs`.
 - [notification-prefs.ts](../../../apps/server/src/notification-prefs.ts) · 63 líneas · lo usa app.ts · 1 prueba — Qué avisos quiere recibir cada usuario. Dentro: `notificationPrefsRoutes`.
 - [notifications-stream.ts](../../../apps/server/src/notifications-stream.ts) · 144 líneas · lo usa app.ts · 2 pruebas — Avisos en directo a la pantalla. Dentro: `notificationVisible`, `notificationsStreamRoutes`, `NotificationRow`, `NotificationViewer`.
 - [oauth-login.ts](../../../apps/server/src/oauth-login.ts) · 472 líneas · lo usa app.ts · 1 prueba — Entrar con Google o GitHub. Dentro: `accountAliases`, `oauthLoginRoutes`.
 - [olvido.ts](../../../apps/server/src/olvido.ts) · 105 líneas · lo usan 2 — Si la persona lo activa, borrar un chat borra también lo que los agentes recordaban de él. Dentro: `privacidadDe`, `olvidaLoDicho`, `Olvido`, `privacidadRoutes`, `Privacidad`.
-- [own-speech.ts](../../../apps/server/src/own-speech.ts) · 106 líneas · lo usan 5 · 2 pruebas — Voz y dictado hechos en este servidor (infra/servidor/voz). Dentro: `ownService`, `own`, `ownVoices`, `ownSpeech`, `Passes`.
+- [own-speech.ts](../../../apps/server/src/own-speech.ts) · 107 líneas · lo usan 6 · 3 pruebas — Voz y dictado hechos en este servidor (infra/servidor/voz). Dentro: `ownService`, `own`, `ownVoices`, `ownSpeech`, `Passes`.
 - [portfolio-routes.ts](../../../apps/server/src/portfolio-routes.ts) · 31 líneas · lo usa app.ts — Rutas de proyectos para la Cartera. Dentro: `portfolioRoutes`.
 - [professional-routes.ts](../../../apps/server/src/professional-routes.ts) · 108 líneas · lo usa app.ts — Ficha de cada profesional: su historia y su trabajo real. La historia se escribe como borrador y solo llega a la conversación cuando la persona la valida. Dentro: `professionalRoutes`.
 - [projects-routes.ts](../../../apps/server/src/projects-routes.ts) · 310 líneas · lo usa app.ts — Rutas de proyectos: crear, editar, bloques y memorias enlazadas. Dentro: `projectRoutes`.
@@ -106,11 +106,13 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [semanal.ts](../../../apps/server/src/semanal.ts) · 81 líneas · lo usa app.ts · 1 prueba — Cada lunes, a cada persona, un correo con el enlace privado a sus chats de la semana. Dentro: `Semanal`, `Persona`, `SemanalPuertos`.
 - [social-routes.ts](../../../apps/server/src/social-routes.ts) · 41 líneas · lo usa app.ts — Conexión con redes sociales. Es una maqueta: ver el tema 14 del mapa. Dentro: `socialRoutes`.
 - [tenant-principal.ts](../../../apps/server/src/tenant-principal.ts) · 201 líneas · lo usan 2 · 5 pruebas — Averigua en qué empresa trabaja la persona de esta petición. Dentro: `syntheticHumanActor`, `resolveTenantPrincipal`, `PrincipalFailureCode`, `TenantPrincipal`, `PrincipalFailure`.
-- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 105 · 118 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
+- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 105 · 119 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
 - [threads-routes.ts](../../../apps/server/src/threads-routes.ts) · 423 líneas · lo usa app.ts — Rutas de las conversaciones: lista, mensajes, nombre, proyecto y borrado. Dentro: `threadRoutes`.
 - [transversal-routes.ts](../../../apps/server/src/transversal-routes.ts) · 44 líneas · lo usa app.ts — Lo que le llega a una persona aunque haya cambiado de interlocutor: resultados de encargos y mensajes de su equipo. Dentro: `transversalRoutes`.
 - [users.ts](../../../apps/server/src/users.ts) · 204 líneas · lo usan 36 · 50 pruebas — Usuarios: alta, contraseña, rol y datos de cada persona. Dentro: `userRoleSchema`, `userSetupSchema`, `userSchema`, `hashPassword`, `verifyPassword`.
 - [voice-routes.ts](../../../apps/server/src/voice-routes.ts) · 217 líneas · lo usa app.ts · 1 prueba — Agente de telefono: estado del canal, marcar y consultar. Dentro: `voiceRoutes`.
+- [voz-directa-modelos.ts](../../../apps/server/src/voz-directa-modelos.ts) · 138 líneas · lo usa voz-directa.ts · 1 prueba — Traduce el idioma de cada voz en directo (GPT-Live, Muse y Gemini) a unos pocos avisos iguales para todas. Dentro: `NOTE_CHARS`, `parts`, `TOOL`, `VOCES`, `Aviso`.
+- [voz-directa.ts](../../../apps/server/src/voz-directa.ts) · 221 líneas · lo usan 2 · 1 prueba — Prueba en vivo de voces que conversan solas: abre la llamada, le pasa apuntes de Agntia y une el navegador con OpenRouter. Dentro: `DIRECT_PATH`, `vozDirectaKey`, `Sesiones`, `sesiones`, `fresh`.
 - [web-comercial.ts](../../../apps/server/src/web-comercial.ts) · 61 líneas · lo usa app.ts · 1 prueba — Sirve la web comercial en `www` y la aplicación en `app` desde el mismo servidor. Dentro: `WEB_ORIGIN`, `APP_ORIGIN`, `webComercial`.
 - [whatsapp-routes.ts](../../../apps/server/src/whatsapp-routes.ts) · 179 líneas · lo usa app.ts · 3 pruebas — Aprobacion y envio de WhatsApp. Dentro: `extractIncomingMessage`, `whatsappWebhookRoutes`, `whatsappRoutes`, `IncomingWhatsApp`.
 - [worker-entry.ts](../../../apps/server/src/worker-entry.ts) · 50 líneas · se arranca aparte — Arranque del proceso que ejecuta las tareas en segundo plano.

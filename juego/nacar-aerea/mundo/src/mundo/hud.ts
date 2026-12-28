@@ -31,6 +31,7 @@ export class Hud {
     raiz.insertAdjacentHTML('beforeend', `
       <div id="zona" class="zona"></div>
       <div id="prof" class="prof"></div>
+      <a href="/" class="btn salir" aria-label="Salir de Nácar y volver a Agntia">Salir</a>
       <div id="pista" class="pista"></div>
       <div id="burbuja" class="burbuja"><b class="nombre"></b><p class="texto"></p></div>
       <div id="ayuda" class="ayuda"></div>

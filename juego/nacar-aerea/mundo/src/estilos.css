@@ -48,3 +48,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05131b; col
   .burbuja { bottom: 14px; width: min(460px, calc(100vw - 360px)); }
   .pista { bottom: 14px; left: auto; right: 160px; transform: none; }
 }
+
+.btn.salir { position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 999px; text-decoration: none; }
+/* De pie no caben en una línea: el lugar arriba, la profundidad debajo y la pista por encima de los botones. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .zona { left: 16px; max-width: calc(100vw - 120px); transform: translate(0, -8px); }
+  .zona.visible { transform: none; }
+  .prof { top: calc(max(18px, env(safe-area-inset-top)) + 48px); }
+  .pista { bottom: calc(max(104px, calc(env(safe-area-inset-bottom) + 94px)) + 76px); max-width: calc(100vw - 32px); }
+  .burbuja { bottom: calc(max(104px, calc(env(safe-area-inset-bottom) + 94px)) + 124px); }
+}
