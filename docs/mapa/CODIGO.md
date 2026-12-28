@@ -15,20 +15,20 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 127 | 25.374 | 31 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 128 | 25.465 | 31 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 103 | 20.677 | 27 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 78 | 11.244 | 22 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5564 | 16 KB |
 | [Capacidades y ejecución](codigo/capacidades.md) | Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. | 63 | 6753 | 19 KB |
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6562 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6046 | 14 KB |
-| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 80 | 11.745 | 20 KB |
+| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 110 | 13.737 | 27 KB |
 | [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 210 | 22.176 | 45 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 149 | 20.427 | 34 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 287 | 32.556 | 70 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 115 | 11.340 | 35 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 186 | 22.586 | 35 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 761 | 63.967 | 114 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 120 | 11.694 | 36 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 186 | 22.637 | 35 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 762 | 64.054 | 114 KB |
 
 ## Las piezas que más se usan
 
@@ -36,7 +36,7 @@ Cambiar una de estas afecta a mucho código.
 
 - [apps/server/src/db.ts](../../apps/server/src/db.ts) · lo usan 203 — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí.
 - [packages/workspaces/src/contracts/index.ts](../../packages/workspaces/src/contracts/index.ts) · lo usan 155 — Entrada de los contratos de espacios.
-- [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 126 — Base de todas las peticiones: sesión, empresa activa y errores.
+- [apps/web/src/api/client.ts](../../apps/web/src/api/client.ts) · lo usan 128 — Base de todas las peticiones: sesión, empresa activa y errores.
 - [apps/server/src/errors.ts](../../apps/server/src/errors.ts) · lo usan 109 — Reexporta los errores comunes de `packages/domain`.
 - [apps/server/src/tenant-scope.ts](../../apps/server/src/tenant-scope.ts) · lo usan 95 — Recuerda en qué empresa está la petición en curso.
 - [apps/server/src/engine/cognition/v2/storage.ts](../../apps/server/src/engine/cognition/v2/storage.ts) · lo usan 91 — Tablas y consultas de la memoria V2.
@@ -54,7 +54,7 @@ Cambiar una de estas afecta a mucho código.
 
 ### Servidor y rutas
 
-- [apps/server/src](codigo/servidor.md#appsserversrc) · 103 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
+- [apps/server/src](codigo/servidor.md#appsserversrc) · 104 archivos — Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.
 - [apps/server/src/demo](codigo/servidor.md#appsserversrcdemo) · 2 archivos — Demostración sin llaves reales.
 - [apps/server/src/espacio](codigo/servidor.md#appsserversrcespacio) · 7 archivos — Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 - [apps/server/src/mail](codigo/servidor.md#appsserversrcmail) · 5 archivos — Correo propio: buzones, conversaciones, borradores y envío.
@@ -158,12 +158,16 @@ Cambiar una de estas afecta a mucho código.
 
 - [apps/server/src/code](codigo/agntia-code.md#appsserversrccode) · 32 archivos — Agntia Code: el puente entre la app y el Computer donde se programa.
 - [apps/server/src/code/cognition](codigo/agntia-code.md#appsserversrccodecognition) · 6 archivos — Contexto y diario propios de Agntia Code.
+- [apps/server/src/code/estudio](codigo/agntia-code.md#appsserversrccodeestudio) · 7 archivos — Proyectos guardados como archivos, con versiones, y la mediateca. Todo en el disco del motor.
+- [apps/server/src/code/estudio/taller](codigo/agntia-code.md#appsserversrccodeestudiotaller) · 3 archivos — Piezas comunes del estudio para Blender 4.5: bloques redondeados, materiales, puntos, esqueleto y exportar.
 - [apps/web/src/components/code-work](codigo/agntia-code.md#appswebsrccomponentscode-work) · 4 archivos — Encargos de código desde el chat.
 - [apps/web/src/workspaces/code-v1](codigo/agntia-code.md#appswebsrcworkspacescode-v1) · 3 archivos — Agntia Code en la app.
 - [apps/web/src/workspaces/code-v1/adapters](codigo/agntia-code.md#appswebsrcworkspacescode-v1adapters) · 7 archivos — Comunicación con el puente, terminales, voz y vídeo.
 - [apps/web/src/workspaces/code-v1/components](codigo/agntia-code.md#appswebsrcworkspacescode-v1components) · 18 archivos — Pantallas y piezas de Agntia Code.
+- [apps/web/src/workspaces/code-v1/estudio](codigo/agntia-code.md#appswebsrcworkspacescode-v1estudio) · 6 archivos — El panel del Estudio: menú, mesa de trabajo, mediateca y cola. Mismo marco que el terminal y el vídeo.
+- [apps/web/src/workspaces/code-v1/estudio/mesas](codigo/agntia-code.md#appswebsrcworkspacescode-v1estudiomesas) · 13 archivos — Visor 3D: piezas, luces y cámara en pantalla, y la foto buena con Blender.
 - [apps/web/src/workspaces/code-v1/hooks](codigo/agntia-code.md#appswebsrcworkspacescode-v1hooks) · 6 archivos — Estado en vivo de Agntia Code.
-- [apps/web/src/workspaces/code-v1/styles](codigo/agntia-code.md#appswebsrcworkspacescode-v1styles) · 4 archivos — Estilos de Agntia Code.
+- [apps/web/src/workspaces/code-v1/styles](codigo/agntia-code.md#appswebsrcworkspacescode-v1styles) · 5 archivos — Estilos de Agntia Code.
 
 ### Aplicación: base
 
@@ -270,6 +274,7 @@ Cambiar una de estas afecta a mucho código.
 - [packages/domain/src](codigo/paquetes.md#packagesdomainsrc) · 74 archivos — Contratos: la forma exacta de los datos que comparten servidor y web.
 - [packages/domain/src/actors](codigo/paquetes.md#packagesdomainsrcactors) · 12 archivos — Contratos de los profesionales y la organización.
 - [packages/domain/src/assignments](codigo/paquetes.md#packagesdomainsrcassignments) · 5 archivos — Contratos de los encargos.
+- [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 5 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.
 - [packages/integrations/src](codigo/paquetes.md#packagesintegrationssrc) · 9 archivos — Clientes de servicios externos.
 - [packages/integrations/src/stubs](codigo/paquetes.md#packagesintegrationssrcstubs) · 4 archivos — Conexiones que aún son maquetas.
 - [packages/workspaces/src](codigo/paquetes.md#packagesworkspacessrc) · 1 archivo — Registro de los 34 espacios reservados.
@@ -315,7 +320,7 @@ Cambiar una de estas afecta a mucho código.
 
 ## Lo demás del repositorio
 
-- [docs](../../docs) · 5256 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
+- [docs](../../docs) · 5257 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 328 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-761 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+762 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -20,6 +20,7 @@
 - [attachment-vision.test.ts](../../../apps/server/src/code/attachment-vision.test.ts) · 2 — recognizes supported raster signatures
 - [chat-history-attachments.test.ts](../../../apps/server/src/code/chat-history-attachments.test.ts) · 1 — attachment history preserves legacy rows and binds metadata to receipts
 - [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 6 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
+- [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 9 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
 - [native-session.test.ts](../../../apps/server/src/code/native-session.test.ts) · 3 — binds one Codex thread per session and checkout
 - [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 17 — keeps independent sessions, types accents and closes only one
 - [video-control.test.ts](../../../apps/server/src/code/video-control.test.ts) · 14 — el agente mira, corta con nombres cortos y genera la vista previa

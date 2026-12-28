@@ -10,12 +10,14 @@ import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
 import { useCodeTerminals } from "../hooks/useCodeTerminals";
 import { useCodeVideo } from "../hooks/useCodeVideo";
+import { useEstudio } from "../estudio/useEstudio";
 import { useHandsFree } from "../hooks/useHandsFree";
 import { terminalLabel } from "../adapters/CodeTerminals";
 import "../styles/code-shell.css";
 
 const TerminalPanel=lazy(()=>import("./TerminalPanel"));
 const VideoPanel=lazy(()=>import("./VideoPanel"));
+const EstudioPanel=lazy(()=>import("../estudio/EstudioPanel"));
 
 /** Alto que queda de verdad con el teclado del movil abierto; el navegador no encoge la pagina solo. */
 function useVisibleArea(){
@@ -68,8 +70,10 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const preview=useCodePreview();
  const terminals=useCodeTerminals(live);
  const video=useCodeVideo(live,terminals.open);
- const videoOpen=video.open&&!terminals.open;
- const remote=useCodeLive(live,recoveryScope,videoOpen?video.id:null);
+ const estudio=useEstudio(live,terminals.open);
+ const estudioOpen=estudio.abierto&&!terminals.open;
+ const videoOpen=video.open&&!terminals.open&&!estudioOpen;
+ const remote=useCodeLive(live,recoveryScope,videoOpen?video.id:null,estudioOpen?estudio.id:null);
  const {chats,active,setActive,draft,setDraft,selection,setSelection,current}=live?remote:preview;
  const connected=live&&remote.connected;
  const area=useVisibleArea();
@@ -121,7 +125,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  useEffect(()=>{
   const main=scrollRef.current;
   if(main&&stickToBottom.current)main.scrollTop=main.scrollHeight;
- },[messageCount,reply?.text,thinking,terminals.open,videoOpen,area.height]);
+ },[messageCount,reply?.text,thinking,terminals.open,videoOpen,estudioOpen,area.height]);
 
  function openChat(id:string|null){
   composerGeneration.current+=1;
@@ -174,7 +178,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {thinking&&<CodeThinking sending={remote.submitting}/>}
     </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
    </main>
-   <footer className="agcode-bottom" ref={footerRef} style={terminals.open||videoOpen?{paddingBottom:24}:undefined}>
+   <footer className="agcode-bottom" ref={footerRef} style={terminals.open||videoOpen||estudioOpen?{paddingBottom:24}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
@@ -193,12 +197,14 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {notice&&<span role="alert"><span>{notice}</span><button type="button" aria-label="Quitar aviso" onClick={()=>{voice.clearError();terminals.clearError();video.clearError();}}>Vale</button></span>}
     </div>}
     <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
-     onTerminal={live&&terminals.available?()=>terminals.show(terminals.server?"computer":undefined):undefined} onVideo={live&&video.available?()=>{terminals.hide();video.show();}:undefined} onServer={live&&terminals.server?()=>terminals.show("server"):undefined}
+     onTerminal={live&&terminals.available?()=>terminals.show(terminals.server?"computer":undefined):undefined} onVideo={live&&video.available?()=>{terminals.hide();estudio.esconde();video.show();}:undefined} onEstudio={live&&estudio.hay?()=>{terminals.hide();estudio.muestra();}:undefined} onServer={live&&terminals.server?()=>terminals.show("server"):undefined}
      voice={live&&voice.supported?{on:voice.state!=="off",toggle:voice.toggle}:undefined}
      canStop={canStop} onSend={attachment=>send(attachment)} onStop={()=>void remote.stop()}/>
    </footer>
    {live&&terminals.open&&<Suspense fallback={null}><TerminalPanel terminals={terminals} available={area.height} composer={footer}/></Suspense>}
    {live&&videoOpen&&<Suspense fallback={null}><VideoPanel video={video} available={area.height} composer={footer}/></Suspense>}
+   {live&&estudioOpen&&<Suspense fallback={null}><EstudioPanel e={estudio} available={area.height} composer={footer}
+    {...(video.available?{onVideo:(id?:string)=>{if(id)video.select(id);estudio.esconde();video.show();}}:{})} {...(terminals.available?{onTerminal:()=>terminals.show(terminals.server?"computer":undefined)}:{})}/></Suspense>}
   </section>
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}

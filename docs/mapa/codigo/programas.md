@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 186 archivos, 22.586 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 186 archivos, 22.637 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -96,14 +96,14 @@ Navegador aislado: arranque y pruebas.
 
 Servicio de navegador.
 
-- [browser.ts](../../../apps/worker/src/browser.ts) · 395 líneas · lo usa server.ts · 1 prueba — Sesiones de navegador: abrir, navegar, capturar y cerrar. Dentro: `validateSessionId`, `createBrowserManager`, `Session`.
+- [browser.ts](../../../apps/worker/src/browser.ts) · 444 líneas · lo usa server.ts · 1 prueba — Sesiones de navegador: abrir, navegar, capturar y cerrar. Dentro: `validateSessionId`, `createBrowserManager`, `Session`.
 - [demo-entry.ts](../../../apps/worker/src/demo-entry.ts) · 25 líneas · ningún archivo lo importa — Arranque del navegador para la demostración.
 - [downloads.ts](../../../apps/worker/src/downloads.ts) · 161 líneas · lo usa browser.ts · 1 prueba — Descargas de PDF con límite de tamaño. Dentro: `MAX_DOWNLOAD_BYTES`, `readDownloadFailures`, `capturePdfDownload`, `PdfDownload`, `DownloadFailure`.
 - [errors.ts](../../../apps/worker/src/errors.ts) · 11 líneas · lo usan 3 — Errores del navegador. Dentro: `WorkerError`.
 - [index.ts](../../../apps/worker/src/index.ts) · 29 líneas · se arranca aparte — Arranque del servicio de navegador.
 - [network.ts](../../../apps/worker/src/network.ts) · 98 líneas · lo usan 2 · 1 prueba — Impide visitar direcciones privadas o internas. Dentro: `isPublicIp`, `validatePublicUrl`, `Resolver`.
 - [proxy.ts](../../../apps/worker/src/proxy.ts) · 92 líneas · lo usa browser.ts · 1 prueba — Salida a internet solo hacia direcciones comprobadas. Dentro: `startEgressProxy`.
-- [server.ts](../../../apps/worker/src/server.ts) · 130 líneas · lo usan 2 · 1 prueba — Rutas del servicio de navegador. Dentro: `createWorkerServer`.
+- [server.ts](../../../apps/worker/src/server.ts) · 132 líneas · lo usan 2 · 1 prueba — Rutas del servicio de navegador. Dentro: `createWorkerServer`.
 
 ## clientes/_academia
 

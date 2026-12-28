@@ -327,10 +327,58 @@ export async function createBrowserManager(options: {
         await persist(session);
         return result;
       }),
+    // ESTUDIO_V1 - lo que se puede tocar ahora mismo en pantalla, con su punto.
+    elements: (id: string) =>
+      serial(id, async () => {
+        const { page } = active(id);
+        await validatePublicUrl(page.url());
+        return page.evaluate(() => {
+          const found: { text: string; x: number; y: number }[] = [];
+          for (const node of Array.from(
+            document.querySelectorAll<HTMLElement>(
+              "a,button,input,textarea,select,summary,[role=button],[role=link],[role=tab],[role=menuitem]",
+            ),
+          )) {
+            const box = node.getBoundingClientRect();
+            const x = Math.round(box.x + box.width / 2);
+            const y = Math.round(box.y + box.height / 2);
+            if (box.width < 2 || box.height < 2 || x < 0 || y < 0 || x >= innerWidth || y >= innerHeight)
+              continue;
+            const field = node as HTMLInputElement;
+            const text = (
+              node.getAttribute("aria-label") ||
+              node.innerText ||
+              field.placeholder ||
+              node.title ||
+              field.name ||
+              ""
+            )
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 80);
+            if (text) found.push({ text, x, y });
+            if (found.length >= 150) break;
+          }
+          return found;
+        });
+      }),
     input: (id: string, input: Record<string, unknown>) =>
       serial(id, async () => {
         const { page } = active(id);
         const { type, x, y, key, text, deltaY } = input;
+        // Un toque o Intro puede abrir otra página: se le da un momento para que la dirección ya sea la nueva.
+        const moved =
+          type === "click" || key === "Enter"
+            ? page
+                .waitForEvent("framenavigated", {
+                  predicate: (frame) => frame === page.mainFrame(),
+                  timeout: 1200,
+                })
+                .then(
+                  () => page.waitForLoadState("domcontentloaded", { timeout: 8000 }),
+                )
+                .catch(() => undefined)
+            : undefined;
         if (
           type === "click" &&
           typeof x === "number" &&
@@ -361,6 +409,7 @@ export async function createBrowserManager(options: {
         )
           await page.mouse.wheel(0, deltaY);
         else throw new WorkerError("INVALID_INPUT", "Unsupported browser input or coordinates.");
+        await moved;
         return refresh(id);
       }),
     downloads: async (id: string) => {

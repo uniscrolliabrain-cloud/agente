@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 115 archivos, 11.340 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 120 archivos, 11.694 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -114,6 +114,14 @@ Contratos de los encargos.
 - [monitor.ts](../../../packages/domain/src/assignments/monitor.ts) · 21 líneas · lo usa monitor-adapter.ts — Encargo de tipo monitor. Sin conectar. Dentro: `monitorAssignmentSchema`, `MonitorAssignment`.
 - [sop.ts](../../../packages/domain/src/assignments/sop.ts) · 24 líneas · lo usa sop-adapter.ts — Encargo de tipo procedimiento. Sin conectar. Dentro: `sopStepAssignmentSchema`, `sopAssignmentSchema`, `SopAssignment`.
 - [task.ts](../../../packages/domain/src/assignments/task.ts) · 50 líneas · lo usa task-adapter.ts — Encargo de tipo tarea. Sin conectar. Dentro: `agentTaskAssignmentSchema`, `AgentTaskAssignment`.
+
+## packages/domain/src/estudio
+
+- [audio.ts](../../../packages/domain/src/estudio/audio.ts) · 75 líneas · lo usan 5 · 1 prueba — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final. Dentro: `HZ`, `segundosPaso`, `segundosMusica`, `creaMusica`, `segundosSonido`.
+- [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 22 líneas · lo usan 5 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `formaDe`, `centimos`, `TOPE_DIA`.
+- [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
+- [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
+- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 85 líneas · lo usan 23 · 1 prueba — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
 
 ## packages/integrations/src
 
