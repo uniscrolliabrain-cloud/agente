@@ -1,6 +1,6 @@
 # El Bosque de las Dos Orillas
 
-Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial, las galerías con muros y tres maravillas animadas están en el código de la rama. El estado de sus comprobaciones se registra al final.
+Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial, las galerías con muros, tres maravillas animadas y las primeras tres excursiones están en el código de la rama. El estado de sus comprobaciones se registra al final.
 
 ## Qué se juega
 
@@ -41,8 +41,8 @@ Cada corte se cierra con un commit de código y su evidencia aquí. Registrar qu
 - **Construido.** Once claros, doce sendas, dieciocho vecinos fijos con modelo 3D y diálogo escrito, más doce habitantes de ramales. Hay banco, pista de alas, estanque, buzones, arco de entrada, gotas suspendidas, casas y taller. Seis encuentros modifican lo que dice un vecino al volver a hablarle en la misma sesión.
 - **Subsuelo.** La boca tiene desnivel en el terreno. Al elegir bajar, el motor coloca al jugador en una cuenca con bóveda, árboles, raíces colgantes, luces y niebla. Dos cruces permiten ramificar sin límite fijo de profundidad y desandar. A partir de la segunda orilla cambia la disposición de los muros según semilla y dirección. El suelo y la bóveda base se comparten. El estado de los ramales y encuentros vive durante la sesión.
 - **Cómo llegar.** En Gaming abre el gran mundo, el menú y **Bosque**. Pulsa **Ir al patio de la isla**. Sigue las losas ámbar hasta **La boca del bosque** y elige **Bajar por la grieta**. Bajo tierra, las sendas verdes llevan a la raíz de los regresos y a la mesa encendida. El panel del bosque permite salir a la isla.
-- **Gate ejecutado.** Comprobación focal de geometría, datos y grafo en el entorno de herramientas. 11 claros alcanzables, 12 sendas, 1860 muestras de terreno en 5 semillas y 256 niveles lógicos con retorno correcto. Tras separar la caché del camino clásico, se comprobaron también 1170 losas nuevas con IDs distintos y se confirmó que los tres caminos clásicos siguen siendo tres antes y después de generar las sendas nuevas. Quedó un [test focal reproducible](../../apps/web/tests/bosque-dos-orillas.test.ts) en el repositorio. Typecheck web, ejecución del test por el runner del repo y recorrido 3D en navegador quedan por ejecutar.
-- **Siguiente corte.** Continuar las maravillas del corte 03. El árbol colosal con interior, las islas suspendidas y la escala de una hoja son los siguientes recorridos. Conviene convertir el tramo del álamo y el vivero en accesos de orientación antes de sumar más terreno.
+- **Gate ejecutado.** Comprobación focal de geometría, datos y grafo en el entorno de herramientas. 11 claros alcanzables, 12 sendas, 1860 muestras de terreno en 5 semillas y 256 niveles lógicos con retorno correcto. Tras separar la caché del camino clásico, se comprobaron también 1170 losas nuevas con IDs distintos y se confirmó que los tres caminos clásicos siguen siendo tres antes y después de generar las sendas nuevas. Quedó un [test focal reproducible](../../apps/web/tests/bosque-dos-orillas.test.ts) en el repositorio. Los gates del repositorio y el recorrido en navegador se ejecutaron después, en el corte siguiente.
+- **Continuación.** Las tres puertas siguientes ya salen del álamo, el mirador y el vivero. Véase el tercer corte.
 
 ```sh
 pnpm exec tsx --test apps/web/tests/bosque-dos-orillas.test.ts
@@ -54,9 +54,31 @@ pnpm --filter @agente/web exec tsc --noEmit
 - Cada ramal profundo monta 49 tramos conectados, tres atajos y un puente corto con dos rampas. Muros, puertas y rampas usan el índice de colisiones del juego. Al cambiar de dirección se retira la malla anterior y solo queda montada la galería actual.
 - Busca el cruce morado de la memoria o el cruce ámbar de las lámparas. La luz verde indica la vuelta al cruce exacto del ramal anterior. El rellano de la pasarela tiene una pausa propia en cada uno de los cuatro ambientes. El menú **Bosque** conserva la salida directa a la superficie.
 - En la isla, la corriente asciende en el mirador, una flor se abre al quedarte unos segundos junto al vivero y la aurora se mueve sobre el álamo. El motor prepara sus mallas al acercarte y las oculta al alejarte.
-- **Gate focal ejecutado en el entorno de herramientas.** 128 diseños distintos de 49 tramos, cuatro ambientes y 32 recorridos de colisión, con los pasos y atajos libres y los muros retirados al salir. Los tres ciclos de movimiento pasaron 744 muestras de tiempo. El gate reutiliza la lógica pura y el índice de colisiones del proyecto. Quedan pendientes el runner del repositorio, el typecheck web y el recorrido 3D con mando táctil.
+- **Gate focal ejecutado en el entorno de herramientas.** 128 diseños distintos de 49 tramos, cuatro ambientes y 32 recorridos de colisión, con los pasos y atajos libres y los muros retirados al salir. Los tres ciclos de movimiento pasaron 744 muestras de tiempo. El gate reutiliza la lógica pura y el índice de colisiones del proyecto. El corte siguiente incorpora los resultados del runner, el typecheck y la interfaz táctil emulada.
 
 ```sh
 pnpm exec tsx --test apps/web/tests/bosque-dos-orillas.test.ts apps/web/tests/bosque-laberinto.test.ts apps/web/tests/gran-mundo.test.ts
 pnpm --filter @agente/web typecheck
 ```
+
+## Tercer corte · Entrar en las maravillas
+
+| Desde | Puerta | Recorrido |
+|---|---|---|
+| El álamo de las cartas | Entrar en el álamo | Arcos de corteza, árboles al otro lado y la carta que echó raíces. |
+| El río que subió | Subir con la corriente | Tres islas elevadas con dos puentes pisables. Una caída dentro de la zona devuelve a la primera isla. |
+| Vivero de alitas | Bajar a la escala de Pizca | Pasar bajo hojas gigantes, ver la plaza de la gota y llegar a Correos del rocío. La escala se representa con las piezas del escenario. |
+
+Cada excursión tiene tres paradas y vuelta al claro exacto. Salir de la zona retira su malla y sus suelos de colisión, también si se usa otro traslado del mundo. Los faroles de los claros tienen su propia clase y conservan la reacción de luz. Las plantas luminosas originales son del bosque de setas.
+
+**Pruebas reproducibles**
+
+```sh
+node --import tsx --test apps/web/tests/bosque-excursiones.test.ts apps/web/tests/bosque-dos-orillas.test.ts apps/web/tests/bosque-laberinto.test.ts apps/web/tests/gran-mundo.test.ts
+pnpm --filter @agente/web typecheck
+pnpm --filter @agente/web build
+```
+
+El código comprobado quedó en `8337d0e`. Pasaron las 25 pruebas focales, el typecheck web y los builds de app y sitio. En Chromium se usó la interfaz real de Gran Mundo con tamaño móvil, botones táctiles y datos sintéticos. Pasaron el descenso, la entrada al ramal y el regreso al mismo cruce. También pasaron la entrada, la primera parada y la vuelta de las tres excursiones, el rescate tras una caída y la descarga de la excursión al trasladarse fuera de ella. Los escenarios se probaron en solitario. Queda la prueba en un teléfono real.
+
+**Siguiente corte.** Incorporar la migración celeste y el cambio estacional visible. Después, conectar el primer hilo de pistas del Archivo de lo olvidado con las cartas del álamo y sus paradas.
