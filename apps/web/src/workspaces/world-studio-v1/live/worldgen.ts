@@ -139,14 +139,14 @@ function clearSpot(seed: number, x: number, z: number): boolean {
   return true;
 }
 
-export type PropKind = "arbol" | "pino" | "gigante" | "seta" | "flor" | "hierba" | "roca" | "junco" | "concha" | "rebote" | "luz";
+export type PropKind = "arbol" | "pino" | "gigante" | "seta" | "flor" | "hierba" | "roca" | "junco" | "concha" | "rebote" | "luz" | "farol";
 export interface Prop { id: string; kind: PropKind; x: number; z: number; y: number; s: number; ry: number; color: string; color2: string; zone?: Zone }
 const FLOWER_COLORS = ["#ffffff", "#ffd84d", "#ff8fb8", "#b07bff", "#ff6b5c", "#6fb8ff"] as const;
 /** Las cosas que crecen y se recogen en un trozo de 100 x 100 m. Dependen solo de la semilla y del trozo. */
 export function chunkProps(seed: number, cx: number, cz: number): Prop[] {
   const { x: ox, z: oz } = chunkOrigin(cx, cz), rnd = rng(chunkSeed(seed, cx, cz)), out: Prop[] = [];
   const counts: Partial<Record<PropKind, number>> = {};
-  const cap: Partial<Record<PropKind, number>> = { hierba: 64, flor: 40, arbol: 10, pino: 8, gigante: 3, seta: 8, roca: 6, junco: 22, concha: 3, rebote: 4, luz: 12 };
+  const cap: Partial<Record<PropKind, number>> = { hierba: 64, flor: 40, arbol: 10, pino: 8, gigante: 3, seta: 8, roca: 6, junco: 22, concha: 3, rebote: 4, luz: 12, farol: 12 };
   const add = (kind: PropKind, i: number, x: number, z: number, y: number, s: number, ry: number, color: string, color2: string, zone?: Zone) => {
     const n = counts[kind] ?? 0; if (n >= (cap[kind] ?? 0)) return;
     counts[kind] = n + 1;
@@ -160,7 +160,7 @@ export function chunkProps(seed: number, cx: number, cz: number): Prop[] {
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * Math.PI * 2, px = x + Math.cos(a) * 9, pz = z + Math.sin(a) * 9;
       if (!belongs(px, pz)) continue;
-      const kind = k === 4 ? "gigante" : k % 2 ? "luz" : "seta";
+      const kind = k === 4 ? "gigante" : k % 2 ? "farol" : "seta";
       out.push({ id: `bosque:${i}:${k}`, kind, x: px, z: pz, y: heightAt(seed, px, pz), s: k === 4 ? 1 : 1.15,
         ry: a, color: k === 4 ? "#5d486a" : k % 2 ? light : crown, color2: k === 4 ? crown : "#ffe0bb" });
     }
@@ -173,7 +173,7 @@ export function chunkProps(seed: number, cx: number, cz: number): Prop[] {
     if (pesoRaices(x, z) > 0.32) {
       if (roll < 0.08) add("arbol", i, x, z, y, 0.9 + size, turn, "#615583", tint > 0.5 ? "#346f73" : "#7164a0");
       else if (roll < 0.19) add("seta", i, x, z, y, 0.7 + size * 1.1, turn, tint > 0.5 ? "#8dd8b1" : "#926fd0", "#ddd2fb", "noche");
-      else if (roll < 0.29) add("luz", i, x, z, y, 0.6 + size * 0.5, turn, "#a2ebd2", "#427f83", "noche");
+      else if (roll < 0.29) add("farol", i, x, z, y, 0.6 + size * 0.5, turn, "#a2ebd2", "#427f83", "noche");
       else if (roll < 0.54) add("hierba", i, x, z, y, 0.5 + size * 0.6, turn, "#4e8d77", "#73b19b");
       continue;
     }
