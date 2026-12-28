@@ -146,3 +146,47 @@ Di “sigue” para avanzar.
 
 **Siguiente**: Turno 4 — Comparativa y criterios de selección.  
 Di “sigue” para avanzar.
+
+## Turno 4 — Comparativa y criterios de selección (con preferencia por marcas directas)
+
+**Estado**: Completado.  
+**Nota del usuario**: “Yo busco marcas directo para cobrarles”.
+
+### Criterios de selección actualizados
+
+1. **Marcas directas (prioridad del usuario)**  
+   - Contacto directo con anunciantes.  
+   - Mayor margen (sin comisión de red).  
+   - Control total de creatividades y posicionamiento.  
+   - Requiere equipo comercial / outreach.
+
+2. **Redes de AI especializadas** (Gravity, Koah, Elo…)  
+   - Rápidas de integrar.  
+   - Buenas para cubrir costes de inferencia.  
+   - Menor control y menor margen.
+
+3. **Redes clásicas** (AdMob, Meta, AdSense)  
+   - Alto fill, fácil de poner.  
+   - Buenas como fallback o complemento.  
+   - Menor eCPM relativo en banners.
+
+4. **Mediación**  
+   - Maximiza fill y eCPM cuando se usan varias redes.  
+   - Útil si se combinan redes + directos.
+
+### Matriz de decisión recomendada
+
+| Opción                  | Margen | Velocidad de implementación | Control | Escalabilidad | Recomendación |
+|-------------------------|--------|-----------------------------|---------|---------------|---------------|
+| Marcas directas         | Alto   | Lenta (outreach)            | Total   | Media         | **Prioritaria** (según usuario) |
+| Gravity / Koah / Elo    | Medio  | Rápida                      | Medio   | Alta          | Complemento para AI |
+| AdMob / AdSense         | Medio  | Muy rápida                  | Bajo    | Muy alta      | Fallback / banner inferior |
+| Mediación (MAX, etc.)   | Medio-Alto | Media                   | Medio   | Alta          | Cuando haya volumen |
+
+### Plan sugerido de monétización híbrida
+1. Empezar a buscar **marcas directas** (SaaS, herramientas de productividad, formación, etc. afines a empresas).
+2. En paralelo, integrar **AdMob banner** o **Koah/Gravity** como red de respaldo para no dejar inventario vacío.
+3. Medir eCPM real y ajustar.
+
+**Siguiente**: Turno 5 — Integración técnica estimada y UX (banner inferior).  
+Di “sigue” para avanzar.
