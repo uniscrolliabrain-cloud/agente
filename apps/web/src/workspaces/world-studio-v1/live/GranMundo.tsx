@@ -5,7 +5,7 @@ import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
-import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, Hammer, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon } from "lucide-react";
+import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen } from "lucide-react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import personThumb from "../assets/personaje.webp";
 import type { ActionResult, CharacterDraft, SceneSettings, World, WorldAction, WorldEntity } from "../contracts";
@@ -13,7 +13,7 @@ import { MorphingToolButton } from "../MorphingToolButton";
 import { Chips } from "../parts";
 import { ordenDe, planDe, type Plan } from "../../../../../../packages/domain/src/planes";
 import { PlayControls } from "../PlayMode";
-import { Cajon, Charla, type Dicho, useCajones } from "./Cajon";
+import { Charla, type Dicho } from "./Cajon";
 import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import { useCovered } from "../useCovered";
 import { bringTown, buildItem, clearSpot, editBuilt, pieceFor } from "./build-catalog";
@@ -29,7 +29,7 @@ import { advance, allQuests, currentStep, customQuest, emptyProgress, startQuest
 import { GameAudio, TrackLibrary, type SoundSettings, type TrackInfo } from "./sound";
 import { ambientFor, AMBIENT_THEMES, libraryByCategory, type AmbientId } from "./sound-rules";
 import { LETRA_MS, SpeechBubble } from "./SpeechBubble";
-import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, hayCascos, listVoices, type GameVoiceInfo } from "./voices";
+import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices, type GameVoiceInfo } from "./voices";
 import { worldsFor } from "./worlds";
 import type { StageHandle } from "./RodajePanel";
 import type { Quality } from "./worldgen";
@@ -68,7 +68,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const [progress, setProgress] = useState<QuestProgress>(() => emptyProgress(doc.done ?? [])), [answer, setAnswer] = useState("");
   const [near, setNear] = useState<{ id: string; name: string; distance: number } | null>(null), [nearList, setNearList] = useState<{ id: string; name: string; distance: number; caps: string[] }[]>([]), [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false), [heard, setHeard] = useState("");
-  const [cajones, setCajon] = useCajones(), [dichos, setDichos] = useState<Dicho[]>([]), [viva, setViva] = useState(""), [visto, setVisto] = useState(0), [oirme, setOirme] = useState(false), [fuera, setFuera] = useState(false), oirRef = useRef<(() => void) | null>(null), dichoN = useRef(0);
+  const [charla, setCharla] = useState(false), [limpio, setLimpio] = useState(false), [dichos, setDichos] = useState<Dicho[]>([]), [viva, setViva] = useState(""), dichoN = useRef(0);
   const [soundUi, setSoundUi] = useState({ ...DEFAULT_SOUND }), [tracks, setTracks] = useState<TrackInfo[]>([]), [playingTrack, setPlayingTrack] = useState<string | null>(null);
   const [voices, setVoices] = useState<GameVoiceInfo[]>([...FALLBACK_VOICES]);
   const [roomUi, setRoomUi] = useState<{ code: string; status: RoomStatus; text: string; joined: boolean; muted: boolean }>({ code: "FAMILIA", status: "off", text: "Fuera de la sala.", joined: false, muted: false });
@@ -129,7 +129,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   // BOCADILLOS_V1: lo que dicen humanos y personajes sale sobre su cabeza y se escribe con el typewriter del chat.
   const bubbleN = useRef(0), bubbleTimers = useRef(new Map<string, number>()), bubbleEls = useRef(new Map<string, HTMLDivElement>());
   const bubblesRef = useRef<Bubble[]>([]); bubblesRef.current = bubbles;
-  const cajonRef = useRef(cajones); cajonRef.current = cajones;
+  const charlaRef = useRef(charla); charlaRef.current = charla;
   const liveKey = useRef(""), waitRef = useRef(new Map<string, number>());
   const say = useCallback((kind: Bubble["kind"], id: string, name: string, text: string, how: { spoken?: boolean; log?: boolean } = {}) => {
     const slot = `${kind}:${id}`, body = text.trim(); if (!body) return;
@@ -296,12 +296,12 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       if (eng && canvasEl) {
         const w = root.current?.clientWidth ?? canvasEl.clientWidth;
         // Ni sobre los botones ni sobre tu personaje: se mide lo que ocupa cada bocadillo.
-        const free = 14, ancho = (side: string) => (root.current?.querySelector(`.gm-cajon[data-side="${side}"] .gm-cajon-body`)?.clientWidth ?? 0) + 40, left = cajonRef.current.charla ? Math.min(w * 0.5, ancho("left")) : 40, right = cajonRef.current.mandos && modeRef.current === "jugar" ? ancho("right") : 40, yo = eng.fromInside ? null : eng.above("player");
+        const free = 66, left = charlaRef.current && modeRef.current === "jugar" ? Math.min(w * 0.5, (root.current?.querySelector(".gm-charla")?.clientWidth ?? 0) + 10) : 74, yo = eng.fromInside ? null : eng.above("player");
         for (const b of bubblesRef.current) {
           const node = bubbleEls.current.get(b.key); if (!node) continue;
           const at = b.kind === "player" && eng.fromInside ? { x: w / 2, y: (root.current?.clientHeight ?? 600) * 0.62, behind: false } : eng.above(b.kind, b.id);
           if (!at || at.behind) { node.style.display = "none"; continue; }
-          node.style.display = ""; const half = node.offsetWidth / 2, edge = right, x = Math.min(Math.max(left + half, w - half - edge), Math.max(left + half, at.x)); let y = at.y;
+          node.style.display = ""; const half = node.offsetWidth / 2, edge = at.y - node.offsetHeight < 132 ? 72 : 10, x = Math.min(Math.max(left + half, w - half - edge), Math.max(left + half, at.x)); let y = at.y;
           if (b.kind !== "player" && yo && !yo.behind && Math.abs(yo.x - x) < half + 34 && y > yo.y - 8) y = yo.y - 14;
           node.style.left = `${x}px`; node.style.top = `${Math.max(free + node.offsetHeight, y)}px`;
           node.style.setProperty("--tip", `${at.x - x}px`);
@@ -392,12 +392,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const toggleMic = async () => {
     ensureAudio();
     if (listening) { closeEar(); showNotice("Micrófono cerrado"); return; }
-    await openEar(fuera, oirme);
+    await openEar();
   };
-  const closeEar = () => { oirRef.current?.(); oirRef.current = null; earRef.current?.stop(); earRef.current = null; setListening(false); sayLive("", ""); };
-  /** `cerca`: oírte a ti por los cascos. `mundo`: oír también lo que te rodea. */
-  const hearMe = (on: boolean) => { oirRef.current?.(); oirRef.current = null; const s = earRef.current?.stream; if (on && s) oirRef.current = audioRef.current?.oirme(s) ?? null; };
-  const openEar = async (mundo: boolean, cerca: boolean) => {
+  const closeEar = () => { earRef.current?.stop(); earRef.current = null; audioRef.current?.listening(false); setListening(false); sayLive("", ""); };
+  const openEar = async () => {
     closeEar();
     const ear = new ConversationEar({
       talking: () => voiceRef.current?.isSpeaking ?? false,
@@ -406,16 +404,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       onError: (msg) => showNotice(msg),
     });
     try {
-      await ear.start(mundo); if (!alive.current) { ear.stop(); return; } earRef.current = ear; setListening(true);
-      // Sin cascos, oírse por el altavoz acaba en un pitido: solo se enciende solo si los hay.
-      const oye = cerca || await hayCascos(); setOirme(oye); hearMe(oye); showNotice(oye ? "Te escucho y te oyes. Habla cuando quieras." : "Te escucho. Con cascos, además, te oirás.");
+      await ear.start(); if (!alive.current) { ear.stop(); return; } earRef.current = ear; audioRef.current?.listening(true); void audioRef.current?.unlock(); setListening(true); showNotice("Te escucho. Habla cuando quieras.");
     }
     catch (e) { showNotice(e instanceof Error ? e.message : "No se pudo abrir el micrófono."); }
   };
-
-  const toggleOirme = () => { const on = !oirme; setOirme(on); if (!listening) { void (async () => { ensureAudio(); await openEar(fuera, on); })(); return; } hearMe(on); showNotice(on ? "Te oyes. Si pita, ponte cascos." : "Ya no te oyes"); };
-  const toggleFuera = () => { const on = !fuera; setFuera(on); showNotice(on ? "Entra también lo que suena a tu alrededor" : "Solo entra tu voz"); if (listening) void openEar(on, oirme); };
-  useEffect(() => () => { oirRef.current?.(); }, []);
 
   // ───────── Construir en el mismo mundo donde juegas ─────────
   const commitBuilt = () => { engineRef.current?.setBuilt(dataRef.current.built); refresh(); soonRef.current(); };
@@ -591,11 +583,15 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   };
   const onUp = (ev: Ptr<HTMLDivElement>) => { pointers.current.delete(ev.pointerId); pinch.current = 0; };
 
-  const enterBuild = () => { engineRef.current?.setBuilding(true); setMode("construir"); setPanel(null); clearBubbles(); soltarGiro(); if (listening) closeEar(); };
+  const enterBuild = () => { engineRef.current?.setBuilding(true); setMode("construir"); setPanel(null); clearBubbles(); if (listening) closeEar(); };
   const leaveBuild = () => { engineRef.current?.setBuilding(false); engineRef.current?.sleep(false); setMode("jugar"); setPanel(null); };
   const look = (on: boolean) => { setInside(on); engineRef.current?.setInside(on); };
-  const turnPhone = async () => { const to = tumbado() ? "portrait" : "landscape"; setPanel(null); if (!(await girar(to))) showNotice("Quita el bloqueo de giro del móvil y túmbalo"); };
+  const turnPhone = async () => { giroRef.current = "hecho"; const to = tumbado() ? "portrait" : "landscape"; setPanel(null); if (!(await girar(to))) showNotice("Quita el bloqueo de giro del móvil y túmbalo"); };
   useEffect(() => soltarGiro, []);
+  // TUMBADO_V1 - el juego se abre tumbado. El móvil solo deja girar tras un toque: vale el de abrir Gaming y, si ya se ha pasado, el primero de dentro.
+  const giroRef = useRef<"falta" | "va" | "hecho">("falta");
+  const tumba = async () => { if (giroRef.current !== "falta" || !matchMedia("(pointer: coarse)").matches) return; if (tumbado()) { giroRef.current = "hecho"; return; } giroRef.current = "va"; const touched = navigator.userActivation?.isActive ?? true; giroRef.current = await girar("landscape") || touched ? "hecho" : "falta"; };
+  useEffect(() => { void tumba(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (next: Panel) => { ensureAudio(); setPlan(null); setPanel((now) => (now === next ? null : next)); };
   const film = () => { setPanel(null); clearBubbles(); setMode("rodaje"); };
   const onPage = useCallback((world: boolean) => engineRef.current?.sleep(!world), []);
@@ -633,21 +629,20 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const VIEWS = [{ id: "fuera", label: "Desde fuera", icon: PersonStanding }, { id: "dentro", label: "Desde dentro", icon: Eye }];
 
   return (
-    <div ref={root} className="ws-root gm-root" data-mode={mode === "construir" ? undefined : "jugador"} data-film={mode === "rodaje" || undefined} data-charla={(mode === "jugar" && cajones.charla) || undefined} onPointerDownCapture={() => ensureAudio()}>
+    <div ref={root} className="ws-root gm-root" data-mode={mode === "construir" ? undefined : "jugador"} data-film={mode === "rodaje" || undefined} data-charla={(mode === "jugar" && charla) || undefined} data-limpio={(mode === "jugar" && limpio) || undefined} onClickCapture={() => void tumba()} onPointerDownCapture={() => ensureAudio()}>
       <div className="ws-photo ws-live gm-play" role="application" aria-label={`${doc.name} en 3D`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(ev) => ev.preventDefault()}>
         <canvas ref={canvas} />
         {mode === "jugar" && <>
-          <Cajon side="left" name="la charla" open={cajones.charla} mark={dichos.length > visto} onToggle={(o) => { setVisto(dichos.length); setCajon("charla", o); }}>
-            <Charla dichos={dichos} viva={viva} listening={listening} oirme={oirme} fuera={fuera} onSay={(t) => void sendText(t)} onMic={() => void toggleMic()} onOirme={toggleOirme} onFuera={toggleFuera} />
-          </Cajon>
-          <Cajon side="right" name="los mandos" open={cajones.mandos} onToggle={(o) => setCajon("mandos", o)}><div className="gm-rail" role="toolbar" aria-label="Juego">
-            {FAMILIES.map((f) => <MorphingToolButton key={f.id} side="right" name={f.name} items={f.items} index={turned[f.id] ?? 0} active={f.items.some((x) => x.id === panel)} onIndex={(i) => setTurned((v) => ({ ...v, [f.id]: i }))} onUse={(x) => open(x.id)} />)}
-            <MorphingToolButton side="right" name="Vista" cycle items={VIEWS} index={inside ? 1 : 0} active={inside} onIndex={(i) => look(i === 1)} onUse={() => undefined} />
+          <div className="gm-rail" role="toolbar" aria-label="Juego">
+            {FAMILIES.map((f) => <MorphingToolButton key={f.id} name={f.name} items={f.items} index={turned[f.id] ?? 0} active={f.items.some((x) => x.id === panel)} onIndex={(i) => setTurned((v) => ({ ...v, [f.id]: i }))} onUse={(x) => open(x.id)} />)}
+            <MorphingToolButton name="Vista" cycle items={VIEWS} index={inside ? 1 : 0} active={inside} onIndex={(i) => look(i === 1)} onUse={() => undefined} />
+          </div>
+          <div className="gm-corner">
             <button type="button" className="gm-violet" aria-label={panel ? "Cerrar el panel" : "Abrir el menú del juego"} aria-expanded={panel !== null} onClick={() => (panel ? setPanel(null) : toggle("menu"))}>{panel ? <X size={24} /> : <LayoutGrid size={24} />}</button>
-            <button type="button" className="ws-tool" aria-label="Rodaje de cine" onClick={film}><Clapperboard size={22} /></button>
-            <button type="button" className="ws-tool" aria-label="Girar el móvil" onClick={() => void turnPhone()}><Smartphone size={22} /></button>
-            <button type="button" className="ws-tool" aria-label="Construir" onClick={enterBuild}><Hammer size={22} /></button>
-          </div></Cajon>
+            {!limpio && <button type="button" className="ws-tool" aria-label="Rodaje de cine" onClick={film}><Clapperboard size={22} /></button>}
+            <button type="button" className="ws-tool" aria-label={limpio ? "Mostrar los botones" : "Esconder los botones"} aria-pressed={limpio} onClick={() => setLimpio((v) => !v)}>{limpio ? <PanelRightOpen size={22} /> : <PanelRightClose size={22} />}</button>
+          </div>
+          <Charla open={charla} dichos={dichos} viva={viva} onSay={(t) => void sendText(t)} onClose={() => setCharla(false)} />
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{stats.heading}</b><span>{stats.at}</span></div>}
         </>}
         {mode !== "construir" && saving === "error" && <div className="gm-save" data-state="error" role="status">No se ha podido guardar</div>}
@@ -797,8 +792,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         )}
 
       </div>
-      {!problem && mode === "rodaje" && engine && <Suspense fallback={null}><RodajePanel engine={engine} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => { soltarGiro(); setMode("jugar"); }} /></Suspense>}
-      {!problem && mode === "jugar" && <PlayControls talk suelto listening={listening} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />}
+      {!problem && mode === "rodaje" && engine && <Suspense fallback={null}><RodajePanel engine={engine} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => setMode("jugar")} /></Suspense>}
+      {!problem && mode === "jugar" && <PlayControls talk chat={{ open: charla, toggle: () => setCharla((v) => !v) }} listening={listening} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />}
       {!problem && mode === "construir" && obra && <div className="gm-studio"><ObraContext.Provider value={obra}>
         <WorldStudioWorkspace key={`${summary.id}-${campusN}`} live worlds={studioWorlds} scene={{ id: "principal", entities }} assets={assets} carousel={carousel} settings={dataRef.current.settings} renderer={GranVista} rendererState="listo"
           persistence={saving} shared={shared} canUndo={historyRef.current.length > 0} notice={notice} without={WITHOUT} start={start} onPage={onPage} onAction={act} extra={studioExtra()} brainExtra={brainExtra} />

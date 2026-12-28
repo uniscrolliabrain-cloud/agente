@@ -28,6 +28,7 @@ export class GameAudio {
   private music: HTMLAudioElement | null = null;
   private musicUrl: string | null = null;
   private sfxOn = true;
+  private low = false;
 
   get volume(): Readonly<SoundSettings> { return this.settings; }
   get ctx(): AudioContext | null { return this.context; }
@@ -59,19 +60,15 @@ export class GameAudio {
     const mic = voice?.getAudioTracks().length ? this.context.createMediaStreamSource(voice) : null; mic?.connect(out);
     return { stream: out.stream, close: () => { try { master.disconnect(out); voices?.disconnect(out); } catch { /* ya cerrado */ } mic?.disconnect(); } };
   }
-  /** Tu voz por los cascos, con el mismo eco que las demás. Va aparte: no entra en lo que se graba. Devuelve cómo apagarla. */
-  oirme(stream: MediaStream): (() => void) | null {
-    const ctx = this.context; if (!ctx) return null;
-    const from = ctx.createMediaStreamSource(stream), level = ctx.createGain(), out = ctx.createGain(); level.gain.value = 0.7; from.connect(level); eco(ctx, level, out); out.connect(ctx.destination);
-    return () => { from.disconnect(); level.disconnect(); out.disconnect(); };
-  }
+  /** Con el micrófono abierto la música baja: si no, tapa lo que dices. */
+  listening(on: boolean): void { this.low = on; this.applyVolumes(); }
   setVolume(kind: keyof SoundSettings, value: number): void { this.settings = { ...this.settings, [kind]: clamp01(value) }; this.applyVolumes(); }
   private applyVolumes(): void {
     const now = this.context?.currentTime ?? 0;
     if (this.master) this.master.gain.setTargetAtTime(this.settings.master, now, 0.03);
     if (this.sfxBus) this.sfxBus.gain.setTargetAtTime(this.settings.efectos, now, 0.03);
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.settings.ambiente, now, 0.03);
-    if (this.music) this.music.volume = clamp01(this.settings.master * this.settings.ambiente * 0.9);
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.settings.ambiente * (this.low ? 0.25 : 1), now, 0.03);
+    if (this.music) this.music.volume = clamp01(this.settings.master * this.settings.ambiente * (this.low ? 0.25 : 1) * 0.9);
   }
 
   private synth(r: SoundRecipe, when: number, vol: number, bus: GainNode): void {
