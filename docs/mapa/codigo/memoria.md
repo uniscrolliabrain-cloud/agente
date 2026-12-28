@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Memoria y mente
 
-Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.296 líneas. [Volver al mapa](../CODIGO.md).
+Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.316 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -61,7 +61,7 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [public-text-event.ts](../../../apps/server/src/engine/cognition/v2/public-text-event.ts) · 71 líneas · lo usan 2 · 3 pruebas — Deja pasar al chat solo el texto visible, nunca el razonamiento interno. Dentro: `publicTextEvent`, `publicToolEvent`, `TOOL_OK`, `publicProviderEvent`, `PublicTextStream`.
 - [rag.ts](../../../apps/server/src/engine/cognition/v2/rag.ts) · 192 líneas · lo usan 5 · 3 pruebas — Prepara documentos por significado antes de que hagan falta. Dentro: `matchesProfessionalRagPin`, `PreparedRagContext`, `PreparedRagPort`, `ProfessionalRagPin`.
 - [recall-tools.ts](../../../apps/server/src/engine/cognition/v2/recall-tools.ts) · 85 líneas · lo usa app.ts · 3 pruebas — Buscar en los chats y guardar un recuerdo, igual para LAIA y para cualquier profesional. Dentro: `searchChats`, `recallToolset`.
-- [receipt-kinds.ts](../../../apps/server/src/engine/cognition/v2/receipt-kinds.ts) · 62 líneas · lo usan 4 · 2 pruebas — Qué recuerdos puede dejar un hecho ya ocurrido. Lo comparten la memoria, la experiencia y su proyección. Dentro: `receiptMemoryKinds`, `toldAs`, `toldInMemory`.
+- [receipt-kinds.ts](../../../apps/server/src/engine/cognition/v2/receipt-kinds.ts) · 82 líneas · lo usan 4 · 2 pruebas — Qué recuerdos puede dejar un hecho ya ocurrido. Lo comparten la memoria, la experiencia y su proyección. Dentro: `receiptMemoryKinds`, `toldAs`, `toldInMemory`.
 - [receipt-memory.ts](../../../apps/server/src/engine/cognition/v2/receipt-memory.ts) · 103 líneas · lo usa runtime.ts — Convierte trabajos terminados en recuerdos. Dentro: `ReceiptMemoryProjector`.
 - [representation-publication.ts](../../../apps/server/src/engine/cognition/v2/representation-publication.ts) · 159 líneas · lo usan 2 · 1 prueba — Publica y lee cómo se representa cada cosa en pantalla. Dentro: `readActiveRepresentation`, `readHistoricalRepresentation`, `RepresentationPublication`.
 - [representation-receipts.ts](../../../apps/server/src/engine/cognition/v2/representation-receipts.ts) · 165 líneas · lo usan 2 · 2 pruebas — Historial de esas representaciones. Dentro: `readRepresentationReceipts`, `RepresentationReceipts`.

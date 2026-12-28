@@ -370,7 +370,7 @@
 - [rag.test.ts](../../../tests/rag.test.ts) · 5 — embedTexts embeds in parallel under a bounded number of in-flight calls
 - [reacciones-sencillas.test.ts](../../../tests/reacciones-sencillas.test.ts) · 1 — cliente nuevo: una propuesta con su nombre, sin repetirse, sin crear trabajos y sin…
 - [reality-reader.test.ts](../../../tests/reality-reader.test.ts) · 4 — scope and independent content decision, same human in two companies
-- [recuerdo-en-frases.test.ts](../../../tests/recuerdo-en-frases.test.ts) · 2 — cada hecho se cuenta con su autor y su resultado, sin vender lo que no se hizo
+- [recuerdo-en-frases.test.ts](../../../tests/recuerdo-en-frases.test.ts) · 3 — cada hecho se cuenta con su autor y su resultado, sin vender lo que no se hizo
 - [regalo.test.ts](../../../tests/regalo.test.ts) · 1 — el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo de verdad
 - [registry.test.ts](../../../tests/registry.test.ts) · 3 — registry: dashboard pasa el schema
 - [reingest.test.ts](../../../tests/reingest.test.ts) · 2 — reingest endpoint existe y responde a POST
