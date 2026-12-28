@@ -1,27 +1,25 @@
-# Gate 10 — Canal real
+# Gate 10 — Canales externos: entrega y efecto verificables
 
-Campaña: cerrar el circuito entero, continuación tras auditoría adversarial 2026-12-28.
-Simulado. Regla: no perder nada, solo ganar; intervención grande = diagnóstico cruzado.
-Cuándo: antes de vender WhatsApp o teléfono.
+Campaña: extensión del circuito. Simulación documental en `Muse`; nada construido.
+Se activa por canales realmente usados o aprobados para activación; no es una orden de vender/implementar todos los canales.
 
-## Diagnóstico
+## Diagnóstico a revalidar
 
-- WhatsApp solo `sendText`: sin ventana 24h ni plantillas; `send_template` existe en contrato sin motor. Recordatorio o cobro a cliente que no escribió en 24h: Meta rechaza y el sistema lo llama fallo genérico.
-- Statuses WhatsApp ignorados: mensaje aceptado puede haber fallado y la memoria dirá que salió. Receipt falso por omisión contra el Gate 5.
-- Medios entrantes confirmados a Meta y perdidos en silencio; rebote de correo propio invisible; un dominio/empresa por instalación; caída del servidor = rechazo SMTP definitivo.
-- Teléfono sin puerta: Vapi sin webhook, resultado solo por poll; cualquier sesión llama a cualquier número sin aprobación, tope ni idempotencia. Voz/cara sin contador.
+La auditoría reportó límites de ventana/plantillas/estados de WhatsApp, medios entrantes, rebotes de correo, colas ante caída y gobernanza de llamadas. Freebuf debe distinguir código presente, credenciales configuradas, webhook montado, proveedor real y pruebas de integración.
 
 ## Contrato
 
-1. WhatsApp completo: ventana 24h detectada, plantillas aprobadas como capacidad con motor, estados de entrega alimentando receipt de efecto.
-2. Nada se pierde en silencio: medios entrantes guardados o rechazados con registro; rebote visible en bandeja; correo con dominio por empresa y cola ante caída, no rechazo definitivo.
-3. Teléfono gobernado: llamada como propuesta con aprobación por riesgo, tope, idempotencia y resultado que vuelve solo por webhook al circuito con causa.
-4. Voz y cara dentro del contador de coste del Gate 12.
+1. Todo canal externo usa el Kernel y políticas de autorización existentes. Un agente no envía directamente.
+2. Enviar/aceptar por proveedor no equivale a entregado/leído. Los estados de proveedor actualizan el receipt de efecto con evidencia y causa.
+3. WhatsApp respeta ventana de conversación y plantillas aprobadas por Meta; fuera de ventana se propone plantilla/espera autorización, no se disfraza de fallo genérico.
+4. Correo y medios entrantes quedan persistidos o en error visible; nunca confirmación de recepción seguida de pérdida silenciosa.
+5. Llamadas requieren propuesta, permiso, límites de coste/frecuencia, idempotencia y resultado de proveedor enlazado al circuito. Sin autorización no se inicia llamada.
+6. Locale del destinatario y plantillas se rigen por la campaña de traducción; voz/TTS/STT es capacidad separada.
+7. Solo implementar el canal que Alfonso haya priorizado y para el que existan credenciales, contrato y pruebas.
 
-## Puertas que pueden fallar
+## Puertas
 
-- Test: mensaje fuera de ventana sale como plantilla o espera aprobación, nunca fallo genérico.
-- Test: status fallido corrige la memoria; ningún recuerdo afirma envío no entregado.
-- Test: llamada sin aprobación no marca; resultado vuelve y queda atribuido.
-
-Siguiente: Gate 11, dinero y legal.
+- Status fallido del proveedor cambia el receipt; no se conserva una memoria que afirme entrega.
+- Caída tras aceptación externa produce unknown y reconciliación, no reenvío ciego.
+- Webhook duplicado es idempotente y conserva el evento original.
+- Canal sin autorización no genera efecto.
