@@ -2,6 +2,8 @@
 // Solo matemáticas: sin motor, sin dibujo y sin azar. La misma semilla da siempre el mismo mundo.
 import { BIG_CHUNK, BIG_CHUNKS, BIG_HALF } from "../../../../../../packages/domain/src/world-doc";
 
+import { BOCA, CLAROS_BOSQUE, RAICES, SENDAS_BOSQUE, claroCercano } from "./bosque";
+
 export { BIG_CHUNK, BIG_CHUNKS, BIG_HALF };
 /** El agua del lago está a esta altura. Todo lo que quede por debajo está inundado. */
 export const WATER_Y = 0;
@@ -55,6 +57,13 @@ function lakeMask(seed: number, x: number, z: number): number {
   const lx = (x - LAKE.x) / LAKE.rx, lz = (z - LAKE.z) / LAKE.rz;
   return Math.hypot(lx, lz) + (fbm(seed + 71, x / 220, z / 220, 3) - 0.5) * 0.22;
 }
+/** Perfil de la cuenca de raíces, en un sector que se carga con los trozos de siempre. */
+export function pesoRaices(x: number, z: number): number {
+  const dx = (x - RAICES.x - 55) / 118, dz = (z - RAICES.z + 4) / 109;
+  const r2 = dx * dx + dz * dz;
+  return r2 < 1 ? 1 - ss(0.52, 1, r2) : 0;
+}
+
 /** Distancia a la isla: 0 en el centro, 1 en su borde nominal. */
 function islandMask(seed: number, x: number, z: number): number {
   return Math.hypot(x - ISLAND.x, z - ISLAND.z) / ISLAND.r + (fbm(seed + 191, x / 120, z / 120, 2) - 0.5) * 0.2;
@@ -71,6 +80,10 @@ export function heightAt(seed: number, x: number, z: number): number {
   h += ss(1.3, 0.72, islandMask(seed, x, z)) * 40;
   const edge = Math.max(Math.abs(x), Math.abs(z)) + (fbm(seed + 311, x / 400, z / 400, 3) - 0.5) * 260;
   h += ss(1380, 1960, edge) * (70 + fbm(seed + 433, x / 180, z / 180, 3) * 110);
+  const px = x - BOCA.x, pz = z - BOCA.z, pit2 = px * px + pz * pz;
+  if (pit2 < 30 * 30) h -= 11.5 * (1 - ss(5 * 5, 30 * 30, pit2));
+  const roots = pesoRaices(x, z);
+  if (roots > 0) h = h * (1 - roots) + roots * (4 + 3 * fbm(seed + 1921, x / 43, z / 43, 2));
   return h;
 }
 /** Pendiente en grados: para saber si una ladera es roca o hierba. */
@@ -85,6 +98,7 @@ export function surfaceAt(seed: number, x: number, z: number): Surface {
   if (h < -0.9) return "fondo";
   if (h < 0) return "agua";
   if (h < 0.75) return "arena";
+  if (pesoRaices(x, z) > 0.18) return "bosque";
   if (h > 96) return "nieve";
   if (h > 46) return "monte";
   if (islandMask(seed, x, z) < 0.96) return "bosque";
@@ -92,6 +106,7 @@ export function surfaceAt(seed: number, x: number, z: number): Surface {
 }
 /** Zona del bosque mágico según el rumbo desde el centro de la isla. */
 export function zoneAt(seed: number, x: number, z: number): Zone {
+  if (pesoRaices(x, z) > 0.18) return "noche";
   const a = Math.atan2(z - ISLAND.z, x - ISLAND.x) + (fbm(seed + 811, x / 90, z / 90, 2) - 0.5) * 0.5;
   const turn = ((a / (Math.PI * 2)) % 1 + 1) % 1;
   return ZONES[Math.floor(turn * ZONES.length) % ZONES.length]!;
@@ -124,23 +139,44 @@ function clearSpot(seed: number, x: number, z: number): boolean {
   return true;
 }
 
-export type PropKind = "arbol" | "pino" | "gigante" | "seta" | "flor" | "hierba" | "roca" | "junco" | "concha" | "rebote" | "luz";
+export type PropKind = "arbol" | "pino" | "gigante" | "seta" | "flor" | "hierba" | "roca" | "junco" | "concha" | "rebote" | "luz" | "farol";
 export interface Prop { id: string; kind: PropKind; x: number; z: number; y: number; s: number; ry: number; color: string; color2: string; zone?: Zone }
 const FLOWER_COLORS = ["#ffffff", "#ffd84d", "#ff8fb8", "#b07bff", "#ff6b5c", "#6fb8ff"] as const;
 /** Las cosas que crecen y se recogen en un trozo de 100 x 100 m. Dependen solo de la semilla y del trozo. */
 export function chunkProps(seed: number, cx: number, cz: number): Prop[] {
   const { x: ox, z: oz } = chunkOrigin(cx, cz), rnd = rng(chunkSeed(seed, cx, cz)), out: Prop[] = [];
   const counts: Partial<Record<PropKind, number>> = {};
-  const cap: Partial<Record<PropKind, number>> = { hierba: 64, flor: 40, arbol: 10, pino: 8, gigante: 3, seta: 8, roca: 6, junco: 22, concha: 3, rebote: 4, luz: 12 };
+  const cap: Partial<Record<PropKind, number>> = { hierba: 64, flor: 40, arbol: 10, pino: 8, gigante: 3, seta: 8, roca: 6, junco: 22, concha: 3, rebote: 4, luz: 12, farol: 12 };
   const add = (kind: PropKind, i: number, x: number, z: number, y: number, s: number, ry: number, color: string, color2: string, zone?: Zone) => {
     const n = counts[kind] ?? 0; if (n >= (cap[kind] ?? 0)) return;
     counts[kind] = n + 1;
     out.push({ id: `${cx},${cz},${i}`, kind, x, z, y, s, ry, color, color2, ...(zone ? { zone } : {}) });
   };
+  const belongs = (x: number, z: number) => x >= ox && x < ox + BIG_CHUNK && z >= oz && z < oz + BIG_CHUNK;
+  for (const [i, claro] of CLAROS_BOSQUE.entries()) {
+    const { x, z, tono, capa } = claro;
+    const light = capa === "raices" ? "#8debc4" : "#ffd78f";
+    const crown = tono === "tension" ? "#705499" : tono === "ternura" ? "#fd93ad" : "#85a7e8";
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2, px = x + Math.cos(a) * 9, pz = z + Math.sin(a) * 9;
+      if (!belongs(px, pz)) continue;
+      const kind = k === 4 ? "gigante" : k % 2 ? "farol" : "seta";
+      out.push({ id: `bosque:${i}:${k}`, kind, x: px, z: pz, y: heightAt(seed, px, pz), s: k === 4 ? 1 : 1.15,
+        ry: a, color: k === 4 ? "#5d486a" : k % 2 ? light : crown, color2: k === 4 ? crown : "#ffe0bb" });
+    }
+  }
   for (let i = 0; i < 230; i++) {
     const x = ox + rnd() * BIG_CHUNK, z = oz + rnd() * BIG_CHUNK, roll = rnd(), size = rnd(), turn = rnd() * Math.PI * 2, tint = rnd();
     if (!clearSpot(seed, x, z)) continue;
+    if (claroCercano(x, z, 7)) continue;
     const surface = surfaceAt(seed, x, z), y = heightAt(seed, x, z);
+    if (pesoRaices(x, z) > 0.32) {
+      if (roll < 0.08) add("arbol", i, x, z, y, 0.9 + size, turn, "#615583", tint > 0.5 ? "#346f73" : "#7164a0");
+      else if (roll < 0.19) add("seta", i, x, z, y, 0.7 + size * 1.1, turn, tint > 0.5 ? "#8dd8b1" : "#926fd0", "#ddd2fb", "noche");
+      else if (roll < 0.29) add("farol", i, x, z, y, 0.6 + size * 0.5, turn, "#a2ebd2", "#427f83", "noche");
+      else if (roll < 0.54) add("hierba", i, x, z, y, 0.5 + size * 0.6, turn, "#4e8d77", "#73b19b");
+      continue;
+    }
     if (y > 52) { if (roll < 0.05) add("roca", i, x, z, y, 0.8 + size * 1.6, turn, "#9a9ea7", "#868b95"); continue; }
     if (surface === "prado") {
       if (roll < 0.09) {
@@ -266,7 +302,26 @@ export function pathsOf(seed: number): ColorPath[] {
     }
     return { zone, color, tiles };
   });
-  pathCache.set(seed, out); return out;
+  pathCache.set(seed, out);
+  return out;
+}
+
+/** Sendas de la campaña, separadas del contrato de los tres caminos clásicos. */
+export function sendasDelBosque(seed: number): ColorPath[] {
+  const out: ColorPath[] = [];
+  for (const [i, [from, to]] of SENDAS_BOSQUE.entries()) {
+    const a = CLAROS_BOSQUE.find(c => c.id === from), b = CLAROS_BOSQUE.find(c => c.id === to);
+    if (!a || !b) continue;
+    const zone = a.capa === "raices" ? "noche" : "flores";
+    const color = a.capa === "raices" ? "#98e8c1" : "#efb96b";
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 4), tiles: PathTile[] = [];
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+      tiles.push({ id: 10000 + i * 1000 + j, x, z, y: heightAt(seed, x, z) + 0.07, color, zone });
+    }
+    out.push({ zone, color, tiles });
+  }
+  return out;
 }
 /** Baldosas de camino que pisa un punto. */
 export function nearPathTiles(paths: readonly ColorPath[], x: number, z: number, r: number): PathTile[] {
