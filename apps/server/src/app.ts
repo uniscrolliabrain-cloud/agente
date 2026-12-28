@@ -50,6 +50,7 @@ import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
+import { openRouterLaneKey } from "./modelos.ts";
 import { montaEstudio } from "./estudio-app.ts";
 import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
 import { logContext } from "./log.ts";
@@ -1349,7 +1350,7 @@ export async function createApp(
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
   montaEstudio(app as never, { puente: codeBridgeBase, llave: () => process.env.CODE_BRIDGE_TOKEN, dueno: (c) => isFounder(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
-    imagen: process.env.ESTUDIO_IMAGEN_MODELO && process.env.OPENROUTER_API_KEY ? { modelo: process.env.ESTUDIO_IMAGEN_MODELO, llave: process.env.OPENROUTER_API_KEY } : undefined });
+    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,

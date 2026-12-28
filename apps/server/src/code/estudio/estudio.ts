@@ -4,6 +4,7 @@ import { delimiter, join } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { IMAGENES_IA, VIDEOS_IA } from "../../../../../packages/domain/src/estudio/ia.ts";
 import { segundosMusica, segundosSonido } from "../../../../../packages/domain/src/estudio/audio.ts";
 import { paginaWeb } from "../../../../../packages/domain/src/estudio/paginas.ts";
 import { HERRAMIENTAS, type Actividad, type Capacidades, type Datos, type HerramientaId, type Marca, type Medio, type Proyecto, type Quien, type Trabajo, type VistaEstudio } from "../../../../../packages/domain/src/estudio/tipos.ts";
@@ -18,7 +19,7 @@ export interface OpcionesEstudio { raiz: string; video?: VideoControl; navegador
 export interface CorridaEstudio { proyecto?: string; revoked: boolean }
 const herramienta = z.enum(HERRAMIENTAS.map((h) => h.id) as [HerramientaId, ...HerramientaId[]]);
 const nombre = z.string().trim().min(1).max(100);
-type Pedido = { tipo: "voz"; voz: string; texto: string } | { tipo: "imagen"; descripcion: string };
+type Pedido = { tipo: "voz"; voz: string; texto: string } | { tipo: "imagen"; descripcion: string; modelo: string; forma: string } | { tipo: "clip"; descripcion: string; modelo: string; forma: string; segundos: number; foto?: string };
 interface EncargoApp { pedido: Pedido; cogido: boolean; llega: (b: Uint8Array) => void; falla: (e: Error) => void }
 
 const herramientasMcp = {
@@ -37,7 +38,7 @@ type NombreMcp = keyof typeof herramientasMcp;
 export class Estudio {
   readonly almacen: Almacen; readonly cola: Cola;
   private actividad: Actividad[] = []; private n = 0; private foco: VistaEstudio["foco"] = null;
-  private pedidos = new Map<string, EncargoApp>(); private voces: VistaEstudio["voces"] = []; private imagenIa = false;
+  private pedidos = new Map<string, EncargoApp>(); private voces: VistaEstudio["voces"] = []; private imagenIa = false; private videoIa = false;
   private puedeYa: Promise<Pick<Capacidades, "blender" | "video" | "dibujo">> | null = null;
   constructor(private readonly o: OpcionesEstudio) {
     if (o.navegador && (!/^http:\/\/[a-z0-9.-]+:\d{2,5}$/.test(o.navegador.url) || o.navegador.llave.length < 32)) throw Error("ESTUDIO_CONFIG_REQUIRED");
@@ -51,7 +52,7 @@ export class Estudio {
       const [blender, ff] = await Promise.all([hay("blender"), hay("ffmpeg")]); return { blender, video: ff, dibujo };
     })();
     // La voz y el dibujo por IA los pone la app cuando la pantalla está abierta: aquí no hay llaves.
-    return { ...await this.puedeYa, navegador: Boolean(this.o.navegador), montaje: Boolean(this.o.video), voz: this.voces.length > 0, imagenIa: this.imagenIa };
+    return { ...await this.puedeYa, navegador: Boolean(this.o.navegador), montaje: Boolean(this.o.video), voz: this.voces.length > 0, imagenIa: this.imagenIa, videoIa: this.videoIa };
   }
   async vista(): Promise<VistaEstudio> {
     const [proyectos, medios, puede, marca] = await Promise.all([this.almacen.proyectos(), this.almacen.medios(), this.capacidades(), this.marca()]);
@@ -110,14 +111,14 @@ export class Estudio {
   }
 
   // ───────── lo que hace la app: voz y dibujo ─────────
-  latido(voces: VistaEstudio["voces"], imagenIa: boolean) { this.voces = voces; this.imagenIa = imagenIa; }
+  latido(voces: VistaEstudio["voces"], imagenIa: boolean, videoIa = false) { this.voces = voces; this.imagenIa = imagenIa; this.videoIa = videoIa; }
   /** La app recoge lo que falta. Cada encargo sale una sola vez. */
   recoge(): ({ id: string } & Pedido)[] { const v = [...this.pedidos].filter(([, e]) => !e.cogido); for (const [, e] of v) e.cogido = true; return v.map(([id, e]) => ({ id, ...e.pedido })); }
   entrega(id: string, que: Uint8Array | string) { const e = this.pedidos.get(id); if (!e) return false; this.pedidos.delete(id); if (typeof que === "string") e.falla(new Negado(que)); else e.llega(que); return true; }
-  private pide(id: string, pedido: Pedido, corta: AbortSignal) {
+  private pide(id: string, pedido: Pedido, corta: AbortSignal, ms = 180_000) {
     return new Promise<Uint8Array>((llega, falla) => {
       const fin = (texto: string) => { this.pedidos.delete(id); falla(new Negado(texto)); };
-      const reloj = setTimeout(() => fin("No ha llegado a tiempo. Prueba otra vez con el Estudio abierto."), 180_000); corta.addEventListener("abort", () => { clearTimeout(reloj); fin("Parado."); }, { once: true });
+      const reloj = setTimeout(() => fin("No ha llegado a tiempo. Prueba otra vez con el Estudio abierto."), ms); corta.addEventListener("abort", () => { clearTimeout(reloj); fin("Parado."); }, { once: true });
       this.pedidos.set(id, { pedido, cogido: false, llega: (b) => { clearTimeout(reloj); llega(b); }, falla: (e) => { clearTimeout(reloj); falla(e); } });
     });
   }
@@ -187,9 +188,21 @@ export class Estudio {
         await this.hacer(p.id, "poner", { medio: m.id }, quien); return { medio: m.id };
       });
     }
-    if (que === "pintar") { falta(puede.imagenIa, "Imágenes por IA"); return lanza(`IA · ${String(o.descripcion).slice(0, 40)}`, "app", async (f, t) => {
-      const b = await this.pide(t.id, { tipo: "imagen", descripcion: String(o.descripcion) }, f.corta), m = await this.sube(b, { nombre: String(o.descripcion).slice(0, 60), mime: "image/png", origen: "Imagen hecha por IA", licencia: "Condiciones del modelo elegido", quien });
-      await this.hacer(p.id, "foto", { medio: m.id }, quien); return { medio: m.id };
+    const deQuien = (hay: readonly { id: string; nombre: string }[]) => `Hecho por IA con ${hay.find((m) => m.id === o.modelo)?.nombre ?? o.modelo}`, descripcion = String(o.descripcion), corto = descripcion.replace(/^Fotograma de una película, sin letras ni rótulos\. /, "").slice(0, 60);
+    if (que === "pintar") { falta(puede.imagenIa, "Imágenes por IA"); return lanza(`IA · ${corto.slice(0, 40)}`, "app", async (f, t) => {
+      const b = await this.pide(t.id, { tipo: "imagen", descripcion, modelo: String(o.modelo), forma: String(o.forma) }, f.corta), m = await this.sube(b, { nombre: corto, mime: "image/png", origen: deQuien(IMAGENES_IA), licencia: "Condiciones del modelo elegido", quien });
+      // El plano pudo quitarse mientras se dibujaba: la foto se queda igual en la mediateca.
+      if (o.plano) await this.hacer(p.id, "cambiar", { id: o.plano, medio: m.id }, quien).catch((e) => { if (!(e instanceof Negado)) throw e; f.apunta("El plano ya no está; la foto queda en la mediateca"); });
+      else await this.hacer(p.id, "foto", { medio: m.id }, quien);
+      return { medio: m.id };
+    }); }
+    if (que === "clip") { falta(puede.videoIa, "Vídeos por IA"); if (o.editor) falta(puede.montaje, "Mandar al editor de vídeo"); return lanza(`Vídeo con IA · ${corto.slice(0, 40)}`, "app", async (f, t) => {
+      const foto = o.foto ? await this.almacen.medio(String(o.foto)) : null; if (foto && foto.bytes > 8 * 1024 * 1024) throw new Negado("Esa foto pesa demasiado para empezar un vídeo."); f.apunta("Suele tardar cerca de un minuto");
+      const b = await this.pide(t.id, { tipo: "clip", descripcion, modelo: String(o.modelo), forma: String(o.forma), segundos: Number(o.segundos), ...(foto ? { foto: `data:${foto.mime};base64,${(await readFile(this.almacen.ruta(foto))).toString("base64")}` } : {}) }, f.corta, 12 * 60_000);
+      if (mimeDe(b, "video/mp4") !== "video/mp4") throw new Negado("La IA no ha devuelto un vídeo que valga.");
+      const m = await this.almacen.entra({ nombre: `${corto}.mp4`, mime: "video/mp4", origen: deQuien(VIDEOS_IA), licencia: "Condiciones del modelo elegido", quien, segundos: Number(o.segundos) }, b);
+      if (o.editor) { await this.aVideo(corto, this.almacen.ruta(m), [Number(o.segundos)]); f.apunta("Ya está en el editor de vídeo"); }
+      return { medio: m.id };
     }); }
     return lanza(`Receta · ${p.nombre}`, "receta", async (f, t) => {
       const dejo: (string | null)[] = []; let ultimo: string | null = null; const mete = (v: unknown): unknown => typeof v === "string" && /^\$\d{1,2}$/.test(v) ? dejo[Number(v.slice(1)) - 1] ?? (() => { throw new Negado(`El paso ${v.slice(1)} no ha dejado ningún archivo.`); })() : Array.isArray(v) ? v.map(mete) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mete(x)])) : v;
@@ -205,8 +218,8 @@ export class Estudio {
   private cambia(id: string, quien: Quien, que: string, hace: (d: Proyecto["datos"]) => void) { return this.almacen.enTurno(id, async () => { const { datos } = await this.almacen.proyecto(id); hace(datos); await this.almacen.guarda(id, datos, quien, que); }); }
   /** Un montaje nuevo en el editor de vídeo, con un corte por plano. */
   private async aVideo(como: string, ruta: string, segundos: number[]): Promise<string> {
-    const v = this.o.video!, falla = () => new Negado("El editor de vídeo no ha aceptado el archivo."), { size } = await stat(ruta), hecho = await v.create(`Guion · ${como}`.slice(0, 100)), b = await readFile(ruta);
-    const abre = await v.engine(`/projects/${hecho.id}/uploads`, { method: "POST", type: "application/json", body: JSON.stringify({ name: "storyboard.mp4", size }) }); if (!abre.ok) throw falla();
+    const v = this.o.video!, falla = () => new Negado("El editor de vídeo no ha aceptado el archivo."), { size } = await stat(ruta), hecho = await v.create(`Estudio · ${como}`.slice(0, 100)), b = await readFile(ruta);
+    const abre = await v.engine(`/projects/${hecho.id}/uploads`, { method: "POST", type: "application/json", body: JSON.stringify({ name: "estudio.mp4", size }) }); if (!abre.ok) throw falla();
     const { id, piece } = await abre.json() as { id: string; piece: number }; let asset: { id: string; duration: number } | undefined;
     for (let i = 0; i < size; i += piece) { const r = await v.engine(`/projects/${hecho.id}/uploads/${id}/${i}`, { method: "PUT", type: "application/octet-stream", body: new Uint8Array(b.subarray(i, i + piece)), signal: AbortSignal.timeout(120_000) }); if (!r.ok) throw falla(); asset = (await r.json() as { asset?: typeof asset }).asset; }
     if (!asset) throw falla();

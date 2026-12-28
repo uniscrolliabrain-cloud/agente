@@ -80,5 +80,5 @@ export interface Medio { id: string; nombre: string; tipo: TipoMedio; mime: stri
 export interface Trabajo { id: string; tipo: string; titulo: string; proyecto: string | null; quien: Quien; estado: "espera" | "marcha" | "hecho" | "fallido"; creado: string; ms: number | null; memoriaMb: number | null; registro: string[]; medio: string | null; error: string | null }
 export interface Actividad { n: number; fecha: string; proyecto: string | null; quien: Quien; texto: string }
 /** Lo que este servidor sabe hacer ahora. Lo que falte sale «En preparación». */
-export interface Capacidades { navegador: boolean; blender: boolean; video: boolean; montaje: boolean; voz: boolean; dibujo: boolean; imagenIa: boolean }
+export interface Capacidades { navegador: boolean; blender: boolean; video: boolean; montaje: boolean; voz: boolean; dibujo: boolean; imagenIa: boolean; videoIa: boolean }
 export interface VistaEstudio { enabled: boolean; proyectos: ResumenProyecto[]; medios: Medio[]; trabajos: Trabajo[]; actividad: Actividad[]; foco: { n: number; proyecto: string } | null; marca: Marca | null; puede: Capacidades; voces: { id: string; nombre: string }[] }

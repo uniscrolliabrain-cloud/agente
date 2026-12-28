@@ -3,13 +3,14 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { planosDe } from "../../../../../packages/domain/src/estudio/paginas.ts";
 import { ABAJOS, ARRIBAS, BARBAS, EXTRAS, LETRAS, MOVIMIENTOS, PARTES, PELOS, TAMBORES, TIMBRES, type CapaImagen, type CapaMotion, type Datos, type HerramientaId, type Medio, type Quien, type TipoMedio, type Trabajo } from "../../../../../packages/domain/src/estudio/tipos.ts";
+import { formaDe, IMAGENES_IA, SEGUNDOS_CHAT, VIDEOS_IA } from "../../../../../packages/domain/src/estudio/ia.ts";
 import { ID, Negado } from "./almacen.ts";
 
 /** Lo que un mando puede pedirle al Estudio. */
 export interface Contexto {
   quien: Quien; proyecto: { id: string; nombre: string };
   medio(id: string, tipo?: TipoMedio): Promise<Medio>;
-  taller(que: "motion" | "imagen" | "musica" | "sonido" | "pizarra" | "guion" | "render" | "muneco" | "pagina" | "montaje" | "voz" | "pintar" | "receta", o?: Record<string, unknown>): Promise<Trabajo>;
+  taller(que: "motion" | "imagen" | "musica" | "sonido" | "pizarra" | "guion" | "render" | "muneco" | "pagina" | "montaje" | "voz" | "pintar" | "clip" | "receta", o?: Record<string, unknown>): Promise<Trabajo>;
   navega(sesion: string, ruta: string, cuerpo?: unknown): Promise<Record<string, unknown>>;
   captura(sesion: string, nombre: string, url: string): Promise<Medio>;
   marcaVideo(): Promise<{ name?: string; colors?: string[]; intro?: string }>;
@@ -34,6 +35,9 @@ const formaMotion = { texto: txt(300).min(1).optional(), x: n(0, 1).optional().d
 const formaCapa = { nombre: txt(60).optional(), x: n(-8000, 8000).optional(), y: n(-8000, 8000).optional(), w: n(1, 8000).optional(), h: n(1, 8000).optional(), giro: n(-360, 360).optional(), opacidad: n(0, 1).optional(), color: color.optional(), visible: z.boolean().optional(), texto: txt(2000).optional(), tam: n(8, 1000).optional(), letra: z.enum(LETRAS).optional() };
 const capaImagen = (c: Partial<CapaImagen>): CapaImagen => ({ id: corto(), nombre: "Capa", tipo: "rect", x: 100, y: 100, w: 400, h: 400, giro: 0, opacidad: 1, color: "#7950c7", visible: true, texto: "", tam: 90, letra: "Manrope", medio: null, recorte: { x: 0, y: 0, w: 1, h: 1 }, ...c });
 const formaBloque = { titulo: txt(200).optional(), texto: txt(6000).optional(), boton: txt(60).optional(), enlace: txt(500).optional().describe("https, mailto, tel o #"), medio: medio.nullable().optional(), tarjetas: z.array(z.strictObject({ titulo: txt(120), texto: txt(800) })).max(12).optional() };
+const conQue = z.enum(IMAGENES_IA.map((m) => m.id) as [string, ...string[]]).default(IMAGENES_IA[0]!.id).describe(IMAGENES_IA.map((m) => `${m.id}: ${m.precio} dolares`).join(", "));
+/** El chat dibuja con el barato; los otros los elige la persona con el botón. */
+const soloBarato = (x: Contexto, modelo: string) => { if (x.quien === "ia" && modelo !== IMAGENES_IA[0]!.id) throw new Negado(`Ese modelo cuesta más: lo elige Alfonso con el botón. Usa ${IMAGENES_IA[0]!.id}.`); };
 const formaPlano = { titulo: txt(120).optional(), accion: txt(600).optional(), dialogo: txt(600).optional(), segundos: n(1, 30).optional(), camara: txt(60).optional(), medio: medio.nullable().optional() };
 const formaFicha = { x: n(-20000, 20000).optional(), y: n(-20000, 20000).optional(), w: n(80, 2000).optional(), h: n(60, 2000).optional(), texto: txt(2000).optional(), color: color.optional() };
 const notaMusical = z.strictObject({ n: z.int().min(24).max(96).describe("Nota MIDI: 60 es do central"), ini: z.int().min(0).max(1023).describe("Paso en que empieza; 16 por compás"), dur: z.int().min(1).max(64).describe("Pasos que dura; 4 es una negra") });
@@ -92,6 +96,11 @@ export const CAJAS: { [H in HerramientaId]: Caja<H> } = {
       cambiar: mando("Cambia un texto", { id, ...formaMotion }, (d: Datos["motion"], a) => { pon(busca(d.capas, a.id, "el texto"), a); return "Texto cambiado."; }),
       quitar: mando("Quita un texto", { id }, (d: Datos["motion"], a) => { quita(d.capas, a.id, "el texto"); return "Quitado."; }),
       musica: mando("Música de fondo desde la mediateca, o null", { medio: medio.nullable() }, async (d: Datos["motion"], a, x) => { if (a.medio) await x.medio(a.medio, "sonido"); d.musica = a.medio; return "Música cambiada."; }),
+      generar: mando("Pide un clip de vídeo a la IA y lo guarda en la mediateca. Cuesta dinero por segundo. Con foto, el clip empieza en ella", { descripcion: txt(1500).min(3), modelo: z.enum(VIDEOS_IA.map((m) => m.id) as [string, ...string[]]).default(VIDEOS_IA[0]!.id), segundos: z.int().min(2).max(15).default(4), foto: medio.nullable().default(null), editor: z.boolean().default(false).describe("Además lo abre en el editor de vídeo") }, async (d: Datos["motion"], a, x) => {
+        const m = VIDEOS_IA.find((v) => v.id === a.modelo)!; if (a.segundos < m.min || a.segundos > m.max) throw new Negado(`${m.nombre} hace de ${m.min} a ${m.max} segundos.`);
+        if (x.quien === "ia" && (a.modelo !== VIDEOS_IA[0]!.id || a.segundos > SEGUNDOS_CHAT)) throw new Negado(`Desde el chat, solo ${VIDEOS_IA[0]!.id} y hasta ${SEGUNDOS_CHAT} segundos. Lo demás lo pide Alfonso con el botón.`);
+        if (a.foto) await x.medio(a.foto, "imagen"); return enCola(await x.taller("clip", { ...a, forma: formaDe(d.ancho, d.alto) }));
+      }),
       exportar: mando("Hace el vídeo MP4 y lo guarda en la mediateca", {}, async (d: Datos["motion"], _a, x) => { if (!d.capas.length && !d.foto) throw new Negado("No hay nada que exportar."); return enCola(await x.taller("motion")); }),
     },
   },
@@ -131,7 +140,7 @@ export const CAJAS: { [H in HerramientaId]: Caja<H> } = {
       ordenar: mando("Cambia el orden: 0 es la de más abajo", { id, puesto: z.int().min(0).max(80) }, (d: Datos["imagen"], a) => { cambiaDeSitio(d.capas, a.id, a.puesto, "la capa"); return "Orden cambiado."; }),
       recortar: mando("Recorta una foto; de 0 a 1 sobre el original. El hueco se ajusta para no deformar", { id, x: n(0, 0.99), y: n(0, 0.99), w: n(0.01, 1), h: n(0.01, 1) }, (d: Datos["imagen"], a) => { const c = busca(d.capas, a.id, "la capa"); if (c.tipo !== "foto") throw new Negado("Solo se recortan fotos."); const w = Math.min(a.w, 1 - a.x), h = Math.min(a.h, 1 - a.y); c.h = Math.max(1, c.h * (h / c.recorte.h) * (c.recorte.w / w)); c.recorte = { x: a.x, y: a.y, w, h }; return "Recortada."; }),
       quitar: mando("Quita una capa", { id }, (d: Datos["imagen"], a) => { quita(d.capas, a.id, "la capa"); return "Quitada."; }),
-      generar: mando("Pide una imagen a la IA y la pone como capa. Describe en inglés para que salga mejor", { descripcion: txt(1500).min(3) }, async (_d: Datos["imagen"], a, x) => enCola(await x.taller("pintar", a))),
+      generar: mando("Pide una imagen a la IA y la pone como capa. Describe en inglés para que salga mejor", { descripcion: txt(1500).min(3), modelo: conQue }, async (d: Datos["imagen"], a, x) => { soloBarato(x, a.modelo); return enCola(await x.taller("pintar", { ...a, forma: formaDe(d.ancho, d.alto) })); }),
       exportar: mando("Guarda la imagen en la mediateca", { formato: z.enum(["png", "jpg"]).default("png") }, async (_d: Datos["imagen"], a, x) => enCola(await x.taller("imagen", a))),
     },
   },
@@ -166,6 +175,7 @@ export const CAJAS: { [H in HerramientaId]: Caja<H> } = {
       planos: mando("Reparte el guion en planos. Sustituye los que hay", {}, (d: Datos["guion"]) => { const p = planosDe(d.texto); if (!p.length) throw new Negado("Escribe antes el guion."); d.planos = p.map((v) => ({ id: corto(), ...v })); return `${p.length} planos.`; }),
       plano: mando("Añade un plano", { puesto: z.int().min(0).max(120).optional(), ...formaPlano }, async (d: Datos["guion"], { puesto, ...a }, x) => { tope(d.planos, 120, "planos"); if (a.medio) await x.medio(a.medio, "imagen"); const p = pon({ id: corto(), titulo: `Plano ${d.planos.length + 1}`, accion: "", dialogo: "", segundos: 3, camara: "Medio", medio: null }, a); d.planos.splice(puesto ?? d.planos.length, 0, p); return `Plano ${p.id} añadido.`; }),
       cambiar: mando("Cambia un plano: qué pasa, qué se dice, segundos, cámara o su foto", { id, ...formaPlano }, async (d: Datos["guion"], a, x) => { if (a.medio) await x.medio(a.medio, "imagen"); pon(busca(d.planos, a.id, "el plano"), a); return "Plano cambiado."; }),
+      dibujar: mando("Dibuja un plano con IA y le pone esa foto", { id, modelo: conQue, estilo: txt(300).default("") }, async (d: Datos["guion"], a, x) => { soloBarato(x, a.modelo); const p = busca(d.planos, a.id, "el plano"); if (!p.accion.trim() && !p.titulo.trim()) throw new Negado("Escribe antes qué pasa en el plano."); return enCola(await x.taller("pintar", { modelo: a.modelo, plano: p.id, forma: d.formato === "vertical" ? "9:16" : "16:9", descripcion: `Fotograma de una película, sin letras ni rótulos. Plano: ${p.camara}. ${p.accion || p.titulo}${a.estilo ? `. Estilo: ${a.estilo}` : ""}` })); }),
       mover: mando("Cambia de sitio un plano; 0 es el primero", { id, puesto: z.int().min(0).max(120) }, (d: Datos["guion"], a) => { cambiaDeSitio(d.planos, a.id, a.puesto, "el plano"); return "Movido."; }),
       quitar: mando("Quita un plano", { id }, (d: Datos["guion"], a) => { quita(d.planos, a.id, "el plano"); return "Quitado."; }),
       exportar: mando("Hace un vídeo con los planos y lo guarda en la mediateca", {}, async (d: Datos["guion"], _a, x) => { if (!d.planos.length) throw new Negado("No hay planos."); return enCola(await x.taller("guion")); }),

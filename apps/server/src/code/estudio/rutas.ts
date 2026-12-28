@@ -21,7 +21,7 @@ export function rutasEstudio(e: Estudio | undefined) {
   app.put("/encargos/:id", archivo, async (c) => { const fallo = lee(c.req.header("x-fallo")); return c.json({ vale: e!.entrega(id.parse(c.req.param("id")), fallo ? fallo.slice(0, 300) : new Uint8Array(await c.req.arrayBuffer())) }); });
   app.use("*", bodyLimit({ maxSize: 160_000, onError: (c) => c.json({ error: "body_too_large" }, 413) }));
   app.get("/", async (c) => c.json(await e!.vista()));
-  app.post("/latido", async (c) => { const { voces, imagenIa } = z.strictObject({ imagenIa: z.boolean(), voces: z.array(z.strictObject({ id: z.string().max(40), nombre: z.string().max(80) })).max(100) }).parse(await c.req.json()); e!.latido(voces, imagenIa); return c.json({ encargos: e!.recoge() }); });
+  app.post("/latido", async (c) => { const { voces, imagenIa, videoIa } = z.strictObject({ imagenIa: z.boolean(), videoIa: z.boolean().default(false), voces: z.array(z.strictObject({ id: z.string().max(40), nombre: z.string().max(80) })).max(100) }).parse(await c.req.json()); e!.latido(voces, imagenIa, videoIa); return c.json({ encargos: e!.recoge() }); });
   app.post("/proyectos", async (c) => { const b = z.strictObject({ herramienta: z.enum(HERRAMIENTAS.map((h) => h.id) as [HerramientaId, ...HerramientaId[]]), nombre }).parse(await c.req.json()); return c.json(await e!.crea(b.herramienta, b.nombre, "persona"), 201); });
   app.get("/proyectos/:id", async (c) => c.json(await e!.almacen.proyecto(c.req.param("id"))));
   app.get("/proyectos/:id/versiones", async (c) => c.json(await e!.almacen.versiones(c.req.param("id"))));

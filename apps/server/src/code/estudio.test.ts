@@ -63,3 +63,24 @@ it("la app: solo el dueño, solo rutas conocidas y la voz con su llave fuera del
 it("apagado, el Estudio se dice apagado y no deja hacer nada", async () => {
   const app = new Hono().route("/estudio", rutasEstudio(undefined)); assert.deepEqual(await (await app.request("/estudio")).json(), { enabled: false }); assert.equal((await app.request("/estudio/proyectos", { method: "POST", body: "{}" })).status, 403);
 });
+it("dibujar y filmar con IA: el modelo elegido, el precio con tope y la llave solo a OpenRouter", async (t) => {
+  const e = await hace(t), motor = new Hono().route("/estudio", rutasEstudio(e)), R = "/api/code/estudio", MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(40)]); process.env.CODE_PROXY_ENABLED = "1"; t.after(() => { delete process.env.CODE_PROXY_ENABLED; });
+  const fuera: { url: string; body: Record<string, unknown> | null }[] = []; let estado = 200, mira = "https://openrouter.ai/api/v1/videos/uno", vueltas = 0;
+  const red = (async (u: string | URL | Request, i?: RequestInit) => { const url = String(u); if (url.startsWith("http://puente.example")) return motor.request(url.slice("http://puente.example".length), i);
+    fuera.push({ url, body: i?.body ? JSON.parse(String(i.body)) : null }); if (estado !== 200) return new Response("{}", { status: estado });
+    if (url.endsWith("/images")) return Response.json({ data: [{ b64_json: PNG.toString("base64") }] }); if (url.endsWith("/videos")) return Response.json({ id: "uno", polling_url: mira }, { status: 202 });
+    if (url.endsWith("/uno")) return Response.json(++vueltas < 2 ? { status: "in_progress" } : { status: "completed", unsigned_urls: ["https://openrouter.ai/api/v1/videos/uno/content"] }); return new Response(MP4); }) as typeof fetch;
+  const app = new Hono(); montaEstudio(app as never, { puente: () => "http://puente.example", llave: () => "x".repeat(40), dueno: async () => true, ia: { llave: "or" }, http: red, esperaMs: 5 });
+  const late = () => app.request(`${R}/latido`, { method: "POST" }), acaba = async (r: { trabajo?: { id: string } }) => { let v; do { await late(); v = await e.cola.acaba(r.trabajo!.id, 60); } while (v.estado === "espera" || v.estado === "marcha"); return v; };
+  const g = await e.crea("guion", "Corto", "persona"); await e.hacer(g.id, "plano", { accion: "Un zorro mira el mar" }, "persona"); const plano = ((await e.almacen.proyecto(g.id)).datos as Datos["guion"]).planos[0]!.id;
+  await assert.rejects(e.hacer(g.id, "dibujar", { id: plano }, "persona"), /preparación/, "sin la app delante no se dibuja"); await late();
+  await assert.rejects(e.hacer(g.id, "dibujar", { id: plano, modelo: "gpt" }, "ia"), /cuesta más/);
+  const uno = await acaba(await e.hacer(g.id, "dibujar", { id: plano, modelo: "nano" }, "persona")); assert.equal(uno.estado, "hecho", uno.error ?? ""); assert.equal(((await e.almacen.proyecto(g.id)).datos as Datos["guion"]).planos[0]!.medio, uno.medio);
+  assert.equal(fuera[0]!.body!.model, "google/gemini-nano-banana-3"); assert.equal(fuera[0]!.body!.aspect_ratio, "16:9"); assert.match((await e.almacen.medio(uno.medio!)).origen, /Nano Banana/);
+  const m = await e.crea("motion", "Clip", "persona"); await assert.rejects(e.hacer(m.id, "generar", { descripcion: "El mar", segundos: 12 }, "ia"), /Desde el chat/); await assert.rejects(e.hacer(m.id, "generar", { descripcion: "El mar", modelo: "muse", segundos: 2 }, "persona"), /de 4 a 15/);
+  const dos = await acaba(await e.hacer(m.id, "generar", { descripcion: "El mar", segundos: 3, foto: uno.medio }, "persona")); assert.equal(dos.estado, "hecho", dos.error ?? ""); assert.equal((await e.almacen.medio(dos.medio!)).tipo, "video");
+  const pedido = fuera.find((x) => x.url.endsWith("/videos"))!.body!; assert.equal(pedido.duration, 3); assert.equal(pedido.aspect_ratio, "9:16"); assert.match(JSON.stringify(pedido.frame_images), /data:image\/png;base64/);
+  mira = "https://malo.example/videos/uno"; const tres = await acaba(await e.hacer(m.id, "generar", { descripcion: "El mar" }, "persona")); assert.equal(tres.estado, "fallido"); assert.ok(!fuera.some((x) => x.url.includes("malo.example")));
+  estado = 402; assert.match((await acaba(await e.hacer(m.id, "generar", { descripcion: "El mar" }, "persona"))).error ?? "", /saldo/); estado = 200; mira = "https://openrouter.ai/api/v1/videos/uno";
+  let tope = ""; for (let i = 0; i < 6 && !tope; i++) tope = (await acaba(await e.hacer(m.id, "generar", { descripcion: "El mar", modelo: "muse", segundos: 15 }, "persona"))).error ?? ""; assert.match(tope, /tope de 5/);
+});

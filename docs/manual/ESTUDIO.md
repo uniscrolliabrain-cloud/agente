@@ -20,13 +20,22 @@ Sin estas variables el Estudio no aparece en el menú.
 | `ESTUDIO_ENABLED=1` | Puente de Agntia Code | Enciende el Estudio |
 | `ESTUDIO_NAVEGADOR_URL` | Puente | Dirección interna del navegador aislado |
 | `ESTUDIO_NAVEGADOR_TOKEN` | Puente y navegador | La llave entre los dos. Al menos 32 letras |
-| `ESTUDIO_IMAGEN_MODELO` | App | Modelo de dibujo por IA. Cuesta dinero: vacío, sale «En preparación» |
+| `ESTUDIO_IA=1` | App | Dibujos y vídeos con IA por OpenRouter. Cuesta dinero: sin ella salen «En preparación» |
 
 1. Construir la imagen del puente con `apps/computer/Dockerfile.code-service`. Ya trae FFmpeg y el pintor.
 2. Arrancar `apps/worker` en su contenedor, sin claves y sin puertos hacia fuera.
 3. Poner las variables y reiniciar el puente.
 
 Para apagarlo, quita `ESTUDIO_ENABLED`. Los proyectos se quedan guardados.
+
+## Dibujar y filmar con IA
+
+La lista de modelos y sus precios está en `packages/domain/src/estudio/ia.ts`. El primero, el más barato, sale puesto.
+
+- **Imagen:** Flux 3 Klein, Muse Image 2, Nano Banana 3 y GPT Image 2.6. En Imagen y en cada plano del Guion.
+- **Vídeo:** Grok Imagine y Muse Video 2. En Motion.
+- El precio se ve antes de pedirlo. Tope de 5 dólares al día.
+- El chat solo puede pedir el dibujo más barato y clips de Grok de hasta 6 segundos.
 
 ## Reglas que no se saltan
 
