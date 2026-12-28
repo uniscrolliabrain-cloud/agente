@@ -12,6 +12,7 @@ import { person } from "./doc";
 import { CLAROS_BOSQUE, RAICES, claroCercano } from "./bosque";
 import type { LaberintoRamal } from "./bosque-laberinto";
 import { FENOMENOS, momentoFenomeno, type Fenomeno } from "./bosque-fenomenos";
+import { ARBOLEDA, ESTACIONES_BOSQUE, pasoBandada, type EstacionBosque } from "./bosque-estaciones";
 import { dentroExcursion, suelosDeLasCopas, type ExcursionBosque } from "./bosque-excursiones";
 import { LEO } from "../defaults";
 import type { Montura } from "./coop";
@@ -285,7 +286,9 @@ export class BigEngine {
   private readonly bodies = new Indice();
   private ramal: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
   private excursion: { entity: pc.Entity; mesh: pc.Mesh; recorrido: ExcursionBosque; altura?: number } | null = null;
-  private readonly fenomenos = new Map<Fenomeno["id"], { entity: pc.Entity; mesh: pc.Mesh; suelo: number; inicio: number }>();
+  private readonly fenomenos = new Map<Fenomeno["id"], { entity: pc.Entity; mesh: pc.Mesh; suelo: number; inicio: number; cerca: boolean }>();
+  private estacion: EstacionBosque = 0;
+  private arboleda: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
   private readonly puestas: Construido;
   private crude: readonly BigPiece[] = [];
   private crudeOld = true;
@@ -511,6 +514,54 @@ export class BigEngine {
     return altura;
   }
 
+  ponerEstacion(estacion: EstacionBosque) {
+    if (this.estacion === estacion) return;
+    this.estacion = estacion;
+    this.quitarArboleda();
+  }
+
+  private quitarArboleda() {
+    this.arboleda?.entity.destroy();
+    this.arboleda?.mesh.destroy();
+    this.arboleda = null;
+  }
+
+  private muestraArboleda(x: number, z: number) {
+    const dx = x - ARBOLEDA.x, dz = z - ARBOLEDA.z;
+    if (dx * dx + dz * dz >= ARBOLEDA.alcance * ARBOLEDA.alcance) {
+      if (this.arboleda) this.arboleda.entity.enabled = false;
+      return;
+    }
+    if (this.arboleda) { this.arboleda.entity.enabled = true; return; }
+    const g = new Geo(), { copa, suelo, detalle, nombre } = ESTACIONES_BOSQUE[this.estacion];
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, tx = ARBOLEDA.x + Math.cos(a) * 11, tz = ARBOLEDA.z + Math.sin(a) * 9;
+      const ty = this.alto(tx, tz), h = 3.9 + (i % 3) * 0.5;
+      bar(g, at(tx, ty, tz), at(tx, ty + h, tz), 0.52, "#79584b");
+      if (copa) {
+        blob(g, tx, ty + h, tz, 2.45, 1.65, 2.10, copa);
+        blob(g, tx + 1.25, ty + h + 1.05, tz - 0.55, 1.65, 1.28, 1.65, copa);
+      }
+      for (const lado of [-1, 1]) {
+        bar(g, at(tx, ty + h - 1.6, tz), at(tx + 1.9 * lado, ty + h + 0.3, tz + lado * 0.8), 0.2, "#94796e");
+        const fx = tx - lado * 2.4, fz = tz + lado * 1.4, fy = this.alto(fx, fz) + 0.14;
+        blob(g, fx, fy, fz, 1.1 + (i % 3) * 0.25, 0.10, 0.98, suelo);
+        blob(g, fx + 0.62, fy + 0.21, fz, 0.32, 0.19, 0.34, detalle);
+      }
+    }
+    const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity(`Arboleda de ${nombre}`, this.app);
+    const instancia = new pc.MeshInstance(mesh, this.mat);
+    instancia.castShadows = false;
+    entity.addComponent("render", { meshInstances: [instancia] });
+    this.app.root.addChild(entity);
+    this.arboleda = { entity, mesh };
+  }
+
+  esperaBandada() {
+    const bandada = this.fenomenos.get("migracion");
+    if (bandada) bandada.inicio = this.time;
+  }
+
   private escenaFenomeno(fenomeno: Fenomeno) {
     const { id, color, x, z, y } = fenomeno;
     const g = new Geo();
@@ -525,6 +576,20 @@ export class BigEngine {
         blob(g, Math.cos(a) * 0.86, 0.45, Math.sin(a) * 0.86, 0.64, 0.37, 0.60, i % 2 ? color : "#e6a3e6");
       }
       blob(g, 0, 0.58, 0, 0.48, 0.40, 0.48, "#ffdda7");
+    } else if (id === "migracion") {
+      for (let i = 0; i < 7; i++) {
+        const lado = i % 2 ? -1 : 1, fila = Math.ceil(i / 2);
+        const bx = -fila * 5, by = (fila % 2) * 0.9, bz = fila * lado * 5.7;
+        blob(g, bx, by, bz, 1.55, 0.44, 0.57, "#39536e");
+        const centro = at(bx + 0.5, by, bz), cola = at(bx - 1.3, by, bz);
+        for (const ala of [-1, 1]) {
+          const punta = at(bx - 1.7, by + 1.6, bz + ala * 3.6), codo = at(bx + 0.3, by + 1.1, bz + ala * 1.8);
+          g.add(centro, codo, cola, "#4e7291", 1, [bx, by + 12, bz]);
+          g.add(centro, cola, codo, "#4e7291", 1, [bx, by - 12, bz]);
+          g.add(cola, codo, punta, color, 1, [bx, by + 12, bz]);
+          g.add(cola, punta, codo, color, 1, [bx, by - 12, bz]);
+        }
+      }
     } else {
       for (let i = 0; i < 9; i++) {
         const x0 = i * 2.4 - 10.8, x1 = x0 + 2.4;
@@ -541,7 +606,7 @@ export class BigEngine {
     instancia.castShadows = false;
     entity.addComponent("render", { meshInstances: [instancia] });
     this.app.root.addChild(entity);
-    return { entity, mesh, suelo: this.alto(x, z) + y, inicio: this.time };
+    return { entity, mesh, suelo: this.alto(x, z) + y, inicio: this.time, cerca: true };
   }
 
   private animaFenomenos(x: number, z: number): void {
@@ -550,15 +615,25 @@ export class BigEngine {
       const cerca = dx * dx + dz * dz < fenomeno.alcance * fenomeno.alcance;
       let efecto = this.fenomenos.get(fenomeno.id);
       if (!cerca) {
-        if (efecto) efecto.entity.enabled = false;
+        if (efecto) { efecto.entity.enabled = false; efecto.cerca = false; }
         continue;
       }
       if (!efecto) {
         efecto = this.escenaFenomeno(fenomeno);
         this.fenomenos.set(fenomeno.id, efecto);
-      } else if (!efecto.entity.enabled) {
+      } else if (!efecto.cerca) {
         efecto.inicio = this.time;
+        efecto.cerca = true;
         efecto.entity.enabled = true;
+      }
+      if (fenomeno.id === "migracion") {
+        const paso = pasoBandada(this.time - efecto.inicio);
+        efecto.entity.enabled = paso.visible;
+        if (paso.visible) {
+          efecto.entity.setPosition(fenomeno.x + paso.x, efecto.suelo + paso.altura, fenomeno.z + paso.z);
+          efecto.entity.setEulerAngles(paso.alabeo, 0, paso.alabeo * 0.5);
+        }
+        continue;
       }
       const estado = momentoFenomeno(fenomeno.id, this.time - efecto.inicio);
       efecto.entity.setPosition(fenomeno.x, efecto.suelo + estado.altura, fenomeno.z);
@@ -651,7 +726,7 @@ export class BigEngine {
     this.resize = new ResizeObserver(() => this.layout()); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.ponerRamal(null); this.ponerExcursion(null); for (const efecto of this.fenomenos.values()) { efecto.entity.destroy(); efecto.mesh.destroy(); } this.fenomenos.clear(); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.ponerRamal(null); this.ponerExcursion(null); this.quitarArboleda(); for (const efecto of this.fenomenos.values()) { efecto.entity.destroy(); efecto.mesh.destroy(); } this.fenomenos.clear(); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -1368,6 +1443,7 @@ export class BigEngine {
 
     this.velX = (pl.x - this.lastX) / Math.max(dt, 1e-3) * 2.2; this.velZ = (pl.z - this.lastZ) / Math.max(dt, 1e-3) * 2.2; this.lastX = pl.x; this.lastZ = pl.z;
     this.animaFenomenos(this.build?.x ?? pl.x, this.build?.z ?? pl.z);
+    this.muestraArboleda(this.build?.x ?? pl.x, this.build?.z ?? pl.z);
     this.syncChunks(); if (this.build) this.campus?.actualiza(dt, this.time, this.build.x, this.build.y, this.build.z); else this.campus?.actualiza(dt, this.time, pl.x, pl.y, pl.z);
     // Los caminos de colores y las plantas de luz se encienden al pisarlos y se apagan solos detrás.
     if (!this.ride && !this.climb) {

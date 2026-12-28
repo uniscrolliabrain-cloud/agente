@@ -18,10 +18,12 @@ import WorldStudioWorkspace from "../WorldStudioWorkspace";
 import { useCovered } from "../useCovered";
 import { bringTown, buildItem, clearSpot, editBuilt, pieceFor } from "./build-catalog";
 import { partOf } from "./catalog";
-import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices } from "./bosque";
+import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices, type VecinoBosque } from "./bosque";
 import { marcaCercana, trazarRamal, type LaberintoRamal, type MarcaRamal } from "./bosque-laberinto";
 import { pesoRaices, type Quality } from "./worldgen";
 import { EXCURSIONES_BOSQUE, dentroExcursion, paradaCercana, type ExcursionBosque } from "./bosque-excursiones";
+import { CARTA_DEL_ALAMO, COLORES_CARTA, PISTAS_CARTA } from "./bosque-cartas";
+import { ESTACION_CARTA, ESTACIONES_BOSQUE, siguienteEstacion, type EstacionBosque } from "./bosque-estaciones";
 import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
 import { newId, PERSON, person } from "./doc";
@@ -69,6 +71,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const [bubbles, setBubbles] = useState<Bubble[]>([]), [notice, setNotice] = useState<{ text: string; n: number } | null>(null);
   const [mmMode, setMmMode] = useState<"autonomo" | "humano">(doc.settings.mastermind ?? "humano"), [mmTarget, setMmTarget] = useState<string | null>(null), [mmOrder, setMmOrder] = useState("");
   const [progress, setProgress] = useState<QuestProgress>(() => emptyProgress(doc.done ?? [])), [answer, setAnswer] = useState("");
+  const [estacionBosque, setEstacionBosque] = useState<EstacionBosque>(() => doc.done?.includes(CARTA_DEL_ALAMO.id) ? ESTACION_CARTA : 0);
   const [near, setNear] = useState<{ id: string; name: string; distance: number } | null>(null), [nearList, setNearList] = useState<{ id: string; name: string; distance: number; caps: string[] }[]>([]), [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false), [heard, setHeard] = useState("");
   const [cajones, setCajon] = useCajones(), [dichos, setDichos] = useState<Dicho[]>([]), [viva, setViva] = useState(""), [visto, setVisto] = useState(0), [oirme, setOirme] = useState(false), [fuera, setFuera] = useState(false), oirRef = useRef<(() => void) | null>(null), dichoN = useRef(0);
@@ -347,13 +350,15 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   // ───────── Misiones: avanzar con lo que pasa en el mundo ─────────
   const applyQuestEvent = (event: QuestEvent) => {
     const res = advance(progressRef.current, questsRef.current, event);
-    if (!res.changed) return;
+    if (!res.changed) return false;
     progressRef.current = res.progress; setProgress(res.progress);
     if (res.completed) {
       dataRef.current.done = [...new Set([...dataRef.current.done, res.completed.id])]; soonRef.current();
       showNotice(res.message ?? `¡${res.completed.title} completada!`); audioRef.current?.play("logro");
-      void voiceRef.current?.speak(res.message ?? "¡Misión completada! Buen trabajo.", "lola");
+      if (res.completed.id === CARTA_DEL_ALAMO.id) setEstacionBosque(ESTACION_CARTA);
+      else void voiceRef.current?.speak(res.message ?? "¡Misión completada! Buen trabajo.", "lola");
     } else if (res.message) { showNotice(res.message); audioRef.current?.play("cofre", 0.55); }
+    return true;
   };
   eventsRef.current = applyQuestEvent;
 
@@ -712,7 +717,30 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const destino = CLAROS_BOSQUE.find(c => c.id === (memoria ? "memoria" : "hogar")) ?? RAICES;
     viajarBosque(destino, "Vuelves al cruce de la orilla anterior.", padre, memoria ? "memoria" : "lamparas");
   };
+  useEffect(() => { engine?.ponerEstacion(estacionBosque); }, [engine, estacionBosque]);
   const activeQuest = currentStep(progress, quests);
+  const pasoCarta = activeQuest?.quest.id === CARTA_DEL_ALAMO.id ? activeQuest.step : undefined;
+  const cartaEntregada = progress.done.includes(CARTA_DEL_ALAMO.id);
+  const abrirCarta = () => {
+    if (progressRef.current.active || cartaEntregada) return;
+    const siguiente = startQuest(progressRef.current, quests, CARTA_DEL_ALAMO.id);
+    progressRef.current = siguiente;
+    setProgress(siguiente);
+    setDialogoBosque({ nombre: "El buzón del álamo", frase: "El papel tiene un hilo que cambia de brillo. Lena ha dejado el buzón abierto para ti." });
+  };
+  const hablarBosque = (vecino: VecinoBosque) => {
+    const pista = pasoCarta ? PISTAS_CARTA[pasoCarta.id] : undefined;
+    const frase = pista?.vecino === vecino.nombre ? pista.frase :
+      cartaEntregada && vecino.nombre === "Albo" ? "Guardé la carta en mi primer anillo. Cuando pases por el estanque, recuerda que el otoño también es una forma de volver." :
+      recordado && recuerdo?.quien === vecino.nombre ? recuerdo.despues : vecino.frase;
+    setDialogoBosque({ nombre: vecino.nombre, frase });
+    applyQuestEvent({ type: "talk", target: vecino.nombre });
+  };
+  const mirarMigracion = () => {
+    engineRef.current?.esperaBandada();
+    setPanel(null);
+    showNotice("Mira el cielo sobre el mirador. La bandada está a punto de cruzar.");
+  };
   const campusHere = Boolean(engine?.campus);
   const DOORS: { id: Panel | "elia"; label: string; hint: string; icon: LucideIcon }[] = [
     ...(campusHere ? [{ id: "elia" as const, label: "Elia", hint: "Te enseña la isla", icon: Feather }, { id: "mapa" as const, label: "Mapa", hint: "Dónde está todo", icon: MapIcon }, { id: "criaturas" as const, label: "Criaturas", hint: "Montar y llamar", icon: PawPrint }] : []),
@@ -776,15 +804,27 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         {mode === "jugar" && panel === "bosque" && (
           <section className="gm-panel gm-bosque" aria-label="Bosque de las Dos Orillas">
             <header><h2>{nombreEncuentro ?? excursion?.nombre ?? orilla?.nombre ?? "Bosque de las Dos Orillas"}</h2><button type="button" onClick={() => { setDialogoBosque(null); setPanel(null); }} aria-label="Cerrar"><X size={20} /></button></header>
-            <p className="gm-hint">{parada?.hallazgo ?? (excursion ? "Sigue las balizas hasta el siguiente lugar." : undefined) ?? claroBosque?.escena ?? (bajoTierra ? (orilla ? "Busca los dos cruces entre los muros de raíces. La luz verde marca la vuelta." : "Sigue las losas verdes. Los caminos de esta orilla vuelven a una luz baja.") : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
+            <p className="gm-hint">{(cartaEntregada ? parada?.despuesDeCarta : undefined) ?? parada?.hallazgo ?? (excursion ? "Sigue las balizas hasta el siguiente lugar." : undefined) ?? claroBosque?.escena ?? (bajoTierra ? (orilla ? "Busca los dos cruces entre los muros de raíces. La luz verde marca la vuelta." : "Sigue las losas verdes. Los caminos de esta orilla vuelven a una luz baja.") : "Las losas ámbar unen los claros de la isla. El camino del norte acaba donde empiezan las raíces.")}</p>
             {orilla && <div>
               <p className="gm-hint"><b>{ambienteRamal?.nombre ?? orilla.nombre}</b> · Profundidad {orilla.nivel}</p>
               <p className="gm-hint">{marcaRamal?.id === "respiro" ? ambienteRamal?.pausa : orilla.escena}</p>
             </div>}
             {claroBosque?.vecinos.length ? <div className="gm-doors">
-              {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => setDialogoBosque({ nombre: v.nombre, frase: recordado && recuerdo?.quien === v.nombre ? recuerdo.despues : v.frase })}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
+              {claroBosque.vecinos.map(v => <button key={v.nombre} type="button" onClick={() => hablarBosque(v)}><Feather size={20} /><b>{v.nombre}</b><small>{v.oficio}</small></button>)}
             </div> : null}
             {orilla && marcaRamal && <div className="gm-doors"><button type="button" onClick={() => setDialogoBosque({ nombre: orilla.habitante, frase: orilla.frase })}><Feather size={20} /><b>{orilla.habitante}</b><small>Habitante de este ramal</small></button></div>}
+            {pasoCarta && <p className="gm-hint"><b>{CARTA_DEL_ALAMO.title}</b> · {pasoCarta.text}</p>}
+            {claroBosque?.id === "estanque" && <div className="gm-doors">
+              <button type="button" onClick={() => setEstacionBosque(siguienteEstacion)}>Girar la piedra de estación<small>{ESTACIONES_BOSQUE[estacionBosque].nombre}</small></button>
+            </div>}
+            {claroBosque?.id === "alamo" && !progress.active && !cartaEntregada && <div className="gm-doors"><button type="button" onClick={abrirCarta}>Abrir la carta sin dirección</button></div>}
+            {claroBosque?.id === "mirador" && <div className="gm-doors">
+              <button type="button" onClick={mirarMigracion}>Esperar a la bandada</button>
+              {pasoCarta?.id === "hebra" && COLORES_CARTA.map(color => <button key={color} type="button" onClick={() => {
+                if (!applyQuestEvent({ type: "answer", text: color })) setDialogoBosque({ nombre: "Oriel", frase: "Ese color no coincide. Podemos esperar a que pasen otra vez." });
+                else setDialogoBosque({ nombre: "Oriel", frase: "La hebra venía del otoño. Devuelve la carta a Albo, antes de que el agua dé la vuelta." });
+              }}>{color}</button>)}
+            </div>}
             {recuerdo && !recordado && <div className="gm-doors"><button type="button" onClick={anotarRecuerdo}><b>{recuerdo.accion}</b></button></div>}
             {dialogoBosque && <blockquote aria-live="polite"><b>{dialogoBosque.nombre}</b><p>{dialogoBosque.frase}</p></blockquote>}
             <div className="gm-doors">

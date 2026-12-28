@@ -1,7 +1,7 @@
 // Define los tres recorridos cortos de la isla y los suelos del paso entre las copas suspendidas.
 import type { Suelo } from "./campus/solidos";
 
-export type ParadaExcursion = { x: number; z: number; nombre: string; hallazgo: string };
+export type ParadaExcursion = { x: number; z: number; nombre: string; hallazgo: string; despuesDeCarta?: string };
 export type ExcursionBosque = {
   id: "tronco" | "copas" | "hoja";
   desde: "alamo" | "mirador" | "vivero";
@@ -18,7 +18,7 @@ export const EXCURSIONES_BOSQUE: readonly ExcursionBosque[] = [
     paradas: [
       { x: 658, z: 148, nombre: "El túnel de los anillos", hallazgo: "Cada arco tiene un grosor distinto. En este hubo siete años sin lluvia, pero el árbol siguió creciendo hacia dentro." },
       { x: 675, z: 148, nombre: "El claro del revés", hallazgo: "El bosque del interior recibe su luz de las hojas que cayeron fuera. Hay helechos nuevos sobre hojas de hace cien años." },
-      { x: 689, z: 153, nombre: "La semilla de la carta", hallazgo: "Reconoces una carta del buzón de Albo. Aquí tiene raíces. Alguien la plantó por el lado de la despedida." },
+      { x: 689, z: 153, nombre: "La semilla de la carta", hallazgo: "Reconoces una carta del buzón de Albo. Aquí tiene raíces. Alguien la plantó por el lado de la despedida.", despuesDeCarta: "En el primer brote hay una hoja del color de la bandada. Albo ha dejado una copia aquí para quien llegue cuando él ya esté dormido." },
     ],
   },
   {
