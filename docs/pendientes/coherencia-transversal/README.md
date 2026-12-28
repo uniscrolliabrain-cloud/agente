@@ -5,6 +5,7 @@ Rama: `coherencia-transversal`. Aquí cada agente deja su auditoría de una mism
 | Auditoría | Quién | Código mirado |
 |---|---|---|
 | [audit claude cli.md](audit%20claude%20cli.md) | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
+| [audit claude nube.md](audit%20claude%20nube.md) | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
 
 ## La visión, en corto
 
