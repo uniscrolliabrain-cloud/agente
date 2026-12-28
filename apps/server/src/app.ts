@@ -67,7 +67,8 @@ import { worldRoutes } from "./worlds.ts";
 import { createElia, eliaRoutes } from "./elia.ts";
 import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { antesalaRoutes, interruptor } from "./antesala.ts";
-import { esGratis, Motores, motoresRoutes } from "./motores.ts";
+import { DE_FUERA } from "./elia-motor.ts";
+import { esGratis, Motores, motoresRoutes, perfilDe, pregunta } from "./motores.ts";
 import { Despertador } from "./despertador.ts";
 import { UserPresence, asksForWork, pauseAfterMs } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
@@ -1582,7 +1583,12 @@ app.post("/api/billing/customer", async (c) => {
   // MUNDO_3D_V1 - mundos y piezas de Gaming.
   app.route("/api/mundos", worldRoutes({ db, ...(options.worldsFetch ? { fetch: options.worldsFetch } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}),
-    complete: (input) => (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) }) }));
+    // Los personajes contestan con el modelo gratis de NVIDIA, que tarda un segundo. Si no está o falla, con el de siempre.
+    complete: async (input) => {
+      const rapido = options.mailComplete ? undefined : perfilDe(DE_FUERA);
+      if (rapido) try { const dicho = await pregunta(rapido, [{ role: "system", content: input.system }, { role: "user", content: input.user }], 220, { signal: AbortSignal.any([AbortSignal.timeout(6_000), ...(input.signal ? [input.signal] : [])]) }); if (dicho.trim()) return dicho; } catch { /* sigue el de siempre */ }
+      return (options.mailComplete ?? completeWithModel)({ tenantId: input.tenantId, agent: "laia", system: input.system, user: input.user, ...(input.signal ? { signal: input.signal } : {}) });
+    } }));
   // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
   const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
   app.route("/api/antesala", antesalaRoutes(antesala, ({ tenantId, owner, persona }) => persona ? isFounderIdentity(owner, tenantId) : Promise.resolve(false)));

@@ -2,7 +2,7 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AudioLines, Download, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { AtSign, AudioLines, Download, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import AntesalaSwitch from "./AntesalaSwitch";
@@ -33,6 +33,8 @@ interface Props {
   onSaved: (user: AuthUser) => void;
   /** Abre Mi Empresa en la sesión activa. Demo solo identifica sesiones demo. */
   onOpenCompany?: () => void;
+  /** Abre Perfil y cuenta: la dirección propia y su contraseña. */
+  onOpenAccount?: () => void;
   onOpenCode?: () => void;
   onOpenAgenda?: () => void;
   onOpenObservability?: () => void;
@@ -52,7 +54,7 @@ export default function SettingsMenu({ open, ...props }: Props) {
 
 function SettingsDialog({
   startPage = "home", onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved, dark = false, onToggleTheme,
-  onOpenAgenda, onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
+  onOpenAgenda, onOpenCompany, onOpenAccount, onOpenCode, onOpenObservability, onExitDemo, onLogout,
 }: Omit<Props, "open" | "user"> & { user: AuthUser }) {
   const [page, setPage] = useState<Page>(startPage);
   const listens = useChoices().on;
@@ -153,6 +155,7 @@ function SettingsDialog({
           <div className="aj-body">
             <div className="aj-group">
               {row(<UserRound size={20} aria-hidden="true" />, "Mi cuenta", () => setPage("account"), user.name)}
+              {onOpenAccount && row(<AtSign size={20} aria-hidden="true" />, "Tu correo AgntiaPro", leave(onOpenAccount), "Para entrar")}
               {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
               {row(<GitBranch size={20} aria-hidden="true" />, "GitHub", () => setPage("github"), githubHint)}
               {row(<AudioLines size={20} aria-hidden="true" />, "Asistente", () => setPage("assistant"), listens ? "Encendido" : "Apagado")}

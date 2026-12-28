@@ -130,6 +130,27 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     if (JSON.stringify(input.datos ?? null).length > 60_000) throw new AppError("Ese mensaje es demasiado grande", 413);
     return c.json({ n: rooms.post(`${c.get("ctx").tenantId}:${code}`, input.de, input.tipo, input.datos ?? null) });
   });
+  /** VOZ_SALA_V1 - la voz de la sala cuando los dos móviles no se alcanzan. Pasa de largo: no se guarda ni se escribe en ningún sitio. */
+  const HZ = [8000, 16000, 22050, 24000, 44100, 48000], quien = z.object({ de: roomId });
+  app.post("/sala/:code/voz", async (c) => {
+    const code = roomCode.parse(c.req.param("code")), { de, hz } = quien.extend({ hz: z.coerce.number().refine((n) => HZ.includes(n)) }).parse(c.req.query());
+    if (Number(c.req.header("content-length") ?? 0) > 128_000) throw new AppError("Ese trozo de voz es demasiado grande", 413);
+    const audio = new Uint8Array(await c.req.arrayBuffer()); if (audio.length > 128_000) throw new AppError("Ese trozo de voz es demasiado grande", 413);
+    if (audio.length) rooms.habla(`${c.get("ctx").tenantId}:${code}`, de, hz, audio);
+    return c.body(null, 204);
+  });
+  app.get("/sala/:code/voz", (c) => {
+    const code = roomCode.parse(c.req.param("code")), { de } = quien.parse(c.req.query()), text = new TextEncoder(); let fin = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(out) {
+        const give = (line: string) => { try { if ((out.desiredSize ?? 0) > -40) out.enqueue(text.encode(line)); } catch { fin(); } };
+        const calla = rooms.oye(`${c.get("ctx").tenantId}:${code}`, de, (hz, audio) => give(`data: ${hz} ${Buffer.from(audio).toString("base64")}\n\n`)), late = setInterval(() => give(": sigo\n\n"), 15_000); late.unref?.();
+        fin = () => { clearInterval(late); calla(); }; give(": hola\n\n"); c.req.raw.signal.addEventListener("abort", () => fin(), { once: true });
+      },
+      cancel() { fin(); },
+    });
+    return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" } });
+  });
   app.get("/sala/:code", async (c) => {
     const code = roomCode.parse(c.req.param("code"));
     const query = z.object({ de: roomId, desde: z.coerce.number().int().min(0).default(0) }).parse(c.req.query());

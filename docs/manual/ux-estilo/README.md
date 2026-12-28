@@ -10,6 +10,7 @@ Rama de trabajo para el nuevo estilo visual de la web (no Agntia Code). Aquí se
 - `NN-INFORME-*.md`: un informe por paso ejecutado (qué se hizo, archivos, capturas, pruebas, pendientes).
 
 ## Reglas
+- **Antes de tocar un botón, una pantalla o el logo: [05-NORMAS](05-NORMAS.md).**
 - Primero los tokens y los componentes compartidos; después las pantallas.
 - Inspirarse en el estilo de las fotos, sin copiar la marca, el logo ni los recursos de otros productos.
 - Cada paso con verificación: `pnpm typecheck`, pruebas de la web y capturas en móvil y escritorio.

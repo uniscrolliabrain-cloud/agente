@@ -95,7 +95,7 @@
 - [live-document-model.test.ts](../../../apps/web/tests/live-document-model.test.ts) · 2 — foreign tenant and duplicate identifiers rejected
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
 - [live-task-board.test.ts](../../../apps/web/tests/live-task-board.test.ts) · 2 — waiting and unknown states never become success
-- [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 1 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
+- [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 4 — los mundos de partida son válidos y cada uno lleva a quien entra
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
@@ -329,7 +329,7 @@
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
 - [motores.test.ts](../../../tests/motores.test.ts) · 3 — Modelos: cada motor usa su llave y ninguna prestada
-- [mundos.test.ts](../../../tests/mundos.test.ts) · 7 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
+- [mundos.test.ts](../../../tests/mundos.test.ts) · 9 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
 - [node-ref.test.ts](../../../tests/node-ref.test.ts) · 6 — canonicalNode normaliza acentos, mayusculas y espacios
 - [oauth-account-aliases.test.ts](../../../tests/oauth-account-aliases.test.ts) · 2 — los alias mal escritos no se aceptan
 - [oauth.test.ts](../../../tests/oauth.test.ts) · 6 — old refresh cannot overwrite a newly connected Google account
