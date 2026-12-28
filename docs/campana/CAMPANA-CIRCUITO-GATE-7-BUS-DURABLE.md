@@ -1,56 +1,65 @@
-# Gate 7 — Bus durable entero
+# Gate 7 — Bus durable: inventariar y cerrar huecos reales
 
-Campaña: cerrar el circuito entero. Simulado, nada construido. 2026-12-28.
-Regla: el repo no pierde nada, solo gana. Terminar y recablear; intervención grande = diagnóstico para auditoría cruzada.
-Depende de Gates 3, 5 y 6: causa, efecto y memoria viajan por el bus.
+Campaña: cerrar el circuito. Simulación documental en `Muse`; nada construido.
+**Prioridad de dependencia:** preparar la base durable antes de conectar receipts del Gate 5 y proyecciones de memoria del Gate 6.
 
-## Diagnóstico
+## Diagnóstico corregido
 
-- Append durable con idempotencia gobernada ya existe: la base es buena.
-- Dispatch en vivo sin ack en kernel y cognitivo (`subscriber.ts`: "dispatch, not durable acknowledgement"). Si el proceso cae entre commit y consumo, el evento existe y nadie lo procesó, y nadie lo sabe.
-- Checkpoint/replay generalizado hoy a notificaciones (`recoverListener`, cursor) y reacciones, con test. Kernel y cognitivo siguen fuera.
-- Replay: cursor en store antes del límite y fallo explícito sin SQL (hoy), pero una sola página de 200 por llamada sin bucle hasta agotar (`bus.ts:407-460`). Recuperación de más de 200 eventos queda incompleta si el consumidor no repite.
-- `publicationKey` en 1 de ~73 emisores: idempotencia de publicación casi sin usar; reintentar puede duplicar.
-- Purga sin tombstone (`retention.ts`, reglas 7-365 días): borrar eventos no deja marca; un consumidor que vuelve no distingue "no pasó nada" de "pasó y se purgó". Huecos de `seq` indetectables.
-- Métricas volátiles, 32 emisiones sin atraso del bus ni outcome: no se ve el atasco hasta que duele.
+La primera lectura vio dispatch en vivo sin ACK en el subscriber genérico y extrapoló el hueco a todo el sistema. Eso es demasiado amplio. En la rama hay infraestructura durable real: `DurableEventSink`, `DurableProjector`, `CognitiveProjector`, `ReceiptMemoryProjector`, cursores/leases y mecanismos de replay en rutas concretas. Su existencia no demuestra que todos los consumidores estén montados, pero tampoco permite afirmar que todos carezcan de checkpoint.
 
-## Qué termina y qué recablea
+El trabajo no es “crear bus durable entero” desde cero. Es descubrir qué patrón durable existe, dónde se instancia, qué workers lo ejecutan, qué consumidores siguen en dispatch volátil y qué garantías tienen los emisores.
 
-Termina: el consumo durable para todos los consumidores, no solo dos.
-Recablea: `recoverListener` existente se extiende a kernel y cognitivo; `publicationKey` existente se adopta en los emisores; la purga existente gana tombstone.
-Diagnóstico para auditoría cruzada: cambiar el almacén del bus o su modelo de entrega. No hace falta; queda diagnosticado.
+## Inventario obligatorio
 
-## Contrato
+Crear una matriz por consumidor/emisor con:
+- nombre, evento(s), tenant/scope y propietario;
+- publisher y transacción/outbox;
+- sink/almacenamiento y clave de idempotencia;
+- subscriber/worker real y bootstrap/montaje;
+- cursor/lease/inbox/checkpoint y momento exacto del ACK;
+- retry/backoff/dead-letter/replay y límites por lote;
+- comportamiento ante duplicado, orden y evento revocado;
+- métricas de lag, edad del evento más antiguo y fallos;
+- tests de caída existentes y faltantes.
 
-1. **Todo consumidor con cursor.** Kernel, cognitivo, notificaciones, reacciones: checkpoint persistido, ack tras procesar, replay desde cursor al arrancar. Dispatch en vivo queda como acelerador, nunca como única vía.
-2. **Replay hasta agotar.** Bucle de páginas con cursor hasta vaciar; recuperación completa o error explícito, nunca parcial silenciosa.
-3. **PublicationKey en todo emisor.** Cada publicación declara clave de idempotencia ligada a causa (Gate 3); republicar lo mismo no duplica. Emisores sin clave: lista visible que baja a cero, no silencio.
-4. **Tombstone en purga.** Purgar deja marca con rango de `seq` y motivo; consumidor que detecta hueco lo declara y pide resincronización, no sigue como si nada.
-5. **Atraso visible.** Métrica de atraso por consumidor (eventos sin ack, edad del más viejo) en observabilidad; atasco se ve antes de doler.
-6. **Orden y causa.** Replay respeta orden por tenant y cadena de causa; un efecto no se consume antes que su decisión.
+Clasificar cada fila: **implementado**, **instanciado**, **montado en runtime**, **probado**. No usar esos estados como sinónimos.
 
-## Patchset simulado
+## Contrato mínimo
 
-- Extender `recoverListener` a consumidores kernel/cognitivo reutilizando el mecanismo de notificaciones.
-- `bus.ts`: bucle de replay hasta agotar con cursor; sin cambiar su almacén.
-- Emisores: adopción de `publicationKey` por familias, con lista de pendientes visible en CI.
-- `retention.ts`: tombstone al purgar; detección de hueco en consumidores.
-- Observabilidad: atraso por consumidor sumado a las métricas existentes.
+1. Dispatch en vivo puede acelerar; no puede ser el único mecanismo para un consumidor que promete procesamiento durable.
+2. El ACK/checkpoint se confirma después de procesar o de registrar durablemente el trabajo derivado. Nunca antes.
+3. Replay paginado continúa hasta agotar o informa cursor/estado pendiente de forma explícita. No asumir que una llamada recupera todo.
+4. La idempotencia se define por semántica del evento/efecto. Añadir publication key a emisores que puedan repetirse y que carezcan de protección equivalente; no imponer una clave mecánica a eventos cuyo contrato ya garantiza unicidad.
+5. La entrega puede ser al menos una vez. “Exactly once” solo puede afirmarse para una frontera concreta demostrada; los efectos externos requieren idempotency key del proveedor o reconciliación.
+6. Orden por tenant/causa se documenta donde sea requisito. No bloquear todos los eventos globalmente por una suposición.
+7. Retención y tombstones: detectar huecos cuando sea necesario sin retener payload personal contra política de borrado. Tombstone mínimo, no copia del evento purgado.
+8. Métricas por consumidor: backlog, lag, edad del más antiguo, reintentos, dead-letter y último checkpoint. Alertas externas para workers críticos.
 
-## Puertas que pueden fallar
+## Fases
 
-- Test de caída: commit de evento, matar proceso antes de consumo kernel/cognitivo; al volver, ambos consumen exactamente una vez.
-- Test: 1.000 eventos acumulados se recuperan enteros en replay, sin repetir llamada a mano.
-- Test: republicar con misma `publicationKey` no crea segundo evento ni segundo efecto.
-- Test: purgar un rango y volver con cursor anterior → hueco detectado y declarado, no salto silencioso.
+**7A — Mapa y prueba del patrón existente**
+- localizar todas las instancias de sink/projector, workers/ticks, subscribers genéricos, emitters y tablas;
+- probar al menos un proyector durable de cada familia y un consumidor volátil;
+- identificar si el gap es de implementación, montaje, scheduling, ACK, replay o test.
 
-## Riesgos si se hace mal
+**7B — Completar los huecos demostrados**
+- recablear consumidores kernel/cognitivo solo si no usan ya un proyector durable equivalente;
+- cerrar replay multipágina sin perder cursor ni ocultar errores;
+- aplicar idempotencia a emisores con riesgo real de duplicado;
+- añadir tombstone/lag únicamente donde el contrato de retención y recuperación lo requiera.
 
-- Ack antes de procesar = pérdida con buena conciencia. Ack solo tras efecto o registro durable del consumo.
-- Replay sin idempotencia en consumidores = efectos duplicados al recuperar. Cursor + publicationKey + claim van juntos o no van.
+## Puertas de aceptación
 
-## Criterio de cierre del gate
+- Caída entre persistencia del evento y dispatch: consumidor durable recupera el trabajo.
+- Caída durante proyección: reintento no duplica ni salta el evento.
+- Más de un lote de eventos: replay continúa o informa claramente lo pendiente.
+- Duplicado del mismo evento: efecto de proyección idempotente.
+- Evento purgado/revocado: no resucita en memoria ni expone payload borrado.
+- Las métricas demuestran el último checkpoint y el lag por consumidor.
+- La matriz no contiene consumidores críticos sin propietario ni estrategia de recuperación.
 
-Ningún evento confirmado se pierde ni se duplica por caída; recuperación completa tras parada larga; purga detectable; atasco visible.
+## No hacer
 
-Siguiente: Gate 8, pruebas de caída del circuito completo y encargo final.
+No duplicar `DurableProjector`, inbox, cursor, lease, outbox ni event store; no migrar el almacén; no prometer exactly-once global; no cambiar retención sin revisión de privacidad/legal; no marcar como desconectado un consumidor sin comprobar su montaje real.
+
+**Cierre:** todos los consumidores que requieren durabilidad tienen una ruta de recuperación probada; los demás están declarados explícitamente como best-effort.
