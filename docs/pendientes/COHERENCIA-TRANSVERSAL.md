@@ -38,7 +38,7 @@
 | Hablar | Muy unido. Cada turno junta conversación, memoria, ficha del profesional, datos de la empresa y trabajo de código | `engine/cognition/v2/runtime.ts` (`chat`) |
 | Memoria | Común a todos los agentes: pertenece a la persona, no al personaje | `engine/cognition/v2/` |
 | Hacer | El runtime trabaja con permisos y justificante | `engine/authority/`, `engine/execution/` |
-| Recordar lo hecho | Las tareas terminadas o fallidas, las acciones ejecutadas y los pasos de procedimiento se convierten en recuerdo. **No dicen de qué agente** | `engine/cognition/v2/receipt-kinds.ts` |
+| Recordar lo hecho | Las tareas terminadas o fallidas, las acciones ejecutadas y los pasos de procedimiento se convierten en recuerdo. **Pero ese recuerdo está casi vacío:** ver el apartado 8 | `engine/cognition/v2/receipt-kinds.ts` |
 | Sentir | A medias: ver los apartados 4 y 5 | `kernel/subscribers/events.ts` |
 | Pensar | Slow observa los turnos de conversación y atiende encargos. No observa los hechos de la empresa | `engine/cognition/v2/slow-observation.ts` |
 | Atención | Al hablar se elige el contexto. `GlobalAttentionWorkspace` solo se usa desde una ruta de consulta | `cognition-v2-routes.ts` |
@@ -62,7 +62,7 @@ Sin comprobar: Gaming, Elia y las aplicaciones de modelos.
 
 ## 5. Dónde se abre el circuito
 
-1. **Faltan avisos.** Hay 193 tipos definidos en `engine/events/types.ts` y una búsqueda automática localiza unos 50 con emisor. Es orientativo: algunos se emiten con el tipo en una variable. `assistant.tool.invoked`, «el agente ha usado una herramienta», está definido y nadie lo emite.
+1. **Faltan avisos.** Hay 193 tipos definidos en `engine/events/types.ts` y una búsqueda automática localiza unos 50 con emisor. Es orientativo: algunos se emiten con el tipo en una variable. `assistant.tool.invoked`, «el agente ha usado una herramienta», está definido y nadie lo emite. La prueba «todo SystemEventType del enum aparece en algun bus.emit» no lo detecta: busca el nombre en todo el código y lo encuentra en la propia lista de tipos.
 2. **Falta el agente en el aviso.** `source.personaId` existe, pero las tareas y acciones no lo rellenan. Lo llevan las fichas (como `agente`) y los pensamientos del kernel.
 3. **Hay avisos que no se recogen.** `ficha.changed` llega al bus y a las reacciones, pero no está entre los que el kernel convierte en pensamiento.
 4. **El grafo está partido en tres:** el de la empresa (`engine/business/graph.ts`), los pensamientos (`kernel/graph/`) y el cognitivo (`engine/cognition/v2/graph.ts`), que relaciona registros de memoria.
@@ -83,3 +83,82 @@ Todo avisa → cada aviso lleva su agente → el grafo lo une → Slow y Present
 - La [lista de pendientes](LISTA.md) tiene el grafo de varias capas y la atención global como «aparcado: no conectar hasta que la medición lo pida». El fundador los describe como la base. **Hay que decidir cuál manda**; aquí no se ha cambiado.
 - El repositorio está en [cierre](CIERRE.md) y no abre frentes nuevos. Falta decidir cuándo se retoma esto.
 - Los sprints hechos por el runtime (23 de diciembre) se archivaron el 26 y se conservan: ver [Guardado](GUARDADO.md). Son un antecedente de «el runtime lo hace y el agente lo cuenta», no la solución completa.
+
+## 8. Qué pasa cuando algo falla
+
+Comprobado el 28 de diciembre ejecutando el código de este commit con una base de datos de prueba, sin modificarlo.
+
+| Prueba | Resultado |
+|---|---|
+| Una tarea termina: «Llamar a Construcciones Pérez», resultado «aceptan 1200 euros» | El recuerdo guarda tipo, fecha e identificador. **Ni título ni resultado.** Al preguntar por ese cliente, el contexto cognitivo no lo trae. Las tareas recientes sí llegan al chat por otra vía (`sucesos`), pero solo con título y estado, de los últimos 7 días |
+| Añadir `personaId` al origen del aviso | Se guarda y llega hasta el recuerdo. El camino para saber quién lo hizo ya funciona |
+| Añadir un campo `agente` a los datos de `task.completed` | Se descarta sin avisar: el esquema no lo conoce |
+| Repetir el aviso de una tarea con su clave | No se duplica |
+| Repetirlo después de añadirle `personaId` | `EVENT_PUBLICATION_CONFLICT`: la huella cambia. Hay que preverlo para los trabajos a medias durante una actualización |
+| Un aviso que un proyector no puede procesar | Tras 5 intentos queda en `dead_letter` y **ese lector no avanza más en esa empresa**, ni un mes después. Los otros lectores siguen. Se detecta y se alerta, pero no se ha encontrado una herramienta para repararlo y seguir |
+| La base falla al escribir un aviso | `emit` no lanza error: devuelve `persisted: false`. Al crear una ficha, **la ficha queda guardada y su aviso se pierde** |
+| Un oyente en vivo está caído cuando sale el aviso | No lo recibe al volver |
+
+Pruebas del repositorio relacionadas: 57 ejecutadas, 55 PASS, 0 FAIL, 2 SKIP (las que piden un PostgreSQL aparte).
+
+### Dos repartos de avisos
+
+- **Duradero** (`DurableProjector`): cursor, orden, reintentos y sin repetidos. Lo usan la proyección cognitiva, los recibos del kernel y el recuerdo de recibos.
+- **En vivo** (`globalSubscribers`): solo existe en la memoria del proceso. De él dependen los pensamientos del kernel sobre lo ocurrido y las reacciones. Las reacciones se conectan en `index.ts`, no en `worker-entry.ts`: con un worker en proceso aparte, no ven lo que ese proceso emite.
+
+### Lo que ya es sólido y no hay que rehacer
+
+- **La puerta del kernel** (`engine/authority/gate.ts`): vuelve a comprobar persona, permiso, contenido y objetivo al aprobar y justo antes de soltar el trabajo. Lo que propone Slow siempre exige una persona.
+- **Slow**: trabajos con turno, caducidad y cinco intentos como máximo; no acepta pruebas inventadas ni contexto revocado.
+- **El diario duradero**: orden por empresa y detección de huecos y de cambios.
+- **El cierre de tareas**: publica con clave y se recupera. Es el modelo para lo demás.
+
+## 9. Cómo funcionaría
+
+Ejemplo: «Laia, dile a Juan que llame a Pérez mañana y me cuente».
+
+1. **Fast** contesta al momento con lo que ya tiene preparado.
+2. **Slow** lo convierte en propuesta: qué, cuándo, para quién y qué frase lo pidió.
+3. **El kernel** comprueba y, si hace falta, enseña a la persona el contenido exacto para aprobar.
+4. **El runtime** lo hace a su hora, una sola vez, con un paso de modelo si toca.
+5. **El hecho y su aviso se guardan juntos**, con el agente a quien se atribuye y la orden de la que viene.
+6. **El grafo** une orden, Juan, Pérez, llamada y resultado.
+7. **Slow y Presenter** lo apuntan en la vida de Juan, con enlace a la prueba.
+8. Al hablar con **Juan**, lo cuenta en primera persona. Al hablar con **Laia**, sabe que lo hizo Juan. En la ficha de Pérez aparece también. **Es el mismo hecho visto desde tres sitios, no tres copias.**
+
+### Reglas que no se rompen
+
+1. Si ocurrió, está escrito; si no está escrito, el agente no dice que lo hizo.
+2. Nada se hace dos veces por reintentar. Lo incierto se dice y se comprueba.
+3. Todo hecho tiene persona responsable, agente atribuido y origen.
+4. El agente atribuido lo pone el servidor, nunca el modelo, y no da permisos.
+5. Un aviso malo no detiene la vida de los demás. Excepción: una revocación de permiso o de fuente sí debe detener, para no enseñar algo retirado.
+6. El grafo y las memorias se pueden borrar y reconstruir desde el diario con el mismo resultado.
+7. Lo que Slow escribe no vuelve a despertar a Slow. Toda cadena tiene límite de pasos y de gasto.
+8. Sin nadie delante se apunta, porque eso son reglas y no gasta modelo. La interpretación de Slow espera a la persona, salvo alarma o cupo.
+9. Quien mira ve solo lo suyo. El permiso se comprueba al leer.
+
+«Robustez absoluta» no significa que nada falle, sino que ningún fallo pierda, repita, invente u oculte algo.
+
+## 10. Por dónde crecería
+
+Cada paso se apoya en el anterior y no se avanza sin su prueba. Todo usa piezas existentes.
+
+| | Paso | Pieza que ya existe | Prueba para darlo por bueno |
+|---|---|---|---|
+| 1 | Hecho y aviso, juntos: fichas, acciones, correo y alarmas | Transacciones y clave de publicación, como en las tareas | Cortar el proceso en medio: están los dos o ninguno |
+| 2 | Cada aviso dice qué agente | `source.personaId` | Toda tarea y acción nueva lo lleva, y un trabajo a medias sobrevive a la actualización |
+| 3 | El recuerdo tiene contenido | `FiveMemories.fromEvent` | «¿Qué pasó con Pérez?» trae el resultado, y borrar la fuente borra el recuerdo |
+| 4 | Un aviso malo se aparta, se repara y se retoma | `dead_letter` y sus alertas | El caso del apartado 8 deja pasar al siguiente, salvo revocaciones |
+| 5 | El kernel y las reacciones leen del diario | `DurableProjector` | Apagar, emitir y encender: lo recibe una vez |
+| 6 | El grafo une las capas | `cognition_v2_edges` y sus pruebas de origen | Borrar y reconstruir da lo mismo |
+| 7 | Slow observa hechos, agrupados por asunto | `SlowObservationBridge.observe`, que hoy nadie llama | Mil avisos no hacen mil llamadas, y su propia nota no lo despierta |
+| 8 | La ficha del profesional sale del grafo | `knowledge` y Presenter | Juan y Laia cuentan el mismo hecho, cada uno a su manera |
+| 9 | La propuesta llega al kernel y se aprueba viendo el contenido | `proposeFromSlow` y la revisión | Se aprueba exactamente lo que se ve; si cambia, no vale |
+| 10 | Entran las demás zonas, una a una | Los registros de capacidades | Fichas y tareas primero; agenda, documentos y hojas después; conectores de fuera al final |
+
+**Los pasos 1 a 4 son la base.** Conectar más aplicaciones antes solo multiplicaría avisos perdidos, sin nombre o sin contenido.
+
+### El punto de vista de un cliente
+
+Hoy todos los recuerdos se crean como privados de una persona de la empresa, y la mente exige ser miembro. Un cliente que entra no tiene sitio. Es una decisión de permisos anterior a cualquier pantalla: qué puede ver, de quién y hasta cuándo.
