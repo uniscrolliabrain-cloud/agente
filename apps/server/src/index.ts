@@ -10,6 +10,7 @@ import { jevPoliciesFromEnvironment } from "./engine/cognition/v2/jev-compositio
 import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
 import { attachOwnEar } from "./own-speech.ts";
+import { attachVozDirecta, DIRECT_PATH, vozDirectaKey } from "./voz-directa.ts";
 import { createStore } from "./db.ts";
 import { backgroundFailure } from "./log.ts";
 
@@ -292,8 +293,10 @@ const server = serveHttp
       console.log(`Laia ${config.mode} API ready at ${config.publicUrl}`),
     )
   : null;
-// VOZ_PROPIA_V1 - el dictado en directo entra por aquí con su pase; nada más admite WebSocket.
-if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar);
+// VOZ_PROPIA_V1 y VOZ_DIRECTA_V1 - el dictado y las voces en directo entran por aquí con su pase; nada más admite WebSocket.
+const directKey = vozDirectaKey();
+if (server && config.ownEar) attachOwnEar(server as import("node:http").Server, config.ownEar, undefined, directKey ? [DIRECT_PATH] : []);
+if (server && directKey) attachVozDirecta(server as import("node:http").Server, { key: directKey, alone: !config.ownEar });
 const shutdown = () => {
   alerts.stop();
   reactions.stop();

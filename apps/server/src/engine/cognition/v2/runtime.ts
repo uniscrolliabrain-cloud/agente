@@ -492,7 +492,7 @@ export class CognitionV2Runtime {
       this.knowledge?.dossier(identity, personaId ?? "agntia-laia") ?? null,
       guestMission(this.db, this.records, { tenantId: identity.tenantId, actorId: identity.actorId, threadId }, personaId),
       this.previousBusiness(identity, origins[0]), shared?.bridge(identity, threadId) ?? ""]);
-    return { personaId, found, profileDigest, history, codeWork, savedDossier, guest, business, bridge };
+    return { personaId, found, profileDigest, origins, history, codeWork, savedDossier, guest, business, bridge };
   }
   private async readAheadProfile(identity: CognitiveIdentity, personaId: string) {
     if (!this.personaRegistry) return null;
@@ -513,6 +513,39 @@ export class CognitionV2Runtime {
   /** RESPUESTA_ADELANTADA_V1 - reads what the next reply will need, while the person has only started to talk. */
   async warm(identity: CognitiveIdentity, input: { threadId: string; agent?: string }): Promise<void> {
     if (aheadEnabled() && this.tenants.has(identity.tenantId)) await this.aheadBase(identity, input.threadId, input.agent, true).catch(() => {});
+  }
+  /** VOZ_DIRECTA_V1 - what a voice that talks by itself may know about these words: the same checked context a reply
+   * reads, already written, plus what Slow has left. Nothing is stored, nobody is answered and it grants nothing. */
+  async voiceNotes(identity: CognitiveIdentity, input: { threadId: string; words: string; first: boolean; agent?: string; state: Record<string, unknown> }): Promise<{ who: string; facts: string[]; slow?: string } | null> {
+    if (!this.tenants.has(identity.tenantId)) return null;
+    const { threadId, words, first } = input, base = await this.aheadBase(identity, threadId, input.agent, first);
+    if (!base) return null;
+    const { personaId, found, profileDigest, origins, history, codeWork, savedDossier, guest, bridge } = base;
+    const professional = found?.professionalContext ?? null, asked = lastHumanText(history);
+    const question = words.trim() ? askedWith(words, asked) : asked || "Qué hay pendiente";
+    // Slow sigue la conversación en segundo plano; lo que deje se recoge en la próxima pasada.
+    if (words.trim()) void this.hearing(identity, threadId, words, personaId ?? "home").catch(() => {});
+    const compose = async () => {
+      const [snapshot, facts, before, delivered] = await Promise.all([
+        this.context.prepared(identity, professionalContextQuery(question, professional?.context?.topics ?? []), first ? 4000 : 1500, first ? 12 : 5, question),
+        guest.asGuest ? null : this.companyFacts?.(identity, question).catch(() => null) ?? null,
+        first && !guest.asGuest ? this.summaries?.render(identity, threadId, personaId ?? null, history.length > 0).catch(() => "") ?? "" : "",
+        this.presenter.deliver(identity, threadId, { personaId: personaId ?? null, profileDigest, origins }).catch(() => null)]);
+      const about = first && savedDossier && !guest.asGuest ? renderDossier(savedDossier, new Date(), words).map((versions) => versions[0] ?? "") : [];
+      return {
+        who: (found ? renderConversationProfile(found.profile) : "Eres LAIA. Conversa en español.") + clockText(input.state) + renderAuthenticatedHumanContext(identity) + renderPublishedProfessionalContext(professional) + guest.text,
+        facts: [...(first ? [history.map(({ role, content }) => `${role === "user" ? "Persona" : "Tú"}: ${content.slice(0, 800)}`).join("\n"), bridge, renderCodeWork(codeWork)] : []),
+          ...snapshot.segments.map((segment) => segment.text), ...(facts ? [first ? facts.versions[0] ?? "" : facts.mentioned] : []), before, ...about],
+        ...(delivered ? { slow: delivered.lines } : {}),
+      };
+    };
+    return this.context.freshPass(async () => {
+      await this.context.assertAuthorized(identity);
+      return personaId && professional?.context ? this.withProfessional(identity, professional, async () => {
+        const now = await this.readAheadProfile(identity, personaId);
+        if (!now || digest(now) !== profileDigest) throw Error("PERSONA_CONVERSATION_REVOKED");
+      }, compose) : compose();
+    });
   }
   /** RESPUESTA_ADELANTADA_V1 - starts thinking the answer to what is understood so far. It has no tools, writes no
    * turn, prompt or receipt, and nobody is answered: chat() uses it only after its own checks. null: nothing to anticipate. */

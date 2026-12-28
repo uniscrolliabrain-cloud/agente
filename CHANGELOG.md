@@ -6,6 +6,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Terminar todo
 
+- El juego gana el bosque de las dos orillas y un mundo nuevo, Nácar y Aérea, en su menú.
 - Un chat por agente, con sus conversaciones cosidas en una línea del tiempo: título, fecha y dos líneas.
 - Sin empresa conocida no se hace nada. Una llamada no se marca dos veces y se aprueba justo lo que se ve.
 - «Hecha a medias» y «Sin hacer»: un trabajo ya no dice que está hecho si no lo está.
@@ -20,6 +21,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Voz y juego
 
+- Prueba de voces en directo (GPT-Live 1.2, Muse Realtime y Gemini Duplex) en una ventana que no tapa la app. Solo para el fundador. Sin probar todavía con OpenRouter de verdad.
 - Dictado propio con Parakeet v3 en lugar de Nemotron. Con las mismas frases de prueba, los fallos bajan del 7 % al 2 % en limpio y del 61 % al 36 % con mucho ruido.
 - Juego: los botones vuelven a ser los de siempre, se abre tumbado y la charla sale con el botón de escribir. Bocadillos que se escriben mientras se habla, eco en las voces y Elia que sigue y lleva a los sitios.
 - Las voces de los personajes ya no se cortan cuando la red parte el audio. La voz de la sala pasa por el servidor si los móviles no se alcanzan.

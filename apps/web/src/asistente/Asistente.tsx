@@ -9,6 +9,7 @@ import { briefAnswer, callsStatus, hear, speech, type CallAgent } from "../api/c
 import { ApiError } from "../api/client";
 import type { SpokenEvent } from "../hooks/useChat";
 import { useCall } from "../lib/call";
+import { useVoces } from "../voces/estado";
 import { loudspeaker } from "../lib/call-audio";
 import { CallVoice } from "../lib/call-voice";
 import { dictating, onDictation } from "../ux/speech-recognition";
@@ -73,7 +74,7 @@ async function tellTool(name: ToolName, text: string, signal: AbortSignal): Prom
 }
 
 export default function Asistente(props: Props) {
-  const { on, awake } = useChoices(), call = useCall(), { state } = useRunning();
+  const { on, awake } = useChoices(), call = useCall(), { talking: trying } = useVoces(), { state } = useRunning();
   const [view, setView] = useState<View>(QUIET);
   const [visible, setVisible] = useState(() => document.visibilityState === "visible");
   const [busyMic, setBusyMic] = useState(dictating);
@@ -82,7 +83,7 @@ export default function Asistente(props: Props) {
   latest.current = props;
   const motor = useRef<Motor | null>(null);
   const waiting = useRef<{ signal: AbortSignal; send(): boolean; failed(message: string): void } | null>(null);
-  const listening = on && visible && !busyMic && !call;
+  const listening = on && visible && !busyMic && !call && !trying;
 
   useEffect(() => { const change = () => setVisible(document.visibilityState === "visible"); document.addEventListener("visibilitychange", change); return () => document.removeEventListener("visibilitychange", change); }, []);
   useEffect(() => onDictation(() => setBusyMic(dictating())), []);

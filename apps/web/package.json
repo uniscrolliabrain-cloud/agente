@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build -c vite.sitio.config.ts",
+    "build": "vite build && vite build -c vite.sitio.config.ts && vite build -c vite.nacar.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
@@ -22,9 +22,11 @@
     "lucide-react": "^0.460.0",
     "meshoptimizer": "1.3.0",
     "onnxruntime-web": "1.22.0",
+    "nipplejs": "1.0.4",
     "playcanvas": "2.25.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
+    "simplex-noise": "4.0.3",
     "simli-client": "3.2.0",
     "vosk-browser": "0.0.8"
   },

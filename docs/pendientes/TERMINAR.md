@@ -9,9 +9,9 @@
 | 3. Nada se pierde | Acciones, fichas y grafo se guardan con su aviso. Un aviso malo se aparta y no para a los demás. Reloj con hora local | El correo guarda primero y avisa después; un corte justo en medio pierde ese aviso, no el correo |
 | 4. Memoria | Quién, para quién y qué salió, en frases | — |
 | 5. Datos de clientes | «Borrar y olvidar», aviso al borrar, correo semanal apagado, anonimizador, registro sin correos | Encender el correo semanal. Revisión legal. Pasar el anonimizador por cualquier salida nueva de datos |
-| 6. Hablar y hacer | Encargar procedimientos y llevar la agenda desde el chat. Once recetas listas para cargar | Cargar las recetas en producción. Recorrer el grafo con saltos desde el chat |
+| 6. Hablar y hacer | Encargar procedimientos y llevar la agenda desde el chat. Once recetas cargadas en producción el 28-12-2026 | Recorrer el grafo con saltos desde el chat |
 | 7. Todas las apps | Fichas, Drive, agenda y alarmas cuentan lo que hace un agente. Tope de uso al día | Hojas, Estudio y Gaming no se manejan desde el chat. Niveles «solo / prepara / contigo» |
-| 8. Bosque, voces y lo rescatado | — | Sus ramas siguen vivas en manos de otros agentes; se integran una a una cuando acaben |
+| 8. Bosque, voces y lo rescatado | El bosque de las dos orillas, Nácar y Aérea (`/nacar/`), la prueba de voces en directo y las auditorías de todos los agentes | Probar los tres en un móvil de verdad |
 | 9. Cierre | — | Dos revisiones seguidas, de agentes distintos, sin fallos graves |
 
 ## Interruptores

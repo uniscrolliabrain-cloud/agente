@@ -1,0 +1,42 @@
+{
+  "id": "nacar-aerea",
+  "nombre": "Nácar / Aérea",
+  "version": 1,
+  "entrada": "index.html",
+  "motor": "playcanvas-2.25.0",
+  "construccion": "vite build -> dist/",
+  "documentacion": "juego/nacar-aerea/README.md",
+  "licencias": "assets/LICENCIAS.md",
+  "zonas": [
+    { "id": "N01", "nombre": "Ensenada de la Aguja", "medio": "costa" },
+    { "id": "N02", "nombre": "Jardín de los Faroles", "medio": "mar" },
+    { "id": "N03", "nombre": "El Desfiladero del Canto", "medio": "mar" },
+    { "id": "N04", "nombre": "Nácar · Plaza de las Mareas Menores", "medio": "abismo" },
+    { "id": "N05", "nombre": "Archivo de la Ballena", "medio": "abismo" },
+    { "id": "N06", "nombre": "La Sima del Umbral", "medio": "umbral" },
+    { "id": "N07", "nombre": "El Barrio del Revés", "medio": "abismo", "escena": false },
+    { "id": "N08", "nombre": "Bazar de las Cosas Inútiles", "medio": "abismo", "escena": false },
+    { "id": "N09", "nombre": "El Comedor de las Tres Mareas", "medio": "abismo", "escena": false },
+    { "id": "N10", "nombre": "Jardines del Pulso Lento", "medio": "mar", "escena": false },
+    { "id": "N11", "nombre": "Clínica de las Aletas", "medio": "mar", "escena": false },
+    { "id": "N12", "nombre": "El Arrecife de los Resonadores", "medio": "mar", "escena": false },
+    { "id": "N13", "nombre": "Talleres de la Luz Tenaz", "medio": "abismo", "escena": false },
+    { "id": "N14", "nombre": "Mercado Vertical de las Corrientes", "medio": "abismo", "escena": false },
+    { "id": "N15", "nombre": "Cementerio de las Formas", "medio": "abismo", "escena": false },
+    { "id": "N16", "nombre": "El Umbral de Agua Doble", "medio": "abismo", "escena": false },
+    { "id": "N17", "nombre": "La Asamblea de los Tres Anillos", "medio": "abismo", "escena": false },
+    { "id": "N18", "nombre": "El Refugio de las Lámparas Lejanas", "medio": "abismo", "escena": false },
+    { "id": "A01", "nombre": "Aérea · Dársena del Alisio", "medio": "aerea" },
+    { "id": "A02", "nombre": "El Arco de las Cuerdas", "medio": "aerea" },
+    { "id": "A03", "nombre": "Jardín de las Semillas Huecas", "medio": "aerea" },
+    { "id": "A04", "nombre": "La Aguja de Asteria", "medio": "aerea" },
+    { "id": "A05", "nombre": "El refugio de Horizonte", "medio": "aerea", "escena": false }
+  ],
+  "viajes": [
+    { "id": "ascensor", "desde": "N06", "hasta": "A01", "tipo": "ascensor" },
+    { "id": "tirolina-a01", "desde": "A01", "hasta": "A01", "tipo": "tirolina" },
+    { "id": "tirolina-a02", "desde": "A02", "hasta": "A03", "tipo": "tirolina" }
+  ],
+  "habitantes": 28,
+  "persistencia": { "clave": "nacar-aerea-v1", "tipo": "localStorage" }
+}

@@ -3,6 +3,7 @@ import { CompanyBrandContext, useCompanyBrand } from "./lib/company-brand";
 import { MODULO_IDS } from "@agente/domain/fichas";
 import { MODELO_APP_IDS } from "@agente/domain/modelos-chat";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useVoces } from "./voces/estado";
 import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
@@ -73,6 +74,7 @@ import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
 const Asistente = lazy(() => import("./asistente/Asistente"));
 const LiveCall = lazy(() => import("./components/LiveCall"));
+const Voces = lazy(() => import("./voces/Voces"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
 const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
@@ -271,7 +273,7 @@ function Application() {
     [resolveView],
   );
 
-  const call = useCall();
+  const call = useCall(), trying = useVoces();
   const assistantOn = useChoices().on;
   // Nadie entra en el chat de otro: «pásame con Marcos» abre el de Marcos, con lo pedido escrito y sin enviar. En llamada, sigue la llamada.
   const handoff = useRef<(to: InterlocutorRef, draft: string) => void>(() => undefined);
@@ -304,7 +306,7 @@ function Application() {
     void talkTo(to.kind === "persona" ? to.personaId : null, draft).then((thread) => { if (mode && thread) startCall(mode); });
   };
   // VOLVER_A_INICIO_V1 - solo sale del chat; cualquier otra pantalla se queda como estaba.
-  useReturnHome(Boolean(call) || activeChat.busy, () => { setMobileChat(false); if (viewNow.current === "chat") { setSplit(null); setView("today"); } });
+  useReturnHome(Boolean(call) || trying.talking || activeChat.busy, () => { setMobileChat(false); if (viewNow.current === "chat") { setSplit(null); setView("today"); } });
   // REGALO_V1 - entrar por el enlace abre una conversación nueva con LAIA y, al terminar la animación, la llamada.
   const [gift, setGift] = useState(giftToken);
   const giftStage = useGiftStage(), giftThread = useRef<string | "opening" | null>(null);
@@ -757,6 +759,9 @@ function Application() {
         else if (screen === "gaming") openStudio();
         else selectView(screen as AppView);
       }} /></Suspense>}
+
+      {/* VOZ_DIRECTA_V1 - flota sobre cualquier pantalla y sigue al cambiar de sitio. */}
+      {trying.open && !demoSession && auth.user && <Suspense fallback={null}><Voces key={auth.user.id} chat={activeChat} /></Suspense>}
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 

@@ -1,0 +1,30 @@
+# MT04 — Auditoría estática de transporte AgntiaPro
+2026-12-28. voice@110167638e3592a8b2f82cfdea192b22e09bed75, base main 8bada8b1bfdc139cdf22a4b943cbc288bc7c675b. No acceso a host real, tráfico ni estadísticas SDK. NOT_RUN. Los rangos corresponden al corte. La ruta Caddyfile supuesta no existe en dicho lugar y búsqueda de flush_interval no devolvió resultados; no se ha verificado proxy desplegado ni configuraciones de red.
+
+## Topología actual verificada
+- Captura: openMic → AudioWorklet → hilo UI → gate → LiveEar WS → proxy Node localhost → Nemotron Python. Scribe WS directo como fallback. Si falla commit, enviar WAV por HTTP.
+- Voz: LLM delta → CallVoice → POST /api/calls/speech → Pocket TTS local → stream PCM → CallVoice → AudioBufferSource por chunk o avatar.
+- Vídeo: CallVoice → SDK Anam o Simli con audio sintetizado → pista/elemento audiovisual remoto. No se ha leído implementación interna SDK/ICE, ni demostrado transporte exacto. Retorno a altavoz existe.
+- Control y permisos: llamadas HTTP capturan sesión/tenant y verifican cabecera respuesta; WS propio pase 30 s de un uso. No relajar.
+- Observación: CallClock ya muestra tramos y mediana de 40 turnos recientes; es estimación, no medición física.
+
+## 14 candidatos (algunos complementan MT03)
+| ID | Evidencia | Candidato, experimento y cautela |
+|---|---|---|
+| A04-01 | call-audio.ts:83,90–103: worklet acumula 1024 frames, postMessage(b.slice()); 64 ms a 16 kHz, 21.3 ms a 48 kHz. | Usar duración fija en ms basada en sampleRate, comparar 20/40/64, no confundir quantum del render con paquete de red. Si baja tamaño, controlar carga de mensajes/ASR. |
+| A04-02 | call-audio.ts:87–103: solicita AEC, NS y AGC; crea contexto a 16k o fallback; no mide ajustes de pista ahí. | Registrar getSettings allowlist, sample rate real de contexto, statechange; medir coste de conversión y eco en altavoz/BT sin desactivar protecciones de forma global. |
+| A04-03 | call-audio.ts:103–119: RMS, VAD, callbacks y WAV en hilo principal. LiveCall.tsx:143,161 actualiza React y CSS. | Bajo interacción móvil puede haber jitter/GC. Medir gaps con currentFrame en worklet y performance.now al recibir; desacoplar visualización a 10–20 Hz si se prueba; mover conversión/ring a Worker solo ante evidencia. |
+| A04-04 | call-listen.ts:11–17,72–82 codifica PCM a base64 y concatena strings; JSON cada envío. | PCM 16k mono 16bit 32 kB/s; base64 42.7 kB/s + JSON (33% overhead codificación). 48k triplica. Probar WS binario solo propio, versión y validación; mantener adaptador Scribe. |
+| A04-05 | call-listen.ts:9,29–32,72–82 no expone bufferedAmount ni acota held ni comprueba readyState en flush. | Cola puede crecer al conectar o congestionar; medir queued capture age y bufferedAmount, límite de duración y fallback sin pérdida semántica. No descartar silenciosamente trozos ni reordenar commit. |
+| A04-06 | calls.ts:218–222 consulta salud para emitir pase; own-speech.ts:60–104 pase RAM 30s y puente HTTP upgrade timeout 3s; inner.pipe(socket).pipe(inner). | Los pases y proxy actuales son útiles; medir token, WS open, session_started, upgrade, ACK. No afirmar que pipe carece de backpressure. Probar espera de ready acotada; si escala a replicas, afinidad/pase validado central bajo diseño autorizado. |
+| A04-07 | api/calls.ts:48–65 usa fetch por frase (PCM body stream). calls.ts:167 HTTP response octet-stream. | Puede reutilizar conexión HTTP según navegador/proxy; no sumar TLS por cada frase sin medir. Instrumentar llegada de headers, primeros bytes, gaps, número de conexiones y proxy con fixture. |
+| A04-08 | call-voice.ts:85,255–274 acumula 4800 bytes y conserva byte impar; a 24k son 100 ms. | Primer chunk/gaps sujeto a coalescing; barrer 40/80/100 ms con salida según rate. Preservar alineación PCM y epoch. |
+| A04-09 | call-audio.ts:10–28 crea buffer y source por push, programa +200ms si cursor quedado atrás y no hay cota explícita al audio programado, onended limpia. | Controlar cola máxima (segundos de PCM), margen adaptado a jitter observado, registrar underruns; experimentar worklet de salida o AudioBufferSource mejorado. No descartar audio confirmado. |
+| A04-10 | call-audio.ts:119 genera WAV al cerrar incluso si live.finish dará texto; LiveCall.tsx:165 usa fallback solo si hace falta. | Diferir serialización WAV con closure/fixture preservado; medir trabajo de CPU y RAM al final de turno (fallback sigue disponible). |
+| A04-11 | LiveCall.tsx:76 calcula lead a partir de remaining(); call-timing.ts:61–68 guarda audible estimado; call-face.ts:8,35 y call-face-simli.ts:6,82 usan 500/400 ms. | No confundir lead modelado con audio real. Añadir playhead/getOutputTimestamp donde proceda, WebRTC stats SDK si disponible y loopback acústico. |
+| A04-12 | call-voice.ts:225–242,277–293 run espera change() que espera openFace; LiveCall.tsx:99–107 token + import SDK en paralelo; ambos SDK wrappers esperan hasta 15s (call-face.ts:17–29; simli:66–75). | La primera frase puede estar preparada pero bloqueada por apertura de cara; el límite no es garantía de tiempo total, token/import pueden añadir tiempo. Probar apertura paralela audio-first con una sola fuente audible; identidad y epoch intactos. MT06 profundiza. |
+| A04-13 | call-face-simli.ts:11–42,77–82 resample 24→16k con estado; PIECE 6000 bytes (187.5ms a 16k) es máximo por send en este loop, no espera obligatoria de 187.5ms. | Medir CPU y tiempo de entrega real del SDK, tail de resampler al final y cambio de rate; no romper formato esperado. Anam y Simli retrasos fijos son modelos no telemetría. |
+| A04-14 | LiveCall.tsx:69–76,88–89,180–193 reanuda contexto y almacena reportes cuando timed; call-timing.ts:50,102–125 40 turnos y mediana solo audible disponible. | Registrar latencia de arranque, resume/error/suspend, p95/p99 y fallos/sin audio, device mode sin identificadores. No afirmar que todo silencio se debe a red. |
+
+## Priorización
+P0 A04-11/12: medir audio audible y aislar arranque avatar. P1 A04-03/05/08/09/10, con optimización localizada. P2 comparación WS vs RTC en laboratorio manteniendo motor e identidad. Gate: no cambio de producción antes de evidencias.

@@ -1,13 +1,13 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 151 archivos, 20.576 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 156 archivos, 21.006 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
 Asistente de voz: «hey Laia» y reconocer solo tu voz.
 
-- [Asistente.tsx](../../../apps/web/src/asistente/Asistente.tsx) · 226 líneas · lo usan 2 — «hey Laia»: escucha mientras la aplicación está delante y contesta en corto. Dentro: `reachable`, `Asistente`, `AssistantChat`.
+- [Asistente.tsx](../../../apps/web/src/asistente/Asistente.tsx) · 227 líneas · lo usan 2 — «hey Laia»: escucha mientras la aplicación está delante y contesta en corto. Dentro: `reachable`, `Asistente`, `AssistantChat`.
 - [AsistentePage.tsx](../../../apps/web/src/asistente/AsistentePage.tsx) · 112 líneas · lo usa SettingsMenu.tsx — Ajustes del asistente de voz. Dentro: `AsistentePage`.
 - [ajustes.ts](../../../apps/web/src/asistente/ajustes.ts) · 26 líneas · lo usan 4 — Lo que cada persona ha elegido, en su móvil. Dentro: `SLEEP_MS`, `choicesNow`, `choose`, `report`, `useChoices`.
 - [asistente.css](../../../apps/web/src/asistente/asistente.css) · 46 líneas · lo usan 2 — Estilos del asistente de voz.
@@ -72,7 +72,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
 - [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 111 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
-- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 436 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
+- [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 438 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 224 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 396 líneas · lo usan 2 — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
@@ -228,3 +228,11 @@ Gestos: ordenar, dividir pantalla, deslizar y dictar.
 - [split-pane.css](../../../apps/web/src/ux/split-pane.css) · 125 líneas · lo usa SplitPane.tsx — La misma lectura que en la app: una línea callada con un tirador corto en el centro, y el panel secundario con su propio borde.
 - [useOrderedList.ts](../../../apps/web/src/ux/useOrderedList.ts) · 378 líneas · lo usan 8 — Un solo gesto de orden para toda la capa compartida. Dentro: `useOrderedList`, `OrderDrag`, `OrderDropMarker`, `OrderedList`.
 - [useRailSwipe.ts](../../../apps/web/src/ux/useRailSwipe.ts) · 78 líneas · lo usan 4 — Un solo gesto para abrir y cerrar los menús laterales. Deslizar desde el borde izquierdo hacia el centro abre el menú; deslizar hacia el borde lo cierra. Dentro: `useRailSwipe`.
+
+## apps/web/src/voces
+
+- [Voces.tsx](../../../apps/web/src/voces/Voces.tsx) · 148 líneas · lo usa App.tsx — Ventanita flotante para hablar en directo con tres voces y cambiar de una a otra sin colgar ni dejar de usar la app. Dentro: `Voces`, `ChatVoces`.
+- [charla.ts](../../../apps/web/src/voces/charla.ts) · 186 líneas · lo usan 2 · 1 prueba — Lleva una llamada con una voz en directo: conecta, cambia de voz sin colgar, mide lo que tarda y encarga a Agntia lo que haga falta. Dentro: `Charla`, `Linea`, `Donde`, `Enchufe`, `Puertos`.
+- [estado.ts](../../../apps/web/src/voces/estado.ts) · 11 líneas · lo usan 4 — Guarda si la ventana de voces está abierta y si hay una llamada en marcha, para que lo sepa toda la app. Dentro: `showVoces`, `setTalking`, `useVoces`.
+- [sonido.ts](../../../apps/web/src/voces/sonido.ts) · 44 líneas · lo usa Voces.tsx — Abre el micrófono y el altavoz de las voces en directo, a la velocidad de sonido que piden (24 kHz). Dentro: `RATE`, `pcm16`, `openSound`, `Sonido`.
+- [voces.css](../../../apps/web/src/voces/voces.css) · 38 líneas · lo usa Voces.tsx — Ventanita flotante: no tapa la app ni atrapa el foco.
