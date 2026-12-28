@@ -8,6 +8,8 @@ import { speakable } from "../../../lib/call-voice";
 import { muestras } from "../../../lib/pcm";
 import type { BrainRequest } from "./characters";
 import type { GameAudio } from "./sound";
+import { porEfectos } from "../../../voz-fx/cadena";
+import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
 
 export interface GameVoiceInfo { id: string; nombre: string; tipo: string }
 /** Voces propias del motor del servidor, por si la lista no llega: así se puede elegir igual. */
@@ -25,7 +27,7 @@ export async function listVoices(): Promise<GameVoiceInfo[]> {
 }
 
 /** Pide una frase al motor propio y devuelve PCM a 24 kHz, o nulo si no está configurado o falla. */
-async function requestSpeech(voz: string, texto: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
+export async function requestSpeech(voz: string, texto: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
   const { session } = captureSession();
   if (!session?.token || isDemoSession()) return null;
   try {
@@ -50,7 +52,7 @@ export class GameVoice {
   get isSpeaking(): boolean { return this.speaking; }
   stop(): void { this.abort?.abort(); this.abort = null; this.speaker?.stop(); this.speaker = null; try { globalThis.speechSynthesis?.cancel(); } catch { /* sin voz del navegador */ } this.speaking = false; }
 
-  async speak(text: string, voz: string, hooks: { onSound?: () => void; onEnd?: () => void } = {}): Promise<void> {
+  async speak(text: string, voz: string, hooks: { onSound?: () => void; onEnd?: () => void } = {}, fx?: VozFxGuardado): Promise<void> {
     const said = speakable(text).slice(0, 600);
     if (!said) return;
     this.stop();
@@ -58,7 +60,7 @@ export class GameVoice {
     const ctrl = new AbortController(); this.abort = ctrl; this.speaking = true; this.last = said;
     try {
       const stream = await requestSpeech(voz, said, ctrl.signal);
-      if (stream && this.audio.ctx) { await this.playPcm(stream, ctrl.signal, hooks.onSound); return; }
+      if (stream && this.audio.ctx) { await this.playPcm(stream, ctrl.signal, hooks.onSound, fx); return; }
       if (stream) await stream.cancel().catch(() => undefined);
       if (!ctrl.signal.aborted) hooks.onSound?.();
       if (!ctrl.signal.aborted) await this.browserSpeak(said, voz, ctrl.signal);
@@ -67,9 +69,10 @@ export class GameVoice {
       hooks.onEnd?.();
     }
   }
-  private async playPcm(stream: ReadableStream<Uint8Array>, signal: AbortSignal, onSound?: () => void): Promise<void> {
+  private async playPcm(stream: ReadableStream<Uint8Array>, signal: AbortSignal, onSound?: () => void, fx?: VozFxGuardado): Promise<void> {
     let first = true; const ctx = this.audio.ctx; if (!ctx) { await stream.cancel().catch(() => undefined); return; }
-    const speaker = loudspeaker(ctx, 24000, this.audio.voiceOut ?? undefined); this.speaker = speaker; speaker.level(this.audio.volume.voz);
+    const box = await porEfectos(ctx, this.audio.voiceOut ?? ctx.destination, fx);
+    const speaker = loudspeaker(ctx, 24000, box.entra); this.speaker = speaker; speaker.level(this.audio.volume.voz);
     const reader = stream.getReader(), join = muestras();
     const stop = () => { speaker.stop(); void reader.cancel().catch(() => undefined); };
     signal.addEventListener("abort", stop, { once: true });
@@ -81,7 +84,7 @@ export class GameVoice {
         if (whole) { speaker.push(whole); if (first) { first = false; onSound?.(); } }
       }
       while (!signal.aborted && speaker.remaining() > 20) await new Promise((r) => setTimeout(r, 60));
-    } finally { speaker.stop(); signal.removeEventListener("abort", stop); if (this.speaker === speaker) this.speaker = null; }
+    } finally { speaker.stop(); box.quita(); signal.removeEventListener("abort", stop); if (this.speaker === speaker) this.speaker = null; }
   }
   private browserSpeak(text: string, voz: string, signal: AbortSignal): Promise<void> {
     return new Promise((resolve) => {

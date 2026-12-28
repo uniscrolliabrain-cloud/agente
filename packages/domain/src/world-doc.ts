@@ -1,4 +1,5 @@
 // MUNDO_3D_V1 y GRAN_MUNDO_V2 - lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos.
+import { vocesMundoSchema } from "./voz-fx.ts";
 import { z } from "zod";
 
 /** Suelo de 80 x 80 casillas de 1,25 m. Una letra por casilla; una letra por esquina para la altura. */
@@ -32,7 +33,9 @@ export const worldSettingsSchema = z.strictObject({ hour: z.number().min(0).max(
   /** MASTERMIND_V1 - `autonomo`: los personajes usan sus capacidades solos; `humano`: una persona los dirige. */
   mastermind: z.enum(["autonomo", "humano"]).optional(),
   /** CAMPUS_V1 - si este mundo tiene el campus, y qué zonas se han despejado para construir otra cosa. */
-  campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional() });
+  campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional(),
+  /** VOZ_FX_V1 - la voz diseñada de cada personaje y las recetas propias. */
+  voces: vocesMundoSchema.optional() });
 export const worldDocSchema = z.strictObject({
   v: z.literal(1), name: z.string().trim().min(1, "Ponle nombre").max(40),
   settings: worldSettingsSchema,
