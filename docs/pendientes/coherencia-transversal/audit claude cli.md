@@ -62,11 +62,13 @@ Estados: 🟢 funciona · 🟡 a medias · 🟠 construido sin usar · 🔴 no e
 - El [catálogo que ve el chat](../../../apps/server/src/chat-sop-catalog-routes.ts) corta en 50. Con 99, la mitad no se vería.
 - Los 99 tienen disparador `api`: ninguno arranca por correo, fecha o acontecimiento.
 
-### 4.2 Las aplicaciones viven fuera del bus
+### 4.2 La mayoría de las aplicaciones viven fuera del bus
 
-Busqué emisión de acontecimientos en correo, fichas, hojas, Drive, agenda, Elia, Modelos IA, Estudio y Agntia Code, y **no la encontré en sus archivos principales**. Consecuencias:
+> **Corregido el 28-12-2026.** La primera versión decía que fichas y correo tampoco avisaban. Era falso: ambos avisan desde [`app.ts`](../../../apps/server/src/app.ts) (`ficha.changed`, `email.received`, `email.sent`), y una ficha ganada ya genera una propuesta.
 
-- Ganar un cliente en una ficha o recibir un correo no es un acontecimiento para el sistema.
+Hojas, Drive, agenda, Elia, Modelos IA, Estudio y Agntia Code no emiten acontecimientos en sus archivos principales. Consecuencias:
+
+- Lo que se hace en ellas no es un acontecimiento para el sistema. Y lo de fichas y correo avisa, pero **no deja recuerdo** (ver [el camino](audit%20claude%20cli%20-%20camino.md)).
 - La cognición lee parte de esos datos porque alguien fue a buscarlos, no porque se enterara.
 - Correo tiene su propia aprobación, y Agntia Code la suya. Son prudentes, pero son **varias autoridades en vez de una**.
 
@@ -133,7 +135,7 @@ Cada paso se apoya en el anterior. No abriría ninguna aplicación nueva hasta p
 | 1 | **Contrato de SOP con prueba.** Añadir resultado esperado, éxito, fallo, dominio y permisos, sin romper los 99 | Un SOP sin criterio de éxito no se puede publicar | Bajo |
 | 2 | **Un SOP de punta a punta**, sin modelo: por ejemplo, vencimiento de una factura con `calculate` | Se ve quién lo pidió, quién autorizó, qué salió y si pasó la prueba; y nace su primera memoria procedimental | Bajo |
 | 3 | **Cargar el catálogo** por tandas, primero con `--ensayo`. Arreglar el corte de 50 y unir v1 con `procedures` | Laia encuentra el SOP adecuado, y Slow puede proponerlo | Medio: escribe en producción, necesita tu sí |
-| 4 | **Un registro para todas las apps.** Un acontecimiento con correlación al crear, cambiar, enviar o fallar | Ganar un cliente en una ficha lo ven el bus, la memoria y la observabilidad | Medio |
+| 4 | **Un registro para todas las apps.** Un acontecimiento con correlación al crear, cambiar, enviar o fallar | Crear un documento o cambiar una ficha lo ven el bus, la memoria y la observabilidad | Medio |
 | 5 | **Capacidades hijas en modo gobernado**, solo en la prueba y empezando por la gestoría | La gestoría se usa desde un SOP y pasa por el kernel | **Alto** |
 | 6 | **Puestos de verdad:** dominios, capacidades y evaluación de cada actor | Un actor no puede hacer lo que no figura en su puesto | Medio |
 | 7 | **Grafo con significado:** cliente, proyecto, persona, SOP y resultado enlazados por código, sin modelo | «¿Qué sabemos de este cliente?» se contesta recorriendo relaciones | Medio |

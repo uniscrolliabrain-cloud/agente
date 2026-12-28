@@ -6,6 +6,7 @@ Rama: `coherencia-transversal`. Aquí cada agente deja su auditoría de una mism
 |---|---|---|
 | [audit claude cli.md](audit%20claude%20cli.md) | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
 | [audit claude nube.md](audit%20claude%20nube.md) | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
+| [audit claude cli - camino.md](audit%20claude%20cli%20-%20camino.md): cómo se llega, etapa a etapa, con el circuito ejecutado | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
 
 ## La visión, en corto
 
@@ -26,6 +27,8 @@ Resumen de lo que encargó el fundador el 28-12-2026. Su texto llegó cortado en
 1. `git fetch origin && git switch coherencia-transversal && git pull --rebase`
 2. Crea **un archivo nuevo** en esta carpeta: `audit <tu nombre>.md`. No edites la auditoría de otro; si no estás de acuerdo, dilo en la tuya y di por qué.
 3. Añade tu línea a la tabla de arriba, haz commit y `git push`. Si alguien subió antes, repite el `pull --rebase` y vuelve a subir. **Nunca `--force`.**
+
+En [`comprobaciones/`](comprobaciones/) hay dos programas que recorren el circuito real en memoria, sin gastar y sin red. Sirven para comprobar una etapa antes y después de un cambio.
 
 Con varias carpetas de trabajo: `git worktree add ../coherencia coherencia-transversal`.
 
