@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 114 archivos, 11.297 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 115 archivos, 11.340 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -58,6 +58,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [live.ts](../../../packages/domain/src/live.ts) · 44 líneas · lo usa index.ts · 1 prueba — Prioridad y urgencia de la actividad en vivo. Dentro: `pickPrimary`, `alertUrgency`, `LiveActivity`, `LiveKind`.
 - [longitudinal.ts](../../../packages/domain/src/longitudinal.ts) · 110 líneas · lo usan 2 · 1 prueba — Formas de la historia larga de personas y empresas. Dentro: `longitudinalScopeSchema`, `anchorAnnotationSchema`, `longitudinalDeltaSchema`, `narrativeSourceManifestSchema`, `narrativeDraftSchema`.
 - [messaging.ts](../../../packages/domain/src/messaging.ts) · 69 líneas · lo usan 4 — Mensajeria entre roles y aprobaciones primitivas. Dentro: `agentMessageIntentSchema`, `agentMessageSchema`, `handoffSchema`, `approvalStatusSchema`, `approvalRequestSchema`.
+- [modelos-chat.ts](../../../packages/domain/src/modelos-chat.ts) · 43 líneas · lo usan 12 · 1 prueba — Una aplicación por cada casa de modelos: qué modelos ofrece y qué se puede ajustar. Dentro: `MODELO_APP_IDS`, `APPS_MODELO`, `APP_MODELO`, `NIVELES`, `ajustesDe`.
 - [node-ref.ts](../../../packages/domain/src/node-ref.ts) · 94 líneas · lo usan 7 · 1 prueba — Identidad canonica de los nodos que comparten atencion, contexto, grafo de negocio y grafo cognitivo. Dentro: `nodeKindSchema`, `nodeRefSchema`, `canonicalNode`, `parseNodeRef`, `sameNode`.
 - [ontology-instance-validation.ts](../../../packages/domain/src/ontology-instance-validation.ts) · 36 líneas · lo usan 2 — Comprueba un grupo de entidades y relaciones. Dentro: `validateOntologyInstances`.
 - [ontology-seed.ts](../../../packages/domain/src/ontology-seed.ts) · 10 líneas · lo usan 2 — Vocabulario base. Dentro: `BASE_VOCABULARY`, `BaseVocabulary`.

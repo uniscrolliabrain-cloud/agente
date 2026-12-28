@@ -1,4 +1,5 @@
 import { MODULO_IDS } from "@agente/domain/fichas";
+import { MODELO_APP_IDS } from "@agente/domain/modelos-chat";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {isRealSession, captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
 import { isPilotSpace, isSpaceConnected, SPACE_LABELS } from "../lib/connected-spaces";
@@ -107,7 +108,7 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
       icon: <FileText size={14} />,
       run: () => { close(); onSelectView("documents"); },
     },
-    ...(["drive", "docs", "hojas", "pdf", "correo", "perfil", ...MODULO_IDS, "projects", "whatsapp", "memory", "formation", "apps", "gaming", "elia"] as const).map((view) => ({
+    ...(["drive", "docs", "hojas", "pdf", "correo", "perfil", ...MODULO_IDS, "projects", "whatsapp", "memory", "formation", "apps", "gaming", "elia", ...MODELO_APP_IDS] as const).map((view) => ({
       id: view,
       label: "Ir a " + SPACE_LABELS[view],
       hint: "",

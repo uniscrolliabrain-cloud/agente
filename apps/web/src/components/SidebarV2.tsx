@@ -38,10 +38,11 @@ import NavGroup from "./NavGroup";
 import { MI_ESPACIO } from "./mi-espacio";
 import { MI_EMPRESA } from "./mi-empresa";
 import type { ModuloId } from "@agente/domain/fichas";
+import type { ModeloAppId } from "@agente/domain/modelos-chat";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "elia" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | ModuloId;
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "elia" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | ModuloId | ModeloAppId;
 
 interface Props {
   preferenceOwner?:PreferenceOwner;

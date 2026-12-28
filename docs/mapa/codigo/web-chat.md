@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 149 archivos, 20.423 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 149 archivos, 20.427 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -14,7 +14,7 @@ Asistente de voz: «hey Laia» y reconocer solo tu voz.
 - [huella.ts](../../../apps/web/src/asistente/huella.ts) · 68 líneas · lo usan 4 · 1 prueba — «solo mi voz»: convierte un trozo de audio en una huella y la compara con la guardada. Dentro: `features`, `to16k`, `trimmed`, `join`, `unit`.
 - [huella.worker.ts](../../../apps/web/src/asistente/huella.worker.ts) · 19 líneas · se arranca aparte — La cuenta de la huella va aparte para no parar la pantalla.
 - [motor.ts](../../../apps/web/src/asistente/motor.ts) · 175 líneas · lo usa Asistente.tsx · 1 prueba — Qué pasa desde que se oye un nombre hasta que contesta. Sin pantalla ni micrófono: lo que necesita del móvil le llega por «puertos», y así se puede probar entero. Dentro: `QUIET`, `Told`, `FOLLOW_MS`, `Asistente`, `Utterance`.
-- [nombres.ts](../../../apps/web/src/asistente/nombres.ts) · 106 líneas · lo usan 5 · 2 pruebas — A quién se llama y qué se le pide. Solo texto: ni micrófono ni pantalla. Dentro: `TOOLS`, `isTool`, `WAKE_NAMES`, `labelOf`, `VOCABULARY`.
+- [nombres.ts](../../../apps/web/src/asistente/nombres.ts) · 108 líneas · lo usan 5 · 2 pruebas — A quién se llama y qué se le pide. Solo texto: ni micrófono ni pantalla. Dentro: `TOOLS`, `isTool`, `WAKE_NAMES`, `labelOf`, `VOCABULARY`.
 - [oido.ts](../../../apps/web/src/asistente/oido.ts) · 56 líneas · lo usan 2 — El oído del móvil. Reconoce los nombres aquí dentro: hasta oír uno, no sale nada de sonido. Dentro: `loadEar`, `openHearing`, `record`, `Heard`, `Ear`.
 - [quien.ts](../../../apps/web/src/asistente/quien.ts) · 25 líneas · lo usan 2 — La huella de voz de esta persona. Vive en este móvil: no se envía a ningún sitio. Dentro: `readPrint`, `savePrint`, `forgetPrint`, `markOf`.
 
@@ -44,7 +44,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [ChatInput.tsx](../../../apps/web/src/components/ChatInput.tsx) · 364 líneas · lo usan 2 — Caja donde se escribe o dicta el mensaje. Dentro: `ChatInput`.
 - [ChatPanel.tsx](../../../apps/web/src/components/ChatPanel.tsx) · 143 líneas · lo usa App.tsx — Pantalla completa del chat. Dentro: `ChatPanel`.
 - [CommandCenterEditorialView.tsx](../../../apps/web/src/components/CommandCenterEditorialView.tsx) · 98 líneas · lo usa App.tsx — Carga los datos del Centro de mando. Dentro: `CommandCenterEditorialView`, `CommandCenterPresentation`.
-- [CommandPalette.tsx](../../../apps/web/src/components/CommandPalette.tsx) · 190 líneas · lo usa App.tsx — Buscador rápido para ir a cualquier sitio. Dentro: `CommandPalette`.
+- [CommandPalette.tsx](../../../apps/web/src/components/CommandPalette.tsx) · 191 líneas · lo usa App.tsx — Buscador rápido para ir a cualquier sitio. Dentro: `CommandPalette`.
 - [CompanyBrandSettings.tsx](../../../apps/web/src/components/CompanyBrandSettings.tsx) · 96 líneas · lo usa SettingsMenu.tsx — Permite al propietario editar la marca de su empresa desde Ajustes. Dentro: `CompanyBrandSettings`.
 - [ComposerKeys.tsx](../../../apps/web/src/components/ComposerKeys.tsx) · 143 líneas · lo usan 2 — Las teclas de la derecha del cajón, iguales en el chat completo y en el panel. Vacío: micrófono. Dentro: `nextVoiceMode`, `keepFocus`, `foldKeyboard`, `useQueuedSend`, `ComposerKeys`.
 - [ContextualPanel.tsx](../../../apps/web/src/components/ContextualPanel.tsx) · 63 líneas · lo usa App.tsx — Panel que enseña una vista del servidor junto al chat. Dentro: `ContextualPanel`.
@@ -76,7 +76,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 218 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 376 líneas · lo usa SidebarV2.tsx — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
-- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 525 líneas · lo usan 13 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
+- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 526 líneas · lo usan 13 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
 - [SpaceNotConnected.tsx](../../../apps/web/src/components/SpaceNotConnected.tsx) · 37 líneas · lo usa App.tsx — Estado honesto de un espacio sin capa de datos real en una sesion real: no se muestran datos de ejemplo mezclados con la empresa. Dentro: `SpaceNotConnected`.
 - [SuggestionChips.tsx](../../../apps/web/src/components/SuggestionChips.tsx) · 28 líneas · lo usan 2 — Sugerencias para empezar. Dentro: `SuggestionChips`.
 - [TaskDetailModal.tsx](../../../apps/web/src/components/TaskDetailModal.tsx) · 165 líneas · lo usa App.tsx — Detalle de una tarea. Dentro: `TaskDetailModal`.
@@ -100,7 +100,7 @@ Piezas de un mensaje: editar, copiar, versiones y espera.
 
 - [CognitionTimeline.tsx](../../../apps/web/src/components/chat/CognitionTimeline.tsx) · 66 líneas · lo usan 2 — Análisis recientes de los agentes. Dentro: `CognitionTimeline`.
 - [InlineResponseEditor.tsx](../../../apps/web/src/components/chat/InlineResponseEditor.tsx) · 159 líneas · lo usan 8 — Editar una respuesta en el propio chat. Dentro: `InlineResponseEditor`, `ResponseEdit`.
-- [ResponseActions.tsx](../../../apps/web/src/components/chat/ResponseActions.tsx) · 78 líneas · lo usan 2 — Botones de una respuesta: copiar, compartir y escuchar. Dentro: `ResponseActions`.
+- [ResponseActions.tsx](../../../apps/web/src/components/chat/ResponseActions.tsx) · 78 líneas · lo usan 3 — Botones de una respuesta: copiar, compartir y escuchar. Dentro: `ResponseActions`.
 - [ResponseHistory.tsx](../../../apps/web/src/components/chat/ResponseHistory.tsx) · 40 líneas · lo usan 2 — Versiones de una respuesta. Dentro: `ResponseHistory`.
 - [SentMessage.tsx](../../../apps/web/src/components/chat/SentMessage.tsx) · 20 líneas · lo usan 2 — Mensaje enviado por la persona. Dentro: `SentMessage`.
 - [ThinkingSpiral.tsx](../../../apps/web/src/components/chat/ThinkingSpiral.tsx) · 15 líneas · lo usan 2 — Animación de espera. Dentro: `ThinkingSpiral`.
@@ -117,12 +117,12 @@ El chat actual.
 - [ChatOptions.tsx](../../../apps/web/src/components/chat-ux-v2/ChatOptions.tsx) · 42 líneas · lo usa ChatPanelUX.tsx — La conversación queda limpia y nada se pierde: profesionales, rol, ideas, procedimientos y análisis siguen aquí, en un menú que se abre al pedirlo. Dentro: `ChatOptions`.
 - [ChatPanelUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx) · 152 líneas · lo usan 2 — El chat actual completo: saludo, mensajes y caja. Dentro: `ChatPanelUX`, `ChatUXState`.
 - [ChatUXFrame.tsx](../../../apps/web/src/components/chat-ux-v2/ChatUXFrame.tsx) · 12 líneas · lo usan 2 — Marco del chat actual, que se adapta a su ancho. Dentro: `ChatUXFrame`.
-- [LiveInk.tsx](../../../apps/web/src/components/chat-ux-v2/LiveInk.tsx) · 77 líneas · lo usa MessageBubbleUX.tsx — Capa de pintado: enseña las palabras que decide el planificador. Dentro: `LiveInk`.
-- [Markdown.tsx](../../../apps/web/src/components/chat-ux-v2/Markdown.tsx) · 430 líneas · lo usan 2 · 3 pruebas — Render seguro de markdown basico a nodos React. No usa dangerouslySetInnerHTML ni dependencias nuevas. Dentro: `readable`, `inkBlocks`, `inkBeats`, `InkMarkdown`, `InkBlock`.
+- [LiveInk.tsx](../../../apps/web/src/components/chat-ux-v2/LiveInk.tsx) · 77 líneas · lo usan 2 — Capa de pintado: enseña las palabras que decide el planificador. Dentro: `LiveInk`.
+- [Markdown.tsx](../../../apps/web/src/components/chat-ux-v2/Markdown.tsx) · 430 líneas · lo usan 3 · 3 pruebas — Render seguro de markdown basico a nodos React. No usa dangerouslySetInnerHTML ni dependencias nuevas. Dentro: `readable`, `inkBlocks`, `inkBeats`, `InkMarkdown`, `InkBlock`.
 - [MessageBubbleUX.tsx](../../../apps/web/src/components/chat-ux-v2/MessageBubbleUX.tsx) · 140 líneas · lo usa MessageListUX.tsx — Un mensaje del chat actual.
 - [MessageListUX.tsx](../../../apps/web/src/components/chat-ux-v2/MessageListUX.tsx) · 215 líneas · lo usan 3 — Lista de mensajes del chat actual. Dentro: `MessageListUX`.
 - [SopCatalogChip.tsx](../../../apps/web/src/components/chat-ux-v2/SopCatalogChip.tsx) · 34 líneas · lo usa ChatOptions.tsx — Botón para ver los procedimientos de la empresa desde el chat. Dentro: `SopCatalogChip`.
-- [chat-ux-v2.css](../../../apps/web/src/components/chat-ux-v2/chat-ux-v2.css) · 1235 líneas · lo usan 2 — Refinamiento visual scopeado. No modifica index.css global. Tokens del design system AgntiaPro, sin segunda paleta.
+- [chat-ux-v2.css](../../../apps/web/src/components/chat-ux-v2/chat-ux-v2.css) · 1235 líneas · lo usan 3 — Refinamiento visual scopeado. No modifica index.css global. Tokens del design system AgntiaPro, sin segunda paleta.
 - [content.ts](../../../apps/web/src/components/chat-ux-v2/content.ts) · 40 líneas · lo usa ChatOptions.tsx — Copy de los chips, alineado con ChatPanel. Los roles y la cronología se leen de sus componentes reales. Dentro: `CHIPS_DEFAULT`, `CHIPS_BY_ROLE`, `SIDE_CHAT_IDEAS`, `ChatChip`.
 - [sop-catalog-model.ts](../../../apps/web/src/components/chat-ux-v2/sop-catalog-model.ts) · 8 líneas · lo usa SopCatalogChip.tsx · 1 prueba — Lee esa lista de procedimientos. Dentro: `parseSopCatalog`, `SopSummary`.
 
@@ -222,7 +222,7 @@ Gestos: ordenar, dividir pantalla, deslizar y dictar.
 - [OrderGhost.tsx](../../../apps/web/src/ux/OrderGhost.tsx) · 27 líneas · lo usan 8 — Las dos piezas visuales que el gesto necesita y que no pueden vivir dentro de un hook: la pieza que sigue al puntero y el anuncio para lectores de pantalla. Dentro: `OrderGhost`, `OrderAnnounce`.
 - [SplitPane.tsx](../../../apps/web/src/ux/SplitPane.tsx) · 98 líneas · lo usa ObservabilityApp.tsx — Dos vistas a la vez, con el mismo comportamiento que en la app: a la derecha en escritorio, arriba en móvil, separador ajustable con el puntero y con las flechas. Dentro: `SplitDropHint`, `SplitPane`.
 - [meta-order.css](../../../apps/web/src/ux/meta-order.css) · 58 líneas · lo usa OrderGhost.tsx — La misma lectura que en la app: la pieza que sigue al puntero y una línea callada en la fila donde va a caer.
-- [speech-recognition.ts](../../../apps/web/src/ux/speech-recognition.ts) · 44 líneas · lo usan 5 · 1 prueba — Dictado con el micrófono del navegador. Dentro: `dictating`, `onDictation`, `speechRecognitionConstructor`, `collectSpeech`, `SpeechRecognitionLike`.
+- [speech-recognition.ts](../../../apps/web/src/ux/speech-recognition.ts) · 44 líneas · lo usan 6 · 1 prueba — Dictado con el micrófono del navegador. Dentro: `dictating`, `onDictation`, `speechRecognitionConstructor`, `collectSpeech`, `SpeechRecognitionLike`.
 - [split-pane.css](../../../apps/web/src/ux/split-pane.css) · 125 líneas · lo usa SplitPane.tsx — La misma lectura que en la app: una línea callada con un tirador corto en el centro, y el panel secundario con su propio borde.
 - [useOrderedList.ts](../../../apps/web/src/ux/useOrderedList.ts) · 378 líneas · lo usan 8 — Un solo gesto de orden para toda la capa compartida. Dentro: `useOrderedList`, `OrderDrag`, `OrderDropMarker`, `OrderedList`.
 - [useRailSwipe.ts](../../../apps/web/src/ux/useRailSwipe.ts) · 78 líneas · lo usan 4 — Un solo gesto para abrir y cerrar los menús laterales. Deslizar desde el borde izquierdo hacia el centro abre el menú; deslizar hacia el borde lo cierra. Dentro: `useRailSwipe`.

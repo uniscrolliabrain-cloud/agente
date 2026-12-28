@@ -65,6 +65,7 @@ import { callsRoutes } from "./calls.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
 import { createElia, eliaRoutes } from "./elia.ts";
+import { modelosChatRoutes } from "./modelos-chat.ts";
 import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { antesalaRoutes, interruptor } from "./antesala.ts";
 import { DE_FUERA } from "./elia-motor.ts";
@@ -181,6 +182,7 @@ export async function createApp(
     callsFetch?: typeof fetch;
     worldsFetch?: typeof fetch;
     eliaFetch?: typeof fetch;
+    modelosFetch?: typeof fetch;
     /** CORREO_V1 - envío y modelo de prueba. */
     mailSend?: ConstructorParameters<typeof MailService>[0]["send"];
     mailComplete?: import("./mail/agent.ts").Complete;
@@ -1594,6 +1596,8 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/antesala", antesalaRoutes(antesala, ({ tenantId, owner, persona }) => persona ? isFounderIdentity(owner, tenantId) : Promise.resolve(false)));
   app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));
   app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
+  // MODELOS_CHAT_V1 - charla directa con cada modelo, sin herramientas ni datos de la empresa.
+  app.route("/api/modelos", modelosChatRoutes({ db: tdb, files, dirige, ...(options.modelosFetch ? { fetch: options.modelosFetch } : {}) }));
   // DESPERTADOR_V1 - las alarmas de la agenda. El reloj solo lo arranca index.ts; aquí se monta.
   const despertador = new Despertador(tdb, {
     chat: (owner) => chatAgent(config, agent, owner, automationThreads),

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-760 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+761 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -327,6 +327,7 @@
 - [mixed-organization.test.ts](../../../tests/mixed-organization.test.ts) · 2 — G05.02: mixed organization binds descriptive positions, not grants
 - [model-chain-resilience.test.ts](../../../tests/model-chain-resilience.test.ts) · 7 — normaliza openrouter al proveedor OpenAI-compatible
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
+- [modelos-chat.test.ts](../../../tests/modelos-chat.test.ts) · 5 — Modelos: cada app tiene modelos con llave y ninguno repetido
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
 - [motores.test.ts](../../../tests/motores.test.ts) · 3 — Modelos: cada motor usa su llave y ninguna prestada
 - [mundos.test.ts](../../../tests/mundos.test.ts) · 9 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra

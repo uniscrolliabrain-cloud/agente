@@ -1,4 +1,5 @@
 import { MODULO_IDS, type ModuloId } from "@agente/domain/fichas";
+import { MODELO_APP_IDS, type ModeloAppId } from "@agente/domain/modelos-chat";
 import type { CanonicalCodeChatProps } from "../workspaces/code-v1/components/CanonicalCodeChat";
 import { lazy, Suspense, type ReactNode } from "react";
 import type { CompanyNotebookProps } from "../workspaces/company-v2/CompanyNotebook";
@@ -48,6 +49,7 @@ const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspa
 const WorldStudioWorkspace = lazy(() => import("../workspaces/world-studio-v1/live/WorldStudio"));
 
 // ELIA_V1 - un personaje de Agntia World con quien se habla.
+const Modelo = lazy(() => import("../workspaces/modelos-v1/Modelo"));
 const Elia = lazy(() => import("../workspaces/elia-v1/Elia"));
 
 const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
@@ -88,6 +90,7 @@ const demoViews = {
   pdf: <View><Drive key="pdf" only="pdf" /></View>,
   perfil: <View><Perfil /></View>,
   ...(Object.fromEntries(MODULO_IDS.map((id) => [id, <View key={id}><Fichas modulo={id} /></View>])) as Record<ModuloId, ReactNode>),
+  ...(Object.fromEntries(MODELO_APP_IDS.map((id) => [id, <View key={id}><Modelo key={id} app={id} /></View>])) as Record<ModeloAppId, ReactNode>),
   apps: (
     <View>
       <AppsLauncher />
