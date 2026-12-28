@@ -7,6 +7,7 @@ import { alturaCampus, cabeCampus, Campus, dentroCampus, hundido, ORIGEN } from 
 import { Indice, type Solido, type Suelo } from "./campus/solidos";
 import { colorsOf, bodyOf } from "./build-catalog";
 import type { WorldCharacter } from "./characters";
+import { Aura, CARGA } from "./aura";
 import { Construido, modelOf } from "./construido";
 import { person } from "./doc";
 import { CLAROS_BOSQUE, RAICES, claroCercano } from "./bosque";
@@ -699,6 +700,23 @@ export class BigEngine {
   }
 
   /** Llevar al jugador a un sitio: el mapa del campus lo usa. */
+  private aura: Aura | null = null;
+  private salto: { x: number; z: number; ry: number; altura?: number | undefined; falta: number; llega?: (() => void) | undefined } | null = null;
+  /** TELETRANSPORTE_V1: el aura carga, se salta y estalla al llegar. Si vas en la barca, la dejas donde está. */
+  teletransporta(x: number, z: number, ry = 0, altura?: number, llega?: () => void) {
+    if (this.dead || this.held) return;
+    if (this.boat.aboard) { this.boat.aboard = false; this.boat.speed = 0; }
+    this.aura ??= new Aura(this.app, typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const pl = this.player; this.aura.carga(pl.x, pl.y, pl.z); this.sound({ type: "aura", llega: false }); this.salto = { x, z, ry, altura, falta: CARGA, llega };
+  }
+  /** Al empezar el fotograma: así el suelo, el muñeco y la cámara ya se dibujan en el sitio nuevo. */
+  private saltaYa(dt: number) {
+    const s = this.salto;
+    if (s && (s.falta -= dt) <= 0) {
+      this.salto = null; this.goTo(s.x, s.z, s.ry, s.altura); s.llega?.();
+      const pl = this.player; this.aura?.estalla(pl.x, pl.y, pl.z); this.sound({ type: "aura", llega: true }); this.bump(45);
+    }
+  }
   goTo(x: number, z: number, ry = 0, altura?: number) { const pl = this.player; if (this.boat.aboard) return; this.verBandadaHasta = 0; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = this.lastX = x; pl.z = this.lastZ = z; pl.y = (altura ?? this.alto(x, z)) + 0.3; pl.vy = this.velX = this.velZ = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
     this.seed = opts.seed; this.conCampus = opts.campus ? opts.campus.on : cabeCampus(opts.built ?? []); this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
@@ -782,7 +800,7 @@ export class BigEngine {
     this.resize = new ResizeObserver(() => this.layout()); this.resize.observe(canvas.parentElement ?? canvas);
     this.updatePrompt();
   }
-  destroy() { this.dead = true; this.ponerRamal(null); this.ponerExcursion(null); this.quitarArboleda(); for (const efecto of this.fenomenos.values()) { efecto.entity.destroy(); efecto.mesh.destroy(); } this.fenomenos.clear(); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
+  destroy() { this.dead = true; this.salto = null; this.aura?.destroy(); this.aura = null; this.ponerRamal(null); this.ponerExcursion(null); this.quitarArboleda(); for (const efecto of this.fenomenos.values()) { efecto.entity.destroy(); efecto.mesh.destroy(); } this.fenomenos.clear(); this.puestas.destroy(); this.campus?.destroy(); this.film = null; this.gear?.destroy(); for (const d of this.extras.values()) d.destroy(); this.resize.disconnect(); this.app.off("update", this.update, this); for (const k of [...this.chunks.keys()]) this.dropChunk(k); for (const m of this.bases.values()) m.destroy(); this.far?.mesh.destroy(); this.water?.mesh.destroy(); this.dockEntity.destroy(); this.boatEntity.destroy(); this.boatMesh.destroy(); this.pathsEntity.destroy(); this.pathsMesh.destroy(); this.zipEntity.destroy(); this.zipMesh.destroy(); this.glowMesh?.destroy(); this.builtMesh?.destroy(); this.builtEntity?.destroy(); for (const x of this.characters.values()) x.doll.destroy(); this.characters.clear(); for (const x of this.peers.values()) x.doll.destroy(); this.peers.clear(); this.glowEntity.destroy(); this.doll.destroy(); this.mat.destroy(); this.matWater.destroy(); this.matGlow.destroy(); this.app.destroy(); }
   get quality(): Quality { return this.qualityKey; }
   private guessQuality(): Quality {
     const nav = navigator as Navigator & { deviceMemory?: number; hardwareConcurrency?: number };
@@ -1336,6 +1354,7 @@ export class BigEngine {
     if (this.dead || this.asleep) return;
     if (this.crudeOld) this.drawCrude();
     const dt = Math.min(delta, 0.05); this.time += dt;
+    this.saltaYa(dt);
     const pl = this.player, boat = this.boat, seed = this.seed;
     // Teclado: se suma al joystick.
     let jx = this.joy.x, jy = this.joy.y;
@@ -1480,6 +1499,8 @@ export class BigEngine {
       const h = pl.y + (this.car ? 1.55 : this.sentado ? 1.15 : this.campus?.criaturas.montada ? 1.75 : EYES + (boat.aboard ? 0.62 : 0)) + Math.abs(Math.sin(this.stride * 8.6)) * 0.05 * pl.walk, f = Math.cos(pitch);
       this.eye.setPosition(tx, h, tz); this.eye.lookAt(tx - Math.sin(yaw) * f, h - Math.sin(pitch), tz - Math.cos(yaw) * f); if (pl.walk < 0.1 && !boat.aboard && !this.car && !this.climb && !this.ride && !this.sentado && !this.campus?.criaturas.montada) pl.ry = this.camYaw + 180;
     } else { this.eye.setPosition(cx, cy, cz); this.eye.lookAt(tx, ty, tz); }
+    const tiembla = this.aura?.paso(dt, this.camYaw) ?? 0;
+    if (tiembla > 0 && !this.film && !this.build) this.eye.translate(Math.sin(this.time * 71) * tiembla, Math.sin(this.time * 93 + 1) * tiembla * 0.7, 0);
     if (walk > 0.1 || this.build || this.film) this.verBandadaHasta = 0;
     if (this.verBandadaHasta > this.time) {
       this.eye.setPosition(tx - 3, ty + 1.2, tz + 5);
