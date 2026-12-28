@@ -1,11 +1,11 @@
-# Auditoría Independiente Muse — Coherencia Transversal de AgntiaPro
+# Auditoría Independiente Grok — Coherencia Transversal de AgntiaPro
 
-**Auditor**: Muse (auditor técnico independiente)  
+**Auditor**: Grok (auditor técnico independiente)  
 **Fecha**: 2026-12-28  
 **Repositorio**: uniscrolliabrain-cloud/agente  
 **Commit base auditado**: `252f7fd` (Merge pull request #282 from uniscrolliabrain-cloud/feat/estudio-creativo)  
-**Rama de auditoría**: `audit/muse-coherencia-transversal`  
-**Worktree**: `/tmp/agente-worktree-muse-coherencia`  
+**Rama de auditoría**: `audit/grok-coherencia-transversal`  
+**Worktree**: `/tmp/agente-worktree-grok-coherencia`  
 **Modo**: Solo lectura + documento de auditoría. Sin modificaciones de código, configuraciones, secretos ni servicios.
 
 ## 1. Resumen ejecutivo
@@ -29,7 +29,7 @@ AgntiaPro presenta una arquitectura deliberadamente diseñada para separar propu
 ## 2. Método y límites
 
 - Clonado shallow del repositorio público.
-- Creación de worktree aislado y rama `audit/muse-coherencia-transversal` desde `main` @ `252f7fd`.
+- Creación de worktree aislado y rama `audit/grok-coherencia-transversal` desde `main` @ `252f7fd`.
 - Exploración de estructura monorepo (`apps/server/src/kernel`, `engine/`, `engine/cognition/v2`, `engine/events`).
 - Lectura de implementaciones clave: Kernel, EventBus, StoreSink, FiveMemories, LongitudinalMemory, SOP executor, manuals de arquitectura.
 - Búsqueda de consumidores de eventos, tests relacionados.
@@ -149,8 +149,8 @@ Abundantes tests en `tests/`:
 ## Anexos
 
 - Commit: `252f7fd`
-- Rama: `audit/muse-coherencia-transversal`
-- Worktree: `/tmp/agente-worktree-muse-coherencia`
+- Rama: `audit/grok-coherencia-transversal`
+- Worktree: `/tmp/agente-worktree-grok-coherencia`
 - Archivos clave leídos: `kernel/kernel.ts`, `engine/events/bus.ts`, `engine/events/sinks/store.ts`, `engine/cognition/v2/memory.ts`, `engine/cognition/v2/longitudinal/memory.ts`, `engine/capabilities/professional-sops.ts`, `docs/manual/07-KERNEL.md`, `docs/manual/09-COGNICION.md`.
 
 ---
