@@ -5,6 +5,7 @@ Cada persona de la empresa tiene su dirección, su contraseña y su Drive privad
 ## Cuenta
 
 - En la entrada, «Continuar con Agntia» va encima de Google y GitHub. Se entra con la dirección (`nombre` o `nombre@dominio`) y la contraseña.
+- La primera vez se toca «Es mi primera vez» en la entrada: se entra con Google y se cae directo en crear la dirección y la contraseña. «Entrar con contraseña» también acepta la dirección de la empresa.
 - El dominio es `MAIL_DOMAIN`; si falta, el de la web.
 - Quien dirige la empresa crea las cuentas en **Perfil y cuenta › Mi cuenta** y envía un enlace. El enlace sirve una vez, caduca en 72 horas y su clave va detrás de `#`, así que no llega a los registros del servidor. La contraseña la elige la persona y nadie más la ve.
 - Cambiar la contraseña pide la anterior, o haber entrado hace menos de 30 minutos, y cierra las demás sesiones. Quitar el acceso las cierra todas.
