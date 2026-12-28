@@ -1,4 +1,5 @@
 import { guestMission } from "../../../gift.ts";
+import { recuerdaZona } from "../../../zona.ts";
 import { renderDossier } from "../../agents/personas/professional-brief.ts";
 import { ANSWER_FIRST, clockText, isCall, spokenStyle } from "../../spoken.ts";
 import { CALL_TIMING_EVENT } from "../../../../../../packages/domain/src/call-timing.ts";
@@ -672,7 +673,10 @@ export class CognitionV2Runtime {
             const [known] = await this.db.rawQuery("SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND id=$2", [identity.tenantId, key]);
             if (known) throw Error("RUN_ALREADY_ACCEPTED");
             subscriber.next({ type: EventType.RUN_STARTED, threadId: request.threadId, runId: request.runId }); started = true;
+            if (this.records) await recuerdaZona(this.records, identity.actorId, (request.state as { timeZone?: unknown } | undefined)?.timeZone).catch(error => backgroundFailure("chat.zona", error));
+            const agent = (await this.records?.get<{ agent?: string }>(identity.actorId, "threads", request.threadId))?.agent;
             turn = await this.transversal!.orchestrate(identity, { threadId: request.threadId, runId: request.runId, text: humanText, signal: controller.signal,
+              ...(agent ? { agent } : {}),
               ...(selected ? { selected } : requestedPersona !== undefined ? { selectedPersonaId: requestedPersona } : {}),
               emit: presentation => subscriber.next(this.transversal!.ports.presenter.toAgUi(presentation) as BaseEvent) });
             timing.routeMs = Date.now() - turnStartedAt;

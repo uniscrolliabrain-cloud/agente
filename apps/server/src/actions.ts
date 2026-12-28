@@ -470,10 +470,16 @@ export class ActionService {
     // hilo; la aprobacion revalida ese vinculo antes de tocar el proveedor.
     const followUpMeta = await this.followUpMeta(owner, idempotencyKey, input, id);
     if (followUpMeta) (proposal as ActionWithFollowUp).followUp = followUpMeta;
-    const saved =
-      idempotencyKey === undefined
-        ? await this.db.put(owner, "actions", proposal)
-        : await this.db.insertIfAbsent(owner, "actions", proposal);
+    const proposed = (action: ActionProposal) => ({ actionId: action.id, title: action.title.slice(0, 300), kind: action.kind });
+    const save = async () => {
+      const row =
+        idempotencyKey === undefined
+          ? await this.db.put(owner, "actions", proposal)
+          : await this.db.insertIfAbsent(owner, "actions", proposal);
+      if (row) await this.announce("inside", owner, "action.proposed", row, proposed(row));
+      return row;
+    };
+    const saved = await (this.joined ? this.db.transaction(save) : save());
     if (!saved) {
       const existing = await this.db.get<ActionProposal & { requestDigest?: string }>(owner, "actions", id);
       if (!existing) throw new AppError("Prepared action could not be loaded", 409);
@@ -482,12 +488,23 @@ export class ActionService {
     await this.record(owner, saved, "Ready for your review");
     await this.audit(owner, saved, "proposed", `Ready for review: ${saved.title}`);
     // ACTION_SERVICE_PROPOSE_EMIT_V1
-    await this.bus?.emit(owner, "action.proposed", { kind: "action", id: saved.id }, {
-      actionId: saved.id,
-      title: saved.title.slice(0, 300),
-      kind: saved.kind,
-    });
+    await this.announce("after", owner, "action.proposed", saved, proposed(saved));
     return saved;
+  }
+  private get joined(): boolean { return this.bus?.usesTransactionStore?.(this.db as never) === true; }
+  /**
+   * JUNTOS_V1 - lo hecho y su aviso se guardan en la misma operación: un corte no deja uno sin el otro. Si el bus guarda en
+   * otro sitio no puede ser y se avisa después, como antes. `mustRecord`: sin aviso no se guarda tampoco lo hecho; no se usa
+   * al cerrar un efecto que ya salió, porque eso hay que apuntarlo siempre.
+   */
+  private async announce(when: "inside" | "after", owner: string, type: "action.proposed" | "action.denied" | "action.approved" | "action.executed" | "action.outcome_unknown" | "action.failed",
+    action: ActionProposal, payload: Record<string, unknown>, mustRecord = true): Promise<void> {
+    if (!this.bus) return;
+    const joined = this.joined;
+    if ((when === "inside") !== joined) return;
+    const result = await this.bus.emit(owner, type, { kind: "action", id: action.id }, payload);
+    if (joined && mustRecord && !result.persisted && !result.pendingCommit && !result.duplicate)
+      throw new AppError("No se ha podido guardar. Prueba otra vez.", 503, { code: "EVENT_NOT_RECORDED" });
   }
   // USER_ID_REAL_V1 - userId opcional para doble firma real.
   async decide(
@@ -598,6 +615,7 @@ export class ActionService {
       ...(decision === "approve" ? { decidedBy: userId ?? owner } : userId ? { decidedBy: userId } : {}),
     };
     const attemptId = randomUUID();
+    const said = (action: ActionProposal) => ({ actionId: action.id, title: action.title.slice(0, 300) });
     const claimed = await this.db.transaction(async (tx) => {
       const existingApproval = await tx.get<ApprovalRequest>(owner, "approval-requests", id);
       if (existingApproval && existingApproval.capabilityId !== approval.capabilityId)
@@ -639,6 +657,8 @@ export class ActionService {
             leaseExpiresAt: new Date(Date.now() + this.dispatchLeaseMs).toISOString(),
           } as ActionDispatchIntent & { id: string });
         }
+        if (decision === "deny") await this.announce("inside", owner, "action.denied", winner, said(winner));
+        else if (!this.options.deferred) await this.announce("inside", owner, "action.approved", winner, said(winner));
       }
       return winner;
     });
@@ -656,17 +676,11 @@ export class ActionService {
       return current;
     }
     if (decision === "deny") {
-      await this.bus?.emit(owner, "action.denied", { kind: "action", id: claimed.id }, {
-        actionId: claimed.id,
-        title: claimed.title.slice(0, 300),
-      });
+      await this.announce("after", owner, "action.denied", claimed, said(claimed));
       return claimed;
     }
     // Publish final approval only after the deferred quorum is durable.
-    if (!this.options.deferred) await this.bus?.emit(owner, "action.approved", { kind: "action", id: claimed.id }, {
-      actionId: claimed.id,
-      title: claimed.title.slice(0, 300),
-    });
+    if (!this.options.deferred) await this.announce("after", owner, "action.approved", claimed, said(claimed));
     // La capacidad no se despacha aquí: queda aprobada (`executing`) y la
     // tarea continúa por el mismo paso; el runner comprueba el vínculo.
     if (capabilityApproval) {
@@ -712,11 +726,10 @@ export class ActionService {
           executionStatus: nextStatus,
         });
         await this.auditIn(tx, owner, moved, "deferred", nextStatus, userId ?? owner);
+        if (nextStatus === "scheduled") await this.announce("inside", owner, "action.approved", moved, said(moved));
         return moved;
       });
-      if (nextStatus === "scheduled") await this.bus?.emit(owner, "action.approved", { kind: "action", id: released.id }, {
-        actionId: released.id, title: released.title.slice(0, 300),
-      });
+      if (nextStatus === "scheduled") await this.announce("after", owner, "action.approved", released, said(released));
       return released;
     }
     return this.run(owner, claimed, attemptId, userId ?? owner);
@@ -1002,6 +1015,7 @@ export class ActionService {
           ...approval, executionStatus: saved.status,
           result: saved.result ?? saved.error ?? null,
         });
+        await this.announceOutcome("inside", owner, saved);
         return { action: saved, settled: true };
       }
       const evidence = {
@@ -1024,27 +1038,14 @@ export class ActionService {
     // The superseded attempt has no authority to publish a successor outcome.
     if (!settlement.settled) return finished;
     if (finished.status === "succeeded") await this.markFollowUpSent(owner, finished);
-    const finishedTitle = finished.title.slice(0, 300);
-    if (finished.status === "succeeded")
-      await this.bus?.emit(owner, "action.executed", { kind: "action", id: finished.id }, {
-        actionId: finished.id,
-        title: finishedTitle,
-        ...(finished.result ? { result: finished.result.slice(0, 2000) } : {}),
-      });
-    else if (finished.status === "outcome_unknown")
-      await this.bus?.emit(owner, "action.outcome_unknown", { kind: "action", id: finished.id }, {
-        actionId: finished.id,
-        title: finishedTitle,
-        ...(finished.error ? { error: finished.error.slice(0, 2000) } : {}),
-      });
-    else
-      await this.bus?.emit(owner, "action.failed", { kind: "action", id: finished.id }, {
-        actionId: finished.id,
-        title: finishedTitle,
-        ...(finished.error ? { error: finished.error.slice(0, 2000) } : {}),
-      });
+    await this.announceOutcome("after", owner, finished);
     await this.record(owner, finished, finished.result ?? finished.error ?? finished.status);
     return finished;
+  }
+  private announceOutcome(when: "inside" | "after", owner: string, action: ActionProposal): Promise<void> {
+    const base = { actionId: action.id, title: action.title.slice(0, 300) }, error = action.error ? { error: action.error.slice(0, 2000) } : {};
+    return action.status === "succeeded" ? this.announce(when, owner, "action.executed", action, { ...base, ...(action.result ? { result: action.result.slice(0, 2000) } : {}) }, false)
+      : this.announce(when, owner, action.status === "outcome_unknown" ? "action.outcome_unknown" : "action.failed", action, { ...base, ...error }, false);
   }
   /**
    * ACTIONS_AUDIT_V1 Ã¢â‚¬â€ registra una entrada de auditorÃƒÂ­a estructurada

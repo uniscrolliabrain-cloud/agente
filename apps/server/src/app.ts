@@ -329,7 +329,7 @@ export async function createApp(
       },
     }),
     requireTypedEffect: true,
-    requireExplicitApprover: compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
+    requireExplicitApprover: tenantService.strict || compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
     expectedEffectMode: config.mode,
     prepare: (owner, input, connectionId) => workspace.prepare(owner, input, connectionId),
     connected: (owner) => workspace.connected(owner),
@@ -343,7 +343,7 @@ export async function createApp(
       // EFFECT_APPROVER_IDENTITY_V1 (B01, CORE01 R01): membership is
       // not identity evidence. Only explicit legacy composition without
       // durable memberships may use the historical session/sample fallback.
-      const legacySingleTenant = compositionMode === "legacy" &&
+      const legacySingleTenant = !tenantService.strict && compositionMode === "legacy" &&
         (config.mode === "sample" || config.authProvider === "session");
       if (!tenantId) {
         if (legacySingleTenant) return;
@@ -531,7 +531,7 @@ export async function createApp(
   // B33_IDENTITY_WIRING_V1: use the same live membership resolver for the PDP.
   const { createHumanRoleResolver } = await import("./engine/authz/human-authority.ts");
   const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
-    legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
+    legacyFallbackAllowed: !tenantService.strict && compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
   });
   const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:true, resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
     // PUESTO_CONCEDIDO_V1 - el puesto se lee donde lo guarda la empresa. Sin permiso escrito para esa capacidad, se deniega:
@@ -1004,7 +1004,7 @@ export async function createApp(
     return membership?.role === "owner" ? [membership] : [];
   };
   const legacyFallbackAllowed = () =>
-    compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
+    !tenantService.strict && compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
   app.use("/api/*", async (c, next) => {
     if (isPublicAuthPath(c.req.path)) {
       await next();
@@ -1233,11 +1233,12 @@ export async function createApp(
   const readViews: AuthorizeRead = ({ tenantId, owner }) => workspaceDispatcher.authorizeRead({ tenantId, owner, actorId: owner });
   agent.authorizeViews = readViews;
   // FICHAS_V1 - lo que guarda la empresa. Quién dirige lo dice la pertenencia viva.
-  const fichas = new Fichas(tdb, (q, cambio) => {
+  const fichas = new Fichas(tdb, async (q, cambio) => {
     const tenantId = currentTenantScope()?.tenantId;
-    if (!tenantId) return Promise.resolve();
-    // La ficha ya está guardada: si el aviso falla, no se le dice a la persona que no se guardó.
-    return bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId }).catch((error: unknown) => backgroundFailure("ficha.changed", error));
+    if (!tenantId) return;
+    // JUNTOS_V1 - va dentro de la misma operación que la ficha: si el aviso no se guarda, la ficha tampoco, y se dice.
+    const said = await bus.emit(q.id, "ficha.changed", { kind: "system", id: "fichas" }, { ...cambio, ...(q.agente ? { agente: q.agente } : {}) }, { tenantId });
+    if (!said.persisted && !said.pendingCommit && !said.duplicate) throw new AppError("No se ha podido guardar. Prueba otra vez.", 503);
   });
   const quienEs: QuienEs = async (userId, tenantId) => {
     const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
@@ -1620,10 +1621,10 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
-    async (threadId) => {
+    async (threadId, agent) => {
       const scope = currentTenantScope();
       if (!scope || !cognitionV2?.transversal?.enabledFor(scope.tenantId)) return null;
-      return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId);
+      return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId, agent);
     }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));

@@ -45,7 +45,7 @@ function limpio(campo: Campo, value: Valor): Valor {
 }
 
 export class Fichas {
-  /** `avisa`: el aviso para el resto del sistema. Dice qué ficha y qué clase de cambio, nunca los datos: esos se leen en la ficha, con permiso. */
+  /** `avisa`: el aviso para el resto del sistema, guardado a la vez que la ficha: o quedan los dos o ninguno. Dice qué ficha y qué clase de cambio, nunca los datos: esos se leen en la ficha, con permiso. */
   constructor(private readonly db: Store | TenantScopedStore, private readonly avisa: (q: Quien, cambio: FichaCambiada) => Promise<unknown> = async () => {}) {}
   private modulo(m: ModuloId, q: Quien): Modulo {
     const found = MODULOS[m];
@@ -88,9 +88,11 @@ export class Fichas {
     if (despues(mod).includes(input.estado ?? "") && (!q.dirige || q.agente)) throw bad("Antes tiene que aprobarla quien dirige", 409);
     if ((await this.db.list(owner(m), KIND, { limit: MAX })).length >= MAX) throw bad("Has llegado al máximo de fichas", 409);
     const now = new Date().toISOString();
-    const saved = await this.db.insertIfAbsent<Guardada>(owner(m), KIND, { id, nombre: input.nombre, estado: input.estado ?? mod.estados[0]!, datos: this.conFecha(mod, Object.fromEntries(Object.entries(datos).filter((x): x is [string, Valor] => x[1] !== null))),
+    const saved = await this.db.transaction(async () => { const nueva = await this.db.insertIfAbsent<Guardada>(owner(m), KIND, { id, nombre: input.nombre, estado: input.estado ?? mod.estados[0]!, datos: this.conFecha(mod, Object.fromEntries(Object.entries(datos).filter((x): x is [string, Valor] => x[1] !== null))),
       archivada: false, autor: q.id, version: 1, creada: now, cambiada: now, historial: [this.firma(q, "La creó")] });
-    if (saved) { await this.avisa(q, { modulo: m, fichaId: id, version: 1, que: "creada", datos: Object.keys(saved.datos), estado: saved.estado }); return { ficha: this.seen(saved, q), nueva: true }; }
+      if (nueva) await this.avisa(q, { modulo: m, fichaId: id, version: 1, que: "creada", datos: Object.keys(nueva.datos), estado: nueva.estado });
+      return nueva; });
+    if (saved) { return { ficha: this.seen(saved, q), nueva: true }; }
     // Repetir el mismo envío no crea otra.
     const old = await this.db.get<Guardada>(owner(m), KIND, id);
     if (old?.autor !== q.id) throw bad("No se pudo guardar", 409);
@@ -119,19 +121,23 @@ export class Fichas {
     if (version !== f.version) throw bad("Alguien ha cambiado esta ficha. Vuelve a abrirla.", 409);
     if (!que) return this.seen(f, q);
     const [first, ...rest] = f.historial;
+    return this.db.transaction(async () => {
     const saved = await this.db.compareAndSwap<Guardada>(owner(m), KIND, id, { version }, { datos: next, version: version + 1, cambiada: new Date().toISOString(),
       historial: [first!, ...rest.slice(-(HISTORY - 2)), { ...this.firma(q, que), ...(detalle.length ? { detalle } : {}) }], ...(input.nombre ? { nombre: input.nombre } : {}), ...(input.estado ? { estado: input.estado } : {}), ...(input.archivada === undefined ? {} : { archivada: input.archivada }) });
     if (!saved) throw bad("Alguien ha cambiado esta ficha. Vuelve a abrirla.", 409);
     await this.avisa(q, { modulo: m, fichaId: id, version: saved.version, datos: detalle.map((d) => d.dato), estado: saved.estado,
       que: saved.archivada !== f.archivada ? (saved.archivada ? "archivada" : "recuperada") : saved.estado !== f.estado && mod.decide.includes(saved.estado) ? "decidida" : "cambiada" });
     return this.seen(saved, q);
+    });
   }
   async borra(m: ModuloId, id: string, q: Quien) {
     const f = await this.abre(m, id, q);
     if (!q.dirige || q.agente) throw bad("Solo quien dirige puede borrar para siempre", 403);
     if (!f.archivada) throw bad("Primero hay que archivarla", 409);
-    await this.db.remove(owner(m), KIND, id);
-    await this.avisa(q, { modulo: m, fichaId: id, version: f.version, que: "borrada", datos: [], estado: f.estado });
+    await this.db.transaction(async () => {
+      await this.db.remove(owner(m), KIND, id);
+      await this.avisa(q, { modulo: m, fichaId: id, version: f.version, que: "borrada", datos: [], estado: f.estado });
+    });
   }
   /** Todo lo que pide que alguien lo mire, de lo que esta persona puede ver. */
   async avisos(q: Quien) {

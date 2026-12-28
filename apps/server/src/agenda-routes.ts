@@ -13,6 +13,7 @@ import type { TenantScopedStore } from "./db-tenant.ts";
 import type { PersonaRegistry } from "./engine/agents/personas/registry.ts";
 import { AGENDA_KIND as KIND, PROFESSIONALS as AGENDA_PEOPLE, plannedOf, identitiesOf, talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { parseCron } from "./engine/sop-triggers.ts";
+import { zonaDe } from "./zona.ts";
 import { ALARMA, type Alarma, DESPERTAR_KIND, type Despertador, type Despertar, vistos, zonaValida } from "./despertador.ts";
 import { AppError } from "./errors.ts";
 
@@ -98,12 +99,12 @@ function relevant(i: AgendaItem, from: string, to: string): boolean {
 }
 
 /** Ocurrencias previstas de los procedimientos con horario. Los continuos («cada N minutos») no son agenda. */
-export function routinesBetween(person: string, sops: SOP[], fromMs: number, toMs: number): AgendaRoutine[] {
+export function routinesBetween(person: string, sops: SOP[], fromMs: number, toMs: number, zone = "UTC"): AgendaRoutine[] {
   const out: AgendaRoutine[] = [];
   for (const sop of sops) {
     if (!sop.active || sop.trigger.type !== "cron" || !/^(daily|weekly|monthly):/.test(sop.trigger.value)) continue;
     let matches: (now: Date) => boolean;
-    try { matches = parseCron(sop.trigger.value); } catch { continue; }
+    try { matches = parseCron(sop.trigger.value, zone); } catch { continue; }
     for (let ms = Math.ceil(fromMs / 60_000) * 60_000; ms < toMs; ms += 60_000) {
       const at = new Date(ms);
       if (matches(at)) out.push({ id: `${person}:${sop.id}:${at.toISOString()}`, person, title: sop.name, at: at.toISOString() });
@@ -124,7 +125,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
     if (end <= start || end - start > 42 * DAY) throw new AppError("El periodo no es válido", 422);
     const all = await plannedOf<AgendaItem>(db, owner);
     const tenantId = c.get("ctx")?.tenantId;
-    const routines: AgendaRoutine[] = [];
+    const routines: AgendaRoutine[] = [], zone = await zonaDe(db, owner);
     const available: Record<string, string> = {};
     for (const person of tenantId ? AGENDA_PEOPLE : []) {
       const sopIds = new Set<string>(), talk = talkIdOf(registry, tenantId!, person, owner);
@@ -140,7 +141,7 @@ export function agendaRoutes(db: Store | TenantScopedStore, registry: Pick<Perso
         if (sop) sops.push(sop);
       }
       // Un día de margen a cada lado: el navegador coloca cada hora en su día local.
-      routines.push(...routinesBetween(person, sops, start - DAY, end + DAY));
+      routines.push(...routinesBetween(person, sops, start - DAY, end + DAY, zone));
     }
     const board = tenantId ? await boardOf({ tenantId, owner }) : null;
     return c.json({

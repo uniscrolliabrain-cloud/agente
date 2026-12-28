@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
 import { VapiClient } from "../../../packages/integrations/src/vapi.ts";
+import { OutcomeUnknownError } from "../../../packages/domain/src/errors.ts";
 import { AppError } from "./errors.ts";
 import { backgroundFailure } from "./log.ts";
 import { TenantScopedStore } from "./db-tenant.ts";
@@ -138,6 +139,8 @@ export function voiceRoutes(service: Pick<AgentService, "db" | "config" | "tenan
         if (existing.status === "pending") {
           throw new AppError("Llamada en curso con esa Idempotency-Key", 409);
         }
+        if (existing.status === "uncertain")
+          throw new AppError("No sé si esa llamada llegó a salir. No la repito: compruébalo en el teléfono antes de pedir otra.", 409, { code: "CALL_UNCERTAIN" });
         return c.json({ call: existing, replay: true });
       }
     }
@@ -153,8 +156,12 @@ export function voiceRoutes(service: Pick<AgentService, "db" | "config" | "tenan
         metadata: { ...(body.metadata ?? {}), tenantId, owner },
       });
     } catch (error) {
-      // No hay llamada: se libera la reserva para que el reintento valga.
-      if (recordId) await service.db.remove(owner, KIND, recordId).catch(() => undefined);
+      // VOZ_INCIERTA_V1 - si el proveedor no contesta, la llamada pudo salir: la reserva se queda y el reintento no marca.
+      // Solo un «no» claro (rechazada o sin configurar) la libera.
+      if (recordId && error instanceof OutcomeUnknownError)
+        await service.db.compareAndSwap(owner, KIND, recordId, { status: "pending" }, { status: "uncertain", updatedAt: new Date().toISOString() })
+          .catch((failure) => backgroundFailure("voice.mark_uncertain", failure, { tenantId }));
+      else if (recordId) await service.db.remove(owner, KIND, recordId).catch(() => undefined);
       throw error;
     }
 

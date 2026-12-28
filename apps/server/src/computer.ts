@@ -277,7 +277,7 @@ export class ComputerService {
   private async checkTenantRate(owner: string, action: string): Promise<void> {
     if (!this.limiter) return;
     const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
+      ? await this.tenantService.tenantIdFor(owner) // FALLBACK_TENANT_V1
       : "default"; // FALLBACK_TENANT_V1
     const verdict = this.limiter.takeForTenant(tenantId, owner, action);
     if (!verdict.allowed) {
@@ -296,7 +296,7 @@ export class ComputerService {
   // falla, cae a "default" (no rompe la operaciÃ³n por un fallo de resoluciÃ³n).
   private async identity(owner: string) {
     const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
+      ? await this.tenantService.tenantIdFor(owner) // FALLBACK_TENANT_V1
       : "default"; // FALLBACK_TENANT_V1
     return computerIdentity(this.config, owner, tenantId);
   }

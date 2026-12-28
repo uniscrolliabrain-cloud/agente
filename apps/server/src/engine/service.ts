@@ -2550,7 +2550,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     owner: string,
   ): Promise<import("../kernel/config/tenant-config.ts").TenantConfig | undefined> {
     const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default")
+      ? await this.tenantService.tenantIdFor(owner)
       : "default";
     return this.tenantConfigForTenant(tenantId);
   }
@@ -3033,7 +3033,8 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         if (set.size >= 500) break;
       }
     }
-    if (set.size === 0) set.add("default");
+    if (this.tenantService?.strict) set.delete("default");
+    else if (set.size === 0) set.add("default");
     return [...set];
   }
 

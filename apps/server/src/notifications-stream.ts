@@ -57,7 +57,7 @@ export function notificationsStreamRoutes(
     // fallback solo queda para rutas montadas sin ctx (stream de kernel).
     const requestTenantId =
       ctx?.tenantId ??
-      (tenantService ? await tenantService.tenantIdFor(owner).catch(() => "default") : "default"); // FALLBACK_TENANT_V1
+      (tenantService ? await tenantService.tenantIdFor(owner) : "default"); // FALLBACK_TENANT_V1
     c.header("Content-Type", "text/event-stream");
     c.header("Cache-Control", "no-cache");
     c.header("Connection", "keep-alive");
