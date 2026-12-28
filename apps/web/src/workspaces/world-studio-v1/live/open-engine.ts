@@ -288,6 +288,7 @@ export class BigEngine {
   private excursion: { entity: pc.Entity; mesh: pc.Mesh; recorrido: ExcursionBosque; altura?: number } | null = null;
   private readonly fenomenos = new Map<Fenomeno["id"], { entity: pc.Entity; mesh: pc.Mesh; suelo: number; inicio: number; cerca: boolean }>();
   private estacion: EstacionBosque = 0;
+  private verBandadaHasta = 0;
   private arboleda: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
   private readonly puestas: Construido;
   private crude: readonly BigPiece[] = [];
@@ -560,6 +561,7 @@ export class BigEngine {
   esperaBandada() {
     const bandada = this.fenomenos.get("migracion");
     if (bandada) bandada.inicio = this.time;
+    this.verBandadaHasta = this.time + 19;
   }
 
   private escenaFenomeno(fenomeno: Fenomeno) {
@@ -643,7 +645,7 @@ export class BigEngine {
   }
 
   /** Llevar al jugador a un sitio: el mapa del campus lo usa. */
-  goTo(x: number, z: number, ry = 0, altura?: number) { const pl = this.player; if (this.boat.aboard) return; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = this.lastX = x; pl.z = this.lastZ = z; pl.y = (altura ?? this.alto(x, z)) + 0.3; pl.vy = this.velX = this.velZ = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
+  goTo(x: number, z: number, ry = 0, altura?: number) { const pl = this.player; if (this.boat.aboard) return; this.verBandadaHasta = 0; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = this.lastX = x; pl.z = this.lastZ = z; pl.y = (altura ?? this.alto(x, z)) + 0.3; pl.vy = this.velX = this.velZ = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
     this.seed = opts.seed; this.conCampus = opts.campus ? opts.campus.on : cabeCampus(opts.built ?? []); this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
     this.autoQuality = !opts.quality || opts.quality === "auto";
@@ -869,7 +871,7 @@ export class BigEngine {
 
   // ───────── Mandos ─────────
   move(x: number, y: number) { this.joy.x = clamp(x, -1, 1); this.joy.y = clamp(y, -1, 1); }
-  rotate(dx: number, dy: number) { this.camYaw -= dx * (this.inside ? 0.2 : 0.26); this.camPitch = clamp(this.camPitch + dy * (this.inside ? 0.16 : 0.2), this.inside ? -72 : 6, this.inside ? 75 : 68); }
+  rotate(dx: number, dy: number) { this.verBandadaHasta = 0; this.camYaw -= dx * (this.inside ? 0.2 : 0.26); this.camPitch = clamp(this.camPitch + dy * (this.inside ? 0.16 : 0.2), this.inside ? -72 : 6, this.inside ? 75 : 68); }
   /** VISTA_V1 - desde dentro del personaje, o siguiéndolo por detrás. */
   setInside(on: boolean) { if (on === this.inside) return; this.inside = on; this.camPitch = on ? 2 : 22; this.eye.camera!.fov = on ? 72 : 56; this.eye.camera!.nearClip = on ? 0.08 : 0.25; }
   get fromInside() { return this.inside; }
@@ -1424,6 +1426,13 @@ export class BigEngine {
       const h = pl.y + (this.car ? 1.55 : this.sentado ? 1.15 : this.campus?.criaturas.montada ? 1.75 : EYES + (boat.aboard ? 0.62 : 0)) + Math.abs(Math.sin(this.stride * 8.6)) * 0.05 * pl.walk, f = Math.cos(pitch);
       this.eye.setPosition(tx, h, tz); this.eye.lookAt(tx - Math.sin(yaw) * f, h - Math.sin(pitch), tz - Math.cos(yaw) * f); if (pl.walk < 0.1 && !boat.aboard && !this.car && !this.climb && !this.ride && !this.sentado && !this.campus?.criaturas.montada) pl.ry = this.camYaw + 180;
     } else { this.eye.setPosition(cx, cy, cz); this.eye.lookAt(tx, ty, tz); }
+    if (walk > 0.1 || this.build || this.film) this.verBandadaHasta = 0;
+    if (this.verBandadaHasta > this.time) {
+      this.eye.setPosition(tx - 3, ty + 1.2, tz + 5);
+      const bandada = this.fenomenos.get("migracion")?.entity;
+      if (bandada?.enabled) this.eye.lookAt(bandada.getPosition());
+      else this.eye.lookAt(tx - 26, ty + 20, tz);
+    }
     this.showRing();
     if (this.film) {
       const aspect = this.shape?.aspect ?? 1, out = this.film.step(dt, this.time, this.actors(), { x: cx, y: cy, z: cz, tx, ty, tz, lens: 18 / Math.tan(28 * rad) / Math.max(1, aspect) }, (x, z) => this.alto(x, z));
