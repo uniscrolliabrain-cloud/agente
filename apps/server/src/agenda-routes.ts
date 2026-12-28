@@ -17,8 +17,8 @@ import { zonaDe } from "./zona.ts";
 import { ALARMA, type Alarma, DESPERTAR_KIND, type Despertador, type Despertar, vistos, zonaValida } from "./despertador.ts";
 import { AppError } from "./errors.ts";
 
-const MAX_ITEMS = 2000;
-const DAY = 86_400_000;
+export const MAX_ITEMS = 2000;
+export const DAY = 86_400_000;
 
 /** La agenda de quien dirige la empresa. No es un profesional: nadie ejecuta sus tareas. */
 export const ME = "yo";
@@ -40,7 +40,7 @@ const fields = {
   /** El reloj de quien pone la alarma, «Atlantic/Canary». */
   zona: z.string().max(60).refine(zonaValida, "Zona horaria no válida").optional(),
 };
-const createSchema = z.strictObject({ id: z.uuid(), ...fields });
+export const createSchema = z.strictObject({ id: z.uuid(), ...fields });
 const editSchema = z.strictObject({ version: z.number().int().positive(), ...z.object(fields).partial().shape });
 const doneSchema = z.strictObject({ version: z.number().int().positive(), date: maybeDay, done: z.boolean() });
 

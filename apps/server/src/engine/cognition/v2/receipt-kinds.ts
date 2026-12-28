@@ -21,6 +21,8 @@ export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedura
     // APPS_QUE_CUENTAN_V1 - lo que un agente hizo en una ficha. Lo que hace la persona con su dedo ya lo sabe ella.
     case "ficha.changed":
       return id(p.agente) && id(p.fichaId) && payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
+    case "agent.did":
+      return event.source.kind === "system" && event.source.id === "apps" && payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
     default: return [];
   }
 }
@@ -33,6 +35,10 @@ export function toldAs(event: SystemEvent): { title: string; said: string } | nu
     const did = ({ creada: "creó", cambiada: "cambió", archivada: "archivó", recuperada: "recuperó", borrada: "borró" } as Record<string, string>)[String(p.que)] ?? "tocó";
     const which = `la ficha ${text(p.nombre, 160) ? `«${text(p.nombre, 160)}» ` : ""}de ${text(p.modulo, 40)}`, title = `${text(p.agente, 40)}: ${which}`;
     return { title: title.slice(0, 200), said: `${text(p.agente, 40)} ${did} ${which} el ${event.emittedAt.slice(0, 10)}.` };
+  }
+  if (event.type === "agent.did") {
+    const who = text(p.agente, 80), did = text(p.que, 400), app = text(p.app, 40);
+    return { title: `${who}: ${did}`.slice(0, 200), said: `${who} ${did} (${app}) el ${event.emittedAt.slice(0, 10)}.` };
   }
   const what = text(p.title, 200); if (!what) return null;
   const who = AGENT_NAMES[text(p.agent, 200).replace(/^agntia-/, "").replace(/^juan-gestoria$/, "juan") as ChatAgent];

@@ -1372,6 +1372,7 @@ export class AgentService {
 * TENANT_RATE_LIMIT_PUBLIC_V1 limiter por tenant expuesto para chat.
    * Ver: docs/audits/07-aislamiento-multi-tenant/miniaudit.md.
    */
+  private readonly useLimits = new Map<string, RateLimiter>();
   async checkTenantRateLimit(
     owner: string,
     action: string,
@@ -1379,7 +1380,9 @@ export class AgentService {
     windowMs = 60_000,
   ): Promise<{ allowed: boolean; retryAfterMs: number }> {
     const tenantId = (await this.tenantService?.tenantIdFor(owner)) ?? owner;
-    const limiter = new RateLimiter(limit, windowMs);
+    // LIMITE_QUE_CUENTA_V1 - el contador se conserva: uno nuevo en cada mensaje no limitaba nada.
+    const key = `${limit}:${windowMs}`, limiter = this.useLimits.get(key) ?? new RateLimiter(limit, windowMs);
+    this.useLimits.set(key, limiter);
     return limiter.takeForTenant(tenantId, owner, action);
   }
 

@@ -55,6 +55,8 @@ export interface DespertadorPuertos {
   /** Por qué no puede despertarse, o nulo: empresa suspendida, persona sin acceso o agente en pausa. */
   impide: (tenantId: string, owner: string, person: Professional) => Promise<string | null>;
   avisa: (owner: string, titulo: string, texto: string, clave: string) => Promise<unknown>;
+  /** Para que el agente recuerde lo que hizo despierto. */
+  hizo?: (owner: string, hecho: { app: string; agente: string; que: string; id?: string }) => Promise<void>;
   ahora?: () => number;
   /** Cada cuánto se mira si la persona ha quitado la alarma. */
   vigila?: number;
@@ -138,6 +140,7 @@ export class Despertador {
     await this.guarda(owner, d);
     await this.charla(owner, d, `Alarma de ${nombre}: ${item.title}`.slice(0, 200), mensajes).catch((e) => backgroundFailure("charla de la alarma", e));
     const n = d.guardado.length, cuenta = n ? ` Ha guardado ${n === 1 ? "un archivo" : `${n} archivos`} en GitHub.` : " No ha guardado nada en GitHub.";
+    await this.p.hizo?.(owner, { app: "Agenda", agente: nombre, id: item.id, que: `${estado === "terminado" ? "dijo que terminó" : "no terminó"} «${item.title}», que le pidió una alarma.${cuenta.replace(/\.$/, "")}` }).catch((e) => backgroundFailure("recuerdo de la alarma", e));
     await this.p.avisa(owner, estado === "terminado" ? `${nombre} dice que ha terminado` : `${nombre} no ha terminado`, `${item.title}.${motivo ? ` ${motivo}` : ""}${cuenta}`, `despertar:${d.id}`).catch((e) => backgroundFailure("aviso de alarma", e));
   }
   private guarda(owner: string, d: Despertar) { return this.db.put(owner, DESPERTAR_KIND, { ...d, guardado: [...d.guardado] }); }

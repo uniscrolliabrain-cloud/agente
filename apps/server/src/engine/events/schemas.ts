@@ -835,6 +835,8 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   // FICHAS_V1 - which record of the company changed and how. Never its values: they are read in the record, with permission.
   "ficha.changed": z.object({ modulo: z.string().max(40), fichaId: z.string().max(200), version: z.number().int().positive(), que: z.enum(["creada", "cambiada", "decidida", "archivada", "recuperada", "borrada"]),
     datos: z.array(z.string().max(40)).max(60), estado: z.string().max(40), agente: z.string().max(80).optional(), nombre: z.string().max(300).optional() }),
+  // APPS_QUE_CUENTAN_V1 - lo que un agente hizo en una app: quién, dónde y qué, en una frase. Nunca el contenido.
+  "agent.did": z.object({ app: z.string().min(1).max(40), agente: z.string().min(1).max(80), que: z.string().min(1).max(400), id: z.string().max(200).optional() }),
   "conversation.closed": z.object({
     tenantId: z.string().max(100).optional(),
     workspaceId: z.string().max(100).optional(),

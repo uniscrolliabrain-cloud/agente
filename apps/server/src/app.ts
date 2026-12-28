@@ -43,6 +43,8 @@ import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
 import { agentOfProcedure, encargoToolset } from "./engine/encargo-tools.ts";
 import { Olvido, privacidadRoutes } from "./olvido.ts";
+import { loHizo } from "./lo-hizo.ts";
+import { agendaToolset } from "./agenda-tools.ts";
 import { Semanal } from "./semanal.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
@@ -1250,7 +1252,7 @@ export async function createApp(
   };
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1617,6 +1619,7 @@ app.post("/api/billing/customer", async (c) => {
       : (await tenantService.tenantState(tenantId)).suspended ? "La empresa está suspendida."
         : !await memberOf(owner, tenantId) ? "Quien puso la alarma ya no tiene acceso." : (await motores.de(tenantId, person)).enPausa ?? null,
     avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+    hizo: (owner, hecho) => loHizo(bus, owner)(hecho),
   });
   app.route("/api/agenda", agendaRoutes(tdb, personaRegistry, async ({ tenantId, owner }) =>
     (await tenantService.findMembership(owner, tenantId))?.role === "owner"
