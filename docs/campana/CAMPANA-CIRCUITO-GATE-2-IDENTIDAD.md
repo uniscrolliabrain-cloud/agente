@@ -1,53 +1,40 @@
-# Gate 2 — Identidad fail-closed
+# Gate 2 — Identidad resuelta y fail-closed
 
-Campaña: cerrar el circuito entero. Simulado, nada construido. 2026-12-28.
+Campaña: cerrar el circuito. Simulación documental en `Muse`; nada construido.
 
-## Diagnóstico
+## Diagnóstico a revalidar
 
-La ausencia de identidad degrada a identidad inventada. Evidencia en main `88526b2`:
-
-- `tenantId ?? "default"` en `service.ts:1142,3039,3061,3103` y `conversation.ts:599,732`.
-- `FALLBACK_TENANT_V1` en `audit-trail/service.ts:22`: la auditoría misma inventa tenant.
-- `personaId ?? "agntia-laia"` en `runtime.ts:433,492,772` y toolsets: quien no es nadie resulta ser Laia.
-- Agntia Code: `tenantId:"code"`, `owner:"founder"` hardcodeados en `code/bridge.ts:98`.
-- Actor por defecto = owner en caminos sin actor.
-- Correo monotenant sin actor resuelto.
-- La puerta nueva de terminar-todo (`e69e580`, "sin empresa conocida no se hace nada") es fail-closed, pero convive con los fallbacks viejos: **dos semánticas de identidad según el camino de entrada**. Ese es el riesgo central: el sistema nuevo dice no y el viejo inventa.
-
-Consecuencia: atribución, receipt y memoria de los gates siguientes se construirían sobre identidad que a veces es mentira. Por eso este gate va primero.
+La auditoría de Muse identificó fallbacks de tenant/persona/owner en servicios, conversación, runtime, Code y audit trail. Son rutas reportadas por una inspección anterior; Freebuf debe confirmar si siguen activas y qué entradas las alcanzan en el HEAD de ejecución.
 
 ## Contrato
 
-1. **Una sola resolución de identidad.** Todo camino de entrada (chat, correo, webhook, cron, Code, juego, voz) resuelve `Identity { tenantId, actorId, personaId?, source }` en un único punto. Sin identidad resuelta no hay operación: error tipado `IDENTITY_UNRESOLVED`, nunca valor por defecto.
-2. **Persona no es actor.** `personaId` puede ser null; jamás se rellena con Laia. Laia es quien es cuando alguien la invoca, no el relleno del hueco.
-3. **Tenant único real, no "default".** Monousuario hoy: el tenant es el de Alfonso, resuelto desde configuración/registro, no una cadena mágica. Si mañana hay más, el contrato ya sirve.
-4. **Code y correo dentro.** `code/bridge.ts` recibe identidad del llamante; correo sin actor resuelto va a bandeja de no resueltos, no se procesa como owner.
-5. **Auditoría sin fallback.** `audit-trail` registra `tenantId: null` + motivo cuando no hay identidad; inventar tenant en la auditoría invalida la auditoría.
+1. Resolver identidad en una frontera común por tipo de entrada: tenant, actor, persona opcional, owner/subject, fuente y motivo de resolución.
+2. Tenant, actor, persona, owner y rol son dimensiones diferentes. Persona puede ser null; nunca rellenar con Laia.
+3. Sin tenant/actor válido para una operación empresarial: rechazar con error tipado o depositar en bandeja de no resueltos. Cero efectos y cero escrituras de memoria atribuida.
+4. Entradas de sistema (cron, webhook, workers) usan identidad de servicio explícita y limitada; no se hacen pasar por owner humano.
+5. Agntia Code y Gonzo/juego conservan sus propios registros y principales; no se fuerzan a tenant/persona de empresa.
+6. Auditoría puede registrar intento sin identidad resuelta, usando contexto mínimo y motivo; no inventa tenant.
+7. Los fallbacks legacy no se borran en esta campaña: quedan fuera del camino canónico, observados y cubiertos por pruebas negativas. Su retirada se decide después mediante auditoría cruzada.
+8. Los registros históricos con tenant/persona ambiguos se inventarían y marcan unknown/orphaned; no reasignar automáticamente.
 
-## Patchset simulado
+## Patchset a estudiar
 
-- Nuevo `identity/resolve.ts`: resolución única, error tipado, tests.
-- `service.ts`, `conversation.ts`: borrar los seis `?? "default"`, propagar error.
-- `runtime.ts` y toolsets: `personaId` nullable de punta a punta; dossier sin Laia por defecto.
-- `code/bridge.ts`: identidad por parámetro, fuera hardcode.
-- `audit-trail/service.ts`: fuera `FALLBACK_TENANT_V1`.
-- Entradas (correo/webhook/cron/voz): resolver antes de encolar; no resuelto = bandeja visible, no silencio.
-- Migración de datos: registros con tenant `default`/`code` se reasignan al tenant real o se marcan huérfanos con informe; ninguno se borra en silencio.
+- Mapear todos los entrypoints y sus resolvers reales.
+- Elegir/adaptar resolución canónica reutilizando TenantService/tenant principal existentes.
+- Recablear entradas una por una y preservar contratos legacy.
+- Añadir bandeja de no resueltos donde tenga sentido operativo.
+- No crear una segunda identidad paralela ni un nuevo servicio de tenant.
 
-## Puertas que pueden fallar
+## Puertas
 
-- Test: petición sin identidad en cada entrada → `IDENTITY_UNRESOLVED`, cero escrituras.
-- Test: grep de CI prohibiendo `"default"`, `"agntia-laia"` como fallback y `owner:"founder"` fuera de fixtures. Si reaparece, build rojo.
-- Test: correo sin actor no genera respuesta ni memoria; aparece en bandeja.
-- Test: auditoría de operación sin identidad muestra null + motivo, no tenant inventado.
+- Cada entrada sin identidad válida falla cerrado y no ejecuta.
+- Cron/worker usa principal de servicio explícito y limitado.
+- Ningún fallback inventa tenant/persona/owner en el camino canónico.
+- Tests negativos prueban que rutas legacy no son alcanzadas desde entradas actuales.
+- Los datos ambiguos permanecen identificados como tales y se pueden revisar.
 
-## Riesgos si se hace mal
+## No hacer
 
-- Romper caminos que hoy "funcionan" porque el fallback tapaba huecos: saldrán errores donde antes había silencio. Es el objetivo, pero hay que encenderlo con bandeja de no resueltos visible desde el día uno, o parecerá que el sistema se rompió.
-- Migración de huérfanos mal hecha mezcla datos de contextos distintos. Informe antes, reasignación después, reversible.
+No borrar fallbacks, no reasignar datos, no rotar secretos ni purgar historia sin aprobación de Alfonso; no convertir la identidad de sistema en identidad humana.
 
-## Criterio de cierre del gate
-
-Cero fallbacks de identidad en código de producción, verificado por grep de CI; toda entrada resuelve o rechaza con error tipado; bandeja de no resueltos visible en la app.
-
-Siguiente: Gate 3, atribución completa.
+**Cierre:** toda operación nueva tiene identidad real y auditable o no ocurre.
