@@ -19,6 +19,10 @@ Reducir latencia audible y visual, interrupciones ignoradas, silencios y cortes 
 - [MT03: auditoría voz propia](MT03/02-AUDIT-VOZ-PROPIA.md) — 12 candidatos estáticos de Pocket/Nemotron, colas, cuotas y buffers.
 - [MT03: recetas y pruebas](MT03/03-RECETAS-Y-PRUEBAS.md) — ocho experimentos, ejemplos de código y rollback.
 
+- [MT04: investigación transporte](MT04/01-INVESTIGACION.md) — hallazgos 61–80 y fuentes.
+- [MT04: auditoría transporte](MT04/02-AUDIT-TRANSPORTE.md) — 14 candidatos estáticos.
+- [MT04: recetas y pruebas](MT04/03-RECETAS-Y-PRUEBAS.md) — nueve experimentos y código propuesto.
+
 ## Secuencia de macroturnos
 | MT | Tema | Entregable y criterio |
 |---|---|---|
@@ -36,4 +40,4 @@ Reducir latencia audible y visual, interrupciones ignoradas, silencios y cortes 
 Cada nodo registra fecha, SHA base, enlaces primarios, hipótesis separadas de hechos, rutas productoras/consumidoras, propuestas de cambios, pruebas, aceptación, rollback y paso siguiente. No se autoejecuta. Resultados: PASS / FAIL / SKIP / TODO / NOT_RUN; sin falsos éxitos. No sustituir kernel, runtime, store, bus ni cognición.
 
 ## Estado de apertura
-MT01–MT03: documentación publicada; mediciones reales y pruebas de ejecución NOT_RUN. Acumulado: 60 hallazgos de investigación; 36 candidatos estáticos y 24 experimentos acumulados (pueden solaparse). MT04: transporte, buffers, WebRTC/WS, jitter y audio móvil; pendiente de turno autorizado.
+MT01–MT04: documentación publicada; mediciones reales y pruebas de ejecución NOT_RUN. Acumulado: 80 hallazgos de investigación; 50 candidatos estáticos y 33 experimentos acumulados (pueden solaparse). MT05: LLM, especulación y primer fragmento hablable; pendiente de turno autorizado.
