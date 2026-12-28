@@ -139,7 +139,8 @@ export default function SidebarThreads({
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
     const left = Math.max(8, Math.min(rect.right - MENU_W, window.innerWidth - MENU_W - 8));
-    const top = Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - 372));
+    // En la línea del tiempo la barra de abajo queda por delante: el menú acaba encima de ella.
+    const top = Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - (detail ? 500 : 372)));
     setAnchor({ id, top, left });
     // PROJECTS_FOR_THREAD_V1 - se cargan al abrir el menu, no al montar la barra.
     if (!projectsLoaded) {
@@ -384,7 +385,7 @@ export default function SidebarThreads({
               </button>
             )}
             {/* AVISO_AL_BORRAR_V1 - qué pasa con lo que recuerdan, antes de borrar. */}
-            {onDelete && sure?.id === menuThread.id && <div className="conv-menu-hint" role="status">{sure.olvidar === undefined ? "Se borra para siempre." : sure.olvidar
+            {onDelete && sure?.id === menuThread.id && <div className="conv-menu-hint" role="status" key={String(sure.olvidar)} ref={(el) => el?.scrollIntoView({ block: "nearest" })}>{sure.olvidar === undefined ? "Se borra para siempre." : sure.olvidar
               ? "Se borra el chat y lo que tus agentes recuerdan de él." : "Se borra el chat. Tus agentes seguirán recordando lo hablado: si no quieres, cámbialo en tu perfil, en Memoria."}</div>}
           </div>
         </>
