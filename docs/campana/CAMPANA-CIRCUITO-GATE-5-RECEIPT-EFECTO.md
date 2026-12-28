@@ -1,51 +1,55 @@
-# Gate 5 — Receipt de efecto
+# Gate 5 — Receipt de efecto: separar aceptación, ejecución y prueba
 
-Campaña: cerrar el circuito entero. Simulado, nada construido. 2026-12-28.
-Regla: el repo no pierde nada, solo gana. Terminar y recablear; intervención grande = diagnóstico para auditoría cruzada.
-Depende de Gates 2-4: identidad, atribución y propuesta reales.
+Campaña: cerrar el circuito. Simulación documental en `Muse`; nada construido.
+Dependencias: Gates 2–4 y base durable del Gate 7. El Gate 7 debe inventariar y habilitar el transporte durable antes de conectar estos receipts.
 
 ## Diagnóstico
 
-- El receipt actual es aceptación, no efecto: `receiptId: decisionId` al encolar (`gate.ts:218`). Prueba que la puerta aceptó, no que el mundo cambió.
-- La memoria nace sin probar: `effectConfirmation:"not_established"` (`cognition/v2/memory.ts:55,116,143`). "Hecho es hecho, el agente recuerda lo que hizo" (hoy) escribe el recuerdo, pero sin receipt de efecto que lo respalde.
-- Outcome honesto ya existe en ejecución SOP, claim CAS con fence, worker con lease y dead-letter, conectores con timeout y outcome desconocido. **Las piezas de la prueba ya están**; falta recablearlas hasta la memoria. Esto es terminar, no construir de cero.
-- Incertidumbre repartida sin cola única: outcome desconocido vive en cada conector sin sitio común donde reconciliar.
+La auditoría encontró `receiptId: decisionId` en la aceptación del gate y memorias con `effectConfirmation: "not_established"`. No son necesariamente errores: pueden representar correctamente que la decisión fue aceptada sin que el efecto se haya probado. El error sería interpretar el receipt de aceptación como prueba del mundo externo.
 
-## Qué termina y qué recablea
+Ya existen claims/CAS, leases, dead-letter y outcomes en varios caminos SOP/conector. Antes de añadir una abstracción global, Freebuf debe mapear los receipts y outcomes reales por ejecutor y reutilizar sus contratos.
 
-Termina: el camino ejecución → prueba → memoria, hoy cortado entre outcome y recuerdo.
-Recablea: el outcome existente del worker/conector se enlaza a la decisión que lo causó y alimenta la memoria que ya existe.
-Diagnóstico para auditoría cruzada: reconciliador de proveedores (preguntar al proveedor si el efecto ocurrió) — intervención grande, no se decide aquí.
+## Modelo semántico obligatorio
 
-## Contrato
+Mantener estados separados y enlazados:
 
-1. **Dos receipts, dos verdades.** Receipt de aceptación (existe) y receipt de efecto (nuevo, se suma): `{ decisionId, cause, effect: confirmed|failed|unknown, evidence, at }`. Ninguno sustituye al otro.
-2. **Efecto confirmado con evidencia.** Confirmado exige evidencia del ejecutor: id del proveedor, versión de entidad tras CAS, mensaje enviado con su id. Sin evidencia, `unknown`, nunca confirmado por optimismo.
-3. **Memoria que nace probada o marcada.** El recuerdo de trabajo nace `effectConfirmation:"confirmed"` solo con receipt de efecto enlazado; si el efecto es unknown, el recuerdo lo dice. La memoria deja de afirmar sin probar.
-4. **Cola única de incertidumbre.** Todo `unknown` cae en una cola de reconciliación visible: qué se intentó, qué no se sabe, qué haría falta para saberlo. Nada se reintenta a ciegas; reintento solo con idempotencia declarada (`publicationKey` del Gate 7).
-5. **La conversación puede responder.** "¿Lo hiciste?" se responde desde el receipt de efecto con su causa (Gate 3), no desde el recuerdo del modelo.
+- **Proposal:** intención sugerida por Slow/humano/sistema.
+- **Decision/approval:** resolución del Kernel y, cuando corresponda, aprobación humana.
+- **Execution attempt:** intento concreto del Runtime, con idempotency key y actor ejecutor.
+- **Acceptance receipt:** confirma que una puerta/cola aceptó la orden; no prueba ejecución.
+- **Effect receipt:** resultado del efecto, con estado `confirmed | failed | unknown | not_applicable`.
+- **Consumption/projection receipt:** acredita que un consumidor durable procesó el evento; no acredita el efecto externo.
 
-## Patchset simulado
+Cada receipt referencia IDs inmutables anteriores, tenant y causa; conserva timestamps y versión de contrato. No se reutiliza `decisionId` como si fuera un ID de receipt distinto.
 
-- Worker: al cerrar outcome, emitir receipt de efecto enlazado a decisión y causa. Se suma al outcome existente, no lo cambia.
-- Conectores: su outcome desconocido ya tipado alimenta la cola única; sin tocar su lógica.
-- Memoria V2: `effectConfirmation` se rellena desde el receipt; recuerdos viejos quedan `not_established`, honestos, no se reescriben.
-- Presentación: estado de una operación muestra aceptación y efecto por separado; cola de incertidumbre visible en la app.
+## Contrato de efecto
 
-## Puertas que pueden fallar
+1. `confirmed` exige evidencia positiva verificable del ejecutor/proveedor (ID externo, versión/ETag posterior, confirmación de entrega, resultado firmado o lectura posterior consistente). La evidencia incluye tipo, origen, referencia, instante y método de verificación.
+2. `failed` requiere resultado terminal verificable; un timeout no demuestra fallo.
+3. `unknown` es obligatorio ante timeout, desconexión o caída entre efecto y persistencia del receipt. Nunca se convierte en éxito por ausencia de error.
+4. `not_applicable` se reserva para operaciones sin efecto externo (p. ej. preparar borrador), no para esconder falta de instrumentación.
+5. No reintentar un efecto externo incierto a ciegas. Solo reintento con idempotencia documentada o reconciliación que demuestre que no ocurrió.
+6. La memoria conserva `not_established` en hechos históricos sin prueba. No se reescriben como confirmados retroactivamente.
 
-- Test: ejecutar, matar el proceso tras el efecto y antes del receipt; al volver, el estado es `unknown` en cola, nunca confirmado ni repetido.
-- Test: efecto confirmado sin evidencia es imposible por tipo.
-- Test: "¿lo hiciste?" tras fallo responde fallo con causa; tras unknown responde no lo sé y dónde está en cola.
-- Test: ningún recuerdo nuevo nace confirmado sin receipt enlazado.
+## Qué terminar y qué recablear
 
-## Riesgos si se hace mal
+- Reutilizar el outcome del worker/conector y los receipts ya existentes; añadir correlación explícita con decisión/ejecución solo donde falte.
+- Publicar el receipt por el sink durable existente del Gate 7, con clave idempotente por intento/efecto.
+- Proyectar a memoria solo después de validar receipt, causa, visibilidad y evidencia.
+- Crear una bandeja de incertidumbre que muestre propietario, operación, última evidencia y próximo paso permitido. No crear un reconciliador universal todavía: cada proveedor necesita contrato propio y el diseño global queda como diagnóstico si requiere intervención grande.
 
-- Confirmar por ausencia de error: el clásico. Confirmado exige evidencia positiva.
-- Cola de incertidumbre invisible = cementerio. Visible o no sirve.
+## Puertas de aceptación
 
-## Criterio de cierre del gate
+- Aceptación sin efecto queda visible como aceptación, no como éxito.
+- Timeout tras una posible escritura produce `unknown`, no `failed` ni `confirmed`.
+- Caída después del efecto y antes del receipt no genera segundo efecto automático; se reconcilia o permanece unknown.
+- Confirmed sin evidencia positiva es rechazado por schema y por runtime.
+- Pregunta “¿se hizo?” responde desde el receipt de efecto y su evidencia, no desde una memoria generativa.
+- Un borrador preparado puede ser `not_applicable`; no se presenta como enviado.
+- Todos los estados conservan causa, actor, tenant y correlation ID.
 
-Toda ejecución termina en efecto confirmado con evidencia, fallo, o unknown en cola visible; la memoria solo afirma lo probado; la conversación responde desde la prueba.
+## No hacer
 
-Siguiente: Gate 6, puente de memorias.
+No crear un receipt paralelo si el ejecutor ya tiene uno equivalente; no afirmar exactly-once externo; no convertir logs en prueba; no reintentar unknown automáticamente; no elevar memorias antiguas a confirmadas.
+
+**Cierre:** cada intento termina en efecto probado, fallo terminal o incertidumbre explícita y recuperable.
