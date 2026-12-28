@@ -14,7 +14,7 @@ export type TaskKind = "agent" | "document" | "monitor" | "finance" | "plan" | "
 export interface TaskStep {
   id: string;
   title: string;
-  status: "pending" | "running" | "succeeded" | "failed" | "waiting";
+  status: "pending" | "running" | "succeeded" | "failed" | "waiting" | "skipped";
   detail?: string;
   // FIX_02_TASKSTEP_DURATION_V1
   durationMs?: number;

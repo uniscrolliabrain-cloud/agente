@@ -5,7 +5,7 @@
 // (FLIP) al pasar de portada a conversacion. Sin cambios de contrato.
 import type { ResponseRevisionSeries } from "../../api/threads";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { onDraft, takeDraft } from "../../lib/app-bridge";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import type { ToolCall } from "../../lib/toolsReducer";
@@ -18,6 +18,8 @@ import MessageListUX from "./MessageListUX";
 import { talkingTo, useChatViews } from "../../product/composition/ChatViews";
 import { MemoryDoubts } from "../../workspaces/agenda-v1/MemoryDoubts";
 import CodeWorkDock from "../code-work/CodeWorkDock";
+import type { ChatAgent } from "../../../../../packages/domain/src/agent-timeline";
+import { AgentTimeline, PieceBreak, pieceStarts, type TimelineActions } from "../chat/AgentTimeline";
 import { useCodeWork } from "../code-work/useCodeWork";
 import { InterlocutorLine, type ChatInterlocutor } from "../../transversal/InterlocutorLine";
 import TransversalInbox from "../../transversal/TransversalInbox";
@@ -42,6 +44,8 @@ export interface ChatUXState {
   /** Presente si repetir la última petición es seguro. */
   retry?: () => void;
   threadId: string | null;
+  agent?: ChatAgent | null;
+  timeline?: TimelineActions;
   interlocutor?: ChatInterlocutor | null;
   /** Quien atiende desde esta pantalla, aunque aún no haya respondido. */
   who?: string | null;
@@ -67,6 +71,8 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
   // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
   const codeWork = useCodeWork();
   const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
+  const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
+  const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
   const phase = isEmpty ? "home" : "conv";
   const reduced = useReducedMotion();
@@ -106,6 +112,7 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           <p>{greetingFor(userName)}</p>
         </header>
       )}
+      {isEmpty && before}
 
       {!isEmpty && (
         <MessageListUX
@@ -117,7 +124,8 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
           streamBuf={chat.streamBuf}
           tools={chat.tools}
           seeded={seeded}
-          afterMessage={views.after}
+          beforeMessages={before}
+          afterMessage={(index, settled) => <>{views.after(index, settled)}<PieceBreak text={starts.get(index + 1)} /></>}
           dressed={views.ready}
           meanwhile={{ cards: views.waiting, person: talkingTo(chat.personaId, chat.interlocutor?.name) }}
           afterMessages={<><MemoryDoubts threadId={chat.threadId} streaming={chat.streaming} person={talkingTo(chat.personaId, chat.interlocutor?.name)} /></>}

@@ -1,3 +1,4 @@
+import { toldInMemory } from "./receipt-kinds.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { professionalRagScopeSchema, professionalRagScopeDigest, type ProfessionalRagScope } from "./professional-rag-scope.ts";
 // C06_C09_C10_CONTEXT_V2: authorized projection reads and durable delivery.
@@ -107,7 +108,7 @@ function renderRecord(record: CognitiveRecord): string {
   const sure = certeza(record);
   return canonicalJson({
     title: record.title,
-    content: record.body,
+    content: toldInMemory(record) ?? record.body,
     epistemic: record.epistemic,
     ...(sure ? { certainty: sure } : {}),
     // Hashes and scopes say nothing to the reader and used most of the budget; the record keeps them.
@@ -404,7 +405,7 @@ export class ContextServingFacade {
     const eligible: CognitiveRecord[] = [];
     for (const r of records) {
       // Internal Thought references are not public reasoning/context.
-      if (r.kind === "thought_ref" || r.kind === "entity_ref") continue;
+      if (r.kind === "thought_ref" || r.kind === "entity_ref" || toldInMemory(r) === null) continue;
       try { await this.assertAuthorized(identity, r); eligible.push(r); } catch { /* private/expired/denied excluded without metadata */ }
     }
     const weights = await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);

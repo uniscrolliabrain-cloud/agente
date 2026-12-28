@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 186 archivos, 22.637 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 187 archivos, 22.722 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -115,7 +115,7 @@ Empresa de ejemplo tipo academia, solo para pruebas.
 
 Procedimientos de la empresa Agntia.
 
-- [sops.ts](../../../clientes/agntia/sops.ts) · 36 líneas · lo usa seed-sops-agency.ts · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
+- [sops.ts](../../../clientes/agntia/sops.ts) · 36 líneas · lo usan 2 · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
 
 ## clientes/agntia/sops
 
@@ -170,6 +170,7 @@ Voz y dictado propios.
 - [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 203 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
 - [capability-pins.ts](../../../scripts/capability-pins.ts) · 37 líneas — Calcula las versiones fijadas de los paquetes.
 - [cargar-historias.ts](../../../scripts/cargar-historias.ts) · 74 líneas · 1 prueba — Carga la historia por jornadas de los siete profesionales desde una copia local del repositorio privado de la empresa. Dentro: `FOLDERS`, `leerHistorias`, `cargarHistorias`.
+- [cargar-recetas.ts](../../../scripts/cargar-recetas.ts) · 85 líneas · 1 prueba — Deja a cada profesional sus primeras recetas: las guarda y se las asigna por la activación con recibo de siempre. Dentro: `PRIMERAS`, `cargarRecetas`.
 - [check-cognition-timeline.mjs](../../../scripts/check-cognition-timeline.mjs) · 61 líneas — Prueba en navegador la línea de análisis, con datos inventados.
 - [check-legal-site.mjs](../../../scripts/check-legal-site.mjs) · 67 líneas — Comprueba las páginas legales.
 - [classify-test-failures.mjs](../../../scripts/classify-test-failures.mjs) · 91 líneas — Separa los fallos de pruebas nuevos de los conocidos.
@@ -191,7 +192,7 @@ Voz y dictado propios.
 - [migrate-vertical-slice-records.ts](../../../scripts/migrate-vertical-slice-records.ts) · 100 líneas — Migración de registros antiguos a la forma actual.
 - [pin-formacion.ts](../../../scripts/pin-formacion.ts) · 13 líneas — Imprime el pin C8 del paquete nativo de Agntia Formacion. Uso: pnpm exec tsx scripts/pin-formacion.ts.
 - [pin-gestoria.ts](../../../scripts/pin-gestoria.ts) · 16 líneas — Imprime el pin C8 del paquete nativo de Agntia Gestoria. Uso: pnpm exec tsx scripts/pin-gestoria.ts.
-- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 14 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
+- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 16 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
 - [professional-corpus.ts](../../../scripts/professional-corpus.ts) · 107 líneas — Revisa, indexa y vincula un documento propio sin arrancar el chat ni los workers.
 - [provision-acme-tenant.ts](../../../scripts/provision-acme-tenant.ts) · 197 líneas — Alta canónica del tenant `acme` (E06).
 - [provision-agntia.ts](../../../scripts/provision-agntia.ts) · 159 líneas — Alta del tenant de la agencia y de su owner.

@@ -45,8 +45,8 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "cognition.v2.prompt.rendered": promptRenderedPayloadSchema,
   "task.created": z.object({ ...base, title: z.string().max(200), kind: z.string().max(40) }),
   "task.status_changed": z.object({ ...base, from: z.string().max(40), to: z.string().max(40) }),
-  "task.completed": z.object({ ...base, title: z.string().max(200), result: z.string().max(2000).optional() }),
-  "task.failed": z.object({ ...base, title: z.string().max(200), error: z.string().max(2000).optional() }),
+  "task.completed": z.object({ ...base, title: z.string().max(200), outcome: z.enum(["partial","nothing"]).optional(), agent: z.string().max(200).optional(), result: z.string().max(2000).optional() }),
+  "task.failed": z.object({ ...base, title: z.string().max(200), agent: z.string().max(200).optional(), error: z.string().max(2000).optional() }),
   "task.waiting_input": z.object({ ...base, title: z.string().max(200), question: z.string().max(2000).optional() }),
   "task.waiting_approval": z.object({ ...base, title: z.string().max(200) }),
   "task.controlled": z.object({ ...base, action: z.enum(["pause","resume","cancel","retry"]) }),
@@ -62,7 +62,7 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "action.proposed": z.object({ ...base, title: z.string().max(300), kind: z.string().max(60) }),
   "action.approved": z.object({ ...base, title: z.string().max(300) }),
   "action.denied": z.object({ ...base, title: z.string().max(300) }),
-  "action.executed": z.object({ ...base, title: z.string().max(300), result: z.string().max(2000).optional() }),
+  "action.executed": z.object({ ...base, title: z.string().max(300), agent: z.string().max(200).optional(), result: z.string().max(2000).optional() }),
   "action.failed": z.object({ ...base, title: z.string().max(300), error: z.string().max(2000).optional() }),
   "action.outcome_unknown": z.object({ ...base, title: z.string().max(300), error: z.string().max(2000).optional() }),
   "monitor.check": z.object({ ...base, url: z.string().max(2000), matched: z.boolean() }),
@@ -834,7 +834,9 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "transversal.human_message.sent": z.object({ messageId: z.string().max(200), conversationId: z.string().max(200), fromActorId: z.string().max(200), toActorId: z.string().max(200), fromName: z.string().max(200), text: z.string().max(1000) }),
   // FICHAS_V1 - which record of the company changed and how. Never its values: they are read in the record, with permission.
   "ficha.changed": z.object({ modulo: z.string().max(40), fichaId: z.string().max(200), version: z.number().int().positive(), que: z.enum(["creada", "cambiada", "decidida", "archivada", "recuperada", "borrada"]),
-    datos: z.array(z.string().max(40)).max(60), estado: z.string().max(40), agente: z.string().max(80).optional() }),
+    datos: z.array(z.string().max(40)).max(60), estado: z.string().max(40), agente: z.string().max(80).optional(), nombre: z.string().max(300).optional() }),
+  // APPS_QUE_CUENTAN_V1 - lo que un agente hizo en una app: quién, dónde y qué, en una frase. Nunca el contenido.
+  "agent.did": z.object({ app: z.string().min(1).max(40), agente: z.string().min(1).max(80), que: z.string().min(1).max(400), id: z.string().max(200).optional() }),
   "conversation.closed": z.object({
     tenantId: z.string().max(100).optional(),
     workspaceId: z.string().max(100).optional(),

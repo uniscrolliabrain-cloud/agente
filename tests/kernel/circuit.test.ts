@@ -162,7 +162,8 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
   // Contrato real que consume la bandeja web (apps/web/src/api/operations.ts).
   const page = pendingReviewPageSchema.parse(await h.json("a", "/api/operations/reviews?limit=25"));
   assert.deepEqual(page.items.map((r) => [r.id, r.revision, r.content.capabilityId]), [[pending.reviewId, pending.revision, id]]);
-  assert.deepEqual(visible.review, page.items[0]);
+  assert.deepEqual(visible.review, { ...page.items[0], content: { ...page.items[0]!.content, payloadAvailable: true } });
+  assert.deepEqual((visible as unknown as { payload: { input: unknown } }).payload.input, { texto: "hola" }, "se aprueba viendo lo que se hará");
   assert.deepEqual(pendingReviewPageSchema.parse(await h.json("b", "/api/operations/reviews")).items, [], "otra empresa no ve la bandeja");
   assert.equal((await h.pedir("a", "/api/operations/reviews?limit=1&cursorId=" + pending.reviewId)).status, 422, "cursor incompleto");
   const owner = `${EMPRESAS.a}:${h.ownerId}`;

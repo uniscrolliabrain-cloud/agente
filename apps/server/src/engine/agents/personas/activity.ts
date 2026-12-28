@@ -2,7 +2,7 @@
 //
 // Deriva una lista de entradas legibles desde las tareas del owner.
 
-import type { AgentTask } from "../../../../../../packages/domain/src/agent.ts";
+import { howItWent, type AgentTask } from "../../../../../../packages/domain/src/agent.ts";
 import type { Store } from "../../../db.ts";
 
 export type ActivityKind = "success" | "working" | "failed" | "queued" | "scheduled" | "other";
@@ -21,11 +21,11 @@ function toEntry(task: AgentTask): AgentActivityEntry {
     case "succeeded":
       return {
         kind: "success",
-        verb: "completo",
+        verb: howItWent(task) === "partial" ? "hizo a medias" : howItWent(task) === "nothing" ? "no pudo hacer" : "completo",
         subject: task.title,
         at: task.updatedAt,
         taskId: task.id,
-        ...(task.result ? { detail: task.result.slice(0, 200) } : {}),
+        ...(task.result ? { detail: task.result.slice(0, 600) } : {}),
       };
     case "running":
       return {

@@ -2,6 +2,8 @@
 
 26 de diciembre de 2026. Recoge lo que quiere el fundador. Aquí está el porqué. Para ver lo que ya llegó a cada rama, qué queda por comprobar y cómo probarlo desde el móvil, consulta el [handoff](campana/HANDOFF.md). El encargo, con lo que se hace y en qué orden, es la [campaña de cierre](campana/README.md); si algo no coincide, manda la campaña.
 
+> **Cambio del 28 de diciembre de 2026.** El fundador ha decidido terminar el repositorio, no congelarlo: ver [Terminar todo](TERMINAR.md). Este plan queda como historia; lo que dice sobre guardar antes de sacar sigue valiendo.
+
 ## Qué quiere
 
 1. Cerrar el repositorio y congelarlo donde está. Ningún frente nuevo.

@@ -2,6 +2,7 @@
 //
 // Usa las mismas operaciones que la persona y con sus mismos permisos. Solo trabaja cuando alguien se lo pide. Aquí no
 // existe, a propósito, ninguna forma de compartir, borrar para siempre, firmar ni publicar: eso lo hace la persona.
+import type { LoHizo } from "../lo-hizo.ts";
 import { z } from "zod";
 import { AppError } from "../errors.ts";
 import type { Complete } from "../mail/agent.ts";
@@ -102,9 +103,10 @@ export async function draftPost(a: Ask, pedido: string, texto: string): Promise<
 }
 
 // ---------------------------------------------------------------- en el chat con un agente
-export async function driveToolset(drive: Drive, scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId = "agntia-laia"): Promise<ChatToolset | null> {
+export async function driveToolset(drive: Drive, scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId = "agntia-laia", did: LoHizo = async () => {}): Promise<ChatToolset | null> {
   const self = professionalOf(personaId);
   if (!self || scope.actorId !== owner) return null;
+  const yo = agentName(self);
   const tool = <T extends z.ZodObject>(name: string, description: string, parameters: T, run: (args: z.output<T>) => Promise<unknown>): ChatTool => ({ name, description, parameters, execute: async (raw) => {
     signal.throwIfAborted();
     const args = parameters.safeParse(raw);
@@ -123,12 +125,12 @@ export async function driveToolset(drive: Drive, scope: { tenantId: string; acto
         const access = await drive.open(owner, a.id), text = await drive.text(access, toMarkdown);
         return text ? fence(`${access.node.name}\n\n${text.slice(0, 30_000)}`) : { error: "Ese archivo no tiene texto que se pueda leer." };
       }),
-      tool("archivos_ordenar", "Crea carpetas, mueve, renombra, destaca o manda a la papelera archivos de la persona, solo cuando lo pida. Todo se puede deshacer en Drive. No puede compartir ni borrar para siempre.", z.object({ pasos: stepsSchema.min(1).max(60) }), async ({ pasos }) => ({ hechos: (await runSteps(drive, owner, pasos)).hechos })),
-      tool("documento_crear", "Crea un documento nuevo en el Drive de la persona, escrito en Markdown.", z.object({ titulo: nodeName, texto: z.string().trim().min(1).max(100_000), carpeta: id.optional() }), async (a) => { const n = await drive.createDoc(owner, a.titulo, a.carpeta ?? null, fromMarkdown(a.texto), agentName(self)); return { creado: n.name, id: n.id, di: "Está en su Drive, en Documentos." }; }),
+      tool("archivos_ordenar", "Crea carpetas, mueve, renombra, destaca o manda a la papelera archivos de la persona, solo cuando lo pida. Todo se puede deshacer en Drive. No puede compartir ni borrar para siempre.", z.object({ pasos: stepsSchema.min(1).max(60) }), async ({ pasos }) => { const { hechos } = await runSteps(drive, owner, pasos); if (hechos) await did({ app: "Drive", agente: yo, que: `ordenó los archivos: ${hechos === 1 ? "un cambio" : `${hechos} cambios`}` }); return { hechos }; }),
+      tool("documento_crear", "Crea un documento nuevo en el Drive de la persona, escrito en Markdown.", z.object({ titulo: nodeName, texto: z.string().trim().min(1).max(100_000), carpeta: id.optional() }), async (a) => { const n = await drive.createDoc(owner, a.titulo, a.carpeta ?? null, fromMarkdown(a.texto), yo); await did({ app: "Drive", agente: yo, que: `escribió el documento «${n.name}»`, id: n.id }); return { creado: n.name, id: n.id, di: "Está en su Drive, en Documentos." }; }),
       tool("documento_cambiar", "Cambia un documento de la persona. Léelo antes con archivos_leer y manda el texto completo en Markdown, conservando lo que no se pida cambiar. Lo anterior queda guardado en sus versiones.", z.object({ id, texto: z.string().trim().min(1).max(100_000) }), async (a) => {
         const access = await drive.open(owner, a.id, owner, "editar"), old = await drive.doc(access);
         if (JSON.stringify(old.doc).includes('"type":"image"')) return { error: "Ese documento tiene fotos y desde el chat se perderían. Dile que lo pida dentro del propio documento." };
-        await drive.saveDoc(access, old.version, fromMarkdown(a.texto), agentName(self), true); return { cambiado: access.node.name };
+        await drive.saveDoc(access, old.version, fromMarkdown(a.texto), yo, true); await did({ app: "Drive", agente: yo, que: `cambió el documento «${access.node.name}»`, id: a.id }); return { cambiado: access.node.name };
       }),
     ],
     instructions: "\nARCHIVOS: puedes buscar, leer y ordenar los archivos de la persona, y crear o cambiar sus documentos, cuando te lo pida. No puedes compartir, firmar, publicar ni borrar para siempre: eso lo hace ella en su Drive. " +

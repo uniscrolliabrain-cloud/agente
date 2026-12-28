@@ -59,6 +59,8 @@ Corrección a la auditoría: `KnowledgePreparation.tick` sí tiene ejecutor (`co
 - [ ] Documentar `COGNITION_V2_LONGITUDINAL_ENABLED` en `.env.example`, apagado.
 - [ ] Prueba de `presentCognitiveJourney`, o retirarlo si nadie lo usa.
 
+> El 28-12-2026 el fundador decidió terminar todo, también el grafo: [orden y estado](TERMINAR.md).
+
 ## 5. Aparcado: no conectar hasta que la medición lo pida
 
 `GlobalAttentionWorkspace` como director, grafo de varias capas y saltos, atención cromática y periférica, consolidación entre memorias y metacognición como bucle. Se conservan: que hoy no se usen no significa que no sirvan.

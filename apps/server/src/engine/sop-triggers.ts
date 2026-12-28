@@ -10,6 +10,7 @@ import {
 import type { GoogleMapsClient } from "../../../../packages/integrations/src/google-maps.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
 import { backgroundFailure } from "../log.ts";
+import { enSuHora, zonaDe } from "../zona.ts";
 import type { AgentService } from "./service.ts";
 
 interface TriggerState {
@@ -22,12 +23,27 @@ interface TriggerState {
  * Parses the SOP.trigger.value for cron-style SOPs. Supported forms:
  *   - every:Nm          every N minutes (1-59)
  *   - every:Nh          every N hours (1-23)
- *   - daily:HH:MM       once per day at HH:MM UTC
- *   - weekly:DOW:HH:MM  once per week (mon|tue|wed|thu|fri|sat|sun) at HH:MM UTC
+ *   - daily:HH:MM       once per day at HH:MM, by the clock of `zone`
+ *   - weekly:DOW:HH:MM  once per week (mon|tue|wed|thu|fri|sat|sun) at HH:MM, same clock
  *
  * Anything else is rejected at parse time so a typo cannot silently never fire.
  */
-export function parseCron(value: string): (now: Date) => boolean {
+export function parseCron(value: string, zone = "UTC"): (now: Date) => boolean {
+  const matches = parseWall(value);
+  return (now) => matches(enSuHora(now, zone));
+}
+/** CRON_PUNTUAL_V1 - lo que se acepta de tarde: un reinicio o una pasada lenta no se salta el día. */
+const LATE_MINUTES = 60;
+/** El último minuto en que tocaba, dentro del margen, o nulo. */
+export function lastDue(value: string, now: Date, zone = "UTC"): string | null {
+  const matches = parseCron(value, zone), minute = Math.floor(now.getTime() / 60_000);
+  for (let back = 0; back < LATE_MINUTES; back++) {
+    const at = new Date((minute - back) * 60_000);
+    if (matches(at)) return at.toISOString().slice(0, 16);
+  }
+  return null;
+}
+function parseWall(value: string): (now: Date) => boolean {
   const trimmed = value.trim();
   const everyMin = /^every:(\d{1,2})m$/.exec(trimmed);
   if (everyMin) {
@@ -202,18 +218,20 @@ export class SOPTriggerEvaluator {
 
   private async evaluateCron(owner: string, sop: SOP): Promise<number> {
     if (!sop.trigger.value.trim()) return 0;
-    let matcher: (now: Date) => boolean;
+    const now = new Date();
+    let bucket: string | null;
     try {
-      matcher = parseCron(sop.trigger.value);
+      bucket = lastDue(sop.trigger.value, now, await zonaDe(this.service.db, owner));
     } catch (error) {
       backgroundFailure(`sop ${sop.id} cron parse`, error);
       return 0;
     }
-    const now = new Date();
-    if (!matcher(now)) return 0;
+    // Lo que tocaba antes de guardarlo o encenderlo no se recupera.
+    if (!bucket || bucket < sop.updatedAt.slice(0, 16)) return 0;
     const state = await this.state(owner, sop.id);
-    const bucket = now.toISOString().slice(0, 16);
-    if (state.lastFiredAt === bucket) return 0;
+    if (state.lastFiredAt && state.lastFiredAt >= bucket) return 0;
+    // La noche en que se atrasa el reloj, la misma hora pasa dos veces: solo cuenta la primera.
+    if (state.lastFiredAt && !sop.trigger.value.trim().startsWith("every") && Date.parse(`${bucket}:00Z`) - Date.parse(`${state.lastFiredAt}:00Z`) <= 3_600_000) return 0;
     await this.service.createTask(
       owner,
       {

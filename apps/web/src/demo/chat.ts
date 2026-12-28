@@ -75,7 +75,8 @@ export async function streamDemoChat(
   const threadId = input.threadId ?? "", asked = last?.content ?? "";
   onEvent({ type: "RUN_STARTED" });
   const arrived = demoHandoff(threadId, asked, input.interlocutorChoice, onEvent), person = demoPersonOf(threadId);
-  const text = arrived !== undefined ? `Hola, soy ${person?.name ?? "LAIA"}. Esto es la demostración, así que mis respuestas son de ejemplo. ¿Qué necesitas?`
+  const text = arrived !== undefined && person?.id !== arrived?.id ? `Te paso con ${arrived?.name ?? "LAIA"}. Seguís en su chat.`
+    : arrived !== undefined ? `Hola, soy ${person?.name ?? "LAIA"}. Esto es la demostración, así que mis respuestas son de ejemplo. ¿Qué necesitas?`
     : person?.id === "lucas" ? "Aquí Gonzo. En la demostración no toco el mundo de verdad: cuéntame la idea y en tu empresa la preparo contigo."
     : replyFor(asked);
   const words = text.split(" ");

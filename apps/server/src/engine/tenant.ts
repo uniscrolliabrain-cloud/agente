@@ -15,6 +15,7 @@ import type { Store } from "../db.ts";
 import type { Config } from "../config.ts";
 import { AppError } from "../errors.ts";
 import { withTenantRls } from "../db-rls.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
 
 const DEFAULT_TENANT_ID = "default";
 const MEMBERSHIP_KIND = "tenant-membership";
@@ -107,6 +108,11 @@ export class TenantService {
   constructor(
     private readonly db: Store,
     private readonly config: Config,
+    /**
+     * SIN_ADIVINAR_V1 - en la app publicada, quien no tiene empresa conocida no lee ni escribe nada. El cajón común
+     * "default" queda para la demostración, el desarrollo y las pruebas. `system` no es una persona: es la instalación.
+     */
+    readonly strict = config.mode === "live" && process.env.NODE_ENV === "production",
   ) {}
 
   /**
@@ -159,7 +165,15 @@ export class TenantService {
 
   /** Atajo: solo el tenantId. */
   async tenantIdFor(owner: string): Promise<string> {
-    return (await this.resolve(owner)).tenantId;
+    if (!this.strict) return (await this.resolve(owner)).tenantId;
+    // La empresa de la petición en curso manda: quien está en dos no escribe en la otra.
+    const scope = currentTenantScope();
+    if (scope && scope.actorId === owner && owner !== "system") return scope.tenantId;
+    // Un fallo del almacén se propaga: no saberlo no es lo mismo que no tener empresa.
+    const { tenantId } = await this.resolveStrict(owner);
+    if (tenantId === DEFAULT_TENANT_ID && owner !== "system")
+      throw new AppError("No sé de qué empresa es esta petición, así que no he hecho nada. Vuelve a entrar en tu cuenta.", 403, { code: "NO_MEMBERSHIP" });
+    return tenantId;
   }
 
   /**

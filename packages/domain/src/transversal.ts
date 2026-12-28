@@ -284,7 +284,8 @@ export const interlocutorPresentationSchema = z.strictObject({
   schemaVersion: z.literal(1),
   threadId: id,
   proposalId: id.nullable(),
-  phase: z.enum(["resolving", "clarify", "denied", "connecting", "connected", "returned"]),
+  /** `opens`: cada agente tiene su chat (UN_CHAT_POR_AGENTE_V1); nadie entra en este, se abre el de `to`. */
+  phase: z.enum(["resolving", "clarify", "denied", "connecting", "connected", "returned", "opens"]),
   to: interlocutorRefSchema.nullable(),
   display: interlocutorDisplaySchema.nullable(),
   /** Las "dos palabras" visibles: "Conectando con Marcos…". */
@@ -293,6 +294,8 @@ export const interlocutorPresentationSchema = z.strictObject({
   reason: transversalErrorCodeSchema.nullable(),
   /** Revisión del hilo tras el cambio (solo connected/returned). */
   revision: z.number().int().min(0).nullable(),
+  /** Solo en `opens`: lo que la persona quería decirle, para dejarlo escrito en su chat sin enviarlo. */
+  draft: z.string().max(4000).optional(),
   authority: z.literal("none"),
 });
 export type InterlocutorPresentation = z.infer<typeof interlocutorPresentationSchema>;

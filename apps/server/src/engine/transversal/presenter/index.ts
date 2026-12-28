@@ -63,6 +63,7 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
         requireFact(phase==="returned"?proposal.reason==="return_request":proposal.reason!=="return_request");
         revision=receipt.revisionAfter;
         line=phase==="returned"?"De vuelta con "+name+".":name+" está contigo."; break;
+      default: throw Error("INVALID_PRESENTATION_PHASE");
     }
     const showTarget=phase==="connecting"||phase==="connected"||phase==="returned";
     return interlocutorPresentationSchema.parse({schemaVersion:1,threadId,proposalId:proposal?.proposalId??null,phase,to:showTarget?proposal?.to??null:null,display:showTarget?target?.display??null:null,line,options,reason,revision,authority:"none"});
@@ -72,7 +73,8 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
     const success=value.phase==="connected"||value.phase==="returned";
     const visible=success||value.phase==="connecting";
     requireFact(success ? value.revision!==null : value.revision===null);
-    requireFact(visible ? value.to!==null && value.proposalId!==null && (value.to.kind==="home" || value.display!==null) : value.to===null && value.display===null);
+    if (value.phase==="opens") requireFact(value.to!==null && value.proposalId===null);
+    else requireFact(visible ? value.to!==null && value.proposalId!==null && (value.to.kind==="home" || value.display!==null) : value.to===null && value.display===null);
     requireFact(value.phase==="denied" ? value.reason!==null : value.reason===null);
     requireFact(value.phase==="clarify" ? value.options.length>=2 : value.options.length===0);
     const event={type:EventType.CUSTOM,name:INTERLOCUTOR_EVENT_NAME,value} as const;

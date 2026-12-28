@@ -76,21 +76,42 @@ export async function projectNotificationEvent(db: Store | TenantScopedStore, ev
  * notifications: only events since shortly before activation are projected. */
 const RECOVERY_FIRST_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/** A listener that must not lose events: `id` is its durable cursor, `windowMs` how far back its first pass looks. */
+export interface DurableListener { id: string; windowMs: number; project: (event: SystemEvent) => Promise<unknown> }
+/** AVISO_APARTADO_V1 - an event that fails this many passes is set aside so that the rest go on, and its owner is told. */
+const MAX_TRIES = 3;
+
 /** Bounded recovery of committed events, independent of live subscribers.
  * Advance only after successful projection; concurrent recovery may repeat
  * a projection but cannot repeat an external action. A missing cursor fails
  * closed through EventBus.replayTenant rather than skipping history.
  */
-export async function recoverNotifications(db: TenantScopedStore, bus: Pick<EventBus,"replayTenant">, tenantId:string):Promise<number> {
+export async function recoverListener(db: TenantScopedStore, bus: Pick<EventBus,"replayTenant">, tenantId:string, listener: DurableListener):Promise<number> {
   return runInTenantScope({tenantId,actorId:tenantId},async()=>{
-    const kind="maintain-cursor", id="business-notification-replay-v1";
-    const cursor=await db.get<{lastEventId?:string;since?:string}>(tenantId,kind,id);
-    const since=cursor?.since??new Date(Date.now()-RECOVERY_FIRST_WINDOW_MS).toISOString();
+    const kind="maintain-cursor", id=listener.id;
+    type Cursor={lastEventId?:string;since?:string;failing?:{eventId:string;tries:number}};
+    const cursor=await db.get<Cursor>(tenantId,kind,id);
+    const since=cursor?.since??new Date(Date.now()-listener.windowMs).toISOString();
     if(!cursor?.since)await db.put(tenantId,kind,{id,since,...(cursor?.lastEventId?{lastEventId:cursor.lastEventId}:{})});
     let lastEventId=cursor?.lastEventId;
     const count=await bus.replayTenant(tenantId,{...(lastEventId?{sinceId:lastEventId}:{}),limit:200},async event=>{
       if(event.tenantId!==tenantId)throw Error("NOTIFICATION_TENANT_MISMATCH");
-      if(Date.parse(event.emittedAt)>=Date.parse(since))await projectNotificationEvent(db,event);
+      if(Date.parse(event.emittedAt)>=Date.parse(since)) {
+        try { await listener.project(event); }
+        catch(error) {
+          const tries=cursor?.failing?.eventId===event.id?cursor.failing.tries+1:1;
+          if(tries<MAX_TRIES){
+            await db.put(tenantId,kind,{id,since,...(cursor?.lastEventId?{lastEventId:cursor.lastEventId}:{}),failing:{eventId:event.id,tries}});
+            throw error;
+          }
+          await db.put(tenantId,"events-set-aside",{id:`${id}:${event.id}`,listener:id,eventId:event.id,type:event.type,owner:event.owner,
+            error:(error instanceof Error?error.message:String(error)).slice(0,500),at:new Date().toISOString()});
+          await runInTenantScope({tenantId,actorId:event.owner},()=>db.insertIfAbsent(event.owner,"notifications",{id:`apartado-${id}-${event.id}`,
+            title:"Un aviso se ha quedado sin procesar",body:"Lo he apartado para que los demás sigan. Lo que pasó está guardado; falta lo que tenía que venir después.",createdAt:new Date().toISOString(),read:false}))
+            .catch(failure=>backgroundFailure("event.set_aside.notice",failure));
+          backgroundFailure(`event.set_aside ${id} ${event.id}`,error,{tenantId});
+        }
+      }
       lastEventId=event.id;
     });
     if(lastEventId && lastEventId!==cursor?.lastEventId)
@@ -98,6 +119,8 @@ export async function recoverNotifications(db: TenantScopedStore, bus: Pick<Even
     return count;
   });
 }
+export const recoverNotifications = (db: TenantScopedStore, bus: Pick<EventBus,"replayTenant">, tenantId:string):Promise<number> =>
+  recoverListener(db,bus,tenantId,{id:"business-notification-replay-v1",windowMs:RECOVERY_FIRST_WINDOW_MS,project:event=>projectNotificationEvent(db,event)});
 
 export function startNotificationsConsumer(
   owners: string[],

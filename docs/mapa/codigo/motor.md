@@ -1,24 +1,25 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 103 archivos, 20.677 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 104 archivos, 20.844 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
 Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 
-- [automation-thread.ts](../../../apps/server/src/engine/automation-thread.ts) · 185 líneas · lo usan 5 · 2 pruebas — Une una conversación con su profesional, su automatización y su ejecución. Dentro: `AUTOMATION_THREADS`, `AutomationThreads`, `AutomationScope`, `AutomationThreadLink`, `AutomationReference`.
+- [automation-thread.ts](../../../apps/server/src/engine/automation-thread.ts) · 185 líneas · lo usan 6 · 2 pruebas — Une una conversación con su profesional, su automatización y su ejecución. Dentro: `AUTOMATION_THREADS`, `AutomationThreads`, `AutomationScope`, `AutomationThreadLink`, `AutomationReference`.
 - [build-applier.ts](../../../apps/server/src/engine/build-applier.ts) · 176 líneas · lo usa service.ts · 1 prueba — Aplica un procedimiento, capacidad, vista, rol o esquema generado; que diga «aprobado» no basta. Dentro: `buildApprovalPayload`, `buildDigest`, `validateBuildArtifact`, `BuildApplier`, `BuildArtifactRecord`.
 - [business.ts](../../../apps/server/src/engine/business.ts) · 214 líneas · lo usa service.ts · 2 pruebas — Consulta los datos de la empresa, también en un Postgres externo. Dentro: `BusinessDataService`, `BusinessQuery`.
 - [chat-images.ts](../../../apps/server/src/engine/chat-images.ts) · 64 líneas · lo usan 4 · 1 prueba — Entrega al modelo la foto que la persona ha adjuntado en el chat, o le avisa de que no la puede ver. Dentro: `imageType`, `chatSight`, `withoutSight`, `seenMessages`, `ChatImage`.
-- [chat-tool.ts](../../../apps/server/src/engine/chat-tool.ts) · 14 líneas · lo usan 13 · 1 prueba — Forma común de una herramienta de chat, para LAIA y los profesionales. Dentro: `ChatTool`, `ChatToolset`.
+- [chat-tool.ts](../../../apps/server/src/engine/chat-tool.ts) · 14 líneas · lo usan 15 · 1 prueba — Forma común de una herramienta de chat, para LAIA y los profesionales. Dentro: `ChatTool`, `ChatToolset`.
 - [circuit-breaker.ts](../../../apps/server/src/engine/circuit-breaker.ts) · 164 líneas · lo usan 5 · 3 pruebas — Deja de llamar a un proveedor que está fallando y prueba más tarde. Dentro: `DEFAULT_CIRCUIT`, `CircuitBreaker`, `CircuitOpenError`, `CircuitRegistry`, `globalCircuits`.
 - [code-campaign-store.ts](../../../apps/server/src/engine/code-campaign-store.ts) · 111 líneas · lo usa routes.ts · 1 prueba — Guarda las campañas de código y sus turnos. Dentro: `CodeCampaignStore`, `CodeCampaign`, `CodeMacroturn`.
-- [conversation.ts](../../../apps/server/src/engine/conversation.ts) · 1181 líneas · lo usa agent.ts · 3 pruebas — Turno del chat clásico: contexto, herramientas y respuesta en directo. Dentro: `ConversationAgent`, `shouldDelegateToSlow`.
+- [conversation.ts](../../../apps/server/src/engine/conversation.ts) · 1186 líneas · lo usa agent.ts · 3 pruebas — Turno del chat clásico: contexto, herramientas y respuesta en directo. Dentro: `ConversationAgent`, `shouldDelegateToSlow`.
 - [daily-briefing.ts](../../../apps/server/src/engine/daily-briefing.ts) · 83 líneas · lo usan 2 — Resumen del día anterior con registros reales y citados. Dentro: `buildDailyBriefing`, `BriefingRecord`.
 - [dead-letter.ts](../../../apps/server/src/engine/dead-letter.ts) · 99 líneas · lo usa worker.ts · 2 pruebas — Tareas que han fallado del todo y esperan revisión. Dentro: `DeadLetterQueue`, `resetForRequeue`, `DeadLetterEntry`.
 - [edit-lock.ts](../../../apps/server/src/engine/edit-lock.ts) · 62 líneas · lo usa threads-routes.ts · 1 prueba — Evita que dos personas editen lo mismo a la vez. Dentro: `EditLock`, `globalEditLock`.
 - [embeddings.ts](../../../apps/server/src/engine/embeddings.ts) · 67 líneas · lo usan 4 · 2 pruebas — Convierte texto en números para buscar por significado (Gemini). Dentro: `embeddingId`, `embeddingsConfigured`, `embed`.
+- [encargo-tools.ts](../../../apps/server/src/engine/encargo-tools.ts) · 80 líneas · lo usa app.ts — Cualquier agente puede poner en marcha un procedimiento suyo mientras habla contigo, y contarte qué salió. Dentro: `comoVa`, `encargoToolset`, `agentOfProcedure`.
 - [finance.ts](../../../apps/server/src/engine/finance.ts) · 87 líneas · lo usa service.ts · 2 pruebas — Analiza gastos desde un CSV. Dentro: `analyzeSpending`.
 - [form-builder.ts](../../../apps/server/src/engine/form-builder.ts) · 92 líneas · lo usa form-routes.ts · 1 prueba — Construye un formulario a partir de los datos de la empresa. Dentro: `FormBuilder`, `BuildFormInput`.
 - [idempotency.ts](../../../apps/server/src/engine/idempotency.ts) · 64 líneas · lo usan 2 · 4 pruebas — Evita duplicar efectos externos cuando se reintenta. Dentro: `makeIdempotencyKey`, `legacyIdempotencyLookupKey`, `randomIdempotencyKey`, `IdempotencyScope`, `IdempotencyKey`.
@@ -36,15 +37,15 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [response-revisions.ts](../../../apps/server/src/engine/response-revisions.ts) · 34 líneas · lo usan 4 · 1 prueba — Versiones de una respuesta editada. Dentro: `appendResponseRevision`, `ResponseRevision`, `ResponseRevisionSeries`.
 - [retry.ts](../../../apps/server/src/engine/retry.ts) · 92 líneas · lo usan 4 · 2 pruebas — Reintenta esperando cada vez más. Dentro: `defaultIsRetryable`, `retryWithBackoff`, `RetryOptions`.
 - [routes.ts](../../../apps/server/src/engine/routes.ts) · 806 líneas · lo usa app.ts — Rutas del agente: tareas, roles, memoria, avisos y búsqueda. Dentro: `agentRoutes`.
-- [service.ts](../../../apps/server/src/engine/service.ts) · 3547 líneas · lo usan 28 · 7 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
-- [sop-executor.ts](../../../apps/server/src/engine/sop-executor.ts) · 1511 líneas · lo usa service.ts · 6 pruebas — Ejecuta un procedimiento paso a paso: modelo, herramientas, cálculos y aprobaciones. Pieza central. Dentro: `SOPExecutor`, `assertSopResumeBinding`, `communicationProposalKey`.
-- [sop-triggers.ts](../../../apps/server/src/engine/sop-triggers.ts) · 284 líneas · lo usan 3 · 6 pruebas — Decide cuándo salta un procedimiento: por hora, correo o aviso. Dentro: `parseCron`, `EMAIL_HAYSTACK_MAX`, `compileEmailMatcher`, `validateSopTrigger`, `SOPTriggerEvaluator`.
+- [service.ts](../../../apps/server/src/engine/service.ts) · 3558 líneas · lo usan 29 · 8 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
+- [sop-executor.ts](../../../apps/server/src/engine/sop-executor.ts) · 1531 líneas · lo usa service.ts · 6 pruebas — Ejecuta un procedimiento paso a paso: modelo, herramientas, cálculos y aprobaciones. Pieza central. Dentro: `SOPExecutor`, `assertSopResumeBinding`, `communicationProposalKey`.
+- [sop-triggers.ts](../../../apps/server/src/engine/sop-triggers.ts) · 302 líneas · lo usan 3 · 7 pruebas — Decide cuándo salta un procedimiento: por hora, correo o aviso. Dentro: `parseCron`, `lastDue`, `EMAIL_HAYSTACK_MAX`, `compileEmailMatcher`, `validateSopTrigger`.
 - [spoken.ts](../../../apps/server/src/engine/spoken.ts) · 34 líneas · lo usan 6 · 4 pruebas — En una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. Dentro: `isCall`, `spokenStyle`, `clockText`, `ANSWER_FIRST`, `localTime`.
 - [state-machines.ts](../../../apps/server/src/engine/state-machines.ts) · 59 líneas · lo usan 5 — Guarda las reglas de estados de cada empresa. Dentro: `StateMachineRegistry`.
 - [task-board-read.ts](../../../apps/server/src/engine/task-board-read.ts) · 56 líneas · lo usa routes.ts · 1 prueba — Lista de tareas para el tablero, por páginas y con permiso. Dentro: `readTaskBoard`.
 - [task-plans.ts](../../../apps/server/src/engine/task-plans.ts) · 52 líneas · lo usa service.ts · 1 prueba — Pasos previstos para cada tipo de tarea. Dentro: `DEFAULT_PLANS`, `planForKind`, `TaskKind`.
 - [tenant-records.ts](../../../apps/server/src/engine/tenant-records.ts) · 300 líneas · lo usa migrate-vertical-slice-records.ts · 1 prueba — Lee y guarda registros comprobando siempre la empresa. Dentro: `RECORD_KINDS`, `scopeOfKind`, `isClassified`, `recordOwner`, `parseRecordOwner`.
-- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 382 líneas · lo usan 36 · 83 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
+- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 396 líneas · lo usan 36 · 85 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
 - [transaction.ts](../../../apps/server/src/engine/transaction.ts) · 76 líneas · lo usa service.ts — Ayudas para guardar varias cosas de una vez. Dentro: `withTransaction`, `upsertIdempotent`, `withIdempotency`.
 - [user-presence.ts](../../../apps/server/src/engine/user-presence.ts) · 61 líneas · lo usan 3 · 1 prueba — Sabe si hay alguien delante: sin nadie, no se gasta. Dentro: `asksForWork`, `pauseAfterMs`, `UserPresence`.
 - [whatsapp-inbound.ts](../../../apps/server/src/engine/whatsapp-inbound.ts) · 175 líneas · lo usa whatsapp-routes.ts · 1 prueba — Recibe mensajes de WhatsApp y los pone en cola. Dentro: `whatsappBindings`, `extractIncomingMessages`, `bindingFor`, `validateBinding`, `enqueueIncoming`.
@@ -68,7 +69,7 @@ Quién puede autorizar qué, y el justificante.
 - [adapters.ts](../../../apps/server/src/engine/authority/adapters.ts) · 180 líneas · lo usa app.ts · 2 pruebas — Conecta la puerta de autoridad con empresas, roles y registros existentes. Dentro: `createGatePorts`, `AuthorityAdapterDeps`.
 - [contract.ts](../../../apps/server/src/engine/authority/contract.ts) · 28 líneas · lo usan 2 — Contrato de la puerta única de autoridad: quién decide si algo se puede hacer. Dentro: `AuthorityPort`.
 - [defaults.ts](../../../apps/server/src/engine/authority/defaults.ts) · 21 líneas · lo usan 2 · 1 prueba — Reglas de una empresa que no ha puesto las suyas. Dentro: `defaultAuthorityRules`.
-- [gate.ts](../../../apps/server/src/engine/authority/gate.ts) · 428 líneas · lo usan 8 · 1 prueba — La puerta única: aquí se decide si algo se puede hacer. Dentro: `KERNEL_OWNER`, `digest`, `AuthorityGate`, `ResolvedTarget`, `GateTask`.
+- [gate.ts](../../../apps/server/src/engine/authority/gate.ts) · 433 líneas · lo usan 8 · 1 prueba — La puerta única: aquí se decide si algo se puede hacer. Dentro: `KERNEL_OWNER`, `digest`, `AuthorityGate`, `ResolvedTarget`, `GateTask`.
 - [operations.ts](../../../apps/server/src/engine/authority/operations.ts) · 177 líneas · lo usan 2 · 1 prueba — Ejecuta lo que la puerta ha aceptado. Dentro: `operationStateSchema`, `singleStep`, `OperationExecutor`, `OperationState`, `OperationDeps`.
 - [policy.ts](../../../apps/server/src/engine/authority/policy.ts) · 69 líneas · lo usan 2 · 1 prueba — Las reglas de la puerta, escritas como datos. Dentro: `ruleMatches`, `evaluateAuthority`, `Risk`, `AuthorityRequest`, `AuthorityVerdict`.
 - [procedure.ts](../../../apps/server/src/engine/authority/procedure.ts) · 87 líneas · lo usa operations.ts · 2 pruebas — Ejecuta un procedimiento de versión 2 a través de la puerta. Dentro: `resolveTemplate`, `stepEnabled`, `runProcedure`, `TemplateScope`, `ProcedureRun`.
@@ -93,7 +94,7 @@ Permisos de lectura y escritura, dato a dato.
 Grafo de la empresa: entidades, relaciones y qué dato vale.
 
 - [company-schema-store.ts](../../../apps/server/src/engine/business/company-schema-store.ts) · 36 líneas · lo usan 6 · 1 prueba — Guarda y lee qué tipos de datos usa una empresa. Dentro: `readCompanySchema`, `writeCompanySchema`, `readSchemaForActor`.
-- [graph.ts](../../../apps/server/src/engine/business/graph.ts) · 459 líneas · lo usan 7 · 5 pruebas — Grafo de la empresa: crea, cambia y une entidades sin duplicarlas. Dentro: `BusinessGraph`, `CreateEntityInput`, `UpdateEntityInput`, `CreateRelationInput`, `Neighborhood`.
+- [graph.ts](../../../apps/server/src/engine/business/graph.ts) · 463 líneas · lo usan 7 · 6 pruebas — Grafo de la empresa: crea, cambia y une entidades sin duplicarlas. Dentro: `BusinessGraph`, `CreateEntityInput`, `UpdateEntityInput`, `CreateRelationInput`, `Neighborhood`.
 - [resolver.ts](../../../apps/server/src/engine/business/resolver.ts) · 66 líneas · lo usa graph.ts · 2 pruebas — Encuentra una entidad por correo, nombre o CIF. Dentro: `EntityResolver`.
 - [truth-resolver.ts](../../../apps/server/src/engine/business/truth-resolver.ts) · 53 líneas · lo usan 2 · 3 pruebas — Decide entre varias fuentes que dicen cosas distintas. Dentro: `TruthResolver`.
 - [truth.ts](../../../apps/server/src/engine/business/truth.ts) · 66 líneas · lo usan 3 · 1 prueba — Elige qué valor vale cuando un dato tiene varias fuentes. Dentro: `BusinessTruth`, `TruthValue`, `EntityTruth`.
@@ -130,8 +131,8 @@ Permisos por rol y máquinas de estados.
 
 Cuando pasa algo, proponer el siguiente paso.
 
-- [engine.ts](../../../apps/server/src/engine/reactions/engine.ts) · 151 líneas · lo usan 2 · 2 pruebas — Escucha el bus y propone lo que toca según las reglas. Dentro: `matchesTrigger`, `ReactionEngine`, `subscribeToBus`.
-- [executor.ts](../../../apps/server/src/engine/reactions/executor.ts) · 78 líneas · lo usan 2 · 1 prueba — Lleva a cabo lo que dice una regla. Dentro: `PROPOSED`, `executeReactionActions`.
+- [engine.ts](../../../apps/server/src/engine/reactions/engine.ts) · 161 líneas · lo usan 2 · 3 pruebas — Escucha el bus y propone lo que toca según las reglas. Dentro: `matchesTrigger`, `ReactionEngine`, `recoverReactions`, `subscribeToBus`.
+- [executor.ts](../../../apps/server/src/engine/reactions/executor.ts) · 78 líneas · lo usan 2 · 2 pruebas — Lleva a cabo lo que dice una regla. Dentro: `PROPOSED`, `executeReactionActions`.
 - [simple-rules.ts](../../../apps/server/src/engine/reactions/simple-rules.ts) · 16 líneas · lo usa engine.ts — Lo que conviene hacer cuando algo cambia en la empresa. Cada regla propone una sola vez por ficha. Dentro: `simpleRules`.
 
 ## apps/server/src/engine/search

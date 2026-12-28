@@ -23,6 +23,7 @@ import { digest } from "../cognition/v2/storage.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import type { InterlocutorDirectory, TransversalClock, TransversalEventSink, TransversalOrchestrator, TransversalPorts } from "./ports.ts";
 import { createInterlocutorDirectory, normalizeMention } from "./directory/index.ts";
+import { professionalOf } from "../agents/personas/professional-brief.ts";
 import { formerNames } from "../agents/personas/work-name.ts";
 import { prepareMemberSnapshot } from "./directory/members.ts";
 import { intentClassifier } from "./intent/index.ts";
@@ -146,11 +147,13 @@ export class TransversalRuntime {
     };
   }
   /** What the web shows after a reload: the server decides who is on the line. */
-  async snapshot(identity: CognitiveIdentity, threadId: string): Promise<{ threadId: string; current: InterlocutorRef; display: InterlocutorDisplay | null; revision: number }> {
+  async snapshot(identity: CognitiveIdentity, threadId: string, agent?: string): Promise<{ threadId: string; current: InterlocutorRef; display: InterlocutorDisplay | null; revision: number }> {
     const state = await this.ports.threads.read(identity, threadId), entries = await this.ports.directory.list(identity);
     const home = await this.ports.home!(identity);
     const find = (ref: InterlocutorRef) => entries.find(e => digest(e.ref) === digest(ref));
-    const current = state.current.kind === "home" || !find(state.current) ? home : state.current;
+    // UN_CHAT_POR_AGENTE_V1 - un chat recién abierto ya es de quien es, aunque nadie haya hablado aún.
+    const resident = agent ? entries.find(e => e.ref.kind === "persona" && professionalOf(e.ref.personaId) === agent)?.ref : undefined;
+    const current = resident ?? (state.current.kind === "home" || !find(state.current) ? home : state.current);
     return { threadId, current, display: find(current)?.display ?? null, revision: state.revision };
   }
   /** Called by the existing Slow worker loop of this company. */

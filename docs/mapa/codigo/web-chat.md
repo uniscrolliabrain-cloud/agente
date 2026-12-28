@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 149 archivos, 20.427 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 151 archivos, 20.576 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -73,14 +73,14 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
 - [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 111 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
 - [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 436 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
-- [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 218 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
+- [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 224 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
-- [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 376 líneas · lo usa SidebarV2.tsx — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
-- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 526 líneas · lo usan 13 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
+- [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 396 líneas · lo usan 2 — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
+- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 530 líneas · lo usan 13 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
 - [SpaceNotConnected.tsx](../../../apps/web/src/components/SpaceNotConnected.tsx) · 37 líneas · lo usa App.tsx — Estado honesto de un espacio sin capa de datos real en una sesion real: no se muestran datos de ejemplo mezclados con la empresa. Dentro: `SpaceNotConnected`.
 - [SuggestionChips.tsx](../../../apps/web/src/components/SuggestionChips.tsx) · 28 líneas · lo usan 2 — Sugerencias para empezar. Dentro: `SuggestionChips`.
 - [TaskDetailModal.tsx](../../../apps/web/src/components/TaskDetailModal.tsx) · 165 líneas · lo usa App.tsx — Detalle de una tarea. Dentro: `TaskDetailModal`.
-- [TaskTimeline.tsx](../../../apps/web/src/components/TaskTimeline.tsx) · 50 líneas · lo usa TaskDetailModal.tsx — Timeline vertical del plan de la tarea. Dentro: `TaskTimeline`.
+- [TaskTimeline.tsx](../../../apps/web/src/components/TaskTimeline.tsx) · 52 líneas · lo usa TaskDetailModal.tsx — Timeline vertical del plan de la tarea. Dentro: `TaskTimeline`.
 - [TelemetryHealthPanel.tsx](../../../apps/web/src/components/TelemetryHealthPanel.tsx) · 40 líneas · lo usa RealObservability.tsx — Estado de la telemetría. Dentro: `TelemetryHealthPanel`.
 - [ToolCallsGroup.tsx](../../../apps/web/src/components/ToolCallsGroup.tsx) · 42 líneas · lo usan 3 — Herramientas que ha usado el agente, agrupadas. Dentro: `ToolCallsGroup`.
 - [TopBarV2.tsx](../../../apps/web/src/components/TopBarV2.tsx) · 142 líneas · lo usa App.tsx · 1 prueba — Barra superior: empresa, búsqueda y ajustes. Dentro: `TopBarV2`.
@@ -98,12 +98,14 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 
 Piezas de un mensaje: editar, copiar, versiones y espera.
 
+- [AgentTimeline.tsx](../../../apps/web/src/components/chat/AgentTimeline.tsx) · 82 líneas · lo usan 2 — Lo hablado antes con este agente, cosido en orden: cada trozo con su título, su fecha y dos líneas; al tocarlo se lee entero. Dentro: `dayOf`, `AgentTimeline`, `pieceStarts`, `PieceBreak`, `TimelineActions`.
 - [CognitionTimeline.tsx](../../../apps/web/src/components/chat/CognitionTimeline.tsx) · 66 líneas · lo usan 2 — Análisis recientes de los agentes. Dentro: `CognitionTimeline`.
 - [InlineResponseEditor.tsx](../../../apps/web/src/components/chat/InlineResponseEditor.tsx) · 159 líneas · lo usan 8 — Editar una respuesta en el propio chat. Dentro: `InlineResponseEditor`, `ResponseEdit`.
 - [ResponseActions.tsx](../../../apps/web/src/components/chat/ResponseActions.tsx) · 78 líneas · lo usan 3 — Botones de una respuesta: copiar, compartir y escuchar. Dentro: `ResponseActions`.
 - [ResponseHistory.tsx](../../../apps/web/src/components/chat/ResponseHistory.tsx) · 40 líneas · lo usan 2 — Versiones de una respuesta. Dentro: `ResponseHistory`.
 - [SentMessage.tsx](../../../apps/web/src/components/chat/SentMessage.tsx) · 20 líneas · lo usan 2 — Mensaje enviado por la persona. Dentro: `SentMessage`.
 - [ThinkingSpiral.tsx](../../../apps/web/src/components/chat/ThinkingSpiral.tsx) · 15 líneas · lo usan 2 — Animación de espera. Dentro: `ThinkingSpiral`.
+- [agent-timeline.css](../../../apps/web/src/components/chat/agent-timeline.css) · 17 líneas · lo usa AgentTimeline.tsx — Línea del tiempo de un agente: usa las filas y los colores que ya tiene la lista de chats.
 - [response-format.ts](../../../apps/web/src/components/chat/response-format.ts) · 21 líneas · lo usa InlineResponseEditor.tsx · 1 prueba — Pone formato a un trozo de respuesta. Dentro: `formatResponseRange`, `ResponseFormat`.
 - [sent-attachment.css](../../../apps/web/src/components/chat/sent-attachment.css) · 17 líneas · lo usa SentMessage.tsx — Estilos del adjunto enviado.
 - [sent-text.ts](../../../apps/web/src/components/chat/sent-text.ts) · 7 líneas · lo usan 3 · 1 prueba — Limpia el texto de un mensaje con archivo. Dentro: `sentText`.
@@ -115,11 +117,11 @@ El chat actual.
 
 - [ChatComposerUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx) · 285 líneas · lo usa ChatPanelUX.tsx — Caja de escritura del chat actual. Dentro: `ChatComposerUX`.
 - [ChatOptions.tsx](../../../apps/web/src/components/chat-ux-v2/ChatOptions.tsx) · 42 líneas · lo usa ChatPanelUX.tsx — La conversación queda limpia y nada se pierde: profesionales, rol, ideas, procedimientos y análisis siguen aquí, en un menú que se abre al pedirlo. Dentro: `ChatOptions`.
-- [ChatPanelUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx) · 152 líneas · lo usan 2 — El chat actual completo: saludo, mensajes y caja. Dentro: `ChatPanelUX`, `ChatUXState`.
+- [ChatPanelUX.tsx](../../../apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx) · 160 líneas · lo usan 2 — El chat actual completo: saludo, mensajes y caja. Dentro: `ChatPanelUX`, `ChatUXState`.
 - [ChatUXFrame.tsx](../../../apps/web/src/components/chat-ux-v2/ChatUXFrame.tsx) · 12 líneas · lo usan 2 — Marco del chat actual, que se adapta a su ancho. Dentro: `ChatUXFrame`.
 - [LiveInk.tsx](../../../apps/web/src/components/chat-ux-v2/LiveInk.tsx) · 77 líneas · lo usan 2 — Capa de pintado: enseña las palabras que decide el planificador. Dentro: `LiveInk`.
 - [Markdown.tsx](../../../apps/web/src/components/chat-ux-v2/Markdown.tsx) · 430 líneas · lo usan 3 · 3 pruebas — Render seguro de markdown basico a nodos React. No usa dangerouslySetInnerHTML ni dependencias nuevas. Dentro: `readable`, `inkBlocks`, `inkBeats`, `InkMarkdown`, `InkBlock`.
-- [MessageBubbleUX.tsx](../../../apps/web/src/components/chat-ux-v2/MessageBubbleUX.tsx) · 140 líneas · lo usa MessageListUX.tsx — Un mensaje del chat actual.
+- [MessageBubbleUX.tsx](../../../apps/web/src/components/chat-ux-v2/MessageBubbleUX.tsx) · 140 líneas · lo usan 2 — Un mensaje del chat actual.
 - [MessageListUX.tsx](../../../apps/web/src/components/chat-ux-v2/MessageListUX.tsx) · 215 líneas · lo usan 3 — Lista de mensajes del chat actual. Dentro: `MessageListUX`.
 - [SopCatalogChip.tsx](../../../apps/web/src/components/chat-ux-v2/SopCatalogChip.tsx) · 34 líneas · lo usa ChatOptions.tsx — Botón para ver los procedimientos de la empresa desde el chat. Dentro: `SopCatalogChip`.
 - [chat-ux-v2.css](../../../apps/web/src/components/chat-ux-v2/chat-ux-v2.css) · 1235 líneas · lo usan 3 — Refinamiento visual scopeado. No modifica index.css global. Tokens del design system AgntiaPro, sin segunda paleta.
@@ -133,11 +135,11 @@ Piezas del Centro de mando.
 - [AddMemberModal.tsx](../../../apps/web/src/components/command-center/AddMemberModal.tsx) · 126 líneas · lo usan 3 — Alta de una persona por el owner. Dentro: `AddMemberModal`.
 - [BriefingCard.tsx](../../../apps/web/src/components/command-center/BriefingCard.tsx) · 73 líneas · lo usan 2 — Resumen de la jornada. Dentro: `briefingText`, `BriefingCard`.
 - [CompanyChanges.tsx](../../../apps/web/src/components/command-center/CompanyChanges.tsx) · 45 líneas · lo usa CommandCenterSpatial.tsx — Lo último que se ha guardado en proyectos, documentos y oportunidades. Dentro: `CompanyChanges`.
-- [GovernedReviewInbox.tsx](../../../apps/web/src/components/command-center/GovernedReviewInbox.tsx) · 89 líneas · lo usan 2 — Bandeja de lo que espera aprobación. Dentro: `GovernedReviewInbox`.
+- [GovernedReviewInbox.tsx](../../../apps/web/src/components/command-center/GovernedReviewInbox.tsx) · 95 líneas · lo usan 2 — Bandeja de lo que espera aprobación. Dentro: `GovernedReviewInbox`.
 - [SampleDashboardLegacy.tsx](../../../apps/web/src/components/command-center/SampleDashboardLegacy.tsx) · 458 líneas · lo usan 3 — Contenido de ejemplo del centro de mando. Dentro: `SampleDashboardLegacy`.
 - [TeamToday.tsx](../../../apps/web/src/components/command-center/TeamToday.tsx) · 35 líneas · lo usa CommandCenterSpatial.tsx — Qué busca hoy cada profesional y qué tiene previsto, con acceso a su ficha. Dentro: `teamLine`, `TeamToday`.
 - [company-changes.ts](../../../apps/web/src/components/command-center/company-changes.ts) · 14 líneas · lo usa CompanyChanges.tsx · 1 prueba — Solo hechos con fecha guardada. Lo previsto está en la agenda, no aquí. Dentro: `latestChanges`, `Change`.
-- [labels.ts](../../../apps/web/src/components/command-center/labels.ts) · 60 líneas · lo usan 19 — Etiquetas y filtros del centro de mando. Dentro: `ROLE_LABEL`, `statusLabel`, `statusTone`, `humanKind`, `isWaiting`.
+- [labels.ts](../../../apps/web/src/components/command-center/labels.ts) · 64 líneas · lo usan 19 — Etiquetas y filtros del centro de mando. Dentro: `ROLE_LABEL`, `statusLabel`, `statusTone`, `humanKind`, `isWaiting`.
 - [team-today.css](../../../apps/web/src/components/command-center/team-today.css) · 11 líneas · lo usa TeamToday.tsx — Estilos del equipo de hoy.
 
 ## apps/web/src/components/command-center-editorial-legacy

@@ -76,8 +76,8 @@ export const authorityDecisionSchema = z.discriminatedUnion("status", [
 ]);
 export type AuthorityDecision = z.infer<typeof authorityDecisionSchema>;
 
-/** PENDING_REVIEW_VIEW_V1 - bandeja de revisiones del kernel. Solo metadatos: nunca
- * la entrada propuesta, asi que no basta para aprobar de forma informada.
+/** PENDING_REVIEW_VIEW_V1 - bandeja de revisiones del kernel. La lista lleva solo metadatos:
+ * no basta para aprobar. APROBAR_VIENDO_V1: al abrir una se añade su contenido exacto.
  * Lo produce la puerta (GET /api/operations/reviews); lo consume la bandeja web. */
 export const pendingReviewViewSchema = z.strictObject({
   id: hex64,
@@ -96,9 +96,18 @@ export const pendingReviewViewSchema = z.strictObject({
     /** null: la puerta no conoce la conexion; no significa que no haga falta. */
     connection: z.strictObject({ provider: z.string().min(1), account: z.string().min(1),
       connectionId: z.string().min(1), connectionGeneration: z.string().min(1) }).nullable(),
-    payloadAvailable: z.literal(false),
+    /** Verdadero solo al abrir una revisión: entonces viaja con ella lo que se va a hacer. */
+    payloadAvailable: z.boolean(),
   }),
 });
+/** APROBAR_VIENDO_V1 - lo que se aprueba, tal cual se hará. La revisión (su huella) lo ata: si cambia, no vale. */
+export const reviewPayloadSchema = z.strictObject({
+  why: z.string().min(1).max(2000),
+  input: z.record(z.string(), z.unknown()),
+  risk: z.string().max(40),
+  effects: z.array(z.string().max(200)).max(50),
+});
+export type ReviewPayload = z.infer<typeof reviewPayloadSchema>;
 export type PendingReviewView = z.infer<typeof pendingReviewViewSchema>;
 /** Cursor keyset opaco para el consumidor: marca de tiempo con microsegundos e id. */
 export const reviewCursorSchema = z.strictObject({

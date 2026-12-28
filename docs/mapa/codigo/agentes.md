@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agentes y conversación
 
-Los profesionales, sus sprints, el cambio de interlocutor y la voz. 58 archivos, 5564 líneas. [Volver al mapa](../CODIGO.md).
+Los profesionales, sus sprints, el cambio de interlocutor y la voz. 58 archivos, 5588 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine/actors
 
@@ -20,7 +20,7 @@ Ejecución y gobierno de los agentes.
 
 Los profesionales: ficha, historia, recuerdos, activación y sprints.
 
-- [activation.ts](../../../apps/server/src/engine/agents/personas/activation.ts) · 267 líneas · lo usan 4 — Activa y desactiva a un profesional ya publicado, con aprobación. Dentro: `createActorActivationApprovalVerifier`, `prepareActorActivationApproval`, `activatePublishedActor`, `activateActorWithApproval`, `decideActorActivationApproval`.
+- [activation.ts](../../../apps/server/src/engine/agents/personas/activation.ts) · 267 líneas · lo usan 5 — Activa y desactiva a un profesional ya publicado, con aprobación. Dentro: `createActorActivationApprovalVerifier`, `prepareActorActivationApproval`, `activatePublishedActor`, `activateActorWithApproval`, `decideActorActivationApproval`.
 - [activity.ts](../../../apps/server/src/engine/agents/personas/activity.ts) · 85 líneas · lo usan 3 · 2 pruebas — Actividad de cada profesional. Dentro: `activityForPersona`, `ActivityKind`, `AgentActivityEntry`.
 - [actor-knowledge.ts](../../../apps/server/src/engine/agents/personas/actor-knowledge.ts) · 161 líneas · lo usan 9 · 2 pruebas — Lee la ficha publicada de un profesional y sus referencias. Dentro: `actorProfessionalContext`, `readPublishedActorProfessionalContext`, `resolvePublishedKnowledgeReferences`.
 - [bootstrap.ts](../../../apps/server/src/engine/agents/personas/bootstrap.ts) · 51 líneas · lo usan 2 · 1 prueba — Carga los profesionales desde disco al arrancar. Dentro: `bootstrapPersonas`, `bootstrapAllPersonas`, `BootstrapResult`.
@@ -30,10 +30,10 @@ Los profesionales: ficha, historia, recuerdos, activación y sprints.
 - [loader.ts](../../../apps/server/src/engine/agents/personas/loader.ts) · 140 líneas · lo usan 2 · 1 prueba — Lee las fichas de `clientes/*/personas`. Dentro: `loadPersonaFile`, `loadStatsFile`, `listPersonaDirs`, `loadTenantPersonas`, `LoadedTenant`.
 - [node.ts](../../../apps/server/src/engine/agents/personas/node.ts) · 61 líneas · lo usan 2 — Carga las relaciones de un profesional en el grafo. Dentro: `loadAgentNode`.
 - [organization-instances.ts](../../../apps/server/src/engine/agents/personas/organization-instances.ts) · 67 líneas · solo lo usan pruebas · 2 pruebas — Lee qué profesionales de la organización están activos. Dentro: `readOrganizationInstances`.
-- [professional-brief.ts](../../../apps/server/src/engine/agents/personas/professional-brief.ts) · 147 líneas · lo usan 23 · 6 pruebas — Lo que un profesional sabe de sí mismo: su historia validada, su día, sus procedimientos y su trabajo registrado. Dentro: `PROFESSIONALS`, `governedId`, `identitiesOf`, `professionalOf`, `talkIdOf`.
+- [professional-brief.ts](../../../apps/server/src/engine/agents/personas/professional-brief.ts) · 147 líneas · lo usan 29 · 7 pruebas — Lo que un profesional sabe de sí mismo: su historia validada, su día, sus procedimientos y su trabajo registrado. Dentro: `PROFESSIONALS`, `governedId`, `identitiesOf`, `professionalOf`, `talkIdOf`.
 - [professional-days.ts](../../../apps/server/src/engine/agents/personas/professional-days.ts) · 71 líneas · lo usan 6 · 1 prueba — Lo que cada profesional quiere conseguir en cada jornada, escrito por el fundador antes de que ocurra. Dentro: `DAYS_KIND`, `DAYS_MAX`, `parseStoryDay`, `isDay`, `storyDayOn`.
 - [professional-memories.ts](../../../apps/server/src/engine/agents/personas/professional-memories.ts) · 87 líneas · lo usan 3 · 2 pruebas — Presenta en la ficha los recuerdos históricos de cada profesional. Dentro: `MEMORIES_KIND`, `renderMemories`, `SprintMemory`.
-- [registry.ts](../../../apps/server/src/engine/agents/personas/registry.ts) · 196 líneas · lo usan 22 · 14 pruebas — Lista en memoria de los profesionales de cada empresa. Dentro: `PersonaRegistry`, `PersonaActivation`, `PersonaWorkBlock`, `PersonaWorkDecision`.
+- [registry.ts](../../../apps/server/src/engine/agents/personas/registry.ts) · 196 líneas · lo usan 23 · 14 pruebas — Lista en memoria de los profesionales de cada empresa. Dentro: `PersonaRegistry`, `PersonaActivation`, `PersonaWorkBlock`, `PersonaWorkDecision`.
 - [resolver.ts](../../../apps/server/src/engine/agents/personas/resolver.ts) · 84 líneas · lo usan 3 — Prepara nombre, cara y tono de un profesional. Dentro: `defaultState`, `resolveSkin`, `resolveAllSkins`, `ResolveSkinOptions`.
 - [routes.ts](../../../apps/server/src/engine/agents/personas/routes.ts) · 294 líneas · lo usa app.ts · 3 pruebas — Rutas de los profesionales: lista, detalle y actividad. Dentro: `personasRoutes`, `PersonaRoutesDeps`.
 - [screen-reader.ts](../../../apps/server/src/engine/agents/personas/screen-reader.ts) · 110 líneas · lo usa cognition-v2-routes.ts · 1 prueba — Prepara la ficha de un profesional para enseñarla en pantalla. Dentro: `actorScreenIdSchema`, `projectActorScreen`, `ActorScreenReader`.
@@ -70,8 +70,8 @@ Pasar un trabajo de un agente a otro.
 
 Conversar con varias personas y profesionales en un mismo hilo.
 
-- [compose.ts](../../../apps/server/src/engine/transversal/compose.ts) · 241 líneas · lo usan 2 · 1 prueba — Une las piezas del cambio de interlocutor con la mente V2. Dentro: `transversalTenants`, `installTransversal`, `TransversalRuntime`, `TransversalDependencies`.
-- [ports.ts](../../../apps/server/src/engine/transversal/ports.ts) · 161 líneas · lo usan 13 · 7 pruebas — Contratos entre las piezas del cambio de interlocutor. Dentro: `InterlocutorDirectory`, `IntentClassifier`, `TransferAuthority`, `ThreadInterlocutorStore`, `ContextBridgeBuilder`.
+- [compose.ts](../../../apps/server/src/engine/transversal/compose.ts) · 244 líneas · lo usan 2 · 1 prueba — Une las piezas del cambio de interlocutor con la mente V2. Dentro: `transversalTenants`, `installTransversal`, `TransversalRuntime`, `TransversalDependencies`.
+- [ports.ts](../../../apps/server/src/engine/transversal/ports.ts) · 163 líneas · lo usan 13 · 7 pruebas — Contratos entre las piezas del cambio de interlocutor. Dentro: `InterlocutorDirectory`, `IntentClassifier`, `TransferAuthority`, `ThreadInterlocutorStore`, `ContextBridgeBuilder`.
 - [rls.ts](../../../apps/server/src/engine/transversal/rls.ts) · 26 líneas · lo usan 5 · 1 prueba — Separa las tablas de estas conversaciones por empresa. Dentro: `TRANSVERSAL_TABLES`, `tenantPolicy`, `applyTenantPolicy`.
 
 ## apps/server/src/engine/transversal/authority
@@ -132,13 +132,13 @@ Detectar que se pide hablar con otra persona.
 
 Coordina el cambio de interlocutor.
 
-- [index.ts](../../../apps/server/src/engine/transversal/orchestrator/index.ts) · 244 líneas · lo usa compose.ts · 1 prueba — Un turno humano: qué pide, con quién, y qué ha pasado de verdad. Dentro: `BRIDGE_BYTES`, `createTransversalOrchestrator`.
+- [index.ts](../../../apps/server/src/engine/transversal/orchestrator/index.ts) · 261 líneas · lo usa compose.ts · 1 prueba — Un turno humano: qué pide, con quién, y qué ha pasado de verdad. Dentro: `BRIDGE_BYTES`, `createTransversalOrchestrator`.
 
 ## apps/server/src/engine/transversal/presenter
 
 Cómo se cuenta el cambio.
 
-- [index.ts](../../../apps/server/src/engine/transversal/presenter/index.ts) · 84 líneas · lo usa compose.ts · 1 prueba — Explica en palabras el cambio de interlocutor o por qué no se puede. Dentro: `DeterministicInterlocutorPresenter`.
+- [index.ts](../../../apps/server/src/engine/transversal/presenter/index.ts) · 86 líneas · lo usa compose.ts · 1 prueba — Explica en palabras el cambio de interlocutor o por qué no se puede. Dentro: `DeterministicInterlocutorPresenter`.
 
 ## apps/server/src/engine/transversal/thread
 

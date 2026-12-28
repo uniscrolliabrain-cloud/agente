@@ -59,6 +59,8 @@ interface Props {
   /** Búsqueda y conversación nueva, arriba del menú. */
   onOpenPalette?: () => void;
   onNewChat?: () => void;
+  /** UN_CHAT_POR_AGENTE_V1 - las filas son agentes: empezar otro chat con ese. */
+  onFreshThread?: (id: string) => void;
   /** DEMO_TENANT_V1 - aviso y salida del tenant sintetico. */
   demo?: { active: boolean; onExit: () => void };
   /** SIDEBAR_RAIL_V1 - plegada deja solo los iconos. */
@@ -173,6 +175,7 @@ export default function SidebarV2({
   onDeleteThread,
   onOpenPalette,
   onNewChat,
+  onFreshThread,
   demo,
   collapsed,
   onToggleCollapsed,
@@ -450,6 +453,7 @@ export default function SidebarV2({
           } : undefined}>
               <SidebarThreads
                 threads={sortedThreads}
+                {...(onFreshThread ? { onFresh: onFreshThread } : {})}
                 activeThreadId={activeThreadId}
                 onSelect={onSelectThread}
                 onRename={onRenameThread}

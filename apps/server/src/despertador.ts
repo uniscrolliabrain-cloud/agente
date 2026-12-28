@@ -13,6 +13,8 @@ import { backgroundFailure } from "./log.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 
 export const DESPERTAR_KIND = "despertares", ALARMA = "alarma";
+/** Vueltas como mucho por alarma: el tiempo solo no pone límite a lo que gasta. */
+const VUELTAS = 40;
 /** Una alarma que no pudo sonar a su hora (el servidor parado, otros despiertos) aún vale este rato. */
 const TARDE = 60, A_LA_VEZ = 3, FIN = /\bTERMINADO\b[.!]?\s*$/;
 export type Estado = "despierto" | "terminado" | "tiempo" | "fallo" | "parado";
@@ -55,6 +57,8 @@ export interface DespertadorPuertos {
   /** Por qué no puede despertarse, o nulo: empresa suspendida, persona sin acceso o agente en pausa. */
   impide: (tenantId: string, owner: string, person: Professional) => Promise<string | null>;
   avisa: (owner: string, titulo: string, texto: string, clave: string) => Promise<unknown>;
+  /** Para que el agente recuerde lo que hizo despierto. */
+  hizo?: (owner: string, hecho: { app: string; agente: string; que: string; id?: string }) => Promise<void>;
   ahora?: () => number;
   /** Cada cuánto se mira si la persona ha quitado la alarma. */
   vigila?: number;
@@ -125,6 +129,7 @@ export class Despertador {
             // Un fallo no se repite solo: puede haber dejado algo a medias.
             if (r.error) { motivo = r.error; return; }
             if (FIN.test(r.texto)) { estado = "terminado"; return; }
+            if (d.turnos >= VUELTAS) { motivo = "Ha dado demasiadas vueltas a la tarea y se ha parado para no gastar de más."; return; }
             // Despierto para trabajar: si contesta dos veces sin hacer nada, se vuelve a dormir.
             parado = r.herramientas ? 0 : parado + 1; if (parado > 1) { motivo = "Dejó de trabajar sin decir que había terminado."; return; }
             await this.guarda(owner, d); dice = "Sigue con la tarea de la alarma. Si ya está hecha, cuenta qué has hecho y escribe TERMINADO al final.";
@@ -138,13 +143,14 @@ export class Despertador {
     await this.guarda(owner, d);
     await this.charla(owner, d, `Alarma de ${nombre}: ${item.title}`.slice(0, 200), mensajes).catch((e) => backgroundFailure("charla de la alarma", e));
     const n = d.guardado.length, cuenta = n ? ` Ha guardado ${n === 1 ? "un archivo" : `${n} archivos`} en GitHub.` : " No ha guardado nada en GitHub.";
+    await this.p.hizo?.(owner, { app: "Agenda", agente: nombre, id: item.id, que: `${estado === "terminado" ? "dijo que terminó" : "no terminó"} «${item.title}», que le pidió una alarma.${cuenta.replace(/\.$/, "")}` }).catch((e) => backgroundFailure("recuerdo de la alarma", e));
     await this.p.avisa(owner, estado === "terminado" ? `${nombre} dice que ha terminado` : `${nombre} no ha terminado`, `${item.title}.${motivo ? ` ${motivo}` : ""}${cuenta}`, `despertar:${d.id}`).catch((e) => backgroundFailure("aviso de alarma", e));
   }
   private guarda(owner: string, d: Despertar) { return this.db.put(owner, DESPERTAR_KIND, { ...d, guardado: [...d.guardado] }); }
   /** La conversación queda en el chat para poder leerla y seguirla. */
   private async charla(owner: string, d: Despertar, title: string, messages: unknown[]) {
     if (!messages.length) return; const at = new Date(this.ahora()).toISOString();
-    await this.db.transaction(async (tx) => { await tx.put(owner, "threads", { id: d.threadId, title, createdAt: d.desde, updatedAt: at, messageCount: messages.length } as { id: string }); await tx.put(owner, "conversations", { id: d.threadId, messages } as { id: string }); });
+    await this.db.transaction(async (tx) => { await tx.put(owner, "threads", { id: d.threadId, title, createdAt: d.desde, updatedAt: at, messageCount: messages.length, agent: d.person } as { id: string }); await tx.put(owner, "conversations", { id: d.threadId, messages } as { id: string }); });
   }
   private turno(owner: string, input: RunAgentInput, signal: AbortSignal): Promise<{ texto: string; herramientas: number; error?: string }> {
     return new Promise((resolve) => {

@@ -35,7 +35,7 @@ export const assignmentStatusSchema = z.enum([
 export const assignmentPlanStepSchema = z.object({
   id: z.string().min(1).max(200),
   title: z.string().min(1).max(300),
-  status: z.enum(["pending", "running", "succeeded", "failed", "waiting"]).default("pending"),
+  status: z.enum(["pending", "running", "succeeded", "failed", "waiting", "skipped"]).default("pending"),
   detail: z.string().max(2000).optional(),
   durationMs: z.number().int().nonnegative().optional(),
 });
