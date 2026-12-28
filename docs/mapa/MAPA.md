@@ -7,6 +7,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 - **Qué hace cada archivo** está en el [mapa del código](CODIGO.md).
 - **Los temas salen** del plan del fundador y de lo que está a medias. El orden es el del plan.
 - **Después de ese commit** se retiraron 14 archivos del servidor sin uso ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)). Dos salen en las zonas y ya no existen: `engine/actors/professional-profile.ts` y `engine/notifications-stream.ts`.
+- **Desde entonces, 28-12-2026:** cada agente tiene su chat y una línea del tiempo; hay «borrar y olvidar»; los agentes apuntan en la agenda y hacen hojas de cálculo desde el chat, y recuerdan que lo hicieron; el juego tiene bosque, Nácar y Aérea, y mapa con teletransporte. Lo hecho y lo que falta, en [Terminar todo](../pendientes/TERMINAR.md).
 - **Al cerrar un tema**, cambia su estado aquí en el mismo PR. Si hay que rehacer enlaces, fíjalos al commit nuevo.
 
 ## Índice
@@ -42,6 +43,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 - [16. Interruptores con su etiqueta](#16-interruptores-con-su-etiqueta)
 - [17. Lo reservado: 34 espacios](#17-lo-reservado-34-espacios)
+- [18. El libro de Agntia](#18-el-libro-de-agntia)
 
 **Todo lo demás**
 
@@ -295,6 +297,21 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 - [Las fichas propias](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/packages/domain/src/fichas.ts#L39-L42) · `packages/domain/src/fichas.ts:39-42`: lo que se usa hoy
 
 **Hecho cuando:** se decide y queda escrito en este mapa.
+
+## 18. El libro de Agntia
+
+**Qué quiero:** un libro interactivo dentro de la app que explique todo el software, por módulos y a tres niveles, donde se navega como en una wiki y se le pregunta a LAIA cualquier duda.
+
+**Estado:** sin construir. Está el índice completo, de 106 páginas, y el encargo escrito. Lo hará Freebuff.
+
+**Dónde mirar:**
+
+- [El mapa del libro](libro.md): cada página y de dónde sale
+- [El encargo](../pendientes/LIBRO-PROMPT-FREEBUFF.md): cómo se construye, paso a paso
+- [Catálogo de aplicaciones](../../apps/web/src/workspaces/escritorio-v1/catalogo.ts): cada una necesita su página
+- [Hojas desde el chat](../../apps/server/src/hojas-tools.ts): el modelo de herramienta para que LAIA lea el libro
+
+**Hecho cuando:** desde el móvil se abre el libro, se busca «factura», se lee la página a dos niveles, se pregunta a LAIA y contesta con lo que dice el libro y nombra la página. Y si aparece una aplicación sin página, falla una prueba.
 
 ## Inventario por zonas
 
