@@ -195,7 +195,7 @@ El reloj de `engine/sop-triggers.ts` solo dispara si el repaso cae **dentro del 
 | Repaso lento: 08:59:58 y después 09:01:01 | **0** |
 | Dos repasos en el mismo minuto | 1 |
 
-No se recupera ni avisa. En uno mensual, se pierde el mes. Hoy no se nota porque ningún procedimiento del catálogo usa hora. Las alarmas de la agenda ya lo resuelven con una hora de margen (`TARDE` en `despertador.ts`): es el modelo a seguir.
+No se recupera ni avisa. En uno mensual, se pierde el mes. Hoy no se nota porque los procedimientos de Agntia no usan hora; los de la academia (`clientes/_academia/sops-academia.ts`) sí. Las alarmas de la agenda ya lo resuelven con una hora de margen (`TARDE` en `despertador.ts`): es el modelo a seguir.
 
 ### Copias
 
