@@ -2,7 +2,7 @@
 
 Motor de las hojas de la empresa y cómo usarlo desde una interfaz. La pantalla **Hojas de cálculo** (`apps/web/src/workspaces/hojas-v1`) ya lo usa.
 
-- Cliente: `apps/web/src/api/hojas.ts`. Cálculo: `apps/web/src/lib/hoja-calculo.ts`. Ejemplo en memoria: `apps/web/src/demo/hojas.ts`.
+- Cliente: `apps/web/src/api/hojas.ts`. Cálculo: `packages/domain/src/hoja-calculo.ts`, el mismo para la pantalla y para los agentes. Ejemplo en memoria: `apps/web/src/demo/hojas.ts`.
 - Una hoja es privada de quien la crea hasta que la comparte. Compartida, toda la empresa puede verla y cambiarla; solo quien la creó la borra o deja de compartirla.
 
 ## Datos
@@ -52,3 +52,7 @@ Avisos: `#DIV/0`, `#CICLO`, `#VALOR`, `#NOMBRE`, `#NUM`, `#ERROR`.
 ## Límites
 
 Columnas A–Z, 500 filas, 20 pestañas y 10.000 celdas por hoja; 300 hojas por persona.
+
+## Desde el chat
+
+Cualquier agente puede ver, crear y cambiar hojas cuando se lo pides (`apps/server/src/hojas-tools.ts`). Ve las tuyas y las que te han compartido. No puede borrarlas ni compartirlas. Lo que hace queda en su memoria con su nombre.

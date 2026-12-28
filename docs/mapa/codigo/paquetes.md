@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 122 archivos, 11.814 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 123 archivos, 11.981 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -51,6 +51,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [flow.ts](../../../packages/domain/src/flow.ts) · 33 líneas · lo usan 2 · 1 prueba — Relaciones de un organigrama. Dentro: `flowRelationSchema`, `flowSchema`, `FlowRelation`, `Flow`.
 - [form-spec.ts](../../../packages/domain/src/form-spec.ts) · 29 líneas · lo usa form-builder.ts — Contrato de formularios asistidos con procedencia. Dentro: `formFieldSpecSchema`, `formSpecSchema`, `FormFieldSpec`, `FormSpec`.
 - [goal.ts](../../../packages/domain/src/goal.ts) · 61 líneas · lo usan 3 · 2 pruebas — Forma de un objetivo: estado, prioridad y cuándo se cumple. Dentro: `goalStatusSchema`, `goalPrioritySchema`, `successCriterionSchema`, `goalConstraintSchema`, `goalSchema`.
+- [hoja-calculo.ts](../../../packages/domain/src/hoja-calculo.ts) · 167 líneas · lo usan 2 — Celdas, números en español y fórmulas. Sin efectos. Dentro: `MAX_ROWS`, `colName`, `nameOf`, `at`, `readNumber`.
 - [index.ts](../../../packages/domain/src/index.ts) · 269 líneas · lo usan 31 · 37 pruebas — Entrada de los contratos. Dentro: `emailDraftSchema`, `eventDraftSchema`, `proposalSchema`, `WorkspaceMode`, `Section`.
 - [jwt.ts](../../../packages/domain/src/jwt.ts) · 48 líneas · lo usan 4 · 1 prueba — Datos que trae una sesión. Dentro: `jwtPayloadSchema`, `tenantClaimOf`, `JwtPayload`.
 - [kernel-contracts.ts](../../../packages/domain/src/kernel-contracts.ts) · 93 líneas · lo usan 8 · 1 prueba — Contratos de la puerta de autoridad y sus procedimientos. Dentro: `templateSchema`, `procedureStepSchema`, `procedureSchema`, `authorityEffectSchema`, `authorityRuleSchema`.

@@ -7,6 +7,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ### Terminar todo
 
 - El juego gana el bosque de las dos orillas y un mundo nuevo, Nácar y Aérea, en su menú.
+- Las hojas de cálculo se hacen, se miran y se cambian desde el chat, y el agente recuerda que lo hizo.
 - Un chat por agente, con sus conversaciones cosidas en una línea del tiempo: título, fecha y dos líneas.
 - Sin empresa conocida no se hace nada. Una llamada no se marca dos veces y se aprueba justo lo que se ve.
 - «Hecha a medias» y «Sin hacer»: un trabajo ya no dice que está hecho si no lo está.
