@@ -36,5 +36,5 @@
 .cor-root .cor-actions > button:not(.pz-main) { display: grid; place-items: center; width: 47px; height: 48px; margin-left: -2px; border-radius: 14px; }
 .cor-root .cor-actions .cor-aa { font-size: 20px; font-weight: 600; } .cor-root .cor-actions .cor-aa[aria-pressed="true"] { color: var(--pz-violet); }
 .cor-actions .pz-main { margin-left: auto; padding: 0 28px; }
-.cor-mine { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--pz-ink); font-weight: 600; } .cor-mine input { width: 130px; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--pz-line-2); border-radius: 14px; background: var(--pz-card); color: var(--pz-ink); font: 600 16px Manrope, sans-serif; box-sizing: border-box; }
+.cor-mine { display: flex; align-items: center; max-width: 100%; height: 56px; padding: 0 18px; border-radius: 18px; background: var(--pz-soft); color: var(--pz-muted); font-size: 17px; font-weight: 600; box-sizing: border-box; } .cor-mine:focus-within { box-shadow: 0 0 0 2px var(--pz-violet); } .cor-root .cor-mine input { flex: 1; width: 9ch; min-width: 0; padding: 0; border: 0; background: none; color: var(--pz-ink); font: inherit; text-align: right; outline: none !important; }
 @media (prefers-reduced-motion: reduce) { .cor-logo svg { animation: none !important; } }

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.191 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 208 archivos, 22.113 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -37,7 +37,7 @@ Entrada de la web comercial.
 
 Armazón de la aplicación y arranque.
 
-- [App.tsx](../../../apps/web/src/App.tsx) · 836 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
+- [App.tsx](../../../apps/web/src/App.tsx) · 835 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
 - [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
@@ -55,7 +55,7 @@ Peticiones al servidor, una por tema.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
 - [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 14 líneas · lo usan 3 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 131 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
-- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 132 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
+- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 131 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 36 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
 - [company-notebook.ts](../../../apps/web/src/api/company-notebook.ts) · 43 líneas · lo usan 2 · 1 prueba — Lee y guarda el cuaderno de Mi Empresa. Dentro: `canUseCompanyNotebook`, `loadNotebookPage`, `saveNotebookPage`, `readTeamKnowledge`, `initializeAgntiaNotebook`.
@@ -69,7 +69,7 @@ Peticiones al servidor, una por tema.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
-- [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 2 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
+- [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 3 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
 - [memory-doubts.ts](../../../apps/web/src/api/memory-doubts.ts) · 9 líneas · lo usa MemoryDoubts.tsx — Cliente de las dudas de memoria: dos notas que no dicen lo mismo. Dentro: `readMemoryDoubts`, `settleMemoryDoubt`, `MemoryDoubt`.
 - [modelos.ts](../../../apps/web/src/api/modelos.ts) · 39 líneas · lo usan 3 — Hablar con cada modelo en su aplicación: chats, proyectos, ajustes y la respuesta según llega. Dentro: `readModelo`, `setAjustes`, `readChat`, `setChat`, `dropChat`.
@@ -160,7 +160,7 @@ Datos y estado que comparten las pantallas.
 - [useNow.ts](../../../apps/web/src/hooks/useNow.ts) · 36 líneas · lo usa ToolCallsGroup.tsx · 1 prueba — Reloj compartido con un solo setInterval. Dentro: `useNow`, `fmtDur`.
 - [usePanel.ts](../../../apps/web/src/hooks/usePanel.ts) · 29 líneas · lo usa App.tsx — Estado de panel con persistencia en localStorage. Dentro: `usePanel`.
 - [useReducedMotion.ts](../../../apps/web/src/hooks/useReducedMotion.ts) · 20 líneas · lo usan 4 — Respeta la preferencia de menos movimiento. Dentro: `useReducedMotion`.
-- [useTalkTo.ts](../../../apps/web/src/hooks/useTalkTo.ts) · 17 líneas · lo usan 10 — El equipo de hoy, leído una sola vez para todas las pantallas, y cómo hablar con cada uno. Dentro: `useTeamToday`, `useTeam`, `refreshTeam`, `useTalkTo`.
+- [useTalkTo.ts](../../../apps/web/src/hooks/useTalkTo.ts) · 17 líneas · lo usan 12 — El equipo de hoy, leído una sola vez para todas las pantallas, y cómo hablar con cada uno. Dentro: `useTeamToday`, `useTeam`, `refreshTeam`, `useTalkTo`.
 - [useTasks.ts](../../../apps/web/src/hooks/useTasks.ts) · 19 líneas · lo usa App.tsx — Tareas del usuario. Dentro: `useTasks`.
 - [useThreads.ts](../../../apps/web/src/hooks/useThreads.ts) · 238 líneas · lo usan 2 — Lista de conversaciones y sus cambios. Dentro: `useThreads`.
 - [useTypewriter.ts](../../../apps/web/src/hooks/useTypewriter.ts) · 46 líneas · lo usan 2 — Velocidad adaptativa (40-600 chars/s) con rAF. Dentro: `useTypewriter`.
@@ -182,7 +182,7 @@ Portada comercial.
 Utilidades: llamadas, voz, fotos, nombres y formato.
 
 - [accent.ts](../../../apps/web/src/lib/accent.ts) · 51 líneas · lo usan 2 — Color de la aplicación elegido en «Mi perfil». Dentro: `ACCENTS`, `readAccent`, `applyAccent`, `initAccent`, `AccentId`.
-- [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 32 líneas · lo usan 20 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
+- [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 32 líneas · lo usan 24 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
 - [asked-turn.ts](../../../apps/web/src/lib/asked-turn.ts) · 19 líneas · lo usa useChat.ts · 1 prueba — Recuerda lo que se pidió de verdad en un envío. Dentro: `requestOf`, `AskedTurn`.
 - [attachment-mark.ts](../../../apps/web/src/lib/attachment-mark.ts) · 7 líneas · lo usa useChat.ts · 1 prueba — Dice al agente qué archivo acompaña a un mensaje; el servidor busca esta misma marca para enseñarle la foto. Dentro: `toldToAgent`.
 - [call-ahead.ts](../../../apps/web/src/lib/call-ahead.ts) · 48 líneas · lo usa LiveCall.tsx · 1 prueba — La respuesta empieza a pensarse en la primera pausa, sin que suene nada. Dentro: `PAUSE_MS`, `CallAhead`, `AheadVerdict`, `AheadPorts`.
@@ -198,7 +198,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 3 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.
 - [company-brand.tsx](../../../apps/web/src/lib/company-brand.tsx) · 106 líneas · lo usan 5 — Lee y aplica la identidad visual de la empresa activa. Dentro: `CompanyBrandContext`, `useBrand`, `brandImage`, `accentFor`, `useCompanyBrand`.
-- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 88 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
+- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 90 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
 - [consent.ts](../../../apps/web/src/lib/consent.ts) · 74 líneas · lo usan 3 — Una sola fuente para la elección de cookies del navegador. Guarda la decisión y avisa a quien la necesite. Dentro: `CONSENT_KEY`, `CONSENT_EVENT`, `OPEN_COOKIE_PREFERENCES_EVENT`, `readConsent`, `applyConsent`.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 9 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 13 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.
@@ -231,7 +231,7 @@ Portal para personas de fuera.
 
 Bases comunes de las pantallas de producto.
 
-- [contracts.ts](../../../apps/web/src/product/base/contracts.ts) · 30 líneas · lo usan 22 · 4 pruebas — Formas comunes de lectura para las pantallas. Dentro: `unavailableRead`, `unavailableIntent`, `sameScope`, `refKey`, `scopedKey`.
+- [contracts.ts](../../../apps/web/src/product/base/contracts.ts) · 30 líneas · lo usan 18 · 4 pruebas — Formas comunes de lectura para las pantallas. Dentro: `unavailableRead`, `unavailableIntent`, `sameScope`, `refKey`, `scopedKey`.
 - [language.ts](../../../apps/web/src/product/base/language.ts) · 28 líneas · solo lo usan pruebas · 2 pruebas — Textos comunes de estado y cantidades. Dentro: `readMessage`, `outcomeMessage`, `countLabel`, `metricLabel`.
 - [read-controller.ts](../../../apps/web/src/product/base/read-controller.ts) · 25 líneas · solo lo usan pruebas · 1 prueba — Se queda con la última lectura y descarta las viejas. Dentro: `createReadController`.
 
@@ -251,7 +251,7 @@ Conversaciones y borradores.
 
 Directorio de la empresa.
 
-- [TeamDirectory.tsx](../../../apps/web/src/product/company/TeamDirectory.tsx) · 48 líneas · lo usa TeamWorkspace.tsx — Lista de personas y profesionales de la empresa. Dentro: `TeamDirectory`.
+- [TeamDirectory.tsx](../../../apps/web/src/product/company/TeamDirectory.tsx) · 58 líneas · lo usa TeamWorkspace.tsx — Lista de personas y profesionales de la empresa. Dentro: `TeamDirectory`.
 - [directory.ts](../../../apps/web/src/product/company/directory.ts) · 51 líneas · lo usan 2 · 2 pruebas — Busca personas y sus proyectos. Dentro: `searchDirectory`, `peopleFromCompany`, `projectDepartment`, `projectPortfolio`, `matchingProjects`.
 
 ## apps/web/src/product/composition
@@ -279,9 +279,8 @@ Aprobar, rechazar y ver el justificante.
 
 Documentos.
 
-- [DocumentList.tsx](../../../apps/web/src/product/documents/DocumentList.tsx) · 10 líneas · lo usa LiveDocumentsExplorer.tsx — Lista de documentos. Dentro: `DocumentList`.
-- [DocumentReader.tsx](../../../apps/web/src/product/documents/DocumentReader.tsx) · 25 líneas · lo usa LiveDocumentsExplorer.tsx — Lector de documentos, sin ejecutar su contenido. Dentro: `DocumentReader`.
-- [model.ts](../../../apps/web/src/product/documents/model.ts) · 63 líneas · lo usan 4 · 3 pruebas — Filtra documentos y da su formato y tamaño. Dentro: `filterDocuments`, `formatSize`, `previewKind`, `formatName`, `previewable`.
+- [DocumentReader.tsx](../../../apps/web/src/product/documents/DocumentReader.tsx) · 23 líneas · lo usa LiveDocumentsExplorer.tsx — Lector de documentos, sin ejecutar su contenido. Dentro: `DocumentReader`.
+- [model.ts](../../../apps/web/src/product/documents/model.ts) · 63 líneas · lo usan 3 · 3 pruebas — Filtra documentos y da su formato y tamaño. Dentro: `filterDocuments`, `formatSize`, `previewKind`, `formatName`, `previewable`.
 - [projection.ts](../../../apps/web/src/product/documents/projection.ts) · 6 líneas · lo usa LiveDocumentsExplorer.tsx · 1 prueba — Adapta un documento del servidor a la pantalla. Dentro: `projectDocument`.
 
 ## apps/web/src/product/editor
@@ -296,8 +295,7 @@ Editor de bloques y borradores.
 
 Biblioteca de conocimiento.
 
-- [KnowledgeList.tsx](../../../apps/web/src/product/knowledge/KnowledgeList.tsx) · 8 líneas · lo usa RealKnowledge.tsx — Lista de conocimiento. Dentro: `KnowledgeList`.
-- [library.ts](../../../apps/web/src/product/knowledge/library.ts) · 37 líneas · lo usan 3 · 2 pruebas — Busca en el conocimiento y enseña sus fuentes. Dentro: `isAvailable`, `searchLibrary`, `sourceSummary`, `sourceLabel`, `relatedTo`.
+- [library.ts](../../../apps/web/src/product/knowledge/library.ts) · 37 líneas · lo usan 2 · 2 pruebas — Busca en el conocimiento y enseña sus fuentes. Dentro: `isAvailable`, `searchLibrary`, `sourceSummary`, `sourceLabel`, `relatedTo`.
 - [projection.ts](../../../apps/web/src/product/knowledge/projection.ts) · 12 líneas · lo usa RealKnowledge.tsx · 1 prueba — Adapta el conocimiento del servidor a la pantalla. Dentro: `projectKnowledge`, `projectSources`.
 
 ## apps/web/src/product/learning
@@ -311,10 +309,9 @@ Cursos.
 
 Cifras.
 
-- [MetricCards.tsx](../../../apps/web/src/product/metrics/MetricCards.tsx) · 9 líneas · lo usa RealAnalytics.tsx — Tarjetas de cifras. Dentro: `MetricCards`.
 - [activity.ts](../../../apps/web/src/product/metrics/activity.ts) · 22 líneas · solo lo usan pruebas · 1 prueba — Cifras de actividad de las tareas. Dentro: `activityMetrics`.
-- [calculation.ts](../../../apps/web/src/product/metrics/calculation.ts) · 54 líneas · lo usan 2 · 2 pruebas — Sumas, proporciones y comparaciones sin dar por completo lo que no lo es. Dentro: `count`, `ratio`, `compare`, `inPeriod`, `sumMoney`.
-- [operational.ts](../../../apps/web/src/product/metrics/operational.ts) · 15 líneas · lo usan 3 · 1 prueba — Cifras de funcionamiento. Dentro: `operationalMetrics`, `OperationalMetric`.
+- [calculation.ts](../../../apps/web/src/product/metrics/calculation.ts) · 54 líneas · lo usa operational.ts · 2 pruebas — Sumas, proporciones y comparaciones sin dar por completo lo que no lo es. Dentro: `count`, `ratio`, `compare`, `inPeriod`, `sumMoney`.
+- [operational.ts](../../../apps/web/src/product/metrics/operational.ts) · 15 líneas · lo usan 2 · 1 prueba — Cifras de funcionamiento. Dentro: `operationalMetrics`, `OperationalMetric`.
 
 ## apps/web/src/product/navigation
 
@@ -335,20 +332,17 @@ Comprobación de los datos de observabilidad.
 
 Procedimientos.
 
-- [ProcedureLibrary.tsx](../../../apps/web/src/product/procedures/ProcedureLibrary.tsx) · 35 líneas · lo usa TasksAutomationsWorkspace.tsx — Lista de procedimientos. Dentro: `ProcedureLibrary`.
+- [ProcedureLibrary.tsx](../../../apps/web/src/product/procedures/ProcedureLibrary.tsx) · 44 líneas · lo usa TasksAutomationsWorkspace.tsx — Lista de procedimientos. Dentro: `ProcedureLibrary`.
 - [catalog.ts](../../../apps/web/src/product/procedures/catalog.ts) · 25 líneas · lo usa ProcedureLibrary.tsx · 1 prueba — Filtra y nombra procedimientos. Dentro: `projectCatalog`, `filterProcedures`, `configurationLabel`, `Procedure`, `ProcedureCatalog`.
 
 ## apps/web/src/product/work
 
 Tareas, proyectos y horario.
 
-- [ProjectBoard.tsx](../../../apps/web/src/product/work/ProjectBoard.tsx) · 9 líneas · lo usa LivePortfolio.tsx — Tablero de proyectos. Dentro: `ProjectBoard`.
-- [WorkBoard.tsx](../../../apps/web/src/product/work/WorkBoard.tsx) · 43 líneas · lo usa LiveTaskBoard.tsx — Tablero de trabajos por estado. Dentro: `WorkBoard`.
-- [WorkSchedule.tsx](../../../apps/web/src/product/work/WorkSchedule.tsx) · 17 líneas · lo usa LiveTaskBoard.tsx — Próximas ejecuciones. Dentro: `WorkSchedule`.
-- [model.ts](../../../apps/web/src/product/work/model.ts) · 56 líneas · lo usan 6 · 3 pruebas — Estados, orden y filtros del trabajo. Dentro: `stages`, `stageLabels`, `classifyRuntimeStatus`, `stageOf`, `workStatusLabel`.
+- [model.ts](../../../apps/web/src/product/work/model.ts) · 56 líneas · lo usan 4 · 3 pruebas — Estados, orden y filtros del trabajo. Dentro: `stages`, `stageLabels`, `classifyRuntimeStatus`, `stageOf`, `workStatusLabel`.
 - [move-controller.ts](../../../apps/web/src/product/work/move-controller.ts) · 31 líneas · solo lo usan pruebas · 1 prueba — Controla mover un trabajo hasta que se confirma. Dentro: `createMoveController`, `MoveResult`.
-- [project-board.ts](../../../apps/web/src/product/work/project-board.ts) · 15 líneas · lo usa ProjectBoard.tsx · 1 prueba — Agrupa proyectos por fase. Dentro: `projectStages`, `projectStageLabels`, `projectStage`, `groupProjects`, `ProjectStage`.
-- [schedule.ts](../../../apps/web/src/product/work/schedule.ts) · 25 líneas · lo usan 2 · 1 prueba — Agrupa trabajos por día. Dentro: `scheduledWork`, `localDayKey`, `groupSchedule`, `ScheduledWork`.
+- [project-board.ts](../../../apps/web/src/product/work/project-board.ts) · 15 líneas · solo lo usan pruebas · 1 prueba — Agrupa proyectos por fase. Dentro: `projectStages`, `projectStageLabels`, `projectStage`, `groupProjects`, `ProjectStage`.
+- [schedule.ts](../../../apps/web/src/product/work/schedule.ts) · 25 líneas · lo usa LiveTaskBoard.tsx · 1 prueba — Agrupa trabajos por día. Dentro: `scheduledWork`, `localDayKey`, `groupSchedule`, `ScheduledWork`.
 - [task-projection.ts](../../../apps/web/src/product/work/task-projection.ts) · 10 líneas · lo usa LiveTaskBoard.tsx · 2 pruebas — Adapta una tarea del runtime a la pantalla. Dentro: `projectRuntimeTask`, `RuntimeTaskRow`.
 
 ## apps/web/src/templates

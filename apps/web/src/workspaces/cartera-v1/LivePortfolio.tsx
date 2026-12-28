@@ -1,68 +1,92 @@
-import InkTitle from "../../components/InkTitle";
-import {useEffect,useRef,useState} from "react";
-import {useAppBridge} from "../../lib/app-bridge";
-import {useLiveRefresh} from "../../hooks/useLiveRefresh";
-import {apiFetch,captureSession,ApiError} from "../../api/client";
-import {coverUrl} from "./catalog";
-import {ProjectBoard} from "../../product/work/ProjectBoard";
-import "../tasks-automations-v1/workspace.css";
+// PROYECTOS_V2 - los proyectos de la empresa y las oportunidades guardadas.
+import { useEffect, useRef, useState } from "react";
+import { FolderKanban, Plus, Search } from "lucide-react";
+import { ApiError, apiFetch, captureSession } from "../../api/client";
+import { createProject } from "../../api/projects";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { useAppBridge } from "../../lib/app-bridge";
+import { matchingProjects, projectPortfolio, projectStatus, searchDirectory } from "../../product/company/directory";
+import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { validatePortfolioPage, type PortfolioCursor, type PortfolioProject } from "./live-portfolio-model";
 import LeadShelf from "./LeadShelf";
 import ProjectContent from "./ProjectContent";
-import {createProject} from "../../api/projects";
-import {projectPortfolio,searchDirectory,matchingProjects,projectStatus} from "../../product/company/directory";
-import {validatePortfolioPage,type PortfolioProject,type PortfolioCursor} from "./live-portfolio-model";
-const when=(at:string)=>Number.isFinite(Date.parse(at))?new Date(at).toLocaleDateString("es-ES",{dateStyle:"medium"}):"Fecha no disponible";
-function Rail({title,items,open,saved,toggle}:{title:string;items:PortfolioProject[];open:(id:string)=>void;saved:string[];toggle:(id:string)=>void}){
- const rail=useRef<HTMLDivElement>(null);
- if(!items.length)return null;
- return <section className="cv-shelf"><header><h2>{title}</h2><div><button aria-label="Anterior" onClick={()=>rail.current?.scrollBy({left:-rail.current.clientWidth*.85,behavior:"smooth"})}>‹</button><button aria-label="Siguiente" onClick={()=>rail.current?.scrollBy({left:rail.current.clientWidth*.85,behavior:"smooth"})}>›</button></div></header><div className="cv-rail" ref={rail}>{items.map(p=><article key={p.id} className="cv-card" style={{backgroundImage:"linear-gradient(0deg,#171322e8,transparent 85%),url("+coverUrl("work")+")"}}><button className="cv-open" onClick={()=>open(p.id)}><small>Proyecto · {projectStatus(p.status)}</small><h3>{p.name}</h3><span>{when(p.updatedAt)}</span></button><button className="cv-save" aria-label="Mi lista temporal" aria-pressed={saved.includes(p.id)} onClick={()=>toggle(p.id)}>{saved.includes(p.id)?"✓":"+"}</button></article>)}</div></section>;
+import "../piel-v1/espacio.css";
+import "../piel-v1/cuadros.css";
+
+type Parte = "marcha" | "terminados" | "oportunidades";
+const PARTES: readonly [Parte, string][] = [["marcha", "En marcha"], ["terminados", "Terminados"], ["oportunidades", "Oportunidades"]];
+const ended = (p: PortfolioProject) => p.status === "completed" || p.status === "archived";
+const when = (at: string) => Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString("es-ES", { dateStyle: "medium" }) : "";
+
+export default function LivePortfolio() {
+  const bridge = useAppBridge(), [session] = useState(captureSession), [rows, setRows] = useState<PortfolioProject[]>([]), [cursor, setCursor] = useState<PortfolioCursor | null>(null);
+  const [request, setRequest] = useState<{ cursor: PortfolioCursor | null; revision: number; quiet?: boolean }>({ cursor: null, revision: 0 }), paged = useRef(false);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading"), [error, setError] = useState("");
+  const [parte, setParte] = useState<Parte>("marcha"), [query, setQuery] = useState(""), [adding, setAdding] = useState(false);
+  const [selected, setSelected] = useState<string | null>(bridge?.target?.view === "projects" ? bridge.target.id : null);
+  useEffect(() => {
+    const controller = new AbortController(); if (!request.quiet) setState("loading");
+    if (!session.session?.tenantId || !session.isCurrent()) { setState("error"); setError("No he podido confirmar tu empresa."); return; }
+    const tenant = session.session.tenantId, suffix = request.cursor ? "?" + new URLSearchParams(request.cursor).toString() : "";
+    void apiFetch<unknown>("/api/portfolio/projects" + suffix, { signal: controller.signal }).then((raw) => {
+      const page = validatePortfolioPage(raw, tenant); if (controller.signal.aborted || !session.isCurrent()) return;
+      const more = paged.current = Boolean(request.cursor) || (paged.current && Boolean(request.quiet));
+      setRows((old) => more ? [...new Map([...old, ...page.items].map((p) => [p.id, p])).values()] : page.items); if (!request.quiet || !more) setCursor(page.nextCursor); setState("ready");
+    }).catch((e) => {
+      const denied = e instanceof ApiError && e.status === 403;
+      if (controller.signal.aborted || !session.isCurrent() || (request.quiet && !denied)) return;
+      setRows([]); setSelected(null); setCursor(null); setState("error"); setError(denied ? "No tienes permiso para ver los proyectos." : "Ahora mismo no puedo leer los proyectos.");
+    });
+    return () => controller.abort();
+  }, [request, session]);
+  const refresh = (quiet: boolean) => setRequest((old) => ({ cursor: null, revision: old.revision + 1, quiet }));
+  useLiveRefresh(() => { if (state === "ready") refresh(true); });
+  if (!session.isCurrent()) return null;
+
+  const directory = rows.map(projectPortfolio), found = new Set(searchDirectory(directory, query, "project").map((p) => p.ref.id));
+  const part = rows.filter((p) => ended(p) === (parte === "terminados")), shown = part.filter((p) => found.has(p.id)), detail = rows.find((p) => p.id === selected);
+  const row = (p: { id: string; name: string }, line: string) => (
+    <div className="es-row" key={p.id}><button type="button" onClick={() => setSelected(p.id)}><span className="es-icon"><FolderKanban size={20} /></span><span><b className="cu-two">{p.name}</b>{line && <small>{line}</small>}</span></button></div>
+  );
+  return (
+    <Pantalla className="es-root">
+      <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={<button type="button" className="pz-round" aria-label="Nuevo proyecto" onClick={() => setAdding(true)}><Plus size={22} /></button>} />
+      <nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav>
+      <div className="es-body">
+        {(parte === "oportunidades" || rows.length > 0) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar oportunidades" : "Buscar proyectos"} aria-label="Buscar" /></label>}
+        {parte === "oportunidades" ? <LeadShelf query={query} />
+          : state === "error" ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => refresh(false)}>Probar otra vez</button></div>
+          : state === "loading" && !rows.length ? <p className="pz-quiet" role="status">Abriendo…</p>
+          : <>
+            {shown.map((p) => row(p, [projectStatus(p.status), when(p.updatedAt)].filter(Boolean).join(" · ")))}
+            {!shown.length && <div className="pz-empty">{part.length ? <p>No encuentro nada con eso.</p> : parte === "terminados" ? <p>Aún no hay proyectos terminados.</p> : <><h2>Tu primer proyecto</h2><p>Reúne en un sitio las notas y lo que entrega tu equipo.</p><button type="button" className="pz-main" onClick={() => setAdding(true)}><Plus size={18} /> Nuevo proyecto</button></>}</div>}
+            {cursor && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? "Un momento…" : "Ver más antiguos"}</button></div>}
+          </>}
+      </div>
+      {adding && <Nuevo onClose={() => setAdding(false)} onDone={() => { setAdding(false); setParte("marcha"); setQuery(""); refresh(true); }} />}
+      {detail && <Hoja title={detail.name} onClose={() => setSelected(null)}>
+        <ProjectContent key={detail.id} id={detail.id} name={detail.name} revision={detail.updatedAt} onChanged={() => refresh(true)} onLeave={() => setSelected(null)} />
+        {(() => { const same = matchingProjects(projectPortfolio(detail), directory); return same.length > 0 && <section className="cu-part"><h3>Del mismo cliente</h3><div className="pz-wrap">{same.map((p) => <button key={p.ref.id} type="button" className="pz-second" onClick={() => setSelected(p.ref.id)}>{p.name}</button>)}</div></section>; })()}
+        <p className="pz-quiet">Creado el {when(detail.createdAt)}. Último cambio, {when(detail.updatedAt)}.</p>
+      </Hoja>}
+    </Pantalla>
+  );
 }
-export default function LivePortfolio(){
- const bridge=useAppBridge();
- const [session]=useState(captureSession),[rows,setRows]=useState<PortfolioProject[]>([]),[cursor,setCursor]=useState<PortfolioCursor|null>(null);
- const [request,setRequest]=useState<{cursor:PortfolioCursor|null;revision:number;quiet?:boolean}>({cursor:null,revision:0}),paged=useRef(false);
- const [state,setState]=useState<"loading"|"ready"|"error">("loading"),[error,setError]=useState("");
- const [board,setBoard]=useState(false),[name,setName]=useState(""),[adding,setAdding]=useState(false),[addError,setAddError]=useState("");
- const [query,setQuery]=useState(""),[filter,setFilter]=useState("Todos"),[saved,setSaved]=useState<string[]>([]),[selected,setSelected]=useState<string|null>(bridge?.target?.view==="projects"?bridge.target.id:null),[hero,setHero]=useState<string|null>(null),[tab,setTab]=useState("Resumen");
- useEffect(()=>{
-  const controller=new AbortController();if(!request.quiet)setState("loading");
-  if(!session.session?.tenantId||!session.isCurrent()){setState("error");setError("Empresa no resuelta");return;}
-  const tenant=session.session.tenantId;
-  const suffix=request.cursor?"?"+new URLSearchParams(request.cursor).toString():"";
-  void apiFetch<unknown>("/api/portfolio/projects"+suffix,{signal:controller.signal}).then(raw=>{
-   const page=validatePortfolioPage(raw,tenant);if(controller.signal.aborted||!session.isCurrent())return;
-   const more=paged.current=Boolean(request.cursor)||(paged.current&&Boolean(request.quiet));
-   setRows(old=>more?[...new Map([...old,...page.items].map(p=>[p.id,p])).values()]:page.items);if(!request.quiet||!more)setCursor(page.nextCursor);setState("ready");
-  }).catch(e=>{if(controller.signal.aborted||!session.isCurrent())return;if(request.quiet&&!(e instanceof ApiError&&e.status===403))return;setRows([]);setSelected(null);setHero(null);setSaved([]);setCursor(null);setState("error");setError(e instanceof ApiError&&e.status===403?"Acceso denegado":"No se pudo verificar la cartera");});
-  return()=>controller.abort();
- },[request,session]);
- useLiveRefresh(()=>{if(state==="ready")setRequest(old=>({cursor:null,revision:old.revision+1,quiet:true}));});
- if(!session.isCurrent())return null;
- const add=async()=>{
-  if(adding||!name.trim()||!session.isCurrent())return;
-  setAdding(true);setAddError("");
-  try{await createProject({name:name.trim()});if(session.isCurrent()){setName("");refresh();}}
-  catch{if(session.isCurrent())setAddError("No se ha podido confirmar. Actualiza antes de volver a crearlo.");}
-  finally{if(session.isCurrent())setAdding(false);}
- };
- const refresh=()=>{setRows([]);setSelected(null);setHero(null);setSaved([]);setCursor(null);setState("loading");setRequest(old=>({cursor:null,revision:old.revision+1}));};
- const supported=filter==="Todos"||filter==="Proyecto";
- const directory=rows.map(projectPortfolio);
- const found=new Set(searchDirectory(directory,query,"project").map(p=>p.ref.id));
- const visible=supported?rows.filter(p=>found.has(p.id)):[];
- const featured=visible.find(p=>p.id===hero)??visible[0],detail=rows.find(p=>p.id===selected);
- function open(id:string){setSelected(id);setTab("Resumen");}
- function toggle(id:string){setSaved(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
- const shelf=(title:string,items:PortfolioProject[])=><Rail key={title} title={title} items={items} open={open} saved={saved} toggle={toggle}/>;
- return <main className="cv-root"><header className="cv-heading"><small>SISTEMA OPERATIVO EMPRESARIAL</small><h1><InkTitle>Cartera.</InkTitle></h1><p>Las relaciones que hacen crecer tu empresa.</p><input aria-label="Buscar cartera" placeholder="Buscar proyecto…" value={query} onChange={e=>setQuery(e.target.value)}/><button onClick={refresh}>Actualizar</button><button aria-pressed={board} onClick={()=>setBoard(v=>!v)}>{board?"Ver cartera":"Ver tablero"}</button><nav>{["Todos","Cliente","Proyecto","Lead","Campaña","Propuesta","Factura","Contrato","Soporte"].map(k=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{k}</button>)}</nav></header>
- {state==="error"?<p role="alert">{error}</p>:state==="loading"?<p role="status">Cargando cartera…</p>:!supported?(filter==="Lead"?null:<p className="cv-empty">Todavía no hay nada guardado aquí.</p>):<>
- {board?<ProjectBoard items={visible} onOpen={open}/>:<>{featured&&<section className="cv-hero" style={{backgroundImage:"linear-gradient(90deg,#171322e8,transparent),url("+coverUrl("work")+")"}}><small>PROYECTO · {projectStatus(featured.status)}</small><h2>{featured.name}</h2><p>Actualizado: {when(featured.updatedAt)}</p><div><button onClick={()=>open(featured.id)}>Revisar ahora</button><button onClick={()=>toggle(featured.id)}>{saved.includes(featured.id)?"✓ En mi lista":"+ Mi lista"}</button></div><nav>{visible.slice(0,6).map(p=><button key={p.id} aria-label={p.name} aria-pressed={featured.id===p.id} onClick={()=>setHero(p.id)}>●</button>)}</nav></section>}
- {shelf("Mi lista temporal",visible.filter(p=>saved.includes(p.id)))}{shelf("Explorar cartera",visible)}{shelf("Seguir trabajando",visible.filter(p=>p.status==="active"))}</>}
- <form className="cv-new" onSubmit={e=>{e.preventDefault();void add();}}><input aria-label="Nombre del proyecto nuevo" placeholder="Nombre del proyecto nuevo" maxLength={200} value={name} onChange={e=>setName(e.target.value)}/><button disabled={adding||!name.trim()}>{adding?"Creando…":"Crear proyecto"}</button></form>{addError&&<p role="alert">{addError}</p>}
- {!visible.length&&<p>{rows.length?"Ningún proyecto coincide con tu búsqueda.":"Todavía no hay proyectos. Crea el primero."}</p>}
- {cursor&&<button onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>Cargar más</button>}
- </>}
- {(filter==="Lead"||(filter==="Todos"&&!board))&&<LeadShelf query={query}/>}
- {state==="ready"&&detail&&<div className="cv-overlay" onClick={()=>setSelected(null)}><article role="dialog" aria-modal="true" aria-label={detail.name} className="cv-detail" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape")setSelected(null)}}><div className="cv-detail-hero" style={{backgroundImage:"linear-gradient(0deg,#171322d9,transparent),url("+coverUrl("work")+")"}}><button autoFocus className="cv-close" onClick={()=>setSelected(null)}>Cerrar ×</button><h2>{detail.name}</h2><p>Proyecto · {projectStatus(detail.status)}</p></div><div className="cv-detail-body"><nav>{["Resumen","Desarrollo","Relaciones","Galería","Actividad"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
- {tab==="Resumen"?<><p>Creado: {when(detail.createdAt)}</p><p>Actualizado: {when(detail.updatedAt)}</p></>:null}{tab!=="Relaciones"&&<ProjectContent id={detail.id} name={detail.name} revision={detail.updatedAt} part={tab}/>}{tab==="Relaciones"?<><p>Otros proyectos del mismo cliente.</p>{matchingProjects(projectPortfolio(detail),directory).map(p=><button key={p.ref.id} onClick={()=>open(p.ref.id)}>{p.name}</button>)}</>:null}<button onClick={()=>toggle(detail.id)}>{saved.includes(detail.id)?"Quitar de mi lista temporal":"Añadir a mi lista temporal"}</button></div></article></div>}</main>;
+function Nuevo({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [session] = useState(captureSession), [name, setName] = useState(""), [about, setAbout] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState("");
+  const add = async () => {
+    if (busy || !name.trim() || !session.isCurrent()) return; setBusy(true); setBad("");
+    try { await createProject({ name: name.trim(), ...(about.trim() ? { description: about.trim() } : {}) }); if (session.isCurrent()) onDone(); }
+    catch { if (session.isCurrent()) { setBad("No se ha podido confirmar. Mira si ya sale en la lista antes de volver a crearlo."); setBusy(false); } }
+  };
+  return (
+    <Hoja title="Nuevo proyecto" onClose={onClose}>
+      <form className="cu-part" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <label className="pz-field"><span>Nombre</span><input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} required /></label>
+        <label className="pz-field"><span>De qué va</span><textarea rows={3} maxLength={4000} value={about} onChange={(e) => setAbout(e.target.value)} /></label>
+        {bad && <p className="pz-error" role="alert">{bad}</p>}
+        <button type="submit" className="pz-main" disabled={busy || !name.trim()}>{busy ? "Creando…" : "Crear proyecto"}</button>
+      </form>
+    </Hoja>
+  );
 }

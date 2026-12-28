@@ -30,12 +30,6 @@ export default function BuscadorTodo() {
 
   return (
     <section className="mt-root">
-      <header className="mt-head">
-        <div>
-          <h2>Buscar en todo</h2>
-          <p>Proyectos, documentos, chats y mediateca de la empresa.</p>
-        </div>
-      </header>
       <label className="mt-search mt-search--big">
         <Search size={18} aria-hidden="true" />
         <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="¿Qué estás buscando?" />

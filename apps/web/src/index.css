@@ -4182,7 +4182,7 @@ html[data-theme="dark"] .chat-fab.open .chat-fab-mark { background: var(--accent
 .conv-row[data-active="true"] .conv-kebab,
 .conv-kebab[aria-expanded="true"] { opacity: 1; }
 .conv-kebab:hover { background: var(--v2-bg-soft, var(--bg-hover)); color: var(--v2-text, var(--text)); }
-@media (hover: none) { .conv-kebab { opacity: 1; } }
+@media (hover: none) { .conv-kebab { flex-basis: 40px; width: 40px; height: 40px; opacity: 1; } }
 .conv-rename {
   flex: 1; min-width: 0; margin: 4px 4px 4px 8px;
   padding: 6px 8px;
