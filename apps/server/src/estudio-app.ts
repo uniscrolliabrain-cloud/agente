@@ -12,6 +12,7 @@ class NoSale extends Error {}
 export interface EstudioApp {
   puente: () => string; llave: () => string | undefined; dueno: (c: Parameters<MiddlewareHandler>[0]) => Promise<boolean>;
   voz?: OwnService; /** La llave de OpenRouter para dibujar y hacer vídeo. Sin ella, «En preparación»: cada uno cuesta dinero. */ ia?: { llave: string } | undefined; http?: typeof fetch; /** Cada cuánto se pregunta si el vídeo está. */ esperaMs?: number;
+  /** Dónde se guarda lo gastado en el día. */ gasto?: { lee: () => Promise<{ dia: string; usd: number } | null>; guarda: (g: { dia: string; usd: number }) => Promise<unknown> };
 }
 /** PCM de 16 bits mono dentro de un WAV. */
 export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
@@ -22,22 +23,23 @@ export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
 export function montaEstudio(app: Hono<never>, o: EstudioApp) {
   const http = o.http ?? fetch; let voces: { id: string; nombre: string }[] = [], miradas = 0;
   const puente = (ruta: string, init: RequestInit = {}) => http(o.puente() + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, authorization: "Bearer " + o.llave() } });
-  // Lo gastado hoy. Si la app se reinicia empieza de cero: el tope de verdad es el saldo de OpenRouter.
-  let gasto = { dia: "", usd: 0 };
-  const cobra = (usd: number) => { const dia = new Date().toISOString().slice(0, 10); if (gasto.dia !== dia) gasto = { dia, usd: 0 }; if (gasto.usd + usd > TOPE_DIA) throw new NoSale(`Hoy ya se ha gastado el tope de ${TOPE_DIA} dólares en dibujos y vídeos.`); gasto.usd += usd; };
-  const devuelve = (usd: number) => { gasto.usd = Math.max(0, gasto.usd - usd); };
+  // Lo gastado hoy. Se guarda antes de pedir nada: reiniciar la app no estrena tope.
+  let gasto = { dia: "", usd: 0 }, turno: Promise<unknown> = Promise.resolve();
+  const uno = <T>(f: () => Promise<T>): Promise<T> => { const r = turno.then(f, f); turno = r.catch(() => undefined); return r; };
+  const cobra = (usd: number) => uno(async () => { const dia = new Date().toISOString().slice(0, 10); if (gasto.dia !== dia) { const antes = await o.gasto?.lee(); gasto = antes?.dia === dia ? { ...antes } : { dia, usd: 0 }; } if (gasto.usd + usd > TOPE_DIA) throw new NoSale(`Hoy ya se ha gastado el tope de ${TOPE_DIA} dólares en dibujos y vídeos.`); await o.gasto?.guarda({ dia, usd: gasto.usd + usd }); gasto.usd += usd; });
+  const devuelve = (usd: number) => uno(async () => { gasto.usd = Math.max(0, gasto.usd - usd); await o.gasto?.guarda({ ...gasto }); }).catch(() => undefined);
   const router = (ruta: string, llave: string, body?: unknown, ms = 60_000) => http(ruta.startsWith("https:") ? ruta : ROUTER + ruta, { method: body ? "POST" : "GET", redirect: "error", headers: { authorization: "Bearer " + llave, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(ms) });
   const porQue = (s: number) => new NoSale(s === 402 ? "Se ha acabado el saldo de OpenRouter." : s === 400 || s === 403 ? "La IA no ha aceptado esa descripción. Prueba con otras palabras." : s === 429 ? "Está lleno ahora mismo. Prueba en un rato." : "La IA no ha contestado bien. Prueba otra vez.");
   async function dibuja(e: Encargo, llave: string): Promise<Uint8Array> {
-    const m = IMAGENES_IA.find((x) => x.id === e.modelo); if (!m) throw new NoSale("Ese modelo no existe."); cobra(m.precio);
+    const m = IMAGENES_IA.find((x) => x.id === e.modelo); if (!m) throw new NoSale("Ese modelo no existe."); await cobra(m.precio);
     const r = await router("/images", llave, { model: m.modelo, prompt: e.descripcion, aspect_ratio: e.forma ?? "1:1", provider: { data_collection: "deny" }, ...(m.id === "gpt" ? { quality: "medium" } : { resolution: "1K" }) }, 170_000);
-    if (!r.ok) { devuelve(m.precio); throw porQue(r.status); }
+    if (!r.ok) { await devuelve(m.precio); throw porQue(r.status); }
     const b = Buffer.from((await r.json() as { data?: { b64_json?: string }[] }).data?.[0]?.b64_json ?? "", "base64"); if (!b.length) throw new NoSale("La IA no ha dado ninguna imagen."); return b;
   }
   async function filma(e: Encargo, llave: string): Promise<Uint8Array> {
-    const m = VIDEOS_IA.find((x) => x.id === e.modelo), s = Math.round(e.segundos ?? 0); if (!m || s < m.min || s > m.max) throw new NoSale("Ese vídeo no se puede pedir así."); const usd = m.precio * s; cobra(usd);
+    const m = VIDEOS_IA.find((x) => x.id === e.modelo), s = Math.round(e.segundos ?? 0); if (!m || s < m.min || s > m.max) throw new NoSale("Ese vídeo no se puede pedir así."); const usd = m.precio * s; await cobra(usd);
     const r = await router("/videos", llave, { model: m.modelo, prompt: e.descripcion, duration: s, resolution: m.calidad, aspect_ratio: e.forma ?? "16:9", provider: { data_collection: "deny" }, ...(e.foto ? { frame_images: [{ type: "image_url", image_url: { url: e.foto }, frame_type: "first_frame" }] } : {}) });
-    if (!r.ok) { devuelve(usd); throw porQue(r.status); }
+    if (!r.ok) { await devuelve(usd); throw porQue(r.status); }
     // La llave solo va a OpenRouter, diga lo que diga la respuesta.
     const suya = (u: unknown) => { if (typeof u !== "string" || !u.startsWith(ROUTER + "/videos/")) throw new NoSale("La IA no ha contestado bien. Prueba otra vez."); return u; }, mira = suya((await r.json() as { polling_url?: string }).polling_url), tope = Date.now() + 11 * 60_000;
     while (Date.now() < tope) {
@@ -45,7 +47,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
       // Un corte suelto al preguntar no pierde el vídeo, que ya está pagado.
       const v = await router(mira, llave).then((x) => x.ok ? x.json() : null).catch(() => null) as { status?: string; unsigned_urls?: string[] } | null;
       if (v?.status === "completed") { const f = await router(suya(v.unsigned_urls?.[0]), llave, undefined, 120_000); if (!f.ok) throw porQue(f.status); const b = new Uint8Array(await f.arrayBuffer()); if (b.length > SUBE) throw new NoSale("El vídeo pesa demasiado."); return b; }
-      if (v?.status === "failed" || v?.status === "cancelled" || v?.status === "expired") { devuelve(usd); throw new NoSale("La IA no ha podido hacer ese vídeo. Prueba con otra descripción."); }
+      if (v?.status === "failed" || v?.status === "cancelled" || v?.status === "expired") { await devuelve(usd); throw new NoSale("La IA no ha podido hacer ese vídeo. Prueba con otra descripción."); }
     }
     throw new NoSale("El vídeo ha tardado demasiado.");
   }

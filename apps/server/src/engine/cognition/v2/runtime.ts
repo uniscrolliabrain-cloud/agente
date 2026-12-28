@@ -42,7 +42,7 @@ import { recordFastTurnTiming } from "../../observation/fast-timing.ts";
 import { SlowObservationBridge, isCourtesy, type CompletedTurnContext } from "./slow-observation.ts";
 import { SlowCognitionQueue, type SlowInput, type SlowProvider, type SemanticClassifier } from "./slow.ts";
 import { CopilotInferenceProvider, type StreamingProvider } from "./provider.ts";
-import { observeProviderCall } from "../../observation/provider-usage.ts";
+import { enElTope, observeProviderCall, TopeDelDia } from "../../observation/provider-usage.ts";
 import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { LegacyCardBackfill, legacyEvidenceResolver } from "./legacy-backfill.ts";
@@ -274,6 +274,8 @@ export class CognitionV2Runtime {
 
   /** SLOW_SIN_NADIE_V1 - with nobody connected Slow only catches up what was already said, and only within a daily
    * allowance the owner sets. Unset or 0: it waits for the person, as always. */
+  /** TOPE_DEL_DIA_V1 - con el tope alcanzado, las notas esperan en su cola en vez de fallar. */
+  overDailyCap(tenant: string) { return enElTope(this.db, tenant); }
   async aloneBudget(tenant: string, limit = Number(process.env.COGNITION_V2_SLOW_ALONE_PER_DAY ?? "0")): Promise<boolean> {
     if (!Number.isSafeInteger(limit) || limit <= 0) return false;
     const [work] = await this.db.rawQuery(`SELECT 1 AS n FROM cognition_v2_slow_jobs WHERE tenant=$1 AND state='queued' UNION ALL
@@ -1030,7 +1032,7 @@ export class CognitionV2Runtime {
           if (accepted && scope && admittedKey) await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET state=$3 WHERE tenant=$1 AND id=$2 AND state<>'completed'`,
             [scope.tenantId, admittedKey, controller.signal.aborted ? "cancelled" : "failed"]).catch(() => {});
           ended = true;
-          if (!subscriber.closed) { subscriber.next({ type: EventType.RUN_ERROR, message: error instanceof SpeakerError ? error.message : "No se ha podido completar la respuesta." }); subscriber.complete(); }
+          if (!subscriber.closed) { subscriber.next({ type: EventType.RUN_ERROR, message: error instanceof SpeakerError || error instanceof TopeDelDia ? error.message : "No se ha podido completar la respuesta." }); subscriber.complete(); }
         } finally { clearInterval(revocationMonitor); }
       });
       return () => { if (!ended) controller.abort(); };

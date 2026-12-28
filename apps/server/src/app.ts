@@ -43,6 +43,7 @@ import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
 import { agentOfProcedure, encargoToolset } from "./engine/encargo-tools.ts";
 import { Olvido, privacidadRoutes } from "./olvido.ts";
+import { enElTope } from "./engine/observation/provider-usage.ts";
 import { loHizo } from "./lo-hizo.ts";
 import { agendaToolset } from "./agenda-tools.ts";
 import { Semanal } from "./semanal.ts";
@@ -1360,6 +1361,7 @@ export async function createApp(
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
   montaEstudio(app as never, { puente: codeBridgeBase, llave: () => process.env.CODE_BRIDGE_TOKEN, dueno: (c) => isFounder(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
+    gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
     ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
@@ -1617,7 +1619,9 @@ app.post("/api/billing/customer", async (c) => {
     identidad: (tenantId, person, owner) => talkIdOf(personaRegistry, tenantId, person, owner),
     impide: async (tenantId, owner, person) => config.agentBackend === "agui" || (!agentConfigured(config) && !cognitionV2?.enabledForRequest()) ? "No hay un modelo configurado."
       : (await tenantService.tenantState(tenantId)).suspended ? "La empresa está suspendida."
-        : !await memberOf(owner, tenantId) ? "Quien puso la alarma ya no tiene acceso." : (await motores.de(tenantId, person)).enPausa ?? null,
+        : !await memberOf(owner, tenantId) ? "Quien puso la alarma ya no tiene acceso."
+        // Solas, las alarmas no pueden dejar sin uso a la persona: como mucho, la mitad del día.
+        : await enElTope(db, tenantId, 0.5) ? "Hoy ya se ha usado mucho la inteligencia y las alarmas se han parado hasta mañana." : (await motores.de(tenantId, person)).enPausa ?? null,
     avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
     hizo: (owner, hecho) => loHizo(bus, owner)(hecho),
   });

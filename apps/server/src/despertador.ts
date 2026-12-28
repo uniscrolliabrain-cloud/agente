@@ -13,6 +13,8 @@ import { backgroundFailure } from "./log.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 
 export const DESPERTAR_KIND = "despertares", ALARMA = "alarma";
+/** Vueltas como mucho por alarma: el tiempo solo no pone límite a lo que gasta. */
+const VUELTAS = 40;
 /** Una alarma que no pudo sonar a su hora (el servidor parado, otros despiertos) aún vale este rato. */
 const TARDE = 60, A_LA_VEZ = 3, FIN = /\bTERMINADO\b[.!]?\s*$/;
 export type Estado = "despierto" | "terminado" | "tiempo" | "fallo" | "parado";
@@ -127,6 +129,7 @@ export class Despertador {
             // Un fallo no se repite solo: puede haber dejado algo a medias.
             if (r.error) { motivo = r.error; return; }
             if (FIN.test(r.texto)) { estado = "terminado"; return; }
+            if (d.turnos >= VUELTAS) { motivo = "Ha dado demasiadas vueltas a la tarea y se ha parado para no gastar de más."; return; }
             // Despierto para trabajar: si contesta dos veces sin hacer nada, se vuelve a dormir.
             parado = r.herramientas ? 0 : parado + 1; if (parado > 1) { motivo = "Dejó de trabajar sin decir que había terminado."; return; }
             await this.guarda(owner, d); dice = "Sigue con la tarea de la alarma. Si ya está hecha, cuenta qué has hecho y escribe TERMINADO al final.";
