@@ -2,6 +2,7 @@
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
 import { tellElia, wakeElia } from "../../../api/elia"; // ORILLA_V1
 import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
+import type { Destino } from "./viaje";
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
@@ -699,6 +700,15 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     motor.goTo(punto.x, punto.z, 90);
     showNotice(mensaje);
   };
+  // TELETRANSPORTE_V1: un toque en el mapa. Se deja atrás la excursión o el ramal en el que se estuviera.
+  const viajarMapa = (d: Destino) => {
+    const motor = engineRef.current; if (!motor) return;
+    clearBubbles(); setDialogoBosque(null); setPanel(null);
+    motor.teletransporta(d.x, d.z, d.ry, undefined, () => {
+      if (excursionActiva.current) { motor.ponerExcursion(null); excursionActiva.current = null; alturaExcursion.current = undefined; }
+      motor.ponerRamal(null); ramalActivo.current = null; setSectorBosque(PRIMERA_ORILLA);
+    });
+  };
   const entrarExcursion = (e: ExcursionBosque, punto = e.paradas[0]) => {
     const motor = engineRef.current;
     if (!motor || motor.playerAt().aboard) return;
@@ -895,7 +905,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             </div>
           </section>
         )}
-        {panel === "mapa" && engineRef.current && <MapaCampus motor={engineRef.current} cerrar={() => setPanel(null)} />}
+        {panel === "mapa" && engineRef.current && <MapaCampus motor={engineRef.current} seed={doc.seed} piezas={dataRef.current.built} viajar={viajarMapa} cerrar={() => setPanel(null)} />}
         {panel === "criaturas" && engineRef.current && <PanelCriaturas motor={engineRef.current} cerrar={() => setPanel(null)} />}
         {engineRef.current?.campus && <MandosCriatura motor={engineRef.current} />}
         {panel === "misiones" && (
