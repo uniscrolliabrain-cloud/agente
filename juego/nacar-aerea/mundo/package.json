@@ -1,0 +1,26 @@
+{
+  "name": "nacar-aerea-mundo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Mundo jugable Nácar / Aérea sobre el motor PlayCanvas de Agntia World.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "nipplejs": "1.0.4",
+    "playcanvas": "2.25.0",
+    "simplex-noise": "4.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "playwright": "1.66.1",
+    "typescript": "5.9.2",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  }
+}

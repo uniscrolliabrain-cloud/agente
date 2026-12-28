@@ -88,7 +88,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [view-envelope.ts](../../../packages/domain/src/view-envelope.ts) · 61 líneas · lo usan 13 · 5 pruebas — Vista lista para pintar, con sus datos. Dentro: `viewProvenanceSchema`, `viewFreshnessSchema`, `viewPermissionsSchema`, `viewSourceSchema`, `viewEnvelopeSchema`.
 - [views.ts](../../../packages/domain/src/views.ts) · 154 líneas · lo usan 14 · 3 pruebas — Descripción de una vista. Dentro: `runtimeViewSpecSchema`, `parseRuntimeViewSpec`, `RuntimeViewSpec`, `ViewKpi`, `ViewQueueItem`.
 - [workspace-spec.ts](../../../packages/domain/src/workspace-spec.ts) · 109 líneas · lo usan 3 — Descripción de un espacio según los datos de la empresa. Dentro: `viewKindSchema`, `columnSpecSchema`, `actionSpecSchema`, `dataSourceSpecSchema`, `provenanceChipSchema`.
-- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 82 líneas · lo usan 12 · 7 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
+- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 82 líneas · lo usan 14 · 11 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
 
 ## packages/domain/src/actors
 

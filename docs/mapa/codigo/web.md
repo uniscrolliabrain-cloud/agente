@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 212 archivos, 22.315 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.355 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -14,6 +14,7 @@ Configuración y páginas de entrada de la web.
 - [studio-demo.html](../../../apps/web/studio-demo.html) · 16 líneas — Página de prueba del Estudio de operaciones.
 - [tailwind.config.js](../../../apps/web/tailwind.config.js) · 41 líneas — Colores y medidas para las clases de estilo.
 - [vite.config.ts](../../../apps/web/vite.config.ts) · 99 líneas — Construcción de la web: rutas legales, atajos de paquetes y servidor de desarrollo.
+- [vite.nacar.config.ts](../../../apps/web/vite.nacar.config.ts) · 15 líneas — El mundo Nácar / Aérea se construye aparte de la aplicación y queda en dist/nacar.
 - [vite.sitio.config.ts](../../../apps/web/vite.sitio.config.ts) · 18 líneas — La web de www.agntiapro.com se construye aparte de la aplicación y queda en dist/sitio.
 
 ## apps/web/public
@@ -36,7 +37,7 @@ Entrada de la web comercial.
 
 Armazón de la aplicación y arranque.
 
-- [App.tsx](../../../apps/web/src/App.tsx) · 831 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
+- [App.tsx](../../../apps/web/src/App.tsx) · 836 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
 - [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
@@ -54,7 +55,7 @@ Peticiones al servidor, una por tema.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
 - [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 14 líneas · lo usan 3 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 131 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
-- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 131 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
+- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 132 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 36 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
 - [company-notebook.ts](../../../apps/web/src/api/company-notebook.ts) · 43 líneas · lo usan 2 · 1 prueba — Lee y guarda el cuaderno de Mi Empresa. Dentro: `canUseCompanyNotebook`, `loadNotebookPage`, `saveNotebookPage`, `readTeamKnowledge`, `initializeAgntiaNotebook`.
@@ -86,6 +87,7 @@ Peticiones al servidor, una por tema.
 - [tasks.ts](../../../apps/web/src/api/tasks.ts) · 41 líneas · lo usan 2 — Pide tareas, su detalle y su control. Dentro: `listTasks`, `getTaskDetail`, `controlTask`, `answerTask`, `TaskOverview`.
 - [threads.ts](../../../apps/web/src/api/threads.ts) · 138 líneas · lo usan 18 — Pide y edita conversaciones. Dentro: `listThreads`, `createThread`, `listAgentLines`, `readAgentLine`, `openAgentChat`.
 - [turn-sources.ts](../../../apps/web/src/api/turn-sources.ts) · 11 líneas · lo usa ChatViews.tsx — En qué documentos y notas se apoya cada respuesta de una conversación. Dentro: `readTurnSources`, `giveOpinion`, `TurnSource`, `Opinion`, `TurnSources`.
+- [voces.ts](../../../apps/web/src/api/voces.ts) · 20 líneas · lo usa Voces.tsx — Pide al servidor las voces en directo: cuáles hay, abrir una y pasarle apuntes mientras se habla. Dentro: `voces`, `abrirVoz`, `soplar`, `direccion`, `Voz`.
 - [whatsapp.ts](../../../apps/web/src/api/whatsapp.ts) · 44 líneas · lo usan 5 · 1 prueba — Borradores, envíos y entrada de WhatsApp. Dentro: `listWhatsAppDrafts`, `getWhatsAppConnection`, `getWhatsAppDraft`, `prepareWhatsApp`, `decideWhatsApp`.
 - [workspaces.ts](../../../apps/web/src/api/workspaces.ts) · 90 líneas · lo usan 2 · 1 prueba — Catalogo, detalle y ejecucion de vistas de workspace. Dentro: `listWorkspaces`, `getWorkspaceDetail`, `getWorkspace`, `requireSessionView`, `getWorkspaceView`.
 
@@ -151,7 +153,7 @@ Datos y estado que comparten las pantallas.
 - [sharedPolling.ts](../../../apps/web/src/hooks/sharedPolling.ts) · 69 líneas · lo usan 3 — Consulta periódica compartida entre pantallas. Dentro: `createSharedPolling`.
 - [useAgentChats.ts](../../../apps/web/src/hooks/useAgentChats.ts) · 49 líneas · lo usa App.tsx — Un chat por agente en la web: quién aparece en «Chats», cuál está abierto y cómo se pasa de uno a otro. Dentro: `agentOf`, `useAgentChats`.
 - [useAuth.ts](../../../apps/web/src/hooks/useAuth.ts) · 64 líneas · lo usan 2 — Estado de la sesión. Dentro: `useAuth`, `AuthState`.
-- [useChat.ts](../../../apps/web/src/hooks/useChat.ts) · 512 líneas · lo usan 3 — Estado del chat: enviar, recibir y mostrar. Dentro: `useChat`, `SpokenEvent`.
+- [useChat.ts](../../../apps/web/src/hooks/useChat.ts) · 512 líneas · lo usan 4 — Estado del chat: enviar, recibir y mostrar. Dentro: `useChat`, `SpokenEvent`.
 - [useLiveRefresh.ts](../../../apps/web/src/hooks/useLiveRefresh.ts) · 18 líneas · lo usan 5 — Vuelve a leer mientras la pantalla está a la vista y al regresar a ella. Reutiliza el sondeo existente; la primera lectura la hace cada pantalla al abrirse. Dentro: `useLiveRefresh`.
 - [useMediaQuery.ts](../../../apps/web/src/hooks/useMediaQuery.ts) · 22 líneas · lo usan 5 — Estado reactivo de una media query. Dentro: `useMediaQuery`.
 - [useNotifications.ts](../../../apps/web/src/hooks/useNotifications.ts) · 41 líneas · lo usa NotificationsDropdown.tsx — Avisos del usuario. Dentro: `useNotifications`, `AgentNotification`.
@@ -184,14 +186,14 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [asked-turn.ts](../../../apps/web/src/lib/asked-turn.ts) · 19 líneas · lo usa useChat.ts · 1 prueba — Recuerda lo que se pidió de verdad en un envío. Dentro: `requestOf`, `AskedTurn`.
 - [attachment-mark.ts](../../../apps/web/src/lib/attachment-mark.ts) · 7 líneas · lo usa useChat.ts · 1 prueba — Dice al agente qué archivo acompaña a un mensaje; el servidor busca esta misma marca para enseñarle la foto. Dentro: `toldToAgent`.
 - [call-ahead.ts](../../../apps/web/src/lib/call-ahead.ts) · 48 líneas · lo usa LiveCall.tsx · 1 prueba — La respuesta empieza a pensarse en la primera pausa, sin que suene nada. Dentro: `PAUSE_MS`, `CallAhead`, `AheadVerdict`, `AheadPorts`.
-- [call-audio.ts](../../../apps/web/src/lib/call-audio.ts) · 129 líneas · lo usan 5 · 3 pruebas — Altavoz y micrófono de una llamada. Dentro: `loudspeaker`, `SpeechGate`, `wav`, `openMic`, `Mic`.
+- [call-audio.ts](../../../apps/web/src/lib/call-audio.ts) · 129 líneas · lo usan 6 · 3 pruebas — Altavoz y micrófono de una llamada. Dentro: `loudspeaker`, `SpeechGate`, `wav`, `TAP`, `openMic`.
 - [call-face-rate.ts](../../../apps/web/src/lib/call-face-rate.ts) · 3 líneas · lo usan 2 — Muestras por segundo de la voz que reciben el altavoz y las caras. Dentro: `FACE_RATE`.
 - [call-face-simli.ts](../../../apps/web/src/lib/call-face-simli.ts) · 95 líneas · lo usa LiveCall.tsx · 1 prueba — La cara de quien habla, con Simli. Igual que la de Anam: recibe la voz ya hecha y mueve los labios. Dentro: `slower`, `openSimliFace`, `SimliConnection`.
 - [call-face.ts](../../../apps/web/src/lib/call-face.ts) · 49 líneas · lo usa LiveCall.tsx — La cara de quien habla, con Anam. Recibe la voz ya hecha y mueve los labios con ella. Dentro: `openFace`.
 - [call-listen.ts](../../../apps/web/src/lib/call-listen.ts) · 132 líneas · lo usan 3 · 3 pruebas — Pasa la voz a texto mientras la persona habla, con el dictado propio o con ElevenLabs Scribe en tiempo real, que hablan el mismo protocolo. Dentro: `base64`, `LiveEar`, `patience`, `ahead`.
 - [call-timing.ts](../../../apps/web/src/lib/call-timing.ts) · 135 líneas · lo usan 4 · 1 prueba — Cuánto pasa desde que la persona se calla hasta que oye la respuesta. Dentro: `CallClock`, `seconds`, `stages`, `middle`, `reportText`.
 - [call-voice.ts](../../../apps/web/src/lib/call-voice.ts) · 296 líneas · lo usan 7 · 2 pruebas — Quién habla en una llamada, con qué voz y con qué cara, en orden. Dentro: `speakable`, `phrases`, `isEcho`, `isNod`, `CallVoice`.
-- [call.ts](../../../apps/web/src/lib/call.ts) · 15 líneas · lo usan 7 — Una sola llamada en toda la app: la abre cualquier tecla del chat, la pinta App. Dentro: `startCall`, `openedAlone`, `takeOpening`, `endCall`, `useCall`.
+- [call.ts](../../../apps/web/src/lib/call.ts) · 15 líneas · lo usan 8 — Una sola llamada en toda la app: la abre cualquier tecla del chat, la pinta App. Dentro: `startCall`, `openedAlone`, `takeOpening`, `endCall`, `useCall`.
 - [chat-errors.ts](../../../apps/web/src/lib/chat-errors.ts) · 21 líneas · lo usan 2 · 1 prueba — Avisos del chat en lenguaje claro, sin perder el motivo. Dentro: `HISTORY_NOT_SAVED`, `CANCELLED_BY_USER`, `describeChatError`, `ChatErrorView`.
 - [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 3 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.

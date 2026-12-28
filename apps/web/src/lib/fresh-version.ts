@@ -3,7 +3,7 @@
 export const entryOf = (html: string): string | null => /<script[^>]+type="module"[^>]+src="([^"]+)"/.exec(html)?.[1] ?? null;
 
 /** No se recarga a mitad de una llamada, de una respuesta ni con algo escrito. */
-const busy = () => Boolean(document.querySelector('.live-call, .cux-stream-row, [data-ink="live"]')) ||
+const busy = () => Boolean(document.querySelector('.live-call, .voces[data-on], .cux-stream-row, [data-ink="live"]')) ||
   Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input:not([type=hidden], [type=checkbox], [type=radio])")).some((field) => field.value.trim() !== "");
 
 export function keepFresh(): void {
