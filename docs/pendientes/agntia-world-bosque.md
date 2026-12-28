@@ -1,6 +1,6 @@
 # El Bosque de las Dos Orillas
 
-Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial, las galerías con muros, tres maravillas animadas y las primeras tres excursiones están en el código de la rama. El estado de sus comprobaciones se registra al final.
+Rama de trabajo `campaign/agntia-world-bosque`. Este archivo acompaña al código en cada corte. El recorrido inicial, las galerías, las excursiones, el ciclo estacional y el misterio del álamo están en el código de la rama. El estado de sus comprobaciones se registra al final.
 
 ## Qué se juega
 
@@ -81,4 +81,24 @@ pnpm --filter @agente/web build
 
 El código comprobado quedó en `8337d0e`. Pasaron las 25 pruebas focales, el typecheck web y los builds de app y sitio. En Chromium se usó la interfaz real de Gran Mundo con tamaño móvil, botones táctiles y datos sintéticos. Pasaron el descenso, la entrada al ramal y el regreso al mismo cruce. También pasaron la entrada, la primera parada y la vuelta de las tres excursiones, el rescate tras una caída y la descarga de la excursión al trasladarse fuera de ella. Los escenarios se probaron en solitario. Queda la prueba en un teléfono real.
 
-**Siguiente corte.** Incorporar la migración celeste y el cambio estacional visible. Después, conectar el primer hilo de pistas del Archivo de lo olvidado con las cartas del álamo y sus paradas.
+**Continuación.** La migración, las estaciones y la carta del álamo se enlazaron en el cuarto corte.
+
+## Cuarto corte · La carta que aprendió a volver
+
+1. En el álamo, pulsa **Abrir la carta sin dirección** y habla con Lena.
+2. En el estanque, habla con Miga. La piedra deja alternar las cuatro estaciones. Cambian las copas, los brotes y el suelo de la arboleda.
+3. En el mirador, habla con Oriel y pulsa **Esperar a la bandada**. La cámara encuadra el paso. Mover el personaje o girar la cámara devuelve el control normal.
+4. Abre otra vez el panel del mirador, elige el color que viste y devuelve la carta a Albo. Un color incorrecto deja abierta la pista.
+5. El otoño queda como estación de regreso tras completar la misión. Si vuelves al interior del álamo, la última parada tiene un detalle distinto.
+
+La misión guarda su final con el documento de mundo existente. La piedra cambia la estación de esa sesión. Al abrir una partida completada, la arboleda vuelve a otoño. La bandada y la arboleda se dibujan en el motor del juego y quedan ocultas al alejarse. La misión usa diálogos escritos.
+
+**Siguiente corte.** Abrir el Archivo de lo olvidado a partir del último anillo del álamo. Construir una sala de corteza con tres pistas físicas y un regreso. Los glifos deben dar una regla que el jugador pueda comprobar en el espacio, aprovechando las balizas y las paradas de las excursiones.
+
+**Gates de este corte.** El código `d0e3af4` pasó 27 pruebas focales, el typecheck web y los builds de app y sitio. En Chromium con viewport móvil y entradas táctiles se comprobó el encuadre de la bandada, el rechazo de un color incorrecto, la entrega de la carta y su guardado. Se cambió de primavera a verano y se verificó que el otoño se recupera después de recargar una partida completada. El navegador usó una partida sintética con guardado local; falta probar el móvil físico.
+
+```sh
+node --import tsx --test apps/web/tests/bosque-*.test.ts apps/web/tests/gran-mundo.test.ts
+pnpm --filter @agente/web typecheck
+pnpm --filter @agente/web build
+```
