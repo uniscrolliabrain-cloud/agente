@@ -1,31 +1,40 @@
-# Gate 12 — Operación y escala
+# Gate 12 — Operación, coste y escala: endurecimiento condicionado
 
-Campaña: cerrar el circuito entero, continuación tras auditoría adversarial 2026-12-28.
-Simulado. Regla: no perder nada, solo ganar; intervención grande = diagnóstico cruzado.
-Cuándo: antes de la segunda empresa.
+Campaña: cerrar el circuito, extensión posterior. Simulación documental en `Muse`; nada construido.
+No es prerrequisito automático para el circuito interno. Se activa por decisión de producto/capacidad.
 
-## Diagnóstico
+## Diagnóstico que debe revalidarse
 
-- Coste LLM que no topa: dos contadores que no se suman, tarifa estimada única, voz/cara/STT fuera, cuota por owner disfrazada de empresa, fail-open si contar falla; 50 llamadas en paralelo pasan todas.
-- Despliegue: compila en el servidor que sirve, reinicio total sin drenaje corta llamadas, salud superficial, rollback sin datos, antesala con claves reales, disco único sin alarma. Backup en caliente sin cifrar, incluye clave de sesiones, a cada arranque. Sin alarma externa.
-- Worker: tick espera al lote entero, escaneo O(cola) con N+1, sin reparto por empresa. Cron en zona del navegador del owner; atraso >60 min = SOP no ejecutado sin registro.
-- UI último metro: `lowConfidence`/`not_established` no llegan a pantalla; cola de incertidumbre sin superficie ni responsable.
-- Reorden dentro de los gates 2-8: núcleo durable del 7 antes de 5 y 6; aprobación por riesgo del 4 después de 5+7; aprendizaje solo desde efectos confirmados. Criterios "cero fallbacks" se reescriben a "inalcanzable demostrado" según regla de no perder. Traducción y circuito se cruzan: Identity con locale, aprobar viendo en la lengua de quien aprueba.
+La auditoría señaló contadores de coste fragmentados, reserva concurrente insuficiente, voz/cara/STT fuera de presupuesto, despliegues sin drenaje, backups y alarmas, workers con lotes grandes y señales de incertidumbre que no llegan a UI. Son hipótesis de auditoría que Freebuf debe revalidar contra el commit que ejecute; no copiar como hechos sin inspección.
 
-## Contrato
+## Dependencias que corrigen el orden
 
-1. Un solo contador de coste con reserva previa por empresa, todo incluido (LLM, voz, cara, STT), fail-closed.
-2. Despliegue con drenaje, health-deep, rollback con datos, entornos sin claves reales en antesala.
-3. Backup externo cifrado con hashes y restauración ensayada; alarma externa si el servidor muere.
-4. Worker con backpressure y reparto justo por empresa; cron en zona de la empresa con registro de atrasos.
-5. Superficies de incertidumbre e ignorancia visible con responsable nombrado.
+- Base durable del Gate 7 antes de receipts y memorias (Gates 5 y 6).
+- Receipt de efecto del Gate 5 antes de aprendizaje/proyección que afirme resultados.
+- La política de aprobación por riesgo, si se propone, solo después de disponer de evidencia de efecto y recuperación (Gates 5 y 7). No relajar ahora la aprobación humana de propuestas Slow.
+- Identidad/locale debe estar separado de idioma de navegador; la traducción no cambia permisos ni tenant.
 
-## Puertas que pueden fallar
+## Contrato de endurecimiento
 
-- Test: 50 llamadas paralelas contra el tope, ninguna pasa sin reserva.
-- Test: desplegar durante una llamada sin cortarla; restaurar backup en limpio y el circuito responde.
-- Test: matar el servidor y que suene la alarma externa.
+1. **Coste:** reserva atómica previa a llamadas concurrentes; límites por actor/empresa según el modelo operativo real; contabilizar LLM, voz, imagen, vídeo, STT/TTS, embeddings y proveedores. Si el contador falla, no permitir gasto sin límite. No sumar dos contadores incompatibles sin reconciliar su semántica.
+2. **Despliegue:** health checks profundos, drenaje, workers reanudables, rollback de aplicación y compatibilidad de esquema. No desplegar migraciones irreversibles en el mismo paso que el binario.
+3. **Backup:** copia externa cifrada, política de claves separada, hashes y restauración ensayada; alerta fuera del servidor. Nunca considerar un backup en el mismo disco como recuperación.
+4. **Workers:** backpressure, límites por lote, fairness cuando existan varios tenants, cron con zona horaria explícita y registro de atrasos. No introducir complejidad multi-tenant si el despliegue actual es de un solo tenant.
+5. **Incertidumbre:** superficies visibles para unknown, baja confianza, dead-letter y tareas vencidas; cada una con owner y siguiente acción.
+6. **Observabilidad:** correlación de entrada a efecto, métricas de lag, coste, retries, claims y receipts; alertas accionables.
+7. **Aprobación por riesgo:** solo como propuesta separada, con matriz de riesgo por operación, reversibilidad, impacto externo, exposición de datos, cuantía y autoridad. Lectura/borrador no se convierten automáticamente en autoaprobados. Dinero, envío externo, borrado y acciones irreversibles mantienen aprobación humana salvo autorización expresa.
 
-## Cierre de la campaña ampliada
+## Puertas de aceptación
 
-Gates 2-8 sincronizan la empresa de Alfonso. Gates 9-12 la convierten en infraestructura para empresas de otros: persona ajena, canal vendido, dinero cobrado, segunda empresa. En ese orden de necesidad, no de comodidad.
+- Carga concurrente contra presupuesto: no se supera el límite por carrera.
+- Despliegue durante ejecución: drenaje o reanudación sin pérdida/duplicado.
+- Restaurar backup en entorno limpio y verificar receipts, proyecciones y cursores.
+- Matar worker/servidor: alerta externa y recuperación observable.
+- Unknown y dead-letter visibles con responsable.
+- Si se activa política de riesgo, pruebas adversariales por cada clase y rollback inmediato.
+
+## Alcance empresarial
+
+El despliegue y el modelo de tenant deben reflejar la decisión real de Alfonso. La campaña no presupone abrir una plataforma multiempresa ni activar billing/ventas. El soporte multi-tenant, reparto justo y aislamiento entre clientes solo se implementa cuando exista una decisión explícita de producto y un caso operativo verificable.
+
+**Cierre:** operación robusta demostrada para el alcance activado, sin introducir una plataforma más compleja que la necesidad real.
