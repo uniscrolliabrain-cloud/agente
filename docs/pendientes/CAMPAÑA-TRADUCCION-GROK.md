@@ -100,3 +100,63 @@ Al final tendrás un plan de campaña completo, listo para que un equipo (o un a
 
 **Siguiente**: Turno 2 — Elección de estrategia técnica.  
 Di “sigue” para avanzar.
+
+## Turno 2 — Elección de estrategia técnica (simulado)
+
+**Estado**: Completado en esta pasada documental.
+
+### Opciones evaluadas
+
+| Estrategia | Pros | Contras | Recomendación |
+|------------|------|---------|---------------|
+| `react-i18next` + `i18next` | Madura, hooks, namespaces, interpolación, pluralización, lazy loading | Dependencia nueva | **Recomendada** |
+| `react-intl` (FormatJS) | Potente, ICU | Más verbosa, curva de aprendizaje | Alternativa válida |
+| Extracción manual + JSON propio | Sin dependencias | Hay que reinventar plurales, interpolación, fallback | No recomendada |
+| Next.js i18n (si se migrara) | Integrado | La app no es Next.js (es Vite + React) | No aplicable |
+
+### Decisión recomendada
+
+**`react-i18next` + `i18next`**.
+
+Motivos:
+- Compatible con Vite + React actual.
+- Soporte nativo de namespaces (útil para dividir por áreas: chat, asistente, documentos, errores…).
+- Interpolación y pluralización.
+- Fallback automático.
+- Buena documentación y ecosistema.
+
+### Estructura propuesta
+
+```
+apps/web/src/i18n/
+  index.ts          # configuración i18next
+  locales/
+    es/
+      common.json
+      chat.json
+      asistente.json
+      documents.json
+      errors.json
+    en/
+      common.json
+      ...
+    fr/
+    it/
+    el/
+```
+
+### Configuración mínima
+
+- Idioma por defecto: `es`
+- Fallback: `es`
+- Detección: `localStorage` → `navigator.language` → `es`
+- Persistencia de preferencia en `localStorage` (`i18nLng`)
+- Hook: `useTranslation()`
+
+### Criterios de aceptación del Turno 2
+- Estrategia técnica elegida y justificada.
+- Estructura de carpetas definida.
+- Mecanismo de detección y persistencia documentado.
+
+**Siguiente**: Turno 3 — Inventario de strings críticos.  
+Di “sigue” para avanzar.
