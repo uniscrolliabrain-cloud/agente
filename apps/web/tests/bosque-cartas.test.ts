@@ -8,7 +8,7 @@ import { ESTACIONES_BOSQUE, ESTACION_CARTA, pasoBandada, siguienteEstacion, type
 import { advance, allQuests, currentStep, emptyProgress, startQuest } from "../src/workspaces/world-studio-v1/live/quests.ts";
 
 test("la carta usa el registro de misiones y solo se entrega tras reunir las pistas", () => {
-  const misiones = allQuests(BIG_SEED);
+  const misiones = allQuests(BIG_SEED, [CARTA_DEL_ALAMO]);
   assert.ok(worldQuestSchema.safeParse(CARTA_DEL_ALAMO).success);
   assert.equal(misiones.filter(m => m.id === CARTA_DEL_ALAMO.id).length, 1);
   const vecinos = new Set(CLAROS_BOSQUE.flatMap(c => c.vecinos.map(v => v.nombre)));

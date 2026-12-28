@@ -14,6 +14,7 @@ import type { LaberintoRamal } from "./bosque-laberinto";
 import { FENOMENOS, momentoFenomeno, type Fenomeno } from "./bosque-fenomenos";
 import { ARBOLEDA, ESTACIONES_BOSQUE, pasoBandada, type EstacionBosque } from "./bosque-estaciones";
 import { dentroExcursion, suelosDeLasCopas, type ExcursionBosque } from "./bosque-excursiones";
+import { TALLAS_ARCHIVO, type GlifoArchivo } from "./bosque-archivo";
 import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
@@ -150,6 +151,40 @@ function dibujaClaro(g: Geo, id: string, x: number, y: number, z: number) {
     }
   } else if (id === "memoria") {
     for (let i = 0; i < 5; i++) box(g, x + i * 0.75 - 1.5, y, z, 0.34, 2.7 + Math.sin(i) * 0.5, 0.6, i % 2 ? "#ac8db7" : "#665579", i * 0.23);
+  }
+}
+
+/** Dibuja el mismo glifo que aparece en el cuaderno, sobre una tablilla física. */
+function glifoTallado(g: Geo, glifo: GlifoArchivo, x: number, y: number, z: number) {
+  const puntos = glifo === "anillo" ? Array.from({ length: 9 }, (_, i) => {
+    const a = i * Math.PI / 4;
+    return at(x + Math.cos(a) * 0.82, y + Math.sin(a) * 0.82, z);
+  }) : glifo === "hoja"
+    ? [at(x - 0.8, y, z), at(x, y + 0.9, z), at(x + 0.8, y, z), at(x, y - 0.9, z), at(x - 0.8, y, z)]
+    : [at(x - 0.8, y - 0.65, z), at(x, y + 0.8, z), at(x + 0.8, y - 0.65, z)];
+  for (let i = 1; i < puntos.length; i++) bar(g, puntos[i - 1]!, puntos[i]!, 0.14, "#f3ca84");
+  if (glifo === "raiz") bar(g, at(x, y + 0.8, z), at(x, y - 0.85, z), 0.13, "#f3ca84");
+}
+
+function dibujaTallaArchivo(g: Geo, i: number, x: number, y: number, z: number) {
+  const talla = TALLAS_ARCHIVO[i];
+  if (!talla) return;
+  for (const lado of [-1, 1]) {
+    const base = at(x, y, z + lado * 5.3), medio = at(x, y + 5.3, z + lado * 4.7);
+    bar(g, base, medio, 1.15, "#69525c");
+    bar(g, medio, at(x, y + 7, z), 1.05, "#8d685e");
+  }
+  box(g, x, y + 1.05, z - 3.2, 6.7, 3.1, 0.44, "#52404e");
+  const relieveZ = z - 2.92, centroY = y + 2.6;
+  for (const [n, glifo] of talla.relacion.entries()) {
+    glifoTallado(g, glifo, x + (n - (talla.relacion.length - 1) / 2) * 3.6, centroY, relieveZ);
+  }
+  if (talla.relacion.length === 2) {
+    bar(g, at(x - 0.65, centroY, relieveZ), at(x + 0.65, centroY, relieveZ), 0.095, "#bba079");
+    bar(g, at(x + 0.2, centroY + 0.32, relieveZ), at(x + 0.65, centroY, relieveZ), 0.095, "#bba079");
+    bar(g, at(x + 0.2, centroY - 0.32, relieveZ), at(x + 0.65, centroY, relieveZ), 0.095, "#bba079");
+  } else {
+    for (const hueco of [-1, 0, 1]) box(g, x + hueco * 1.3, y + 0.22, z - 2.65, 0.86, 0.68, 0.61, "#342d40");
   }
 }
 
@@ -489,6 +524,15 @@ export class BigEngine {
         for (const n of [-1, 1]) {
           box(g, x + n * 6, y, z + 4, 1.2, 1.2, 1.2, "#c89c72");
           cone(g, x + n * 6, y + 1.15, z + 4, 0.95, 0.7, 6, "#a85d81");
+        }
+      } else if (excursion.id === "archivo") {
+        dibujaTallaArchivo(g, i, x, y, z);
+        const siguiente = paradas[i + 1];
+        if (siguiente) {
+          for (let j = 1; j < 5; j++) {
+            const t = j / 5, lx = x + (siguiente.x - x) * t, lz = z + (siguiente.z - z) * t;
+            blob(g, lx, this.alto(lx, lz) + 0.18, lz + 2.7, 0.65, 0.19, 0.44, "#c8a378");
+          }
         }
       } else {
         blob(g, x, y - 2.65, z, 5.3, 2.6, 5.0, paleta[0]!);

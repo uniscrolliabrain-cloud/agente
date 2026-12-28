@@ -1,6 +1,5 @@
 // MISIONES_V1 - misiones, escapes y búsquedas del tesoro del gran mundo. Solo reglas: sin motor ni red.
 import type { WorldQuest, WorldQuestStep } from "../../../../../../packages/domain/src/world-doc";
-import { CARTA_DEL_ALAMO } from "./bosque-cartas";
 import { dockOf, islandLanding, pathsOf, SPAWN, ZONES } from "./worldgen";
 
 export type { WorldQuest, WorldQuestStep };
@@ -16,7 +15,7 @@ export function normalizeAnswer(value: string): string {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim();
 }
 
-/** Las misiones propias del gran mundo, a partir de sus lugares y habitantes. */
+/** Las tres misiones de siempre: el tesoro del lago, escapar del bosque mágico y el farolero del muelle. */
 export function questsForWorld(seed: number): WorldQuest[] {
   const dock = dockOf(seed), land = islandLanding(seed), paths = pathsOf(seed);
   const end = (i: number) => paths[i]!.tiles.at(-1) ?? { x: land.x + 20 * (i + 1), z: land.z };
@@ -54,7 +53,6 @@ export function questsForWorld(seed: number): WorldQuest[] {
       ],
       reward: "Un farol encantado",
     },
-    CARTA_DEL_ALAMO,
   ];
 }
 

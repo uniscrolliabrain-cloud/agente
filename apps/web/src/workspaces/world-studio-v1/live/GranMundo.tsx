@@ -23,6 +23,7 @@ import { marcaCercana, trazarRamal, type LaberintoRamal, type MarcaRamal } from 
 import { pesoRaices, type Quality } from "./worldgen";
 import { EXCURSIONES_BOSQUE, dentroExcursion, paradaCercana, type ExcursionBosque } from "./bosque-excursiones";
 import { CARTA_DEL_ALAMO, COLORES_CARTA, PISTAS_CARTA } from "./bosque-cartas";
+import { EXCURSION_ARCHIVO, GLIFOS_ARCHIVO, MISION_ARCHIVO, TALLAS_ARCHIVO, type GlifoArchivo } from "./bosque-archivo";
 import { ESTACION_CARTA, ESTACIONES_BOSQUE, siguienteEstacion, type EstacionBosque } from "./bosque-estaciones";
 import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
@@ -118,7 +119,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const capabilityRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
   const historyRef = useRef<BigPiece[][]>([]);
   const characters = useMemo(() => mergeCharacters(doc.seed, dataRef.current.built), [doc.seed, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
-  const quests = useMemo(() => allQuests(doc.seed, dataRef.current.custom), [doc.seed, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cartaEntregada = progress.done.includes(CARTA_DEL_ALAMO.id);
+  const quests = useMemo(() => allQuests(doc.seed, [
+    ...dataRef.current.custom, CARTA_DEL_ALAMO, ...(cartaEntregada ? [MISION_ARCHIVO] : []),
+  ]), [doc.seed, dataN, cartaEntregada]); // eslint-disable-line react-hooks/exhaustive-deps
   charactersRef.current = characters; questsRef.current = quests; progressRef.current = progress; headingRef.current = stats?.heading ?? headingRef.current; lastStatsRef.current = stats;
 
   const showNotice = useCallback((text: string) => setNotice({ text, n: Date.now() }), []);
@@ -356,7 +360,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       dataRef.current.done = [...new Set([...dataRef.current.done, res.completed.id])]; soonRef.current();
       showNotice(res.message ?? `¡${res.completed.title} completada!`); audioRef.current?.play("logro");
       if (res.completed.id === CARTA_DEL_ALAMO.id) setEstacionBosque(ESTACION_CARTA);
-      else void voiceRef.current?.speak(res.message ?? "¡Misión completada! Buen trabajo.", "lola");
+      else if (res.completed.id !== MISION_ARCHIVO.id) void voiceRef.current?.speak(res.message ?? "¡Misión completada! Buen trabajo.", "lola");
     } else if (res.message) { showNotice(res.message); audioRef.current?.play("cofre", 0.55); }
     return true;
   };
@@ -651,6 +655,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA);
   const [recuerdosBosque, setRecuerdosBosque] = useState<ReadonlySet<string>>(() => new Set());
   const [dialogoBosque, setDialogoBosque] = useState<{ nombre: string; frase: string } | null>(null);
+  const [glifosPuestos, setGlifosPuestos] = useState<GlifoArchivo[]>([]);
   const position = engine?.playerAt();
   const excursion = excursionActiva.current;
   const parada = position && excursion && (alturaExcursion.current === undefined || position.y > alturaExcursion.current - 0.6)
@@ -659,6 +664,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const marcaRamal = position && ramalActivo.current ? marcaCercana(ramalActivo.current.marcas, position.x, position.z) : undefined;
   const nombreEncuentro = parada?.nombre ?? marcaRamal?.nombre ?? claroBosque?.nombre;
   const puertaExcursion = EXCURSIONES_BOSQUE.find(e => e.desde === claroBosque?.id);
+  const enArchivo = excursion?.id === "archivo";
+  const talla = enArchivo && parada ? TALLAS_ARCHIVO[excursion.paradas.indexOf(parada)] : undefined;
+  const puedeAbrirArchivo = cartaEntregada && excursion?.id === "tronco" && parada === excursion.paradas[2];
   const ambienteRamal = ramalActivo.current?.ambiente;
   const bajoTierra = position ? pesoRaices(position.x, position.z) > 0.18 : false;
   const recuerdo = claroBosque ? RECUERDOS_BOSQUE[claroBosque.id] : undefined;
@@ -693,7 +701,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     motor.goTo(punto.x, punto.z, 90);
     showNotice(mensaje);
   };
-  const entrarExcursion = (e: ExcursionBosque) => {
+  const entrarExcursion = (e: ExcursionBosque, punto = e.paradas[0]) => {
     const motor = engineRef.current;
     if (!motor || motor.playerAt().aboard) return;
     clearBubbles();
@@ -701,12 +709,18 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const altura = motor.ponerExcursion(e);
     excursionActiva.current = e;
     alturaExcursion.current = altura;
-    const { x, z } = e.paradas[0];
+    const { x, z } = punto;
     motor.goTo(x, z, 90, altura);
     setPanel(null);
     showNotice(e.llegas);
   };
   const volverExcursion = (e: ExcursionBosque) => {
+    setGlifosPuestos([]);
+    if (e.id === "archivo") {
+      const tronco = EXCURSIONES_BOSQUE.find(v => v.id === "tronco");
+      if (tronco) entrarExcursion(tronco, tronco.paradas[2]);
+      return;
+    }
     const destino = CLAROS_BOSQUE.find(c => c.id === e.desde);
     if (destino) viajarBosque(destino, `Vuelves a ${destino.nombre}.`);
   };
@@ -720,12 +734,18 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   useEffect(() => { engine?.ponerEstacion(estacionBosque); }, [engine, estacionBosque]);
   const activeQuest = currentStep(progress, quests);
   const pasoCarta = activeQuest?.quest.id === CARTA_DEL_ALAMO.id ? activeQuest.step : undefined;
-  const cartaEntregada = progress.done.includes(CARTA_DEL_ALAMO.id);
-  const abrirCarta = () => {
-    if (progressRef.current.active || cartaEntregada) return;
-    const siguiente = startQuest(progressRef.current, quests, CARTA_DEL_ALAMO.id);
+  const pasoArchivo = activeQuest?.quest.id === MISION_ARCHIVO.id ? activeQuest : undefined;
+  const archivoAbierto = progress.done.includes(MISION_ARCHIVO.id);
+  const abrirMisionBosque = (id: string) => {
+    if (progressRef.current.active) return false;
+    const siguiente = startQuest(progressRef.current, quests, id);
+    if (!siguiente.active) return false;
     progressRef.current = siguiente;
     setProgress(siguiente);
+    return true;
+  };
+  const abrirCarta = () => {
+    if (!abrirMisionBosque(CARTA_DEL_ALAMO.id)) return;
     setDialogoBosque({ nombre: "El buzón del álamo", frase: "El papel tiene un hilo que cambia de brillo. Lena ha dejado el buzón abierto para ti." });
   };
   const hablarBosque = (vecino: VecinoBosque) => {
@@ -735,6 +755,19 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       recordado && recuerdo?.quien === vecino.nombre ? recuerdo.despues : vecino.frase;
     setDialogoBosque({ nombre: vecino.nombre, frase });
     applyQuestEvent({ type: "talk", target: vecino.nombre });
+  };
+  const leerTalla = (grabado: NonNullable<typeof talla>) => {
+    setDialogoBosque({ nombre: grabado.nombre, frase: grabado.grabado });
+    applyQuestEvent({ type: "pick", kind: `archivo-${grabado.id}` });
+  };
+  const comprobarGlifos = () => {
+    if (glifosPuestos.length !== GLIFOS_ARCHIVO.length) return;
+    if (applyQuestEvent({ type: "answer", text: glifosPuestos.join(" ") })) {
+      setDialogoBosque({ nombre: "Dentro del archivo", frase: "La primera memoria está escrita en la madera: antes de tener nombre, el bosque ya ofrecía sombra junto al lago." });
+    } else {
+      setDialogoBosque({ nombre: "El cierre no cede", frase: "Sigue el surco de izquierda a derecha. Las tallas forman un camino continuo." });
+    }
+    setGlifosPuestos([]);
   };
   const mirarMigracion = () => {
     engineRef.current?.esperaBandada();
@@ -825,11 +858,35 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
                 else setDialogoBosque({ nombre: "Oriel", frase: "La hebra venía del otoño. Devuelve la carta a Albo, antes de que el agua dé la vuelta." });
               }}>{color}</button>)}
             </div>}
+            {enArchivo && <>
+              {archivoAbierto && <p className="gm-hint">El archivo está abierto. Entre sus páginas queda la memoria de la primera sombra junto al lago.</p>}
+              {pasoArchivo && <div className="gm-hint">
+                <p>{pasoArchivo.step.text}</p>
+                {pasoArchivo.index > 0 && <details><summary>Volver a leer las tallas</summary><ul>
+                  {TALLAS_ARCHIVO.slice(0, pasoArchivo.index).map(t => <li key={t.id}>{t.grabado}</li>)}
+                </ul></details>}
+              </div>}
+              <div className="gm-doors">
+                {!progress.active && !archivoAbierto && <button type="button" onClick={() => abrirMisionBosque(MISION_ARCHIVO.id)}>Abrir el cuaderno</button>}
+                {talla && <button type="button" onClick={() => leerTalla(talla)}>Leer el grabado</button>}
+              </div>
+              {talla?.id === "anillo" && pasoArchivo?.step.id === "orden" && <div>
+                <p className="gm-hint" aria-live="polite">
+                  {glifosPuestos.length ? glifosPuestos.map(id => GLIFOS_ARCHIVO.find(g => g.id === id)?.nombre).join(" · ") : "Coloca los glifos de izquierda a derecha."}
+                </p>
+                <div className="gm-doors">
+                  {GLIFOS_ARCHIVO.map(g => <button key={g.id} type="button" disabled={glifosPuestos.includes(g.id)} onClick={() => setGlifosPuestos(anteriores => [...anteriores, g.id])}><b>{g.muestra}</b><small>{g.nombre}</small></button>)}
+                  {glifosPuestos.length > 0 && <button type="button" onClick={() => setGlifosPuestos([])}>Borrar el orden</button>}
+                  {glifosPuestos.length === GLIFOS_ARCHIVO.length && <button type="button" onClick={comprobarGlifos}>Probar el orden</button>}
+                </div>
+              </div>}
+            </>}
             {recuerdo && !recordado && <div className="gm-doors"><button type="button" onClick={anotarRecuerdo}><b>{recuerdo.accion}</b></button></div>}
             {dialogoBosque && <blockquote aria-live="polite"><b>{dialogoBosque.nombre}</b><p>{dialogoBosque.frase}</p></blockquote>}
             <div className="gm-doors">
               {puertaExcursion && <button type="button" onClick={() => entrarExcursion(puertaExcursion)}><b>{puertaExcursion.entrada}</b></button>}
-              {excursion && <button type="button" onClick={() => volverExcursion(excursion)}><b>Volver al claro</b></button>}
+              {puedeAbrirArchivo && <button type="button" onClick={() => entrarExcursion(EXCURSION_ARCHIVO)}><b>{EXCURSION_ARCHIVO.entrada}</b></button>}
+              {excursion && <button type="button" onClick={() => volverExcursion(excursion)}><b>{enArchivo ? "Volver al anillo" : "Volver al claro"}</b></button>}
               {claroBosque?.id === "boca" && <button type="button" onClick={() => viajarBosque(RAICES, "Bajas entre las raíces. Al fondo crece otro bosque.")}><b>Bajar por la grieta</b></button>}
               {bajoTierra && (claroBosque?.id === "memoria" || marcaRamal?.id === "memoria") && <button type="button" onClick={() => viajarBosque(RAICES, "Sigues la raíz marcada hacia otro claro.", ramalRaices(sectorBosque, 0))}><b>Ramal de la memoria</b></button>}
               {bajoTierra && (claroBosque?.id === "hogar" || marcaRamal?.id === "lamparas") && <button type="button" onClick={() => viajarBosque(RAICES, "La senda de las lámparas se hunde un poco más.", ramalRaices(sectorBosque, 1))}><b>Ramal de las lámparas</b></button>}

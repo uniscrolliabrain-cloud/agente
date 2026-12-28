@@ -3,7 +3,7 @@ import type { Suelo } from "./campus/solidos";
 
 export type ParadaExcursion = { x: number; z: number; nombre: string; hallazgo: string; despuesDeCarta?: string };
 export type ExcursionBosque = {
-  id: "tronco" | "copas" | "hoja";
+  id: "tronco" | "copas" | "hoja" | "archivo";
   desde: "alamo" | "mirador" | "vivero";
   nombre: string;
   entrada: string;
