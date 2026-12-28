@@ -190,3 +190,44 @@ Di “sigue” para avanzar.
 
 **Siguiente**: Turno 5 — Integración técnica estimada y UX (banner inferior).  
 Di “sigue” para avanzar.
+
+## Turno 5 — Integración técnica estimada y UX (banner inferior)
+
+**Estado**: Completado.
+
+### UX propuesta para el nivel gratis
+
+- **Ubicación**: Banner fijo o sticky en la parte inferior de la pantalla (estilo Freebuff / muchas apps free).
+- **Altura**: 50–90 px (responsive). No debe tapar el input del chat ni botones críticos.
+- **Comportamiento**:
+  - Visible solo en plan gratis.
+  - Se puede cerrar temporalmente (X) pero vuelve tras X minutos o al cambiar de vista.
+  - Etiqueta clara “Anuncio” / “Sponsored”.
+  - No interrumpe la conversación ni el flujo de trabajo.
+- **Alternativas**:
+  - Native card debajo de respuestas (estilo ChatGPT).
+  - Banner solo en vistas no críticas (dashboard, lista de empresas, etc.).
+
+### Integración técnica estimada
+
+| Opción              | Esfuerzo | Complejidad | Notas |
+|---------------------|----------|-------------|-------|
+| AdMob Banner (web/PWA) | Bajo    | Baja        | Google Publisher Tag o SDK. |
+| AdMob / mediation (app) | Medio   | Media       | SDK nativo o Capacitor/Cordova. |
+| Gravity / Koah SDK  | Medio    | Media       | SDK específico, request paralelo. |
+| Marcas directas     | Bajo-Medio | Baja      | HTML/JS propio o iframe de creatividades propias. |
+| Elo native          | Medio    | Media       | SDK + render de cards. |
+
+### Recomendación de implementación inicial
+1. **Marcas directas**: slot propio en el footer con rotación de creatividades que tú gestiones.
+2. **Fallback**: AdMob banner (o AdSense si es web) en el mismo slot cuando no haya campaña directa activa.
+3. Condicional por plan: `if (user.plan === 'free') renderAdSlot()`.
+
+### Consideraciones técnicas
+- Lazy load del script de ads.
+- Consentimiento (GDPR / cookies) antes de cargar redes de terceros.
+- No bloquear el render principal.
+- Medición de impresiones y clics propia si es directo.
+
+**Siguiente**: Turno 6 — Riesgos, políticas y privacidad.  
+Di “sigue” para avanzar.
