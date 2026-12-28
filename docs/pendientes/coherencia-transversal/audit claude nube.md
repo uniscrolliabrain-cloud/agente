@@ -100,7 +100,7 @@ Comprobado el 28 de diciembre ejecutando el código de este commit con una base 
 | Añadir un campo `agente` a los datos de `task.completed` | Se descarta sin avisar: el esquema no lo conoce |
 | Repetir el aviso de una tarea con su clave | No se duplica |
 | Repetirlo después de añadirle `personaId` | `EVENT_PUBLICATION_CONFLICT`: la huella cambia. Hay que preverlo para los trabajos a medias durante una actualización |
-| Un aviso que un proyector no puede procesar | Tras 5 intentos queda en `dead_letter` y **ese lector no avanza más en esa empresa**, ni un mes después. Los otros lectores siguen. Se detecta y se alerta, pero no se ha encontrado una herramienta para repararlo y seguir |
+| Un aviso que un proyector no puede procesar | Tras 5 intentos queda en `dead_letter` y **ese lector no avanza más en esa empresa**, ni un mes después. Los otros lectores siguen. Se ve en la pantalla de observación, pero nadie recibe un aviso y no se ha encontrado una herramienta para repararlo y seguir |
 | La base falla al escribir un aviso | `emit` no lanza error: devuelve `persisted: false`. Al crear una ficha, **la ficha queda guardada y su aviso se pierde** |
 | Un oyente en vivo está caído cuando sale el aviso | No lo recibe al volver |
 
@@ -207,11 +207,13 @@ La copia de la base se hace con `pg_dump`, así que incluye diario, memoria y gr
 
 **Lo que aporta la suya y yo no podía ver**, porque miró producción: ningún procedimiento cargado, ninguna tarea guardada, 937 de 938 relaciones del grafo son «derivado de», y hay dos formatos de procedimiento que no se hablan.
 
-**Donde no coincido:** dice que correo y fichas no emiten acontecimientos. **Sí lo hacen**, pero se conecta en `app.ts`, no en sus archivos: `ficha.changed`, `email.received` y `email.sent`. Lo que falla es lo siguiente: que alguien los recoja y que no se pierdan. En agenda, Drive, Hojas y Agntia Code sí coincidimos.
+**Correo y fichas:** su primera versión decía que no emitían acontecimientos; ya está corregida. Sí lo hacen, desde `app.ts`: `ficha.changed`, `email.received` y `email.sent`. Lo que falla es lo siguiente: que alguien los recoja y que no se pierdan. En agenda, Drive, Hojas y Agntia Code sí coincidimos.
 
 **Lo que añade esta:** qué pasa cuando algo falla. Su plan pone primero un procedimiento de punta a punta. Si se cierra sin los arreglos del apartado 10, nacería una memoria sin contenido y sin agente.
 
 ## 13. Un solo orden, juntando las dos
+
+> **Sustituido el mismo día.** El fundador no quiere empezar por una operación suelta: se plantea el sistema entero. El orden vigente está en [robustez y cierre](audit%20claude%20nube%20-%20robustez.md).
 
 Sustituye a la tabla del apartado 10 como propuesta de orden. Decide el fundador.
 
@@ -233,6 +235,6 @@ Sustituye a la tabla del apartado 10 como propuesta de orden. Decide el fundador
 
 - Producción: ni datos ni interruptores.
 - Llamadas de voz, vídeo y juego en marcha: solo lectura parcial.
-- Restaurar una copia y actualizar de versión con trabajos a medias.
-- Dos servidores a la vez contra un PostgreSQL real: esas pruebas quedaron en SKIP.
+- Actualizar de versión con trabajos a medias.
+- Restaurar una copia y dos procesos contra PostgreSQL: comprobado después, ver [robustez y cierre](audit%20claude%20nube%20-%20robustez.md).
 - Ningún proveedor ni modelo real. Todo lo ejecutado usa datos inventados.

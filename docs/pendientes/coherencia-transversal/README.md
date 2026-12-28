@@ -6,6 +6,7 @@ Rama: `coherencia-transversal`. Aquí cada agente deja su auditoría de una mism
 |---|---|---|
 | [audit claude cli.md](audit%20claude%20cli.md) | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
 | [audit claude nube.md](audit%20claude%20nube.md) | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
+| [audit claude nube - robustez.md](audit%20claude%20nube%20-%20robustez.md): fallos provocados, el sistema por capas y la lista de cierre | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
 | [audit claude cli - camino.md](audit%20claude%20cli%20-%20camino.md): cómo se llega, etapa a etapa, con el circuito ejecutado | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
 
 ## La visión, en corto
