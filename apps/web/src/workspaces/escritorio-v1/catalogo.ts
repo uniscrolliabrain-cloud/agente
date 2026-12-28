@@ -1,8 +1,9 @@
 // ESCRITORIO_V1 - qué aplicaciones hay, qué abre cada una y dónde empieza.
 import {
-  Activity, BarChart3, Boxes, Brush, Building2, CalendarDays, ClipboardCheck, Code2, CreditCard, Factory, Feather, FileSignature, FileText, FileType2, Files, Flag, FolderKanban, Gamepad2, Gauge, GraduationCap, Handshake, HardDrive, HeartHandshake,
+  Activity, Atom, AudioWaveform, BarChart3, Bot, Cat, Cpu, Diamond, Flame, Gem, Orbit, Package, Rabbit, Sparkle, Waves, Wind, Zap, Boxes, Brush, Building2, CalendarDays, ClipboardCheck, Code2, CreditCard, Factory, Feather, FileSignature, FileText, FileType2, Files, Flag, FolderKanban, Gamepad2, Gauge, GraduationCap, Handshake, HardDrive, HeartHandshake,
   IdCard, Landmark, LayoutDashboard, LifeBuoy, ListChecks, Mail, MessageCircle, PanelsTopLeft, Receipt, Settings, Share2, Sheet, ShieldCheck, ShoppingCart, Store, UserPlus, UserRound, Users, Workflow, Wrench, type LucideIcon,
 } from "lucide-react";
+import { APPS_MODELO, type ModeloAppId } from "@agente/domain/modelos-chat";
 import type { AppView } from "../../components/SidebarV2";
 
 export type Capa = "empresa" | "codigo" | "observabilidad" | "ajustes";
@@ -12,6 +13,9 @@ const va = (id: string, nombre: string, dibujo: LucideIcon, view: AppView, busca
 const capa = (id: Capa, nombre: string, dibujo: LucideIcon, busca = ""): App => ({ id, nombre, dibujo, busca, abre: { capa: id } });
 /** Para una aplicación que aún no funciona: dice qué le falta. Hoy no hay ninguna. */
 export const falta = (id: string, nombre: string, dibujo: LucideIcon, que: string, busca = ""): App => ({ id, nombre, dibujo, busca, abre: { falta: que } });
+
+/** Dibujos propios: los logos de cada casa son suyos. */
+const DIBUJO: Readonly<Record<ModeloAppId, LucideIcon>> = { "m-gpt": Bot, "m-claude": Sparkle, "m-gemini": Gem, "m-grok": Orbit, "m-muse": AudioWaveform, "m-deepseek": Waves, "m-qwen": Cat, "m-ergo": Package, "m-mistral": Wind, "m-minimax": Rabbit, "m-glm": Diamond, "m-nemotron": Cpu, "m-particle": Atom, "m-flint": Zap, "m-salamandra": Flame };
 
 export const APPS: readonly App[] = [
   va("agenda", "Agenda", CalendarDays, "agenda", "calendario citas"), va("correo", "Correo", Mail, "correo", "email mensaje escribir"), va("mensajes", "Mensajes", MessageCircle, "whatsapp", "whatsapp teléfono"), va("tareas", "Tareas", ListChecks, "tasks", "pendiente"),
@@ -26,6 +30,7 @@ export const APPS: readonly App[] = [
   va("diseno", "Diseño", Brush, "diseno", "logo cartel"), va("redes", "Redes", Share2, "redes", "instagram publicar"), va("objetivos", "Objetivos", Flag, "objetivos", "metas"), va("seleccion", "Selección", UserPlus, "seleccion", "candidatos currículum"),
   va("automatizaciones", "Automático", Workflow, "automatizaciones", "automatizaciones encargos laia"), va("procedimientos", "Procesos", ClipboardCheck, "procedimientos", "procedimientos pasos lista"), va("mantenimiento", "Mantener", Wrench, "mantenimiento", "mantenimiento averías revisar"),
   va("produccion", "Producción", Factory, "produccion", "pedidos entregas"), va("cumplimiento", "Normas", ShieldCheck, "cumplimiento", "cumplimiento impuestos seguros licencias"),
+  ...APPS_MODELO.map((a) => va(a.id, a.nombre, DIBUJO[a.id], a.id, `modelo ia inteligencia artificial chat ${a.casa} ${a.busca}`)),
 ];
 export const APP = new Map(APPS.map((a) => [a.id, a]));
 export interface Carpeta { id: string; nombre: string; dentro: readonly string[] }
@@ -34,6 +39,7 @@ export const CARPETAS: readonly Carpeta[] = [
   { id: "c-clientes", nombre: "Atender", dentro: ["atencion", "posventa", "portal"] },
   { id: "c-crecer", nombre: "Crecer", dentro: ["diseno", "redes", "objetivos", "seleccion"] },
   { id: "c-operar", nombre: "Operar", dentro: ["automatizaciones", "procedimientos", "mantenimiento", "produccion", "cumplimiento"] },
+  { id: "c-modelos", nombre: "Modelos IA", dentro: APPS_MODELO.map((a) => a.id) },
 ];
 export const CARPETA = new Map(CARPETAS.map((c) => [c.id, c]));
 export const lista = (a: App) => !("falta" in a.abre);
