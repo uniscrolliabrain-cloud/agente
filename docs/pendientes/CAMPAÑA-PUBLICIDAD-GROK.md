@@ -79,3 +79,34 @@ Empezar con **Google AdMob** (banner) + mediación (MAX o AdMob Mediation) para 
 
 **Siguiente**: Turno 2 — Redes específicas para apps de AI / chat.  
 Di “sigue” para avanzar.
+
+## Turno 2 — Redes específicas para apps de AI / chat (simulado)
+
+**Estado**: Completado.
+
+### Redes orientadas a AI / chatbots / free tier
+
+| Red / Empresa     | Tipo                          | Formato principal                  | Notas |
+|-------------------|-------------------------------|------------------------------------|-------|
+| **Gravity**       | Ad network para AI            | Ads vía SDK, request paralelo al modelo | Usada por Freebuff. Timeout 4s, si no hay ad no bloquea. |
+| **Koah**          | “AdSense for AI”              | Native / contextual                | Seed + Series A. Cubre costes de modelo en algunos trials. Clientes: Liner, Viro, etc. |
+| **Elo**           | Conversational native         | Inline sponsored recommendations / cards | Diseñada para chat apps. SDK ligero. |
+| **Adgentek**      | Ad surfaces para AI apps      | Varios                             | Reportes de alto alcance (cientos de millones de usuarios/semana). |
+| **Kontext**       | AI ad network                 | Native contextual                  | Live, anunciantes grandes (Amazon, Uber, Canva). Buen CTR reportado. |
+| **Thrad**         | AI ads                        | Varios                             | En crecimiento, retailers, Fortune 500. |
+| **ZeroClick**     | Reasoning-time ads            | Integrado en el loop de inferencia | Más premium / experimental. |
+| **ChatAds**       | Widget / turnkey              | Affiliate / Amazon                 | Más para publishers que para apps custom. |
+| **Idlen**         | Native en herramientas de dev | Recommendation / CTA cards         | En Cursor, VS Code, ChatGPT, etc. |
+
+### Otras menciones
+- **Velocity**, **Nexad**, **AdMesh** (algunas permiten menciones patrocinadas dentro de la respuesta — riesgo de confianza).
+- **OpenAI ChatGPT Ads**: first-party, solo en ChatGPT Free/Go.
+- **Google AI Overviews / AI Mode**: a través de Google Ads (no para third-party apps directamente).
+
+### Recomendaciones para AgntiaPro (nivel gratis)
+1. **Gravity** o **Koah** si se quiere algo similar a Freebuff (cubrir inferencia con ads contextuales).
+2. **Elo** si se prefiere formato nativo dentro del chat sin banner clásico.
+3. Combinar con **AdMob banner** en la parte inferior como fallback o complemento de alto fill.
+
+**Siguiente**: Turno 3 — Alternativas web / AdSense y otras redes generales.  
+Di “sigue” para avanzar.
