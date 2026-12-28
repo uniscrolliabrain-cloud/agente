@@ -1,64 +1,46 @@
-# Gate 6 — Puente de memorias
+# Gate 6 — Puente de memoria: proyecciones autorizadas, no fusión de almacenes
 
-Campaña: cerrar el circuito entero. Simulado, nada construido. 2026-12-28.
-Regla: el repo no pierde nada, solo gana. Terminar y recablear; intervención grande = diagnóstico para auditoría cruzada.
-Depende de Gates 2, 3 y 5: identidad, atribución y efecto probado alimentan la memoria.
+Campaña: cerrar el circuito. Simulación documental en `Muse`; nada construido.
+Dependencias: Gates 2–5 y Gate 7. El bus durable y sus consumidores deben estar verificados antes de consolidar proyecciones.
 
-## Nota de registro (Alfonso, 2026-12-28)
+## Invariante arquitectónico
 
-Agntia Code es diferente y es normal: lleva un serverless de Codex y en CLI puede poner Claude CLI o Codex CLI. Gonzo también es diferente y es normal: es el juego, y el juego es otra cosa. Ni Code ni el juego se fuerzan al molde de la empresa; el puente de memorias respeta registros separados y solo cruza lo que Alfonso declare cruzable.
+Slow propone; Kernel autoriza; Runtime ejecuta; Fast comunica. Las personalidades pueden recordar una experiencia ejecutada por Runtime en su nombre, pero no adquieren por ello autoridad, credenciales ni escritura autónoma. La memoria registra quién propuso, quién autorizó, qué ejecutor actuó, qué efecto se probó y qué actor puede conocerlo.
 
-## Arquitectura esencial (README + manual, leídos 2026-12-28)
+## Registros que deben permanecer diferenciados
 
-Slow propone → Kernel valida y autoriza → Runtime ejecuta → Fast comunica. Los LLM agénticos de Fast son personalidades: solo tienen tool calling cuando hablan con Alfonso, y el runtime los despierta cuando tienen que hacer algún paso. Recuerdan como si lo hubieran hecho todo ellos, pero en realidad lo hace el runtime con pasos de Slow. Por tanto el puente de memorias no es "agentes que se cuentan cosas": es el runtime escribiendo la experiencia en la memoria de cada personalidad, para que al despertar recuerde su vida. La personalidad no ejecuta; hereda el recuerdo del trabajo que el runtime hizo en su nombre, con causa y efecto probado (Gates 3 y 5). Manual: `docs/manual/01-VISION`, `03-ARQUITECTURA`, `07-KERNEL`, `08-RUNTIME`, `09-COGNICION`.
+El código contiene rutas de memoria con responsabilidades distintas: `MemoryService`, Cognition V2 `FiveMemories`, `professional-memories` y registros separados como Elia, Agntia Code y Gonzo/juego. La campaña no debe afirmar que son “tres memorias” sin inventariar sus stores, adaptadores, proyecciones y lectores actuales.
 
-## Diagnóstico
-
-- Tres memorias sin puente: `MemoryService`, Cognition V2 `FiveMemories` (working/semantic/episodic/procedural/autobiographical, bien tipada, evidencia mismo tenant, visibilidad privada por actor, revocación en cascada) y `professional-memories`. Más Elia como cuarta en su registro.
-- `remember_fact` promete "Lo recordarán todos los agentes" (`recall-tools.ts:62`) y escribe en V2, que los otros caminos no leen. La promesa es el último metro sin conectar.
-- El diario de empresa nunca llega al chat; qué recuerda un actor depende del camino por el que entró, no de lo que pasó.
-- Recall degrada: RAG caído `.catch(() => [])`, ahora con `lowConfidence` y explicación en el contrato, no necesariamente mostrada al modelo.
-- Experiencia entre actores: solo Laia recibe resúmenes; Juan no recupera lo que hizo Laia días después (escenario B parcial: estado actual sí, histórico no).
-- Embeddings: documentos con significado vectorial (`gemini-embedding-001`, 768d, híbrido 0,7 coseno + 0,3 BM25); experiencia de agentes sin embeddings en el núcleo. La memoria profesional no se busca por significado.
-
-## Qué termina y qué recablea
-
-Termina: el camino hecho → recordado → recuperado por otro actor.
-Recablea: las tres memorias existentes se leen entre sí a través de un puente; ninguna se borra ni se fusiona a la fuerza.
-Diagnóstico para auditoría cruzada: unificar almacenes físicamente. No hace falta para cerrar el circuito y es intervención grande; queda diagnosticado, no decidido.
+**No se propone una fusión física ni una memoria global.** La fuente de verdad del hecho operativo es el evento/receipt durable con su procedencia; las memorias son proyecciones tipadas para recuperar conocimiento según finalidad y política. La misma fuente puede alimentar vistas diferentes sin copiar indiscriminadamente datos privados.
 
 ## Contrato
 
-1. **Una verdad, tres vistas.** Cada memoria sigue siendo dueña de su registro; el puente publica y lee hechos con causa (Gate 3) y efecto (Gate 5): quién, qué, cuándo, probado o no.
-2. **`remember_fact` cumple.** Lo que promete la tool es lo que pasa: escribe una vez, lo leen todos los actores con visibilidad declarada. Si la visibilidad es privada, la tool lo dice, no promete transversal.
-3. **Diario de empresa al chat.** El dossier de cada actor incluye hechos recientes de otros actores relevantes a su área, con autor y fecha. Juan recupera lo de Laia sin que Laia se lo cuente.
-4. **Histórico recuperable.** Escenario B entero: estado actual e histórico con antes/después (Gate 3), no solo foto de hoy.
-5. **Recall honesto hasta el modelo.** La explicación de baja confianza llega al prompt: el actor sabe que recuerda mal y lo dice, no improvisa.
-6. **Significado para la experiencia.** Embeddings sobre memoria profesional con el motor existente; fallo de embeddings degrada a palabras declarándolo, no en silencio.
-7. **Registros separados.** Code, Gonzo/juego y Elia mantienen su memoria en su registro; el puente cruza solo hechos declarados cruzables por Alfonso.
+1. **Mapa antes del puente:** inventariar por cada memoria: writer, store, schema/version, reader, retrieval, embeddings, tenant/actor scope, retención, revocación y tests. Marcar si está implementada, montada, llamada y probada.
+2. **Hecho canónico:** la evidencia de ejecución permanece en receipt/evento durable. Una memoria puede resumirlo, nunca sustituirlo ni aumentar su nivel epistemológico.
+3. **Cinco memorias conservan su semántica:** working, semantic, episodic, procedural y autobiographical no se aplanan. No se presupone que todo hecho se escribe en las cinco.
+4. **Visibilidad por política:** private, actor, team, company u otro scope solo cuando el contrato lo soporte y el Kernel lo autorice. Ser empleado/agente de la misma empresa no concede lectura de memoria privada de otro.
+5. **Promesa de herramienta honesta:** `remember_fact` debe declarar el scope real de escritura/lectura. Si escribe privado, no prometer “lo recordarán todos”. Si es compartido, exigir autorización y prueba de que los lectores lo recuperan.
+6. **Recuperación entre actores:** compartir solo hechos permitidos por política, con autor, fecha, fuente, estado epistemológico y receipt enlazado. La recuperación no transforma “reported”, “hypothesis” o “unknown” en “verified”.
+7. **Recall degradado:** si RAG/embeddings falla, la respuesta debe recibir señal de baja confianza y fuente degradada; no devolver una lista vacía indistinguible de “no existe”.
+8. **Revocación y olvido:** aplicar la política por tipo de dato. Mantener tombstones mínimos cuando sean necesarios para impedir resurrección/replay, sin conservar payload personal que deba borrarse. Auditoría legal y derecho de supresión se reconcilian por diseño; no se promete borrar eventos indiscriminadamente ni conservarlos todos.
+9. **Registros separados:** Elia, Code y Gonzo/juego siguen separados. Solo cruza una referencia/resultado expresamente permitido; no se copia vida, prompt, historial ni memoria completa.
 
-## Patchset simulado
+## Escenario de aceptación
 
-- Puente de lectura/escritura entre las tres memorias con causa y visibilidad; sin tocar sus almacenes.
-- `recall-tools.ts`: promesa y escritura alineadas; visibilidad explícita en la tool.
-- Dossier: hechos de otros actores por área con autor/fecha/efecto.
-- Recall: explicación propagada al prompt; embeddings sobre memoria profesional reutilizando `engine/embeddings.ts`.
-- Olvido por persona (hoy, `cd2f021`/`9122ac1`) se extiende al puente: olvidar borra en las tres vistas y deja marca en el puente.
+Juan actualiza una ficha. Días después, Laia puede recuperar qué cambió, quién lo cambió, cuándo, valor anterior/nuevo si está permitido, qué receipt lo acredita y por qué su política permite leerlo. Si el dato es privado o revocado, Laia no lo ve. Si solo existe un evento reported o unknown, lo presenta con ese estado.
 
-## Puertas que pueden fallar
+## Puertas de aceptación
 
-- Test escenario B: Juan actualiza una ficha; días después Laia, sin hablar con Juan, recupera qué cambió, quién y desde qué valor.
-- Test: `remember_fact` en un actor, recall en otro con visibilidad compartida; con visibilidad privada, el otro no lo ve y la tool no lo prometió.
-- Test: RAG caído → el actor responde declarando baja confianza, no inventa.
-- Test: olvidar a una persona elimina sus hechos de las tres vistas y del puente.
+- Dos actores con el mismo texto no colapsan atribución.
+- Un actor no puede leer una memoria privada ajena ni por búsqueda vectorial, ni RAG, ni dossier, ni resumen.
+- El lector ve autor, fuente, fecha, epistemic y estado de efecto.
+- La revocación invalida proyecciones/cachés y bloquea replay/resurrección.
+- Caída de retrieval produce señal explícita de degradación.
+- Los registros Code/juego/Elia no se mezclan por defecto.
+- No se crean nuevas tablas ni un almacén global hasta demostrar que los adaptadores actuales no pueden cumplir el contrato.
 
-## Riesgos si se hace mal
+## No hacer
 
-- Puente que copia todo a todo: memoria contaminada y privacidad rota. Cruza hechos con visibilidad, no almacenes enteros.
-- Resúmenes sin autor: el dossier debe citar quién y cuándo o se convierte en rumor con autoridad.
+No copiar todo a todos; no fusionar físicamente stores; no usar embeddings como autorización; no tratar memoria como prueba; no borrar el bus para satisfacer olvido; no saltarse el análisis legal de retención.
 
-## Criterio de cierre del gate
-
-Lo hecho por un actor lo recupera otro con autor, fecha y prueba; la promesa de la tool es verdad; el olvido olvida en todas partes; Code y juego en su registro.
-
-Siguiente: Gate 7, bus durable entero.
+**Cierre:** una experiencia puede recuperarse por otro actor únicamente cuando la fuente, el scope y la política lo permiten, conservando procedencia y verdad epistemológica.
