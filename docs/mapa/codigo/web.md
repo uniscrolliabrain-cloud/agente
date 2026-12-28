@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 208 archivos, 22.079 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 208 archivos, 22.095 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -36,7 +36,7 @@ Entrada de la web comercial.
 
 Armazón de la aplicación y arranque.
 
-- [App.tsx](../../../apps/web/src/App.tsx) · 808 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
+- [App.tsx](../../../apps/web/src/App.tsx) · 816 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
 - [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
@@ -48,7 +48,7 @@ Peticiones al servidor, una por tema.
 - [agenda.ts](../../../apps/web/src/api/agenda.ts) · 26 líneas · lo usan 10 · 1 prueba — Cliente de la agenda del equipo. Dentro: `readAgenda`, `createAgendaItem`, `addPreparedIdeas`, `updateAgendaItem`, `markAgendaItem`.
 - [agents.ts](../../../apps/web/src/api/agents.ts) · 50 líneas · lo usan 6 — Pide y crea roles de agente. Dentro: `listAgents`, `createAgent`, `AgentTone`, `AgentAvatar`, `AgentMemoryKind`.
 - [analytics.ts](../../../apps/web/src/api/analytics.ts) · 96 líneas · lo usan 4 · 2 pruebas — Panel del tenant activo desde el backend. Dentro: `fetchAnalyticsOverview`, `AnalyticsRange`, `AnalyticsTask`, `AnalyticsProject`, `AnalyticsBusiness`.
-- [auth.ts](../../../apps/web/src/api/auth.ts) · 211 líneas · lo usan 6 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `inviteToken`, `readInvitation`, `acceptInvitation`.
+- [auth.ts](../../../apps/web/src/api/auth.ts) · 218 líneas · lo usan 6 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `rememberFirstTime`, `takeFirstTime`, `inviteToken`.
 - [calls.ts](../../../apps/web/src/api/calls.ts) · 80 líneas · lo usan 7 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
@@ -146,7 +146,7 @@ Espacio de regalo y familia.
 Datos y estado que comparten las pantallas.
 
 - [sharedPolling.ts](../../../apps/web/src/hooks/sharedPolling.ts) · 69 líneas · lo usan 3 — Consulta periódica compartida entre pantallas. Dentro: `createSharedPolling`.
-- [useAuth.ts](../../../apps/web/src/hooks/useAuth.ts) · 63 líneas · lo usan 2 — Estado de la sesión. Dentro: `useAuth`, `AuthState`.
+- [useAuth.ts](../../../apps/web/src/hooks/useAuth.ts) · 64 líneas · lo usan 2 — Estado de la sesión. Dentro: `useAuth`, `AuthState`.
 - [useChat.ts](../../../apps/web/src/hooks/useChat.ts) · 500 líneas · lo usan 3 — Estado del chat: enviar, recibir y mostrar. Dentro: `useChat`, `SpokenEvent`.
 - [useLiveRefresh.ts](../../../apps/web/src/hooks/useLiveRefresh.ts) · 18 líneas · lo usan 5 — Vuelve a leer mientras la pantalla está a la vista y al regresar a ella. Reutiliza el sondeo existente; la primera lectura la hace cada pantalla al abrirse. Dentro: `useLiveRefresh`.
 - [useMediaQuery.ts](../../../apps/web/src/hooks/useMediaQuery.ts) · 22 líneas · lo usan 5 — Estado reactivo de una media query. Dentro: `useMediaQuery`.

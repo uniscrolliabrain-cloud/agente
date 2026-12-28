@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState,useSyncExternalStore} from "react";
-import {loginDemo as loginDemoTenant,loginWithCredentials,logoutServer,me,openPersonalSession,isPersonalEntry,type AuthUser} from "../api/auth";
+import {loginDemo as loginDemoTenant,loginWithAgntia,loginWithCredentials,logoutServer,me,openPersonalSession,isPersonalEntry,type AuthUser} from "../api/auth";
 import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
 
 export interface AuthState {
@@ -40,7 +40,8 @@ export function useAuth(){
     setError(null);
     const pending=captureSession();
     try{
-      const res=await loginWithCredentials(email,password);
+      // La dirección de la empresa también vale aquí: si no es una cuenta antigua, se prueba como cuenta Agntia.
+      const res=await loginWithCredentials(email,password).catch((first:unknown)=>loginWithAgntia(email,password).catch(()=>{throw first;}));
       const current=captureSession();
       if(current.session?.token===res.token)
         setState({revision:current.revision,auth:{isAuthenticated:true,mode:res.mode,user:res.user},booting:false});

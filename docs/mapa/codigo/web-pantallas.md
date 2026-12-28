@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 284 archivos, 32.301 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 284 archivos, 32.303 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -308,7 +308,7 @@ Observabilidad.
 
 Perfil y cuenta.
 
-- [Cuenta.tsx](../../../apps/web/src/workspaces/perfil-v1/Cuenta.tsx) · 50 líneas · lo usa Perfil.tsx — Tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo. Dentro: `Cuenta`.
+- [Cuenta.tsx](../../../apps/web/src/workspaces/perfil-v1/Cuenta.tsx) · 52 líneas · lo usa Perfil.tsx — Tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo. Dentro: `Cuenta`.
 - [Memoria.tsx](../../../apps/web/src/workspaces/perfil-v1/Memoria.tsx) · 44 líneas · lo usa Perfil.tsx — Lo que los agentes recuerdan de ti: verlo, corregirlo, tenerlo a mano y olvidarlo. Dentro: `Memoria`.
 - [Perfil.tsx](../../../apps/web/src/workspaces/perfil-v1/Perfil.tsx) · 99 líneas · lo usa visual-composition.tsx — La página de cada persona y el muro de la empresa. Solo se ve dentro de ella. Dentro: `Cara`, `Perfil`.
 

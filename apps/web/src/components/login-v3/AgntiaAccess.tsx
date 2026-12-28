@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { BrandMark } from "../BrandMark";
-import { acceptInvitation, inviteToken, loginWithAgntia, readInvitation } from "../../api/auth";
+import { acceptInvitation, inviteToken, loginWithAgntia, readInvitation, rememberFirstTime } from "../../api/auth";
 
 const why = (e: unknown) => e instanceof Error && e.message ? e.message : "No se ha podido entrar. Inténtalo de nuevo.";
 function Clave({ id, label, value, onChange, fresh }: { id: string; label: string; value: string; onChange: (v: string) => void; fresh?: boolean }) {
@@ -21,7 +21,9 @@ export default function AgntiaAccess() {
         <Clave id="lv3-agntia-key" label="Contraseña" value={password} onChange={setPassword} />
         {bad && <p className="lv3-error" role="alert">{bad}</p>}
         <button type="submit" className="lv3-cta lv3-cta-dark" disabled={busy}>{busy ? "Entrando…" : "Entrar"}{!busy && <ArrowRight size={16} aria-hidden="true" />}</button>
-        <p className="lv3-agntia-help">¿Es tu primera vez con esta dirección? Entra con Google o GitHub y créala en Ajustes, en «Tu correo AgntiaPro». Si has olvidado la contraseña, pide un enlace nuevo a quien dirige tu empresa.</p>
+        <p className="lv3-agntia-help">¿Es tu primera vez con esta dirección? Todavía hay que crearla: entra una vez con Google y elige tu contraseña.</p>
+        <a className="lv3-underlined" href="/api/auth/oauth/google/start" onClick={() => rememberFirstTime(address)}>Es mi primera vez: crear mi dirección</a>
+        <p className="lv3-agntia-help">Si has olvidado la contraseña, pide un enlace nuevo a quien dirige tu empresa. Si la diriges tú, entra con Google y cámbiala en Ajustes.</p>
       </form>}
     </>
   );

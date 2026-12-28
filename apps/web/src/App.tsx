@@ -21,7 +21,7 @@ import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
-import { inviteToken } from "./api/auth";
+import { inviteToken, takeFirstTime } from "./api/auth";
 import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
@@ -227,6 +227,14 @@ function Application() {
   // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
   // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
   const autoCreatedThread = useRef(false);
+  // CUENTA_V1 - quien dijo «es mi primera vez» al entrar llega directo a crear su dirección.
+  useEffect(() => {
+    if (!auth.isAuthenticated || isSyntheticWorkspace()) return;
+    const wanted = takeFirstTime();
+    if (wanted === null) return;
+    sessionStorage.setItem("agntia_direccion", wanted); sessionStorage.setItem("agntia_perfil", "cuenta");
+    setView("perfil");
+  }, [auth.isAuthenticated, setView]);
   const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
   useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
   useEffect(() => {
