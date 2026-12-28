@@ -7,12 +7,13 @@ import { test } from "node:test";
 import { inflateRawSync } from "node:zlib";
 import { Hono } from "hono";
 import { generar } from "../scripts/libro/generar.ts";
-import { APPS } from "../apps/web/src/workspaces/escritorio-v1/catalogo.ts";
 import { LibroDeAgntia, visible } from "../apps/server/src/libro.ts";
 import { libroRoutes } from "../apps/server/src/libro-routes.ts";
 import { libroToolset } from "../apps/server/src/libro-tools.ts";
 import { Buscador, terminos, type Libro } from "../packages/domain/src/libro.ts";
 
+// La web se comprueba con otros ajustes de TypeScript: se carga al ejecutar.
+const catalogo = "../apps/web/src/workspaces/escritorio-v1/catalogo.ts", { APPS } = await import(catalogo) as { APPS: readonly { id: string; nombre: string }[] };
 const libro = await generar("prueba"), ids = new Set(libro.paginas.map((p) => p.id)), b = new Buscador(libro.paginas), todos = visible(true), otros = visible(false);
 const dir = mkdtempSync(join(tmpdir(), "libro-")), archivo = join(dir, "libro.json"); writeFileSync(archivo, JSON.stringify(libro)); test.after(() => rmSync(dir, { recursive: true, force: true }));
 const abierto = new LibroDeAgntia(archivo);

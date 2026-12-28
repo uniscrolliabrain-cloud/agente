@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 123 archivos, 11.981 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 125 archivos, 12.133 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -47,7 +47,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [entity-source-index.ts](../../../packages/domain/src/entity-source-index.ts) · 36 líneas · lo usa viva-domain-plan.ts · 1 prueba — De qué fuente sale cada entidad. Dentro: `compileEntitySourceIndex`.
 - [errors.ts](../../../packages/domain/src/errors.ts) · 19 líneas · lo usan 16 · 6 pruebas — Errores comunes, incluido «no se sabe si se hizo». Dentro: `AppError`, `OutcomeUnknownError`.
 - [execution-context.ts](../../../packages/domain/src/execution-context.ts) · 46 líneas · lo usan 6 · 1 prueba — Quién ejecuta algo y con qué efecto. Dentro: `executionRoleSchema`, `executionContextSchema`, `workspaceExecutionEffectSchema`, `ExecutionRole`, `ExecutionContext`.
-- [fichas.ts](../../../packages/domain/src/fichas.ts) · 199 líneas · lo usan 25 · 6 pruebas — Lo que guarda la empresa sin depender de otro programa. Dentro: `MODULO_IDS`, `CADA`, `MODULOS`, `despues`, `proxima`.
+- [fichas.ts](../../../packages/domain/src/fichas.ts) · 199 líneas · lo usan 27 · 6 pruebas — Lo que guarda la empresa sin depender de otro programa. Dentro: `MODULO_IDS`, `CADA`, `MODULOS`, `despues`, `proxima`.
 - [flow.ts](../../../packages/domain/src/flow.ts) · 33 líneas · lo usan 2 · 1 prueba — Relaciones de un organigrama. Dentro: `flowRelationSchema`, `flowSchema`, `FlowRelation`, `Flow`.
 - [form-spec.ts](../../../packages/domain/src/form-spec.ts) · 29 líneas · lo usa form-builder.ts — Contrato de formularios asistidos con procedencia. Dentro: `formFieldSpecSchema`, `formSpecSchema`, `FormFieldSpec`, `FormSpec`.
 - [goal.ts](../../../packages/domain/src/goal.ts) · 61 líneas · lo usan 3 · 2 pruebas — Forma de un objetivo: estado, prioridad y cuándo se cumple. Dentro: `goalStatusSchema`, `goalPrioritySchema`, `successCriterionSchema`, `goalConstraintSchema`, `goalSchema`.
@@ -58,10 +58,12 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [kernel-thought-view.ts](../../../packages/domain/src/kernel-thought-view.ts) · 14 líneas · lo usa kernel.ts — Forma sencilla de un pensamiento. Dentro: `KernelThoughtView`.
 - [kernel.ts](../../../packages/domain/src/kernel.ts) · 90 líneas · lo usan 6 · 1 prueba — Contrato del kernel. Dentro: `KernelRole`, `KernelContext`, `KernelThought`, `KernelTurn`, `KernelPort`.
 - [learning.ts](../../../packages/domain/src/learning.ts) · 55 líneas · lo usan 4 — Formas de lo aprendido: hechos, patrones y fallos. Dentro: `learningFactSchema`, `learningPatternSchema`, `failureLessonSchema`, `proceduralLearningSchema`, `LearningFact`.
+- [libro-textos.ts](../../../packages/domain/src/libro-textos.ts) · 73 líneas · lo usan 2 — Lo único del libro que se escribe a mano: la explicación sencilla de cada aplicación, cada agente y los primeros pasos. Dentro: `explica`, `DE_APPS`, `DE_AGENTES`, `PRIMEROS`, `DE_ORDENES`.
+- [libro.ts](../../../packages/domain/src/libro.ts) · 79 líneas · lo usan 8 · 1 prueba — Cómo es el libro de Agntia: sus partes, sus páginas y su buscador. Sin efectos: lo usan el servidor, la pantalla y los agentes. Dentro: `PARTES`, `terminos`, `Buscador`, `entrada`, `sinEnlaces`.
 - [live.ts](../../../packages/domain/src/live.ts) · 44 líneas · lo usa index.ts · 1 prueba — Prioridad y urgencia de la actividad en vivo. Dentro: `pickPrimary`, `alertUrgency`, `LiveActivity`, `LiveKind`.
 - [longitudinal.ts](../../../packages/domain/src/longitudinal.ts) · 110 líneas · lo usan 2 · 1 prueba — Formas de la historia larga de personas y empresas. Dentro: `longitudinalScopeSchema`, `anchorAnnotationSchema`, `longitudinalDeltaSchema`, `narrativeSourceManifestSchema`, `narrativeDraftSchema`.
 - [messaging.ts](../../../packages/domain/src/messaging.ts) · 69 líneas · lo usan 4 — Mensajeria entre roles y aprobaciones primitivas. Dentro: `agentMessageIntentSchema`, `agentMessageSchema`, `handoffSchema`, `approvalStatusSchema`, `approvalRequestSchema`.
-- [modelos-chat.ts](../../../packages/domain/src/modelos-chat.ts) · 43 líneas · lo usan 12 · 1 prueba — Una aplicación por cada casa de modelos: qué modelos ofrece y qué se puede ajustar. Dentro: `MODELO_APP_IDS`, `APPS_MODELO`, `APP_MODELO`, `NIVELES`, `ajustesDe`.
+- [modelos-chat.ts](../../../packages/domain/src/modelos-chat.ts) · 43 líneas · lo usan 13 · 1 prueba — Una aplicación por cada casa de modelos: qué modelos ofrece y qué se puede ajustar. Dentro: `MODELO_APP_IDS`, `APPS_MODELO`, `APP_MODELO`, `NIVELES`, `ajustesDe`.
 - [node-ref.ts](../../../packages/domain/src/node-ref.ts) · 94 líneas · lo usan 7 · 1 prueba — Identidad canonica de los nodos que comparten atencion, contexto, grafo de negocio y grafo cognitivo. Dentro: `nodeKindSchema`, `nodeRefSchema`, `canonicalNode`, `parseNodeRef`, `sameNode`.
 - [ontology-instance-validation.ts](../../../packages/domain/src/ontology-instance-validation.ts) · 36 líneas · lo usan 2 — Comprueba un grupo de entidades y relaciones. Dentro: `validateOntologyInstances`.
 - [ontology-seed.ts](../../../packages/domain/src/ontology-seed.ts) · 10 líneas · lo usan 2 — Vocabulario base. Dentro: `BASE_VOCABULARY`, `BaseVocabulary`.

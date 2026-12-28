@@ -14,18 +14,21 @@ import { PRIMERAS } from "../cargar-recetas.ts";
 import { NAMES } from "../../apps/server/src/engine/agents/personas/professional-brief.ts";
 import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
 import { bootstrapCapabilities } from "../../apps/server/src/engine/capabilities/bootstrap.ts";
-import { BUILD_CATALOG } from "../../apps/web/src/workspaces/world-studio-v1/live/build-catalog.ts";
-import { CLAROS_BOSQUE } from "../../apps/web/src/workspaces/world-studio-v1/live/bosque.ts";
-import { EXCURSIONES_BOSQUE } from "../../apps/web/src/workspaces/world-studio-v1/live/bosque-excursiones.ts";
-import { CRIATURAS, PORTES } from "../../apps/web/src/workspaces/world-studio-v1/live/campus/criaturas-datos.ts";
-import { VECINOS } from "../../apps/web/src/workspaces/world-studio-v1/live/campus/gente-datos.ts";
-import { ZONAS } from "../../apps/web/src/workspaces/world-studio-v1/live/campus/plano.ts";
-import { questsForWorld } from "../../apps/web/src/workspaces/world-studio-v1/live/quests.ts";
-import { SOUND_LIBRARY } from "../../apps/web/src/workspaces/world-studio-v1/live/sound-rules.ts";
-import { sitiosDelMundo } from "../../apps/web/src/workspaces/world-studio-v1/live/viaje.ts";
 import { DE_AGENTES, DE_APPS, DE_ORDENES, explica, PRIMEROS } from "../../packages/domain/src/libro-textos.ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
+// Los datos del juego viven en la web, que se comprueba con otros ajustes de TypeScript: se cargan al ejecutar y aquí se dice qué se usa de ellos.
+const web = async <T>(ruta: string) => await import(pathToFileURL(join(ROOT, "apps/web/src/workspaces/world-studio-v1/live", ruta)).href) as T;
+interface Zona { id: string; nombre: string; corto: string; tipo: "edificio" | "patio" | "jardin" | "exterior" | "plaza"; x: number; z: number; w: number; d: number }
+const { BUILD_CATALOG } = await web<{ BUILD_CATALOG: readonly { name: string; descripcion: string; room: number }[] }>("build-catalog.ts");
+const { CLAROS_BOSQUE } = await web<{ CLAROS_BOSQUE: readonly { id: string; nombre: string; capa: "isla" | "raices"; escena: string; vecinos: readonly { nombre: string; oficio: string; frase: string }[] }[] }>("bosque.ts");
+const { EXCURSIONES_BOSQUE } = await web<{ EXCURSIONES_BOSQUE: readonly { id: string; nombre: string; entrada: string; llegas: string; paradas: readonly { nombre: string; hallazgo: string }[] }[] }>("bosque-excursiones.ts");
+const { CRIATURAS, PORTES } = await web<{ CRIATURAS: readonly { id: string; nombre: string; clase: string; forma: string }[]; PORTES: Record<string, { medio: "tierra" | "aire" | "agua"; vel: number; gesto: string; vado: number }> }>("campus/criaturas-datos.ts");
+const { VECINOS } = await web<{ VECINOS: readonly { id: string; nombre: string; papel: string; sitio: string }[] }>("campus/gente-datos.ts");
+const { ZONAS } = await web<{ ZONAS: readonly Zona[] }>("campus/plano.ts");
+const { questsForWorld } = await web<{ questsForWorld: (semilla: number) => readonly { id: string; title: string; intro: string; steps: readonly { text: string }[] }[] }>("quests.ts");
+const { SOUND_LIBRARY } = await web<{ SOUND_LIBRARY: readonly { nombre: string; descripcion: string; categoria: string }[] }>("sound-rules.ts");
+const { sitiosDelMundo } = await web<{ sitiosDelMundo: (semilla: number, campus: boolean) => readonly { nombre: string }[] }>("viaje.ts");
 /** Lo que no es programa vivo, o no debe leerse: historia, dependencias, resultados y cualquier archivo de claves. */
 const SALTA = /(^|\/)(node_modules|dist|\.git|\.claude|coverage|legacy|vendor|\.vite|\.cache|unused)(\/|$)|(^|\/)\.env|\.(pem|crt|key)$/;
 const LEE = /\.(tsx?|[mc]?js|py|sh|css|html|md|ya?ml|json|sql|toml)$|(^|\/)Dockerfile[^/]*$/;
@@ -165,7 +168,7 @@ export async function generar(version = ""): Promise<Libro> {
   const G = "apps/web/src/workspaces/world-studio-v1/live/", SEED = 20261225;
   juego("mapa", "El mundo", "El mapa y el teletransporte", "Tocas un punto y apareces allí con una explosión de aura.", partes("El botón morado abre el menú; dentro está **Mapa**. Hay dos: todo el mundo y el campus. Toca cualquier punto. Si tocas agua, sales en la orilla.", `## Sitios con nombre\n\n${lista(sitiosDelMundo(SEED, true).map((s) => s.nombre))}`), `${G}viaje.ts`);
   for (const z of ZONAS) juego(`zona-${z.id}`, "Campus", z.nombre, `${{ edificio: "Un edificio", patio: "Un patio", jardin: "Un jardín", exterior: "Una zona al aire libre", plaza: "Una plaza" }[z.tipo]} del campus, de ${z.w} por ${z.d} metros.`, `En el mapa sale como «${z.corto}». Está ${z.x < -60 ? "al oeste, hacia la entrada" : z.x > 60 ? "al este, hacia el lago" : "en el centro"}${z.z < -40 ? " y al norte" : z.z > 40 ? " y al sur" : ""}.`, `${G}campus/plano.ts`);
-  for (const c of CRIATURAS) { const p = PORTES[c.forma]; juego(`criatura-${c.id}`, "Criaturas", c.nombre, `${c.clase}. Se mueve por ${{ tierra: "tierra", aire: "el aire", agua: "el agua" }[p.medio]}.`, partes(`${c.nombre} es ${c.clase.toLowerCase()}. Se puede montar y llamar desde **Criaturas**, en el menú.`, tabla(["Dato", "Cuánto"], [["Velocidad", `${p.vel} metros por segundo`], ["Su gesto", p.gesto], ["Hasta dónde le cubre el agua", `${p.vado} metros`]])), `${G}campus/criaturas-datos.ts`); }
+  for (const c of CRIATURAS) { const p = PORTES[c.forma]!; juego(`criatura-${c.id}`, "Criaturas", c.nombre, `${c.clase}. Se mueve por ${{ tierra: "tierra", aire: "el aire", agua: "el agua" }[p.medio]}.`, partes(`${c.nombre} es ${c.clase.toLowerCase()}. Se puede montar y llamar desde **Criaturas**, en el menú.`, tabla(["Dato", "Cuánto"], [["Velocidad", `${p.vel} metros por segundo`], ["Su gesto", p.gesto], ["Hasta dónde le cubre el agua", `${p.vado} metros`]])), `${G}campus/criaturas-datos.ts`); }
   for (const v of VECINOS) juego(`vecino-${v.id}`, "Vecinos", v.nombre, v.papel, `${v.nombre} vive en el campus. ${v.papel}. Suele estar en: ${ZONAS.find((z) => z.id === v.sitio)?.nombre ?? v.sitio}.`, `${G}campus/gente-datos.ts`);
   for (const q of questsForWorld(SEED)) juego(`mision-${q.id}`, "Misiones", q.title, q.intro, `${q.intro}\n\n## Pasos\n\n${q.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n")}`, `${G}quests.ts`);
   for (const c of CLAROS_BOSQUE) juego(`claro-${c.id}`, "El bosque", c.nombre, c.escena, partes(c.escena, c.vecinos.length > 0 && `## Quién hay\n\n${lista(c.vecinos.map((v) => `**${v.nombre}**, ${v.oficio.toLowerCase()}: «${v.frase}»`))}`, c.capa === "raices" ? "Está bajo tierra, entre las raíces." : "Está en la isla."), `${G}bosque.ts`);

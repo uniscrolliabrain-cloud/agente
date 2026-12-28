@@ -2,7 +2,6 @@
 import { MODULOS } from "@agente/domain/fichas";
 import { Buscador, deParte, entrada, indice, lee, type Libro, type PaginaLibro, type ParteId } from "@agente/domain/libro";
 import { DE_AGENTES, DE_APPS, explica, PRIMEROS } from "@agente/domain/libro-textos";
-import { ApiError } from "../api/client";
 import { PEOPLE } from "../workspaces/agenda-v1/model";
 import { APPS } from "../workspaces/escritorio-v1/catalogo";
 
@@ -25,5 +24,5 @@ export async function demoLibro(url: URL): Promise<unknown> {
     case "/api/libro/buscar": return { paginas: buscador.busca(q("q"), ve, 30).map(entrada) };
     case "/api/libro/pagina": { const p = lee(l, ve, false, q("id")); if (p) return p; }
   }
-  throw new ApiError(404, "Esa página no está");
+  throw new Error("Esa página no está");
 }
