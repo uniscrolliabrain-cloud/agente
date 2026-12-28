@@ -1,22 +1,41 @@
-# Regla de la campaña — el repo no pierde nada, solo gana
+# Regla de campaña — el repositorio no pierde patrimonio, solo gana
 
-Dictada por Alfonso, 2026-12-28 noche. Aplica a toda la campaña y a su ejecución futura.
+Dictada por Alfonso, 2026-12-28. Aplica a diagnóstico, ejecución y migraciones de esta campaña.
 
-## La regla
+## Principio
 
-1. **Prohibido acortar o cambiar código existente** para "arreglar". No se reescribe lo que funciona, no se borra lo que estorba, no se simplifica a costa de perder capacidad.
-2. **Solo se puede terminar lo interminado y recablear**: conectar el último metro, cerrar circuitos abiertos, unir piezas existentes.
-3. **Intervención grande = diagnóstico primero.** Si algo exige tocar mucho, se deja como diagnóstico escrito para auditarlo cruzadamente por varias IA de frontera antes de tocar nada. Ninguna IA sola decide una intervención grande.
-4. **El repo no pierde nada, solo gana.** Cada paso añade: capacidad, prueba, conexión, memoria. Si un paso resta algo, está mal planteado.
+No borrar, acortar, sustituir ni degradar una capacidad existente para hacer pasar un gate. La primera opción es terminar lo incompleto y recablear. Una intervención grande, una migración destructiva o una nueva fuente de verdad requiere diagnóstico y auditoría cruzada antes de ejecutarse.
 
-## Revisión de los gates 1-4 contra la regla
+“Solo gana” no significa acumular duplicados: significa preservar comportamiento, datos, contratos y posibilidades mientras se conecta correctamente lo que hoy está separado.
 
-- **Gate 1, mapa**: diagnóstico puro. Cumple.
-- **Gate 2, identidad**: plantea borrar fallbacks. Matiz bajo la regla: no se borra código, se recablea la resolución a un punto único y los fallbacks quedan inalcanzables pero presentes hasta auditoría cruzada que autorice retirarlos. La bandeja de no resueltos es ganancia neta. Cumple con ese matiz.
-- **Gate 3, atribución**: añade campos y causa; lo viejo se marca desconocido, no se reescribe. Outbox es recableado del emit existente. Cumple.
-- **Gate 4, Slow SOPs**: quitar el filtro kind es recablear el catálogo, no acortar. Matiz: la semántica de aprobación v1 no se borra; queda sin uso y su retirada es diagnóstico para auditoría cruzada. Aprobación por riesgo es política nueva que se suma. Cumple con ese matiz.
-- Ningún gate propone borrar capacidad, acortar código ni reescribir piezas que funcionan. Todo es terminar y recablear.
+## Reglas operativas
 
-## Cómo se aplica desde aquí
+1. **Código:** no eliminar fallbacks, rutas legacy, APIs ni implementaciones antiguas durante esta campaña. Primero demostrar que quedan inalcanzables por el camino canónico, con métricas y tests; su retirada requiere autorización posterior.
+2. **Datos:** no borrar ni reasignar registros ambiguos. Exportar inventario, clasificar, mantener origen y registrar toda migración reversible. Si no se puede atribuir, marcar unknown/orphaned; nunca inventar propietario.
+3. **Contratos:** ampliar con compatibilidad explícita y versionado. No cambiar el significado de un campo existente ni reutilizar IDs de decisión como IDs de receipt.
+4. **Memoria:** no elevar epistemic ni effectConfirmation de históricos sin evidencia. No mezclar scopes privados y compartidos. Revocación debe impedir resurrección por replay/caché.
+5. **Eventos:** no borrar fuentes para “unificar” memorias. El evento/receipt durable conserva procedencia conforme a retención; las memorias son proyecciones.
+6. **Autorización:** no rebajar permisos ni convertir una propuesta de LLM en autorización. El Kernel vuelve a validar el estado vigente.
+7. **Efectos externos:** no reintentar unknown sin idempotencia o reconciliación. No afirmar exactly-once si la frontera no lo demuestra.
+8. **Observabilidad:** un fallback solo se declara inalcanzable cuando hay test negativo, métrica de cero usos en ventana suficiente y cobertura de todas las entradas.
+9. **Privacidad/legal:** “no perder” no anula derechos de supresión ni políticas de retención. Usar tombstones mínimos cuando sean necesarios, no conservar payload personal por comodidad.
+10. **Rollback:** cada gate incluye plan de reversión y prueba de restauración antes de migrar datos.
 
-Cada gate declara qué termina, qué recablea y qué deja como diagnóstico para auditoría cruzada. Si una pieza exige intervención grande, el gate la diagnostica y para ahí.
+## Clasificación obligatoria de cada cambio
+
+- **A — Completar/recablear:** compatible y reversible; se puede proponer para ejecución.
+- **B — Adaptar contrato:** requiere versionado, compatibilidad y pruebas de consumidores.
+- **C — Intervención grande:** rediseño, cambio de store, migración irreversible, cambio de política de autorización/privacidad. Diagnóstico únicamente; auditoría cruzada y aprobación de Alfonso.
+
+## Evidencia para cerrar un gate
+
+Cada gate aporta diff, tests ejecutados (no solo escritos), resultados, métricas, datos preservados, riesgos residuales y rollback. “Implementado” no equivale a “montado”; “montado” no equivale a “probado”; “test verde” no sustituye una prueba de caída cuando el contrato exige recuperación.
+
+## Aplicación específica
+
+- Los fallbacks de identidad y rutas de aprobación legacy pueden quedar en el repo, pero el camino canónico debe rechazarlos y probar que no se invocan.
+- El event store y los proyectores existentes se reutilizan antes de crear nuevos.
+- Memorias privadas, profesionales, empresariales, Elia, Code y Gonzo conservan sus límites.
+- No se cambia el modelo de producto/tenant por anticipación. Las ampliaciones de multiempresa, billing y comercialización se tratan como alcance separado y explícitamente aprobado.
+
+Esta regla prevalece sobre cualquier instrucción de campaña que sugiera “borrar”, “fusionar”, “retirar” o “migrar” sin el procedimiento anterior.
