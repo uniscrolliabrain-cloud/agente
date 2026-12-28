@@ -15,7 +15,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 
 | Zona | Qué hay | Archivos | Líneas | Leerla |
 |---|---|---:|---:|---:|
-| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 137 | 26.362 | 33 KB |
+| [Servidor y rutas](codigo/servidor.md) | Por dónde entra cada petición: montaje, sesión, base de datos y rutas. | 137 | 26.367 | 33 KB |
 | [Motor de trabajo](codigo/motor.md) | Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. | 104 | 20.844 | 28 KB |
 | [Memoria y mente](codigo/memoria.md) | Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. | 78 | 11.349 | 22 KB |
 | [Agentes y conversación](codigo/agentes.md) | Los profesionales, sus sprints, el cambio de interlocutor y la voz. | 58 | 5588 | 16 KB |
@@ -23,9 +23,9 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6616 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6046 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 110 | 13.737 | 27 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 214 | 22.191 | 46 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 214 | 22.197 | 46 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 156 | 21.006 | 35 KB |
-| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 296 | 33.969 | 72 KB |
+| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 296 | 33.970 | 72 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 123 | 11.981 | 37 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 187 | 22.722 | 35 KB |
 | [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 786 | 65.287 | 118 KB |

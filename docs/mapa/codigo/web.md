@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.191 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.197 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -96,7 +96,7 @@ Peticiones al servidor, una por tema.
 Direcciones públicas y versión visual.
 
 - [publicSite.ts](../../../apps/web/src/config/publicSite.ts) · 32 líneas · lo usa vite.config.ts — Direcciones y páginas públicas. Dentro: `legalPages`, `publicSiteOrigin`, `legalUrl`.
-- [visual-composition.tsx](../../../apps/web/src/config/visual-composition.tsx) · 116 líneas · lo usa App.tsx — Qué versión visual se usa en cada pantalla. Dentro: `visualComposition`.
+- [visual-composition.tsx](../../../apps/web/src/config/visual-composition.tsx) · 118 líneas · lo usa App.tsx — Qué versión visual se usa en cada pantalla. Dentro: `visualComposition`.
 
 ## apps/web/src/demo
 
@@ -115,7 +115,7 @@ Datos inventados de la demostración.
 - [modelos.ts](../../../apps/web/src/demo/modelos.ts) · 32 líneas · lo usan 2 — Las apps de modelos en la demostración: guardan en memoria y dicen que son de ejemplo. Dentro: `demoModelos`, `demoDecir`.
 - [motores.ts](../../../apps/web/src/demo/motores.ts) · 18 líneas · lo usa router.ts — Los modelos de la demostración: se eligen, pero no se llama a ninguno. Dentro: `demoMotores`.
 - [professionals.ts](../../../apps/web/src/demo/professionals.ts) · 32 líneas · lo usa router.ts — Fichas de ejemplo, solo en memoria. Dentro: `demoProfessional`.
-- [router.ts](../../../apps/web/src/demo/router.ts) · 665 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
+- [router.ts](../../../apps/web/src/demo/router.ts) · 667 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
 - [team.ts](../../../apps/web/src/demo/team.ts) · 165 líneas · lo usa TeamWorkspace.tsx — Equipo sintetico del tenant "Interfaz". Dentro: `demoTeam`, `DEMO_AGENT_CATALOG`, `activateDemoAgent`.
 - [tenant.ts](../../../apps/web/src/demo/tenant.ts) · 25 líneas · lo usan 6 · 1 prueba — Tenant de ejemplo "Agntia-demo". Dentro: `DEMO_TENANT_ID`, `DEMO_TENANT_NAME`, `DEMO_TOKEN`, `DEMO_OWNER_ID`, `DEMO_AUTH_KEY`.
 
@@ -198,7 +198,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 3 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.
 - [company-brand.tsx](../../../apps/web/src/lib/company-brand.tsx) · 106 líneas · lo usan 5 — Lee y aplica la identidad visual de la empresa activa. Dentro: `CompanyBrandContext`, `useBrand`, `brandImage`, `accentFor`, `useCompanyBrand`.
-- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 88 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
+- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 90 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
 - [consent.ts](../../../apps/web/src/lib/consent.ts) · 74 líneas · lo usan 3 — Una sola fuente para la elección de cookies del navegador. Guarda la decisión y avisa a quien la necesite. Dentro: `CONSENT_KEY`, `CONSENT_EVENT`, `OPEN_COOKIE_PREFERENCES_EVENT`, `readConsent`, `applyConsent`.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 9 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 13 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.

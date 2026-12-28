@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 296 archivos, 33.969 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 296 archivos, 33.970 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -228,7 +228,7 @@ Escritorio de aplicaciones actual.
 
 - [Escritorio.tsx](../../../apps/web/src/workspaces/escritorio-v1/Escritorio.tsx) · 170 líneas · lo usa AppsLauncher.tsx — Las aplicaciones como en un móvil: páginas que se deslizan, carpetas, buscador y orden propio. Dentro: `Escritorio`.
 - [Icono.tsx](../../../apps/web/src/workspaces/escritorio-v1/Icono.tsx) · 12 líneas · lo usa Escritorio.tsx — El logo de la aplicación o, hasta que exista, un dibujo con el mismo degradado. Dentro: `logoDe`, `Icono`.
-- [catalogo.ts](../../../apps/web/src/workspaces/escritorio-v1/catalogo.ts) · 78 líneas · lo usan 2 · 1 prueba — Qué aplicaciones hay, qué abre cada una y dónde empieza. Dentro: `falta`, `APPS`, `APP`, `CARPETAS`, `CARPETA`.
+- [catalogo.ts](../../../apps/web/src/workspaces/escritorio-v1/catalogo.ts) · 79 líneas · lo usan 2 · 1 prueba — Qué aplicaciones hay, qué abre cada una y dónde empieza. Dentro: `falta`, `APPS`, `APP`, `CARPETAS`, `CARPETA`.
 - [escritorio.css](../../../apps/web/src/workspaces/escritorio-v1/escritorio.css) · 51 líneas · lo usa Escritorio.tsx — Usa los colores de piel.css. --ed-x es la página en la que está el dedo, con decimales.
 
 ## apps/web/src/workspaces/fichas-v1

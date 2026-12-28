@@ -6,6 +6,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Terminar todo
 
+- El libro de Agntia: una wiki dentro de la app con una página por cada aplicación, orden, receta, ruta y archivo. Se busca, se le pregunta a LAIA y se descarga como ebook. [Guía](docs/manual/LIBRO.md).
 - El juego gana el bosque de las dos orillas y un mundo nuevo, Nácar y Aérea, en su menú.
 - En el mapa del juego, tocar cualquier punto te teletransporta con una explosión de aura. Hay dos mapas: todo el mundo y el campus.
 - Las hojas de cálculo se hacen, se miran y se cambian desde el chat, y el agente recuerda que lo hizo.

@@ -300,18 +300,17 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 ## 18. El libro de Agntia
 
-**Qué quiero:** un libro interactivo dentro de la app que explique todo el software, por módulos y a tres niveles, donde se navega como en una wiki y se le pregunta a LAIA cualquier duda.
+**Qué quiero:** un libro interactivo dentro de la app, como una wiki, que explique cada detalle del software y al que se le pregunte cualquier duda.
 
-**Estado:** sin construir. Está el índice completo, de 106 páginas, y el encargo escrito. Lo hará Freebuff.
+**Estado:** hecho. Casi todo se saca del propio código al publicar: cada aplicación, orden, receta, ruta, aviso, interruptor, caja de datos, prueba, archivo y función. A mano solo se escribe la explicación sencilla. [Cómo funciona](../manual/LIBRO.md).
 
 **Dónde mirar:**
 
-- [El mapa del libro](libro.md): cada página y de dónde sale
-- [El encargo](../pendientes/LIBRO-PROMPT-FREEBUFF.md): cómo se construye, paso a paso
-- [Catálogo de aplicaciones](../../apps/web/src/workspaces/escritorio-v1/catalogo.ts): cada una necesita su página
-- [Hojas desde el chat](../../apps/server/src/hojas-tools.ts): el modelo de herramienta para que LAIA lea el libro
+- [El generador](../../scripts/libro/generar.ts): lee el programa y hace las páginas, sin modelos ni red
+- [Los textos escritos a mano](../../packages/domain/src/libro-textos.ts)
+- [Lo que usan los agentes](../../apps/server/src/libro-tools.ts): buscar, abrir y leer el código
 
-**Hecho cuando:** desde el móvil se abre el libro, se busca «factura», se lee la página a dos niveles, se pregunta a LAIA y contesta con lo que dice el libro y nombra la página. Y si aparece una aplicación sin página, falla una prueba.
+**Hecho cuando:** sigue así. Si aparece una aplicación sin explicación, falla una prueba.
 
 ## Inventario por zonas
 
