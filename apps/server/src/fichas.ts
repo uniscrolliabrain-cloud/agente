@@ -19,7 +19,7 @@ const KIND = "fichas", MAX = 5000, HISTORY = 30;
 type Guardada = Omit<Ficha, "mia" | "de"> & { autor: string; /** Solo la huella: el enlace no se guarda. */ enlace?: { huella: string; hasta: number } | null };
 const LINK_DAYS = 90, huella = (secret: string) => createHash("sha256").update(secret).digest("hex");
 export interface Quien { id: string; nombre: string; dirige: boolean; /** El agente que lo hace por esa persona. */ agente?: string }
-export interface FichaCambiada { modulo: ModuloId; fichaId: string; version: number; que: "creada" | "cambiada" | "decidida" | "archivada" | "recuperada" | "borrada"; datos: string[]; estado: string }
+export interface FichaCambiada { modulo: ModuloId; fichaId: string; version: number; que: "creada" | "cambiada" | "decidida" | "archivada" | "recuperada" | "borrada"; datos: string[]; estado: string; /** Solo si lo hizo un agente: es lo que recordará. */ nombre?: string }
 type Datos = Record<string, Valor | null>;
 export interface Entrada { nombre?: string | undefined; estado?: string | undefined; datos?: Datos | undefined; archivada?: boolean | undefined }
 
@@ -90,7 +90,7 @@ export class Fichas {
     const now = new Date().toISOString();
     const saved = await this.db.transaction(async () => { const nueva = await this.db.insertIfAbsent<Guardada>(owner(m), KIND, { id, nombre: input.nombre, estado: input.estado ?? mod.estados[0]!, datos: this.conFecha(mod, Object.fromEntries(Object.entries(datos).filter((x): x is [string, Valor] => x[1] !== null))),
       archivada: false, autor: q.id, version: 1, creada: now, cambiada: now, historial: [this.firma(q, "La creó")] });
-      if (nueva) await this.avisa(q, { modulo: m, fichaId: id, version: 1, que: "creada", datos: Object.keys(nueva.datos), estado: nueva.estado });
+      if (nueva) await this.avisa(q, { modulo: m, fichaId: id, version: 1, que: "creada", datos: Object.keys(nueva.datos), estado: nueva.estado, ...(q.agente ? { nombre: nueva.nombre } : {}) });
       return nueva; });
     if (saved) { return { ficha: this.seen(saved, q), nueva: true }; }
     // Repetir el mismo envío no crea otra.
@@ -125,7 +125,7 @@ export class Fichas {
     const saved = await this.db.compareAndSwap<Guardada>(owner(m), KIND, id, { version }, { datos: next, version: version + 1, cambiada: new Date().toISOString(),
       historial: [first!, ...rest.slice(-(HISTORY - 2)), { ...this.firma(q, que), ...(detalle.length ? { detalle } : {}) }], ...(input.nombre ? { nombre: input.nombre } : {}), ...(input.estado ? { estado: input.estado } : {}), ...(input.archivada === undefined ? {} : { archivada: input.archivada }) });
     if (!saved) throw bad("Alguien ha cambiado esta ficha. Vuelve a abrirla.", 409);
-    await this.avisa(q, { modulo: m, fichaId: id, version: saved.version, datos: detalle.map((d) => d.dato), estado: saved.estado,
+    await this.avisa(q, { modulo: m, fichaId: id, version: saved.version, datos: detalle.map((d) => d.dato), estado: saved.estado, ...(q.agente ? { nombre: saved.nombre } : {}),
       que: saved.archivada !== f.archivada ? (saved.archivada ? "archivada" : "recuperada") : saved.estado !== f.estado && mod.decide.includes(saved.estado) ? "decidida" : "cambiada" });
     return this.seen(saved, q);
     });

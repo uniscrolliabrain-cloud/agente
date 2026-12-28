@@ -3,7 +3,7 @@
 import { localTime } from "./spoken.ts";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { AgentTask, Idea } from "../../../../packages/domain/src/agent.ts";
+import { howItWent, type AgentTask, type Idea } from "../../../../packages/domain/src/agent.ts";
 import type { ActionProposal } from "../../../../packages/domain/src/index.ts";
 import { runInTenantScope } from "../tenant-scope.ts";
 import type { ChatTool, ChatToolset } from "./chat-tool.ts";
@@ -158,7 +158,7 @@ export async function workToolset(service: Work, scope: { tenantId: string; acto
     (prepares ? " Lo que preparas con prepare_event o prepare_whatsapp no sale ni se apunta hasta que la persona lo apruebe en la app: dilo así." : "") + " " };
 }
 
-const ESTADO: Record<string, string> = { succeeded: "hecho", failed: "falló", outcome_unknown: "no se sabe si salió", waiting_input: "espera una respuesta de la persona", waiting_approval: "espera aprobación",
+const ESTADO: Record<string, string> = { succeeded: "hecho", partial: "a medias", nothing: "no se llegó a hacer", failed: "falló", outcome_unknown: "no se sabe si salió", waiting_input: "espera una respuesta de la persona", waiting_approval: "espera aprobación",
   awaiting_review: "espera aprobación", denied: "la persona dijo que no", expired: "caducó sin respuesta", running: "en marcha", executing: "en marcha" };
 export interface Suceso { cuando: string; que: string; estado: string; pregunta?: string }
 /** SUCESOS_V1 - lo que ha hecho la empresa estos días y lo que espera a la persona. Lo que está en cola o se canceló no es noticia. */
@@ -166,7 +166,7 @@ export async function sucesos(db: Pick<AgentService, "db">["db"], owner: string,
   const [ideas, tasks, actions] = await Promise.all([db.list<Idea>(owner, "ideas", { limit: 200 }), db.list<AgentTask>(owner, "tasks", { limit: 200 }), db.list<ActionProposal>(owner, "actions", { limit: 200 })]);
   const desde = new Date(now.getTime() - 7 * 864e5).toISOString(), hoy = now.toISOString();
   const todos = [
-    ...tasks.map((x) => ({ cuando: x.updatedAt, que: x.title, status: x.status as string, pregunta: x.status === "waiting_input" ? x.question : undefined })),
+    ...tasks.map((x) => ({ cuando: x.updatedAt, que: x.title, status: howItWent(x) === "partial" ? "partial" : howItWent(x) === "nothing" ? "nothing" : x.status as string, pregunta: x.status === "waiting_input" ? x.question : undefined })),
     ...actions.map((x) => ({ cuando: x.createdAt, que: x.title, status: x.status === "awaiting_review" && x.expiresAt < hoy ? "expired" : x.status as string, pregunta: undefined })),
   ].filter((x) => ESTADO[x.status]).sort((a, b) => b.cuando.localeCompare(a.cuando));
   const espera = (s: string) => s.startsWith("waiting_") || s === "awaiting_review";

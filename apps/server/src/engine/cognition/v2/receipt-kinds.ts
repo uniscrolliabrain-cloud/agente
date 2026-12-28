@@ -1,6 +1,7 @@
 // Qué recuerdos puede dejar un hecho ya ocurrido. Lo comparten la memoria, la experiencia y su proyección.
 import type { SystemEvent } from "../../events/types.ts";
 import { payloadSchemas } from "../../events/schemas.ts";
+import { AGENT_NAMES, type ChatAgent } from "../../../../../../packages/domain/src/agent-timeline.ts";
 
 /** C3: runtime reports are not verified external effects or executable SOPs. */
 export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedural")[] {
@@ -17,6 +18,38 @@ export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedura
     case "task.failed":
       return event.source.kind === "task" && id(event.source.id) &&
         payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
+    // APPS_QUE_CUENTAN_V1 - lo que un agente hizo en una ficha. Lo que hace la persona con su dedo ya lo sabe ella.
+    case "ficha.changed":
+      return id(p.agente) && id(p.fichaId) && payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
     default: return [];
   }
+}
+
+/** RECUERDO_EN_FRASES_V1 - lo que pasó, dicho como lo contaría una persona: quién, qué y qué salió. Los pasos sueltos no se cuentan.
+ * De un fallo se dice que falló, no el texto del error: puede traer datos de fuera. El resultado viaja como dato, nunca como orden. */
+export function toldAs(event: SystemEvent): { title: string; said: string } | null {
+  const p = event.payload, text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+  if (event.type === "ficha.changed") {
+    const did = ({ creada: "creó", cambiada: "cambió", archivada: "archivó", recuperada: "recuperó", borrada: "borró" } as Record<string, string>)[String(p.que)] ?? "tocó";
+    const which = `la ficha ${text(p.nombre, 160) ? `«${text(p.nombre, 160)}» ` : ""}de ${text(p.modulo, 40)}`, title = `${text(p.agente, 40)}: ${which}`;
+    return { title: title.slice(0, 200), said: `${text(p.agente, 40)} ${did} ${which} el ${event.emittedAt.slice(0, 10)}.` };
+  }
+  const what = text(p.title, 200); if (!what) return null;
+  const who = AGENT_NAMES[text(p.agent, 200).replace(/^agntia-/, "").replace(/^juan-gestoria$/, "juan") as ChatAgent];
+  const by = who ? `${who}: ` : "", day = event.emittedAt.slice(0, 10), result = text(p.result, 600);
+  if (event.type === "action.executed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» se aprobó y se hizo el ${day}.` };
+  if (event.type === "task.failed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» no salió bien el ${day}. No está hecho.` };
+  if (event.type !== "task.completed") return null;
+  const how = p.outcome === "partial" ? "quedó a medias" : p.outcome === "nothing" ? "no se llegó a hacer" : "se terminó";
+  return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» ${how} el ${day}.${result ? ` Qué salió: ${result}` : ""}` };
+}
+/** Lo que un recuerdo de trabajo le dice a quien contesta; nulo si es solo un apunte de la máquina. `undefined`: no es de trabajo. */
+export function toldInMemory(record: { kind: string; memoryKind?: string | undefined; body: string }): string | null | undefined {
+  if (record.kind !== "memory" || !record.body.startsWith("{") && !record.body.startsWith("[")) return undefined;
+  try {
+    const body = JSON.parse(record.body) as { dicho?: unknown; eventType?: unknown; authority?: unknown } | unknown[];
+    if (Array.isArray(body)) return record.memoryKind === "autobiographical" ? null : undefined;
+    if (typeof body.dicho === "string") return body.dicho;
+    return typeof body.eventType === "string" || body.authority === "none" ? null : undefined;
+  } catch { return undefined; }
 }

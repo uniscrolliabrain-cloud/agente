@@ -1042,8 +1042,10 @@ export class ActionService {
     await this.record(owner, finished, finished.result ?? finished.error ?? finished.status);
     return finished;
   }
-  private announceOutcome(when: "inside" | "after", owner: string, action: ActionProposal): Promise<void> {
-    const base = { actionId: action.id, title: action.title.slice(0, 300) }, error = action.error ? { error: action.error.slice(0, 2000) } : {};
+  private async announceOutcome(when: "inside" | "after", owner: string, action: ActionProposal): Promise<void> {
+    // QUIEN_LO_HIZO_V1 - el agente del trabajo del que salió, para que pueda recordarlo como suyo.
+    const agent = action.taskId ? (await this.db.get<{ assignedTo?: string }>(owner, "tasks", action.taskId).catch(() => null))?.assignedTo : undefined;
+    const base = { actionId: action.id, title: action.title.slice(0, 300), ...(agent ? { agent: agent.slice(0, 200) } : {}) }, error = action.error ? { error: action.error.slice(0, 2000) } : {};
     return action.status === "succeeded" ? this.announce(when, owner, "action.executed", action, { ...base, ...(action.result ? { result: action.result.slice(0, 2000) } : {}) }, false)
       : this.announce(when, owner, action.status === "outcome_unknown" ? "action.outcome_unknown" : "action.failed", action, { ...base, ...error }, false);
   }

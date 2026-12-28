@@ -44,7 +44,7 @@ import {
   // PUBLIC_ROLES_ENDPOINT: tipo de retorno de publicRoles (id, name, tone, avatar, objetivo, roi, identidad).
   type AgentRolePublic,
 } from "../../../../packages/domain/src/agent.ts";
-import { canTransitionTask } from "../../../../packages/domain/src/agent.ts";
+import { canTransitionTask, howItWent } from "../../../../packages/domain/src/agent.ts";
 import type {
   ActionProposal,
   Artifact,
@@ -229,6 +229,8 @@ export class AgentService {
   // COGNITION_CARD_PUBLIC_V1 - el chat consume tarjetas del slow.
   cognitionV2?: import("./cognition/v2/runtime.ts").CognitionV2Runtime;
   /** RECUERDO_COMPARTIDO_V1 - buscar en los chats y guardar un recuerdo que lean todos. */
+  /** HABLAR_Y_HACER_V1 - qué agente lleva un procedimiento. */
+  agentOfProcedure?: (tenantId: string, sopId: string) => Promise<string | undefined>;
   recallTools?: (scope: { tenantId: string; actorId: string }, owner: string, threadId: string, signal: AbortSignal, messageId?: string) => Promise<import("./chat-tool.ts").ChatToolset | null>;
   /** EMPRESA_EN_LA_CABEZA_V1 - fichas, archivos y «todo de X», iguales para LAIA y para los demás. */
   companyTools?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId?: string) => Promise<import("./chat-tool.ts").ChatToolset[]>;
@@ -677,9 +679,12 @@ export class AgentService {
       // tenant maintenance rotation; no external effect is replayed.
       if (this.bus && this.db instanceof TenantScopedStore) {
         const { recoverNotifications } = await import("./events/consumers/notifications.ts");
+        const { recoverReactions } = await import("./reactions/engine.ts");
         for (const tenant of tenantsThisPass) {
           await recoverNotifications(this.db, this.bus, tenant).catch(error =>
             backgroundFailure(`recover notifications ${tenant}`, error));
+          await recoverReactions(this.db, this.bus, this.reactions, tenant).catch(error =>
+            backgroundFailure(`recover reactions ${tenant}`, error));
         }
       }
       // SERVICE_ALERTS_WIRE_V1
@@ -1550,7 +1555,7 @@ export class AgentService {
       // owner. assignedBy conserva al solicitante en la tarea y en el resultado.
       assignedTo: typedLeadWork
         ? (input.roleId ?? input.assignedTo ?? LEAD_INVESTIGATION_AGENT)
-        : (this.capabilityMode!=="legacy"?resolvedRoleId!:input.assignedTo ?? owner),
+        : (this.capabilityMode!=="legacy"?resolvedRoleId!:input.assignedTo ?? (input.kind === "sop" ? await this.agentOfProcedure?.(tenantIdForGuard, String(input.input.sopId)) : undefined) ?? owner),
       assignedBy: scope?.actorId ?? owner,
       status: held ? "paused" : "queued",
       plan: titles.map((title, i) => ({ id: String(i), title, status: "pending" })),
@@ -2842,7 +2847,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     return {
       status: "succeeded" as const,
       result,
-      plan: task.plan.map((s) => ({ ...s, status: "succeeded" as const })),
+      plan: task.plan.map((s) => (s.status === "skipped" ? s : { ...s, status: "succeeded" as const })),
     };
   }
   /**
@@ -3201,6 +3206,8 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         taskId: transition.id,
         title: transition.title.slice(0, 200),
         ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
+        ...(type === "task.completed" && howItWent(transition) !== "done" ? { outcome: howItWent(transition)! } : {}),
+        ...(transition.assignedTo ? { agent: transition.assignedTo.slice(0, 200) } : {}),
         ...(type === "task.failed" && transition.error ? { error: transition.error.slice(0, 2000) } : {}),
         ...(type === "task.waiting_input" && transition.question ? { question: transition.question.slice(0, 2000) } : {}),
       };
@@ -3216,7 +3223,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     if (task.status === "succeeded") {
       await this.notify(
         owner,
-        task.title,
+        howItWent(task) === "partial" ? `A medias: ${task.title}` : howItWent(task) === "nothing" ? `Sin hacer: ${task.title}` : task.title,
         task.result ?? "Trabajo terminado",
         task.id,
         `task-done:${task.id}`,

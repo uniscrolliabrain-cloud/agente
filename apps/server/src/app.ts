@@ -41,6 +41,7 @@ import type { Actor } from "../../../packages/domain/src/actor.ts";
 import type { PolicyContext } from "./engine/authz/pdp.ts";
 import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
+import { agentOfProcedure, encargoToolset } from "./engine/encargo-tools.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
 import { AgentService } from "./engine/service.ts";
@@ -1254,6 +1255,7 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
+  agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
     return person && known ? (await fichas.una(known, id, person).catch(() => null))?.nombre : undefined;
@@ -1276,7 +1278,7 @@ export async function createApp(
   agent.chatImages = (scope, owner, messages, onlyNow) => chatSight(files, scope, owner, messages, onlyNow);
   if (cognitionV2) cognitionV2.chatImages = agent.chatImages;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
-    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
+    const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), encargoToolset(agent, tdb, personaRegistry, scope, owner, signal, { threadId, messageId, personaId }), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
       viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };

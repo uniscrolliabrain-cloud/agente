@@ -30,7 +30,7 @@ export function AttentionCard({
     <article className={`cce-card ${failed ? "cce-card--alert" : ""}`}>
       <div className="cce-card-top">
         <span className={`cce-tag ${taskToneClass(task.status)}`.trim()}>
-          {statusLabel(task.status)}
+          {statusLabel(task.status, task.state)}
         </span>
         <span className="cce-row-meta">{relativeTime(task.updatedAt) || "sin fecha"}</span>
       </div>

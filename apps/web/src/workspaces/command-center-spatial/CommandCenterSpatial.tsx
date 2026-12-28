@@ -118,7 +118,7 @@ function NextStep({
     <section className="cms-next" aria-labelledby="cms-next-title">
       <div className="cms-next-top">
         <p className="cms-next-label">Tu próximo paso</p>
-        <span className={`cce-tag ${taskToneClass(task.status)}`.trim()}>{statusLabel(task.status)}</span>
+        <span className={`cce-tag ${taskToneClass(task.status)}`.trim()}>{statusLabel(task.status, task.state)}</span>
       </div>
       <h2 id="cms-next-title">
         {task.title}

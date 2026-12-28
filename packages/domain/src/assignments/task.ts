@@ -8,7 +8,7 @@ import { assignmentSchema } from "../assignment.ts";
 const taskStepAssignmentSchema = z.object({
   id: z.string().min(1).max(200),
   title: z.string().min(1).max(300),
-  status: z.enum(["pending", "running", "succeeded", "failed", "waiting"]),
+  status: z.enum(["pending", "running", "succeeded", "failed", "waiting", "skipped"]),
   detail: z.string().max(2000).optional(),
   durationMs: z.number().int().nonnegative().optional(),
 });

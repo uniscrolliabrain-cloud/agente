@@ -64,7 +64,7 @@ export interface Dossier {
   id: string; signature: string; day: string; preparedAt: string; story: string;
   agenda: { hora: string; tarea: string; minutos: number; prioridad: string; marcada_hecha: boolean }[];
   procedures: { nombre: string; para: string; activo: boolean }[];
-  work: { trabajo: string; estado: string; cuando: string }[];
+  work: { trabajo: string; estado: string; cuando: string; que_salio?: string }[];
   /** HISTORIA_POR_DIAS_V1 - ausentes en fichas anteriores y mientras nadie las cargue. */
   start?: string; days?: StoryDay[]; team?: { nombre: string; dias: string[] }[];
   /** RECUERDOS_PROFESIONALES_V1 - lo que el runtime hizo en sus sprints. */
@@ -103,7 +103,7 @@ export async function buildDossier(db: Db, registry: Registry, scope: { tenantId
       .filter((i) => i.person === person && occursOn(i, day)).sort((a, b) => a.time.localeCompare(b.time)).slice(0, 12)
       .map((i) => ({ hora: i.time, tarea: i.title, minutos: i.minutes, prioridad: i.priority, marcada_hecha: i.done.includes(day) })),
     procedures: (await proceduresOf(db, registry, tenantId, owner, person)).slice(0, 12).map((s) => ({ nombre: s.name, para: s.description.slice(0, 200), activo: s.active })),
-    work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at })),
+    work: (await activityOf(db, owner, person, 6)).map((a) => ({ trabajo: a.subject.slice(0, 160), estado: a.verb, cuando: a.at, ...(a.kind === "success" && a.detail ? { que_salio: a.detail } : {}) })),
     ...(business ? { business } : {}),
     ...(personMemories.length ? { memories: personMemories } : {}),
     ...(teamMemories?.length ? { teamMemories: teamMemories.slice(0, 200) } : {}),
@@ -121,7 +121,7 @@ export function renderDossier(d: Dossier, now = new Date(), question = ""): stri
   // Una agenda de otro día no es la de hoy: se calla antes que confundir.
   const agenda = d.day === today(now) ? d.agenda : [];
   if (agenda.length || d.procedures.length || d.work.length) {
-    const text = (data: unknown) => "\nTu trabajo, según los registros de la empresa. La agenda es lo previsto, no lo realizado. Los procedimientos son tuyos y no se ponen en marcha desde esta conversación. " +
+    const text = (data: unknown) => "\nTu trabajo, según los registros de la empresa. La agenda es lo previsto, no lo realizado. Los procedimientos son tuyos: si la persona te pide uno, ponlo en marcha con encargar_procedimiento cuando tengas esa herramienta. " +
       "Lo que hiciste en tus sprints está en tus recuerdos: cuéntalo en primera persona, como tuyo. Solo ha ocurrido lo que figure en trabajos, con su estado. " + JSON.stringify(data) + "\n";
     out.push([...(ABOUT_WORK.test(question) ? [text({ hoy: d.day, agenda, procedimientos: d.procedures, trabajos: d.work })] : []),
       text({ hoy: d.day, agenda: agenda.slice(0, 5).map((a) => `${a.hora} ${a.tarea.slice(0, 80)}`), procedimientos: d.procedures.map((p) => p.nombre), trabajos: d.work.slice(0, 3) })]);

@@ -7,7 +7,7 @@ import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import { words } from "../../search/analyzer.ts";
-import { receiptMemoryKinds } from "./receipt-kinds.ts";
+import { receiptMemoryKinds, toldAs } from "./receipt-kinds.ts";
 import { repeatedReportedProcedures, type ProceduralReport } from "./experience.ts";
 export class FiveMemories {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, private readonly clock = () => Date.now()) {}
@@ -49,10 +49,13 @@ export class FiveMemories {
     // MEMORY_SOURCE_REVOCATION_V1 (core-09 PS-03, M15): reject already revoked source.
     if (await this.context.projections.revoked(identity.tenantId, eventId)) throw Error("MEMORY_SOURCE_REVOKED");
     const event = source.event;
-    const body = JSON.stringify({ eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: "not_established",
+    const id = digest([eventId, kind]), told = kind === "episodic" ? toldAs(event) : null;
+    // Lo que ya se guardó con la forma anterior no se reescribe.
+    const [kept] = await this.context.projections.db.rawQuery<{ event: SystemEvent }>("SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, digest([identity.tenantId, id])]);
+    const body = kept ? cognitiveRecordSchema.parse(kept.event.payload.record).body : JSON.stringify({ ...(told ? { dicho: told.said } : {}), eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: "not_established",
       ...(event.type === "sop.step_completed" ? { sopId: event.payload.sopId, stepId: event.payload.stepId, taskId: event.payload.taskId } : {}) });
-    return this.propose(identity, kind, digest([eventId, kind]), body,
-      [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt);
+    return this.propose(identity, kind, id, body,
+      [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt, undefined, "reported_fact", told ? { title: told.title, relevance: .7 } : {});
   }
   /** What the person asks to remember. It rests on the message where they said so: forgetting that message forgets this too. */
   async remember(identity: CognitiveIdentity, input: { text: string; about?: string; sourceEventId: string }) {
