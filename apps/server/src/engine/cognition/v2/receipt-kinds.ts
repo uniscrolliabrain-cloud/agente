@@ -27,7 +27,7 @@ export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedura
   }
 }
 
-/** RECUERDO_EN_FRASES_V1 - lo que pasó, dicho como lo contaría una persona: quién, qué y qué salió. Los pasos sueltos no se cuentan.
+/** RECUERDO_EN_FRASES_V1 - lo que pasó, dicho como lo contaría una persona: quién, qué y qué salió. Los pasos sueltos se dicen sin detalle.
  * De un fallo se dice que falló, no el texto del error: puede traer datos de fuera. El resultado viaja como dato, nunca como orden. */
 export function toldAs(event: SystemEvent): { title: string; said: string } | null {
   const p = event.payload, text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -49,13 +49,33 @@ export function toldAs(event: SystemEvent): { title: string; said: string } | nu
   const how = p.outcome === "partial" ? "quedó a medias" : p.outcome === "nothing" ? "no se llegó a hacer" : "se terminó";
   return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» ${how} el ${day}.${result ? ` Qué salió: ${result}` : ""}` };
 }
-/** Lo que un recuerdo de trabajo le dice a quien contesta; nulo si es solo un apunte de la máquina. `undefined`: no es de trabajo. */
+/** Lo que un recuerdo de trabajo le dice a quien contesta, siempre en una frase. `null`: notas internas de análisis. `undefined`: no es de trabajo. */
 export function toldInMemory(record: { kind: string; memoryKind?: string | undefined; body: string }): string | null | undefined {
   if (record.kind !== "memory" || !record.body.startsWith("{") && !record.body.startsWith("[")) return undefined;
   try {
-    const body = JSON.parse(record.body) as { dicho?: unknown; eventType?: unknown; authority?: unknown } | unknown[];
-    if (Array.isArray(body)) return record.memoryKind === "autobiographical" ? null : undefined;
+    const body = JSON.parse(record.body) as Record<string, unknown> | unknown[];
+    if (Array.isArray(body)) return record.memoryKind === "autobiographical" ? recorrido(body) : undefined;
     if (typeof body.dicho === "string") return body.dicho;
-    return typeof body.eventType === "string" || body.authority === "none" ? null : undefined;
+    if (typeof body.eventType === "string") return suelto(body);
+    return body.authority === "none" ? null : undefined;
   } catch { return undefined; }
+}
+const corta = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+/** Un apunte sin frase propia: qué fue y cuándo, sin dar por comprobado nada. */
+function suelto(body: Record<string, unknown>): string {
+  const p = (body.payload && typeof body.payload === "object" ? body.payload : body) as Record<string, unknown>, day = corta(body.at, 10);
+  const what = body.eventType === "sop.step_completed" ? `Un paso${corta(p.title, 120) ? ` («${corta(p.title, 120)}»)` : ""} de un procedimiento se dio por hecho`
+    : body.eventType === "action.executed" ? "Una acción aprobada se dio por hecha" : body.eventType === "task.failed" ? "Un trabajo no salió bien" : "Un trabajo se dio por terminado";
+  return `${what}${day ? ` el ${day}` : ""}.`;
+}
+/** Varios hechos seguidos. Cada resumen viene recortado, así que se rescata su frase y nunca se enseña el dato crudo. */
+function recorrido(items: unknown[]): string {
+  const lines = items.flatMap((x) => {
+    const { summary, at } = (x ?? {}) as { summary?: unknown; at?: unknown }; if (typeof summary !== "string") return [];
+    if (!summary.startsWith("{")) return [summary];
+    const said = /"dicho":"((?:[^"\\]|\\.)*)/.exec(summary)?.[1];
+    if (said) { try { return [JSON.parse(`"${said.replace(/\\(?:u[0-9a-f]{0,3})?$/i, "")}"`) as string]; } catch { /* recortada a medias: se dice sin ella */ } }
+    return [suelto({ eventType: /"eventType":"([a-z._]+)"/.exec(summary)?.[1] ?? "", at })];
+  });
+  return `Seguido en el tiempo: ${lines.join(" ")}`;
 }

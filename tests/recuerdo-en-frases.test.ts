@@ -40,3 +40,10 @@ test("a quien contesta le llega la frase y no los apuntes de la máquina", async
   assert.doesNotMatch(seen, /effectConfirmation|eventType|not_established/);
   assert.equal(toldInMemory({ kind: "memory", memoryKind: "semantic", body: "Le gusta el café" }), undefined);
 });
+test("ningún recuerdo de trabajo se pierde ni enseña su dato crudo", () => {
+  const mem = (body: unknown, memoryKind = "episodic") => toldInMemory({ kind: "memory", memoryKind, body: JSON.stringify(body) });
+  assert.equal(mem({ eventType: "sop.step_completed", at: "2026-12-28T10:00:00Z", effectConfirmation: "not_established" }), "Un paso de un procedimiento se dio por hecho el 2026-12-28.");
+  const whole = JSON.stringify({ dicho: `Marcos: «Bruma» se terminó. ${"Largo ".repeat(60)}`, eventType: "task.completed" }).slice(0, 240);
+  const told = mem([{ summary: whole, at: "2026-12-28T10:00:00Z" }, { summary: "{\"eventType\":\"task.failed\"", at: "2026-12-27T10:00:00Z" }], "autobiographical")!;
+  assert.match(told, /Marcos: «Bruma» se terminó/); assert.match(told, /Un trabajo no salió bien el 2026-12-27/); assert.doesNotMatch(told, /eventType|dicho|\{/);
+});
