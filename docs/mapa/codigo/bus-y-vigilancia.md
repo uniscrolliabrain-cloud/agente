@@ -1,14 +1,14 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6559 líneas. [Volver al mapa](../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6616 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 
 Alertas de la empresa y cuándo saltan.
 
 - [definitions.ts](../../../apps/server/src/alerts/definitions.ts) · 146 líneas · lo usa index.ts · 2 pruebas — Las 5 alertas mínimas del roadmap 02. Dentro: `createAlertSnapshotReader`, `buildAlertDefinitions`, `AlertSnapshot`, `AlertDeps`.
-- [service.ts](../../../apps/server/src/alerts/service.ts) · 125 líneas · lo usan 2 · 2 pruebas — Motor de alertas declarativas. Dentro: `AlertService`, `LogAlertHandler`, `AlertDefinition`, `AlertFired`, `AlertHandler`.
+- [service.ts](../../../apps/server/src/alerts/service.ts) · 133 líneas · lo usan 2 · 3 pruebas — Motor de alertas declarativas. Dentro: `AlertService`, `LogAlertHandler`, `PersonAlertHandler`, `AlertDefinition`, `AlertFired`.
 
 ## apps/server/src/engine/audit-trail
 
@@ -20,16 +20,16 @@ Registro de quién hizo qué.
 
 Bus de avisos.
 
-- [bus.ts](../../../apps/server/src/engine/events/bus.ts) · 500 líneas · lo usan 8 · 10 pruebas — Bus de avisos: cada cosa que pasa se publica, se guarda y se reparte. Dentro: `globalSchemaRegistry`, `EventBus`, `CausalLink`, `EmitOptions`, `EmitResult`.
+- [bus.ts](../../../apps/server/src/engine/events/bus.ts) · 500 líneas · lo usan 9 · 12 pruebas — Bus de avisos: cada cosa que pasa se publica, se guarda y se reparte. Dentro: `globalSchemaRegistry`, `EventBus`, `CausalLink`, `EmitOptions`, `EmitResult`.
 - [index.ts](../../../apps/server/src/engine/events/index.ts) · 22 líneas · lo usan 18 · 13 pruebas — Entrada del bus: reúne lo que usa el resto del código.
 - [operational-facts.ts](../../../apps/server/src/engine/events/operational-facts.ts) · 126 líneas · solo lo usan pruebas · 2 pruebas — Cuenta trabajos y avisos reales de un periodo. Solo lo usan las pruebas. Dentro: `readOperationalFacts`, `readExecutionFacts`, `ExecutionFactQuery`, `ExecutionFactRow`.
 - [retention-purge.ts](../../../apps/server/src/engine/events/retention-purge.ts) · 41 líneas · lo usan 2 — Borra los avisos caducados. Dentro: `purgeKernelRetention`, `retentionDaysForEvent`, `PurgeReport`.
 - [retention.ts](../../../apps/server/src/engine/events/retention.ts) · 72 líneas · lo usa retention-purge.ts · 1 prueba — Cuánto tiempo se guarda cada tipo de aviso. Dentro: `RETENTION_RULES`, `retentionDaysFor`, `groupTypesByRetention`, `RetentionRule`.
 - [schema-registry.ts](../../../apps/server/src/engine/events/schema-registry.ts) · 42 líneas · lo usan 2 — Registro consultable del formato de cada aviso. Dentro: `SchemaRegistry`, `EventSchema`.
-- [schemas.ts](../../../apps/server/src/engine/events/schemas.ts) · 1184 líneas · lo usan 7 · 2 pruebas — Formato exacto de cada tipo de aviso. Dentro: `slowStatusPayloadSchema`, `promptRenderedPayloadSchema`, `payloadSchemas`, `causalLinkSchema`, `eventSourceSchema`.
+- [schemas.ts](../../../apps/server/src/engine/events/schemas.ts) · 1186 líneas · lo usan 7 · 2 pruebas — Formato exacto de cada tipo de aviso. Dentro: `slowStatusPayloadSchema`, `promptRenderedPayloadSchema`, `payloadSchemas`, `causalLinkSchema`, `eventSourceSchema`.
 - [service-principal.ts](../../../apps/server/src/engine/events/service-principal.ts) · 72 líneas · lo usan 2 — Identidad de los procesos internos en el bus. Dentro: `registerServicePrincipal`, `currentServicePrincipal`, `runAsServicePrincipal`, `ServicePrincipal`.
 - [subscriber.ts](../../../apps/server/src/engine/events/subscriber.ts) · 161 líneas · lo usan 17 · 9 pruebas — Permite seguir el bus en directo, por empresa o conversación. Dentro: `EventSubscriberRegistry`, `globalSubscribers`, `SubscriberHandle`, `SubscribeOptions`.
-- [types.ts](../../../apps/server/src/engine/events/types.ts) · 224 líneas · lo usan 32 · 23 pruebas — Lista de todos los avisos que existen. Dentro: `SYSTEM_EVENT_TYPES`, `SystemEventType`, `SystemEventSource`, `SystemEvent`, `EventFilter`.
+- [types.ts](../../../apps/server/src/engine/events/types.ts) · 226 líneas · lo usan 33 · 26 pruebas — Lista de todos los avisos que existen. Dentro: `SYSTEM_EVENT_TYPES`, `SystemEventType`, `SystemEventSource`, `SystemEvent`, `EventFilter`.
 - [ulid.ts](../../../apps/server/src/engine/events/ulid.ts) · 39 líneas · lo usan 2 — Genera identificadores ordenados por tiempo. Dentro: `ulid`, `timestampOf`.
 
 ## apps/server/src/engine/events/audits
@@ -45,10 +45,10 @@ Quién escucha el bus y qué hace.
 - [audit.ts](../../../apps/server/src/engine/events/consumers/audit.ts) · 67 líneas · lo usan 2 — Escucha el bus y apunta en el registro lo que no pasa por el kernel. Dentro: `projectBusAuditObservation`, `startAuditConsumer`, `AuditConsumerHandle`.
 - [index.ts](../../../apps/server/src/engine/events/consumers/index.ts) · 7 líneas · ningún archivo lo importa — Lista de quienes escuchan el bus.
 - [metrics.ts](../../../apps/server/src/engine/events/consumers/metrics.ts) · 49 líneas · lo usan 2 — Escucha el bus y suma métricas. Dentro: `startMetricsConsumer`, `MetricsConsumerHandle`.
-- [notifications.ts](../../../apps/server/src/engine/events/consumers/notifications.ts) · 114 líneas · lo usan 3 · 1 prueba — Escucha el bus y crea los avisos que debe ver el usuario. Dentro: `projectNotificationEvent`, `recoverNotifications`, `startNotificationsConsumer`, `NotificationsConsumerHandle`.
-- [state-changed.ts](../../../apps/server/src/engine/events/consumers/state-changed.ts) · 33 líneas · lo usan 2 — Escucha los cambios de estado. Dentro: `startStateChangedConsumer`.
-- [state-denied.ts](../../../apps/server/src/engine/events/consumers/state-denied.ts) · 44 líneas · lo usan 2 — Escucha los cambios de estado denegados. Dentro: `startStateDeniedConsumer`.
-- [verification-disagreement.ts](../../../apps/server/src/engine/events/consumers/verification-disagreement.ts) · 38 líneas · lo usan 2 — Escucha desacuerdos del verificador. Hoy nadie los envía. Dentro: `startVerificationDisagreementConsumer`.
+- [notifications.ts](../../../apps/server/src/engine/events/consumers/notifications.ts) · 137 líneas · lo usan 4 · 2 pruebas — Escucha el bus y crea los avisos que debe ver el usuario. Dentro: `projectNotificationEvent`, `recoverListener`, `recoverNotifications`, `startNotificationsConsumer`, `NotificationsConsumerHandle`.
+- [state-changed.ts](../../../apps/server/src/engine/events/consumers/state-changed.ts) · 34 líneas · lo usan 2 — Escucha los cambios de estado. Dentro: `startStateChangedConsumer`.
+- [state-denied.ts](../../../apps/server/src/engine/events/consumers/state-denied.ts) · 45 líneas · lo usan 2 — Escucha los cambios de estado denegados. Dentro: `startStateDeniedConsumer`.
+- [verification-disagreement.ts](../../../apps/server/src/engine/events/consumers/verification-disagreement.ts) · 39 líneas · lo usan 2 — Escucha desacuerdos del verificador. Hoy nadie los envía. Dentro: `startVerificationDisagreementConsumer`.
 
 ## apps/server/src/engine/events/exporters
 
@@ -61,7 +61,7 @@ Envío de avisos a sistemas externos.
 
 Dónde se guardan los avisos.
 
-- [store.ts](../../../apps/server/src/engine/events/sinks/store.ts) · 247 líneas · lo usan 3 · 3 pruebas — Guarda y consulta los avisos; solo se añaden, no se cambian. Dentro: `StoreSink`, `StoreQuery`.
+- [store.ts](../../../apps/server/src/engine/events/sinks/store.ts) · 247 líneas · lo usan 3 · 4 pruebas — Guarda y consulta los avisos; solo se añaden, no se cambian. Dentro: `StoreSink`, `StoreQuery`.
 
 ## apps/server/src/engine/metrics
 
@@ -93,7 +93,7 @@ Informes, censo, consumo y auditorías que se ven en Observabilidad.
 - [learning.ts](../../../apps/server/src/engine/observation/learning.ts) · 54 líneas · lo usa census.ts — Qué métodos se reutilizan y cuánto se gasta. Dentro: `learningCensus`, `LearningCensus`.
 - [notebook.ts](../../../apps/server/src/engine/observation/notebook.ts) · 47 líneas · lo usa census.ts — Cuánto del cuaderno de Mi Empresa está rellenado. Dentro: `NOTEBOOK_AREAS`, `notebookCensus`, `NotebookCensus`.
 - [overview.ts](../../../apps/server/src/engine/observation/overview.ts) · 239 líneas · lo usa routes.ts · 2 pruebas — Informe de entrada: compone censo, alertas y salud de exportadores en un resumen corto para personas y agentes. Dentro: `OVERVIEW_WORKSPACES`, `readToolLinks`, `buildObservationOverview`, `overviewMarkdown`, `OverviewWindow`.
-- [provider-usage.ts](../../../apps/server/src/engine/observation/provider-usage.ts) · 42 líneas · lo usan 2 · 1 prueba — Apunta el consumo que declara cada proveedor de modelos. Dentro: `PROVIDER_USAGE_KIND`, `observeProviderCall`, `providerUsageCensus`, `UsageScope`.
+- [provider-usage.ts](../../../apps/server/src/engine/observation/provider-usage.ts) · 61 líneas · lo usan 3 · 2 pruebas — Apunta el consumo que declara cada proveedor de modelos. Dentro: `PROVIDER_USAGE_KIND`, `topeDelDia`, `TopeDelDia`, `gastadoHoy`, `enElTope`.
 - [routes.ts](../../../apps/server/src/engine/observation/routes.ts) · 154 líneas · lo usa app.ts — Rutas de los informes, solo para quien administra la empresa. Dentro: `observationRoutes`.
 - [runs.ts](../../../apps/server/src/engine/observation/runs.ts) · 28 líneas · lo usan 3 — Genera y guarda un informe, a mano o programado. Dentro: `RUNS_KIND`, `runsOwner`, `generateReportRun`, `ReportRun`.
 - [scheduler.ts](../../../apps/server/src/engine/observation/scheduler.ts) · 102 líneas · lo usan 2 · 1 prueba — Informes diarios automáticos por empresa. Dentro: `parseDailyReports`, `generateDailyReports`, `refreshObservationMetrics`, `startObservationMetricsRefresh`, `startObservationScheduler`.

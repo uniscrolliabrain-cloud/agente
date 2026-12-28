@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-734 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+776 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -20,6 +20,7 @@
 - [attachment-vision.test.ts](../../../apps/server/src/code/attachment-vision.test.ts) · 2 — recognizes supported raster signatures
 - [chat-history-attachments.test.ts](../../../apps/server/src/code/chat-history-attachments.test.ts) · 1 — attachment history preserves legacy rows and binds metadata to receipts
 - [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 6 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
+- [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 9 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
 - [native-session.test.ts](../../../apps/server/src/code/native-session.test.ts) · 3 — binds one Codex thread per session and checkout
 - [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 17 — keeps independent sessions, types accents and closes only one
 - [video-control.test.ts](../../../apps/server/src/code/video-control.test.ts) · 14 — el agente mira, corta con nombres cortos y genera la vista previa
@@ -68,6 +69,8 @@
 - [agenda-model.test.ts](../../../apps/web/tests/agenda-model.test.ts) · 4 — semana de lunes a domingo, con cambio de año y de hora
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match
 - [app-bridge.test.ts](../../../apps/web/tests/app-bridge.test.ts) · 2 — el borrador avisa, se recoge una sola vez y uno vacío no molesta
+- [arranque.test.ts](../../../apps/web/tests/arranque.test.ts) · 4 — la aplicación abre siempre en Inicio, también en el modo personal
+- [campus-construir.test.ts](../../../apps/web/tests/campus-construir.test.ts) · 3 — el mundo guarda si tiene campus, las zonas quitadas y el piso de cada pieza; los…
 - [chat-audit.test.ts](../../../apps/web/tests/chat-audit.test.ts) · 8 — DEEP-003: el cajón solo se vacía si el mensaje se ha admitido, y una edición en curso…
 - [chat-draft.test.ts](../../../apps/web/tests/chat-draft.test.ts) · 5 — lo escrito en una conversación no aparece en otra y sigue al volver
 - [chat-flow.test.ts](../../../apps/web/tests/chat-flow.test.ts) · 6 — no pierde, duplica ni desordena texto, sea cual sea la red o los fotogramas
@@ -86,16 +89,20 @@
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 4 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
 - [formato-chat.test.ts](../../../apps/web/tests/formato-chat.test.ts) · 2 — pasos separados por líneas en blanco son una lista; una sublista no reinicia los números
+- [gran-mundo-ia.test.ts](../../../apps/web/tests/gran-mundo-ia.test.ts) · 11 — construir en el gran mundo: el catálogo tiene formas propias y se guarda delante del…
 - [gran-mundo.test.ts](../../../apps/web/tests/gran-mundo.test.ts) · 17 — la misma semilla da siempre el mismo mundo y otra semilla da otro
 - [hojas.test.ts](../../../apps/web/tests/hojas.test.ts) · 3 — los números se leen y se escriben en español
 - [knowledge-read-model.test.ts](../../../apps/web/tests/knowledge-read-model.test.ts) · 2 — foreign, expired and duplicate references fail closed
 - [live-document-model.test.ts](../../../apps/web/tests/live-document-model.test.ts) · 2 — foreign tenant and duplicate identifiers rejected
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
 - [live-task-board.test.ts](../../../apps/web/tests/live-task-board.test.ts) · 2 — waiting and unknown states never become success
+- [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 4 — los mundos de partida son válidos y cada uno lleva a quien entra
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
+- [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected; knowledge stays a live-only pilot
+- [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
 - [product-code-work.test.ts](../../../apps/web/tests/product-code-work.test.ts) · 3 — read validates source response and rejects duplicate work IDs
@@ -119,11 +126,15 @@
 - [product-project-board.test.ts](../../../apps/web/tests/product-project-board.test.ts) · 2 — project lifecycle remains distinct from runtime execution
 - [product-work-schedule.test.ts](../../../apps/web/tests/product-work-schedule.test.ts) · 2 — agenda excludes completed work, missing dates and planning records
 - [product-work.test.ts](../../../apps/web/tests/product-work.test.ts) · 7 — execution states retain different business meanings
+- [pueblo.test.ts](../../../apps/web/tests/pueblo.test.ts) · 4 — un mundo antiguo se lleva al prado sin cambiar cómo estaba colocado y sin tocar el…
 - [real-session.test.ts](../../../apps/web/tests/real-session.test.ts) · 1 — sesión real
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
+- [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él
+- [semana.test.ts](../../../apps/web/tests/semana.test.ts) · 6 — lee lo que escriben, con acentos, guiones y nombres del juego
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado
 - [studio-chat.test.ts](../../../apps/web/tests/studio-chat.test.ts) · 9 — entrar en Gaming abre el chat de Gonzo y salir devuelve el que había
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact
+- [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session
 - [whatsapp-read-model.test.ts](../../../apps/web/tests/whatsapp-read-model.test.ts) · 3 — provider acceptance is not delivery
 - [world-studio.test.ts](../../../apps/web/tests/world-studio.test.ts) · 9 — tocar usa la herramienta una sola vez, aunque el dedo tiemble
@@ -145,6 +156,7 @@
 - [ag12-business-summary.test.ts](../../../tests/ag12-business-summary.test.ts) · 1 — AG12 business summary preserves uncertainty and exact receipt identity
 - [ag12-professional-projection.test.ts](../../../tests/ag12-professional-projection.test.ts) · 1 — AG12 projection intersects exact role and catalog, and revokes stale context
 - [agency-bootstrap.test.ts](../../../tests/agency-bootstrap.test.ts) · 6 — las SOPs de la agencia son ejecutables: schema, allowlist y capacidades
+- [agenda-en-el-chat.test.ts](../../../tests/agenda-en-el-chat.test.ts) · 2 — la agenda se lleva hablando
 - [agenda.test.ts](../../../tests/agenda.test.ts) · 3 — rutinas: calendario del motor, sin continuas ni inactivas
 - [agent-api.test.ts](../../../tests/agent-api.test.ts) · 9 — agent API requires a session and reports the actual worker state
 - [agent-persona.test.ts](../../../tests/agent-persona.test.ts) · 11 — agentPersonaSchema: valida una persona minima (Laia)
@@ -178,7 +190,8 @@
 - [agntes-workspace-registry.test.ts](../../../tests/agntes-workspace-registry.test.ts) · 1 — G29 distinguishes registered workspace from presentation fallback
 - [alerts.test.ts](../../../tests/alerts.test.ts) · 4 — alerta que cumple condiciÃƒÂ³n dispara
 - [analytics-overview.test.ts](../../../tests/analytics-overview.test.ts) · 6 — agrega el tenant activo: tareas, importes y cartera
-- [antesala.test.ts](../../../tests/antesala.test.ts) · 3 — no actúa hasta que existe antesala; después rechaza otras ramas y otros repos
+- [anonimiza.test.ts](../../../tests/anonimiza.test.ts) · 2 — quita a la persona y deja la conversación
+- [antesala.test.ts](../../../tests/antesala.test.ts) · 5 — no actúa hasta que existe antesala; después rechaza otras ramas y otros repos
 - [api.test.ts](../../../tests/api.test.ts) · 8 — API protects private data and rejects unrelated web origins
 - [audit-bridge-integration.test.ts](../../../tests/audit-bridge-integration.test.ts) · 1 — registered kernel bridges project audit and notifications, metrics and a bus-to-kernel…
 - [audit-bridge-wiring.test.ts](../../../tests/audit-bridge-wiring.test.ts) · 1 — bridge evidence requires an exported function and real import/call syntax rather than…
@@ -189,6 +202,7 @@
 - [autonomous-tenant.test.ts](../../../tests/autonomous-tenant.test.ts) · 2 — la empresa fija se aplica aunque el usuario pertenezca a dos
 - [backup-postgres.test.ts](../../../tests/backup-postgres.test.ts) · 1 — el backup de PostgreSQL recupera chats y archivos de dos empresas
 - [backup-restore.test.ts](../../../tests/backup-restore.test.ts) · 3 — backup conserva todos los archivos y su contenido íntegro
+- [borrar-y-olvidar.test.ts](../../../tests/borrar-y-olvidar.test.ts) · 1 — borrar un chat: por defecto queda la memoria; con «olvidar», no queda ni rastro
 - [browser.test.ts](../../../tests/browser.test.ts) · 16 — browser API reopens an owned profile at the edited address and renews console access
 - [business-command-studio.test.ts](../../../tests/business-command-studio.test.ts) · 8 — all demo fixtures have valid intervals and resolvable dependencies
 - [business-graph.test.ts](../../../tests/business-graph.test.ts) · 17 — createEntity guarda provenance obligatoria
@@ -207,7 +221,10 @@
 - [captura-conocimiento.test.ts](../../../tests/captura-conocimiento.test.ts) · 2 — el propietario la enciende, la grabación se lee una vez y el equipo puede usarla
 - [centro-mando-espacial.test.ts](../../../tests/centro-mando-espacial.test.ts) · 3 — el saludo sigue la hora local
 - [chat-continuidad.test.ts](../../../tests/chat-continuidad.test.ts) · 5 — si no se guarda la respuesta, el aviso pide conservarla y nunca crear otra conversación
+- [chat-fotos.test.ts](../../../tests/chat-fotos.test.ts) · 4 — la foto del mensaje, o la de hace poco, se entrega con su tipo real
+- [chat-por-agente.test.ts](../../../tests/chat-por-agente.test.ts) · 6 — los nombres son los mismos en el servidor y en la web
 - [chat-views.test.ts](../../../tests/chat-views.test.ts) · 3 — cada vista trae datos reales, dice de cuándo son y se calla lo que no sabe
+- [chats-semanales.test.ts](../../../tests/chats-semanales.test.ts) · 2 — el correo semanal: a su hora, una vez, sin copiar nada, y con baja de un toque
 - [code-bridge-url.test.ts](../../../tests/code-bridge-url.test.ts) · 1 — CODE_BRIDGE_URL solo admite el propio servidor y sin ella conserva la direccion de Fly
 - [code-campaign-store.test.ts](../../../tests/code-campaign-store.test.ts) · 1 — campaign records are scoped, versioned and do not grant task authority
 - [code-proxy.test.ts](../../../tests/code-proxy.test.ts) · 1 — CODE requires the active canonical owner and isolates the bridge credential
@@ -263,9 +280,12 @@
 - [dead-letter.test.ts](../../../tests/dead-letter.test.ts) · 6 — enqueue mueve 10 tareas al dead-letter
 - [deferred-actions.test.ts](../../../tests/deferred-actions.test.ts) · 6 — importe pequeno: 1 firma programa y ejecuta tras la ventana
 - [demo-model.test.ts](../../../tests/demo-model.test.ts) · 6 — aquarium research distinguishes exhibit entries from navigation and only quotes…
+- [despertador.test.ts](../../../tests/despertador.test.ts) · 8 — suena a la hora del reloj de quien la puso, y solo si tiene alarma
 - [directorio-vivo.test.ts](../../../tests/directorio-vivo.test.ts) · 2 — dice de qué sabe cada uno, lo previsto hoy y lo terminado, sin dar por hecho lo previsto
 - [edit-lock.test.ts](../../../tests/edit-lock.test.ts) · 6 — acquire: primer usuario obtiene el lock
-- [elia.test.ts](../../../tests/elia.test.ts) · 6 — Elia: el programa y su isla salen de las fichas, y lo que no sabe lo dice
+- [elia-mente.test.ts](../../../tests/elia-mente.test.ts) · 10 — Mente de Elia: nota qué está pasando y no analiza un saludo
+- [elia-obedece.test.ts](../../../tests/elia-obedece.test.ts) · 3 — sígueme, quédate y llévame; hablar de otra cosa no la mueve
+- [elia.test.ts](../../../tests/elia.test.ts) · 5 — Elia: contesta siempre ella, y lo que sabe lo lee antes
 - [engine.test.ts](../../../tests/engine.test.ts) · 6 — two workers claim one task only once
 - [entity-resolver.test.ts](../../../tests/entity-resolver.test.ts) · 1 — entity resolver encuentra por CIF
 - [espacio.test.ts](../../../tests/espacio.test.ts) · 11 — cuenta: el enlace se usa una vez, la contraseña es de la persona y entrar no revela…
@@ -281,6 +301,7 @@
 - [format.test.ts](../../../tests/format.test.ts) · 5 — fmtDur segundos
 - [fractal-identity-reconciliation.test.ts](../../../tests/fractal-identity-reconciliation.test.ts) · 2 — G04.01: FRACTAL identities retain provenance, homonyms and quarantine
 - [fractal-reconciled-organization.test.ts](../../../tests/fractal-reconciled-organization.test.ts) · 1 — G05: complete FRACTAL organization preserves identity boundaries
+- [gestoria-fichas.test.ts](../../../tests/gestoria-fichas.test.ts) · 3 — solo usa capacidades que existen y que no cambian nada
 - [goal-principal.test.ts](../../../tests/goal-principal.test.ts) · 1 — crear una meta conserva el objetivo aunque la ejecución quede bloqueada sin rol
 - [google.test.ts](../../../tests/google.test.ts) · 25 — mail reads nested plain text and attachment references over authenticated Gmail paths
 - [guardrails.test.ts](../../../tests/guardrails.test.ts) · 2 — checkTaskCreation bloquea al superar cuota
@@ -288,6 +309,7 @@
 - [hojas.test.ts](../../../tests/hojas.test.ts) · 1 — hojas: privadas hasta compartirlas, con control de versión
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
+- [juntos.test.ts](../../../tests/juntos.test.ts) · 3 — una ficha y su aviso quedan juntos, o ninguno
 - [jwt-authz.test.ts](../../../tests/jwt-authz.test.ts) · 10 — un JWT valido sin membresia no entra; con la membresia dada de alta, entra en ese tenant
 - [kernel-coherence.test.ts](../../../tests/kernel-coherence.test.ts) · 12 — el tenant del contexto manda aunque el resolver cambie entre operaciones
 - [kernel-consolidate.test.ts](../../../tests/kernel-consolidate.test.ts) · 4 — consolidate detecta duplicados por contenido
@@ -307,19 +329,23 @@
 - [llamada-rapida-hora.test.ts](../../../tests/llamada-rapida-hora.test.ts) · 3 — solo en una llamada se pide pensar lo justo, y el resto del encargo no cambia
 - [log.test.ts](../../../tests/log.test.ts) · 4 — redact elimina authorization, apiKey, password, token
 - [mediateca.test.ts](../../../tests/mediateca.test.ts) · 3 — mediateca: sube vídeo y foto, clasifica, edita y aísla por dueño
+- [memoria-una.test.ts](../../../tests/memoria-una.test.ts) · 4 — Elia encuentra después lo que le contaron
 - [memory.test.ts](../../../tests/memory.test.ts) · 5 — crear memoria con category y tags
 - [mixed-organization.test.ts](../../../tests/mixed-organization.test.ts) · 2 — G05.02: mixed organization binds descriptive positions, not grants
 - [model-chain-resilience.test.ts](../../../tests/model-chain-resilience.test.ts) · 7 — normaliza openrouter al proveedor OpenAI-compatible
 - [model-worker.test.ts](../../../tests/model-worker.test.ts) · 1 — CopilotKit model worker executes server tools and persists the confirmed outcome
+- [modelos-chat.test.ts](../../../tests/modelos-chat.test.ts) · 5 — Modelos: cada app tiene modelos con llave y ninguno repetido
 - [modelos.test.ts](../../../tests/modelos.test.ts) · 7 — the committed table is valid and everyone defaults to Muse Contributor
 - [motores.test.ts](../../../tests/motores.test.ts) · 3 — Modelos: cada motor usa su llave y ninguna prestada
-- [mundos.test.ts](../../../tests/mundos.test.ts) · 3 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
+- [mundos.test.ts](../../../tests/mundos.test.ts) · 9 — cada uno guarda los suyos; compartido lo edita el equipo y solo su dueño lo borra
 - [node-ref.test.ts](../../../tests/node-ref.test.ts) · 6 — canonicalNode normaliza acentos, mayusculas y espacios
 - [oauth-account-aliases.test.ts](../../../tests/oauth-account-aliases.test.ts) · 2 — los alias mal escritos no se aceptan
 - [oauth.test.ts](../../../tests/oauth.test.ts) · 6 — old refresh cannot overwrite a newly connected Google account
+- [observatorio-tests-salud.test.ts](../../../tests/observatorio-tests-salud.test.ts) · 5 — observatorio: un log ausente no equivale a cero tests ni cero fallos
 - [observer-status.test.ts](../../../tests/observer-status.test.ts) · 1 — solo el fundador activo consulta el estado de Observer y sus límites efectivos
 - [openbot.test.ts](../../../tests/openbot.test.ts) · 13 — OpenBot is disabled by default and cannot call a supplied transport
 - [operational-facts.test.ts](../../../tests/operational-facts.test.ts) · 1 — operational facts group persisted events in an explicit tenant and half-open period
+- [oyentes-recuperan.test.ts](../../../tests/oyentes-recuperan.test.ts) · 2 — una reacción perdida se propone al volver, una sola vez y sin avisar dos veces
 - [pdf.test.ts](../../../tests/pdf.test.ts) · 7 — sample is an actual two-page PDF with blank fillable fields
 - [permissions.test.ts](../../../tests/permissions.test.ts) · 3 — agentRoleSchema acepta rol con permissions
 - [persistence.test.ts](../../../tests/persistence.test.ts) · 2 — fresh nested data directory starts and survives a database restart
@@ -344,15 +370,18 @@
 - [rag.test.ts](../../../tests/rag.test.ts) · 5 — embedTexts embeds in parallel under a bounded number of in-flight calls
 - [reacciones-sencillas.test.ts](../../../tests/reacciones-sencillas.test.ts) · 1 — cliente nuevo: una propuesta con su nombre, sin repetirse, sin crear trabajos y sin…
 - [reality-reader.test.ts](../../../tests/reality-reader.test.ts) · 4 — scope and independent content decision, same human in two companies
+- [recuerdo-en-frases.test.ts](../../../tests/recuerdo-en-frases.test.ts) · 2 — cada hecho se cuenta con su autor y su resultado, sin vender lo que no se hizo
 - [regalo.test.ts](../../../tests/regalo.test.ts) · 1 — el hijo y el fundador entran por el mismo enlace y hablan con LAIA y Gonzo de verdad
 - [registry.test.ts](../../../tests/registry.test.ts) · 3 — registry: dashboard pasa el schema
 - [reingest.test.ts](../../../tests/reingest.test.ts) · 2 — reingest endpoint existe y responde a POST
+- [reloj-puntual.test.ts](../../../tests/reloj-puntual.test.ts) · 3 — las 9 son las 9 de quien lo pide, en invierno y en verano
 - [rescate-fast-turn-composition.test.ts](../../../tests/rescate-fast-turn-composition.test.ts) · 3 — Fast usa la referencia autorizada sin filas y despacha los mensajes del sobre
 - [response-edit-patch.test.ts](../../../tests/response-edit-patch.test.ts) · 5 — selective patch preserves surrounding text
 - [response-format.test.ts](../../../tests/response-format.test.ts) · 4 — inline formatting preserves the surrounding response
 - [retry.test.ts](../../../tests/retry.test.ts) · 7 — retryWithBackoff reintenta y termina con éxito
 - [search-engine.test.ts](../../../tests/search-engine.test.ts) · 12 — las tildes y la ñ son letras, no separadores
 - [segundo-intento.test.ts](../../../tests/segundo-intento.test.ts) · 5 — si empieza a tiempo no se pide dos veces
+- [sin-adivinar-empresa.test.ts](../../../tests/sin-adivinar-empresa.test.ts) · 3 — quien no tiene empresa no cae en el cajón común
 - [slow-nota-mal-escrita.test.ts](../../../tests/slow-nota-mal-escrita.test.ts) · 3 — una respuesta cortada se vuelve a pedir y la nota no se pierde
 - [slow-optional-dimensions.test.ts](../../../tests/slow-optional-dimensions.test.ts) · 4 — una estimación opcional mal escrita queda vacía y la nota se conserva
 - [slow-turn-context.test.ts](../../../tests/slow-turn-context.test.ts) · 5 — Slow receives both sides of the conversation, JEV classifies the note and Fast gets it…
@@ -376,6 +405,8 @@
 - [tenant-suspension-worker.test.ts](../../../tests/tenant-suspension-worker.test.ts) · 1 — el worker no reclama tareas de una empresa suspendida y las reanuda al levantarla
 - [tenant-worker-claim.test.ts](../../../tests/tenant-worker-claim.test.ts) · 3 — el worker reclama tambien la tarea de la segunda empresa del usuario
 - [tools-reducer.test.ts](../../../tests/tools-reducer.test.ts) · 6 — RUN_STARTED resetea la lista
+- [tope-de-gasto.test.ts](../../../tests/tope-de-gasto.test.ts) · 1 — cuenta más de mil llamadas en un día y deja fuera las de ayer
+- [tope-del-dia.test.ts](../../../tests/tope-del-dia.test.ts) · 1 — el tope del día corta antes de gastar
 - [trans-provider-readiness.test.mjs](../../../tests/trans-provider-readiness.test.mjs) · 12 — every contract name is registered or explicitly campaign-only
 - [trans01-approval-binding.test.ts](../../../tests/trans01-approval-binding.test.ts) · 21 — una aprobacion completa autoriza exactamente ese contenido
 - [trans01-approval-hash-race.test.ts](../../../tests/trans01-approval-hash-race.test.ts) · 4 — una edicion entre la lectura y el claim no aprueba la revision nueva
@@ -503,6 +534,7 @@
 - [viva04-diagnostic-session.test.ts](../../../tests/viva04-diagnostic-session.test.ts) · 6 — observer accepts server receipt without operational authority
 - [viva09-pattern-route.test.ts](../../../tests/viva09-pattern-route.test.ts) · 1 — SOP compilation serves an inactive draft only within the owner's active tenant
 - [voice-v2-media-lifecycle.test.ts](../../../tests/voice-v2-media-lifecycle.test.ts) · 7 — C05 lifecycle checks tenant authorization before opening media
+- [voz-no-marca-dos-veces.test.ts](../../../tests/voz-no-marca-dos-veces.test.ts) · 1 — un corte no libera la llamada; un «no» claro sí
 - [waiting-cards.test.ts](../../../tests/waiting-cards.test.ts) · 6 — las candidatas salen de registros reales, sin modelo, y dicen cuál las justifica
 - [web-api-body.test.ts](../../../tests/web-api-body.test.ts) · 1 — ninguna llamada de la web manda el cuerpo ya convertido
 - [web-comercial.test.ts](../../../tests/web-comercial.test.ts) · 5 — www entrega la portada, lo legal y sus fotos
@@ -538,7 +570,9 @@
 
 ## tests/arquitectura
 
+- [ciclos.test.ts](../../../tests/arquitectura/ciclos.test.ts) · 1 — no hay dependencias en círculo al ejecutar
 - [reglas.test.ts](../../../tests/arquitectura/reglas.test.ts) · 8 — regla 1: ningun fichero nuevo define herramientas ejecutables para un LLM
+- [sello.test.ts](../../../tests/arquitectura/sello.test.ts) · 3 — vale el sello del mismo contenido y de nadie más
 
 ## tests/authz
 
@@ -587,11 +621,16 @@
 - [cyber-package.test.ts](../../../tests/capacidades/cyber-package.test.ts) · 3 — C8 cyber retains closed input, tenant binding and delegation evidence
 - [dogfooding-final-packages.test.ts](../../../tests/capacidades/dogfooding-final-packages.test.ts) · 3 — resolved tarballs install the full C8 candidate set atomically through the common…
 - [espacios.test.ts](../../../tests/capacidades/espacios.test.ts) · 5 — documentos.subir + documentos.listar: multipart real, metadatos acotados, bytes y…
+- [formacion-package.test.ts](../../../tests/capacidades/formacion-package.test.ts) · 5 — manifiesto de 11 capacidades coherente con agntia-formacion
+- [formacion-vertical.test.ts](../../../tests/capacidades/formacion-vertical.test.ts) · 2 — formacion: 11 capacidades instaladas por C8 y ejecutadas por el worker con recibo
+- [gestoria-package.test.ts](../../../tests/capacidades/gestoria-package.test.ts) · 10 — manifiesto de 167 capacidades coherente con gestoria
+- [gestoria-vertical.test.ts](../../../tests/capacidades/gestoria-vertical.test.ts) · 3 — gestoria: 167 capacidades instaladas por C8 y ejecutadas por el worker con recibo
 - [google-read-authorization.test.ts](../../../tests/capacidades/google-read-authorization.test.ts) · 4 — Google read binding denies missing scope, foreign tenant, revoked consent and…
 - [google-read-cancellation.test.ts](../../../tests/capacidades/google-read-cancellation.test.ts) · 2 — Google Drive HTTP cancellation propagates from the execution signal
 - [google-read-package.test.ts](../../../tests/capacidades/google-read-package.test.ts) · 7 — C8 Drive connector rejects foreign identity, forged connection and revocation
 - [google-read-pin-cli.test.ts](../../../tests/capacidades/google-read-pin-cli.test.ts) · 1 — native Drive pin generation does not read unrelated child artifacts
 - [google-read-vertical.test.ts](../../../tests/capacidades/google-read-vertical.test.ts) · 5 — installed Drive read passes the existing governed operation circuit, with denial and…
+- [hablar-y-hacer.test.ts](../../../tests/capacidades/hablar-y-hacer.test.ts) · 1 — Antonio hace el presupuesto que le pides, a su nombre y una sola vez; Carla dice quién…
 - [iamotion-package.test.ts](../../../tests/capacidades/iamotion-package.test.ts) · 4 — C8 package stages exactly one pinned capability, without invoking compiler
 - [iamotion-real.test.ts](../../../tests/capacidades/iamotion-real.test.ts) · 2 — installed IAMotion compiles real bounded motion timeline
 - [marketing-package.test.ts](../../../tests/capacidades/marketing-package.test.ts) · 4 — marketing C8 stages only pinned reference-only capacity
@@ -609,7 +648,7 @@
 - [sops-calidad.test.ts](../../../tests/capacidades/sops-calidad.test.ts) · 3 — N3: las 12 recetas históricas cumplen la estructura de receta buena
 - [sops-captar.test.ts](../../../tests/capacidades/sops-captar.test.ts) · 1 — N5: las 13 recetas de captar corren enteras con datos de ejemplo
 - [sops-carga-plan.test.ts](../../../tests/capacidades/sops-carga-plan.test.ts) · 1 — N9: la carga en una empresa existente solo crea lo que falta y no pisa nada
-- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 65 recetas con estructura, relevo, referencias y herramientas válidas
+- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 99 recetas con estructura, relevo, referencias y herramientas válidas
 - [sops-dirigir.test.ts](../../../tests/capacidades/sops-dirigir.test.ts) · 1 — N8: cuidar y dirigir corre entero con datos de ejemplo
 - [sops-entregar-dinero.test.ts](../../../tests/capacidades/sops-entregar-dinero.test.ts) · 1 — N7: entregar y dinero corren enteras con datos de ejemplo
 - [sops-runtime.test.ts](../../../tests/capacidades/sops-runtime.test.ts) · 3 — sop.ejecutar.api + runtime: admisión idempotente, worker, evidencia y artefacto persistido
@@ -744,6 +783,7 @@
 
 ## tests/examen
 
+- [certeza.test.ts](../../../tests/examen/certeza.test.ts) · 1 — cada nota llega con lo segura que es, en claro
 - [decisiones.test.ts](../../../tests/examen/decisiones.test.ts) · 1 — una decisión y un riesgo pasan a la memoria de la persona y salen en otro chat
 - [documentos.test.ts](../../../tests/examen/documentos.test.ts) · 6 — cada trozo lleva el título de su apartado y las tablas repiten su cabecera
 - [drive.test.ts](../../../tests/examen/drive.test.ts) · 1 — Drive: entra, cambia, se retira y no se mezcla entre personas
@@ -771,6 +811,7 @@
 
 ## tests/github
 
+- [alarma.test.ts](../../../tests/github/alarma.test.ts) · 1 — la alarma despierta al agente, que guarda en su rama y en ninguna otra
 - [chat.test.ts](../../../tests/github/chat.test.ts) · 1 — un profesional y LAIA usan el GitHub de quien habla; otra empresa no lo ve
 - [github.test.ts](../../../tests/github/github.test.ts) · 4 — sin llave o sin terminar la autorización no hay herramientas
 - [personal.test.ts](../../../tests/github/personal.test.ts) · 5 — la cuenta que ya está en Composio queda conectada sin autorizar otra vez
@@ -804,7 +845,7 @@
 - [servidor.test.ts](../../../tests/llamadas/servidor.test.ts) · 1 — cada profesional llama con su voz y su cara, y las llaves no salen
 - [simli.test.ts](../../../tests/llamadas/simli.test.ts) · 3 — pasa de 24 a 16 kHz sin cambiar el tono, sin cortes entre trozos y sin colar lo que no…
 - [tiempos.test.ts](../../../tests/llamadas/tiempos.test.ts) · 3 — los tramos suman el total, desde que se calla hasta que se oye
-- [voz-propia.test.ts](../../../tests/llamadas/voz-propia.test.ts) · 10 — las voces propias salen junto a las de ElevenLabs y se eligen igual; nadie cambia de…
+- [voz-propia.test.ts](../../../tests/llamadas/voz-propia.test.ts) · 10 — solo hay voces propias: ni la lista ni quien no ha elegido usan ElevenLabs
 - [voz.test.ts](../../../tests/llamadas/voz.test.ts) · 14 — cambia de uno a otro varias veces seguidas: cada uno con su voz y su cara
 
 ## tests/load
@@ -841,6 +882,7 @@
 
 - [chat-surface-regression.test.ts](../../../tests/transversal/chat-surface-regression.test.ts) · 6 — full chat excludes alternate floating presentation
 - [contract.test.ts](../../../tests/transversal/contract.test.ts) · 6 — una propuesta de transferencia nunca lleva autoridad
+- [conversacion-real-agente.test.ts](../../../tests/transversal/conversacion-real-agente.test.ts)
 - [conversacion-real-encargo.test.ts](../../../tests/transversal/conversacion-real-encargo.test.ts)
 - [conversacion-real-herramientas.test.ts](../../../tests/transversal/conversacion-real-herramientas.test.ts)
 - [conversacion-real-postgres.test.ts](../../../tests/transversal/conversacion-real-postgres.test.ts)

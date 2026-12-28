@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 179 archivos, 21.999 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 187 archivos, 22.722 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -80,7 +80,7 @@ Páginas estáticas y legales.
 - [cookie-consent.css](../../../apps/site/cookie-consent.css) · 147 líneas — Misma pieza que en la app, adaptada al tema oscuro de la landing publicada. Fija, sin desplazar el contenido.
 - [cookie-consent.js](../../../apps/site/cookie-consent.js) · 148 líneas — Consentimiento real en la landing estática. Cinco segundos de espera, sin cargar servicios opcionales.
 - [cookies.html](../../../apps/site/cookies.html) · 6 líneas — Política de cookies.
-- [index.html](../../../apps/site/index.html) · 180 líneas — Portada del sitio estático.
+- [index.html](../../../apps/site/index.html) · 184 líneas — Portada del sitio estático.
 - [privacidad.html](../../../apps/site/privacidad.html) · 11 líneas — Política de privacidad.
 - [terminos.html](../../../apps/site/terminos.html) · 9 líneas — Términos del servicio.
 - [transparencia-ia.html](../../../apps/site/transparencia-ia.html) · 6 líneas — Transparencia sobre el uso de IA.
@@ -96,14 +96,14 @@ Navegador aislado: arranque y pruebas.
 
 Servicio de navegador.
 
-- [browser.ts](../../../apps/worker/src/browser.ts) · 395 líneas · lo usa server.ts · 1 prueba — Sesiones de navegador: abrir, navegar, capturar y cerrar. Dentro: `validateSessionId`, `createBrowserManager`, `Session`.
+- [browser.ts](../../../apps/worker/src/browser.ts) · 444 líneas · lo usa server.ts · 1 prueba — Sesiones de navegador: abrir, navegar, capturar y cerrar. Dentro: `validateSessionId`, `createBrowserManager`, `Session`.
 - [demo-entry.ts](../../../apps/worker/src/demo-entry.ts) · 25 líneas · ningún archivo lo importa — Arranque del navegador para la demostración.
 - [downloads.ts](../../../apps/worker/src/downloads.ts) · 161 líneas · lo usa browser.ts · 1 prueba — Descargas de PDF con límite de tamaño. Dentro: `MAX_DOWNLOAD_BYTES`, `readDownloadFailures`, `capturePdfDownload`, `PdfDownload`, `DownloadFailure`.
 - [errors.ts](../../../apps/worker/src/errors.ts) · 11 líneas · lo usan 3 — Errores del navegador. Dentro: `WorkerError`.
 - [index.ts](../../../apps/worker/src/index.ts) · 29 líneas · se arranca aparte — Arranque del servicio de navegador.
 - [network.ts](../../../apps/worker/src/network.ts) · 98 líneas · lo usan 2 · 1 prueba — Impide visitar direcciones privadas o internas. Dentro: `isPublicIp`, `validatePublicUrl`, `Resolver`.
 - [proxy.ts](../../../apps/worker/src/proxy.ts) · 92 líneas · lo usa browser.ts · 1 prueba — Salida a internet solo hacia direcciones comprobadas. Dentro: `startEgressProxy`.
-- [server.ts](../../../apps/worker/src/server.ts) · 130 líneas · lo usan 2 · 1 prueba — Rutas del servicio de navegador. Dentro: `createWorkerServer`.
+- [server.ts](../../../apps/worker/src/server.ts) · 132 líneas · lo usan 2 · 1 prueba — Rutas del servicio de navegador. Dentro: `createWorkerServer`.
 
 ## clientes/_academia
 
@@ -115,18 +115,20 @@ Empresa de ejemplo tipo academia, solo para pruebas.
 
 Procedimientos de la empresa Agntia.
 
-- [sops.ts](../../../clientes/agntia/sops.ts) · 32 líneas · lo usa seed-sops-agency.ts · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
+- [sops.ts](../../../clientes/agntia/sops.ts) · 36 líneas · lo usan 2 · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
 
 ## clientes/agntia/sops
 
 Recetas de la empresa por área.
 
-- [base.ts](../../../clientes/agntia/sops/base.ts) · 108 líneas · lo usan 7 — Piezas comunes de las recetas de la empresa (tenant `agntia`). Dentro: `REGLAS`, `instruccion`, `revision`, `guardar`, `receta`.
+- [base.ts](../../../clientes/agntia/sops/base.ts) · 108 líneas · lo usan 9 — Piezas comunes de las recetas de la empresa (tenant `agntia`). Dentro: `REGLAS`, `instruccion`, `revision`, `guardar`, `receta`.
 - [captar.ts](../../../clientes/agntia/sops/captar.ts) · 866 líneas · lo usa sops.ts · 1 prueba — Recetas del área: captar. Se reexportan desde clientes/agntia/sops.ts. Dentro: `captarSops`.
 - [dinero.ts](../../../clientes/agntia/sops/dinero.ts) · 598 líneas · lo usa sops.ts · 1 prueba — Recetas del área: dinero. Se reexportan desde clientes/agntia/sops.ts. Dentro: `dineroSops`.
 - [dirigir.ts](../../../clientes/agntia/sops/dirigir.ts) · 498 líneas · lo usa sops.ts · 1 prueba — Recetas del área: dirigir. Se reexportan desde clientes/agntia/sops.ts. Dentro: `dirigirSops`.
 - [entregar.ts](../../../clientes/agntia/sops/entregar.ts) · 573 líneas · lo usa sops.ts · 1 prueba — Recetas del área: entregar. Se reexportan desde clientes/agntia/sops.ts. Dentro: `entregarSops`.
-- [jugar.ts](../../../clientes/agntia/sops/jugar.ts) · 92 líneas · lo usa sops.ts — Recetas del área: jugar (Gonzo, creación de videojuegos). Se reexportan desde clientes/agntia/sops.ts. Dentro: `jugarSops`.
+- [formacion.ts](../../../clientes/agntia/sops/formacion.ts) · 158 líneas · lo usa sops.ts — Recetas deterministas para el curso de reels de Agntia Formacion (fichas, guion, aprendizaje, derechos y editor). Dentro: `formacionSops`.
+- [gestoria.ts](../../../clientes/agntia/sops/gestoria.ts) · 255 líneas · lo usa sops.ts — Recetas deterministas de gestoria para autonomos y pymes. Dentro: `gestoriaSops`.
+- [jugar.ts](../../../clientes/agntia/sops/jugar.ts) · 119 líneas · lo usa sops.ts — Recetas del área: jugar (Gonzo, creación de videojuegos). Se reexportan desde clientes/agntia/sops.ts. Dentro: `jugarSops`.
 - [legal.ts](../../../clientes/agntia/sops/legal.ts) · 363 líneas · lo usa sops.ts · 1 prueba — Recetas del área: legal. Se reexportan desde clientes/agntia/sops.ts. Dentro: `legalSops`.
 - [vender.ts](../../../clientes/agntia/sops/vender.ts) · 467 líneas · lo usa sops.ts · 1 prueba — Recetas del área: vender. Se reexportan desde clientes/agntia/sops.ts. Dentro: `venderSops`.
 
@@ -142,13 +144,17 @@ Publicación automática en el servidor.
 
 - [publicar.sh](../../../infra/servidor/publicar.sh) · 49 líneas — Instala en este servidor lo último de la rama `produccion`. Prepara la versión nueva aparte, cambia de golpe y, si la app no responde, vuelve a la anterior.
 
+## infra/servidor/antesala
+
+- [interruptor.sh](../../../infra/servidor/antesala/interruptor.sh) · 14 líneas — Enciende o apaga SOLO la antesala según lo elegido en Ajustes. No toca la app real ni borra datos.
+
 ## infra/servidor/voz
 
 Voz y dictado propios.
 
 - [decir.py](../../../infra/servidor/voz/decir.py) · 82 líneas — Cifras, horas, fechas y euros en palabras: el modelo de voz solo lee bien texto corrido.
 - [instalar.sh](../../../infra/servidor/voz/instalar.sh) · 42 líneas — Instala o actualiza la voz y el dictado propios. Como root, desde esta carpeta. No toca la aplicación.
-- [oido.py](../../../infra/servidor/voz/oido.py) · 159 líneas — Dictado propio de Agntia (Nemotron 3.5 ASR, español). Solo escucha en 127.0.0.1 y pide llave.
+- [oido.py](../../../infra/servidor/voz/oido.py) · 185 líneas — Dictado propio de Agntia (Parakeet TDT 0.6B v3, español). Solo escucha en 127.0.0.1 y pide llave.
 - [voz.py](../../../infra/servidor/voz/voz.py) · 144 líneas — Voz propia de Agntia (Pocket TTS, español). Solo escucha en 127.0.0.1 y pide llave.
 
 ## scripts
@@ -164,6 +170,7 @@ Voz y dictado propios.
 - [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 203 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
 - [capability-pins.ts](../../../scripts/capability-pins.ts) · 37 líneas — Calcula las versiones fijadas de los paquetes.
 - [cargar-historias.ts](../../../scripts/cargar-historias.ts) · 74 líneas · 1 prueba — Carga la historia por jornadas de los siete profesionales desde una copia local del repositorio privado de la empresa. Dentro: `FOLDERS`, `leerHistorias`, `cargarHistorias`.
+- [cargar-recetas.ts](../../../scripts/cargar-recetas.ts) · 85 líneas · 1 prueba — Deja a cada profesional sus primeras recetas: las guarda y se las asigna por la activación con recibo de siempre. Dentro: `PRIMERAS`, `cargarRecetas`.
 - [check-cognition-timeline.mjs](../../../scripts/check-cognition-timeline.mjs) · 61 líneas — Prueba en navegador la línea de análisis, con datos inventados.
 - [check-legal-site.mjs](../../../scripts/check-legal-site.mjs) · 67 líneas — Comprueba las páginas legales.
 - [classify-test-failures.mjs](../../../scripts/classify-test-failures.mjs) · 91 líneas — Separa los fallos de pruebas nuevos de los conocidos.
@@ -183,7 +190,9 @@ Voz y dictado propios.
 - [migrate-tenant-membership.ts](../../../scripts/migrate-tenant-membership.ts) · 41 líneas — Migración: unifica la pertenencia de usuarios a empresas.
 - [migrate-tenant-scope.ts](../../../scripts/migrate-tenant-scope.ts) · 28 líneas — Migración: añade la empresa al propietario de cada registro.
 - [migrate-vertical-slice-records.ts](../../../scripts/migrate-vertical-slice-records.ts) · 100 líneas — Migración de registros antiguos a la forma actual.
-- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 12 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
+- [pin-formacion.ts](../../../scripts/pin-formacion.ts) · 13 líneas — Imprime el pin C8 del paquete nativo de Agntia Formacion. Uso: pnpm exec tsx scripts/pin-formacion.ts.
+- [pin-gestoria.ts](../../../scripts/pin-gestoria.ts) · 16 líneas — Imprime el pin C8 del paquete nativo de Agntia Gestoria. Uso: pnpm exec tsx scripts/pin-gestoria.ts.
+- [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 16 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.
 - [professional-corpus.ts](../../../scripts/professional-corpus.ts) · 107 líneas — Revisa, indexa y vincula un documento propio sin arrancar el chat ni los workers.
 - [provision-acme-tenant.ts](../../../scripts/provision-acme-tenant.ts) · 197 líneas — Alta canónica del tenant `acme` (E06).
 - [provision-agntia.ts](../../../scripts/provision-agntia.ts) · 159 líneas — Alta del tenant de la agencia y de su owner.
@@ -226,7 +235,8 @@ Preparar fichas de profesionales.
 
 Informe de la antesala.
 
-- [informe.mjs](../../../scripts/antesala/informe.mjs) · 139 líneas — Control e informe del PR antesala - main. Determinista: solo lee Git. Sale con 1 si el PR no viene de antesala o si main quedaría distinto de lo auditado.
+- [informe.mjs](../../../scripts/antesala/informe.mjs) · 141 líneas — Control e informe del PR antesala - main. Determinista: solo lee Git. Sale con 1 si el PR no viene de antesala o si main quedaría distinto de lo auditado.
+- [interruptor.mjs](../../../scripts/antesala/interruptor.mjs) · 5 líneas — Escribe «apagada» solo si la app lo dice sin dudas. Si no contesta, cuenta como encendida.
 
 ## scripts/audits
 
@@ -256,6 +266,7 @@ Comprobación de paquetes de marca.
 Comprobaciones de la CI.
 
 - [check-dsn.cjs](../../../scripts/ci/check-dsn.cjs) · 57 líneas — Valida un DSN Postgres sin imprimir la contrasena. Lo usa .github/workflows/configure-prod-db.yml antes de tocar Fly.
+- [sello.mjs](../../../scripts/ci/sello.mjs) · 40 líneas · 1 prueba — Decide si este código exacto ya pasó todas las pruebas, para no repetirlas. Ante la duda, dice que no. Dentro: `nombreDelSello`, `tieneSello`, `candidatos`.
 
 ## scripts/lib
 
@@ -303,7 +314,7 @@ Informes del observatorio.
 - [run-gates.ts](../../../scripts/observe/run-gates.ts) · 19 líneas — Ejecuta los gates del repo uno a uno y guarda {name, ok, seconds, tail} en JSON.
 - [runtime-informes.ts](../../../scripts/observe/runtime-informes.ts) · 129 líneas — Informes del runtime desplegado: para cada empresa que administra el usuario de observacion trae el informe del Taller del director, el censo, los SOPs con su ensayo y las alertas.
 - [superficies.ts](../../../scripts/observe/superficies.ts) · 34 líneas — Superficies (mega-apps y workspaces de la web): cuanto es real y cuanto demo. Cuenta llamadas a la API, texto de relleno, avisos "en construccion" y datos simulados.
-- [tests-salud.ts](../../../scripts/observe/tests-salud.ts) · 50 líneas — Salud de las pruebas: resultado de la suite completa del dia (salida TAP de `pnpm test`), tests que cambian de estado respecto a ayer, los mas lentos y la cobertura de ficheros de test por zona.
+- [tests-salud.ts](../../../scripts/observe/tests-salud.ts) · 73 líneas — Salud de las pruebas: resultado de la suite completa del dia (salida TAP de `pnpm test`), tests que cambian de estado respecto a ayer, los mas lentos y la cobertura de ficheros de test por zona.
 
 ## scripts/observe/lib
 

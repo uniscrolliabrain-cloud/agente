@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Kernel
 
-Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6045 líneas. [Volver al mapa](../CODIGO.md).
+Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6046 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/kernel
 
@@ -82,7 +82,7 @@ Grafo de pensamientos de cada turno.
 - [in-memory-store.ts](../../../apps/server/src/kernel/graph/in-memory-store.ts) · 132 líneas · lo usa index.ts · 1 prueba — Guarda turnos y pensamientos en memoria. Dentro: `InMemoryTurnStore`.
 - [port.ts](../../../apps/server/src/kernel/graph/port.ts) · 28 líneas · lo usan 2 — Contrato entre el kernel y el grafo de la empresa. Dentro: `GraphNode`, `GraphTimelineEntry`, `GraphPort`.
 - [progress.ts](../../../apps/server/src/kernel/graph/progress.ts) · 78 líneas · lo usan 5 · 2 pruebas — Avisos de progreso del análisis lento. Dentro: `progressKindSchema`, `progressEventSchema`, `progressStep`, `partialResult`, `readyResult`.
-- [promote.ts](../../../apps/server/src/kernel/graph/promote.ts) · 335 líneas · lo usan 3 · 1 prueba — Decide adónde va cada pensamiento: respuesta, memoria, grafo, registro o nada. Dentro: `Promoter`, `PromotionDeps`, `PromotionCounts`, `PromotionDestination`, `PromotionDecision`.
+- [promote.ts](../../../apps/server/src/kernel/graph/promote.ts) · 336 líneas · lo usan 3 · 1 prueba — Decide adónde va cada pensamiento: respuesta, memoria, grafo, registro o nada. Dentro: `Promoter`, `PromotionDeps`, `PromotionCounts`, `PromotionDestination`, `PromotionDecision`.
 - [rules.ts](../../../apps/server/src/kernel/graph/rules.ts) · 165 líneas · lo usan 2 · 1 prueba — Reglas explicitas de promocion. Dentro: `RULES`, `classify`, `checkTenant`, `classifyWithTenant`, `PromotionRule`.
 - [store-store.ts](../../../apps/server/src/kernel/graph/store-store.ts) · 407 líneas · lo usa index.ts · 3 pruebas — Guarda turnos y pensamientos en base de datos, por empresa. Dentro: `StoreTurnStore`, `StorePort`.
 - [store.ts](../../../apps/server/src/kernel/graph/store.ts) · 41 líneas · lo usan 5 — Contrato para guardar turnos y pensamientos. Dentro: `TurnStore`, `SnapshotImportCounts`.
