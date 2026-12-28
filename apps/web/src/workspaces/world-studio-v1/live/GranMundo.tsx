@@ -211,7 +211,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         },
       });
       made.ponerRamal(ramalActivo.current);
-      alturaExcursion.current = made.ponerExcursion(excursionActiva.current);
+      alturaExcursion.current = made.ponerExcursion(excursionActiva.current, progressRef.current.done.includes(MISION_ARCHIVO.id));
     } catch (e) { made?.destroy(); console.error("El gran mundo no ha arrancado", e); setProblem("El mundo no ha podido arrancar. Sal de Gaming y vuelve a entrar."); return; }
     engineRef.current = made; made.setInside(insideRef.current); if (modeRef.current === "construir") made.setBuilding(true); setEngine(made);
     // Desde ahora el mundo recuerda que tiene campus: construir dentro ya no lo quita.
@@ -360,7 +360,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       dataRef.current.done = [...new Set([...dataRef.current.done, res.completed.id])]; soonRef.current();
       showNotice(res.message ?? `¡${res.completed.title} completada!`); audioRef.current?.play("logro");
       if (res.completed.id === CARTA_DEL_ALAMO.id) setEstacionBosque(ESTACION_CARTA);
-      else if (res.completed.id !== MISION_ARCHIVO.id) void voiceRef.current?.speak(res.message ?? "¡Misión completada! Buen trabajo.", "lola");
+      else if (res.completed.id === MISION_ARCHIVO.id) {
+        if (excursionActiva.current?.id === "archivo") engineRef.current?.ponerExcursion(EXCURSION_ARCHIVO, true);
+      } else void voiceRef.current?.speak(res.message ?? "¡Misión completada! Buen trabajo.", "lola");
     } else if (res.message) { showNotice(res.message); audioRef.current?.play("cofre", 0.55); }
     return true;
   };
@@ -706,7 +708,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     if (!motor || motor.playerAt().aboard) return;
     clearBubbles();
     setDialogoBosque(null);
-    const altura = motor.ponerExcursion(e);
+    const altura = motor.ponerExcursion(e, progressRef.current.done.includes(MISION_ARCHIVO.id));
     excursionActiva.current = e;
     alturaExcursion.current = altura;
     const { x, z } = punto;

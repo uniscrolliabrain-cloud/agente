@@ -166,7 +166,7 @@ function glifoTallado(g: Geo, glifo: GlifoArchivo, x: number, y: number, z: numb
   if (glifo === "raiz") bar(g, at(x, y + 0.8, z), at(x, y - 0.85, z), 0.13, "#f3ca84");
 }
 
-function dibujaTallaArchivo(g: Geo, i: number, x: number, y: number, z: number) {
+function dibujaTallaArchivo(g: Geo, i: number, x: number, y: number, z: number, abierto: boolean) {
   const talla = TALLAS_ARCHIVO[i];
   if (!talla) return;
   for (const lado of [-1, 1]) {
@@ -183,6 +183,15 @@ function dibujaTallaArchivo(g: Geo, i: number, x: number, y: number, z: number) 
     bar(g, at(x - 0.65, centroY, relieveZ), at(x + 0.65, centroY, relieveZ), 0.095, "#bba079");
     bar(g, at(x + 0.2, centroY + 0.32, relieveZ), at(x + 0.65, centroY, relieveZ), 0.095, "#bba079");
     bar(g, at(x + 0.2, centroY - 0.32, relieveZ), at(x + 0.65, centroY, relieveZ), 0.095, "#bba079");
+  } else if (abierto) {
+    box(g, x, y + 0.14, z - 2.55, 3.5, 0.35, 1.05, "#8f6554");
+    const lomo = at(x, y + 1.04, z - 2.2);
+    for (const lado of [-1, 1]) {
+      const px = x + lado * 1.42;
+      g.quad(at(x, y + 0.9, z - 2.95), lomo, at(px, y + 1.25, z - 1.97),
+        at(px, y + 1.16, z - 2.95), lado < 0 ? "#f2d89e" : "#ffd6a2", 1, [x, y - 10, z]);
+    }
+    blob(g, x, y + 1.60, z - 2.42, 0.32, 0.45, 0.32, "#e4c487");
   } else {
     for (const hueco of [-1, 0, 1]) box(g, x + hueco * 1.3, y + 0.22, z - 2.65, 0.86, 0.68, 0.61, "#342d40");
   }
@@ -477,7 +486,7 @@ export class BigEngine {
   }
 
   /** Monta una excursión en la isla y devuelve la altura de llegada si es una de las copas. */
-  ponerExcursion(excursion: ExcursionBosque | null) {
+  ponerExcursion(excursion: ExcursionBosque | null, archivoAbierto = false) {
     this.bodies.quitar("excursion-bosque");
     this.excursion?.entity.destroy();
     this.excursion?.mesh.destroy();
@@ -526,7 +535,7 @@ export class BigEngine {
           cone(g, x + n * 6, y + 1.15, z + 4, 0.95, 0.7, 6, "#a85d81");
         }
       } else if (excursion.id === "archivo") {
-        dibujaTallaArchivo(g, i, x, y, z);
+        dibujaTallaArchivo(g, i, x, y, z, archivoAbierto);
         const siguiente = paradas[i + 1];
         if (siguiente) {
           for (let j = 1; j < 5; j++) {
@@ -550,6 +559,7 @@ export class BigEngine {
     }
 
     const mesh = g.mesh(this.app.graphicsDevice), entity = new pc.Entity(excursion.nombre, this.app);
+    if (excursion.id === "archivo" && archivoAbierto) entity.tags.add("memoria-del-archivo");
     const instancia = new pc.MeshInstance(mesh, this.mat);
     instancia.castShadows = false;
     entity.addComponent("render", { meshInstances: [instancia] });
