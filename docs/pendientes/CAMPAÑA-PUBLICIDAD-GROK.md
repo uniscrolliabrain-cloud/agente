@@ -41,3 +41,41 @@ El usuario controla el avance con “sigue”.
 
 **Siguiente**: Turno 1 — Redes clásicas.  
 Di “sigue” para avanzar.
+
+## Turno 1 — Redes clásicas de apps (Google AdMob, Meta, mediation)
+
+**Estado**: Completado.
+
+### Google AdMob
+- Red y plataforma de mediación de Google.
+- Formatos: banner, interstitial, rewarded, native, app open.
+- Fácil de empezar, gran demanda, free mediation.
+- Buena para banners en la parte inferior.
+- Payout mínimo ~$100.
+- Muy usado en apps Android/iOS.
+
+### Meta Audience Network
+- Demanda de Facebook/Instagram.
+- Formatos: banner, interstitial, rewarded, native.
+- Normalmente se usa como bidder dentro de mediación (AdMob, MAX, etc.).
+- Buen eCPM en algunos geos.
+
+### Plataformas de mediación recomendadas
+| Plataforma       | Tipo          | Notas |
+|------------------|---------------|-------|
+| AppLovin MAX     | Mediación     | Muy fuerte en bidding, alto fill y eCPM |
+| Unity LevelPlay  | Mediación     | Buena para juegos y apps |
+| Google AdMob Mediation | Mediación | Incluye AdMob + otros |
+| Chartboost Mediation | Mediación | Alternativa |
+
+### Otras redes clásicas
+- Liftoff (Vungle)
+- InMobi
+- ironSource (ahora parte de Unity)
+- Chartboost
+
+**Recomendación inicial para banner inferior**:
+Empezar con **Google AdMob** (banner) + mediación (MAX o AdMob Mediation) para maximizar fill y eCPM.
+
+**Siguiente**: Turno 2 — Redes específicas para apps de AI / chat.  
+Di “sigue” para avanzar.
