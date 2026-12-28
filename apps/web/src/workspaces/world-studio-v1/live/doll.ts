@@ -5,7 +5,7 @@ import type { CharacterDraft } from "../contracts";
 
 /** Un píxel del muñeco de la ficha son 9,4 mm: mide 1,75 m. */
 const PX = 0.0094, FEET = 92;
-export interface Doll { root: pc.Entity; key: string; /** Lo que quedan las caderas sobre los pies al sentarse, en metros. */ asiento?: number; pose(time: number, walking: number, gesture: string, air: boolean): void; destroy(): void }
+export interface Doll { root: pc.Entity; key: string; /** Lo que quedan las caderas sobre los pies al sentarse, en metros. */ asiento?: number; /** Dónde está el puño derecho del manillar, desde sus pies; el otro es su espejo. */ agarra?: { x: number; y: number; z: number }; pose(time: number, walking: number, gesture: string, air: boolean): void; destroy(): void }
 export const dollKey = (w: CharacterDraft) => [w.skin, w.hair, w.hairColor, w.top, w.topColor, w.bottomColor, w.shoeColor, w.accessory, w.face, w.beard, w.eyes, w.modelo].join();
 
 function faceTexture(device: pc.GraphicsDevice, who: CharacterDraft): pc.Texture {

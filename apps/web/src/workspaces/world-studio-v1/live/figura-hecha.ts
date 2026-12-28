@@ -27,6 +27,24 @@ function trae(app: pc.AppBase, id: string): Promise<pc.Asset> {
 }
 const CLIPS: Record<string, string> = { Quieto: "Idle", Andar: "Walk", Correr: "Run", Saltar: "Jump", Saludar: "Wave", Bailar: "Disco", Trepar: "Cheer" };
 
+const gira = (e: pc.Entity, de: pc.Vec3, a: pc.Vec3) => { const q = new pc.Quat().setFromDirections(de.normalize(), a.normalize()); e.setRotation(q.mul(e.getRotation())); };
+/** MOTO_V1 - las dos manos al manillar: se inclina lo justo para llegar y dobla los codos. */
+function coge(root: pc.Entity, h: Record<string, pc.Entity | null>, puno: { x: number; y: number; z: number }): void {
+  const lados = ["Left", "Right"].map((l, i) => ({ alto: h[`${l}UpperArm`], bajo: h[`${l}LowerArm`], mano: h[`${l}Hand`], k: i ? -1 : 1 })), v = () => new pc.Vec3();
+  if (!h.Spine || lados.some((b) => !b.alto || !b.bajo || !b.mano)) return;
+  const m = root.getWorldTransform(), meta = (k: number) => m.transformPoint(new pc.Vec3(puno.x * k, puno.y, puno.z));
+  const largo = (b: (typeof lados)[number]) => b.alto!.getPosition().distance(b.bajo!.getPosition()) + b.bajo!.getPosition().distance(b.mano!.getPosition());
+  for (let g = 4; g <= 34; g += 3) { h.Spine.setLocalEulerAngles(g, 0, 0); h.Head?.setLocalEulerAngles(-g * 0.7, 0, 0); if (lados.every((b) => b.alto!.getPosition().distance(meta(b.k)) < largo(b) * 0.96)) break; }
+  for (const b of lados) {
+    const s = b.alto!.getPosition().clone(), e = b.bajo!.getPosition().clone(), w = b.mano!.getPosition().clone(), t = meta(b.k), l1 = s.distance(e), l2 = e.distance(w);
+    const u = v().sub2(t, s), d = Math.min(u.length(), (l1 + l2) * 0.995); u.normalize();
+    // El codo, hacia fuera y hacia abajo.
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), alto = Math.sqrt(Math.max(0, l1 * l1 - a * a)), codo = m.transformVector(new pc.Vec3(0.7 * b.k, -1, 0)); codo.sub(u.clone().mulScalar(codo.dot(u))).normalize();
+    gira(b.alto!, v().sub2(e, s), u.clone().mulScalar(a).add(codo.mulScalar(alto)));
+    const e2 = b.bajo!.getPosition().clone(); gira(b.bajo!, v().sub2(b.mano!.getPosition(), e2), v().sub2(t, e2));
+  }
+}
+
 /** Mientras llega, o si no llega, se ve el muñeco de siempre. */
 export function haceFiguraHecha(app: pc.AppBase, id: string, suplente: Doll): Doll {
   const hecha = figuraDe(id); if (!hecha || !ARCHIVO[id]) return suplente;
@@ -38,7 +56,7 @@ export function haceFiguraHecha(app: pc.AppBase, id: string, suplente: Doll): Do
     const c = asset.resource as pc.ContainerResource & { animations: pc.Asset[] }, e = c.instantiateRenderEntity({ castShadows: true });
     e.setLocalScale(alto, alto, alto); e.setLocalPosition(0, alto / 2, 0); e.addComponent("anim", { activate: true });
     for (const [estado, clip] of Object.entries(CLIPS)) { const pista = c.animations.map((a) => a.resource as pc.AnimTrack).find((a) => a.name === clip); if (pista) e.anim!.assignAnimation(estado, pista); }
-    for (const h of ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "Hips", "Spine"]) huesos[h] = e.findByName(h) as pc.Entity | null;
+    for (const h of ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand", "Hips", "Spine", "Head"]) huesos[h] = e.findByName(h) as pc.Entity | null;
     suplente.destroy(); root.addChild(e); cuerpo = e; ahora = "";
   }).catch(() => { /* se queda el muñeco */ });
   return {
@@ -52,7 +70,7 @@ export function haceFiguraHecha(app: pc.AppBase, id: string, suplente: Doll): Do
       anim.speed = quiere === "Correr" ? Math.min(1.7, Math.max(0.9, v / 8)) : quiere === "Andar" ? Math.min(2.2, Math.max(0.8, v / 1.9)) : 1;
       if (quiere !== ahora) {
         anim.playing = !sentado; cuerpo.setLocalPosition(0, alto / 2 - (sentado ? 0.3 * alto : 0), 0);
-        if (sentado) { for (const [h, e] of Object.entries(huesos)) { const k = h.startsWith("Left") ? 1 : -1; if (monta && /UpperArm/.test(h)) e?.setLocalRotation(new pc.Quat().setFromEulerAngles(0, -66 * k, 0).mul(new pc.Quat().setFromEulerAngles(0, 0, 58 * k))); else if (monta && /UpperLeg/.test(h)) e?.setLocalEulerAngles(-58, 0, 26 * k); else if (monta && h === "Spine") e?.setLocalEulerAngles(9, 0, 0); else e?.setLocalEulerAngles(/UpperLeg/.test(h) ? -84 : /LowerLeg/.test(h) ? (monta ? 52 : 80) : 0, 0, 0); } }
+        if (sentado) { for (const [h, e] of Object.entries(huesos)) { const k = h.startsWith("Left") ? 1 : -1; if (monta && /UpperLeg/.test(h)) e?.setLocalEulerAngles(-58, 0, 26 * k); else e?.setLocalEulerAngles(/UpperLeg/.test(h) ? -84 : /LowerLeg/.test(h) ? (monta ? 52 : 80) : 0, 0, 0); } if (monta && this.agarra) coge(root, huesos, this.agarra); }
         else if (!ahora || ahora === "Sentarse" || ahora === "Montar") anim.baseLayer!.play(quiere); else anim.baseLayer!.transition(quiere, 0.18);
         ahora = quiere;
       }
