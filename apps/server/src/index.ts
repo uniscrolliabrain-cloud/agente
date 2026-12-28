@@ -1,6 +1,8 @@
 // BUG05_TICK_DEFERRED_V2 - arrancar tick de DeferredActions.
 // C3_TICK_DEFERRED_V1 - arrancar tick de DeferredActions al arrancar el servidor.
 // EVENTBUS_STARTUP_V1
+import { CANONICAL_TENANT_ID } from "./canonical-owner.ts";
+import { runInTenantScope } from "./tenant-scope.ts";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { avisaFaltas } from "./engine/cognition/v2/estado.ts";
@@ -26,7 +28,7 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
   process.env.AGENTE_KERNEL_STORE = "store";
 }
 // createApp loads explicitly installed tenant personas into the registry it actually uses.
-const { app, agent, bus, despertador } = await createApp(db, config, {
+const { app, agent, bus, despertador, semanal, personas } = await createApp(db, config, {
   jevEgressPolicies: jevPoliciesFromEnvironment(),
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
@@ -78,6 +80,8 @@ if (processRole !== "api" && process.env.OBSERVATION_DAILY_REPORTS) {
 }
 // DESPERTADOR_V1 - las alarmas de la agenda. En la antesala no suenan (TASK_WORKER_ENABLED=false): su copia repetiría las de verdad.
 if (config.taskWorkerEnabled && processRole !== "worker") despertador.start();
+// CHATS_SEMANALES_V1 - apagado mientras el responsable no lo encienda.
+if (process.env.CHATS_SEMANALES === "1" && processRole !== "worker") semanal.start();
 // CORREO_V1 - saca los correos que una persona ya ha aprobado, pasado el margen de deshacer.
 if (processRole !== "worker" && agent.mail?.options.send) setInterval(() => void agent.mail!.tick().catch((error) => backgroundFailure("correo", error)), 2_000).unref();
 // OBSERVATION_METRICS_REFRESH_V1 - el proceso que sirve /metrics refresca censo y alertas
@@ -216,11 +220,13 @@ const deferred = new DeferredActions(
   const reactions = subscribeToBus(sucesos, agent.reactions);
 
   // ALERTS_WIRE_V1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â instancia AlertService, registra las alertas y arranca.
-const { AlertService, LogAlertHandler } = await import("./alerts/service.ts");
+const { AlertService, LogAlertHandler, PersonAlertHandler } = await import("./alerts/service.ts");
 const { buildAlertDefinitions, createAlertSnapshotReader } = await import("./alerts/definitions.ts");
 const { globalCircuits: alertCircuits } = await import("./engine/circuit-breaker.ts");
 const { globalMetrics: alertMetrics } = await import("./metrics/registry.ts");
-const alerts = new AlertService([new LogAlertHandler()], 30_000, db);
+const alerts = new AlertService([new LogAlertHandler(), new PersonAlertHandler(
+  async () => (await personas()).filter((p) => p.dirige && p.tenantId === CANONICAL_TENANT_ID),
+  (p, title, body, key) => runInTenantScope({ tenantId: p.tenantId, actorId: p.id }, () => agent.notify(p.id, title, body, undefined, key)))], 30_000, db);
 for (const def of buildAlertDefinitions({
   metricsSnapshot: createAlertSnapshotReader(db, alertMetrics, alertCircuits,
     () => config.taskWorkerEnabled && processRole !== "api" ? agent.worker.running : undefined),

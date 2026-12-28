@@ -79,6 +79,7 @@ function kindFromIntent(intent: string): string {
   return "dashboard";
 }
 
+const demoPrivacidad = { olvidar: false, semanal: true };
 export async function demoRequest<T>(
   path: string,
   options: DemoRequestOptions = {},
@@ -149,6 +150,10 @@ export async function demoRequest<T>(
       })),
     }) as T;
   }
+
+  // PRIVACIDAD_V1 - en la demostración vive en la memoria de la pantalla.
+  if (p === "/api/privacidad") { if (method === "PUT") Object.assign(demoPrivacidad, body); return clone(demoPrivacidad) as T; }
+  if (p === "/api/privacidad/olvidar-todo") return clone({ chats: 0, recuerdos: 0 }) as T;
 
   const userMatch = p.match(/^\/api\/auth\/users\/([^/]+)$/);
   if (userMatch) {

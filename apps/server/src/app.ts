@@ -42,6 +42,8 @@ import type { PolicyContext } from "./engine/authz/pdp.ts";
 import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
 import { agentOfProcedure, encargoToolset } from "./engine/encargo-tools.ts";
+import { Olvido, privacidadRoutes } from "./olvido.ts";
+import { Semanal } from "./semanal.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
 import { AgentService } from "./engine/service.ts";
@@ -988,6 +990,7 @@ export async function createApp(
     (config.personalSession !== undefined && path === "/api/auth/personal") ||
     path === "/api/auth/logout" ||
     (config.personalSession === undefined && PUBLIC_ACCOUNT_PATHS.test(path)) ||
+    path === "/api/auth/semanal/baja" || // el enlace del correo semanal: su firma es el permiso
     path === "/api/portal" || // la página de un cliente: su llave es el permiso
     path === "/api/auth/regalo/abrir" ||
     path === "/api/auth/regalo/crear" ||
@@ -1622,12 +1625,21 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
   app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
+  const olvido = new Olvido(tdb, db, cognitionV2 ? cognitionV2.context : null);
+  // CHATS_SEMANALES_V1 - solo lo arranca index.ts, y solo con CHATS_SEMANALES=1.
+  const personas = async () => (await Promise.all((await users.list()).filter((u) => u.active !== false && u.email).map(async (u) =>
+    (await tenantService.membershipsFor(u.id)).map((m) => ({ id: u.id, tenantId: m.tenantId, nombre: u.name, correo: u.email, dirige: m.role === "owner" }))))).flat();
+  const semanalFrom = config.emailFrom, semanalSend = options.mailSend ?? (config.mode === "live" && resendKey && semanalFrom ? (message: Parameters<ResendClient["send"]>[0]) => new ResendClient({ apiKey: resendKey, from: semanalFrom }).send(message) : undefined);
+  const semanal = new Semanal({ db: tdb, url: config.publicUrl.replace(/\/$/, ""), quienes: personas, firma: (m) => auth.seal(m), vale: (m, f) => auth.sealed(m, f),
+    ...(semanalSend ? { envia: (m) => semanalSend({ ...m, from: semanalFrom ?? "chats@localhost.test" }) } : {}) });
+  app.route("/api/auth/semanal", semanal.bajaRoutes());
+  app.route("/api/privacidad", privacidadRoutes(tdb, olvido));
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
     async (threadId, agent) => {
       const scope = currentTenantScope();
       if (!scope || !cognitionV2?.transversal?.enabledFor(scope.tenantId)) return null;
       return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId, agent);
-    }));
+    }, (tenantId, owner, threadId) => olvido.chat(tenantId, owner, threadId)));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
@@ -2242,6 +2254,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, despertador, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
+  return { app, despertador, semanal, personas, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED

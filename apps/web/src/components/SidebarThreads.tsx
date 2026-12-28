@@ -7,6 +7,7 @@ import { OrderGhost } from "../ux/OrderGhost";
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { FolderKanban, MoreHorizontal, Pin, Send, Trash2, UserRound } from "lucide-react";
 import type { Thread } from "../api/threads";
+import { readPrivacidad } from "../api/privacidad";
 import { listProjects, type Project } from "../api/projects";
 import { getCompanyOverview, type CompanyAgent, type CompanyMember } from "../api/company";
 
@@ -86,6 +87,8 @@ export default function SidebarThreads({
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [sure, setSure] = useState<{ id: string; olvidar?: boolean } | null>(null);
+  useEffect(() => { if (!anchor) setSure(null); }, [anchor]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [humans, setHumans] = useState<CompanyMember[]>([]);
@@ -372,13 +375,17 @@ export default function SidebarThreads({
                 role="menuitem"
                 onClick={() => {
                   const id = menuThread.id;
+                  if (sure?.id !== id) { setSure({ id }); readPrivacidad().then((p) => setSure((now) => now?.id === id ? { id, olvidar: p.olvidar } : now), () => undefined); return; }
                   closeMenu();
                   void onDelete(id);
                 }}
               >
-                <Trash2 size={12} aria-hidden="true" /> Borrar conversación
+                <Trash2 size={12} aria-hidden="true" /> {sure?.id === menuThread.id ? "Sí, borrar" : "Borrar conversación"}
               </button>
             )}
+            {/* AVISO_AL_BORRAR_V1 - qué pasa con lo que recuerdan, antes de borrar. */}
+            {onDelete && sure?.id === menuThread.id && <div className="conv-menu-hint" role="status">{sure.olvidar === undefined ? "Se borra para siempre." : sure.olvidar
+              ? "Se borra el chat y lo que tus agentes recuerdan de él." : "Se borra el chat. Tus agentes seguirán recordando lo hablado: si no quieres, cámbialo en tu perfil, en Memoria."}</div>}
           </div>
         </>
       )}

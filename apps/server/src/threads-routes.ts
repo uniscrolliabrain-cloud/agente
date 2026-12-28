@@ -39,6 +39,8 @@ export function threadRoutes(
   authz?: AuthzDeps,
   /** TRANSVERSAL_V3 - quien atiende el hilo segun el servidor; null con la funcion apagada. */
   interlocutor?: (threadId: string, agent?: string) => Promise<unknown>,
+  /** BORRAR_Y_OLVIDAR_V1 - si la persona lo tiene activado; nulo si la memoria se queda. */
+  olvida?: (tenantId: string, owner: string, threadId: string) => Promise<unknown>,
 ) {
   const app = new Hono<{ Variables: { owner: string; threadTenantId: string; threadActorId: string } }>();
   // THREAD_TENANT_SCOPE_V1 (A19 PS1): the selected session also partitions
@@ -404,6 +406,8 @@ export function threadRoutes(
   app.delete("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
+    // Primero la memoria: si algo falla, el chat sigue ahí y se puede volver a intentar.
+    const olvidado = Boolean(await olvida?.(c.get("threadTenantId"), owner, id));
     await db.transaction(async (tx) => {
       await tx.remove(owner, "threads", id);
       await tx.remove(owner, "conversations", id);
@@ -411,7 +415,7 @@ export function threadRoutes(
     });
     // AUTOMATION_FORGET_V1 - un hilo borrado no deja vinculo reanudable.
     await automationThreads.forget({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
-    return c.json({ ok: true });
+    return c.json({ ok: true, olvidado });
   });
 
   return app;
