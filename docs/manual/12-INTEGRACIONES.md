@@ -66,6 +66,14 @@ El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve au
 
 **Voz y dictado propios.** Con los servicios de este servidor encendidos, las voces y el dictado pueden no pasar por ElevenLabs, que queda de repuesto. Ver [Voz propia](VOZ-PROPIA.md).
 
+**Voces en directo (prueba).** `VOZ_DIRECTA_V1`. Ajustes › Probar voces en directo abre una ventana flotante con GPT-Live 1.2, Muse Realtime y Gemini Duplex; se cambia de una a otra sin colgar. No sustituye a las llamadas.
+
+- Solo el fundador. Usa la llave de OpenRouter de los modelos, que no sale del servidor y necesita acceso a su API Realtime (en alfa). `VOZ_DIRECTA=0` la apaga.
+- La voz conversa, pero no tiene permisos ni herramientas. Si pide un dato o una acción, el navegador manda al chat de siempre las palabras de la persona y le devuelve la respuesta.
+- Recibe el contexto al descolgar y apuntes nuevos mientras se habla, también lo que deja Slow. Gemini no los admite en plena llamada: le llegan con la siguiente respuesta.
+- Se cuelga sola a la media hora o a los tres minutos sin que nadie hable. Lo hablado sale hacia el proveedor de esa voz; aquí solo se guarda lo que pasa por el chat.
+- El coste que enseña es minutos por tarifa, aproximado.
+
 Es independiente de las sesiones duraderas de `engine/voice-v2`, que siguen sin conectarse a ninguna ruta, y de las llamadas telefónicas de Vapi.
 
 ## Comprobaciones
