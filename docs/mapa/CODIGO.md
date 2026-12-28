@@ -25,7 +25,7 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 110 | 13.739 | 27 KB |
 | [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 208 | 22.113 | 45 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 156 | 21.006 | 35 KB |
-| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 294 | 34.057 | 72 KB |
+| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 296 | 34.137 | 73 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 123 | 11.981 | 37 KB |
 | [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 187 | 22.722 | 35 KB |
 | [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 786 | 65.305 | 118 KB |
@@ -253,6 +253,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/drive-v1](codigo/web-pantallas.md#appswebsrcworkspacesdrive-v1) · 7 archivos — Drive propio.
 - [apps/web/src/workspaces/elia-v1](codigo/web-pantallas.md#appswebsrcworkspaceselia-v1) · 2 archivos — La charla con Elia, que vive en Agntia World. Lo que recuerda de ti se ve y se borra aquí.
 - [apps/web/src/workspaces/escritorio-v1](codigo/web-pantallas.md#appswebsrcworkspacesescritorio-v1) · 4 archivos — Escritorio de aplicaciones actual.
+- [apps/web/src/workspaces/estudio-v1](codigo/web-pantallas.md#appswebsrcworkspacesestudio-v1) · 1 archivo — La puerta del Estudio Creativo: sus herramientas y lo último hecho. Se trabaja dentro de Agntia Code.
 - [apps/web/src/workspaces/fichas-v1](codigo/web-pantallas.md#appswebsrcworkspacesfichas-v1) · 10 archivos — Clientes, compras, gastos, inventario, contratos y personal.
 - [apps/web/src/workspaces/formation](codigo/web-pantallas.md#appswebsrcworkspacesformation) · 1 archivo — Lista de cursos.
 - [apps/web/src/workspaces/formation-v4](codigo/web-pantallas.md#appswebsrcworkspacesformation-v4) · 2 archivos — Pantalla de Formación.
@@ -261,7 +262,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/modelos-v1](codigo/web-pantallas.md#appswebsrcworkspacesmodelos-v1) · 3 archivos — La lista de chats y proyectos de un modelo, y la ventana de sus ajustes.
 - [apps/web/src/workspaces/observability-v1](codigo/web-pantallas.md#appswebsrcworkspacesobservability-v1) · 16 archivos — Observabilidad.
 - [apps/web/src/workspaces/perfil-v1](codigo/web-pantallas.md#appswebsrcworkspacesperfil-v1) · 3 archivos — Perfil y cuenta.
-- [apps/web/src/workspaces/piel-v1](codigo/web-pantallas.md#appswebsrcworkspacespiel-v1) · 4 archivos — Aspecto común de los espacios propios.
+- [apps/web/src/workspaces/piel-v1](codigo/web-pantallas.md#appswebsrcworkspacespiel-v1) · 5 archivos — Aspecto común de los espacios propios.
 - [apps/web/src/workspaces/smart-ux](codigo/web-pantallas.md#appswebsrcworkspacessmart-ux) · 6 archivos — Accesos rápidos y lista de chats con gestos.
 - [apps/web/src/workspaces/tasks-automations-v1](codigo/web-pantallas.md#appswebsrcworkspacestasks-automations-v1) · 8 archivos — Tareas y automatizaciones.
 - [apps/web/src/workspaces/team-v1](codigo/web-pantallas.md#appswebsrcworkspacesteam-v1) · 4 archivos — Equipo.

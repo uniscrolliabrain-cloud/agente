@@ -32,7 +32,7 @@ export default function BuscadorTodo() {
     <section className="mt-root">
       <label className="mt-search mt-search--big">
         <Search size={18} aria-hidden="true" />
-        <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="¿Qué estás buscando?" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="¿Qué estás buscando?" />
       </label>
       {state === "loading" && hits.length === 0 && <p className="mt-note" role="status">Buscando…</p>}
       {state === "empty-index" && <p className="mt-note">El buscador todavía no ha recorrido la información de la empresa.</p>}

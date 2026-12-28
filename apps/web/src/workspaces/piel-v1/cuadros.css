@@ -23,7 +23,7 @@
 .pz-root a.pz-second, .pz-sheet a.pz-second { color: var(--pz-ink); text-decoration: none; }
 .cu-lead { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--pz-line); } .cu-lead > div:first-child { display: grid; gap: 3px; min-width: 0; } .cu-lead b { font-size: 16px; font-weight: 600; } .cu-lead span { color: var(--pz-muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .cu-more { display: flex; justify-content: center; padding-top: 18px; }
-.pz-root .pz-empty h2 { color: var(--pz-ink); font-size: 24px; font-weight: 800; letter-spacing: -.03em; } .pz-empty > p { max-width: 36ch; }
+.pz-empty > p { max-width: 36ch; }
 @media (min-width: 700px) { .cu-cards { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; } .cu-card[data-main] { grid-column: span 2; } }
 @media (min-width: 1000px) { .cu-board { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; } .cu-board .cu-group { padding: 16px 18px 8px; border-radius: 24px; background: var(--pz-soft); } }
 .cu-still { gap: 14px; min-height: 64px; padding: 8px 0; box-sizing: border-box; } .cu-still > span:last-child { display: grid; gap: 2px; min-width: 0; }

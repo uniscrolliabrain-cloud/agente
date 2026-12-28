@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 294 archivos, 34.057 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 296 archivos, 34.137 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -229,6 +229,10 @@ Escritorio de aplicaciones actual.
 - [catalogo.ts](../../../apps/web/src/workspaces/escritorio-v1/catalogo.ts) · 78 líneas · lo usan 2 · 1 prueba — Qué aplicaciones hay, qué abre cada una y dónde empieza. Dentro: `falta`, `APPS`, `APP`, `CARPETAS`, `CARPETA`.
 - [escritorio.css](../../../apps/web/src/workspaces/escritorio-v1/escritorio.css) · 51 líneas · lo usa Escritorio.tsx — Usa los colores de piel.css. --ed-x es la página en la que está el dedo, con decimales.
 
+## apps/web/src/workspaces/estudio-v1
+
+- [Estudio.tsx](../../../apps/web/src/workspaces/estudio-v1/Estudio.tsx) · 46 líneas · lo usa App.tsx — La puerta del Estudio Creativo: sus herramientas y lo último hecho. Se trabaja dentro de Agntia Code. Dentro: `Estudio`.
+
 ## apps/web/src/workspaces/fichas-v1
 
 Clientes, compras, gastos, inventario, contratos y personal.
@@ -277,7 +281,7 @@ Conocimiento: biblioteca, mediateca, memoria y buscador.
 - [StudyPanel.tsx](../../../apps/web/src/workspaces/knowledge-v1/StudyPanel.tsx) · 22 líneas · lo usa RealKnowledge.tsx — Relaciones entre recuerdos. Dentro: `StudyPanel`.
 - [knowledge-read-model.ts](../../../apps/web/src/workspaces/knowledge-v1/knowledge-read-model.ts) · 18 líneas · lo usan 3 · 1 prueba — Comprueba y nombra los recuerdos que llegan. Dentro: `memoryKinds`, `memoryLabels`, `validRef`, `validateList`, `validateDetail`.
 - [knowledge.css](../../../apps/web/src/workspaces/knowledge-v1/knowledge.css) · 55 líneas · lo usa KnowledgeWorkspace.tsx — Estilos de Conocimiento.
-- [mediateca.css](../../../apps/web/src/workspaces/knowledge-v1/mediateca.css) · 93 líneas · lo usa Mediateca.tsx — Conocimiento: pestañas, mediateca y buscador. Paleta claro-v3 / oscuro-v3.
+- [mediateca.css](../../../apps/web/src/workspaces/knowledge-v1/mediateca.css) · 94 líneas · lo usa Mediateca.tsx — Conocimiento: pestañas, mediateca y buscador. Paleta claro-v3 / oscuro-v3.
 - [model.ts](../../../apps/web/src/workspaces/knowledge-v1/model.ts) · 9 líneas · lo usan 3 — Páginas inventadas. Dentro: `initial`, `Block`, `Page`.
 - [study-read-model.ts](../../../apps/web/src/workspaces/knowledge-v1/study-read-model.ts) · 26 líneas · lo usa StudyPanel.tsx · 1 prueba — Comprueba el grafo que llega. Dentro: `validateStudyGraph`, `studyNeighbors`, `StudyNode`, `StudyGraph`.
 
@@ -321,9 +325,10 @@ Perfil y cuenta.
 Aspecto común de los espacios propios.
 
 - [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 13 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
-- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 26 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
-- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 69 líneas · lo usan 11 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
-- [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 66 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
+- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 27 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [cuadros.css](../../../apps/web/src/workspaces/piel-v1/cuadros.css) · 31 líneas · lo usan 7 — Grupos, tarjetas y etiquetas de Tareas, Proyectos, Equipo, Analítica, Archivos, Conocimiento y Estudio.
+- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 69 líneas · lo usan 12 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
+- [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 68 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
 
 ## apps/web/src/workspaces/smart-ux
 
