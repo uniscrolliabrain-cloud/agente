@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.355 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.191 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -68,7 +68,7 @@ Peticiones al servidor, una por tema.
 - [gift.ts](../../../apps/web/src/api/gift.ts) · 19 líneas · lo usan 4 — El enlace con el que el hijo del fundador entra en la aplicación. Dentro: `giftToken`, `openGift`, `choosePassword`, `readGift`, `createGift`.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
-- [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 3 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
+- [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 2 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 3 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
 - [memory-doubts.ts](../../../apps/web/src/api/memory-doubts.ts) · 9 líneas · lo usa MemoryDoubts.tsx — Cliente de las dudas de memoria: dos notas que no dicen lo mismo. Dentro: `readMemoryDoubts`, `settleMemoryDoubt`, `MemoryDoubt`.
@@ -203,7 +203,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 9 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 13 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.
 - [fresh-version.ts](../../../apps/web/src/lib/fresh-version.ts) · 22 líneas · lo usa main.tsx · 1 prueba — Una pestaña abierta desde antes de publicar sigue con la app antigua: el servidor ya enseña cosas que ella no sabe pintar. Dentro: `entryOf`, `keepFresh`.
-- [hoja-calculo.ts](../../../apps/web/src/lib/hoja-calculo.ts) · 167 líneas · lo usa SheetWorkspace.tsx · 1 prueba — Celdas, números en español y fórmulas. Sin efectos. Dentro: `MAX_ROWS`, `colName`, `nameOf`, `at`, `readNumber`.
+- [hoja-calculo.ts](../../../apps/web/src/lib/hoja-calculo.ts) · 3 líneas · lo usa SheetWorkspace.tsx · 1 prueba — El cálculo vive en el dominio: la pantalla y los agentes ven los mismos números.
 - [install-app.ts](../../../apps/web/src/lib/install-app.ts) · 50 líneas · lo usan 3 · 1 prueba — Registra la web instalable y ofrece el diálogo del navegador cuando está disponible. Dentro: `installOffer`, `onInstallOfferChange`, `clearInstallOffer`, `isInstalled`, `isPhone`.
 - [nav-groups.ts](../../../apps/web/src/lib/nav-groups.ts) · 14 líneas · lo usa NavGroup.tsx · 1 prueba — Recuerda en este dispositivo qué grupos del menú están plegados. Dentro: `foldedGroups`, `foldGroup`.
 - [pcm.ts](../../../apps/web/src/lib/pcm.ts) · 10 líneas · lo usan 2 · 1 prueba — Junta el audio que llega por la red. Un trozo puede partir una muestra de dos bytes por la mitad. Dentro: `muestras`.

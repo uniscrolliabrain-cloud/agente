@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-784 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+785 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -315,6 +315,7 @@
 - [google.test.ts](../../../tests/google.test.ts) · 25 — mail reads nested plain text and attachment references over authenticated Gmail paths
 - [guardrails.test.ts](../../../tests/guardrails.test.ts) · 2 — checkTaskCreation bloquea al superar cuota
 - [herramientas-comunes.test.ts](../../../tests/herramientas-comunes.test.ts) · 3 — un profesional ve lo pendiente y el día, y deja un evento y un WhatsApp por aprobar
+- [hojas-en-el-chat.test.ts](../../../tests/hojas-en-el-chat.test.ts) · 1 — las hojas se hacen y se cambian hablando
 - [hojas.test.ts](../../../tests/hojas.test.ts) · 1 — hojas: privadas hasta compartirlas, con control de versión
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
