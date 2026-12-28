@@ -21,7 +21,7 @@ import { partOf } from "./catalog";
 import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices } from "./bosque";
 import { marcaCercana, trazarRamal, type LaberintoRamal, type MarcaRamal } from "./bosque-laberinto";
 import { pesoRaices, type Quality } from "./worldgen";
-import { EXCURSIONES_BOSQUE, paradaCercana, type ExcursionBosque } from "./bosque-excursiones";
+import { EXCURSIONES_BOSQUE, dentroExcursion, paradaCercana, type ExcursionBosque } from "./bosque-excursiones";
 import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
 import { newId, PERSON, person } from "./doc";
@@ -183,7 +183,20 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       made = new BigEngine(el, {
         seed: doc.seed, who: meRef.current, settings: dataRef.current.settings, cut: dataRef.current.cut, built: dataRef.current.built, quality, ...(dataRef.current.campus ? { campus: dataRef.current.campus } : {}),
         hooks: {
-          onStats: (s) => setStats(s), onPrompt: (t) => setPrompt(t),
+          onStats: (s) => {
+            const p = made?.playerAt(), excursion = excursionActiva.current;
+            if (p && excursion && !dentroExcursion(excursion, p.x, p.z)) {
+              made?.ponerExcursion(null);
+              excursionActiva.current = null;
+              alturaExcursion.current = undefined;
+            }
+            if (p && ramalActivo.current && pesoRaices(p.x, p.z) <= 0.18) {
+              made?.ponerRamal(null);
+              ramalActivo.current = null;
+              setSectorBosque(PRIMERA_ORILLA);
+            }
+            setStats(s);
+          }, onPrompt: (t) => setPrompt(t),
           onCut: (id, kind) => { dataRef.current.cut.push(id); soonRef.current(); eventsRef.current({ type: "pick", kind }); },
           onParked: (id, at) => { dataRef.current.built = editBuilt(dataRef.current.built, id, { ...at, y: undefined }); refresh(); soonRef.current(); },
           onBounce: () => eventsRef.current({ type: "bounce" }),

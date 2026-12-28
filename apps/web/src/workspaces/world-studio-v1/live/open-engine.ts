@@ -12,7 +12,7 @@ import { person } from "./doc";
 import { CLAROS_BOSQUE, RAICES, claroCercano } from "./bosque";
 import type { LaberintoRamal } from "./bosque-laberinto";
 import { FENOMENOS, momentoFenomeno, type Fenomeno } from "./bosque-fenomenos";
-import { suelosDeLasCopas, type ExcursionBosque } from "./bosque-excursiones";
+import { dentroExcursion, suelosDeLasCopas, type ExcursionBosque } from "./bosque-excursiones";
 import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
@@ -284,7 +284,7 @@ export class BigEngine {
   /** Las paredes de lo construido, con el mismo índice que usa el campus. */
   private readonly bodies = new Indice();
   private ramal: { entity: pc.Entity; mesh: pc.Mesh } | null = null;
-  private excursion: { entity: pc.Entity; mesh: pc.Mesh; entrada: { x: number; z: number }; altura?: number } | null = null;
+  private excursion: { entity: pc.Entity; mesh: pc.Mesh; recorrido: ExcursionBosque; altura?: number } | null = null;
   private readonly fenomenos = new Map<Fenomeno["id"], { entity: pc.Entity; mesh: pc.Mesh; suelo: number; inicio: number }>();
   private readonly puestas: Construido;
   private crude: readonly BigPiece[] = [];
@@ -507,7 +507,7 @@ export class BigEngine {
     entity.addComponent("render", { meshInstances: [instancia] });
     this.app.root.addChild(entity);
     this.bodies.poner("excursion-bosque", [], suelos);
-    this.excursion = { entity, mesh, entrada: paradas[0], altura };
+    this.excursion = { entity, mesh, recorrido: excursion, altura };
     return altura;
   }
 
@@ -1296,8 +1296,9 @@ export class BigEngine {
       if (this.alto(boat.x, boat.z) > -0.35) { const a = boat.ry * rad, bx = boat.x + Math.sin(a) * 0.6, bz = boat.z + Math.cos(a) * 0.6; if (this.alto(bx, bz) > -0.5) { boat.x = bx; boat.z = bz; } }
     }
     const vuelo = this.excursion;
-    if (!this.build && vuelo?.altura !== undefined && pl.y < vuelo.altura - 4.5) {
-      this.goTo(vuelo.entrada.x, vuelo.entrada.z, 90, vuelo.altura);
+    if (!this.build && vuelo?.altura !== undefined && pl.y < vuelo.altura - 4.5 && dentroExcursion(vuelo.recorrido, pl.x, pl.z)) {
+      const entrada = vuelo.recorrido.paradas[0];
+      this.goTo(entrada.x, entrada.z, 90, vuelo.altura);
     }
     const boatY = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.08;
     this.boatEntity.setPosition(boat.x, boatY, boat.z); this.boatEntity.setEulerAngles(Math.sin(this.time * 1.5) * 2.2, boat.ry, Math.sin(this.time * 1.15 + 1) * 2.6);

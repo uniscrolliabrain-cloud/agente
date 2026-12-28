@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BIG_SEED } from "../../../packages/domain/src/world-doc.ts";
 import { CLAROS_BOSQUE } from "../src/workspaces/world-studio-v1/live/bosque.ts";
-import { EXCURSIONES_BOSQUE, paradaCercana, suelosDeLasCopas } from "../src/workspaces/world-studio-v1/live/bosque-excursiones.ts";
+import { EXCURSIONES_BOSQUE, dentroExcursion, paradaCercana, suelosDeLasCopas } from "../src/workspaces/world-studio-v1/live/bosque-excursiones.ts";
 import { Indice } from "../src/workspaces/world-studio-v1/live/campus/solidos.ts";
 import { heightAt, pesoRaices, WATER_Y } from "../src/workspaces/world-studio-v1/live/worldgen.ts";
 
@@ -11,9 +11,11 @@ test("las tres puertas salen de claros de la isla y las paradas se pueden distin
   const puertas = new Set<string>();
   for (const excursion of EXCURSIONES_BOSQUE) {
     puertas.add(excursion.desde);
+    assert.equal(dentroExcursion(excursion, -760, 20), false);
     assert.ok(CLAROS_BOSQUE.some(c => c.id === excursion.desde && c.capa === "isla"));
     for (const parada of excursion.paradas) {
       assert.equal(paradaCercana(excursion, parada.x, parada.z), parada);
+      assert.equal(dentroExcursion(excursion, parada.x, parada.z), true);
       assert.equal(pesoRaices(parada.x, parada.z), 0);
       for (const seed of [BIG_SEED, 1, 77, 9921, -42]) {
         assert.ok(heightAt(seed, parada.x, parada.z) > WATER_Y + 2);

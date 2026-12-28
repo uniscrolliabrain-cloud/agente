@@ -45,6 +45,12 @@ export const RADIO_PARADA = 4;
 export const paradaCercana = (excursion: ExcursionBosque, x: number, z: number) =>
   excursion.paradas.find(p => Math.hypot(p.x - x, p.z - z) < RADIO_PARADA);
 
+/** Los claros y el margen inmediato de los recorridos; una salida por el mapa los descarga. */
+export function dentroExcursion(excursion: ExcursionBosque, x: number, z: number) {
+  const xs = excursion.paradas.map(p => p.x), zs = excursion.paradas.map(p => p.z), m = 18;
+  return x >= Math.min(...xs) - m && x <= Math.max(...xs) + m && z >= Math.min(...zs) - m && z <= Math.max(...zs) + m;
+}
+
 export function suelosDeLasCopas(excursion: ExcursionBosque, altura: number): Suelo[] {
   if (excursion.id !== "copas") return [];
   const { paradas } = excursion;
