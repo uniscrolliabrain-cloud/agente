@@ -296,6 +296,8 @@ interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Enti
 interface Reparto { c: WorldCharacter; doll: Doll; home: { x: number; z: number }; go: { x: number; z: number; wait: number; walk: number; ry: number } }
 /** ACOMPAÑAR_V1 - lo que un personaje está haciendo por ti. `y` es el piso que lleva; `rodeo`, lo que le queda de esquivar una pared. */
 interface Encargo { modo: "sigue" | "espera" | "lleva" | "vuelve"; x: number; z: number; y: number; atasco: number; rodeo: number; lado: number; /** A cuánto del punto ya ha llegado. */ margen: number }
+/** El asiento de la moto, medido en el modelo: alto y atrás, en metros. */
+const MOTO = "agntia/moto", ASIENTO = { y: 0.84, z: -0.3 };
 const WALK = 8.4, RUN = 13, SWIM = 4.6, GRAVITY = 23, EYES = 1.66;
 const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
 
@@ -350,7 +352,7 @@ export class BigEngine {
   private build: { x: number; z: number; y: number; dist: number; pitch: number; to: { x: number; z: number; dist: number; pitch: number }; view: CameraView } | null = null;
   private readonly ring: pc.Entity;
   private chosen: string | null = null;
-  private car: { id: string; speed: number; top: number } | null = null;
+  private car: { id: string; speed: number; top: number; /** En una moto se te ve montado. */ moto: boolean } | null = null;
   private settings: SceneSettings | null = null;
   private stride = 0;
   private rush = 0;
@@ -975,7 +977,7 @@ export class BigEngine {
     const criatura = this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z);
     if (criatura && !this.held && this.campus!.criaturas.montar(criatura.d.id)) { this.lejosCriatura = criatura.p.camara * criatura.k; this.camYaw = criatura.ry + 180; this.bump(12); this.updatePrompt(); return; }
     const coche = pl.grounded && !this.held ? this.puestas.coche(pl.x, pl.y, pl.z) : null;
-    if (coche) { this.car = { id: coche.id, speed: 0, top: [12, 20, 30][coche.speed ?? 1]! }; this.puestas.arranca(coche.id); pl.x = coche.x; pl.z = coche.z; pl.ry = coche.ry; pl.walk = 0; this.camYaw = coche.ry + 180; this.bump(12); this.updatePrompt(); return; }
+    if (coche) { this.car = { id: coche.id, speed: 0, top: [12, 20, 30][coche.speed ?? 1]!, moto: coche.asset === MOTO }; this.puestas.arranca(coche.id); pl.x = coche.x; pl.z = coche.z; pl.ry = coche.ry; pl.walk = 0; this.camYaw = coche.ry + 180; this.bump(12); this.updatePrompt(); return; }
     if (this.nearZip()) { this.ride = { t: 0, speed: 3 }; this.sound({ type: "tirolina" }); this.bump(10); this.updatePrompt(); return; }
     const tree = this.nearTree();
     if (tree) { this.startClimb(tree.p, tree.fromTop); return; }
@@ -1051,10 +1053,10 @@ export class BigEngine {
     let text: string;
     const pl = this.player, boat = this.boat;
     if (this.ride || this.climb) text = "Soltarse";
-    else if (this.car) text = "Bajar del coche";
+    else if (this.car) text = this.car.moto ? "Bajar de la moto" : "Bajar del coche";
     else if (boat.aboard) text = this.alto(this.boat.x, this.boat.z) > -1.0 ? "Bajar del barco" : "Tirarse al agua";
     else if (this.campus?.criaturas.montada) text = `Bajarse de ${this.campus.criaturas.montada.d.nombre}`; else if (this.sentado) text = "Levantarse"; else if (pl.grounded && this.campus?.accion(pl.x, pl.y, pl.z)) text = this.campus.accion(pl.x, pl.y, pl.z)!.texto;
-    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = `Montar en ${this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre}`; else if (pl.grounded && this.puestas.coche(pl.x, pl.y, pl.z)) text = "Subir al coche"; else if (this.nearZip()) text = "Lanzarse por la tirolina";
+    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = `Montar en ${this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre}`; else if (pl.grounded && this.puestas.coche(pl.x, pl.y, pl.z)) text = this.puestas.coche(pl.x, pl.y, pl.z)!.asset === MOTO ? "Subir a la moto" : "Subir al coche"; else if (this.nearZip()) text = "Lanzarse por la tirolina";
     else if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) text = "Subir al barco";
     else { const tree = this.nearTree(), near = tree ? null : this.nearProp(); text = tree ? (tree.fromTop ? "Bajar del árbol" : "Trepar") : near ? CUTTABLE[near.p.kind]! : "Saltar"; }
     if (text !== this.prompt) { this.prompt = text; this.hooks.onPrompt(text); }
@@ -1528,10 +1530,11 @@ export class BigEngine {
     }
     const boatY = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.08;
     this.boatEntity.setPosition(boat.x, boatY, boat.z); this.boatEntity.setEulerAngles(Math.sin(this.time * 1.5) * 2.2, boat.ry, Math.sin(this.time * 1.15 + 1) * 2.6);
-    this.stride += dt * (1 + pl.walk * (this.rush * 0.55 + 0.2)); this.doll.root.enabled = !this.car && !(this.inside && !this.build && !this.film);
-    this.doll.root.setPosition(pl.x, pl.y + (boat.aboard ? 0.62 : 0), pl.z); // en la barca va de pie sobre las tablas
+    this.stride += dt * (1 + pl.walk * (this.rush * 0.55 + 0.2)); this.doll.root.enabled = (!this.car || this.car.moto) && !(this.inside && !this.build && !this.film);
+    const moto = this.car?.moto ? this.built.find((p) => p.id === this.car!.id)?.s ?? 1 : 0, atras = ASIENTO.z * moto;
+    this.doll.root.setPosition(pl.x + Math.sin(pl.ry * rad) * atras, pl.y + (boat.aboard ? 0.62 : moto ? ASIENTO.y * moto - (this.doll.asiento ?? 0.38) : 0), pl.z + Math.cos(pl.ry * rad) * atras); // en la barca va de pie sobre las tablas
     this.doll.root.setEulerAngles(0, pl.ry, 0);
-    this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
+    this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : moto ? "Montar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
     // Personajes con IA: en su sitio, mirando a quien pasa y saludando si te acercas.
     for (const q of this.characters.values()) {
       const { c, doll, go } = q;

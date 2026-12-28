@@ -5,7 +5,7 @@ import type { CharacterDraft } from "../contracts";
 
 /** Un píxel del muñeco de la ficha son 9,4 mm: mide 1,75 m. */
 const PX = 0.0094, FEET = 92;
-export interface Doll { root: pc.Entity; key: string; pose(time: number, walking: number, gesture: string, air: boolean): void; destroy(): void }
+export interface Doll { root: pc.Entity; key: string; /** Lo que quedan las caderas sobre los pies al sentarse, en metros. */ asiento?: number; pose(time: number, walking: number, gesture: string, air: boolean): void; destroy(): void }
 export const dollKey = (w: CharacterDraft) => [w.skin, w.hair, w.hairColor, w.top, w.topColor, w.bottomColor, w.shoeColor, w.accessory, w.face, w.beard, w.eyes, w.modelo].join();
 
 function faceTexture(device: pc.GraphicsDevice, who: CharacterDraft): pc.Texture {
@@ -65,7 +65,7 @@ export function makeDoll(app: pc.AppBase, who: CharacterDraft): Doll {
       legs[0]!.setLocalEulerAngles(climb ? -24 + knot : air ? -28 : walk, 0, climb ? -8 : 0); legs[1]!.setLocalEulerAngles(climb ? -24 - knot : air ? 18 : -walk, 0, climb ? 8 : 0);
       arms[0]!.setLocalEulerAngles(climb ? -152 + knot : air ? -120 : dance ? -90 + Math.sin(t * 7) * 60 : -walk * 0.9, 0, climb ? -10 : air ? -20 : -4);
       arms[1]!.setLocalEulerAngles(climb ? -152 - knot : air ? -120 : dance ? -90 - Math.sin(t * 7) * 60 : wave ? 0 : walk * 0.9, 0, climb ? 10 : wave ? 150 + Math.sin(t * 9) * 18 : air ? 20 : 4);
-      const sit = gesture === "Sentarse" && !walking; if (sit) for (const l of legs) l.setLocalEulerAngles(-84, 0, 0); // CAMPUS_V1
+      const monta = gesture === "Montar", sit = (gesture === "Sentarse" || monta) && !walking; if (sit) legs.forEach((l, i) => l.setLocalEulerAngles(monta ? -62 : -84, 0, monta ? (i ? 24 : -24) : 0)); if (monta) for (const a of arms) a.setLocalEulerAngles(-72, 0, 0); // CAMPUS_V1
       body.setLocalPosition(0, Math.abs(Math.sin(t * 9)) * 0.05 * walking + (dance ? Math.abs(Math.sin(t * 7)) * 0.08 : 0) + (climb ? 0.04 : 0) - (sit ? 0.42 : 0), 0);
       body.setLocalEulerAngles(0, dance ? Math.sin(t * 3.5) * 28 : 0, 0); head.setLocalEulerAngles(0, 0, walking ? 0 : Math.sin(t * 1.6) * 2.4);
     },
