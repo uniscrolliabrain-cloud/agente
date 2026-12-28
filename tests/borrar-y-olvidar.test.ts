@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { publicar } from "../scripts/pmv-agentes.ts";
+import { loHizo } from "../apps/server/src/lo-hizo.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { arrancar, EMPRESAS } from "./capacidades/harness.ts";
 
@@ -32,7 +33,10 @@ test("borrar un chat: por defecto queda la memoria; con «olvidar», no queda ni
   assert.deepEqual(await h.json("a", "/api/threads/uno", { method: "DELETE" }), { ok: true, olvidado: true });
   assert.deepEqual(await where("pepinillo"), []); assert.ok((await where("berenjena")).length >= 2, "el otro chat, intacto");
   assert.equal((await h.pedir("a", "/api/privacidad/olvidar-todo", { method: "POST", body: {} })).status, 422);
+  // Lo que un agente hizo, y que aún no ha llegado a su memoria: olvidarlo todo no puede dejar que aparezca después.
+  await runInTenantScope({ tenantId: EMPRESAS.a, actorId: h.ownerId }, () => loHizo(h.server.bus, h.ownerId)({ app: "Agenda", agente: "Marcos", que: "apuntó «cilantro»" }));
+  assert.ok((await where("cilantro")).length >= 1);
   const all = await h.json<{ chats: number }>("a", "/api/privacidad/olvidar-todo", { method: "POST", body: { seguro: true } }); assert.equal(all.chats, 1);
-  assert.deepEqual([...await where("berenjena"), ...await where("calabacín"), ...await where("zanahoria")], []);
+  assert.deepEqual([...await where("berenjena"), ...await where("calabacín"), ...await where("zanahoria"), ...await where("cilantro")], []);
   await say("cuatro", "Hola otra vez, melocotón"); assert.ok((await where("melocotón")).length >= 1, "y se sigue pudiendo hablar");
 });

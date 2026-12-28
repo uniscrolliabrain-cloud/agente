@@ -55,7 +55,7 @@ export async function olvidaLoDicho(db: Store, memory: Puertos, tenant: string, 
     await db.rawQuery(`UPDATE cognition_v2_events SET event=jsonb_build_object('id',event->'id','schemaVersion','1.0','tenantId',event->'tenantId','owner',event->'owner','type','cognition.v2.forgotten',
         'source',jsonb_build_object('kind','system','id','olvido'),'emittedAt',event->'emittedAt','payload','{}'::jsonb)
       WHERE tenant=$1 AND event->>'owner'=$2 AND (event_id=ANY($3::text[]) OR event->'payload'->'record'->>'id'=ANY($3::text[]) OR event->'payload'->>'jobId'=ANY($4::text[]) OR event->>'correlationId'=ANY($3::text[])
-        OR ($5::text IS NOT NULL AND event->'payload'->>'threadId'=$5) OR ($5::text IS NULL AND event->>'type' LIKE 'cognition.%' AND event->>'type' NOT LIKE '%revoked'))`, [tenant, actor, all, jobs, threadId ?? null]);
+        OR ($5::text IS NOT NULL AND event->'payload'->>'threadId'=$5) OR ($5::text IS NULL AND (event->>'type'='agent.did' OR event->>'type' LIKE 'cognition.%' AND event->>'type' NOT LIKE '%revoked')))`, [tenant, actor, all, jobs, threadId ?? null]);
     return { mensajes: sources.length, recuerdos: objects.length };
   });
 }
@@ -77,8 +77,8 @@ export class Olvido {
     for (const kind of threadId ? POR_CHAT : DE_LA_PERSONA)
       for (const row of await this.db.list<{ id: string; threadId?: string }>(owner, kind, { limit: 10_000 }))
         if (!threadId || row.threadId === threadId || row.id === threadId) { await this.db.remove(owner, kind, row.id); done.recuerdos++; }
-    for (const row of await this.db.list<{ id: string; payload?: { threadId?: unknown } }>(owner, "system-events", { limit: 10_000 }))
-      if (threadId ? row.payload?.threadId === threadId : row.payload?.threadId !== undefined) await this.db.remove(owner, "system-events", row.id);
+    for (const row of await this.db.list<{ id: string; type?: string; payload?: { threadId?: unknown } }>(owner, "system-events", { limit: 10_000 }))
+      if (threadId ? row.payload?.threadId === threadId : row.payload?.threadId !== undefined || row.type === "agent.did") await this.db.remove(owner, "system-events", row.id);
     return done;
   }
 }
