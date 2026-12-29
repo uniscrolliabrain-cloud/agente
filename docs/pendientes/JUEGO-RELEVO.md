@@ -1,21 +1,23 @@
 # Relevo del juego
 
-Para quien siga con el juego (FreeBuff u otro agente). Escrito el 28 de diciembre de 2026. Se lee entero en cinco minutos y evita tener que explorar el repositorio.
+Para quien siga con el juego (FreeBuff u otro agente). Escrito el 28 de diciembre de 2026 y puesto al día el 29. Se lee entero en cinco minutos y evita tener que explorar el repositorio.
 
-**Rama:** `claude/intelligent-brahmagupta-63zgeo`. Todo está aquí. **No está en `main` ni publicado.**
+**Todo está en `main` y publicado.** Las ramas viejas del juego (`claude/intelligent-brahmagupta-63zgeo` y otras) ya no se usan: sal siempre de `main` actualizada, en una rama nueva.
+
+**Hay un solo juego:** el gran mundo (`W/live/GranMundo.tsx`). El estudio antiguo, la plaza pequeña, se quitó el 29 de diciembre. Un mundo guardado de entonces se convierte solo al abrirlo.
 
 ## Cómo empezar
 
 ```bash
 git clone https://github.com/uniscrolliabrain-cloud/agente && cd agente
-git switch claude/intelligent-brahmagupta-63zgeo
+git switch -c juego/lo-que-sea
 pnpm install
 (cd scripts/juego && npm install --no-package-lock)   # solo si vas a tocar modelos 3D
 ```
 
 Mensaje para pegar al agente:
 
-> Lee `AGENTS.md` y `docs/pendientes/JUEGO-RELEVO.md`. Trabaja en la rama `claude/intelligent-brahmagupta-63zgeo`. Haz la tarea 1 de «Qué falta» y nada más. No toques `main`, no publiques y no cambies botones ni pantallas sin preguntarme. Enséñame capturas antes de darla por hecha y háblame en español sencillo.
+> Lee `AGENTS.md` y `docs/pendientes/JUEGO-RELEVO.md`. Trabaja en una rama nueva que salga de `main`. Haz la tarea 1 de «Qué falta» y nada más. No toques `main`, no publiques y no cambies botones ni pantallas sin preguntarme. Enséñame capturas antes de darla por hecha y háblame en español sencillo.
 
 ## Con quién trabajas
 
@@ -46,6 +48,7 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 
 | Qué | Dónde |
 |---|---|
+| Entrar: qué mundo se abre y qué pasa si falla | `W/live/WorldStudio.tsx` y `W/live/entrada.ts` |
 | Pantalla del juego, charla, órdenes y guion en marcha | `W/live/GranMundo.tsx` (`obedece`, `lleva`, `sucesoRef`, `sendText`, `guardaFicha`) |
 | Motor 3D: andar, coches, motos, cámara, acompañantes | `W/live/open-engine.ts` (`encarga`, `cumple`, `MOTOS`, `ASIENTO`, `PUNO`) |
 | Entender una orden dicha | `packages/domain/src/planes.ts` (`ordenCuerpo`) |
@@ -60,6 +63,7 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 | Piezas para construir | `W/starter/catalogo.json`, `W/starter/*.glb`, fotos en `W/starter/mini/` |
 | Paredes y suelos de los edificios | `W/starter/interiores.json` y `W/live/construido.ts` |
 | Cerebro de los personajes en el servidor | `apps/server/src/worlds.ts` |
+| Qué se contesta a un menor ante un peligro o algo sexual | `apps/server/src/juego-cuidado.ts` |
 | Estilos | `W/world-studio.css` (la pantalla nueva empieza en `FICHA_V1`) |
 | Modelos originales y fotos | [`W/por-mejorar`](../../apps/web/src/workspaces/world-studio-v1/por-mejorar/LEEME.md) |
 | Herramientas de modelos y capturas | `scripts/juego/` |
@@ -118,7 +122,7 @@ El Computer de Agntia Code ya trae Blender 4.5 sin pantalla y `blender-fotos`. E
 En el Terminal, una sola vez:
 
 ```bash
-cd ~/repos/agente && git fetch origin && git switch claude/intelligent-brahmagupta-63zgeo
+cd ~/repos/agente && git fetch origin && git switch -c juego/lo-que-sea origin/main
 (cd scripts/juego && npm install --no-package-lock)
 npx freebuff
 ```

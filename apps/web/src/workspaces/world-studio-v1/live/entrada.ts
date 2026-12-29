@@ -11,6 +11,11 @@ const estado = (e: unknown) => (e as { status?: number } | null)?.status;
 /** Sin respuesta, o con el servidor ocupado o arrancando: merece la pena volver a probar. */
 const pasajero = (e: unknown) => { const s = estado(e); return s === undefined || s >= 500 || s === 408 || s === 429; };
 
+/** El último mundo abierto en este aparato. La clave de antes (`agntia.mundo.ultimo`) dejó de escribirse con el gran mundo y se tira. */
+const ULTIMO = "agntia.mundo.abierto", VIEJA = "agntia.mundo.ultimo";
+export function ultimoMundo(): string | null { try { localStorage.removeItem(VIEJA); return localStorage.getItem(ULTIMO); } catch { return null; } }
+export function apuntaUltimo(id: string): void { try { localStorage.setItem(ULTIMO, id); } catch { /* sin almacenamiento se abre el más reciente */ } }
+
 export async function entraEnMundo(api: Worlds, last: string | null, nuevo: () => BigDoc, espera: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<Entrada> {
   const insiste = async <T,>(pide: () => Promise<T>): Promise<T> => {
     for (let n = 0; ; n++) try { return await pide(); } catch (e) { if (n >= ESPERAS.length || !pasajero(e)) throw e; await espera(ESPERAS[n]!); }

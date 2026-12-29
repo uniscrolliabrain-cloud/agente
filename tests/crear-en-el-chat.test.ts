@@ -20,7 +20,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const until = async <T,>(read: () => Promise<T>, ok: (v: T) => boolean) => { for (let i = 0; i < 200; i++) { const v = await read(); if (ok(v)) return v; await new Promise((r) => setTimeout(r, 20)); } throw Error("no llega"); };
 
 test("Crear en el chat: la imagen sale en su tarjeta, se guarda y se apunta lo que cuesta", async (t) => {
-  const dataDir = await mkdtemp(join(tmpdir(), "crear-")); t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const dataDir = await mkdtemp(join(tmpdir(), "crear-")); t.after(() => rm(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
   const config = testConfig({ dataDir }), raw = await createStore({ dataDir: "memory://" }), db = new TenantScopedStore(raw, async () => "t"), auth = await createAuth(raw, config), scope = { tenantId: "t", actorId: "ana" };
   t.after(() => raw.close());
   const files = new Files(db, config, auth), drive = new Drive({ db, dataDir, tenantId: () => currentTenantScope()!.tenantId, isMember: async () => true }), pedidas: unknown[] = [], costes: unknown[] = [];

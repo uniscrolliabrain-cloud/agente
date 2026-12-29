@@ -235,7 +235,7 @@ export class AgentService {
   agentOfProcedure?: (tenantId: string, sopId: string) => Promise<string | undefined>;
   recallTools?: (scope: { tenantId: string; actorId: string }, owner: string, threadId: string, signal: AbortSignal, messageId?: string) => Promise<import("./chat-tool.ts").ChatToolset | null>;
   /** JUEGO_V1 - una empresa con sus propios agentes: cómo es el de ese chat y qué herramientas de la lista base usa. Nulo en las demás. */
-  ownAgent?: (tenantId: string, owner?: string, threadId?: string) => Promise<{ prompt: string; tools: readonly string[] } | null>;
+  ownAgent?: (tenantId: string, owner?: string, threadId?: string) => Promise<{ prompt: string; tools: readonly string[]; antes?: (texto: string, mensaje: string) => Promise<string | null> } | null>;
   /** EMPRESA_EN_LA_CABEZA_V1 - fichas, archivos y «todo de X», iguales para LAIA y para los demás. */
   /** CREAR_EN_EL_CHAT_V1 - imágenes, vídeos y guardar lo adjunto, en la conversación que se tiene delante. */
   crear?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, turn: { threadId: string; messageId?: string | undefined; personaId?: string | undefined }) => Promise<import("./chat-tool.ts").ChatToolset | null>;

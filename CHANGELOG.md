@@ -11,6 +11,9 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Si el servidor falla un momento al entrar, por ejemplo al publicar, el juego espera y vuelve a probar. Antes aparecía el estudio antiguo y se quedaba hasta recargar.
 - Si el servidor no vuelve, se dice y hay un botón para reintentar. No se crea ni se guarda nada mientras tanto.
+- Hay un solo juego: el gran mundo, que se juega con el móvil tumbado. Se ha quitado el estudio antiguo, la plaza pequeña, con su motor aparte.
+- Con varios mundos se entra en el último que abriste. Antes ese dato ya no se apuntaba.
+- Maya, Gonzo y los personajes contestan con un texto fijo ante un peligro o algo sexual, sin llamar al modelo. Si es a Maya o a Gonzo, a quien dirige le llega un aviso.
 
 ### Espacio de juegos
 

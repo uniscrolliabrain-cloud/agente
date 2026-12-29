@@ -23,7 +23,7 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `apps/server/src/game-room.ts` | Salas en memoria: recados pequeños con número creciente, presentes por TTL de 45 s, sin datos personales |
 
 Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.tsx` (botón en Tus mundos),
-`live/WorldStudio.tsx` (abre un v2 en `GranMundo`), `live/worlds.ts` (tipos con los dos documentos),
+`live/WorldStudio.tsx` (la entrada: abre siempre `GranMundo`), `live/worlds.ts` (tipos con los dos documentos),
 `PlayMode.tsx` (`exitLabel` y `talk` para reutilizar los mandos) y `apps/server/src/worlds.ts` (acepta v1 y v2).
 
 ## Qué cumple de la lista (25 dic 2026)

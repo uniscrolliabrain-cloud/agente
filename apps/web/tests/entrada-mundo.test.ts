@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BIG_SEED, type AnyWorldDoc, type BigDoc } from "../../../packages/domain/src/world-doc";
-import { emptyWorld } from "../src/workspaces/world-studio-v1/live/doc";
-import { entraEnMundo } from "../src/workspaces/world-studio-v1/live/entrada";
+import { emptyWorld } from "./mundo-viejo";
+import { apuntaUltimo, entraEnMundo, ultimoMundo } from "../src/workspaces/world-studio-v1/live/entrada";
 import type { Worlds } from "../src/workspaces/world-studio-v1/live/worlds";
 
 const viejo = emptyWorld("Viejo"), grande = (name: string): BigDoc => ({ v: 2, name, seed: BIG_SEED, settings: viejo.settings, built: [], cut: [] });
@@ -48,4 +48,11 @@ test("se abre el último jugado; un mundo antiguo se trae al gran mundo; sin mun
 test("crear un mundo no se repite aunque se pierda la respuesta", async () => {
   const s = servidor({}, { create: [caido(502)] });
   await assert.rejects(entraEnMundo(s.api, null, yo, sinEsperar)); assert.deepEqual(s.hecho, ["create"]);
+});
+
+test("se recuerda el último mundo abierto y se olvida el dato viejo que ya nadie escribía", () => {
+  const caja = new Map([["agntia.mundo.ultimo", "plaza-vieja"]]), antes = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k: string) => caja.get(k) ?? null, setItem: (k: string, v: string) => void caja.set(k, v), removeItem: (k: string) => void caja.delete(k) } });
+  try { assert.equal(ultimoMundo(), null); assert.equal(caja.size, 0); apuntaUltimo("mi-mundo"); assert.equal(ultimoMundo(), "mi-mundo"); }
+  finally { if (antes) Object.defineProperty(globalThis, "localStorage", antes); else delete (globalThis as { localStorage?: unknown }).localStorage; }
 });
