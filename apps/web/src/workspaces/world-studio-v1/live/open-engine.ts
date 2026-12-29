@@ -21,10 +21,13 @@ import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
 import { fovOf, lookOf, type ActorNow, type Ground, type Pose } from "./rodaje";
 import { dollKey, makeDoll, type Doll } from "./doll";
+import { porDentro } from "./modelos";
+import { haceFiguraHecha } from "./figura-hecha";
+import { tierraFirme } from "./viaje";
 import { haceFigura, trazaDe } from "./campus/figura"; // CAMPUS_V1
 import type { GameSoundEvent } from "./sound-rules";
 import { chunksToDrop, farHideRadius, planChunks, type Lod, type Wish } from "./streaming";
-import { BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pesoRaices, pickQuality, QUALITY, sendasDelBosque, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
+import { chunkIndexAt, BIG_CHUNK, BIG_HALF, bounceRadius, bounceTop, BOUNCE_HEIGHT, chunkProps, dockOf, farCells, giantHeight, heightAt, ISLAND, nearPathTiles, pathsOf, pesoRaices, pickQuality, QUALITY, sendasDelBosque, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, zoneAt, zoneLook, type ColorPath, type PathTile, type Prop, type PropKind, type Quality, type Surface, type ZipLine } from "./worldgen";
 
 const rad = Math.PI / 180, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ss = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -278,7 +281,7 @@ function emitBuilt(g: Geo, p: BigPiece, baseY: number) {
 // ───────── El motor ─────────
 export interface BigStats { fps: number; chunks: number; drawCalls: number; triangles: number; memoryMB: number; quality: Quality; heading: string; at: string }
 export interface BigHooks {
-  onStats(s: BigStats): void; onPrompt(text: string): void; onCut(id: string, kind: PropKind): void;
+  onStats(s: BigStats): void; onPrompt(text: string): void; onCut(id: string, kind: PropKind): void; /** Un personaje te ha traído al sitio que le pediste. */ onLlega?(id: string): void;
   /** SONIDO_V1 - inteligencia sonora: cada paso, salto, tala o pájaro avisa de lo que suena. */ onSound?(event: GameSoundEvent): void;
   /** CONDUCIR_V1 - dónde se ha dejado un coche. */ onParked?(id: string, at: { x: number; z: number; ry: number }): void;
   /** MISIONES_V1 - al caer sobre una seta que rebota. */ onBounce?(color: string): void;
@@ -290,6 +293,11 @@ export interface FilmHook { step(dt: number, time: number, actors: ActorNow[], g
 interface Chunk { key: string; cx: number; cz: number; lod: Lod; entity: pc.Entity; mesh: pc.Mesh; others: (pc.Mesh | pc.VertexBuffer)[]; tris: number; props: Prop[]; minY: number; maxY: number }
 
 /** Andar y correr, en metros por segundo. Con la palanca a fondo se corre solo. */
+interface Reparto { c: WorldCharacter; doll: Doll; home: { x: number; z: number }; go: { x: number; z: number; wait: number; walk: number; ry: number } }
+/** ACOMPAÑAR_V1 - lo que un personaje está haciendo por ti. `y` es el piso que lleva; `rodeo`, lo que le queda de esquivar una pared. */
+interface Encargo { modo: "sigue" | "espera" | "lleva" | "vuelve"; x: number; z: number; y: number; atasco: number; rodeo: number; lado: number; /** A cuánto del punto ya ha llegado. */ margen: number }
+/** MOTO_V1 - las motos y su tamaño; el asiento y los puños, medidos en el modelo de la grande, en metros. */
+const MOTOS: Record<string, number> = { "agntia/moto": 1, "agntia/moto-peque": 0.6 }, ASIENTO = { y: 0.84, z: -0.3 }, PUNO = { x: 0.42, y: 1.38, z: 0.03 };
 const WALK = 8.4, RUN = 13, SWIM = 4.6, GRAVITY = 23, EYES = 1.66;
 const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
 
@@ -344,14 +352,14 @@ export class BigEngine {
   private build: { x: number; z: number; y: number; dist: number; pitch: number; to: { x: number; z: number; dist: number; pitch: number }; view: CameraView } | null = null;
   private readonly ring: pc.Entity;
   private chosen: string | null = null;
-  private car: { id: string; speed: number; top: number } | null = null;
+  private car: { id: string; speed: number; top: number; /** En una moto se te ve montado. */ moto: boolean } | null = null;
   private settings: SceneSettings | null = null;
   private stride = 0;
   private rush = 0;
   private asleep = false;
   private builtMesh: pc.Mesh | null = null;
   private builtEntity: pc.Entity | null = null;
-  private readonly characters = new Map<string, { c: WorldCharacter; doll: Doll; home: { x: number; z: number }; go: { x: number; z: number; wait: number; walk: number; ry: number } }>();
+  private readonly characters = new Map<string, Reparto>();
   private readonly peers = new Map<string, { p: PeerView; doll: Doll; /** La criatura que lleva, movida con suavidad entre aviso y aviso. */ m?: Montura }>();
   private readonly gestures = new Map<string, { g: string; until: number }>();
   private film: FilmHook | null = null;
@@ -870,7 +878,7 @@ export class BigEngine {
       }
     }
 
-    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id) && !(this.conCampus && dentroCampus(p.x, p.z, 4)) && !(p.kind !== "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, p.kind === "arbol" || p.kind === "pino" ? 2.4 : 0.2)) && !(p.kind === "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, -0.4))).map((p) => (this.conCampus ? { ...p, y: this.alto(p.x, p.z) } : p));
+    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id) && !this.claros.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r) && !(this.conCampus && dentroCampus(p.x, p.z, 4)) && !(p.kind !== "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, p.kind === "arbol" || p.kind === "pino" ? 2.4 : 0.2)) && !(p.kind === "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, -0.4))).map((p) => (this.conCampus ? { ...p, y: this.alto(p.x, p.z) } : p));
     const groups = new Map<string, Prop[]>(), rest: Prop[] = [];
     for (const p of props) {
       if (p.kind === "hierba" || p.kind === "flor" || p.kind === "junco" || p.kind === "concha") {
@@ -969,7 +977,7 @@ export class BigEngine {
     const criatura = this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z);
     if (criatura && !this.held && this.campus!.criaturas.montar(criatura.d.id)) { this.lejosCriatura = criatura.p.camara * criatura.k; this.camYaw = criatura.ry + 180; this.bump(12); this.updatePrompt(); return; }
     const coche = pl.grounded && !this.held ? this.puestas.coche(pl.x, pl.y, pl.z) : null;
-    if (coche) { this.car = { id: coche.id, speed: 0, top: [12, 20, 30][coche.speed ?? 1]! }; this.puestas.arranca(coche.id); pl.x = coche.x; pl.z = coche.z; pl.ry = coche.ry; pl.walk = 0; this.camYaw = coche.ry + 180; this.bump(12); this.updatePrompt(); return; }
+    if (coche) { this.car = { id: coche.id, speed: 0, top: [12, 20, 30][coche.speed ?? 1]!, moto: coche.asset in MOTOS }; this.puestas.arranca(coche.id); pl.x = coche.x; pl.z = coche.z; pl.ry = coche.ry; pl.walk = 0; this.camYaw = coche.ry + 180; this.bump(12); this.updatePrompt(); return; }
     if (this.nearZip()) { this.ride = { t: 0, speed: 3 }; this.sound({ type: "tirolina" }); this.bump(10); this.updatePrompt(); return; }
     const tree = this.nearTree();
     if (tree) { this.startClimb(tree.p, tree.fromTop); return; }
@@ -1045,10 +1053,10 @@ export class BigEngine {
     let text: string;
     const pl = this.player, boat = this.boat;
     if (this.ride || this.climb) text = "Soltarse";
-    else if (this.car) text = "Bajar del coche";
+    else if (this.car) text = this.car.moto ? "Bajar de la moto" : "Bajar del coche";
     else if (boat.aboard) text = this.alto(this.boat.x, this.boat.z) > -1.0 ? "Bajar del barco" : "Tirarse al agua";
     else if (this.campus?.criaturas.montada) text = `Bajarse de ${this.campus.criaturas.montada.d.nombre}`; else if (this.sentado) text = "Levantarse"; else if (pl.grounded && this.campus?.accion(pl.x, pl.y, pl.z)) text = this.campus.accion(pl.x, pl.y, pl.z)!.texto;
-    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = `Montar en ${this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre}`; else if (pl.grounded && this.puestas.coche(pl.x, pl.y, pl.z)) text = "Subir al coche"; else if (this.nearZip()) text = "Lanzarse por la tirolina";
+    else if (this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)) text = `Montar en ${this.campus.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z)!.d.nombre}`; else if (pl.grounded && this.puestas.coche(pl.x, pl.y, pl.z)) text = this.puestas.coche(pl.x, pl.y, pl.z)!.asset in MOTOS ? "Subir a la moto" : "Subir al coche"; else if (this.nearZip()) text = "Lanzarse por la tirolina";
     else if (Math.hypot(boat.x - pl.x, boat.z - pl.z) < 3.6) text = "Subir al barco";
     else { const tree = this.nearTree(), near = tree ? null : this.nearProp(); text = tree ? (tree.fromTop ? "Bajar del árbol" : "Trepar") : near ? CUTTABLE[near.p.kind]! : "Saltar"; }
     if (text !== this.prompt) { this.prompt = text; this.hooks.onPrompt(text); }
@@ -1137,15 +1145,29 @@ export class BigEngine {
   }
 
   /** El cuerpo de alguien: articulado como la gente del campus; en los mundos sin campus, el muñeco de bloques. */
-  private cuerpo(who: CharacterDraft): Doll { return this.campus ? { ...haceFigura(this.app, this.campus.pintor, trazaDe(who)), key: dollKey(who) } : makeDoll(this.app, who); }
+  private cuerpo(who: CharacterDraft): Doll {
+    const base = this.campus ? { ...haceFigura(this.app, this.campus.pintor, trazaDe(who)), key: dollKey(who) } : makeDoll(this.app, who);
+    return who.modelo ? { ...haceFiguraHecha(this.app, who.modelo, base), key: dollKey(who) } : base;
+  }
   private sound(event: GameSoundEvent) { this.hooks.onSound?.(event); }
 
   /** Las piezas construidas: se guardan en el documento y se dibujan en el mismo mundo donde juegas. */
   setBuilt(pieces: readonly BigPiece[]): void { this.built = pieces.slice(); this.rebuildBuilt(); }
   /** Las piezas del catálogo del servidor que no estaban a mano al entrar. */
   retryModels(): void { this.puestas.sync(this.built); this.puestas.otraVez(); this.crudeOld = true; }
-  private floorOf(p: BigPiece): number { return p.y ?? Math.max(this.alto(p.x, p.z), WATER_Y - 0.15) + 0.02; }
-  private rebuildBuilt(): void { this.puestas.sync(this.built); this.crudeOld = true; }
+  private floorOf(p: BigPiece): number {
+    // Un edificio al que se entra se apoya en lo más alto de su terreno: así el prado no asoma por el suelo.
+    if (p.y === undefined && porDentro(p.asset)) { let y = WATER_Y; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) y = Math.max(y, this.alto(p.x + i * 3.2 * p.s, p.z + j * 3.2 * p.s)); return y + 0.02; }
+    return p.y ?? Math.max(this.alto(p.x, p.z), WATER_Y - 0.15) + 0.02;
+  }
+  /** INTERIOR_V1 - dentro de un edificio al que se entra no crecen árboles ni hierba. */
+  private claros: { x: number; z: number; r: number }[] = [];
+  private rebuildBuilt(): void {
+    this.puestas.sync(this.built); this.crudeOld = true;
+    const antes = this.claros, ahora = this.built.filter((p) => porDentro(p.asset)).map((p) => ({ x: p.x, z: p.z, r: 9.6 * p.s }));
+    if (JSON.stringify(antes) === JSON.stringify(ahora)) return; this.claros = ahora;
+    for (const c of [...antes, ...ahora]) for (let cx = chunkIndexAt(c.x - c.r); cx <= chunkIndexAt(c.x + c.r); cx++) for (let cz = chunkIndexAt(c.z - c.r); cz <= chunkIndexAt(c.z + c.r); cz++) this.rebuildChunkAt(cx, cz);
+  }
   /** Lo que no tiene modelo se dibuja con formas propias, todo en una malla. Solo se rehace si ha cambiado. */
   private drawCrude(): void {
     this.crudeOld = false; const list = this.built.filter((p) => p.kind !== "personaje" && !(modelOf(p) && this.puestas.listo(p.id)));
@@ -1253,7 +1275,7 @@ export class BigEngine {
     }));
     const cast = [...list, ...reparto.filter(c => !list.some(persona => persona.id === c.id))];
     const keep = new Set(cast.map((c) => c.id));
-    for (const [id, item] of [...this.characters]) if (!keep.has(id)) { item.doll.destroy(); this.characters.delete(id); }
+    for (const [id, item] of [...this.characters]) if (!keep.has(id)) { item.doll.destroy(); this.characters.delete(id); this.encargos.delete(id); }
     for (const c of cast) {
       const have = this.characters.get(c.id);
       const same = have && have.home.x === c.x && have.home.z === c.z, home = { x: c.x, z: c.z }, go = same ? have.go : { x: c.x, z: c.z, wait: 1, walk: 0, ry: 180 };
@@ -1282,6 +1304,62 @@ export class BigEngine {
     }
     go.walk += ((speed ? Math.min(1, speed / 4) : 0) - go.walk) * Math.min(1, dt * 8);
   }
+  // ───────── ACOMPAÑAR_V1: los personajes hacen caso con el cuerpo ─────────
+  private readonly encargos = new Map<string, Encargo>();
+  /** Que alguien te siga, te espere, te lleve a un sitio o se vuelva al suyo. Dice si de verdad puede. */
+  encarga(id: string, modo: Encargo["modo"], a?: { x: number; z: number }): boolean {
+    const q = this.characters.get(id); if (!q || (modo === "lleva" && !a)) return false;
+    const have = this.encargos.get(id), to = modo === "vuelve" ? q.home : a ?? { x: q.c.x, z: q.c.z };
+    this.encargos.set(id, { modo, x: to.x, z: to.z, y: have?.y ?? q.c.y ?? this.walkY(q.c.x, q.c.z, this.alto(q.c.x, q.c.z) + 0.5), atasco: 0, rodeo: 0, lado: 1, margen: this.borde(to) }); return true;
+  }
+  /** Si el sitio es un edificio, se llega a su puerta y no a su centro. */
+  private borde(a: { x: number; z: number }): number {
+    const p = this.built.find((q) => q.kind === "edificio" && Math.hypot(q.x - a.x, q.z - a.z) < 0.5), m = p && this.puestas.medida(p.id); return p ? (m ? Math.hypot(m.x, m.z) / 2 : 6) * p.s + 1.5 : 0;
+  }
+  /** Qué está haciendo por ti. */
+  encargoDe(id: string): Encargo["modo"] | null { return this.encargos.get(id)?.modo ?? null; }
+  /** ¿Se llega andando? Más lejos, o con el lago por medio, es mejor saltar los dos. */
+  sePuedeAndar(id: string, a: { x: number; z: number }, tope = 180): boolean {
+    const q = this.characters.get(id); if (!q) return false; const d = Math.hypot(a.x - q.c.x, a.z - q.c.z); if (d > tope) return false;
+    for (let i = 1, n = Math.ceil(d / 4); i < n; i++) if (this.alto(q.c.x + ((a.x - q.c.x) * i) / n, q.c.z + ((a.z - q.c.z) * i) / n) < WATER_Y + 0.05) return false;
+    return true;
+  }
+  private junto(q: Reparto, e: Encargo): void {
+    const pl = this.player, a = (pl.ry + 180) * rad; let x = pl.x + Math.sin(a) * 2, z = pl.z + Math.cos(a) * 2;
+    const p = this.bodies.empuja(x, z, pl.y, 0.4), s = this.campus?.empuja(p.x, p.z, pl.y) ?? p; x = s.x; z = s.z;
+    q.c.x = x; q.c.z = z; e.y = this.walkY(x, z, pl.y + 0.5); e.atasco = 0;
+  }
+  private cumple(q: Reparto, e: Encargo, dt: number): void {
+    const { c, go } = q, pl = this.player, libre = !this.boat.aboard && !this.car && !this.ride && !this.climb && !this.campus?.criaturas.montada && !pl.swim;
+    const lejos = Math.hypot(pl.x - c.x, pl.z - c.z); let v = 0, tx = e.x, tz = e.z, cerca = 0.5;
+    if (e.modo === "sigue") {
+      tx = pl.x; tz = pl.z; cerca = go.walk > 0.1 ? 2.1 : 3;
+      // Has viajado de golpe o hay algo en medio: aparece a tu espalda, cuando pisas suelo.
+      if (libre && pl.grounded && (lejos > 45 || e.atasco > 2.5)) { this.junto(q, e); return; }
+      if (lejos > 60) { go.walk = 0; return; }
+      v = lejos > 9 ? RUN * 1.15 : lejos > 5 ? WALK * 1.15 : WALK * 0.75;
+    } else if (e.modo === "lleva") {
+      if (lejos > 60 && libre && pl.grounded) { this.junto(q, e); return; }
+      // Va delante, pero no te deja atrás.
+      v = lejos > 13 ? 0 : lejos > 8 ? WALK * 0.55 : WALK; cerca = Math.max(1.6, e.margen);
+    } else if (e.modo === "vuelve") v = lejos > 70 ? 60 : WALK;
+    const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
+    if (e.modo !== "espera" && d <= cerca && e.modo !== "sigue") {
+      if (e.modo === "vuelve") { c.x = q.home.x; c.z = q.home.z; this.encargos.delete(c.id); go.walk = 0; return; }
+      e.modo = "espera"; e.x = c.x; e.z = c.z; this.hooks.onLlega?.(c.id); v = 0;
+    }
+    let anda = 0;
+    if (v && e.modo !== "espera" && d > cerca) {
+      const paso = Math.min(d - cerca * 0.9, v * dt), giro = e.rodeo > 0 ? e.lado * 1.25 : 0, a = Math.atan2(dx, dz) + giro, mx = Math.sin(a), mz = Math.cos(a); e.rodeo = Math.max(0, e.rodeo - dt);
+      const p = this.bodies.empuja(c.x + mx * paso, c.z + mz * paso, e.y, 0.36), s = this.campus?.empuja(p.x, p.z, e.y) ?? p, y = this.walkY(s.x, s.z, e.y), hecho = Math.hypot(s.x - c.x, s.z - c.z);
+      if (y < WATER_Y - 0.2 || y - e.y > 1.4) e.atasco += dt;
+      else { c.x = s.x; c.z = s.z; e.y += (y - e.y) * Math.min(1, dt * 14); if (Math.abs(y - e.y) > 1.5) e.y = y; if (hecho > 0.001) go.ry = Math.atan2(mx, mz) / rad; anda = Math.min(1, v / RUN + 0.35); e.atasco = hecho < paso * 0.35 ? e.atasco + dt : Math.max(0, e.atasco - dt * 0.5); }
+      // Contra una pared: la rodea por un lado, luego por el otro; si no hay manera, da un salto adelante.
+      if (e.modo !== "sigue" && e.rodeo <= 0 && e.atasco > 0.5) { e.rodeo = 1.4; e.lado = -e.lado; }
+      if (e.modo !== "sigue" && e.atasco > 5) { const k = Math.min(d, 6), t = tierraFirme((x, z) => this.alto(x, z), c.x + (dx / d) * k, c.z + (dz / d) * k); c.x = t.x; c.z = t.z; e.y = this.walkY(c.x, c.z, this.alto(c.x, c.z) + 0.5); e.atasco = 0; }
+    } else { e.atasco = 0; e.y = this.walkY(c.x, c.z, e.y + 0.1); }
+    go.walk += (anda - go.walk) * Math.min(1, dt * 8);
+  }
   /** Un gesto temporal de un personaje (bailar, saludar) pedido por una capacidad MCP. */
   characterGesture(id: string, gesture: string, seconds = 4): void { this.gestures.set(id, { g: gesture, until: this.time + seconds }); }
   /** El otro jugador de la sala: su muñeco con la ropa que trae y su postura al andar. */
@@ -1300,7 +1378,7 @@ export class BigEngine {
     if (kind === "player") { x = this.player.x; y = this.player.y + (this.boat.aboard ? 0.62 : 0) + 2.15; z = this.player.z; }
     else if (kind === "char") {
       const c = this.characters.get(id ?? ""); if (!c) return null;
-      x = c.c.x; z = c.c.z; y = Math.max((c.c.y ?? this.walkY(c.c.x, c.c.z, this.alto(c.c.x, c.c.z))), WATER_Y - 0.1) + 2.1;
+      x = c.c.x; z = c.c.z; y = Math.max((this.encargos.get(c.c.id)?.y ?? c.c.y ?? this.walkY(c.c.x, c.c.z, this.alto(c.c.x, c.c.z))), WATER_Y - 0.1) + 2.1;
     } else if (kind === "vecino") {
       const q = this.campus?.gente.donde().find((v) => v.id === id); if (!q?.visible) return null;
       x = q.x + ORIGEN.x; y = q.y + 2.05; z = q.z + ORIGEN.z;
@@ -1452,10 +1530,12 @@ export class BigEngine {
     }
     const boatY = WATER_Y + waveAt(boat.x, boat.z, this.time) * 0.9 + 0.08;
     this.boatEntity.setPosition(boat.x, boatY, boat.z); this.boatEntity.setEulerAngles(Math.sin(this.time * 1.5) * 2.2, boat.ry, Math.sin(this.time * 1.15 + 1) * 2.6);
-    this.stride += dt * (1 + pl.walk * (this.rush * 0.55 + 0.2)); this.doll.root.enabled = !this.car && !(this.inside && !this.build && !this.film);
-    this.doll.root.setPosition(pl.x, pl.y + (boat.aboard ? 0.62 : 0), pl.z); // en la barca va de pie sobre las tablas
+    this.stride += dt * (1 + pl.walk * (this.rush * 0.55 + 0.2)); this.doll.root.enabled = (!this.car || this.car.moto) && !(this.inside && !this.build && !this.film);
+    const suya = this.car?.moto ? this.built.find((p) => p.id === this.car!.id) : undefined, moto = suya ? suya.s * MOTOS[suya.asset]! : 0, atras = ASIENTO.z * moto, asiento = this.doll.asiento ?? 0.38;
+    if (moto) this.doll.agarra = { x: PUNO.x * moto, y: (PUNO.y - ASIENTO.y) * moto + asiento, z: (PUNO.z - ASIENTO.z) * moto };
+    this.doll.root.setPosition(pl.x + Math.sin(pl.ry * rad) * atras, pl.y + (boat.aboard ? 0.62 : moto ? ASIENTO.y * moto - asiento : 0), pl.z + Math.cos(pl.ry * rad) * atras); // en la barca va de pie sobre las tablas
     this.doll.root.setEulerAngles(0, pl.ry, 0);
-    this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
+    this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : moto ? "Montar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
     // Personajes con IA: en su sitio, mirando a quien pasa y saludando si te acercas.
     for (const q of this.characters.values()) {
       const { c, doll, go } = q;
@@ -1464,9 +1544,13 @@ export class BigEngine {
         doll.root.enabled = dx * dx + dz * dz < 95 * 95 && (!this.ramal || pesoRaices(c.x, c.z) <= 0.18);
         if (!doll.root.enabled) continue;
       }
-      if (c.brain === "script" && !this.film) this.routine(q, dt);
+      let e = this.encargos.get(c.id);
+      // Al construir, cada uno vuelve a donde está puesto.
+      if (e && this.build) { c.x = q.home.x; c.z = q.home.z; go.walk = 0; this.encargos.delete(c.id); e = undefined; }
+      if (e) this.cumple(q, e, dt); else if (c.brain === "script" && !this.film) this.routine(q, dt);
+      e = this.encargos.get(c.id);
       const d = Math.hypot(pl.x - c.x, pl.z - c.z);
-      doll.root.setPosition(c.x, Math.max((c.y ?? this.walkY(c.x, c.z, this.alto(c.x, c.z))), WATER_Y - 0.1), c.z);
+      doll.root.setPosition(c.x, Math.max((e?.y ?? c.y ?? this.walkY(c.x, c.z, this.alto(c.x, c.z))), WATER_Y - 0.1), c.z);
       if (go.walk > 0.15) { doll.root.setEulerAngles(0, go.ry, 0); doll.pose(this.time, go.walk, "Quieto", false); continue; }
       if (d < 30) doll.root.setEulerAngles(0, Math.atan2(pl.x - c.x, pl.z - c.z) / rad, 0);
       const gesture = this.gestures.get(c.id);

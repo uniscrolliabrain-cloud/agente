@@ -3,6 +3,8 @@
 import { captureSession } from "../../../api/client";
 import { loudspeaker, openMic, type Mic } from "../../../lib/call-audio";
 import { muestras } from "../../../lib/pcm";
+import { microConEfectos } from "../../../voz-fx/cadena";
+import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
 
 const JUNTA = 4096;
 const cabeceras = (): Record<string, string> | null => { const { session } = captureSession(); return session?.token ? { Authorization: `Bearer ${session.token}`, ...(session.tenantId ? { "X-Tenant-Id": session.tenantId } : {}) } : null; };
@@ -15,11 +17,11 @@ export class VozSala {
   private readonly ctrl = new AbortController(); private mic: Mic | null = null; private context: AudioContext | null = null;
   private held: Float32Array[] = []; private size = 0; private line: Promise<unknown> = Promise.resolve(); private queued = 0; private muted = false;
   private readonly speakers = new Map<number, ReturnType<typeof loudspeaker>>();
-  constructor(private readonly code: string, private readonly me: string) {}
+  constructor(private readonly code: string, private readonly me: string, private readonly voz?: VozFxGuardado) {}
   async start(muted: boolean): Promise<void> {
     this.muted = muted; this.context = new AudioContext(); void this.context.resume().catch(() => undefined); void this.listen();
     let rate = 16000; const give = (chunks: readonly Float32Array[], all = false) => { this.held.push(...chunks); this.size += chunks.reduce((n, c) => n + c.length, 0); if (this.size && (all || this.size >= JUNTA)) { const body = pcm16(this.held); this.held = []; this.size = 0; this.send(body, rate); } };
-    const mic = await openMic({ talking: () => [...this.speakers.values()].some((s) => s.remaining() > 0), patience: () => 500, onReady: (r) => { rate = r; }, onResume() {}, onLevel() {}, onStart: (before) => give(before), onAudio: (c) => give([c]), onSaid: () => give([], true), onDrop: () => give([], true) });
+    const mic = await openMic({ talking: () => [...this.speakers.values()].some((s) => s.remaining() > 0), patience: () => 500, onReady: (r) => { rate = r; }, onResume() {}, onLevel() {}, onStart: (before) => give(before), onAudio: (c) => give([c]), onSaid: () => give([], true), onDrop: () => give([], true) }, (micro) => microConEfectos(micro, this.voz));
     if (this.ctrl.signal.aborted) { mic.close(); return; } this.mic = mic; mic.mute(this.muted);
   }
   /** En orden. Si la red se atasca se salta un trozo: mejor un hueco que ir con retraso. */

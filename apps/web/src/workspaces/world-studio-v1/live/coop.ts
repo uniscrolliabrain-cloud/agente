@@ -1,5 +1,7 @@
 // COOP_V1 - dos jugadores (padre e hijo) en el mismo gran mundo: se ven, se oyen por voz y los personajes
 // con IA oyen a los dos. La voz va cifrada de un navegador a otro (WebRTC); el servidor solo pasa recados pequeños.
+import { microConEfectos } from "../../../voz-fx/cadena";
+import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
 import { apiFetch, isDemoSession } from "../../../api/client";
 import type { CharacterDraft } from "../contracts";
 import { VozSala } from "./voz-sala";
@@ -28,7 +30,16 @@ export class CoopRoom {
   private pendingIce: RTCIceCandidateInit[] = [];
   /** Muchos móviles no dejan que otro les llame directo: entonces la voz pasa por el servidor. */
   private relay: VozSala | null = null; private metAt = 0;
+  /** VOZ_FX_V1 - tu micro con tus efectos: es lo que oye tu compañero. */
+  private salida: { stream: MediaStream; close(): void } | null = null; private voz: VozFxGuardado | undefined;
   constructor(private readonly handlers: CoopHandlers) {}
+  /** Cambiar tu voz, también a mitad de una partida. */
+  async setVoz(fx: VozFxGuardado | undefined): Promise<void> {
+    if (JSON.stringify(fx ?? {}) === JSON.stringify(this.voz ?? {})) return; this.voz = fx; if (this.relay) this.dropRelay();
+    const local = this.local; if (!local) return; const vieja = this.salida, nueva = await microConEfectos(local, fx); if (this.local !== local || this.voz !== fx) { nueva.close(); return; }
+    this.salida = nueva; const pista = nueva.stream.getAudioTracks()[0] ?? null;
+    await Promise.all((this.pc?.getSenders() ?? []).map((s) => s.replaceTrack(pista).catch(() => undefined))); vieja?.close();
+  }
 
   get joined(): boolean { return this.code !== ""; }
   get room(): string { return this.code; }
@@ -66,7 +77,7 @@ export class CoopRoom {
       } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > (this.relay ? 60_000 : 5500)) void this.call(this.peerId);
       if (this.connected || !this.peerId) { this.dropRelay(); if (!this.peerId) this.metAt = 0; }
       else if (!this.metAt) this.metAt = Date.now();
-      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
+      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
       if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); }
     } catch (error) {
       if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
@@ -99,6 +110,7 @@ export class CoopRoom {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este aparato no tiene micrófono.");
     this.local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
     for (const track of this.local.getAudioTracks()) track.enabled = !this.muted;
+    this.salida = await microConEfectos(this.local, this.voz);
   }
   private dropRelay(): void { this.relay?.close(); this.relay = null; }
   private closePcOnly(): void {
@@ -110,7 +122,7 @@ export class CoopRoom {
     this.closePcOnly();
     this.peerId = peer; this.pendingIce = [];
     const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-    if (this.local) for (const track of this.local.getTracks()) pc.addTrack(track, this.local);
+    if (this.local) { const { stream } = this.salida ?? { stream: this.local }; for (const track of stream.getTracks()) pc.addTrack(track, stream); }
     pc.onicecandidate = (ev) => { if (ev.candidate && pc === this.pc) void this.post("ice", ev.candidate.toJSON()); };
     pc.ontrack = (ev) => {
       const stream = ev.streams[0]; if (!stream) return;
@@ -170,6 +182,7 @@ export class CoopRoom {
     if (this.pollTimer) { window.clearInterval(this.pollTimer); this.pollTimer = 0; }
     this.closePcOnly(); this.dropRelay(); this.metAt = 0; this.pendingIce = [];
     if (this.local) { for (const track of this.local.getTracks()) track.stop(); this.local = null; }
+    this.salida?.close(); this.salida = null;
     for (const el of this.remote.values()) { el.srcObject = null; }
     this.remote.clear();
     if (was) this.handlers.onPeer(was, null);
