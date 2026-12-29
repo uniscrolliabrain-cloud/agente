@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-796 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+798 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -106,6 +106,7 @@
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
+- [personajes-guion.test.ts](../../../apps/web/tests/personajes-guion.test.ts) · 7 — se entienden las órdenes como se dicen de verdad
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected, Conocimiento y Estudio incluidos
 - [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
@@ -142,6 +143,7 @@
 - [teletransporte.test.ts](../../../apps/web/tests/teletransporte.test.ts) · 4 — todos los sitios con nombre caen en el mapa y en suelo seco
 - [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session
+- [voz-fx.test.ts](../../../apps/web/tests/voz-fx.test.ts) · 5 — sube y baja la nota lo que se le pide, sin quedarse sin volumen
 - [whatsapp-read-model.test.ts](../../../apps/web/tests/whatsapp-read-model.test.ts) · 3 — provider acceptance is not delivery
 - [world-studio.test.ts](../../../apps/web/tests/world-studio.test.ts) · 9 — tocar usa la herramienta una sola vez, aunque el dedo tiemble
 

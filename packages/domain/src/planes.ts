@@ -20,9 +20,16 @@ export type Orden = "sigue" | "quieta" | "lleva";
 const llano = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 export function ordenDe(text: string): Orden | undefined {
   const t = llano(text);
-  if (/\b(no me sigas|deja de seguirme|quedate|espera(me)? aqui|parate|no te muevas|quieta|vete a (tu )?casa)\b/.test(t)) return "quieta";
+  if (/\b(no me sigas|deja de seguirme|quedate|espera(me)? (aqui|ahi)|esperame|parate|detente|no te muevas|quieta|vete a (tu )?casa)\b/.test(t)) return "quieta";
+  if (/^(espera|para|quieto|alto)( ya| ahi| aqui)?$/.test(t)) return "quieta";
+  if (/\b(vente|que (me|nos) sigas|(me|nos) (sigues|acompanas)|seguirme|seguirnos|acompanarme|detras de mi|ven que|vamos (juntos|juntas|alla|ahi)|vamonos)\b|\bvamos a (hacer|ver|jugar|buscar|dar|explorar|pasear|correr|coger|por)\b|^(venga |vale |pues |hala )*vamos$/.test(t)) return "sigue";
   if (/\b(sigueme|siguenos|acompana(me|nos)|ven(te)?( aqui| conmigo| con nosotros)?$|ven(te)? (aqui|conmigo|con nosotros|ya|elia)|vienes conmigo|elia ven|no te quedes ahi)\b/.test(t)) return "sigue";
   if (/\b(llevame|llevanos|vamos (al|a la|a los|a las|a un|a una|con)|quiero ir|ir (al|a la|a los|a las))\b/.test(t)) return "lleva";
   return undefined;
+}
+/** Lo mismo para cualquier personaje, que además sabe volverse a su sitio. */
+export function ordenCuerpo(text: string): Orden | "vuelve" | undefined {
+  const t = llano(text); if (/\b(vuelve|vuelvete|vete|regresa|puedes volver|puedes irte)( ya)? (a tu (sitio|casa|puesto|lugar)|a casa)\b/.test(t)) return "vuelve";
+  return ordenDe(text);
 }
 export const planDe = (id: string) => PLANES.find((x) => x.id === id);

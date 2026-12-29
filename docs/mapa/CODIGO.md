@@ -23,12 +23,12 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 110 | 13.805 | 27 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 210 | 22.200 | 46 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 214 | 22.525 | 47 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 157 | 21.071 | 35 KB |
-| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 299 | 34.324 | 73 KB |
-| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 125 | 12.149 | 37 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 188 | 22.975 | 35 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 796 | 66.213 | 119 KB |
+| [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 302 | 34.791 | 74 KB |
+| [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 127 | 12.256 | 38 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 203 | 23.260 | 37 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 798 | 66.315 | 119 KB |
 
 ## Las piezas que más se usan
 
@@ -211,6 +211,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/templates/table](codigo/web.md#appswebsrctemplatestable) · 1 archivo — Tabla.
 - [apps/web/src/types](codigo/web.md#appswebsrctypes) · 1 archivo — Formas de los datos del servidor.
 - [apps/web/src/view](codigo/web.md#appswebsrcview) · 1 archivo — Pinta una vista servida por un agente.
+- [apps/web/src/voz-fx](codigo/web.md#appswebsrcvoz-fx) · 4 archivos — Cambiar una voz en directo: tono, autotune y efectos.
 
 ### Aplicación: chat y componentes
 
@@ -267,14 +268,14 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/workspaces/smart-ux](codigo/web-pantallas.md#appswebsrcworkspacessmart-ux) · 6 archivos — Accesos rápidos y lista de chats con gestos.
 - [apps/web/src/workspaces/tasks-automations-v1](codigo/web-pantallas.md#appswebsrcworkspacestasks-automations-v1) · 8 archivos — Tareas y automatizaciones.
 - [apps/web/src/workspaces/team-v1](codigo/web-pantallas.md#appswebsrcworkspacesteam-v1) · 4 archivos — Equipo.
-- [apps/web/src/workspaces/world-studio-v1](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1) · 19 archivos — Gaming: crear mundos y personajes.
-- [apps/web/src/workspaces/world-studio-v1/live](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1live) · 42 archivos — El mundo en 3D en marcha.
+- [apps/web/src/workspaces/world-studio-v1](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1) · 20 archivos — Gaming: crear mundos y personajes.
+- [apps/web/src/workspaces/world-studio-v1/live](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1live) · 44 archivos — El mundo en 3D en marcha.
 - [apps/web/src/workspaces/world-studio-v1/live/campus](codigo/web-pantallas.md#appswebsrcworkspacesworld-studio-v1livecampus) · 34 archivos — Criaturas en pantalla: la lista (ir, llamar, quién la lleva) y los botones de subir, bajar y gesto mientras montas.
 
 ### Paquetes comunes
 
 - [packages/backends/src](codigo/paquetes.md#packagesbackendssrc) · 1 archivo — Conexión con otros motores de agentes.
-- [packages/domain/src](codigo/paquetes.md#packagesdomainsrc) · 79 archivos — Contratos: la forma exacta de los datos que comparten servidor y web.
+- [packages/domain/src](codigo/paquetes.md#packagesdomainsrc) · 81 archivos — Contratos: la forma exacta de los datos que comparten servidor y web.
 - [packages/domain/src/actors](codigo/paquetes.md#packagesdomainsrcactors) · 12 archivos — Contratos de los profesionales y la organización.
 - [packages/domain/src/assignments](codigo/paquetes.md#packagesdomainsrcassignments) · 5 archivos — Contratos de los encargos.
 - [packages/domain/src/estudio](codigo/paquetes.md#packagesdomainsrcestudio) · 5 archivos — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final.
@@ -313,6 +314,7 @@ Cambiar una de estas afecta a mucho código.
 - [scripts/audits](codigo/programas.md#scriptsaudits) · 12 archivos — Auditorías automáticas del código.
 - [scripts/branding](codigo/programas.md#scriptsbranding) · 1 archivo — Comprobación de paquetes de marca.
 - [scripts/ci](codigo/programas.md#scriptsci) · 2 archivos — Comprobaciones de la CI.
+- [scripts/juego](codigo/programas.md#scriptsjuego) · 7 archivos — Preparar los modelos 3D del juego y sacar capturas.
 - [scripts/lib](codigo/programas.md#scriptslib) · 14 archivos — Piezas comunes de las órdenes.
 - [scripts/libro](codigo/programas.md#scriptslibro) · 1 archivo — Hace el libro leyendo el programa: una página por aplicación, agente, orden, receta, documento, ruta, aviso, interruptor, caja de datos, prueba y archivo.
 - [scripts/observe](codigo/programas.md#scriptsobserve) · 24 archivos — Informes del observatorio.
@@ -320,11 +322,12 @@ Cambiar una de estas afecta a mucho código.
 - [scripts/search](codigo/programas.md#scriptssearch) · 3 archivos — Índice y prueba del buscador del patrimonio.
 - [scripts/transversal](codigo/programas.md#scriptstransversal) · 1 archivo — Control de quién toca qué en trabajos en paralelo.
 - [scripts/transversal/ag12](codigo/programas.md#scriptstransversalag12) · 1 archivo — Prueba del cambio de interlocutor.
+- [scripts/voz-medir/pruebas](codigo/programas.md#scriptsvoz-medirpruebas) · 8 archivos — Micrófono simulado - SpeechGate + LiveEar + patience + CallAhead reales - oido.py real, a ritmo real.
 - [tools/image-pipeline](codigo/programas.md#toolsimage-pipeline) · 2 archivos — Generación de imágenes.
 
 ## Lo demás del repositorio
 
-- [docs](../../docs) · 5319 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
+- [docs](../../docs) · 5320 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 328 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.

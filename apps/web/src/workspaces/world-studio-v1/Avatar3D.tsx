@@ -3,6 +3,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CharacterDraft } from "./contracts";
 import { hop } from "./motion";
+import { figuraDe } from "./personas";
 
 function Block({ w, h, d, x = 0, y = 0, z = 0, c, className = "", front, children }: { w: number; h: number; d: number; x?: number; y?: number; z?: number; c: string; className?: string; front?: ReactNode; children?: ReactNode }) {
   return (
@@ -58,6 +59,7 @@ export const Avatar3D = memo(function Avatar3D({ who }: { who: CharacterDraft })
       <Block w={26} h={46} d={28} y={22} c={who.bottomColor} /><Block w={28} h={14} d={36} y={51} z={3} c={who.shoeColor} />
     </div>
   );
+  const hecha = figuraDe(who.modelo); if (hecha) return <div className="ws-figura"><img src={hecha.foto} alt="" draggable={false} /></div>;
   return (
     <div className="ws-avatar" data-noswipe data-move={who.animation} role="img" aria-label={`${who.name || "Personaje"}: ${who.top.toLowerCase()}, pelo ${who.hair.toLowerCase()}, ${who.face.toLowerCase()}`}
       onPointerDown={(ev) => { ev.currentTarget.setPointerCapture?.(ev.pointerId); drag.current = { id: ev.pointerId, x: ev.clientX, from: spin }; }}

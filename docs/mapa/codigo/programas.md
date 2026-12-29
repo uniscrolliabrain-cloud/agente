@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 188 archivos, 22.975 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 203 archivos, 23.260 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -268,6 +268,18 @@ Comprobaciones de la CI.
 - [check-dsn.cjs](../../../scripts/ci/check-dsn.cjs) · 57 líneas — Valida un DSN Postgres sin imprimir la contrasena. Lo usa .github/workflows/configure-prod-db.yml antes de tocar Fly.
 - [sello.mjs](../../../scripts/ci/sello.mjs) · 40 líneas · 1 prueba — Decide si este código exacto ya pasó todas las pruebas, para no repetirlas. Ante la duda, dice que no. Dentro: `nombreDelSello`, `tieneSello`, `candidatos`.
 
+## scripts/juego
+
+Preparar los modelos 3D del juego y sacar capturas.
+
+- [abre.mjs](../../../scripts/juego/abre.mjs) · 7 líneas — Saca un modelo guardado en un GLB normal que Blender abre, con texturas PNG. Uso: node abre.mjs robot-companero.glb /tmp/robot.glb.
+- [aligera.mjs](../../../scripts/juego/aligera.mjs) · 19 líneas — Aligera un modelo sin tocar su forma.
+- [banco.mjs](../../../scripts/juego/banco.mjs) · 22 líneas — Abre el juego de verdad en un navegador, sin servidor ni cuentas, y saca capturas.
+- [figura.mjs](../../../scripts/juego/figura.mjs) · 33 líneas — Aligera un personaje con esqueleto y le pega la cara entera a la cabeza.
+- [guarda.mjs](../../../scripts/juego/guarda.mjs) · 7 líneas — Guarda un modelo original entero en por-mejorar, comprimido sin perder forma ni movimientos.
+- [moto.mjs](../../../scripts/juego/moto.mjs) · 18 líneas — Hace la moto grande o la pequeña turquesa: la pone mirando a +z, baja y acerca el manillar y la aligera.
+- [muros.mjs](../../../scripts/juego/muros.mjs) · 27 líneas — Saca del modelo claro de un edificio sus paredes, suelos y techos para interiores.json.
+
 ## scripts/lib
 
 Piezas comunes de las órdenes.
@@ -349,6 +361,17 @@ Control de quién toca qué en trabajos en paralelo.
 Prueba del cambio de interlocutor.
 
 - [sonda-transferencia.ts](../../../scripts/transversal/ag12/sonda-transferencia.ts) · 50 líneas — Prueba el cambio de interlocutor contra un servidor. Dentro: `probe`.
+
+## scripts/voz-medir/pruebas
+
+- [cadena.ts](../../../scripts/voz-medir/pruebas/cadena.ts) · 32 líneas — Micrófono simulado - SpeechGate + LiveEar + patience + CallAhead reales - oido.py real, a ritmo real.
+- [cortas.py](../../../scripts/voz-medir/pruebas/cortas.py) · 7 líneas — Mide los silencios de cada voz en frases cortas.
+- [oido_mide.py](../../../scripts/voz-medir/pruebas/oido_mide.py) · 19 líneas — Mide cuánto tarda el dictado propio en entender una frase.
+- [repite.py](../../../scripts/voz-medir/pruebas/repite.py) · 17 líneas — Comprueba el dictado propio con el mismo audio repetido.
+- [voces.py](../../../scripts/voz-medir/pruebas/voces.py) · 18 líneas — Graba la misma frase con cada voz y mide su volumen y sus silencios.
+- [voces_oye.py](../../../scripts/voz-medir/pruebas/voces_oye.py) · 15 líneas — Pasa las voces grabadas por el dictado para ver si se entienden.
+- [voz_mide.py](../../../scripts/voz-medir/pruebas/voz_mide.py) · 22 líneas — Mide lo que tarda la voz propia en empezar a hablar.
+- [web.ts](../../../scripts/voz-medir/pruebas/web.ts) · 22 líneas — Prueba el dictado y el altavoz de la web con datos simulados.
 
 ## tools/image-pipeline
 

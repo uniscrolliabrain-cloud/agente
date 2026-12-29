@@ -1,6 +1,8 @@
 // WORLD_STUDIO_V1 - fronteras entre la interfaz del estudio y lo que venga detrás:
 // motor gráfico, catálogo, guardado y Lucas. Aquí no se ejecuta nada.
 import type { ComponentType, ReactNode } from "react";
+import type { Etapa, Pista } from "../../../../../packages/domain/src/guion";
+import type { VocesMundo, VozFxGuardado } from "../../../../../packages/domain/src/voz-fx";
 
 export interface World { id: string; name: string; sceneId: string }
 export type EntityKind = "edificio" | "personaje" | "vehiculo" | "naturaleza" | "objeto" | "terreno";
@@ -31,12 +33,13 @@ export interface CharacterDraft {
   id: string; name: string; role: string; skin: string; hair: string; hairColor: string;
   top: string; topColor: string; bottomColor: string; shoeColor: string;
   accessory: string; face: string; animation: string; /** Sin decir nada, sin barba y ojos oscuros. */ beard?: string; eyes?: string; brain: CharacterBrain; mcp?: CharacterMcp;
+  /** Su voz, su cuerpo hecho aparte y su guion. */ voz?: VozFxGuardado; modelo?: string; pistas?: Pista[]; etapas?: Etapa[];
 }
 
 export type CameraView = "orbital" | "perspectiva" | "superior" | "libre";
 export interface CameraState { view: CameraView; zoom: number; x: number; y: number }
 export type StudioMode = "editor" | "jugador";
-export interface SceneSettings { hour: number; weather: string; light: number; gravity: number; players: number; snap: boolean; names: boolean }
+export interface SceneSettings { hour: number; weather: string; light: number; gravity: number; players: number; snap: boolean; names: boolean; voces?: VocesMundo; avance?: Record<string, number> }
 
 export type ToolId = string;
 

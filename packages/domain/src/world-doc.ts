@@ -1,4 +1,6 @@
 // MUNDO_3D_V1 y GRAN_MUNDO_V2 - lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos.
+import { avanceSchema, etapaSchema, MAX_ETAPAS, MAX_PISTAS, pistaSchema } from "./guion.ts";
+import { vocesMundoSchema, vozFxSchema } from "./voz-fx.ts";
 import { z } from "zod";
 
 /** Suelo de 80 x 80 casillas de 1,25 m. Una letra por casilla; una letra por esquina para la altura. */
@@ -18,6 +20,9 @@ export const worldPersonSchema = z.strictObject({
   brain: z.strictObject({ kind: z.enum(["jugador", "script", "ia"]), routine: short, personality: z.string().max(600), story: z.string().max(2000), goals: z.string().max(600), prompt: z.string().max(2000), knowledge: z.string().max(2000), memory: z.boolean(), model: short }),
   /** MASTERMIND_V1 - el personaje viene de un MCP: qué capacidades puede usar y con qué voz habla. */
   mcp: z.strictObject({ server: short, capabilities: z.array(short).max(12), voice: short.optional() }).optional(),
+  /** VOZ_FX_V1 - los efectos de su voz. */ voz: vozFxSchema.optional(),
+  /** FIGURA_V1 - un cuerpo hecho aparte, en vez del muñeco. */ modelo: short.optional(),
+  /** GUION_V1 - sus pistas y las etapas de lo que hace. */ pistas: z.array(pistaSchema).max(MAX_PISTAS).optional(), etapas: z.array(etapaSchema).max(MAX_ETAPAS).optional(),
 });
 const pieceFields = {
   id: short.min(1), asset: z.string().min(1).max(160), name: short, kind: z.enum(["edificio", "personaje", "vehiculo", "naturaleza", "objeto"]),
@@ -32,7 +37,10 @@ export const worldSettingsSchema = z.strictObject({ hour: z.number().min(0).max(
   /** MASTERMIND_V1 - `autonomo`: los personajes usan sus capacidades solos; `humano`: una persona los dirige. */
   mastermind: z.enum(["autonomo", "humano"]).optional(),
   /** CAMPUS_V1 - si este mundo tiene el campus, y qué zonas se han despejado para construir otra cosa. */
-  campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional() });
+  campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional(),
+  /** VOZ_FX_V1 - la voz de quien no es una pieza del mundo (Elia) y las recetas propias. */
+  voces: vocesMundoSchema.optional(),
+  /** GUION_V1 - por qué etapa va cada personaje. */ avance: avanceSchema.optional() });
 export const worldDocSchema = z.strictObject({
   v: z.literal(1), name: z.string().trim().min(1, "Ponle nombre").max(40),
   settings: worldSettingsSchema,

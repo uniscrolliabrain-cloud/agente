@@ -6,6 +6,7 @@ import { Avatar3D } from "./Avatar3D";
 import { COLORS, EYES, HAIR_COLORS, SKINS } from "./fixtures";
 import { useCascade } from "./motion";
 import { Chips, Swatches, Toggle } from "./parts";
+import { figuraDe, FIGURAS } from "./personas";
 
 export const SECTIONS = ["Cuerpo", "Cara", "Pelo", "Ropa", "Extras", "Gestos", "Cerebro"] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -37,7 +38,7 @@ export function CharacterPage({ extra, who, section, onSection, onChange, onSave
       <div className="ws-custom">
         <div ref={tabs} className="ws-chips ws-sections" data-noswipe role="group" aria-label="Qué cambiar">{SECTIONS.map((s) => <button key={s} type="button" aria-pressed={s === section} onClick={() => onSection(s)}>{s}</button>)}</div>
         <div ref={options} className="ws-options" key={section}>
-          {section === "Cuerpo" && <><Swatches label="Tono de piel" colors={SKINS} value={who.skin} onChange={set("skin")} />
+          {section === "Cuerpo" && <><div className="ws-field"><span>Figura</span><Chips label="Figura" options={["Muñeco", ...FIGURAS.map((f) => f.nombre)]} value={figuraDe(who.modelo)?.nombre ?? "Muñeco"} onChange={(n) => { const { modelo: _, ...resto } = who, f = FIGURAS.find((x) => x.nombre === n); onChange(f ? { ...resto, modelo: f.id } : resto); }} /></div><Swatches label="Tono de piel" colors={SKINS} value={who.skin} onChange={set("skin")} />
             <label className="ws-field"><span>Papel en el juego</span><input value={who.role} maxLength={40} placeholder="Camarero, vecina, guardián…" onChange={(ev) => set("role")(ev.target.value)} /></label></>}
           {section === "Cara" && <><div className="ws-field"><span>Expresión</span><Chips label="Expresión" options={["Alegre", "Risa", "Tranquilo", "Sorpresa", "Travieso", "Serio"]} value={who.face} onChange={set("face")} /></div>
             <div className="ws-field"><span>Barba</span><Chips label="Barba" options={["Sin barba", "Corta", "Larga"]} value={who.beard ?? "Sin barba"} onChange={set("beard")} /></div><Swatches label="Ojos" colors={EYES} value={who.eyes ?? EYES[0]!} onChange={set("eyes")} /></>}

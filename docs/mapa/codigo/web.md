@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 210 archivos, 22.200 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 214 archivos, 22.525 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -188,7 +188,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [asked-turn.ts](../../../apps/web/src/lib/asked-turn.ts) · 19 líneas · lo usa useChat.ts · 1 prueba — Recuerda lo que se pidió de verdad en un envío. Dentro: `requestOf`, `AskedTurn`.
 - [attachment-mark.ts](../../../apps/web/src/lib/attachment-mark.ts) · 7 líneas · lo usa useChat.ts · 1 prueba — Dice al agente qué archivo acompaña a un mensaje; el servidor busca esta misma marca para enseñarle la foto. Dentro: `toldToAgent`.
 - [call-ahead.ts](../../../apps/web/src/lib/call-ahead.ts) · 48 líneas · lo usa LiveCall.tsx · 1 prueba — La respuesta empieza a pensarse en la primera pausa, sin que suene nada. Dentro: `PAUSE_MS`, `CallAhead`, `AheadVerdict`, `AheadPorts`.
-- [call-audio.ts](../../../apps/web/src/lib/call-audio.ts) · 129 líneas · lo usan 6 · 3 pruebas — Altavoz y micrófono de una llamada. Dentro: `loudspeaker`, `SpeechGate`, `wav`, `TAP`, `openMic`.
+- [call-audio.ts](../../../apps/web/src/lib/call-audio.ts) · 130 líneas · lo usan 6 · 3 pruebas — Altavoz y micrófono de una llamada. Dentro: `loudspeaker`, `SpeechGate`, `wav`, `TAP`, `openMic`.
 - [call-face-rate.ts](../../../apps/web/src/lib/call-face-rate.ts) · 3 líneas · lo usan 2 — Muestras por segundo de la voz que reciben el altavoz y las caras. Dentro: `FACE_RATE`.
 - [call-face-simli.ts](../../../apps/web/src/lib/call-face-simli.ts) · 95 líneas · lo usa LiveCall.tsx · 1 prueba — La cara de quien habla, con Simli. Igual que la de Anam: recibe la voz ya hecha y mueve los labios. Dentro: `slower`, `openSimliFace`, `SimliConnection`.
 - [call-face.ts](../../../apps/web/src/lib/call-face.ts) · 49 líneas · lo usa LiveCall.tsx — La cara de quien habla, con Anam. Recibe la voz ya hecha y mueve los labios con ella. Dentro: `openFace`.
@@ -408,3 +408,12 @@ Formas de los datos del servidor.
 Pinta una vista servida por un agente.
 
 - [ViewRenderer.tsx](../../../apps/web/src/view/ViewRenderer.tsx) · 56 líneas · lo usan 2 — Pinta una vista con la plantilla que toca. Dentro: `ViewRenderer`.
+
+## apps/web/src/voz-fx
+
+Cambiar una voz en directo: tono, autotune y efectos.
+
+- [MandosVoz.tsx](../../../apps/web/src/voz-fx/MandosVoz.tsx) · 86 líneas · lo usa FichaPersonaje.tsx — Los mandos de una voz: recetas de partida, sliders por grupos y cómo oírlo mientras se mueven. Dentro: `MandosVoz`, `Receta`.
+- [afinador.ts](../../../apps/web/src/voz-fx/afinador.ts) · 84 líneas · lo usa cadena.ts · 1 prueba — Cambia el tono, el tamaño y la afinación de una voz mientras suena, trocito a trocito y con un retraso fijo muy corto. Dentro: `crearAfinador`, `Afinado`, `Afinador`.
+- [cadena.ts](../../../apps/web/src/voz-fx/cadena.ts) · 100 líneas · lo usan 5 — La caja de efectos: se pone entre una voz y el altavoz y la cambia mientras suena. Dentro: `prepara`, `monta`, `porEfectos`, `microConEfectos`, `Cadena`.
+- [escucha.ts](../../../apps/web/src/voz-fx/escucha.ts) · 54 líneas · lo usa MandosVoz.tsx — Lo que suena en la pantalla de diseño: una frase del personaje, tu micrófono en directo o lo que te grabas, siempre con los efectos puestos. Dentro: `SEGUNDOS`, `Escucha`, `entero`, `Fuente`.
