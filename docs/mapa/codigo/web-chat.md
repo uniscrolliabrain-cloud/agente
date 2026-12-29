@@ -51,7 +51,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [CookieBanner.tsx](../../../apps/web/src/components/CookieBanner.tsx) · 166 líneas · lo usan 2 — Aviso y preferencias de cookies. Dentro: `CookieBanner`.
 - [DesktopChatDock.tsx](../../../apps/web/src/components/DesktopChatDock.tsx) · 102 líneas · lo usan 2 — Chat lateral de escritorio, con ancho ajustable. Dentro: `DesktopChatDock`.
 - [FloatingDictation.tsx](../../../apps/web/src/components/FloatingDictation.tsx) · 153 líneas · lo usa CompanyNotebook.tsx — Botón flotante para dictar sobre un bloque. Dentro: `FloatingDictation`, `FloatingDictationProps`.
-- [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 19 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
+- [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 13 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
 - [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 16 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
@@ -76,7 +76,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 224 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 396 líneas · lo usan 2 — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
-- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 530 líneas · lo usan 13 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
+- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 530 líneas · lo usan 14 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
 - [SpaceNotConnected.tsx](../../../apps/web/src/components/SpaceNotConnected.tsx) · 37 líneas · lo usa App.tsx — Estado honesto de un espacio sin capa de datos real en una sesion real: no se muestran datos de ejemplo mezclados con la empresa. Dentro: `SpaceNotConnected`.
 - [SuggestionChips.tsx](../../../apps/web/src/components/SuggestionChips.tsx) · 28 líneas · lo usan 2 — Sugerencias para empezar. Dentro: `SuggestionChips`.
 - [TaskDetailModal.tsx](../../../apps/web/src/components/TaskDetailModal.tsx) · 165 líneas · lo usa App.tsx — Detalle de una tarea. Dentro: `TaskDetailModal`.
@@ -188,7 +188,7 @@ Pantalla de acceso.
 Alta de personas del equipo.
 
 - [AddTeamModal.tsx](../../../apps/web/src/components/team/AddTeamModal.tsx) · 220 líneas · lo usa TeamWorkspace.tsx — Alta de una persona o activacion de un agente. Dentro: `AddTeamModal`.
-- [data.ts](../../../apps/web/src/components/team/data.ts) · 116 líneas · lo usan 6 — Modelo de la vista "Equipo": personas y agentes IA en la misma ficha. Dentro: `STATUS_LABEL`, `initialsOf`, `teamFromOverview`, `teamMemberFromRole`, `TeamKind`.
+- [data.ts](../../../apps/web/src/components/team/data.ts) · 116 líneas · lo usan 5 — Modelo de la vista "Equipo": personas y agentes IA en la misma ficha. Dentro: `STATUS_LABEL`, `initialsOf`, `teamFromOverview`, `teamMemberFromRole`, `TeamKind`.
 
 ## apps/web/src/shared/attachments
 

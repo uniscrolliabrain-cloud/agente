@@ -3,11 +3,11 @@ import {test} from "node:test";
 import {isSpaceConnected,isMetaappConnected,isPilotSpace} from "../src/lib/connected-spaces.ts";
 import {canUseCompanyNotebook} from "../src/api/company-notebook.ts";
 import {DEMO_TOKEN} from "../src/demo/tenant.ts";
-// CONNECTED_SPACES_V2: lecturas certificadas pasan al registro; lo que depende
-// de cognicion V2 por empresa sigue siendo piloto opt-in y solo en sesion real.
-test("certified read spaces are connected; knowledge stays a live-only pilot",()=>{
- for(const view of ["today","chat","whatsapp","formation","tasks","projects","documents","apps","centro-mando","team","gaming"] as const)assert.equal(isSpaceConnected(view),true,view);
- for(const view of ["memory","command-studio","users","operations","workspace","control-center"] as const)assert.equal(isSpaceConnected(view),false,view);
+// CONNECTED_SPACES_V2: lecturas certificadas pasan al registro. Conocimiento y Estudio
+// entraron con REPASO_V1 (tests/conexion/read-spaces-isolation.test.ts).
+test("certified read spaces are connected, Conocimiento y Estudio incluidos",()=>{
+ for(const view of ["today","chat","whatsapp","formation","tasks","projects","documents","apps","centro-mando","team","gaming","memory","command-studio"] as const)assert.equal(isSpaceConnected(view),true,view);
+ for(const view of ["users","operations","workspace","control-center"] as const)assert.equal(isSpaceConnected(view),false,view);
  assert.equal(isPilotSpace("memory",true,true),true);
  assert.equal(isPilotSpace("memory",true,false,true),true);
  assert.equal(isPilotSpace("memory",false,true),false);

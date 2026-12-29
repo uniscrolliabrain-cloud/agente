@@ -24,7 +24,7 @@ export function Cabecera({ title, eyebrow, star, saving, onBack, action }: { tit
   const bridge = useAppBridge();
   const dot = saving && <span className="pz-dot" data-state={saving} role="status" aria-label={SAID[saving]} title={SAID[saving]} />;
   return (
-    <header className="pz-head" data-long={eyebrow || (star && typeof title === "string" && title.length > 11) ? true : undefined} data-tight={star && typeof title === "string" && title.split(" ").some((w) => w.length > 12) || undefined}>
+    <header className="pz-head" data-long={eyebrow || (star && typeof title === "string" && title.length > 9) ? true : undefined} data-tight={star && typeof title === "string" && title.split(" ").some((w) => w.length > 12) || undefined}>
       <button type="button" className="pz-round" onClick={onBack} aria-label="Volver"><ArrowLeft size={21} /></button>
       <div>
         <h1>{title}{star && <span className="pz-star" aria-hidden="true">✳</span>}{!eyebrow && dot}</h1>

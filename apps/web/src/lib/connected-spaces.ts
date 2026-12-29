@@ -35,6 +35,8 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "team", // GET /api/company y /api/agent-personas: personas e identidades (MT42).
   "gaming", // Solo interfaz (WORLD_STUDIO_V1): no lee ni enseña datos de la empresa y avisa de lo que falta conectar.
   "elia", // /api/elia: su charla y lo que recuerda, de cada persona (ELIA_V1).
+  "memory", // /api/cognition-v2/memories, /api/mediateca y /api/buscador: lo guardado por la empresa (REPASO_V1).
+  "command-studio", // /api/code/estudio: la portada del Estudio Creativo; solo lo abre quien dirige (REPASO_V1).
   "centro-mando", // GET /api/analytics/overview: solo metricas operativas (decision 4).
 ]);
 
@@ -70,7 +72,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   whatsapp: "Comunicación",
   documents: "Archivos de la empresa",
   memory: "Conocimiento",
-  projects: "Cartera",
+  projects: "Proyectos",
   "control-center": "Centro de control",
   operations: "Operaciones",
   team: "Equipo",

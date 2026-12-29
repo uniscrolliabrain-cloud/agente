@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 141 archivos, 26.517 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 141 archivos, 26.521 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -39,7 +39,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [capability-installations.ts](../../../apps/server/src/capability-installations.ts) · 250 líneas · lo usan 5 · 13 pruebas — Decide qué paquetes de capacidades se instalan al arrancar, con su versión fijada. Dentro: `readCapabilityPackagePins`, `buildCapabilityInstallations`, `installCapabilityBatch`, `CapabilityInstallationContext`, `ChildCapabilityPorts`.
 - [chat-sop-catalog-routes.ts](../../../apps/server/src/chat-sop-catalog-routes.ts) · 28 líneas · lo usa app.ts — Lista de procedimientos visibles desde el chat. Dentro: `chatSopCatalogRoutes`.
 - [cognition-routes.ts](../../../apps/server/src/cognition-routes.ts) · 57 líneas · lo usa app.ts · 1 prueba — API de tarjetas cognitivas del owner autenticado. Dentro: `cognitionRoutes`.
-- [cognition-v2-routes.ts](../../../apps/server/src/cognition-v2-routes.ts) · 293 líneas · lo usa app.ts · 3 pruebas — Rutas de la memoria: notas, opiniones, fuentes de cada respuesta, dudas y recorrido cognitivo. Dentro: `cognitionV2Routes`.
+- [cognition-v2-routes.ts](../../../apps/server/src/cognition-v2-routes.ts) · 297 líneas · lo usa app.ts · 4 pruebas — Rutas de la memoria: notas, opiniones, fuentes de cada respuesta, dudas y recorrido cognitivo. Dentro: `cognitionV2Routes`.
 - [cognition-worker-entry.ts](../../../apps/server/src/cognition-worker-entry.ts) · 30 líneas · se arranca aparte — Arranque del proceso que ejecuta Slow y las proyecciones de memoria.
 - [company-brand.ts](../../../apps/server/src/company-brand.ts) · 62 líneas · lo usan 3 · 1 prueba — Guarda la identidad visual de una empresa y admite solo imágenes PNG pequeñas. Dentro: `companyBrandInput`, `readCompanyBrand`, `saveCompanyBrand`, `removeCompanyBrand`, `CompanyBrand`.
 - [company-routes.ts](../../../apps/server/src/company-routes.ts) · 426 líneas · lo usa app.ts — Datos del espacio «Hoy» de la empresa. Dentro: `companyRoutes`.
