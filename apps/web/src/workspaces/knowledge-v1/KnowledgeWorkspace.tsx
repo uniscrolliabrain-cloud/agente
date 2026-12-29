@@ -5,6 +5,10 @@ import {isSyntheticWorkspace} from "../../api/client";
 import RealKnowledge from "./RealKnowledge";
 import Mediateca from "./Mediateca";
 import BuscadorTodo from "./BuscadorTodo";
+import {useAppBridge} from "../../lib/app-bridge";
+import {Cabecera,Pantalla} from "../piel-v1/Piel";
+import "../piel-v1/espacio.css";
+import "../piel-v1/cuadros.css";
 import "../../design-system/editorial-tokens.css";
 import "./knowledge.css";
 import ArticleEditor from "./ArticleEditor";
@@ -31,15 +35,17 @@ import "../chat-transversal-v3/chat-v3.css";
 type AppNavView="today"|"apps"|"documents"|"projects"|"team"|"formation";
 export default function KnowledgeWorkspace(_props:{onNavigate?:(view:AppNavView)=>void}={}){return isSyntheticWorkspace()?<DemoKnowledge/>:<KnowledgeHome/>;}
 // MEDIATECA_V1 - Conocimiento reúne la mediateca, el buscador de todo y la memoria de la empresa.
-const KNOWLEDGE_TABS=[["mediateca","Mediateca"],["buscar","Buscar en todo"],["memoria","Memoria"]] as const;
+const KNOWLEDGE_TABS=[["memoria","Lo que sabe tu equipo"],["mediateca","Fotos y vídeos"],["buscar","Buscar en todo"]] as const;
 type KnowledgeTab=(typeof KNOWLEDGE_TABS)[number][0];
 function KnowledgeHome(){
- const [tab,setTab]=useState<KnowledgeTab>(()=>{const v=localStorage.getItem("agntia_kw_tab");return v==="buscar"||v==="memoria"?v:"mediateca";});
+ const [tab,setTab]=useState<KnowledgeTab>(()=>{const v=localStorage.getItem("agntia_kw_tab");return v==="buscar"||v==="mediateca"?v:"memoria";});
  useEffect(()=>{localStorage.setItem("agntia_kw_tab",tab);},[tab]);
- return <div className="kw-home">
-  <nav className="kw-home-tabs" aria-label="Conocimiento">{KNOWLEDGE_TABS.map(([id,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
-  {tab==="mediateca"?<Mediateca/>:tab==="buscar"?<BuscadorTodo/>:<RealKnowledge/>}
- </div>;
+ const bridge=useAppBridge();
+ return <Pantalla className="es-root cu-wide kn-root">
+  <Cabecera title="Conocimiento" star onBack={()=>bridge?.go("apps")} action={null}/>
+  <nav className="es-tabs" aria-label="Qué ver">{KNOWLEDGE_TABS.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+  <div className="es-body">{tab==="mediateca"?<Mediateca/>:tab==="buscar"?<BuscadorTodo/>:<RealKnowledge/>}</div>
+ </Pantalla>;
 }
 function DemoKnowledge(){
  const [pages,setPages]=useState(initial),[id,setId]=useState("home"),[open,setOpen]=useState(true),[width,setWidth]=useState(70),[expanded,setExpanded]=useState<string[]>(["home","p3"]),[query,setQuery]=useState(""),[view,setView]=useState("page"),[favorites,setFavorites]=useState<string[]>([]),[chat,setChat]=useState(false),[draft,setDraft]=useState(""),[messages,setMessages]=useState<string[]>([]),[editingHome,setEditingHome]=useState(false),[menu,setMenu]=useState(false),[history,setHistory]=useState<string[]>([]),[mobile,setMobile]=useState(false),[chatWidth,setChatWidth]=useState(390);

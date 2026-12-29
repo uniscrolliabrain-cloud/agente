@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 187 archivos, 22.722 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 188 archivos, 22.975 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -115,7 +115,7 @@ Empresa de ejemplo tipo academia, solo para pruebas.
 
 Procedimientos de la empresa Agntia.
 
-- [sops.ts](../../../clientes/agntia/sops.ts) · 36 líneas · lo usan 2 · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
+- [sops.ts](../../../clientes/agntia/sops.ts) · 36 líneas · lo usan 3 · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
 
 ## clientes/agntia/sops
 
@@ -170,7 +170,7 @@ Voz y dictado propios.
 - [bootstrap-agency.ts](../../../scripts/bootstrap-agency.ts) · 203 líneas · 1 prueba — Da de alta una empresa de `clientes/`. Dentro: `humansSchema`, `teamSchema`, `loadCompanyFolder`, `Human`, `Team`.
 - [capability-pins.ts](../../../scripts/capability-pins.ts) · 37 líneas — Calcula las versiones fijadas de los paquetes.
 - [cargar-historias.ts](../../../scripts/cargar-historias.ts) · 74 líneas · 1 prueba — Carga la historia por jornadas de los siete profesionales desde una copia local del repositorio privado de la empresa. Dentro: `FOLDERS`, `leerHistorias`, `cargarHistorias`.
-- [cargar-recetas.ts](../../../scripts/cargar-recetas.ts) · 85 líneas · 1 prueba — Deja a cada profesional sus primeras recetas: las guarda y se las asigna por la activación con recibo de siempre. Dentro: `PRIMERAS`, `cargarRecetas`.
+- [cargar-recetas.ts](../../../scripts/cargar-recetas.ts) · 85 líneas · lo usa generar.ts · 1 prueba — Deja a cada profesional sus primeras recetas: las guarda y se las asigna por la activación con recibo de siempre. Dentro: `PRIMERAS`, `cargarRecetas`.
 - [check-cognition-timeline.mjs](../../../scripts/check-cognition-timeline.mjs) · 61 líneas — Prueba en navegador la línea de análisis, con datos inventados.
 - [check-legal-site.mjs](../../../scripts/check-legal-site.mjs) · 67 líneas — Comprueba las páginas legales.
 - [classify-test-failures.mjs](../../../scripts/classify-test-failures.mjs) · 91 líneas — Separa los fallos de pruebas nuevos de los conocidos.
@@ -286,6 +286,10 @@ Piezas comunes de las órdenes.
 - [viva-owner-preflight.ts](../../../scripts/lib/viva-owner-preflight.ts) · 33 líneas · lo usa provision-vertical-slice.ts · 1 prueba — Comprueba que el propietario existe y es único. Dentro: `preflightExistingOwner`.
 - [viva-reconciliation.ts](../../../scripts/lib/viva-reconciliation.ts) · 108 líneas · lo usa viva-reconcile.ts · 1 prueba — Compara lo diseñado con lo que hay en git. Dentro: `readGitPin`, `buildReconciliation`, `readReconciliationInput`.
 - [viva-representation-inventory.ts](../../../scripts/lib/viva-representation-inventory.ts) · 124 líneas · lo usa viva-reconciliation.ts · 1 prueba — Comprueba el inventario de pantallas. Dentro: `validateRepresentationInventory`, `RepresentationInventory`, `PinnedSourceReader`.
+
+## scripts/libro
+
+- [generar.ts](../../../scripts/libro/generar.ts) · 253 líneas · 1 prueba — Hace el libro leyendo el programa: una página por aplicación, agente, orden, receta, documento, ruta, aviso, interruptor, caja de datos, prueba y archivo. Dentro: `CODIGO`, `generar`.
 
 ## scripts/observe
 

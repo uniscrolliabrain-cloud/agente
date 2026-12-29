@@ -40,6 +40,8 @@ html[data-agntia-visual] .v2-content > .pz-root { background: var(--pz-bg) !impo
 .pz-face { flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--pz-soft-2); color: var(--pz-chip-ink); font-weight: 700; }
 .pz-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pz-empty { flex: 1; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 40px 28px 90px; text-align: center; color: var(--pz-muted); font-size: 16px; line-height: 1.5; }
+.pz-root .pz-empty h2 { color: var(--pz-ink); font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.pz-head[data-long]:not(:has(p)) > div { padding-top: 8px; }
 .pz-note { padding: 10px 20px; color: var(--pz-ink); font-size: 14px; font-weight: 600; }
 .pz-scrim { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: end center; background: rgba(20, 12, 30, .35); }
 [data-theme="dark"] .pz-scrim { background: rgba(0, 0, 0, .6); }

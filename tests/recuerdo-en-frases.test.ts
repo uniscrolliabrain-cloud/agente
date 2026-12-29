@@ -8,6 +8,8 @@ import { installCognitionV2 } from "../apps/server/src/engine/cognition/v2/stora
 import type { SystemEvent } from "../apps/server/src/engine/events/types.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { howItWent } from "../packages/domain/src/agent.ts";
+import { Hono } from "hono";
+import { cognitionV2Routes } from "../apps/server/src/cognition-v2-routes.ts";
 import { testConfig } from "./helpers/config.ts";
 
 const event = (id: string, type: string, payload: object): SystemEvent => ({ id, tenantId: "A", owner: "alba", type, schemaVersion: "1.0", emittedAt: "2026-12-28T10:00:00.000Z", source: { kind: type.startsWith("action") ? "action" : "task", id: `de-${id}` }, payload }) as SystemEvent;
@@ -39,6 +41,14 @@ test("a quien contesta le llega la frase y no los apuntes de la máquina", async
   assert.match(seen, /Marcos: «Presupuesto Hotel Sol» se terminó/); assert.match(seen, /350,00 €/);
   assert.doesNotMatch(seen, /effectConfirmation|eventType|not_established/);
   assert.equal(toldInMemory({ kind: "memory", memoryKind: "semantic", body: "Le gusta el café" }), undefined);
+  // REPASO_V1 - la pantalla Conocimiento enseña lo mismo: frases, y nunca las notas internas.
+  const web = new Hono<{ Variables: { ctx: unknown; owner: string } }>(); web.use("*", async (c, next) => { c.set("ctx", { tenantId: "A", actorId: "alba" }); c.set("owner", "alba"); await next(); }); web.route("/", cognitionV2Routes(runtime) as never);
+  const all = (await runtime.memories.recall(who, "semantic")).hits.filter((h) => toldInMemory(h) === null);
+  const list = async (kind: string) => ((await (await web.request(`/memories?kind=${kind}&limit=50`)).json()) as { hits: { id: string }[] }).hits;
+  const semantic = await list("semantic"); assert.ok(!semantic.some((h) => all.some((x) => x.id === h.id)));
+  const episodic = await list("episodic"); assert.ok(episodic.length > 0);
+  const told = await Promise.all(episodic.map(async (h) => ((await (await web.request(`/references/${encodeURIComponent(h.id)}`)).json()) as { said?: string }).said));
+  assert.ok(told.some((x) => /Marcos: «Presupuesto Hotel Sol» se terminó/.test(x ?? ""))); assert.ok(told.every((x) => !/eventType|\{/.test(x ?? "")));
 });
 test("ningún recuerdo de trabajo se pierde ni enseña su dato crudo", () => {
   const mem = (body: unknown, memoryKind = "episodic") => toldInMemory({ kind: "memory", memoryKind, body: JSON.stringify(body) });

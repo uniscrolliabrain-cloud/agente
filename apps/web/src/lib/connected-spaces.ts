@@ -22,6 +22,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "agenda", // /api/agenda: planificación de la empresa activa (AGENDA_V1).
   "correo", // /api/correo: buzones de la empresa; apagado, lo dice (CORREO_V1).
   "hojas", // /api/hojas: hojas guardadas de la empresa (HOJAS_V1).
+  "libro", // /api/libro: el libro del programa; cada persona ve sus páginas (EL_LIBRO_V1).
   "drive", // /api/drive: archivos privados de cada persona (ESPACIO_V1).
   "docs", // los documentos de /api/drive, estén en la carpeta que estén (MI_ESPACIO_V1).
   "pdf", // los PDF de /api/drive (MI_ESPACIO_V1).
@@ -34,6 +35,8 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "team", // GET /api/company y /api/agent-personas: personas e identidades (MT42).
   "gaming", // Solo interfaz (WORLD_STUDIO_V1): no lee ni enseña datos de la empresa y avisa de lo que falta conectar.
   "elia", // /api/elia: su charla y lo que recuerda, de cada persona (ELIA_V1).
+  "memory", // /api/cognition-v2/memories, /api/mediateca y /api/buscador: lo guardado por la empresa (REPASO_V1).
+  "command-studio", // /api/code/estudio: la portada del Estudio Creativo; solo lo abre quien dirige (REPASO_V1).
   "centro-mando", // GET /api/analytics/overview: solo metricas operativas (decision 4).
 ]);
 
@@ -59,6 +62,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   agenda: "Agenda",
   correo: "Correo",
   hojas: "Hojas de cálculo",
+  libro: "El libro",
   drive: "Drive",
   docs: "Documentos",
   pdf: "PDF",
@@ -68,7 +72,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   whatsapp: "Comunicación",
   documents: "Archivos de la empresa",
   memory: "Conocimiento",
-  projects: "Cartera",
+  projects: "Proyectos",
   "control-center": "Centro de control",
   operations: "Operaciones",
   team: "Equipo",

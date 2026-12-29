@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { captureSession } from "../../api/client";
 import { findLeads, listLeads, webLink, type Lead } from "../../api/leads";
 import { useTalkTo } from "../../hooks/useTalkTo";
-import "./leads.css";
 
 const PAGE = 40;
 export default function LeadShelf({ query }: { query: string }) {
@@ -18,22 +17,23 @@ export default function LeadShelf({ query }: { query: string }) {
     return () => c.abort();
   }, [session]);
   const found = findLeads(leads ?? [], query);
+  if (failed) return <p className="pz-error" role="alert">Ahora mismo no puedo leer tus oportunidades.</p>;
+  if (!leads) return <p className="pz-quiet" role="status">Abriendo…</p>;
+  if (!found.length) return <div className="pz-empty">{leads.length ? <p>No encuentro nada con eso.</p> : <><h2>Aún no hay ninguna</h2><p>Pídele a Marcos que busque negocios de tu zona y guarda los que te gusten.</p>{talk && <button type="button" className="pz-main" onClick={() => talk("Busca negocios de mi zona que puedan necesitarnos.")}>Pedírselo a Marcos</button>}</>}</div>;
   return (
-    <section className="ld" aria-label="Oportunidades">
-      <h2>Oportunidades{leads ? <small>{found.length.toLocaleString("es-ES")}</small> : null}</h2>
-      {failed ? <p role="alert">Ahora mismo no puedo leer tus oportunidades.</p> : !leads ? <p role="status">Buscando tus oportunidades…</p>
-        : !found.length ? <p>{leads.length ? "Ninguna coincide con tu búsqueda." : "Todavía no has guardado ninguna. Pídele a Marcos que busque negocios de tu zona."}</p>
-        : <ul>{found.slice(0, shown).map((l) => { const web = webLink(l.website), map = webLink(l.mapsUrl); return (
-          <li key={l.ref}>
-            <div><strong>{l.name}</strong><span>{l.address}</span>{l.rating ? <span>{l.rating.toLocaleString("es-ES")} de 5{l.reviews ? ` · ${l.reviews.toLocaleString("es-ES")} opiniones` : ""}</span> : null}</div>
-            <nav aria-label={`Acciones de ${l.name}`}>
-              {talk && <button type="button" onClick={() => talk(`Ayúdame a preparar el primer contacto con ${l.name}, en ${l.address}${web ? `. Su web es ${web}` : ". No tiene web guardada"}.`)}>Preparar con Marcos</button>}
-              {l.phone && <a href={`tel:${l.phone.replace(/[^+\d]/g, "")}`}>Llamar</a>}
-              {web && <a href={web} target="_blank" rel="noreferrer noopener">Web</a>}
-              {map && <a href={map} target="_blank" rel="noreferrer noopener">Mapa</a>}
-            </nav>
-          </li>); })}</ul>}
-      {found.length > shown && <button type="button" onClick={() => setShown((n) => n + PAGE)}>Ver más</button>}
+    <section aria-label="Oportunidades">
+      <p className="pz-quiet">{found.length === 1 ? "1 oportunidad" : `${found.length.toLocaleString("es-ES")} oportunidades`}</p>
+      {found.slice(0, shown).map((l) => { const web = webLink(l.website), map = webLink(l.mapsUrl); return (
+        <article className="cu-lead" key={l.ref}>
+          <div><b>{l.name}</b><span>{l.address}</span>{l.rating ? <span>{l.rating.toLocaleString("es-ES")} de 5{l.reviews ? ` · ${l.reviews.toLocaleString("es-ES")} opiniones` : ""}</span> : null}</div>
+          <div className="pz-wrap" role="group" aria-label={`Acciones de ${l.name}`}>
+            {talk && <button type="button" className="pz-second" onClick={() => talk(`Ayúdame a preparar el primer contacto con ${l.name}, en ${l.address}${web ? `. Su web es ${web}` : ". No tiene web guardada"}.`)}>Preparar con Marcos</button>}
+            {l.phone && <a className="pz-second" href={`tel:${l.phone.replace(/[^+\d]/g, "")}`}>Llamar</a>}
+            {web && <a className="pz-second" href={web} target="_blank" rel="noreferrer noopener">Web</a>}
+            {map && <a className="pz-second" href={map} target="_blank" rel="noreferrer noopener">Mapa</a>}
+          </div>
+        </article>); })}
+      {found.length > shown && <div className="cu-more"><button type="button" className="pz-second" onClick={() => setShown((n) => n + PAGE)}>Ver más</button></div>}
     </section>
   );
 }

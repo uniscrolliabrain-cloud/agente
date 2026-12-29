@@ -101,6 +101,9 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { LibroDeAgntia } from "./libro.ts";
+import { libroRoutes } from "./libro-routes.ts";
+import { libroToolset } from "./libro-tools.ts";
 import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
 import { MODULO_IDS } from "../../../packages/domain/src/fichas.ts";
 import { fichasDe, mencionadas, pintaFichas, todoDeToolset } from "./fichas-contexto.ts";
@@ -1254,8 +1257,9 @@ export async function createApp(
     return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
   };
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
+  const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1587,6 +1591,7 @@ app.post("/api/billing/customer", async (c) => {
   }));
   app.route("/api/correo", mailRoutes(mail, completa));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  app.route("/api/libro", libroRoutes(libro, (c) => isFounder(c.get("ctx" as never) as AppCtx))); // EL_LIBRO_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));

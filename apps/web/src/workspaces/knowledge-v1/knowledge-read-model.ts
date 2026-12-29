@@ -2,7 +2,7 @@ export const memoryKinds=["episodic","semantic","procedural","autobiographical",
 export type MemoryKind=typeof memoryKinds[number];
 export const memoryLabels:Record<MemoryKind,string>={episodic:"Episódica",semantic:"Semántica",procedural:"Procedimental",autobiographical:"Autobiográfica",working:"De trabajo"};
 export type Ref={id:string;tenantId:string;revision:number;title:string;epistemic:string;memoryKind?:MemoryKind;lifecycle:string;createdAt:string;expiresAt?:string};
-export type Detail=Ref&{kind:string;body:string;evidence:{id:string;tenantId:string;revision:number;kind:string}[];runtimeOutcome?:{scope:string;state:string}};
+export type Detail=Ref&{kind:string;body:string;/** El recuerdo contado en una frase, si por dentro son datos. */said?:string;evidence:{id:string;tenantId:string;revision:number;kind:string}[];runtimeOutcome?:{scope:string;state:string}};
 export function validRef(r:Ref,tenant:string,now=Date.now()){
  return !!r&&r.tenantId===tenant&&typeof r.id==="string"&&r.id.length>0&&Number.isSafeInteger(r.revision)&&r.revision>0&&typeof r.title==="string"&&r.lifecycle==="active"&&(!r.expiresAt||Date.parse(r.expiresAt)>now);
 }

@@ -63,5 +63,5 @@ export default function RealObservability({section,title,onNavigate}:{section:st
  else if(section==="informes")content=<ReportsPanel/>;
  else if(CENSUS_LENSES[section])content=<CensusPanel lens={CENSUS_LENSES[section]!}/>;
  else content=<section className="ob-panel"><h2>En construcción</h2>{PENDING[section]&&<p>Aquí se mostrarán {PENDING[section]}.</p>}<p>El espacio está reservado. No se muestran cifras simuladas, no se presume ausencia de fallos ni se ejecuta recuperación.</p></section>;
- return <><article className="ob-hero"><span className="ob-kicker">Piloto · diagnóstico sin autoridad</span><h1>{title}</h1></article>{content}</>;
+ return <><article className="ob-hero"><span className="ob-kicker">Solo lectura</span><h1>{title}</h1></article>{content}</>;
 }

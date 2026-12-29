@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-785 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+787 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -106,7 +106,7 @@
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
-- [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected; knowledge stays a live-only pilot
+- [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected, Conocimiento y Estudio incluidos
 - [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
@@ -139,6 +139,7 @@
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado
 - [studio-chat.test.ts](../../../apps/web/tests/studio-chat.test.ts) · 9 — entrar en Gaming abre el chat de Gonzo y salir devuelve el que había
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact
+- [teletransporte.test.ts](../../../apps/web/tests/teletransporte.test.ts) · 4 — todos los sitios con nombre caen en el mapa y en suelo seco
 - [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session
 - [whatsapp-read-model.test.ts](../../../apps/web/tests/whatsapp-read-model.test.ts) · 3 — provider acceptance is not delivery
@@ -335,6 +336,7 @@
 - [laia-automation-chat.test.ts](../../../tests/laia-automation-chat.test.ts) · 5 — Laia automation launch requires a session and denies foreign automations
 - [laia-hierarchy.test.ts](../../../tests/laia-hierarchy.test.ts) · 1 — LAIA_HIERARCHY_TEST_V1 - Laia ve turnos, atencion y notificaciones de los 12
 - [laia-vertical-acceptance.test.ts](../../../tests/laia-vertical-acceptance.test.ts)
+- [libro.test.ts](../../../tests/libro.test.ts) · 7 — cada aplicación y cada archivo de código tienen su página
 - [live.test.ts](../../../tests/live.test.ts) · 9 — pickPrimary devuelve null si no hay actividad
 - [llamada-rapida-hora.test.ts](../../../tests/llamada-rapida-hora.test.ts) · 3 — solo en una llamada se pide pensar lo justo, y el resto del encargo no cambia
 - [log.test.ts](../../../tests/log.test.ts) · 4 — redact elimina authorization, apiKey, password, token
@@ -682,7 +684,7 @@
 
 - [companies-and-switch.test.ts](../../../tests/conexion/companies-and-switch.test.ts) · 3 — /me lists only the active companies of the user, by display name
 - [conversation-storage.test.ts](../../../tests/conexion/conversation-storage.test.ts) · 3 — cada sesión guarda los hilos y mensajes en el espacio de su empresa
-- [read-spaces-isolation.test.ts](../../../tests/conexion/read-spaces-isolation.test.ts) · 3 — projects belong to the company: created in A, listed in A (legacy and Cartera), never in B
+- [read-spaces-isolation.test.ts](../../../tests/conexion/read-spaces-isolation.test.ts) · 4 — projects belong to the company: created in A, listed in A (legacy and Cartera), never in B
 - [team-space-isolation.test.ts](../../../tests/conexion/team-space-isolation.test.ts) · 5 — people: each company lists only its own members, for owner and for member
 
 ## tests/contratos
