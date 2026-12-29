@@ -37,10 +37,18 @@ export const ABAJOS = ["largo", "corto", "falda"] as const;
 export const EXTRAS = ["gorra", "gorro", "gafas", "corbata", "mochila", "auriculares", "delantal", "casco", "bufanda"] as const;
 export const PARTES = ["piel", "pelo", "ojos", "boca", "ropa1", "ropa2", "acento", "pantalon", "zapato", "suela"] as const;
 export type Parte = (typeof PARTES)[number];
-export const MOVIMIENTOS = ["quieto", "andar", "correr", "saludar", "bailar", "sentado"] as const;
+export const MOVIMIENTOS = ["quieto", "andar", "correr", "saludar", "bailar", "sentado", "explicar", "senalar", "dudar", "pensar", "asentir", "negar", "reir", "celebrar", "aplaudir", "abrazar", "llevar"] as const;
 export type Movimiento = (typeof MOVIMIENTOS)[number];
+export const CARAS = ["neutra", "sonrisa", "risa", "serio", "sorpresa"] as const;
+export type Cara = (typeof CARAS)[number];
+export const MIRAS = ["frente", "izquierda", "derecha", "arriba", "abajo"] as const;
+export type Mira = (typeof MIRAS)[number];
+/** Un trozo de actuación: qué hace el cuerpo, con qué cara, adónde mira y cuánto dura. */
+export interface Acto { hace: Movimiento; cara: Cara; mira: Mira; segundos: number }
+/** Lo de la IA es opcional: los personajes de antes no lo traen. `original` es el modelo tal como llegó, para prepararlo otra vez. */
 export interface Personaje { medio: string | null; fabricado: string | null; ficha: { alto: number; ancho: number; cabeza: number; pelo: (typeof PELOS)[number]; barba: (typeof BARBAS)[number]; arriba: (typeof ARRIBAS)[number]; abajo: (typeof ABAJOS)[number]; extras: (typeof EXTRAS)[number][] };
-  proporciones: { cabeza: number; brazos: number; piernas: number; tronco: number }; colores: Partial<Record<Parte, string>>; movimiento: Movimiento; clip: string | null }
+  proporciones: { cabeza: number; brazos: number; piernas: number; tronco: number }; colores: Partial<Record<Parte, string>>; movimiento: Movimiento; clip: string | null;
+  referencia?: string | null; original?: string | null; cara?: Cara; mira?: Mira; voz?: string | null; actuacion?: Acto[] }
 
 export const TAMBORES = ["bombo", "caja", "charles", "palmas"] as const;
 export type Tambor = (typeof TAMBORES)[number];
@@ -80,5 +88,14 @@ export interface Medio { id: string; nombre: string; tipo: TipoMedio; mime: stri
 export interface Trabajo { id: string; tipo: string; titulo: string; proyecto: string | null; quien: Quien; estado: "espera" | "marcha" | "hecho" | "fallido"; creado: string; ms: number | null; memoriaMb: number | null; registro: string[]; medio: string | null; error: string | null }
 export interface Actividad { n: number; fecha: string; proyecto: string | null; quien: Quien; texto: string }
 /** Lo que este servidor sabe hacer ahora. Lo que falte sale «En preparación». */
-export interface Capacidades { navegador: boolean; blender: boolean; video: boolean; montaje: boolean; voz: boolean; dibujo: boolean; imagenIa: boolean; videoIa: boolean }
+export interface Capacidades { navegador: boolean; blender: boolean; video: boolean; montaje: boolean; voz: boolean; dibujo: boolean; imagenIa: boolean; videoIa: boolean; /** Con la llave de NanoGPT: muñecos 3D y vídeos que hablan. */ nanoIa: boolean }
+/** Lo que hay en agntia-gaming, para manejarlo desde aquí. */
+export interface PasoControl { id: string; que: string; donde: string; hace: string; con?: string; necesita: string[]; sale: string; control: string; estado: string }
+export interface Control { leido: string; plan: { estamos: string; vamos: string; fechas: string; fases: { id: string; nombre: string; cuando: string; objetivo: string; puerta: string; pasos: PasoControl[] }[] };
+  controles: { id: string; nombre: string; cuando: string; mira: string; decide: string; si_no: string }[]; aspectos: { id: string; nombre: string; nivel: number; hoy: string; meta: string; falta: string; dueno: string; donde: string; fase: string }[];
+  faltan: { id: string; que: string; clase: string; para: string; como: string; con: string; quien: string; paso: string; estado: string }[]; descargas: { id: string; que: string; clase: string; web: string; licencia: string; tamano: string; modo: string; como: string; donde: string; comprobar: string; quien: string; paso: string; estado: string }[];
+  recetas: { id: string; nombre: string; plato: string; linea: string; ingredientes: { que: string; ref: string }[]; utensilios: string[]; equipo: string[]; pasos: string[]; punto: string; se_quema: string }[];
+  equipo: Record<"personas" | "agentes" | "maquinas", { quien: string; papel: string; hace: string[]; no_hace?: string[]; limite?: string }[]> & { reparto: { trabajo: string; pide: string; hace: string; revisa: string; aprueba: string }[] };
+  utensilios: { id: string; que: string; tipo: string; donde: string; quien: string; cuando: string; como: string; sale: string; probado: string }[]; cuantas: { piezas: number; movimientos: number } }
+export interface HalladoControl { id: string; nombre: string; clase: string; licencia: string; donde: string; mas: string }
 export interface VistaEstudio { enabled: boolean; proyectos: ResumenProyecto[]; medios: Medio[]; trabajos: Trabajo[]; actividad: Actividad[]; foco: { n: number; proyecto: string } | null; marca: Marca | null; puede: Capacidades; voces: { id: string; nombre: string }[] }

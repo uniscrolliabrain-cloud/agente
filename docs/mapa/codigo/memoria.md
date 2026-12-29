@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Memoria y mente
 
-Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.388 líneas. [Volver al mapa](../CODIGO.md).
+Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.444 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -9,7 +9,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 
 - [learning.ts](../../../apps/server/src/engine/learning.ts) · 36 líneas · lo usa service.ts — Guarda hechos aprendidos sin repetirlos. Dentro: `LearningService`.
 - [memory.ts](../../../apps/server/src/engine/memory.ts) · 494 líneas · lo usan 8 · 7 pruebas — Memoria clásica: guardar, recordar por significado y olvidar. Dentro: `PROFILE_FACTS_COLLECTION`, `PRIVATE_MEMORIES_COLLECTION`, `publishProfileFact`, `currentProfileFacts`, `MemoryService`.
-- [rag.ts](../../../apps/server/src/engine/rag.ts) · 680 líneas · lo usan 13 · 16 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
+- [rag.ts](../../../apps/server/src/engine/rag.ts) · 691 líneas · lo usan 16 · 17 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
 
 ## apps/server/src/engine/cognition/chromatic
 
@@ -71,13 +71,13 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [response-edit-source.ts](../../../apps/server/src/engine/cognition/v2/response-edit-source.ts) · 65 líneas · lo usan 2 — Comprueba que el trozo señalado es de esa respuesta. Dentro: `responseReceiptReferenceSchema`, `resolveResponseEditSource`, `ResponseEditIntent`, `ResponseEditSourceReader`.
 - [rls.ts](../../../apps/server/src/engine/cognition/v2/rls.ts) · 92 líneas · lo usan 20 · 2 pruebas — Separa las tablas de memoria por empresa en la base de datos. Dentro: `cognitionTables`, `longitudinalTables`, `voiceTables`, `cyberTables`, `installCognitionRls`.
 - [runtime-outcome.ts](../../../apps/server/src/engine/cognition/v2/runtime-outcome.ts) · 40 líneas · lo usan 5 · 1 prueba — Apunta cómo acabó un trabajo de análisis. Dentro: `RuntimeOutcomeProjector`.
-- [runtime.ts](../../../apps/server/src/engine/cognition/v2/runtime.ts) · 1075 líneas · lo usan 17 · 31 pruebas — La mente V2 de un turno: escucha, prepara contexto, responde y encarga el análisis. Pieza central. Dentro: `CognitionV2Runtime`.
+- [runtime.ts](../../../apps/server/src/engine/cognition/v2/runtime.ts) · 1076 líneas · lo usan 17 · 31 pruebas — La mente V2 de un turno: escucha, prepara contexto, responde y encarga el análisis. Pieza central. Dentro: `CognitionV2Runtime`.
 - [slow-observation.ts](../../../apps/server/src/engine/cognition/v2/slow-observation.ts) · 136 líneas · lo usa runtime.ts · 3 pruebas — Decide qué parte de una conversación merece un análisis de Slow. Dentro: `isCourtesy`, `completedTurnPrompt`, `SlowObservationBridge`, `CompletedTurnContext`.
-- [slow.ts](../../../apps/server/src/engine/cognition/v2/slow.ts) · 483 líneas · lo usan 13 · 19 pruebas — Cola de Slow: analiza sin prisa y saca notas de lo hablado. Dentro: `urgencyOf`, `splitSlowCatalog`, `RulesClassifier`, `SlowCognitionQueue`, `KnownNote`.
+- [slow.ts](../../../apps/server/src/engine/cognition/v2/slow.ts) · 518 líneas · lo usan 13 · 20 pruebas — Cola de Slow: analiza sin prisa y saca notas de lo hablado. Dentro: `urgencyOf`, `splitSlowCatalog`, `RulesClassifier`, `SlowCognitionQueue`, `KnownNote`.
 - [sources.ts](../../../apps/server/src/engine/cognition/v2/sources.ts) · 57 líneas · lo usan 2 · 1 prueba — En qué se apoya cada respuesta: los documentos y notas que el agente tenía delante y que ella repite. Dentro: `restsOn`, `answersFrom`, `turnSources`, `TurnSource`, `TurnAnswer`.
-- [storage.ts](../../../apps/server/src/engine/cognition/v2/storage.ts) · 480 líneas · lo usan 94 · 109 pruebas — Tablas y consultas de la memoria V2. Dentro: `canonicalJson`, `digest`, `prepareCognitionStorage`, `installCognitionV2`, `DurableEventSink`.
+- [storage.ts](../../../apps/server/src/engine/cognition/v2/storage.ts) · 484 líneas · lo usan 95 · 111 pruebas — Tablas y consultas de la memoria V2. Dentro: `canonicalJson`, `digest`, `prepareCognitionStorage`, `installCognitionV2`, `DurableEventSink`.
 - [turn-evidence.ts](../../../apps/server/src/engine/cognition/v2/turn-evidence.ts) · 135 líneas · lo usa runtime.ts · 2 pruebas — Enseña por qué fases pasó un turno. Dentro: `classifyTurnStages`, `TurnEvidenceReader`.
-- [workers.ts](../../../apps/server/src/engine/cognition/v2/workers.ts) · 105 líneas · lo usan 4 · 6 pruebas — Pone en marcha los trabajos de fondo de la memoria y dice si están sanos. Dentro: `COGNITION_WORKER_LANES`, `cognitionWorkerReady`, `runCognitionWorkers`.
+- [workers.ts](../../../apps/server/src/engine/cognition/v2/workers.ts) · 110 líneas · lo usan 4 · 6 pruebas — Pone en marcha los trabajos de fondo de la memoria y dice si están sanos. Dentro: `COGNITION_WORKER_LANES`, `cognitionWorkerReady`, `runCognitionWorkers`.
 
 ## apps/server/src/engine/cognition/v2/longitudinal
 

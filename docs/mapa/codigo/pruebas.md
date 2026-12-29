@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-799 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+807 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -19,8 +19,10 @@
 - [attachment-transfer.test.ts](../../../apps/server/src/code/attachment-transfer.test.ts) · 1 — invalid transfer requests fail before accessing storage
 - [attachment-vision.test.ts](../../../apps/server/src/code/attachment-vision.test.ts) · 3 — recognizes supported raster signatures
 - [chat-history-attachments.test.ts](../../../apps/server/src/code/chat-history-attachments.test.ts) · 1 — attachment history preserves legacy rows and binds metadata to receipts
-- [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 6 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
+- [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 7 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
+- [estudio-nano.test.ts](../../../apps/server/src/code/estudio-nano.test.ts) · 10 — en el espacio de juegos NanoGPT está cerrado aunque haya llave
 - [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 10 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
+- [ethical-hacker.test.ts](../../../apps/server/src/code/ethical-hacker.test.ts) · 2 — solo aparece con su llave y trabaja con un modelo que si usa herramientas y ve fotos
 - [native-session.test.ts](../../../apps/server/src/code/native-session.test.ts) · 3 — binds one Codex thread per session and checkout
 - [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 18 — leaves a photo where the program can open it and types its path without Enter
 - [video-control.test.ts](../../../apps/server/src/code/video-control.test.ts) · 14 — el agente mira, corta con nombres cortos y genera la vista previa
@@ -69,6 +71,7 @@
 - [agenda-model.test.ts](../../../apps/web/tests/agenda-model.test.ts) · 4 — semana de lunes a domingo, con cambio de año y de hora
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match
 - [app-bridge.test.ts](../../../apps/web/tests/app-bridge.test.ts) · 2 — el borrador avisa, se recoge una sola vez y uno vacío no molesta
+- [archivos.test.ts](../../../apps/web/tests/archivos.test.ts) · 4 — Neo une por lo que dicen las fichas y marca lo que nadie ha aprobado
 - [arranque.test.ts](../../../apps/web/tests/arranque.test.ts) · 4 — la aplicación abre siempre en Inicio, también en el modo personal
 - [bosque-archivo.test.ts](../../../apps/web/tests/bosque-archivo.test.ts) · 2 — las tres tallas tienen parada propia y un recorrido seco distinto del tronco
 - [bosque-cartas.test.ts](../../../apps/web/tests/bosque-cartas.test.ts) · 2 — la carta usa el registro de misiones y solo se entrega tras reunir las pistas
@@ -106,6 +109,7 @@
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
+- [patrimonio.test.ts](../../../apps/web/tests/patrimonio.test.ts) · 6 — cada archivo cae en su tipo y los 3D van a Otros
 - [personajes-guion.test.ts](../../../apps/web/tests/personajes-guion.test.ts) · 7 — se entienden las órdenes como se dicen de verdad
 - [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected, Conocimiento y Estudio incluidos
 - [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
@@ -140,6 +144,7 @@
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado
 - [studio-chat.test.ts](../../../apps/web/tests/studio-chat.test.ts) · 9 — entrar en Gaming abre el chat de Gonzo y salir devuelve el que había
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact
+- [taller.test.ts](../../../apps/web/tests/taller.test.ts) · 5 — sin nota, a medias o por debajo de la mínima no pasa
 - [teletransporte.test.ts](../../../apps/web/tests/teletransporte.test.ts) · 4 — todos los sitios con nombre caen en el mapa y en suelo seco
 - [vistas.test.ts](../../../apps/web/tests/vistas.test.ts) · 5 — el IVA cuenta solo facturas con fecha de ese trimestre, y no borradores ni anuladas
 - [viva12-session-boundary.test.ts](../../../apps/web/tests/viva12-session-boundary.test.ts) · 15 — a previous session's 401 cannot close the current session
@@ -363,6 +368,7 @@
 - [operational-facts.test.ts](../../../tests/operational-facts.test.ts) · 1 — operational facts group persisted events in an explicit tenant and half-open period
 - [oyentes-recuperan.test.ts](../../../tests/oyentes-recuperan.test.ts) · 2 — una reacción perdida se propone al volver, una sola vez y sin avisar dos veces
 - [pdf.test.ts](../../../tests/pdf.test.ts) · 7 — sample is an actual two-page PDF with blank fillable fields
+- [permisos-archivos.test.ts](../../../tests/permisos-archivos.test.ts) · 11 — reglas: manda lo más cercano, y en el mismo sitio, lo dicho para ese agente
 - [permissions.test.ts](../../../tests/permissions.test.ts) · 3 — agentRoleSchema acepta rol con permissions
 - [persistence.test.ts](../../../tests/persistence.test.ts) · 2 — fresh nested data directory starts and survives a database restart
 - [persona-chat-web-hybrid-academias.test.ts](../../../tests/persona-chat-web-hybrid-academias.test.ts) · 1 — academias: cada empresa sirve sus cinco profesionales gobernados por V2 y el resto…
@@ -494,7 +500,7 @@
 - [trans06-primitives.test.ts](../../../tests/trans06-primitives.test.ts) · 5 — independent poles preserve high balance, zero balance and unknown
 - [trans06-truth-cases.test.ts](../../../tests/trans06-truth-cases.test.ts) · 11 — two disagreeing sources keep the loser visible instead of resolving in silence
 - [truth-resolver.test.ts](../../../tests/truth-resolver.test.ts) · 1 — resolver elige la fuente más fiable y detecta conflictos
-- [user-presence.test.ts](../../../tests/user-presence.test.ts) · 5 — cuenta pedir trabajo; abrir la app, leer o tener una pestaña no
+- [user-presence.test.ts](../../../tests/user-presence.test.ts) · 6 — cuenta pedir trabajo; abrir la app, leer o tener una pestaña no
 - [vault.test.ts](../../../tests/vault.test.ts) · 2 — vault encrypts with a fresh nonce and authenticates the entire envelope
 - [vertical-slice-approval.test.ts](../../../tests/vertical-slice-approval.test.ts) · 4 — una doble aprobacion produce una sola llamada al proveedor
 - [vertical-slice-bundle.test.ts](../../../tests/vertical-slice-bundle.test.ts) · 18 — el bundle de ejemplo del repo es válido
@@ -635,6 +641,7 @@
 - [clientes-package.test.ts](../../../tests/capacidades/clientes-package.test.ts) · 6 — clientes package contract and scoped case read
 - [conexiones-parte3.test.ts](../../../tests/capacidades/conexiones-parte3.test.ts) · 3 — Webstudio real: paquete de vendor/ instalado y receta auditar-web-lead ejecuta su paso
 - [cyber-package.test.ts](../../../tests/capacidades/cyber-package.test.ts) · 3 — C8 cyber retains closed input, tenant binding and delegation evidence
+- [damask-package.test.ts](../../../tests/capacidades/damask-package.test.ts) · 14 — manifiesto de 9 capacidades: 6 leen y 3 escriben
 - [dogfooding-final-packages.test.ts](../../../tests/capacidades/dogfooding-final-packages.test.ts) · 3 — resolved tarballs install the full C8 candidate set atomically through the common…
 - [espacios.test.ts](../../../tests/capacidades/espacios.test.ts) · 5 — documentos.subir + documentos.listar: multipart real, metadatos acotados, bytes y…
 - [formacion-package.test.ts](../../../tests/capacidades/formacion-package.test.ts) · 5 — manifiesto de 11 capacidades coherente con agntia-formacion
@@ -852,6 +859,7 @@
 - [lifecycle-audit.test.ts](../../../tests/kernel/lifecycle-audit.test.ts) · 5 — healthy tenants keep the kernel healthy and write ready
 - [procedimientos.test.ts](../../../tests/kernel/procedimientos.test.ts) · 5 — primero se enseña, luego se publica; la versión no se pisa y queda quién hizo cada cosa
 - [procedure-runtime-fence.test.ts](../../../tests/kernel/procedure-runtime-fence.test.ts) · 5 — stops without checkpoint on
+- [slow-llega-al-kernel.test.ts](../../../tests/kernel/slow-llega-al-kernel.test.ts) · 3 — solo va lo terminado y con borradores, una vez y de su empresa
 - [slow.test.ts](../../../tests/kernel/slow.test.ts) · 2 — Slow: el servidor completa la autoridad y la clave es estable para el mismo job
 - [snapshot-roundtrip.test.ts](../../../tests/kernel/snapshot-roundtrip.test.ts) · 3 — export covers every owner of the tenant and is verifiable
 

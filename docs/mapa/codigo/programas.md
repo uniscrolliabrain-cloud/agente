@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 203 archivos, 23.260 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 205 archivos, 23.288 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -10,11 +10,12 @@ Computer: máquina aislada donde los agentes y Agntia Code ejecutan cosas.
 - [blender-fotos.py](../../../apps/computer/blender-fotos.py) · 64 líneas — Fotos de un modelo 3D para revisarlo: frente, lado, tres cuartos y espalda. Uso: blender-fotos modelo.glb [carpeta] [fotograma].
 - [blender-fotos.sh](../../../apps/computer/blender-fotos.sh) · 7 líneas — Lanza Blender para sacar fotos de un modelo.
 - [code-image-smoke.sh](../../../apps/computer/code-image-smoke.sh) · 124 líneas — Prueba rápida de la imagen de Agntia Code.
-- [code-sandbox.sh](../../../apps/computer/code-sandbox.sh) · 84 líneas — Encierra el motor de código; si no puede, no lo ejecuta.
+- [code-sandbox.sh](../../../apps/computer/code-sandbox.sh) · 88 líneas — Encierra el motor de código; si no puede, no lo ejecuta.
 - [code-terminal-hook.sh](../../../apps/computer/code-terminal-hook.sh) · 9 líneas — Avisa cuando Claude empieza, acaba o pregunta en un terminal.
 - [coder-entrypoint.sh](../../../apps/computer/coder-entrypoint.sh) · 27 líneas — Prepara carpetas y permisos al arrancar el Computer de código.
 - [coder-service.sh](../../../apps/computer/coder-service.sh) · 41 líneas — Proceso principal del Computer de código.
 - [coder-terminals.sh](../../../apps/computer/coder-terminals.sh) · 16 líneas — Terminales del fundador, que siguen abiertos aunque se cierre la app.
+- [entrar.sh](../../../apps/computer/entrar.sh) · 8 líneas — Entrar en Claude o en Codex desde el movil: da un enlace y se confirma en el navegador.
 - [files.py](../../../apps/computer/files.py) · 105 líneas — Lee y escribe archivos del Computer sin seguir enlaces.
 
 ## apps/computer/workspace-template/skills/alta-cliente
@@ -190,6 +191,7 @@ Voz y dictado propios.
 - [migrate-tenant-membership.ts](../../../scripts/migrate-tenant-membership.ts) · 41 líneas — Migración: unifica la pertenencia de usuarios a empresas.
 - [migrate-tenant-scope.ts](../../../scripts/migrate-tenant-scope.ts) · 28 líneas — Migración: añade la empresa al propietario de cada registro.
 - [migrate-vertical-slice-records.ts](../../../scripts/migrate-vertical-slice-records.ts) · 100 líneas — Migración de registros antiguos a la forma actual.
+- [pin-damask.ts](../../../scripts/pin-damask.ts) · 16 líneas — Imprime el pin C8 del paquete nativo de Agntia Damask. Uso: pnpm exec tsx scripts/pin-damask.ts.
 - [pin-formacion.ts](../../../scripts/pin-formacion.ts) · 13 líneas — Imprime el pin C8 del paquete nativo de Agntia Formacion. Uso: pnpm exec tsx scripts/pin-formacion.ts.
 - [pin-gestoria.ts](../../../scripts/pin-gestoria.ts) · 16 líneas — Imprime el pin C8 del paquete nativo de Agntia Gestoria. Uso: pnpm exec tsx scripts/pin-gestoria.ts.
 - [pmv-agentes.ts](../../../scripts/pmv-agentes.ts) · 485 líneas · 16 pruebas — Prepara y prueba en local a los profesionales digitales. Dentro: `rosterFor`, `preparar`, `publicar`, `simulatedProvider`, `openSession`.

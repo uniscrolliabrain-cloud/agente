@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Film, Image, Music, Pause, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { pintaMotion, type Lienzo as Pincel } from "../../../../../../../packages/domain/src/estudio/pinta";
+import { CINE_IA, precioCine } from "../../../../../../../packages/domain/src/estudio/nano";
 import { centimos, formaDe, VIDEOS_IA, type ModeloVideo } from "../../../../../../../packages/domain/src/estudio/ia";
 import type { CapaMotion } from "../../../../../../../packages/domain/src/estudio/tipos";
 import { Accion, arrastra, Campo, Colores, Elegir, Lienzo, Opciones, Regla, useFotos, type Mesa } from "../piezas";
+import { dolares } from "../PersonajeIA";
 
 export default function Motion({ d, e, puede }: Mesa<"motion">) {
   const [t, setT] = useState(1.5), [va, setVa] = useState(false), [cual, setCual] = useState<string | null>(d.capas[0]?.id ?? null), [pide, setPide] = useState<"foto" | "musica" | null>(null), [mueve, setMueve] = useState<{ x: number; y: number } | null>(null), fotos = useFotos([d.foto]);
@@ -20,7 +22,7 @@ export default function Motion({ d, e, puede }: Mesa<"motion">) {
       <Colores que="Color" valor={capa.color} e={e} elige={(color) => cambia({ color })}/><Colores que="Caja" valor={capa.caja} e={e} elige={(caja) => cambia({ caja })}/><div className="agest-botones">{capa.caja && <button type="button" onClick={() => cambia({ caja: null })}>Sin caja</button>}<button type="button" onClick={() => void e.mando("quitar", { id: capa.id })}><Trash2 size={16}/>Quitar texto</button></div></div>}
     <div className="agest-caja"><b>El vídeo</b><Opciones que="Formato" valor={formato} hay={[["vertical", "Vertical"], ["horizontal", "Apaisado"], ["cuadrado", "Cuadrado"]]} elige={(f) => void e.mando("formato", { formato: f })}/><Regla que="Duración" une=" s" valor={d.duracion} min={1} max={30} guarda={(segundos) => void e.mando("duracion", { segundos })}/><Colores que="Fondo arriba" valor={d.fondo[0]} e={e} elige={(de) => void e.mando("fondo", { de })}/><Colores que="Fondo abajo" valor={d.fondo[1]} e={e} elige={(a) => void e.mando("fondo", { a })}/>
       <div className="agest-opciones"><span>Plantillas</span>{([["titulo", "Título"], ["frase", "Frase"], ["oferta", "Oferta"], ["cuenta", "Cuenta atrás"]] as const).map(([k, n]) => <button key={k} type="button" onClick={() => void e.mando("plantilla", { cual: k, titulo: d.capas[0]?.texto || "Tu título", frase: d.capas[1]?.texto ?? "" }).then((r) => { if (r) setCual((r.proyecto.datos as typeof d).capas[0]?.id ?? null); })}>{n}</button>)}</div></div>
-    <ConIA d={d} e={e} puede={puede}/></div>
+    <ConIA d={d} e={e} puede={puede}/><QueHable e={e} puede={puede}/></div>
   {pide && <Elegir tipo={pide === "foto" ? "imagen" : "sonido"} e={e} cierra={() => setPide(null)} elige={(m) => { setPide(null); void e.mando(pide === "foto" ? "fondo" : "musica", pide === "foto" ? { foto: m.id } : { medio: m.id }); }}/>}</div>;
 }
 /** Un clip inventado por la IA. Va a la mediateca y, si se quiere, al editor de vídeo. */
@@ -30,4 +32,15 @@ function ConIA({ d, e, puede }: Pick<Mesa<"motion">, "d" | "e" | "puede">) {
     <div className="agest-botones">{d.foto && <button type="button" aria-pressed={foto} onClick={() => setFoto(!foto)}>Empezar en la foto</button>}{puede.montaje && <button type="button" aria-pressed={editor} onClick={() => setEditor(!editor)}>Llevarlo al editor</button>}</div>
     <p className="agest-nota">Cuesta unos {centimos(m.precio * dura)}. Sale {forma === "9:16" ? "vertical" : forma === "16:9" ? "apaisado" : "cuadrado"} y se guarda en la mediateca.</p>
     <div className="agest-botones"><Accion main si={puede.videoIa} onClick={() => { if (idea.trim().length > 2) void e.mando("generar", { descripcion: idea, modelo: con, segundos: dura, editor, foto: foto ? d.foto : null }); }}><Sparkles size={16}/>Crear el vídeo</Accion></div></div>;
+}
+const ENTRA = [["foto+voz", "Foto que habla"], ["video+voz", "Cambiar la boca"], ["foto+video", "Copiar mis gestos"], ["foto", "Plano de cine"]] as const;
+/** Vídeo de cine con alguien que habla o actúa. Es vídeo: no sirve para mover un muñeco del juego. */
+function QueHable({ e, puede }: Pick<Mesa<"motion">, "e" | "puede">) {
+  const [entra, setEntra] = useState<(typeof ENTRA)[number][0]>("foto+voz"), lista = CINE_IA.filter((x) => x.entra === entra), [con, setCon] = useState(""), m = lista.find((x) => x.id === con) ?? lista[0]!, [pide, setPide] = useState<"foto" | "voz" | "video" | null>(null), [tiene, setTiene] = useState<Partial<Record<"foto" | "voz" | "video", string>>>({}), [texto, setTexto] = useState(""), [segundos, setSegundos] = useState(5);
+  const quiere = ([["foto", "Foto", m.entra.startsWith("foto")], ["video", "Vídeo", m.entra.includes("video")], ["voz", "Voz", m.entra.endsWith("voz")]] as const).filter(([, , si]) => si), medio = (id?: string) => e.vista?.medios.find((x) => x.id === id), dura = medio(tiene.voz)?.segundos && m.entra.endsWith("voz") ? medio(tiene.voz)!.segundos! : m.entra.includes("video") && medio(tiene.video)?.segundos ? medio(tiene.video)!.segundos! : Math.min(m.max, segundos), precio = precioCine(m.id, dura), listo = quiere.every(([k]) => medio(tiene[k]));
+  return <><div className="agest-caja"><b>Que hable o actúe</b><p className="agest-nota">Para películas. A un muñeco del juego se le pone la voz en Personajes.</p><Opciones que="Qué" valor={entra} hay={ENTRA} elige={setEntra}/><Opciones que="Lo hace" valor={m.id} hay={lista.map((x) => [x.id, x.nombre] as const)} elige={setCon}/><p className="agest-nota">{m.que}. Hasta {m.max} segundos.</p>
+    <div className="agest-botones">{quiere.map(([k, n]) => <button key={k} type="button" aria-pressed={Boolean(medio(tiene[k]))} onClick={() => setPide(k)}>{medio(tiene[k])?.nombre.slice(0, 22) ?? `Elegir ${n.toLowerCase()}`}</button>)}</div><Campo que="Cómo actúa (opcional)" valor={texto} area={2} largo={800} guarda={setTexto}/>{!m.entra.endsWith("voz") && !medio(tiene.video)?.segundos && <Regla que="Dura" une=" s" valor={Math.min(m.max, segundos)} min={2} max={m.max} guarda={setSegundos}/>}
+    <p className="agest-nota">Calculo {dolares(precio)} por {Math.ceil(dura)} segundos. Lo que cobren de verdad queda en Trabajos.</p>
+    <div className="agest-botones"><Accion main si={puede.nanoIa} onClick={() => { if (listo && window.confirm(`Hacer el vídeo con ${m.nombre}.\n\nCuesta unos ${dolares(precio)}. ¿Lo hago?`)) void e.mando("hablar", { modelo: m.id, ...Object.fromEntries(quiere.map(([k]) => [k, tiene[k]])), descripcion: texto, segundos: dura }); }}><Sparkles size={16}/>Hacerlo</Accion></div></div>
+    {pide && <Elegir tipo={pide === "foto" ? "imagen" : pide === "voz" ? "sonido" : "video"} e={e} cierra={() => setPide(null)} elige={(x) => { setTiene({ ...tiene, [pide]: x.id }); setPide(null); }}/>}</>;
 }

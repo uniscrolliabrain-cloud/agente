@@ -8,7 +8,7 @@ export CODE_BRIDGE_HOST="${CODE_BRIDGE_HOST:-fly-local-6pn}" CODE_BRIDGE_PORT=87
 # Founder terminals run in their own process and user; see coder-entrypoint.
 [ "${CODE_TERMINAL_ENABLED:-0}" != 1 ] || export CODE_TERMINAL_SOCKET=/run/agntia-terminal/host.sock
 export CODE_CODEX_MODEL=deepseek/deepseek-v3.2
-export CODE_OPENROUTER_MODELS=deepseek/deepseek-v4.1-flash-1214,deepseek/deepseek-v3.2,qwen/qwen3-coder-next,openai/gpt-6-luna,openai/gpt-6.2-sol,amazon/ergo-1.0
+export CODE_OPENROUTER_MODELS=deepseek/deepseek-v4.1-flash-1214,deepseek/deepseek-v3.2,qwen/qwen3-coder-next,openai/gpt-6-luna,openai/gpt-6.2-sol,amazon/ergo-1.0,agntia/ethical-hacker
 export CODE_ALLOWED_CHECKOUT=code-workspace
 export CODE_SESSION_WORKTREES=1
 export CODE_SANDBOX_REQUIRED=1

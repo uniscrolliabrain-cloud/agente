@@ -117,7 +117,11 @@ import { gestoriaDelEntorno, gestoriaRoutes } from "./gestoria-fichas.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
-import { driveToolset } from "./espacio/ia.ts";
+import { DamaskDrive } from "./espacio/damask-drive.ts";
+import { resolveDamaskHostPortsFromEnv } from "./engine/capabilities/damask-package.ts";
+import { readScanText } from "./engine/scan-reading.ts";
+import { driveToolset } from "./espacio/herramientas.ts";
+import { archivosRoutes } from "./espacio/rutas-archivos.ts";
 import { Profiles } from "./espacio/perfil.ts";
 import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
 import { ResendClient } from "../../../packages/integrations/src/resend.ts";
@@ -647,7 +651,17 @@ export async function createApp(
     agent.toolExecutors.set(cap.id, run);
   }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
-  await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
+  // MT4 LEE_ESCANEOS_V1 - el paquete Damask lee escaneos con el perfil de lectura que ya tenga la empresa.
+  const damaskBase = options.childCapabilityPorts?.damask ?? (() => { try { return resolveDamaskHostPortsFromEnv(process.env); } catch { return undefined; } })();
+  const damaskPorts = damaskBase ? { ...damaskBase, scan: {
+    async read(tenantId: string, bytes: Uint8Array, mimeType: string, signal: AbortSignal) {
+      const profile = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording;
+      if (!profile?.apiKey || profile.provider !== "google") throw Error("SCAN_READER_PROFILE_REQUIRED");
+      if (profile.baseUrl && profile.baseUrl.replace(/\/+$/, "") !== "https://generativelanguage.googleapis.com/v1beta") throw Error("SCAN_READER_PROFILE_REQUIRED");
+      return readScanText(mimeType, bytes, { model: profile.model, apiKey: profile.apiKey }, signal);
+    },
+  } } : undefined;
+  await installCapabilityBatch({ ...options.childCapabilityPorts, ...(damaskPorts ? { damask: damaskPorts } : {}), registry: agent.capabilities, executors: agent.toolExecutors },
     options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead, webstudioSource: tdb }, installedCapabilityEvidence);
   const professionalProjectionSource = options.professionalProjectionSource;
   if (cognitionV2 && professionalProjectionSource) {
@@ -886,7 +900,17 @@ export async function createApp(
     if (!await esJuego(db, tenantId) || (await tenantService.findMembership(quien, tenantId))?.role !== "owner") return [];
     return (await accounts.all(tenantId)).map((a) => a.userId).filter((id) => id !== quien);
   };
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe });
+  // MT3 DAMASK_DRIVE_V1 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
+  const damaskDriveRef: { actual?: DamaskDrive } = {};
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe,
+    archivoCambiado: (owner, node, motivo) => {
+      const actual = damaskDriveRef.actual;
+      if (!actual) return;
+      const tenantId = inTenant();
+      return actual.archivoCambiado(owner, node, motivo, tenantId).catch((error: unknown) => backgroundFailure("damask drive", error));
+    } });
+  const damaskDrive = new DamaskDrive({ db: tdb, drive, ...(options.childCapabilityPorts?.damask ? { ports: options.childCapabilityPorts.damask } : {}) });
+  damaskDriveRef.actual = damaskDrive;
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
@@ -1230,7 +1254,7 @@ export async function createApp(
     // 700 ms: lo que tarda en hacerse un vector, con margen. Si no llega, se busca por palabras como siempre.
     cognitionV2.context.documentMeaning = (identity, query) => runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => rag.meaning(identity.owner, query, 12, 700));
     cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag,
-      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || drive.indexPending(owner), stamp: (owner) => drive.stamp(owner) });
+      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || await drive.indexPending(owner) || drive.fichas.indexPending(owner, rag), stamp: (owner) => drive.stamp(owner) });
     cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
@@ -1242,7 +1266,7 @@ export async function createApp(
       const { transversalRoutes } = await import("./transversal-routes.ts");
       app.route("/api/transversal", transversalRoutes(cognitionV2));
     }
-    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, async (identity, origin, jobId) => {
+    const submitDrafts: NonNullable<Parameters<typeof cognitionV2Routes>[1]> = async (identity, origin, jobId) => {
       const { tenantId, actorId } = identity;
       const executorRoleId = slowExecutorRole(tenantId, actorId);
       if (!executorRoleId) throw new AppError("SLOW_AUTHORITY_PORT_UNAVAILABLE", 503);
@@ -1252,7 +1276,11 @@ export async function createApp(
       if (!job) throw new AppError("SLOW_DRAFTS_NOT_AVAILABLE", 404);
       return runInTenantScope({ tenantId, actorId }, () => proposeFromSlow(authorityGate,
         { tenantId, actorId, jobId, executorRoleId, origin: origin.inputEventId ? origin : undefined }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
-    }));
+    };
+    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, submitDrafts));
+    // SLOW_AL_KERNEL_V1 - el worker usa esta misma puerta. Sin rol configurado, los borradores esperan.
+    cognitionV2.slow.submitDrafts = async (identity, origin, jobId) => slowExecutorRole(identity.tenantId, identity.actorId)
+      ? runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => submitDrafts(identity, origin, jobId)) : null;
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
       const { observerRoutes } = await import("./routes/observer.ts");
@@ -1301,7 +1329,7 @@ export async function createApp(
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1420,7 +1448,8 @@ export async function createApp(
     lleva: async (c, que, donde, nombre) => { const scope = c.get("ctx") as { tenantId: string }, n = await lleva({ db: tdb, files, drive }, { tenantId: scope.tenantId, actorId: c.get("owner") as string }, que, donde, { nombre }); return `Guardado en ${donde === "drive" ? "Drive" : "la mediateca"}: ${n.nombre}`; },
     puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
-    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
+    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined,
+    nano: process.env.NANOGPT_API_KEY?.trim() ? { llave: process.env.NANOGPT_API_KEY.trim() } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -1656,8 +1685,9 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
   {
-    const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null, damask: damaskDrive };
     app.route("/api/drive", driveRoutes(space));
+    app.route("/api/archivos", archivosRoutes({ drive, conocimiento: { files }, rag, complete: completa, nombre: async (id) => (await users.getById(id))?.name ?? "Alguien" })); // ARCHIVOS_V1
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));

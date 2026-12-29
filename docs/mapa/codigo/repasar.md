@@ -7,13 +7,7 @@
 
 ## Archivos que han cambiado mucho desde que se escribió su resumen
 
-- [apps/server/src/engine/authority/adapters.ts](../../../apps/server/src/engine/authority/adapters.ts)
-- [apps/web/src/product/company/TeamDirectory.tsx](../../../apps/web/src/product/company/TeamDirectory.tsx)
-- [apps/web/src/workspaces/analytics-v1/RealAnalytics.tsx](../../../apps/web/src/workspaces/analytics-v1/RealAnalytics.tsx)
-- [apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx](../../../apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx)
-- [apps/web/src/workspaces/knowledge-v1/RealKnowledge.tsx](../../../apps/web/src/workspaces/knowledge-v1/RealKnowledge.tsx)
-- [apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx)
-- [apps/web/src/workspaces/tasks-automations-v1/TasksAutomationsWorkspace.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/TasksAutomationsWorkspace.tsx)
+Ninguno.
 
 ## Resúmenes de algo que ya no existe
 

@@ -11,7 +11,7 @@ import { isAgent, TERMINAL_ID, TERMINAL_KEYS, type TerminalEvent, type TerminalI
 export function redactSecrets(text: string) {
   return text
     .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "[clave oculta]")
-    .replace(/\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}/g, "[clave oculta]")
+    .replace(/\b(?:sk|pk|rk|fs)[-_][A-Za-z0-9_-]{16,}/g, "[clave oculta]")
     .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[a-z]-[A-Za-z0-9-]{10,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|dp\.[a-z]+\.[A-Za-z0-9_.-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})/g, "[clave oculta]")
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}/gi, "$1 [clave oculta]")
     .replace(/(:\/\/[^\s:/@]+:)[^\s@/]+@/g, "$1[clave oculta]@")

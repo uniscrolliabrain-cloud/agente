@@ -10,9 +10,9 @@ import type { EstudioVivo } from "./useEstudio";
 /** Lo que recibe cada mesa. */
 export interface Mesa<H extends Proyecto["herramienta"]> { p: Proyecto<H>; d: Proyecto<H>["datos"]; e: EstudioVivo; puede: Capacidades }
 
-/** Botón de una función que este servidor aún no tiene: se ve y se dice, no finge. */
-export function Accion({ si, onClick, children, main }: { si: boolean; onClick: () => void; children: ReactNode; main?: boolean }) {
-  return <button type="button" data-main={main && si || undefined} disabled={!si} onClick={onClick}>{children}{!si && <small>En preparación</small>}</button>;
+/** Botón de una función que este servidor aún no tiene: se ve y se dice, no finge. `va`: ya está en ello, no se pide dos veces. */
+export function Accion({ si, va, onClick, children, main }: { si: boolean; va?: boolean; onClick: () => void; children: ReactNode; main?: boolean }) {
+  return <button type="button" data-main={main && si || undefined} disabled={!si || va} onClick={onClick}>{children}{!si && <small>En preparación</small>}</button>;
 }
 /** Con qué se dibuja. Se queda puesto el último que se eligió. */
 export function useDibujante() { const [m, setM] = useState<ModeloImagen>(() => { try { return IMAGENES_IA.find((x) => x.id === localStorage.getItem("agntia_dibuja"))?.id ?? IMAGENES_IA[0]!.id; } catch { return IMAGENES_IA[0]!.id; } }); return [m, (v: ModeloImagen) => { setM(v); try { localStorage.setItem("agntia_dibuja", v); } catch { /* sin guardar */ } }] as const; }

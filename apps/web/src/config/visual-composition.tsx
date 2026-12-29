@@ -38,6 +38,8 @@ const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automat
 // PANTALLAS_V1 - correo y hojas con la piel de la marca.
 const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
 const LibroWorkspace = lazy(() => import("../workspaces/libro-v1/Libro"));
+// PATRIMONIO_V1 - archivos de Drive y Conocimiento juntos, con grafo, historial y propuestas.
+const Patrimonio = lazy(() => import("../workspaces/patrimonio-v1/Patrimonio"));
 const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));
 // ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
 const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
@@ -87,6 +89,7 @@ const demoViews = {
   correo: <View><ComposeWorkspace /></View>,
   hojas: <View><SheetWorkspace /></View>,
   libro: <View><LibroWorkspace /></View>,
+  patrimonio: <View><Patrimonio /></View>,
   drive: <View><Drive key="drive" /></View>,
   docs: <View><Drive key="docs" only="documentos" /></View>,
   pdf: <View><Drive key="pdf" only="pdf" /></View>,

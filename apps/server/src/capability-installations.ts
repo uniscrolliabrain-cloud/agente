@@ -23,6 +23,7 @@ export interface CapabilityInstallationContext {
 }
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import { installGestoriaCapabilityPackage, GESTORIA_PACKAGE_NAME, type GestoriaHostPorts } from "./engine/capabilities/gestoria-package.ts";
+import { installDamaskCapabilityPackage, DAMASK_PACKAGE_NAME, type DamaskHostPorts } from "./engine/capabilities/damask-package.ts";
 import { installFormacionCapabilityPackage, FORMACION_PACKAGE_NAME } from "./engine/capabilities/formacion-package.ts";
 import { installCyberCapabilityPackage } from "./engine/capabilities/cyber-package.ts";
 import { installVideoCapabilityPackage } from "./engine/capabilities/video-package.ts";
@@ -36,6 +37,7 @@ import type { CapabilityPackage } from "../../../packages/domain/src/capability-
 /** Explicit in-process composition; never from an HTTP body, tenant pin or model. */
 export interface ChildCapabilityPorts extends FinalChildHostPorts {
   gestoria?: GestoriaHostPorts;
+  damask?: DamaskHostPorts;
   cyber?: { bridge: Parameters<typeof installCyberCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installCyberCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
   video?: { bridge: Parameters<typeof installVideoCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installVideoCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
   branding?: { compiler: BrandingCompilerPort; version: string; verifyArtifact: PackageArtifactVerifier };
@@ -108,6 +110,9 @@ const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<st
   [WEBSTUDIO_PACKAGE_NAME, {install: (target, pin, context) => installWebstudioInspection(target, pin, context?.webstudioSource)}],
   [GESTORIA_PACKAGE_NAME, {native:true, async install(target,pin) {
     return installGestoriaCapabilityPackage(target, pin, target.gestoria);
+  }}],
+  [DAMASK_PACKAGE_NAME, {native:true, async install(target,pin) {
+    return installDamaskCapabilityPackage(target, pin, target.damask);
   }}],
   [FORMACION_PACKAGE_NAME, {native:true, async install(target,pin) {
     return installFormacionCapabilityPackage(target, pin);

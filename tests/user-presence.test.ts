@@ -72,7 +72,7 @@ test("una tarea a medias vuelve a la cola sin gastar intentos y termina cuando v
   } finally { await db.close(); }
 });
 
-test("Slow y los recados esperan; lo que solo calcula sigue y el worker se ve sano", async () => {
+test("sin nada pendiente Slow y los recados esperan; lo que solo calcula sigue y el worker se ve sano", async () => {
   const db = await createStore();
   const stop = new AbortController();
   let running: Promise<void> | undefined;
@@ -88,6 +88,28 @@ test("Slow y los recados esperan; lo que solo calcula sigue y el worker se ve sa
     assert.deepEqual([calls.slow, calls.errands], [0, 0]);
     await presence.mark("a");
     await wait(() => calls.slow > 0 && calls.errands > 0);
+  } finally { stop.abort(); await running; await db.close(); }
+});
+
+test("sin nadie delante Slow acaba lo pendiente y los agentes siguen dormidos", async () => {
+  const db = await createStore();
+  const stop = new AbortController();
+  let running: Promise<void> | undefined;
+  try {
+    await installCognitionV2(db);
+    const calls = { observed: 0, slow: 0, errands: 0, summaries: 0 };
+    let pending = true, capped = true, asked = 0;
+    const runtime = { db, tenants: new Set(["a"]), userPresence: new UserPresence(db, 10 * MIN), projector: { tick: async () => 0 }, receiptMemories: { tick: async () => 0 },
+      aloneBudget: async () => pending, overDailyCap: async () => { asked++; return capped; }, observeCompletedTurn: async () => { calls.observed++; return false; },
+      slow: { tick: async () => { calls.slow++; pending = false; return false; } }, transversal: { tick: async () => { calls.errands++; return 0; } }, summaries: { tick: async () => { calls.summaries++; return false; } },
+      deliveryRecovery: { tick: async () => 0 }, kernelReceipts: { tick: async () => 0 } } as unknown as CognitionV2Runtime;
+    running = runCognitionWorkers(runtime, stop.signal);
+    await wait(() => asked >= 2);
+    assert.equal(calls.slow, 0, "el tope de gasto del día manda también sin nadie");
+    capped = false;
+    await wait(() => calls.slow > 0);
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.deepEqual(calls, { observed: 1, slow: 1, errands: 0, summaries: 0 });
   } finally { stop.abort(); await running; await db.close(); }
 });
 

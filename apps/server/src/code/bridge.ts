@@ -26,6 +26,7 @@ import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { Estudio, type CorridaEstudio } from "./estudio/estudio.ts";
 import { rutasEstudio } from "./estudio/rutas.ts";
 import { codeModelCatalog, codexArguments, codexEnvironment } from "./providers.ts";
+import { engineModel, ETHICAL_MODEL, Expert, type EthicalRun } from "./ethical-hacker.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
 import { codeAttachmentMetadata } from "./attachment-metadata.ts";
@@ -60,7 +61,7 @@ function boundedMs(value: string | undefined, fallback: number, min: number, max
 type RunTiming = { acceptedAt: string; spawnMs: number; firstOutputMs: number | null; totalMs: number | null; stoppedBy: "max_duration" | "idle" | null };
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { codex: string }, allowedModels: string[] = [],
-  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]>; video?: VideoControl; estudio?: Estudio } = {}) {
+  options: { terminalRequest?: TerminalRequest; terminalTimings?: Partial<ConstructorParameters<typeof TerminalControl>[0]>; video?: VideoControl; estudio?: Estudio; expert?: Expert } = {}) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
   const defaults = { codex: normalize(models.codex) };
   const allowed = [...new Set([defaults.codex, ...allowedModels.map(normalize)])];
@@ -69,7 +70,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun; video?: VideoRun; estudio?: CorridaEstudio };
+  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string; terminal?: TerminalRun; video?: VideoRun; estudio?: CorridaEstudio; ethical?: EthicalRun };
   let active: ActiveRun | undefined;
   const activeCodex = new Map<string, ActiveRun & { checkout: string }>();
   const hasActiveWork = () => Boolean(active) || activeCodex.size > 0;
@@ -102,6 +103,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const video=options.video??(process.env.CODE_VIDEO_URL&&process.env.CODE_VIDEO_TOKEN?new VideoControl({base:process.env.CODE_VIDEO_URL,token:process.env.CODE_VIDEO_TOKEN}):undefined);
   // ESTUDIO_V1 - se enciende con ESTUDIO_ENABLED=1. El navegador es otro contenedor y solo el puente tiene su llave.
   const estudio=options.estudio??(process.env.ESTUDIO_ENABLED==="1"?new Estudio({raiz:join(state,"estudio"),...(video?{video}:{}),...(process.env.ESTUDIO_NAVEGADOR_URL&&process.env.ESTUDIO_NAVEGADOR_TOKEN?{navegador:{url:process.env.ESTUDIO_NAVEGADOR_URL,llave:process.env.ESTUDIO_NAVEGADOR_TOKEN}}:{})}):undefined);
+  // ETHICAL_HACKER_V1 - solo el puente tiene la llave del experto.
+  const expert=options.expert??(process.env.DEEPSEEK_CIBERSAFE?new Expert(process.env.DEEPSEEK_CIBERSAFE):undefined);
   // Permiso aparte del sandbox de Codex, apagado por defecto.
   const terminalRequest=options.terminalRequest??(process.env.CODE_TERMINAL_ENABLED==="1"&&process.env.CODE_TERMINAL_SOCKET?socketTerminalRequest(process.env.CODE_TERMINAL_SOCKET):undefined);
   const terminalsEnabled=async()=>process.env.CODE_TERMINAL_ENABLED==="1"&&Boolean(terminalRequest)&&(await readControls(state)).terminal;
@@ -205,6 +208,13 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     const reply=await estudio.mcp(run.estudio,await c.req.json());
     return reply===undefined?c.body(null,202):c.json(reply as object);
   });
+  app.post("/engine-tools/experto-mcp",async c=>{
+    const run=engineRun(c.req.header("authorization")??"");
+    if(!run?.ethical||!expert)return c.json({error:"not_active"},409);
+    const reply=await expert.mcp(run.ethical,await c.req.json());
+    return reply===undefined?c.body(null,202):c.json(reply as object);
+  });
+  app.get("/engine-tools/experto-mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/estudio-mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/video-mcp",c=>c.json({error:"method_not_allowed"},405));
   app.get("/engine-tools/mcp",c=>c.json({error:"method_not_allowed"},405));
@@ -279,7 +289,9 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       if ([...activeCodex.values()].some(run => run.checkout === cwd)) return {error: "checkout_busy",status:409 as const};
       try { await access(checkoutLeasePath(state, cwd)); return {error: "checkout_lease_held",status:409 as const}; }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-      const args=codexArguments(model);
+      const ethical=model===ETHICAL_MODEL;
+      if(ethical&&!expert)return {error:"provider_key_missing",status:503 as const};
+      const args=codexArguments(engineModel(model));
       if (history.length > 0) {
         const native = await readSessionNative(state, x.sessionId);
         if (!native || native.engine !== x.engine || native.checkout !== cwd) {
@@ -293,11 +305,11 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
           if(staged.some((file,i)=>attachments[i]?.metadata&&attachments[i]!.metadata!.size!==file.size))return {error:"code_attachment_size_mismatch",status:422 as const};
         } catch {return {error:"code_attachment_invalid",status:409 as const};}
       }
-      const withTerminals=await terminalsEnabled();
+      const withTerminals=!ethical&&await terminalsEnabled(),withVideo=!ethical&&Boolean(video),withEstudio=!ethical&&Boolean(estudio);
       // Informacion para este turno; en el historial queda solo lo que escribio el fundador.
       const context=withTerminals?await terminalControl!.context(x.terminalId).catch(()=>"[Terminales] Ahora mismo no se pueden leer."):"";
-      const videoContext=video?await video.context(x.videoId).catch(()=>"[Video] Ahora mismo no se puede leer el montaje."):"";
-      const estudioContext=estudio?await estudio.context(x.estudioId).catch(()=>"[Estudio] Ahora mismo no se puede leer el proyecto."):"";
+      const videoContext=withVideo?await video!.context(x.videoId).catch(()=>"[Video] Ahora mismo no se puede leer el montaje."):"";
+      const estudioContext=withEstudio?await estudio!.context(x.estudioId).catch(()=>"[Estudio] Ahora mismo no se puede leer el proyecto."):"";
       lastExit = undefined;
       const launch=(prompt:string,runId:string)=>{
         const acceptedAt=runId===requestId?requestAcceptedAt:Date.now();
@@ -306,12 +318,13 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_VIDEO_TOOLS:video?"1":"0",CODE_ESTUDIO_TOOLS:estudio?"1":"0",CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TERMINAL_TOOLS:withTerminals?"1":"0",CODE_VIDEO_TOOLS:withVideo?"1":"0",CODE_ESTUDIO_TOOLS:withEstudio?"1":"0",...(ethical?{CODE_ETHICAL:"1",...(process.env.GITHUB_ETHICAL_HACKER?{GH_TOKEN:process.env.GITHUB_ETHICAL_HACKER}:{})}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         const activeRun: ActiveRun = { sessionId: x.sessionId, runId, child, toolToken, checkout: cwd,
           ...(withTerminals?{terminal:{sessionId:x.sessionId,runId,startedAt:requestAcceptedAt,origin:turn.origin,revoked:false,sentSeq:new Map()}}:{}),
-          ...(video?{video:{runId,revoked:false,...(x.videoId?{projectId:x.videoId}:{})}}:{}),
-          ...(estudio?{estudio:{revoked:false,...(x.estudioId?{proyecto:x.estudioId}:{})}}:{}) };
+          ...(ethical?{ethical:{asks:0,revoked:false,signal:new AbortController()}}:{}),
+          ...(withVideo?{video:{runId,revoked:false,...(x.videoId?{projectId:x.videoId}:{})}}:{}),
+          ...(withEstudio?{estudio:{revoked:false,...(x.estudioId?{proyecto:x.estudioId}:{})}}:{}) };
         activeCodex.set(x.sessionId, activeRun as ActiveRun & { checkout: string });
         // CODE_RUN_WATCHDOG_V1 + CODE_RUN_TIMING_V1 - el bridge observa el log de
         // salida del runner (crece con cada evento del engine) para medir el
@@ -511,6 +524,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
     if(run.terminal)run.terminal.revoked=true;
     if(run.video){run.video.revoked=true;if(run.video.projectId&&video)void video.engine(`/projects/${run.video.projectId}/cancel`,{method:"POST"}).catch(()=>undefined);}
     if(run.estudio)run.estudio.revoked=true;
+    if(run.ethical){run.ethical.revoked=true;run.ethical.signal.abort();}
     const child=run.child;
     if(run===active&&loop?.status==="running"&&loop.sessionId===run.sessionId){loop.stop=true;await saveLoop();}
     if(run===active&&sprint?.status==="running"&&sprint.sessionId===run.sessionId){cancelSprint();return c.json({requested:true});}

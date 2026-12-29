@@ -12,7 +12,10 @@ export const previewModels:readonly CodeModel[]=[
 {id:"deepseek/deepseek-v4.1-flash-1214",label:"DeepSeek 4.1 Flash · ve fotos",provider:"openrouter",engines,configured:false},
 {id:"deepseek/deepseek-v3.2",label:"DeepSeek V3.2",provider:"openrouter",engines,configured:false},
 {id:"openai/gpt-6-luna",label:"GPT Luna",provider:"openrouter",engines,configured:false},
-{id:"openai/gpt-6.2-sol",label:"GPT Sol",provider:"openrouter",engines,configured:false}];
+{id:"openai/gpt-6.2-sol",label:"GPT Sol",provider:"openrouter",engines,configured:false},
+{id:"agntia/ethical-hacker",label:"Ethical Hacker",provider:"openrouter",engines,configured:false}];
+/** Un espacio aparte: sus chats van en su propia lista. */
+export const ETHICAL_HACKER="agntia/ethical-hacker";
 export type CodeRunState="idle"|"running"|"continuing"|"approval"|"error";
 export type CodeSelection={model:string;engine:CodeEngine};
 export function CodeModelSelect({models,selection,onSelection,connected,disabled}:{models:readonly CodeModel[];selection:CodeSelection;onSelection:(value:CodeSelection)=>void;connected:boolean;disabled:boolean}) {

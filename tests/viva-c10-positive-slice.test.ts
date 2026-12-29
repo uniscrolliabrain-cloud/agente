@@ -235,7 +235,13 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     const submit = "/api/cognition-v2/slow/"+job.id+"/submit";
     await http(submit,"POST",{...origin,roleId:role.id},422);
     await http(submit,"POST",{...origin,runId:"wrong-origin"},409);
+    // SLOW_AL_KERNEL_V1 - el worker lo lleva solo, una vez; pedirlo a mano devuelve lo mismo.
+    const reviews = async () => (await db.list<{status:string;operationDecisionId?:string}>(tenantId+":"+owner.id,"actions")).filter(a=>a.status==="awaiting_review"&&a.operationDecisionId);
+    assert.equal(await runtime.slow.deliverProposals(tenantId), true);
+    assert.equal(await runtime.slow.deliverProposals(tenantId), false);
+    assert.equal((await reviews()).length, 3);
     const { decisions } = await http(submit,"POST",origin);
+    assert.equal((await reviews()).length, 3, "a mano no duplica");
     assert.deepEqual(decisions.map((decision:{status:string})=>decision.status),["pending_approval","pending_approval","pending_approval"]);
     assert.deepEqual((await http(submit,"POST",origin)).decisions,decisions);
     assert.equal(await db.count(tenantId+":"+owner.id,"tasks"),0);
