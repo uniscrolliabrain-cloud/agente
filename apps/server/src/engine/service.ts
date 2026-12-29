@@ -530,7 +530,7 @@ export class AgentService {
   private async loadReactionsForAllTenants(): Promise<void> {
     const tenants = await this.collectActiveTenants();
     for (const tenant of tenants) {
-      await this.reactions.load(tenant).catch((error) =>
+      await runInTenantScope({ tenantId: tenant, actorId: tenant }, () => this.reactions.load(tenant)).catch((error) =>
         backgroundFailure("load reactions " + tenant, error),
       );
     }
