@@ -1,0 +1,120 @@
+// Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige.
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, ChevronRight, Lightbulb, SendHorizontal, Square } from "lucide-react";
+import { apiFetch } from "../api/client";
+import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import Markdown from "../components/chat-ux-v2/Markdown";
+import type { ChatMessage } from "../types/api";
+import { CARAS, Globo } from "./Casa";
+
+export interface Charla { messages: ChatMessage[]; streaming: boolean; streamBuf: string; sendDisabled?: boolean; error: string | null; send: (texto: string) => boolean | void; cancel: () => void }
+const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
+export const hora = (at: string) => { const d = new Date(at), hoy = d.toDateString() === new Date().toDateString(); return new Intl.DateTimeFormat("es-ES", hoy ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d); };
+
+function Escribir({ pista, texto, cambia, envia, parado, para }: { pista: string; texto: string; cambia: (t: string) => void; envia: () => void; parado: boolean; para?: (() => void) | undefined }) {
+  return (
+    <form className="jg-escribir" onSubmit={(e: FormEvent) => { e.preventDefault(); if (!parado && texto.trim()) envia(); }}>
+      <textarea rows={1} value={texto} maxLength={4000} placeholder={pista} aria-label={pista} onChange={(e) => cambia(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+      {para ? <button type="button" aria-label="Parar" onClick={para}><Square size={17} fill="currentColor" /></button> : <button type="submit" aria-label="Enviar" disabled={parado || !texto.trim()}><SendHorizontal size={20} /></button>}
+    </form>
+  );
+}
+/** Baja al final cuando llega algo nuevo. */
+function useFinal(cambia: unknown) { const fin = useRef<HTMLDivElement>(null); useEffect(() => { fin.current?.scrollIntoView({ block: "end" }); }, [cambia]); return fin; }
+
+export function Familia({ casa, fallo, anotar }: { casa: Casa | null; fallo: string; anotar: (m: Mensaje) => void }) {
+  const [texto, setTexto] = useState(""), [mal, setMal] = useState(""), [enviando, setEnviando] = useState(false), id = useRef(crypto.randomUUID()), fin = useFinal(casa?.mensajes.length);
+  const envia = async () => {
+    setEnviando(true); setMal("");
+    // Si falla, se repite con el mismo número: no puede salir dos veces.
+    try { anotar(await enviaMensaje(id.current, texto.trim())); id.current = crypto.randomUUID(); setTexto(""); } catch (e) { setMal(dicho(e)); } finally { setEnviando(false); }
+  };
+  return <>
+    <div className="jg-hilo" role="log" aria-label="Chat">{casa && !casa.mensajes.length && <p className="jg-suave">Este chat es solo vuestro. Escribe el primero.</p>}{casa?.mensajes.map((m) => <Globo key={m.id} m={m} casa={casa} />)}<div ref={fin} /></div>
+    {(mal || fallo) && <p className="jg-fallo" role="alert">{mal || fallo}</p>}
+    <Escribir pista="Escribe un mensaje" texto={texto} cambia={(t) => setTexto(t.slice(0, 1000))} envia={() => void envia()} parado={enviando || !casa} />
+  </>;
+}
+
+const EMPEZAR: Record<Quien, string[]> = {
+  maya: ["Haz un script que dé una moneda al tocar una pieza", "¿Qué es un RemoteEvent?", "Tengo un error en la consola"],
+  gonzo: ["Dame tres ideas de juego", "Ponme un reto para hoy", "¿Cómo hago que mi obby enganche?"],
+};
+export function Hablar({ quien, charla, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
+  const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], fin = useFinal(`${mensajes.length}${charla.streamBuf.length}`);
+  useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
+  const suyo = (id: string, contenido: string) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} /></div></div>;
+  return <>
+    <div className="jg-hilo" role="log" aria-label={`Charla con ${nombre}`} aria-busy={charla.streaming}>
+      {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}</div>}
+      {mensajes.map((m) => m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
+      {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf) : <p className="jg-suave" role="status">{nombre} está pensando…</p>)}
+      <div ref={fin} />
+    </div>
+    {listo && charla.error && <p className="jg-fallo" role="alert">{charla.error}</p>}
+    <Escribir pista={`Habla con ${nombre}`} texto={texto} cambia={setTexto} envia={() => envia()} parado={!listo || Boolean(charla.sendDisabled) || charla.streaming} para={listo && charla.streaming ? charla.cancel : undefined} />
+  </>;
+}
+
+const TIPOS = ["Obby de saltos", "Tycoon", "Simulador", "Aventura con misiones", "Carreras", "Supervivencia"];
+/** Lo que en otros sitios se hace en Roblox Studio. Hoy se diseña y se escribe con Maya; guardar y publicar aún no está. */
+export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => void }) {
+  const [tipo, setTipo] = useState(TIPOS[0]!), [idea, setIdea] = useState("");
+  const mia = idea.trim() ? ` Mi idea: ${idea.trim().replace(/[.\s]+$/, "")}.` : "";
+  const pide = `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
+  return (
+    <div className="jg-hoja">
+      <p>Aquí se crean juegos de Roblox escribiendo código, sin Roblox Studio.</p>
+      <h2>¿Qué juego quieres?</h2>
+      <div className="jg-tipos">{TIPOS.map((t) => <button key={t} type="button" aria-pressed={t === tipo} onClick={() => setTipo(t)}>{t}</button>)}</div>
+      <label>Tu idea<textarea rows={3} maxLength={600} value={idea} placeholder="Un volcán que sube y hay que escapar saltando" onChange={(e) => setIdea(e.target.value)} /></label>
+      <button type="button" className="jg-boton" onClick={() => hablar("maya", pide)}>Empezar con Maya</button>
+      <button type="button" className="jg-accion" onClick={() => hablar("gonzo", `Ayúdame a pensar un juego de tipo ${tipo}.${mia}`)}><Lightbulb size={17} aria-hidden="true" />Pensarlo antes con Gonzo</button>
+      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón.</p></section>
+    </div>
+  );
+}
+export function SinCode({ code, cerrar, hablar }: { code: (cerrar: () => void) => ReactNode; cerrar: () => void; hablar: () => void }) {
+  const [hay, setHay] = useState<boolean | null>(null);
+  useEffect(() => { let vivo = true; apiFetch("/api/code/health").then(() => { if (vivo) setHay(true); }, () => { if (vivo) setHay(false); }); return () => { vivo = false; }; }, []);
+  if (hay === null) return <p className="jg-suave" role="status">Un momento…</p>;
+  if (hay) return <div className="jg-code">{code(cerrar)}</div>;
+  return <div className="jg-hoja"><section className="jg-falta"><h2>Todavía no conectado</h2><p>Agntia Code de este espacio necesita su propio sitio en el servidor, separado del de Agntia.</p></section><button type="button" className="jg-boton" onClick={hablar}>Programar con Maya</button></div>;
+}
+
+/** Solo quien dirige: los chats de cada persona con Maya y con Gonzo, para leer. */
+export function Vigilar() {
+  const [personas, setPersonas] = useState<ChatsDe[] | null>(null), [abierto, setAbierto] = useState<{ title: string; de: string; mensajes: { mio: boolean; texto: string }[] } | null>(null), [mal, setMal] = useState("");
+  useEffect(() => { leeChats().then((r) => setPersonas(r.personas), (e) => setMal(dicho(e))); }, []);
+  const abre = async (p: ChatsDe, id: string) => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, mensajes: c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ mio: m.role === "user", texto: m.content }] : []) }); } catch (e) { setMal(dicho(e)); } };
+  if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => <div key={i} className="jg-globo" data-mio={m.mio || undefined}><div className={m.mio ? undefined : "jg-dice"}>{m.mio ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}</div>;
+  return (
+    <div className="jg-hoja">
+      <p>Solo lo ves tú. Sus archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.</p>
+      {mal && <p className="jg-fallo" role="alert">{mal}</p>}{!personas && !mal && <p className="jg-suave" role="status">Un momento…</p>}
+      {personas?.filter((p) => !p.yo).map((p) => <section key={p.id}><h2>{p.nombre}</h2>{!p.chats.some((c) => c.messageCount) && <p className="jg-suave">Todavía no ha hablado con nadie.</p>}
+        {p.chats.filter((c) => c.messageCount).map((c) => <button key={c.id} type="button" className="jg-fila" onClick={() => void abre(p, c.id)}><span><b>{c.title}</b><small>{hora(c.updatedAt)} · {c.messageCount} mensajes</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</section>)}
+    </div>
+  );
+}
+/** Solo quien dirige: el carácter y lo que saben Maya y Gonzo. */
+export function ComoSon() {
+  const [quien, setQuien] = useState<Quien>("maya"), [datos, setDatos] = useState<Agente | null>(null), [sabe, setSabe] = useState(""), [aviso, setAviso] = useState(""), [guarda, setGuarda] = useState(false);
+  useEffect(() => { let vivo = true; setDatos(null); setAviso(""); leeAgente(quien).then((a) => { if (vivo) { setDatos(a); setSabe(a.recuerdos.join("\n")); } }, (e) => { if (vivo) setAviso(dicho(e)); }); return () => { vivo = false; }; }, [quien]);
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault(); if (!datos) return; setGuarda(true); setAviso("");
+    try { const a = await guardaAgente(quien, { ...datos, recuerdos: sabe.split("\n").map((x) => x.trim()).filter(Boolean) }); setDatos(a); setSabe(a.recuerdos.join("\n")); setAviso("Guardado. Vale desde el siguiente mensaje."); } catch (x) { setAviso(dicho(x)); } finally { setGuarda(false); }
+  };
+  return (
+    <form className="jg-hoja" onSubmit={(e) => void guardar(e)}>
+      <div className="jg-tipos">{(["maya", "gonzo"] as const).map((q) => <button key={q} type="button" aria-pressed={q === quien} disabled={guarda} onClick={() => setQuien(q)}>{q === "maya" ? "Maya" : "Gonzo"}</button>)}</div>
+      {datos && <><label>Frase de su tarjeta<input maxLength={80} value={datos.frase} onChange={(e) => setDatos({ ...datos, frase: e.target.value })} /></label>
+        <label>Cómo es y qué hace<textarea rows={12} maxLength={8000} value={datos.como} onChange={(e) => setDatos({ ...datos, como: e.target.value })} /></label>
+        <label>Lo que sabe (una cosa por línea)<textarea rows={6} value={sabe} onChange={(e) => setSabe(e.target.value)} /></label>
+        <p className="jg-suave">Las normas de seguridad y cómo se programa en Roblox van siempre detrás y no se cambian aquí.</p>
+        <button type="submit" className="jg-boton" disabled={guarda}>{guarda ? "Un momento…" : "Guardar"}</button></>}
+      {aviso && <p role="status">{aviso}</p>}
+    </form>
+  );
+}

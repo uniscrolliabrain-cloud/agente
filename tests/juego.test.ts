@@ -125,6 +125,39 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.equal((await pide(`/api/juego/chats/${founder.id}/x`, padre.token)).status, 404);
 
   // Gonzo propio aquí; en Agntia, el de siempre.
+  // La casa: su chat, quién está y Maya y Gonzo, que solo cambia quien dirige.
+  assert.equal((await pide("/api/juego/casa", fundador)).status, 403);
+  const uno = { id: crypto.randomUUID(), texto: "¿Jugamos?" };
+  assert.equal((await pide("/api/juego/casa/mensajes", padre.token, "POST", uno)).status, 201);
+  assert.equal((await pide("/api/juego/casa/mensajes", padre.token, "POST", uno)).status, 201);
+  assert.equal((await pide("/api/juego/casa/mensajes", hijo.token, "POST", uno)).status, 409);
+  await pide("/api/juego/casa", padre.token);
+  const casa = (await pide("/api/juego/casa", hijo.token)).json;
+  assert.deepEqual(casa.mensajes.map((m: any) => [m.de, m.texto]), [[padre.id, "¿Jugamos?"]]);
+  assert.deepEqual(casa.personas.map((p: any) => [p.nombre, p.dirige, p.enLinea]), [["Padre", true, true], ["Hijo", false, true]]);
+  const nueva = { frase: "Programa contigo", como: "Eres Maya y te encantan los volcanes.", recuerdos: ["A quien ayudas le gustan los obbys"] };
+  assert.equal((await pide("/api/juego/casa/agentes/maya", hijo.token)).status, 403);
+  assert.equal((await pide("/api/juego/casa/agentes/maya", hijo.token, "PUT", nueva)).status, 403);
+  assert.equal((await pide("/api/juego/casa/agentes/maya", padre.token, "PUT", nueva)).status, 200);
+  const conMaya = await pide("/api/threads/agentes/laia/abrir", hijo.token, "POST", {});
+  const maya = (await server.agent.ownAgent!("juego", hijo.id, conMaya.json.id))!.prompt, gonzo = (await server.agent.ownAgent!("juego", hijo.id, hilo.json.id))!.prompt;
+  assert.match(maya, /volcanes[\s\S]*le gustan los obbys[\s\S]*manda sobre todo lo anterior[\s\S]*116 111/);
+  assert.match(gonzo, /^Eres Gonzo/); assert.doesNotMatch(gonzo, /volcanes/);
+
+  // Mi espacio: quien dirige ve lo del menor sin compartirlo y no lo cambia; al revés, no.
+  const doc = async (quien: { token: string }, nombre: string) => (await pide("/api/drive/documentos", quien.token, "POST", { nombre, carpeta: null })).json.id as string;
+  const delHijo = await doc(hijo, "Mi plan"), delPadre = await doc(padre, "Cosas mías");
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", padre.token)).json.items.map((i: any) => [i.name, i.mio, i.editar]), [["Mi plan", false, false]]);
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", hijo.token)).json.items, []);
+  assert.equal((await pide(`/api/drive/${delHijo}/documento?de=${hijo.id}`, padre.token)).status, 200);
+  assert.equal((await pide(`/api/drive/${delHijo}/documento?de=${hijo.id}`, padre.token, "PUT", { version: 1, doc: { type: "doc", content: [{ type: "paragraph" }] } })).status, 403);
+  assert.equal((await pide(`/api/drive/${delPadre}/documento?de=${padre.id}`, hijo.token)).status, 404);
+  const hoja = (quien: { token: string }) => pide("/api/hojas", quien.token, "POST", { id: crypto.randomUUID(), title: "Monedas", tabs: [{ id: crypto.randomUUID(), name: "Uno", cells: {} }] });
+  const suHoja = (await hoja(hijo)).json.id, miHoja = (await hoja(padre)).json.id;
+  assert.equal((await pide(`/api/hojas/${suHoja}`, padre.token)).status, 200);
+  assert.equal((await pide(`/api/hojas/${suHoja}`, padre.token, "PATCH", { version: 1, title: "Otra" })).status, 404);
+  assert.equal((await pide(`/api/hojas/${miHoja}`, hijo.token)).status, 404);
+
   const suyo = await server.agent.ownAgent!("juego");
   assert.match(suyo!.prompt, /Eres Gonzo[\s\S]*Luau/); assert.deepEqual(suyo!.tools, ["remember_fact"]);
   assert.equal(await server.agent.ownAgent!("agntia"), null);

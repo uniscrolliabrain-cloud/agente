@@ -74,6 +74,8 @@ import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
 const Asistente = lazy(() => import("./asistente/Asistente"));
 const LiveCall = lazy(() => import("./components/LiveCall"));
+// JUEGO_CASA_V1 - el espacio de juegos tiene su propia portada y su propio menú.
+const CasaJuego = lazy(() => import("./juego/Casa"));
 const Voces = lazy(() => import("./voces/Voces"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
 const GiftCurtain = lazy(() => import("./gift/GiftCurtain"));
@@ -166,7 +168,8 @@ function Application() {
     initAccent();
     return () => { delete document.documentElement.dataset.agntiaVisual; };
   }, [visualEnabled]);
-  const tasks = useTasks(auth.isAuthenticated);
+  const enJuego = auth.mode === "live" && auth.user?.tenantId === "juego";
+  const tasks = useTasks(auth.isAuthenticated && !enJuego);
   const threads = useThreads(auth.isAuthenticated);
   // DEMO_CHATS_V1 - ?chats-demo=1 crea conversaciones de ejemplo; ?chats-demo=borrar las quita.
   const demoChatsRan = useRef(false);
@@ -629,6 +632,18 @@ function Application() {
     target,
     tasksRevision,
   };
+  if (enJuego) return (
+    <CompanyBrandContext.Provider value={brand}>
+      <Suspense fallback={<div className="boot-screen" role="status" aria-label="Preparando tu espacio" />}>
+        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} chatDe={activeChat.agent} abrirChat={(quien, nuevo) => chats.open(quien, nuevo)}
+          pantalla={(vista) => { const entrada = demoViews[vista as keyof typeof demoViews]; return typeof entrada === "function" ? entrada(selectView) : entrada; }}
+          code={(cerrar) => codeArea({ onClose: cerrar, live: true, recoveryScope: { tenantId: auth.user!.tenantId!, actorId: auth.user!.id } })}
+          ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />
+      </Suspense>
+      <SettingsMenu open={settingsOpen} onClose={() => setSettingsOpen(false)} user={auth.user ?? null} tenantLabel={companyName ?? "Juegos"} demo={false}
+        onSaved={(u) => { if (u.id === auth.user?.id) localStorage.setItem("agente_user", JSON.stringify(u)); }} onExitDemo={() => undefined} onLogout={() => { void auth.logout(); }} />
+    </CompanyBrandContext.Provider>
+  );
   const taskChanged = () => { setTasksRevision((n) => n + 1); return tasks.refresh(); };
 
   return (

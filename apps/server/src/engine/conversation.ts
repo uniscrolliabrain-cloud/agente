@@ -662,7 +662,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         }
         // JUEGO_V1 - una empresa con agente propio no hereda ni el papel ni las herramientas de LAIA.
         const ownTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
-        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant) ?? null : null;
+        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant, this.owner, input.threadId) ?? null : null;
         const finalPrompt = ownAgent ? ownAgent.prompt : roleContext
           ? `${rolePrompt(roleContext, contextBlock)}\n\n${prompt}`
           : prompt;

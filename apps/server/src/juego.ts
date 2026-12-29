@@ -1,4 +1,4 @@
-// El espacio de juegos: una empresa aparte, con un dueño y un colaborador, que solo abre Gonzo, el juego y Agntia Code.
+// El espacio de juegos: una empresa aparte, con un dueño y un colaborador, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio.
 //
 // JUEGO_V1 - vive en la misma instalación y en la misma base que las demás, con sus datos separados por empresa.
 // Lo cerrado se cierra aquí, en el servidor: esconder botones no basta. Los nombres y las direcciones de las personas
@@ -12,6 +12,7 @@ import { AppError } from "./errors.ts";
 import { password, personal, type Accounts } from "./espacio/cuenta.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 import type { UserService } from "./users.ts";
+import { casaRoutes } from "./juego-casa.ts";
 
 export const JUEGO_TENANT = "juego";
 const TIPO = "juego";
@@ -23,7 +24,7 @@ export async function esJuego(db: Pick<Store, "get">, tenantId: string): Promise
 }
 
 /** Lo que se abre. Todo lo demás está cerrado, también lo que se añada mañana. */
-const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|modelos|mundos|code|files|notifications)(?:\/|$)/;
+const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|modelos|mundos|code|files|notifications|drive|hojas)(?:\/|$)/;
 export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): boolean {
   if (!ABIERTO.test(ruta)) return false;
   // El dueño lo ve todo: quien colabora no puede hacer desaparecer una conversación.
@@ -46,12 +47,14 @@ type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind:
 export interface JuegoDeps {
   db: Store; records: TenantScopedStore; users: UserService; tenants: TenantService; accounts: Accounts;
   isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
+  /** La foto de perfil de esa persona, con una dirección temporal para quien la mira. */
+  foto(viewer: string, userId: string): Promise<string | null>;
 }
 const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, clave: password });
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; title: string; updatedAt: string; messageCount: number }
 
-export function juegoRoutes({ db, records, users, tenants, accounts, isFounder }: JuegoDeps) {
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto }: JuegoDeps) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
@@ -78,6 +81,12 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder }
     const segundo = await accounts.incorporaConClave(colaborador.nombre, colaborador.direccion, JUEGO_TENANT, "member", colaborador.clave);
     return c.json({ empresa: JUEGO_TENANT, dueno: primero, colaborador: segundo }, 201);
   });
+
+  // JUEGO_CASA_V1 - lo que ven los dos: su chat, quién está y cómo son Maya y Gonzo.
+  app.route("/casa", casaRoutes({ db: records, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
+    const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role;
+    return papel ? [{ id: a.userId, nombre: (await users.getById(a.userId))?.name ?? a.id, dirige: papel === "owner", foto: await foto(viewer, a.userId) }] : [];
+  }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));
 
   // Desde aquí, solo quien dirige el espacio de juegos y dentro de él.
   const dirige = async (c: { get(k: "owner"): string; get(k: "ctx"): Env["Variables"]["ctx"] }) => {

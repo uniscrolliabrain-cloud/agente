@@ -25,7 +25,7 @@ import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { abiertoEnJuego, esJuego, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
-import { GONZO_ROBLOX } from "./juego-gonzo.ts";
+import { agenteDelChat } from "./juego-casa.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
@@ -872,7 +872,13 @@ export async function createApp(
   const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
   const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
     mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag });
+  // JUEGO_V1 - solo en el espacio de juegos: quien dirige ve, sin poder cambiarlo, lo que guarda la persona menor.
+  const aCargoDe = async (quien: string): Promise<string[]> => {
+    const tenantId = inTenant();
+    if (!await esJuego(db, tenantId) || (await tenantService.findMembership(quien, tenantId))?.role !== "owner") return [];
+    return (await accounts.all(tenantId)).map((a) => a.userId).filter((id) => id !== quien);
+  };
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag, aCargoDe });
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
@@ -1295,7 +1301,7 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
-  agent.ownAgent = async (tenantId) => await esJuego(db, tenantId) ? { prompt: GONZO_ROBLOX, tools: ["remember_fact"] } : null;
+  agent.ownAgent = async (tenantId, owner = "", threadId) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId)) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
@@ -1620,7 +1626,7 @@ app.post("/api/billing/customer", async (c) => {
     },
   }));
   app.route("/api/correo", mailRoutes(mail, completa));
-  app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  app.route("/api/hojas", sheetRoutes(tdb, aCargoDe)); // HOJAS_V1
   app.route("/api/libro", libroRoutes(libro, (c) => isFounder(c.get("ctx" as never) as AppCtx))); // EL_LIBRO_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
@@ -1632,7 +1638,8 @@ app.post("/api/billing/customer", async (c) => {
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
-      if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx) }));
+      if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
+        foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; } }));
     }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.

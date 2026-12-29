@@ -1,0 +1,153 @@
+// La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro.
+//
+// JUEGO_CASA_V1 - sustituye a la portada y al menú de Agntia solo en este espacio. El juego, Drive, las hojas, el perfil
+// y Agntia Code son las pantallas de siempre.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { Bell, ChevronRight, CodeXml, Eye, FileText, FileType2, Gamepad2, HardDrive, Hammer, Infinity as Siempre, LogOut, MapPin, Menu, MessageCircleMore, Mountain, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
+import { leeCasa, type Casa as Datos, type Mensaje, type Persona, type Quien } from "../api/juego";
+import type { AppView } from "../components/SidebarV2";
+import { BrandMark } from "../components/BrandMark";
+import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
+import { ComoSon, CrearJuego, Familia, hora, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
+import gonzo from "./img/gonzo.webp";
+import lago from "./img/lago.webp";
+import maya from "./img/maya.webp";
+import "./juego.css";
+
+type Sitio = "mundo" | "familia" | Quien | "codigo" | "crear" | "gaming" | "drive" | "docs" | "hojas" | "pdf" | "perfil" | "vigilar" | "agentes";
+interface Entrada { id: Sitio; label: string; icon: LucideIcon }
+export const CARAS: Record<Quien, string> = { maya, gonzo };
+const CHAT_DE: Record<Quien, ChatAgent> = { maya: "laia", gonzo: "lucas" };
+const JUGAR: Entrada[] = [{ id: "mundo", label: "Mundo", icon: Star }, { id: "gaming", label: "Jugar", icon: Gamepad2 }, { id: "crear", label: "Crear juego", icon: Hammer }, { id: "codigo", label: "Agntia Code", icon: CodeXml }];
+const HABLAR: Entrada[] = [{ id: "familia", label: "Chat", icon: MessageCircleMore }, { id: "maya", label: "Maya", icon: Sparkles }, { id: "gonzo", label: "Gonzo", icon: Gamepad2 }];
+const ESPACIO: Entrada[] = [{ id: "drive", label: "Drive", icon: HardDrive }, { id: "docs", label: "Documentos", icon: FileText }, { id: "hojas", label: "Hojas de cálculo", icon: Sheet }, { id: "pdf", label: "PDF", icon: FileType2 }, { id: "perfil", label: "Mi perfil", icon: UserRound }];
+const DIRIGE: Entrada[] = [{ id: "vigilar", label: "Los chats de todos", icon: Eye }, { id: "agentes", label: "Cómo son Maya y Gonzo", icon: Settings2 }];
+const PANTALLAS: readonly Sitio[] = ["gaming", "drive", "docs", "hojas", "pdf", "perfil"];
+const LEIDO = "agntia.juego.leido";
+
+export function Cara({ persona, size = 44 }: { persona?: Persona | undefined; size?: number }) {
+  return <span className="jg-cara" style={{ width: size, height: size, fontSize: size * .42 }}>{persona?.foto ? <img src={persona.foto} alt="" /> : <b aria-hidden="true">{(persona?.nombre.trim()[0] ?? "·").toUpperCase()}</b>}{persona?.enLinea && <i role="img" aria-label="En línea" />}</span>;
+}
+
+export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code, ajustes, salir }: {
+  nombre: string; charla: Charla; abrirChat: (quien: ChatAgent, nuevo?: boolean) => Promise<unknown>; chatDe: ChatAgent | null;
+  pantalla: (vista: AppView) => ReactNode; code: (cerrar: () => void) => ReactNode; ajustes: () => void; salir: () => void;
+}) {
+  const [sitio, setSitio] = useState<Sitio>("mundo"), [menu, setMenu] = useState(false), [casa, setCasa] = useState<Datos | null>(null), [fallo, setFallo] = useState(""), [idea, setIdea] = useState("");
+  const [target, setTarget] = useState<AppBridge["target"]>(null), [leido, setLeido] = useState(() => { try { return localStorage.getItem(LEIDO) ?? ""; } catch { return ""; } });
+
+  // Este espacio es siempre oscuro; al salir vuelve el tema que hubiera.
+  useLayoutEffect(() => {
+    const raiz = document.documentElement, antes = raiz.dataset.theme;
+    raiz.dataset.theme = "dark"; raiz.dataset.juego = "true";
+    return () => { if (antes) raiz.dataset.theme = antes; delete raiz.dataset.juego; };
+  }, []);
+
+  const refresca = useCallback(() => leeCasa().then((d) => { setCasa(d); setFallo(""); }, (e: Error) => setFallo(e.message)), []);
+  const enChat = sitio === "familia" || sitio === "mundo";
+  useEffect(() => {
+    void refresca();
+    const t = setInterval(() => { if (document.visibilityState === "visible") void refresca(); }, enChat ? 4000 : 20000);
+    return () => clearInterval(t);
+  }, [refresca, enChat]);
+
+  const ultimo = casa?.mensajes.at(-1), nuevo = Boolean(ultimo && ultimo.de !== casa?.yo && ultimo.at > leido);
+  useEffect(() => { if (sitio !== "familia" || !ultimo) return; setLeido(ultimo.at); try { localStorage.setItem(LEIDO, ultimo.at); } catch { /* sin almacenamiento solo se olvida lo leído */ } }, [sitio, ultimo]);
+
+  const ir = useCallback((a: Sitio) => { setMenu(false); setTarget(null); setSitio(a); }, []);
+  const hablar = (quien: Quien, texto = "") => { setIdea(texto); ir(quien); };
+  // Entrar en Maya o en Gonzo abre su chat.
+  useEffect(() => { if (sitio === "maya" || sitio === "gonzo") void abrirChat(CHAT_DE[sitio]); }, [sitio]); // eslint-disable-line react-hooks/exhaustive-deps
+  const anotar = useCallback((m: Mensaje) => setCasa((c) => c && !c.mensajes.some((x) => x.id === m.id) ? { ...c, mensajes: [...c.mensajes, m] } : c), []);
+
+  // Las pantallas de siempre navegan por aquí: lo que no existe en este espacio vuelve a la portada.
+  const bridge = useMemo<AppBridge>(() => ({
+    openTask: () => undefined, openCompany: () => undefined, tasksRevision: 0, target,
+    talk: () => ir("gonzo"), open: (capa) => { if (capa === "ajustes") ajustes(); else if (capa === "codigo") ir("codigo"); },
+    go: (vista, id) => { const va = vista === "elia" ? "maya" : PANTALLAS.find((p) => p === vista) ?? "mundo"; ir(va); if (id) setTarget({ view: vista, id }); },
+  }), [target, ir, ajustes]);
+
+  const yo = casa?.personas.find((p) => p.id === casa.yo), dirige = yo?.dirige ?? false;
+  const fila = ({ id, label, icon: Icon }: Entrada) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "maya" || id === "gonzo" ? <img src={CARAS[id]} alt="" /> : <Icon size={20} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}</button>;
+  const abajo: Entrada[] = [JUGAR[0]!, ...HABLAR, { id: "codigo", label: "Código", icon: CodeXml }];
+
+  return (
+    <AppBridgeContext.Provider value={bridge}>
+      <div className="jg" data-sitio={sitio}>
+        {menu && <button type="button" className="jg-velo" aria-label="Cerrar menú" onClick={() => setMenu(false)} />}
+        <nav className="jg-lado" data-abierto={menu || undefined} aria-label="Menú">
+          <header><BrandMark size={34} /><strong>{nombre}</strong><button type="button" className="jg-icono jg-movil" aria-label="Cerrar menú" onClick={() => setMenu(false)}><X size={20} /></button></header>
+          <div className="jg-lista">
+            {JUGAR.map(fila)}
+            <h2>Hablar</h2>{HABLAR.map(fila)}
+            <h2>Mi espacio</h2>{ESPACIO.map(fila)}
+            {dirige && <><h2>Solo tú</h2>{DIRIGE.map(fila)}</>}
+          </div>
+          <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? "Dirige el espacio" : "En línea"}</small></span><button type="button" className="jg-icono" aria-label="Ajustes" onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label="Cerrar sesión" onClick={salir}><LogOut size={19} /></button></footer>
+        </nav>
+        <main className="jg-centro">
+          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} ir={ir} hablar={hablar} menu={() => setMenu(true)} />
+            : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
+            : <div className="jg-vista">
+              <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={21} /></button>
+                {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? "Crear juego" : sitio === "vigilar" ? "Los chats de todos" : sitio === "agentes" ? "Cómo son Maya y Gonzo" : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
+                {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label="Chat nuevo" title="Chat nuevo" disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
+              {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
+              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
+              {sitio === "crear" && <CrearJuego hablar={hablar} />}
+              {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("maya")} />}
+              {sitio === "vigilar" && <Vigilar />}
+              {sitio === "agentes" && <ComoSon />}
+            </div>}
+        </main>
+        <nav className="jg-abajo" aria-label="Principal">{abajo.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "mundo" ? <BrandMark size={26} /> : <Icon size={24} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}</button>)}</nav>
+      </div>
+    </AppBridgeContext.Provider>
+  );
+}
+
+function Mundo({ nombre, casa, fallo, nuevo, ir, hablar, menu }: { nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; ir: (a: Sitio) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void }) {
+  const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), [primera, ...resto] = nombre.split(" ");
+  const agente = (quien: Quien, etiqueta: string, Icon: LucideIcon, accion: string, hacer: () => void, AccionIcon: LucideIcon) => (
+    <article className="jg-agente" data-quien={quien}>
+      <button type="button" className="jg-retrato" aria-label={`Hablar con ${quien === "maya" ? "Maya" : "Gonzo"}`} onClick={() => hablar(quien)}><img src={CARAS[quien]} alt="" /><i /></button>
+      <div><h3>{quien === "maya" ? "Maya" : "Gonzo"} <em><Icon size={13} aria-hidden="true" />{etiqueta}</em></h3><p>{casa?.agentes[quien] ?? ""}</p></div>
+      <button type="button" className="jg-accion" onClick={hacer}><AccionIcon size={17} aria-hidden="true" />{accion}</button>
+    </article>);
+  return (
+    <div className="jg-mundo">
+      <header className="jg-marca">
+        <button type="button" className="jg-logo" aria-label="Abrir menú" onClick={menu}><BrandMark size={44} /></button>
+        <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>Nuestro mundo, tú y yo</p></div>
+        <button type="button" className="jg-icono" aria-label={nuevo ? "Mensajes nuevos" : "Mensajes"} onClick={() => ir("familia")}><Bell size={21} />{nuevo && <i />}</button>
+        <button type="button" className="jg-yo" aria-label="Mi perfil" onClick={() => ir("perfil")}><Cara persona={yo} size={44} /></button>
+      </header>
+      {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
+      <section className="jg-gente" aria-label="Quién está">
+        <UsersRound size={24} aria-hidden="true" /><div><b>Solo vosotros {gente.length || ""}</b><small><i />{gente.filter((p) => p.enLinea).length} en línea ahora</small></div>
+        <ul>{gente.map((p, i) => <li key={p.id}>{i > 0 && <Siempre className="jg-lazo" size={26} aria-hidden="true" />}<Cara persona={p} size={58} /><b>{p.nombre.split(" ")[0]}</b><small>{p.dirige ? "Papá 👑" : "Hijo 🎮"}</small></li>)}</ul>
+      </section>
+      <section className="jg-lago" style={{ backgroundImage: `url(${lago})` }}>
+        <em><Star size={13} fill="currentColor" aria-hidden="true" />NUESTRO MUNDO</em><h2>Lago del Bosque</h2><p>{gente.map((p) => p.nombre.split(" ")[0]).join(" y ")}{gente.length > 0 && ` • ${gente.length} jugadores`}</p>
+        <footer><div><span><MapPin size={14} aria-hidden="true" />Bosque • Lago • Atardecer</span><span aria-hidden="true"><Trees size={18} /><Mountain size={18} /><Ship size={18} /></span></div><button type="button" onClick={() => ir("gaming")}><Play size={22} fill="currentColor" aria-hidden="true" />Jugar</button></footer>
+      </section>
+      <div className="jg-dos">
+        <button type="button" onClick={() => ir("crear")}><span><Hammer size={22} aria-hidden="true" /></span><div><b>Crear juego</b><small>Para Roblox, con código</small></div><ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" data-verde onClick={() => ir("codigo")}><span><CodeXml size={22} aria-hidden="true" /></span><div><b>Agente coding</b><small>Agntia Code</small></div><ChevronRight size={18} aria-hidden="true" /></button>
+      </div>
+      <h2 className="jg-titulo">Tus agentes</h2>
+      <div className="jg-dos">{agente("maya", "CODING", Sparkles, "Hablar", () => hablar("maya"), Send)}{agente("gonzo", "JUEGOS", Gamepad2, "Jugar", () => ir("gaming"), Gamepad2)}</div>
+      <section className="jg-hoy">
+        <header><h2>Chat</h2>{otros[0] && <span>Solo tú y {otros[0].nombre.split(" ")[0]}</span>}</header>
+        {casa && !casa.mensajes.length && <p className="jg-suave">Todavía no hay mensajes.</p>}
+        {casa?.mensajes.slice(-2).map((m) => <Globo key={m.id} m={m} casa={casa} />)}
+        <button type="button" className="jg-accion" onClick={() => ir("familia")}><MessageCircleMore size={17} aria-hidden="true" />Escribir</button>
+      </section>
+    </div>
+  );
+}
+export function Globo({ m, casa }: { m: Mensaje; casa: Datos }) {
+  const de = casa.personas.find((p) => p.id === m.de), mio = m.de === casa.yo;
+  return <div className="jg-globo" data-mio={mio || undefined}><Cara persona={de} size={34} /><div><p>{m.texto}</p><small>{de?.nombre.split(" ")[0] ?? "Alguien"} • {hora(m.at)}</small></div></div>;
+}
