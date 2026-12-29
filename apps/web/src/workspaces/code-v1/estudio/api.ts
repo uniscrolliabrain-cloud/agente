@@ -1,5 +1,5 @@
 // ESTUDIO_V1 - la pantalla habla con el motor del Estudio. Los archivos se bajan con la sesión y quedan en memoria.
-import type { HerramientaId, Medio, Proyecto, Trabajo, VistaEstudio } from "../../../../../../packages/domain/src/estudio/tipos";
+import type { Control, HalladoControl, HerramientaId, Medio, Proyecto, Trabajo, VistaEstudio } from "../../../../../../packages/domain/src/estudio/tipos";
 import { ApiError, apiFetch, captureSession, handleUnauthorized } from "../../../api/client";
 
 const RAIZ = "/api/code/estudio";
@@ -13,6 +13,8 @@ async function crudo(ruta: string, init: RequestInit = {}) {
   return r;
 }
 export const vista = () => pide<VistaEstudio | { enabled: false }>("");
+export const control = () => pide<Control>("/control");
+export const buscaControl = (que: "piezas" | "movimientos", texto: string, clase: string) => pide<{ total: number; clases: string[]; hay: HalladoControl[] }>("/control/buscar", { que, texto, clase });
 export const latido = () => pide<{ vale: boolean }>("/latido", {});
 export const crea = (herramienta: HerramientaId, nombre: string) => pide<Proyecto>("/proyectos", { herramienta, nombre });
 export const abre = (id: string) => pide<Proyecto>(`/proyectos/${id}`);

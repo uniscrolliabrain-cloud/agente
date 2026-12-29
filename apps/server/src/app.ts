@@ -1448,7 +1448,8 @@ export async function createApp(
     lleva: async (c, que, donde, nombre) => { const scope = c.get("ctx") as { tenantId: string }, n = await lleva({ db: tdb, files, drive }, { tenantId: scope.tenantId, actorId: c.get("owner") as string }, que, donde, { nombre }); return `Guardado en ${donde === "drive" ? "Drive" : "la mediateca"}: ${n.nombre}`; },
     puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
-    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
+    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined,
+    nano: process.env.NANOGPT_API_KEY?.trim() ? { llave: process.env.NANOGPT_API_KEY.trim() } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,

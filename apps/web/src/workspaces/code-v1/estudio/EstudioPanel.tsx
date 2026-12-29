@@ -1,6 +1,6 @@
 // ESTUDIO_V1 - el panel del Estudio: menú, mesa de trabajo, mediateca y cola. Mismo marco que el terminal y el vídeo.
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type PointerEvent as Toque } from "react";
-import { AudioLines, Box, Check, CircleAlert, Clapperboard, Clock, Compass, Download, Film, Image, LayoutGrid, LibraryBig, ListChecks, LoaderCircle, Music, Network, Palette, PanelsTopLeft, PersonStanding, Redo2, ScrollText, Sparkles, SquareTerminal, StickyNote, Trash2, Undo2, X } from "lucide-react";
+import { AudioLines, Box, Check, CircleAlert, Clapperboard, Clock, Compass, Download, Film, Image, LayoutGrid, LibraryBig, ClipboardList, ListChecks, LoaderCircle, Music, Network, Palette, PanelsTopLeft, PersonStanding, Redo2, ScrollText, Sparkles, SquareTerminal, StickyNote, Trash2, Undo2, X } from "lucide-react";
 import { HERRAMIENTAS, type Capacidades, type HerramientaId, type Medio, type Trabajo } from "../../../../../../packages/domain/src/estudio/tipos";
 import { HIDE_BELOW, MIN_PANEL, ownTouches, panelHeight } from "../adapters/terminal-touch";
 import { baja, borraMedio, cambiaMedio, guardaEnMovil, para } from "./api";
@@ -10,6 +10,7 @@ import "../styles/code-terminal.css";
 import "../styles/code-video.css";
 import "../styles/code-estudio.css";
 
+const Control = lazy(() => import("./Control"));
 const MESAS = {
   navegador: lazy(() => import("./mesas/Navegador")), motion: lazy(() => import("./mesas/Motion")), escena: lazy(() => import("./mesas/Escena")), personaje: lazy(() => import("./mesas/Personaje")), imagen: lazy(() => import("./mesas/Imagen")), musica: lazy(() => import("./mesas/Musica")),
   web: lazy(() => import("./mesas/Web")), guion: lazy(() => import("./mesas/Guion")), pizarra: lazy(() => import("./mesas/Pizarra")), sonido: lazy(() => import("./mesas/Sonido")), marca: lazy(() => import("./mesas/Marca")), nodos: lazy(() => import("./mesas/Nodos")),
@@ -44,8 +45,8 @@ function Mediateca({ e }: { e: EstudioVivo }) {
     {lista.length ? <ul className="agest-lista">{lista.map((m) => <li key={m.id}><button type="button" className="agest-fila" aria-expanded={ver === m.id} onClick={() => setVer(ver === m.id ? null : m.id)}><Mini m={m}/><span><b>{m.nombre}</b><small>{m.licencia} · {m.usos?.length ? `se usa en ${m.usos.length}` : "sin usar"}</small></span></button>{ver === m.id && <Ver m={m} e={e}/>}</li>)}</ul> : <p className="agest-nota">Aquí se guarda todo lo que subes y lo que haces, con su licencia.</p>}</>;
 }
 
-export default function EstudioPanel({ e, available, composer, onVideo, onTerminal }: { e: EstudioVivo; available: number; composer: number; onVideo?: (proyecto?: string) => void; onTerminal?: () => void }) {
-  const [drag, setDrag] = useState<number | null>(null), [hoja, setHoja] = useState<"mediateca" | "cola" | null>(null), agarre = useRef<{ y: number; alto: number } | null>(null), tira = useRef<HTMLDivElement>(null);
+export default function EstudioPanel({ e, available, composer, onVideo, onTerminal, onEscribe }: { e: EstudioVivo; available: number; composer: number; onVideo?: (proyecto?: string) => void; onTerminal?: () => void; onEscribe?: (texto: string) => void }) {
+  const [drag, setDrag] = useState<number | null>(null), [hoja, setHoja] = useState<"mediateca" | "cola" | "control" | null>(null), agarre = useRef<{ y: number; alto: number } | null>(null), tira = useRef<HTMLDivElement>(null);
   useEffect(() => tira.current ? ownTouches(tira.current) : undefined, []); useEffect(() => setHoja(null), [e.id]);
   const alto = drag ?? panelHeight(e.ratio, available, composer), tope = available - composer - 64, cabe = (v: number) => Math.min(tope, v);
   const suelta = (v: number) => { setDrag(null); if (v < HIDE_BELOW) e.esconde(); else e.estira(Math.max(MIN_PANEL, v) / available); };
@@ -61,7 +62,7 @@ export default function EstudioPanel({ e, available, composer, onVideo, onTermin
     <button type="button" className="agterm-corner" aria-label="Cerrar el Estudio" onClick={e.esconde}><X size={20}/></button>
     <div className="agterm-view agest-vista">
       {(e.error || hace || e.aviso) && <p className="agest-aviso" role={e.error ? "alert" : "status"} data-mal={Boolean(e.error) || undefined}><span>{e.error || (hace ? `Agntia Code: ${hace}` : e.aviso)}</span><button type="button" aria-label="Quitar aviso" onClick={e.limpia}><X size={15}/></button></p>}
-      {hoja ? <div className="agest-hojas">{hoja === "cola" ? <Cola e={e}/> : <Mediateca e={e}/>}</div>
+      {hoja ? <div className="agest-hojas">{hoja === "cola" ? <Cola e={e}/> : hoja === "control" ? <Suspense fallback={<p className="agest-nota">Abriendo…</p>}><Control e={e} {...(onEscribe ? { onEscribe } : {})}/></Suspense> : <Mediateca e={e}/>}</div>
         : Banco && p ? <Suspense fallback={<p className="agest-nota">Abriendo…</p>}><Banco key={p.id} p={p} d={p.datos} e={e} puede={v.puede} {...(onVideo ? { aVideo: onVideo } : {})}/></Suspense>
         : e.id ? <p className="agest-nota">Abriendo…</p>
         : <div className="agest-menu">{HERRAMIENTAS.map((h) => { const I = ICONOS[h.id], no = falta(h.id, v.puede); return <button key={h.id} type="button" disabled={no || e.ocupado} onClick={() => e.abreHerramienta(h.id)}><I size={24}/><b>{h.nombre}</b><small>{no ? "En preparación" : h.que}</small></button>; })}
@@ -72,6 +73,7 @@ export default function EstudioPanel({ e, available, composer, onVideo, onTermin
       {p && <button type="button" aria-pressed={!hoja} onClick={() => setHoja(null)}><Film size={18}/>{HERRAMIENTAS.find((h) => h.id === p.herramienta)!.nombre}</button>}
       <button type="button" aria-pressed={hoja === "mediateca"} onClick={() => setHoja(hoja === "mediateca" ? null : "mediateca")}><LibraryBig size={18}/>Mediateca</button>
       <button type="button" aria-pressed={hoja === "cola"} onClick={() => setHoja(hoja === "cola" ? null : "cola")}>{vivos.length ? <LoaderCircle size={18} className="agvid-spin"/> : <ListChecks size={18}/>}Trabajos{vivos.length ? ` (${vivos.length})` : ""}</button>
+      <button type="button" aria-pressed={hoja === "control"} onClick={() => setHoja(hoja === "control" ? null : "control")}><ClipboardList size={18}/>Control</button>
     </div>
   </section>;
 }
