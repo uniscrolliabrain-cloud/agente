@@ -1,6 +1,8 @@
 # Handoff de Damask · MT0–MT4 (rama `damask-c8-mt2`)
 
-29 de diciembre de 2026. Entrega para que el responsable haga las pruebas y la CI. El estado general de la campaña está en [DAMASK-C8.md](DAMASK-C8.md) y el manual y contrato están en [DAMASK.md](../manual/capacidades/DAMASK.md).
+29 de diciembre de 2026. Entrega para que el responsable haga las pruebas y la CI. El estado general de la campaña está en [DAMASK-C8.md](DAMASK-C8.md), el informe de la unión con `main` en [DAMASK-INFORME.md](DAMASK-INFORME.md) y el manual y contrato están en [DAMASK.md](../manual/capacidades/DAMASK.md).
+
+La rama ya tiene `main` dentro: se unió `origin/main` en `db40f3e78` con el merge commit `bf8d19092`. El único conflicto fue en `apps/server/src/app.ts` y se conservaron `aCargoDe` (juegos) y el aviso `archivoCambiado` del puente. Después del merge pasan `pnpm typecheck` y las 14 pruebas del paquete.
 
 ## Qué está hecho
 

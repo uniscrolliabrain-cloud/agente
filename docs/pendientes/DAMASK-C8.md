@@ -27,4 +27,5 @@ Drive sigue siendo donde se guarda y se comparte. [Damask](https://github.com/vi
 - **MT3**: `apps/server/src/espacio/damask-drive.ts` (enlace por archivo en `drive-damask`, alta con `damask.asset.create`, versión nueva al cambiar bytes, restaurar), aviso `archivoCambiado` en `Drive` (no frena ni rompe Drive) y rutas en `apps/server/src/espacio/rutas.ts`. Cableado en `apps/server/src/app.ts`.
 - **MT4**: `apps/server/src/engine/scan-reading.ts` (Gemini, solo texto) y capacidad `damask.asset.text`, cableada en `app.ts` con el perfil `KNOWLEDGE_RECORDING_LLM_*`.
 - **Pendiente**: encenderlo (variables, pin en `CAPABILITY_PACKAGE_PINS`, vínculo del tenant y, en modo gobernado, bundle y `allowedTools`), prueba con el servidor real, subida de archivos mayores de 8 MB (Damask admite 100 MB), y MT7–MT8.
+- **Unión con `main` (29-12-2026)**: `main` en `db40f3e78` unido con el merge commit `bf8d19092`; un conflicto en `app.ts` resuelto conservando `aCargoDe` y el aviso de Damask. Ver [DAMASK-INFORME.md](DAMASK-INFORME.md).
 - **Entrega y pruebas ejecutadas**: ver [DAMASK-HANDOFF.md](DAMASK-HANDOFF.md).
