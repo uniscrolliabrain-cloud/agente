@@ -124,7 +124,7 @@ Contratos de los encargos.
 - [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 22 líneas · lo usan 5 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `formaDe`, `centimos`, `TOPE_DIA`.
 - [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
-- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 85 líneas · lo usan 23 · 1 prueba — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
+- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 85 líneas · lo usan 24 · 1 prueba — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
 
 ## packages/integrations/src
 

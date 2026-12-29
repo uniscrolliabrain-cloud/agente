@@ -10,6 +10,8 @@ function lee(): Guardado {
   try { const v = JSON.parse(localStorage.getItem(CLAVE) ?? "null") as Partial<Guardado> | null; if (v) return { ratio: typeof v.ratio === "number" && v.ratio > 0.1 && v.ratio < 0.95 ? v.ratio : 0.74, proyecto: typeof v.proyecto === "string" && /^[a-f0-9]{32}$/.test(v.proyecto) ? v.proyecto : null, abierto: v.abierto === true }; } catch { /* sin memoria */ }
   return { ratio: 0.74, proyecto: null, abierto: false };
 }
+/** Deja el Estudio abierto, con ese proyecto o en su menú, para cuando se entre en Agntia Code. */
+export function dejaAbierto(proyecto: string | null) { try { localStorage.setItem(CLAVE, JSON.stringify({ ...lee(), proyecto, abierto: true })); } catch { /* se abre desde dentro */ } }
 export function useEstudio(enabled: boolean, tapado: boolean) {
   const [vista, setVista] = useState<VistaEstudio | null>(null), [proyecto, setProyecto] = useState<Proyecto | null>(null), [g, setG] = useState(lee), [error, setError] = useState(""), [encargo, setEncargo] = useState<string | null>(null), [ocupado, setOcupado] = useState(0);
   const guarda = useCallback((c: Partial<Guardado>) => setG((v) => { const n = { ...v, ...c }; try { localStorage.setItem(CLAVE, JSON.stringify(n)); } catch { /* solo esta vez */ } return n; }), []);

@@ -4,6 +4,7 @@ import { turnSources } from "./engine/cognition/v2/sources.ts";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { toldInMemory } from "./engine/cognition/v2/receipt-kinds.ts";
 import { contextRequestV2Schema, memoryKindSchema } from "../../../packages/domain/src/cognition-v2.ts";
 import type { CognitionV2Runtime } from "./engine/cognition/v2/runtime.ts";
 import { AppError } from "./errors.ts";
@@ -67,8 +68,10 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
     if(limit===undefined)return c.json(await runtime.memories.recall(actor,kind));
     const max=z.coerce.number().int().min(1).max(50).parse(limit);
     const result=await runtime.memories.recall(actor,kind);
+    // Las notas internas de análisis no son para leer: aquí solo salen las que se pueden contar.
+    const legible=result.hits.filter(row=>toldInMemory(row)!==null);
     const hits=[];
-    for(const row of result.hits.slice(0,max)){
+    for(const row of legible.slice(0,max)){
       const current=await runtime.context.resolve(actor,row.id,row.revision);
       if(!current||current.kind!=="memory"||current.memoryKind!==kind)throw new AppError("El conocimiento cambió durante la consulta",409);
       const {id,tenantId,revision,title,epistemic,memoryKind,lifecycle,createdAt,expiresAt}=current;
@@ -76,7 +79,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
     }
     await runtime.context.assertAuthorized(actor);
     c.header("Cache-Control","no-store");
-    return c.json({hits,degraded:result.degraded||result.hits.length>max,reason:result.reason??(result.hits.length>max?"PILOT_LIMIT":null)});
+    return c.json({hits,degraded:result.degraded||legible.length>max,reason:result.reason??(legible.length>max?"PILOT_LIMIT":null)});
   });
   // MEMORIA_QUE_MADURA_V1 - the question an agent has already put to this person, and their answer.
   // MEMORIA_A_LA_VISTA_V1 - las notas de quien ha entrado, y de nadie más.
@@ -206,7 +209,8 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: Adm
   });
   app.get("/references/:id", async (c) => {
     const result = await runtime.context.resolve(await identity(c), c.req.param("id"));
-    return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
+    if (!result) return c.json({ error: "No disponible" }, 404);
+    const said = toldInMemory(result); return c.json(typeof said === "string" ? { ...result, said } : result);
   });
   app.post("/slow", async (c) => {
     const actor = await identity(c);

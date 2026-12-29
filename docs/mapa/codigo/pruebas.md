@@ -106,7 +106,7 @@
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
-- [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected; knowledge stays a live-only pilot
+- [pilot-navigation.test.ts](../../../apps/web/tests/pilot-navigation.test.ts) · 3 — certified read spaces are connected, Conocimiento y Estudio incluidos
 - [planes.test.ts](../../../apps/web/tests/planes.test.ts) · 1 — Los planes de Elia existen en el juego
 - [product-activity-metrics.test.ts](../../../apps/web/tests/product-activity-metrics.test.ts) · 6 — additional activity measures preserve partial coverage and period
 - [product-base.test.ts](../../../apps/web/tests/product-base.test.ts) · 6 — scope and references do not collide
@@ -683,7 +683,7 @@
 
 - [companies-and-switch.test.ts](../../../tests/conexion/companies-and-switch.test.ts) · 3 — /me lists only the active companies of the user, by display name
 - [conversation-storage.test.ts](../../../tests/conexion/conversation-storage.test.ts) · 3 — cada sesión guarda los hilos y mensajes en el espacio de su empresa
-- [read-spaces-isolation.test.ts](../../../tests/conexion/read-spaces-isolation.test.ts) · 3 — projects belong to the company: created in A, listed in A (legacy and Cartera), never in B
+- [read-spaces-isolation.test.ts](../../../tests/conexion/read-spaces-isolation.test.ts) · 4 — projects belong to the company: created in A, listed in A (legacy and Cartera), never in B
 - [team-space-isolation.test.ts](../../../tests/conexion/team-space-isolation.test.ts) · 5 — people: each company lists only its own members, for owner and for member
 
 ## tests/contratos
