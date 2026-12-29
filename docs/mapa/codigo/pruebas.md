@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-786 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+787 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -336,6 +336,7 @@
 - [laia-automation-chat.test.ts](../../../tests/laia-automation-chat.test.ts) · 5 — Laia automation launch requires a session and denies foreign automations
 - [laia-hierarchy.test.ts](../../../tests/laia-hierarchy.test.ts) · 1 — LAIA_HIERARCHY_TEST_V1 - Laia ve turnos, atencion y notificaciones de los 12
 - [laia-vertical-acceptance.test.ts](../../../tests/laia-vertical-acceptance.test.ts)
+- [libro.test.ts](../../../tests/libro.test.ts) · 7 — cada aplicación y cada archivo de código tienen su página
 - [live.test.ts](../../../tests/live.test.ts) · 9 — pickPrimary devuelve null si no hay actividad
 - [llamada-rapida-hora.test.ts](../../../tests/llamada-rapida-hora.test.ts) · 3 — solo en una llamada se pide pensar lo justo, y el resto del encargo no cambia
 - [log.test.ts](../../../tests/log.test.ts) · 4 — redact elimina authorization, apiKey, password, token

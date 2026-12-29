@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 137 archivos, 26.366 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 141 archivos, 26.521 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2272 líneas · lo usan 5 · 72 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2277 líneas · lo usan 5 · 72 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -60,7 +60,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 52 líneas · lo usan 2 · 1 prueba — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `DE_FUERA`, `createMotor`, `MotorOptions`.
 - [elia-voz.ts](../../../apps/server/src/elia-voz.ts) · 45 líneas · lo usan 2 · 1 prueba — Cómo suena Elia en cada momento: ejemplos cortos, elegidos según lo que está pasando en la charla. Dentro: `CON_RECUERDO`, `PRESENTA`, `EJEMPLOS`, `VOZ`, `SIEMPRE`.
 - [elia.ts](../../../apps/server/src/elia.ts) · 247 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
-- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 116 · 17 pruebas — Reexporta los errores comunes de `packages/domain`.
+- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 117 · 17 pruebas — Reexporta los errores comunes de `packages/domain`.
 - [estudio-app.ts](../../../apps/server/src/estudio-app.ts) · 88 líneas · lo usa app.ts · 1 prueba — El lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave. Dentro: `wavDe`, `montaEstudio`, `EstudioApp`.
 - [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
 - [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.
@@ -81,6 +81,10 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [installation-web.ts](../../../apps/server/src/installation-web.ts) · 57 líneas · lo usa app.ts · 1 prueba — Sirve el manifiesto instalable y los iconos públicos de la instalación. Dentro: `installationWebRoutes`, `androidAssetLinks`.
 - [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
 - [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
+- [libro-epub.ts](../../../apps/server/src/libro-epub.ts) · 52 líneas · lo usa libro-routes.ts — Convierte una parte del libro en un ebook EPUB, para leerlo en cualquier lector. Sin dependencias: un EPUB es un zip con páginas web. Dentro: `enWeb`, `epub`.
+- [libro-routes.ts](../../../apps/server/src/libro-routes.ts) · 28 líneas · lo usa app.ts · 1 prueba — Las ventanillas del libro: índice, buscador, página, código y ebook. Solo se lee, y no se llama a ningún modelo. Dentro: `libroRoutes`.
+- [libro-tools.ts](../../../apps/server/src/libro-tools.ts) · 36 líneas · lo usa app.ts · 1 prueba — Lo que un agente usa para contestar cualquier duda sobre el programa: busca en el libro, abre páginas y, con quien fundó Agntia, lee el código de verdad. Dentro: `libroToolset`.
+- [libro.ts](../../../apps/server/src/libro.ts) · 34 líneas · lo usan 3 · 1 prueba — Abre el libro que se hizo al publicar, decide qué páginas ve cada persona y lee el código que el libro nombra. Dentro: `LibroDeAgntia`, `visible`, `Abierto`.
 - [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 12 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
 - [lo-hizo.ts](../../../apps/server/src/lo-hizo.ts) · 14 líneas · lo usan 4 · 1 prueba — Lo que un agente hace en cualquier app queda en el diario, con su nombre, y de ahí pasa a su memoria. Dentro: `loHizo`, `LoHizo`.
 - [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 52 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.

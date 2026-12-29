@@ -72,7 +72,7 @@ export type Order =
   | { do: "ask"; text: string; written: boolean };
 const SCREENS: readonly [RegExp, string, string][] = [
   [/^(?:hoy|inicio|portada|pantalla de inicio)$/, "today", "Hoy"], [/^(?:agenda|calendario)$/, "agenda", "la agenda"],
-  [/^(?:correo|correos|correo nuevo|nuevo correo|email)$/, "correo", "el correo"], [/^(?:hojas|hoja|hojas de calculo|hoja de calculo|excel)$/, "hojas", "las hojas de cálculo"],
+  [/^(?:correo|correos|correo nuevo|nuevo correo|email)$/, "correo", "el correo"], [/^(?:hojas|hoja|hojas de calculo|hoja de calculo|excel)$/, "hojas", "las hojas de cálculo"], [/^(?:el )?(?:libro|libro de agntia|manual|ayuda|wiki)$/, "libro", "el libro"],
   [/^(?:drive|draiv|archivos|mis archivos|carpetas)$/, "drive", "Drive"], [/^(?:perfil|muro|cuenta)$/, "perfil", "tu perfil"],
   [/^(?:clientes|mis clientes)$/, "clientes", "los clientes"], [/^(?:compras|proveedores)$/, "compras", "las compras"], [/^(?:gastos|mis gastos)$/, "gastos", "los gastos"],
   [/^(?:inventario|almacen|existencias)$/, "inventario", "el inventario"], [/^(?:contratos)$/, "contratos", "los contratos"], [/^(?:personal|plantilla)$/, "personal", "el personal"],
