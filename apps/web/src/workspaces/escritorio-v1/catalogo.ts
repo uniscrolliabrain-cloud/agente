@@ -1,7 +1,7 @@
 // ESCRITORIO_V1 - qué aplicaciones hay, qué abre cada una y dónde empieza.
 import {
   Activity, Atom, AudioWaveform, BarChart3, Bot, Cat, Cpu, Diamond, Flame, Gem, Orbit, Package, Rabbit, Sparkle, Waves, Wind, Zap, BookOpen, Boxes, Brush, Building2, CalendarDays, ClipboardCheck, Code2, CreditCard, Factory, Feather, FileSignature, FileText, FileType2, Files, Flag, FolderKanban, Gamepad2, Gauge, GraduationCap, Handshake, HardDrive, HeartHandshake,
-  IdCard, Landmark, LayoutDashboard, Lightbulb, LifeBuoy, ListChecks, Mail, MessageCircle, PanelsTopLeft, Receipt, Settings, Share2, Sheet, ShieldCheck, ShoppingCart, Store, UserPlus, UserRound, Users, Workflow, Wrench, type LucideIcon,
+  IdCard, Landmark, LayoutDashboard, Library, Lightbulb, LifeBuoy, ListChecks, Mail, MessageCircle, PanelsTopLeft, Receipt, Settings, Share2, Sheet, ShieldCheck, ShoppingCart, Store, UserPlus, UserRound, Users, Workflow, Wrench, type LucideIcon,
 } from "lucide-react";
 import { APPS_MODELO, type ModeloAppId } from "@agente/domain/modelos-chat";
 import type { AppView } from "../../components/SidebarV2";
@@ -31,6 +31,7 @@ export const APPS: readonly App[] = [
   va("automatizaciones", "Automático", Workflow, "automatizaciones", "automatizaciones encargos laia"), va("procedimientos", "Procesos", ClipboardCheck, "procedimientos", "procedimientos pasos lista"), va("mantenimiento", "Mantener", Wrench, "mantenimiento", "mantenimiento averías revisar"),
   va("produccion", "Producción", Factory, "produccion", "pedidos entregas"), va("cumplimiento", "Normas", ShieldCheck, "cumplimiento", "cumplimiento impuestos seguros licencias"),
   va("libro", "El libro", BookOpen, "libro", "ayuda manual wiki ebook guía cómo se hace duda"),
+  va("patrimonio", "Patrimonio", Library, "patrimonio", "archivos descargas grafo colecciones historial versiones damask"),
   ...APPS_MODELO.map((a) => va(a.id, a.nombre, DIBUJO[a.id], a.id, `modelo ia inteligencia artificial chat ${a.casa} ${a.busca}`)),
 ];
 export const APP = new Map(APPS.map((a) => [a.id, a]));

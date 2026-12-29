@@ -2,6 +2,7 @@
 // R4d_APPLIED
 // R12_APPLIED
 
+import { memoriaCerrada } from "../espacio/permisos.ts";
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
 import { TenantScopedStore } from "../db-tenant.ts";
@@ -60,7 +61,8 @@ export interface RagSourceRecord {
   kind: "upload" | "drive";
   connectionId?: string;
   revision?: string;
-  status: "indexed" | "failed";
+  /** `closed`: la persona no deja que sus agentes lo recuerden (PERMISOS_AGENTES_V1). Se conserva, pero no se cita. */
+  status: "indexed" | "failed" | "closed";
   chunks: number;
   embedded: number;
   attempts: number;
@@ -429,7 +431,7 @@ export class RagService {
       kind: source.kind,
       ...(source.connectionId ? { connectionId: source.connectionId } : {}),
       ...(source.revision ? { revision: source.revision } : {}),
-      status: "indexed",
+      status: await memoriaCerrada(this.db, owner, source.sourceId) ? "closed" : "indexed",
       chunks: chunks.length,
       embedded,
       attempts: (previous?.attempts ?? 0) + 1,
@@ -498,6 +500,15 @@ export class RagService {
     const row = await this.db.get<RagChunk>(owner, "rag-chunks", `${source.id}-${index}`);
     const cite = row && row.sourceId === source.id && row.chunkIndex === index ? this.citeable(row, new Map([[source.id, source]])) : null;
     return row && cite?.verified ? { ...row, score: 0, ...cite } : null;
+  }
+
+  /** PERMISOS_AGENTES_V1 - tras cambiar los permisos, cierra o vuelve a abrir cada fuente. Lo cerrado deja de citarse en el acto. */
+  async revisaCierres(owner: string): Promise<void> {
+    for (const s of await this.sources(owner)) {
+      if (s.status === "failed" || /^(?:professional|drive):/.test(s.id)) continue;
+      const status = await memoriaCerrada(this.db, owner, s.id) ? "closed" : "indexed";
+      if (status !== s.status) await this.db.compareAndSwap(owner, "rag-sources", s.id, { status: s.status }, { status, updatedAt: new Date().toISOString() });
+    }
   }
 
   /** Fuentes indexadas, la mas reciente primero. */

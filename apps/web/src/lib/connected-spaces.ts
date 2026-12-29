@@ -23,6 +23,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "correo", // /api/correo: buzones de la empresa; apagado, lo dice (CORREO_V1).
   "hojas", // /api/hojas: hojas guardadas de la empresa (HOJAS_V1).
   "libro", // /api/libro: el libro del programa; cada persona ve sus páginas (EL_LIBRO_V1).
+  "patrimonio", // /api/drive y /api/mediateca; las ramas, cuando exista /api/patrimonio (PATRIMONIO_V1).
   "drive", // /api/drive: archivos privados de cada persona (ESPACIO_V1).
   "docs", // los documentos de /api/drive, estén en la carpeta que estén (MI_ESPACIO_V1).
   "pdf", // los PDF de /api/drive (MI_ESPACIO_V1).
@@ -63,6 +64,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   correo: "Correo",
   hojas: "Hojas de cálculo",
   libro: "El libro",
+  patrimonio: "Patrimonio",
   drive: "Drive",
   docs: "Documentos",
   pdf: "PDF",
