@@ -4,6 +4,8 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+- Slow ya no se para cuando no hay nadie: acaba las notas pendientes con sus topes de siempre. Los agentes siguen dormidos hasta que alguien les hable o suene una alarma.
+
 ### Espacio de juegos
 
 - Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio, con su propia portada oscura y su menú; lo demás está cerrado en el servidor.

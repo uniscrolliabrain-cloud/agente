@@ -272,15 +272,16 @@ export class CognitionV2Runtime {
     });
   }
 
-  /** SLOW_SIN_NADIE_V1 - with nobody connected Slow only catches up what was already said, and only within a daily
-   * allowance the owner sets. Unset or 0: it waits for the person, as always. */
   /** TOPE_DEL_DIA_V1 - con el tope alcanzado, las notas esperan en su cola en vez de fallar. */
   overDailyCap(tenant: string) { return enElTope(this.db, tenant); }
-  async aloneBudget(tenant: string, limit = Number(process.env.COGNITION_V2_SLOW_ALONE_PER_DAY ?? "0")): Promise<boolean> {
-    if (!Number.isSafeInteger(limit) || limit <= 0) return false;
+  /** SLOW_SIN_NADIE_V2 - agents sleep when nobody is there; Slow does not: it finishes the work the runtime left pending.
+   * Unset: only its usual limits (lane, hour and daily cap). A number: also that many steps a day alone. 0: it waits for the person. */
+  async aloneBudget(tenant: string, limit = process.env.COGNITION_V2_SLOW_ALONE_PER_DAY?.trim() ? Number(process.env.COGNITION_V2_SLOW_ALONE_PER_DAY) : null): Promise<boolean> {
+    if (limit !== null && (!Number.isSafeInteger(limit) || limit <= 0)) return false;
     const [work] = await this.db.rawQuery(`SELECT 1 AS n FROM cognition_v2_slow_jobs WHERE tenant=$1 AND state='queued' UNION ALL
       SELECT 1 FROM cognition_v2_chat_runs WHERE tenant=$1 AND state='completed' AND observation_pending LIMIT 1`, [tenant]);
     if (!work) return false;
+    if (limit === null) return true;
     const [taken] = await this.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,'slow-alone',$2,1)
       ON CONFLICT(tenant,lane,day) DO UPDATE SET calls=cognition_v2_lane_usage.calls+1 WHERE cognition_v2_lane_usage.calls<$3 RETURNING calls`, [tenant, new Date().toISOString().slice(0, 10), limit]);
     return Boolean(taken);

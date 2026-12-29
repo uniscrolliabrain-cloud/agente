@@ -39,8 +39,9 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
   const work: Record<Lane, (tenant: string) => Promise<unknown>> = {
     projection: (tenant) => runtime.projector.tick(tenant),
     slow: async (tenant) => {
-      // USER_PRESENCE_V1 - las notas y los recados esperan en su cola a que vuelva la persona.
-      if (runtime.userPresence && !(await runtime.userPresence.active(tenant)) && !(await runtime.aloneBudget?.(tenant))) return false;
+      // SLOW_SIN_NADIE_V2 - los agentes duermen sin nadie delante; Slow no es un agente y acaba lo pendiente.
+      const alone = Boolean(runtime.userPresence && !(await runtime.userPresence.active(tenant)));
+      if (alone && !(await runtime.aloneBudget?.(tenant))) return false;
       if (await runtime.overDailyCap?.(tenant)) return false;
       // B33: preserve admitted work even when observation fails; keep health honest.
       try {
@@ -56,6 +57,8 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
       }
       if (signal.aborted) return false;
       const worked = await runtime.slow.tick(tenant, signal);
+      // Los recados entre agentes y los resúmenes sí esperan a la persona.
+      if (alone) return worked;
       // TRANSVERSAL_V3 - errands move with the queue that does their work.
       if (!signal.aborted) await runtime.transversal?.tick(tenant);
       // Only when there is nothing better to do: the notes come first.
