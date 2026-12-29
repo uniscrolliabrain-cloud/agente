@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6672 líneas. [Volver al mapa](../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6686 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 
@@ -93,7 +93,7 @@ Informes, censo, consumo y auditorías que se ven en Observabilidad.
 - [learning.ts](../../../apps/server/src/engine/observation/learning.ts) · 54 líneas · lo usa census.ts — Qué métodos se reutilizan y cuánto se gasta. Dentro: `learningCensus`, `LearningCensus`.
 - [notebook.ts](../../../apps/server/src/engine/observation/notebook.ts) · 47 líneas · lo usa census.ts — Cuánto del cuaderno de Mi Empresa está rellenado. Dentro: `NOTEBOOK_AREAS`, `notebookCensus`, `NotebookCensus`.
 - [overview.ts](../../../apps/server/src/engine/observation/overview.ts) · 239 líneas · lo usa routes.ts · 2 pruebas — Informe de entrada: compone censo, alertas y salud de exportadores en un resumen corto para personas y agentes. Dentro: `OVERVIEW_WORKSPACES`, `readToolLinks`, `buildObservationOverview`, `overviewMarkdown`, `OverviewWindow`.
-- [provider-usage.ts](../../../apps/server/src/engine/observation/provider-usage.ts) · 61 líneas · lo usan 3 · 2 pruebas — Apunta el consumo que declara cada proveedor de modelos. Dentro: `PROVIDER_USAGE_KIND`, `topeDelDia`, `TopeDelDia`, `gastadoHoy`, `enElTope`.
+- [provider-usage.ts](../../../apps/server/src/engine/observation/provider-usage.ts) · 75 líneas · lo usan 4 · 3 pruebas — Apunta el consumo que declara cada proveedor de modelos. Dentro: `PROVIDER_USAGE_KIND`, `topeDelDia`, `TopeDelDia`, `gastadoHoy`, `enElTope`.
 - [routes.ts](../../../apps/server/src/engine/observation/routes.ts) · 163 líneas · lo usa app.ts — Rutas de los informes, solo para quien administra la empresa. Dentro: `observationRoutes`.
 - [runs.ts](../../../apps/server/src/engine/observation/runs.ts) · 28 líneas · lo usan 3 — Genera y guarda un informe, a mano o programado. Dentro: `RUNS_KIND`, `runsOwner`, `generateReportRun`, `ReportRun`.
 - [scheduler.ts](../../../apps/server/src/engine/observation/scheduler.ts) · 102 líneas · lo usan 2 · 1 prueba — Informes diarios automáticos por empresa. Dentro: `parseDailyReports`, `generateDailyReports`, `refreshObservationMetrics`, `startObservationMetricsRefresh`, `startObservationScheduler`.

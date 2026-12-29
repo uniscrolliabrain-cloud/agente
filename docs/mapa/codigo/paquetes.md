@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 125 archivos, 12.148 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 125 archivos, 12.149 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -58,7 +58,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [kernel-thought-view.ts](../../../packages/domain/src/kernel-thought-view.ts) · 14 líneas · lo usa kernel.ts — Forma sencilla de un pensamiento. Dentro: `KernelThoughtView`.
 - [kernel.ts](../../../packages/domain/src/kernel.ts) · 90 líneas · lo usan 6 · 1 prueba — Contrato del kernel. Dentro: `KernelRole`, `KernelContext`, `KernelThought`, `KernelTurn`, `KernelPort`.
 - [learning.ts](../../../packages/domain/src/learning.ts) · 55 líneas · lo usan 4 — Formas de lo aprendido: hechos, patrones y fallos. Dentro: `learningFactSchema`, `learningPatternSchema`, `failureLessonSchema`, `proceduralLearningSchema`, `LearningFact`.
-- [libro-textos.ts](../../../packages/domain/src/libro-textos.ts) · 74 líneas · lo usan 2 — Lo único del libro que se escribe a mano: la explicación sencilla de cada aplicación, cada agente y los primeros pasos. Dentro: `explica`, `DE_APPS`, `DE_AGENTES`, `PRIMEROS`, `DE_ORDENES`.
+- [libro-textos.ts](../../../packages/domain/src/libro-textos.ts) · 75 líneas · lo usan 2 — Lo único del libro que se escribe a mano: la explicación sencilla de cada aplicación, cada agente y los primeros pasos. Dentro: `explica`, `DE_APPS`, `DE_AGENTES`, `PRIMEROS`, `DE_ORDENES`.
 - [libro.ts](../../../packages/domain/src/libro.ts) · 79 líneas · lo usan 8 · 1 prueba — Cómo es el libro de Agntia: sus partes, sus páginas y su buscador. Sin efectos: lo usan el servidor, la pantalla y los agentes. Dentro: `PARTES`, `terminos`, `Buscador`, `entrada`, `sinEnlaces`.
 - [live.ts](../../../packages/domain/src/live.ts) · 44 líneas · lo usa index.ts · 1 prueba — Prioridad y urgencia de la actividad en vivo. Dentro: `pickPrimary`, `alertUrgency`, `LiveActivity`, `LiveKind`.
 - [longitudinal.ts](../../../packages/domain/src/longitudinal.ts) · 110 líneas · lo usan 2 · 1 prueba — Formas de la historia larga de personas y empresas. Dentro: `longitudinalScopeSchema`, `anchorAnnotationSchema`, `longitudinalDeltaSchema`, `narrativeSourceManifestSchema`, `narrativeDraftSchema`.
@@ -123,7 +123,7 @@ Contratos de los encargos.
 ## packages/domain/src/estudio
 
 - [audio.ts](../../../packages/domain/src/estudio/audio.ts) · 75 líneas · lo usan 5 · 1 prueba — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final. Dentro: `HZ`, `segundosPaso`, `segundosMusica`, `creaMusica`, `segundosSonido`.
-- [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 22 líneas · lo usan 5 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `formaDe`, `centimos`, `TOPE_DIA`.
+- [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 22 líneas · lo usan 7 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `formaDe`, `centimos`, `TOPE_DIA`.
 - [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
 - [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 85 líneas · lo usan 24 · 1 prueba — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.

@@ -41,6 +41,8 @@ export class CodexAppServerProtocol {
     resumeThreadId?: string;
     onThreadId: (id: string) => void;
     maxInputTokens?: number;
+    /** Fotos adjuntas, tal como las ve Codex dentro de su caja. */
+    images?: readonly string[];
   }) {}
 
   async run(io: CodeRunProtocol) {
@@ -116,7 +118,7 @@ export class CodexAppServerProtocol {
   private turnStartParams() {
     return {
       threadId: this.threadId,
-      input: [{ type: "text", text: this.options.prompt }],
+      input: [{ type: "text", text: this.options.prompt }, ...(this.options.images ?? []).map((path) => ({ type: "localImage", path }))],
       model: this.options.model,
       cwd: this.options.cwd,
       approvalPolicy: "never",

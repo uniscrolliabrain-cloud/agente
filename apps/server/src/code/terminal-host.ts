@@ -9,11 +9,18 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { MAX_TERMINALS, TERMINAL_AGENTS, TERMINAL_KEYS, TerminalError, TerminalManager } from "./terminals.ts";
 
+/** Diez megas de foto, escritos en base64. */
+export const PHOTO_JSON = 14 * 1024 * 1024;
 const size = { cols: z.number().int().min(20).max(400), rows: z.number().int().min(4).max(200) };
 const hookEvent = z.looseObject({ hook_event_name: z.string(), notification_type: z.string().optional(), message: z.string().optional(), last_assistant_message: z.string().nullish(), transcript_path: z.string().nullish(), tool_name: z.string().optional() });
 
 export function createTerminalHost(terminals: TerminalManager) {
   const app = new Hono();
+  const large = (c: { json(value: unknown, status: 413): Response }) => c.json({ error: "body_too_large" }, 413);
+  app.post("/terminals/:id/photo", bodyLimit({ maxSize: PHOTO_JSON, onError: large }), async (c) => {
+    const { name, data } = z.strictObject({ name: z.string().max(255), data: z.base64() }).parse(await c.req.json());
+    return c.json(await terminals.photo(c.req.param("id"), name, Buffer.from(data, "base64")), 201);
+  });
   app.use("*", bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: "body_too_large" }, 413) }));
   app.get("/terminals", async (c) => c.json({ max: MAX_TERMINALS, server: terminals.hasServer, terminals: await terminals.list() }));
   app.post("/terminals", async (c) => c.json(await terminals.create(z.strictObject({ target: z.enum(["computer", "server"]), ...size }).parse(await c.req.json())), 201));

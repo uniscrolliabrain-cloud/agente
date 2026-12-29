@@ -66,12 +66,16 @@ export function codexEnvironment(source:NodeJS.ProcessEnv):NodeJS.ProcessEnv{
 
 /** Codex model catalogue (OpenRouter ids). Labels never become provider API identifiers. */
 export const CODE_MODELS = [
+ {id:"deepseek/deepseek-v4.1-flash-1214",label:"DeepSeek 4.1 Flash · ve fotos",provider:"openrouter",engines:["codex"]},
  {id:"deepseek/deepseek-v3.2",label:"DeepSeek V3.2",provider:"openrouter",engines:["codex"]},
  {id:"qwen/qwen3-coder-next",label:"Qwen · Coder Next",provider:"openrouter",engines:["codex"]},
  {id:"amazon/ergo-1.0",label:"Amazon Ergo",provider:"openrouter",engines:["codex"]},
  {id:"openai/gpt-6-luna",label:"GPT-6 Luna",provider:"openrouter",engines:["codex"]},
  {id:"openai/gpt-6.2-sol",label:"GPT-6.2 Sol",provider:"openrouter",engines:["codex"]},
 ] as const;
+/** Los que ven fotos, segun la lista de OpenRouter. A los demas no se les manda: rechazarian el mensaje entero. */
+const SEES=new Set(["deepseek/deepseek-v4.1-flash-1214","openai/gpt-6-luna","openai/gpt-6.2-sol"]);
+export const modelSees=(model:string)=>SEES.has(model);
 export const CODE_OPENROUTER_MODELS=CODE_MODELS.map(m=>m.id);
 export function codeModelCatalog(env:NodeJS.ProcessEnv,allowed:readonly string[]){
  return CODE_MODELS.map(m=>({...m,configured:Boolean(env.AGNTIA_CODE&&allowed.includes(m.id))}));

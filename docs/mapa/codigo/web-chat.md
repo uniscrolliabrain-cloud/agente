@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 156 archivos, 21.006 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 157 archivos, 21.071 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -51,6 +51,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [CookieBanner.tsx](../../../apps/web/src/components/CookieBanner.tsx) · 166 líneas · lo usan 2 — Aviso y preferencias de cookies. Dentro: `CookieBanner`.
 - [DesktopChatDock.tsx](../../../apps/web/src/components/DesktopChatDock.tsx) · 102 líneas · lo usan 2 — Chat lateral de escritorio, con ancho ajustable. Dentro: `DesktopChatDock`.
 - [FloatingDictation.tsx](../../../apps/web/src/components/FloatingDictation.tsx) · 153 líneas · lo usa CompanyNotebook.tsx — Botón flotante para dictar sobre un bloque. Dentro: `FloatingDictation`, `FloatingDictationProps`.
+- [GastoSheet.tsx](../../../apps/web/src/components/GastoSheet.tsx) · 45 líneas · lo usa ModelsPage.tsx — Lo gastado hoy, esta semana y este mes, por agente y por modelo. Sale encima de Ajustes › Modelos. Dentro: `GastoSheet`.
 - [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 13 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
 - [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 16 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
@@ -66,12 +67,12 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [MobileNav.tsx](../../../apps/web/src/components/MobileNav.tsx) · 129 líneas · lo usa App.tsx — Barra inferior con nombres para los destinos diarios. Dentro: `MobileNav`, `JoystickDirection`.
 - [MobileSheetDiagnostics.tsx](../../../apps/web/src/components/MobileSheetDiagnostics.tsx) · 89 líneas · lo usa App.tsx — Medidas de la hoja del móvil para arreglar fallos. Dentro: `MobileSheetDiagnostics`.
 - [MobileVoiceButton.tsx](../../../apps/web/src/components/MobileVoiceButton.tsx) · 146 líneas · ningún archivo lo importa — Botón de voz del móvil. Dentro: `MobileVoiceButton`.
-- [ModelsPage.tsx](../../../apps/web/src/components/ModelsPage.tsx) · 69 líneas · lo usa SettingsMenu.tsx — Ajustes Modelos: arriba se pasan los agentes con el dedo; debajo, el modelo del que está en el centro. Dentro: `ModelsPage`.
+- [ModelsPage.tsx](../../../apps/web/src/components/ModelsPage.tsx) · 72 líneas · lo usa SettingsMenu.tsx — Ajustes Modelos: arriba se pasan los agentes con el dedo; debajo, el modelo del que está en el centro. Dentro: `ModelsPage`.
 - [NavGroup.tsx](../../../apps/web/src/components/NavGroup.tsx) · 70 líneas · lo usa SidebarV2.tsx — «Mi espacio» y «Mi empresa» en el menú: se pliegan tocando su nombre y sus entradas se reordenan como las demás. Dentro: `NavGroup`.
 - [NotificationsDropdown.tsx](../../../apps/web/src/components/NotificationsDropdown.tsx) · 172 líneas · lo usa TopBarV2.tsx — Campana en el topbar con lista. Dentro: `NotificationsDropdown`, `subscribeNotificationsSSE`.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
-- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 111 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
+- [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 128 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
 - [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 438 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 224 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.

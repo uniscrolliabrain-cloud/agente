@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 210 archivos, 22.166 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 210 archivos, 22.200 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -53,7 +53,7 @@ Peticiones al servidor, una por tema.
 - [calls.ts](../../../apps/web/src/api/calls.ts) · 80 líneas · lo usan 7 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
-- [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 14 líneas · lo usan 3 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
+- [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 16 líneas · lo usan 3 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 131 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
 - [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 132 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 36 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
@@ -74,7 +74,7 @@ Peticiones al servidor, una por tema.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 3 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
 - [memory-doubts.ts](../../../apps/web/src/api/memory-doubts.ts) · 9 líneas · lo usa MemoryDoubts.tsx — Cliente de las dudas de memoria: dos notas que no dicen lo mismo. Dentro: `readMemoryDoubts`, `settleMemoryDoubt`, `MemoryDoubt`.
 - [modelos.ts](../../../apps/web/src/api/modelos.ts) · 39 líneas · lo usan 3 — Hablar con cada modelo en su aplicación: chats, proyectos, ajustes y la respuesta según llega. Dentro: `readModelo`, `setAjustes`, `readChat`, `setChat`, `dropChat`.
-- [motores.ts](../../../apps/web/src/api/motores.ts) · 9 líneas · lo usan 2 — El modelo de cada agente y si está encendido. Dentro: `readMotores`, `setMotor`, `Motor`, `Quien`, `Motores`.
+- [motores.ts](../../../apps/web/src/api/motores.ts) · 13 líneas · lo usan 3 — El modelo de cada agente y si está encendido. Dentro: `readGasto`, `readMotores`, `setMotor`, `Motor`, `Quien`.
 - [notes.ts](../../../apps/web/src/api/notes.ts) · 9 líneas · lo usa Memoria.tsx — Lo que los agentes recuerdan de quien ha entrado. Dentro: `readNotes`, `changeNote`, `forgetNote`, `Note`.
 - [notifications.ts](../../../apps/web/src/api/notifications.ts) · 23 líneas · lo usa useNotifications.ts — Avisos del usuario. Dentro: `fetchNotifications`, `NotificationsEnvelope`.
 - [observation.ts](../../../apps/web/src/api/observation.ts) · 114 líneas · lo usan 10 · 1 prueba — Pide el censo, los informes y el resumen de observabilidad. Dentro: `validateCensus`, `readCensus`, `listReports`, `runReport`, `listRuns`.
@@ -115,9 +115,9 @@ Datos inventados de la demostración.
 - [interlocutor.ts](../../../apps/web/src/demo/interlocutor.ts) · 47 líneas · lo usan 2 — En la demo también se puede pedir «pásame con…». Imita los avisos del servidor, sin red. Dentro: `demoOwner`, `demoPersonOf`, `demoInterlocutor`, `askedFor`, `demoHandoff`.
 - [libro.ts](../../../apps/web/src/demo/libro.ts) · 29 líneas · lo usa router.ts — El libro del espacio de ejemplo: solo lo escrito a mano y las fichas, sin servidor. Dentro: `demoLibro`.
 - [modelos.ts](../../../apps/web/src/demo/modelos.ts) · 32 líneas · lo usan 2 — Las apps de modelos en la demostración: guardan en memoria y dicen que son de ejemplo. Dentro: `demoModelos`, `demoDecir`.
-- [motores.ts](../../../apps/web/src/demo/motores.ts) · 18 líneas · lo usa router.ts — Los modelos de la demostración: se eligen, pero no se llama a ninguno. Dentro: `demoMotores`.
+- [motores.ts](../../../apps/web/src/demo/motores.ts) · 21 líneas · lo usa router.ts — Los modelos de la demostración: se eligen, pero no se llama a ninguno. Dentro: `demoGasto`, `demoMotores`.
 - [professionals.ts](../../../apps/web/src/demo/professionals.ts) · 32 líneas · lo usa router.ts — Fichas de ejemplo, solo en memoria. Dentro: `demoProfessional`.
-- [router.ts](../../../apps/web/src/demo/router.ts) · 667 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
+- [router.ts](../../../apps/web/src/demo/router.ts) · 668 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
 - [team.ts](../../../apps/web/src/demo/team.ts) · 165 líneas · lo usa TeamWorkspace.tsx — Equipo sintetico del tenant "Interfaz". Dentro: `demoTeam`, `DEMO_AGENT_CATALOG`, `activateDemoAgent`.
 - [tenant.ts](../../../apps/web/src/demo/tenant.ts) · 25 líneas · lo usan 6 · 1 prueba — Tenant de ejemplo "Agntia-demo". Dentro: `DEMO_TENANT_ID`, `DEMO_TENANT_NAME`, `DEMO_TOKEN`, `DEMO_OWNER_ID`, `DEMO_AUTH_KEY`.
 
@@ -197,7 +197,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [call-voice.ts](../../../apps/web/src/lib/call-voice.ts) · 296 líneas · lo usan 7 · 2 pruebas — Quién habla en una llamada, con qué voz y con qué cara, en orden. Dentro: `speakable`, `phrases`, `isEcho`, `isNod`, `CallVoice`.
 - [call.ts](../../../apps/web/src/lib/call.ts) · 15 líneas · lo usan 8 — Una sola llamada en toda la app: la abre cualquier tecla del chat, la pinta App. Dentro: `startCall`, `openedAlone`, `takeOpening`, `endCall`, `useCall`.
 - [chat-errors.ts](../../../apps/web/src/lib/chat-errors.ts) · 21 líneas · lo usan 2 · 1 prueba — Avisos del chat en lenguaje claro, sin perder el motivo. Dentro: `HISTORY_NOT_SAVED`, `CANCELLED_BY_USER`, `describeChatError`, `ChatErrorView`.
-- [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 3 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
+- [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 5 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.
 - [company-brand.tsx](../../../apps/web/src/lib/company-brand.tsx) · 106 líneas · lo usan 5 — Lee y aplica la identidad visual de la empresa activa. Dentro: `CompanyBrandContext`, `useBrand`, `brandImage`, `accentFor`, `useCompanyBrand`.
 - [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 92 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
@@ -260,7 +260,7 @@ Directorio de la empresa.
 
 Vistas enviadas por el servidor.
 
-- [ChatViews.tsx](../../../apps/web/src/product/composition/ChatViews.tsx) · 113 líneas · lo usan 3 — Lo que enseña un profesional, dentro de la conversación y en grande. Dentro: `ViewSheet`, `ViewCard`, `talkingTo`, `useChatViews`.
+- [ChatViews.tsx](../../../apps/web/src/product/composition/ChatViews.tsx) · 136 líneas · lo usan 3 — Lo que enseña un profesional, dentro de la conversación y en grande. Dentro: `ViewSheet`, `ViewCard`, `talkingTo`, `useChatViews`.
 - [ServedView.tsx](../../../apps/web/src/product/composition/ServedView.tsx) · 16 líneas · lo usan 2 — Pinta una vista enviada por el servidor. Dentro: `ServedView`.
 - [WaitingCard.tsx](../../../apps/web/src/product/composition/WaitingCard.tsx) · 65 líneas · lo usa MessageListUX.tsx — Una cosa útil, ya preparada, si la espera se nota. No pide nada al modelo. Dentro: `SHOW_AT`, `WaitingCard`, `WaitingInput`.
 - [chat-views-model.ts](../../../apps/web/src/product/composition/chat-views-model.ts) · 33 líneas · lo usan 2 · 1 prueba — Dónde va cada vista y cuánto se enseña de un vistazo. Sin efectos. Dentro: `viewsAfter`, `glance`, `pickWaiting`, `Waiting`.
@@ -353,7 +353,7 @@ Plantillas de pantalla para las vistas que sirve un agente.
 
 - [Frame.tsx](../../../apps/web/src/templates/Frame.tsx) · 16 líneas · lo usan 6 — Lo común de las plantillas: título, nota y vacío, con el mismo aspecto en toda la app. Dentro: `Frame`, `Empty`, `TemplateProps`.
 - [format.ts](../../../apps/web/src/templates/format.ts) · 21 líneas · lo usan 4 · 1 prueba — Valores tal como se dicen. Nunca se enseña un identificador ni un objeto. Dentro: `ago`, `cellText`.
-- [templates.css](../../../apps/web/src/templates/templates.css) · 102 líneas · lo usan 2 — Las plantillas con el aspecto del centro de control y las hojas: mismos tokens, radios y pesos.
+- [templates.css](../../../apps/web/src/templates/templates.css) · 103 líneas · lo usan 2 — Las plantillas con el aspecto del centro de control y las hojas: mismos tokens, radios y pesos.
 
 ## apps/web/src/templates/board
 

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 110 archivos, 13.739 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 110 archivos, 13.805 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -11,13 +11,13 @@ Agntia Code: el puente entre la app y el Computer donde se programa.
 - [attachment-source.ts](../../../apps/server/src/code/attachment-source.ts) · 19 líneas · lo usa attachment-transfer.ts · 1 prueba — Busca en el servidor el archivo adjunto que se manda a Agntia Code. Dentro: `resolveCodeAttachment`.
 - [attachment-store.ts](../../../apps/server/src/code/attachment-store.ts) · 58 líneas · lo usan 2 · 1 prueba — Guarda los adjuntos en una carpeta privada del Computer y comprueba que están enteros. Dentro: `stageCodeAttachment`, `inspectCodeAttachment`, `inspectCodeAttachments`.
 - [attachment-transfer.ts](../../../apps/server/src/code/attachment-transfer.ts) · 48 líneas · lo usa app.ts · 1 prueba — Lleva los adjuntos de la app al Computer. Dentro: `transferCodeAttachment`, `transferCodeAttachments`.
-- [attachment-vision.ts](../../../apps/server/src/code/attachment-vision.ts) · 13 líneas · lo usa attachment-source.ts · 1 prueba — Mira los bytes de una imagen antes de elegir cómo leerla. Dentro: `rasterImageType`.
-- [bridge.ts](../../../apps/server/src/code/bridge.ts) · 542 líneas · se arranca aparte · 4 pruebas — Puente privado entre la app y el Computer del fundador: chats, ejecuciones, terminales y vídeo de Agntia Code. Dentro: `createCodeBridge`.
+- [attachment-vision.ts](../../../apps/server/src/code/attachment-vision.ts) · 13 líneas · lo usan 3 · 1 prueba — Mira los bytes de una imagen antes de elegir cómo leerla. Dentro: `rasterImageType`.
+- [bridge.ts](../../../apps/server/src/code/bridge.ts) · 549 líneas · se arranca aparte · 4 pruebas — Puente privado entre la app y el Computer del fundador: chats, ejecuciones, terminales y vídeo de Agntia Code. Dentro: `createCodeBridge`.
 - [campaign.ts](../../../apps/server/src/code/campaign.ts) · 28 líneas · lo usa bridge.ts · 1 prueba — Lee las pruebas de una campaña de código, con nombres de archivo fijos. Dentro: `readCampaign`, `campaignPrompt`.
 - [chat-history.ts](../../../apps/server/src/code/chat-history.ts) · 99 líneas · lo usa bridge.ts · 1 prueba — Guarda y lee los turnos del chat de Agntia Code. Dentro: `findChatReceipt`, `saveChatTurn`, `chatTurns`, `chatSessions`, `ChatTurn`.
 - [chat.html](../../../apps/server/src/code/chat.html) · 241 líneas — Pantalla sencilla de Agntia Code que sirve el propio puente.
-- [cli.ts](../../../apps/server/src/code/cli.ts) · 145 líneas · se arranca aparte — Entrada de Agntia Code por consola dentro del Computer.
-- [codex-app-server.ts](../../../apps/server/src/code/codex-app-server.ts) · 287 líneas · lo usa cli.ts — Habla con Codex mediante su protocolo oficial. Dentro: `CodexAppServerProtocol`.
+- [cli.ts](../../../apps/server/src/code/cli.ts) · 151 líneas · se arranca aparte — Entrada de Agntia Code por consola dentro del Computer.
+- [codex-app-server.ts](../../../apps/server/src/code/codex-app-server.ts) · 289 líneas · lo usa cli.ts · 1 prueba — Habla con Codex mediante su protocolo oficial. Dentro: `CodexAppServerProtocol`.
 - [codex-fake-server.cjs](../../../apps/server/src/code/codex-fake-server.cjs) · 152 líneas — Codex de mentira para las pruebas.
 - [continuity.ts](../../../apps/server/src/code/continuity.ts) · 24 líneas · lo usa cli.ts · 1 prueba — Recuerda la sesión del fundador y su conversación entre arranques. Dentro: `bindCodeSession`.
 - [control.ts](../../../apps/server/src/code/control.ts) · 37 líneas · lo usa bridge.ts · 4 pruebas — Controles del puente: permisos, parar y continuar. No es un aislamiento del sistema. Dentro: `controlsSchema`, `defaultControls`, `readControls`, `writeControls`, `sprintSchema`.
@@ -26,13 +26,13 @@ Agntia Code: el puente entre la app y el Computer donde se programa.
 - [mcp-probe.mjs](../../../apps/server/src/code/mcp-probe.mjs) · 37 líneas — Comprueba en local el protocolo MCP, sin ejecutar herramientas.
 - [native-session.ts](../../../apps/server/src/code/native-session.ts) · 52 líneas · lo usan 2 · 1 prueba — Recuerda la conversación propia del motor para cada sesión y carpeta. Dentro: `readNativeBinding`, `readSessionNative`, `writeNativeBinding`, `NativeEngine`, `NativeBinding`.
 - [output.ts](../../../apps/server/src/code/output.ts) · 32 líneas · lo usan 2 · 1 prueba — Vuelve a leer la salida guardada de una ejecución, solo líneas completas. Dentro: `replayCodeOutput`.
-- [providers.ts](../../../apps/server/src/code/providers.ts) · 79 líneas · lo usan 4 · 3 pruebas — Configura Codex como motor de código, a través de OpenRouter. Dentro: `codexArguments`, `codexFounderArguments`, `codexAppServerArguments`, `codingEnvironment`, `codexEnvironment`.
+- [providers.ts](../../../apps/server/src/code/providers.ts) · 83 líneas · lo usan 4 · 4 pruebas — Configura Codex como motor de código, a través de OpenRouter. Dentro: `codexArguments`, `codexFounderArguments`, `codexAppServerArguments`, `codingEnvironment`, `codexEnvironment`.
 - [runner.ts](../../../apps/server/src/code/runner.ts) · 159 líneas · lo usan 2 · 1 prueba — Lanza y vigila el proceso del motor de código en el Computer. Dentro: `CodeRunner`, `CodeEngine`, `CodeRunProtocol`, `CodeCommand`.
 - [state.ts](../../../apps/server/src/code/state.ts) · 8 líneas · lo usan 2 — Carpetas donde Agntia Code guarda su estado. Dentro: `codeStateRoot`, `codeReposRoot`, `codeBridgePort`, `codeBridgeHost`.
 - [terminal-client.ts](../../../apps/server/src/code/terminal-client.ts) · 24 líneas · lo usan 2 · 1 prueba — El puente habla con el proceso de los terminales por su socket. Solo recibe datos: un terminal comprometido no puede hacer que el puente ejecute nada. Dentro: `socketTerminalRequest`, `TerminalRequest`.
 - [terminal-control.ts](../../../apps/server/src/code/terminal-control.ts) · 226 líneas · lo usan 5 · 1 prueba — Lo que Agentia Code (Codex) puede hacer con los terminales del fundador: verlos, leerlos, escribir y pedir que le avisen. Dentro: `redactSecrets`, `NOTICE_PREFIX`, `TERMINAL_INSTRUCTIONS`, `TerminalControl`, `TerminalRun`.
-- [terminal-host.ts](../../../apps/server/src/code/terminal-host.ts) · 102 líneas · se arranca aparte · 1 prueba — El proceso que tiene los terminales. Escucha solo en un socket del contenedor: el puente entra por ahi, y los hooks de Claude avisan por ahi. Dentro: `createTerminalHost`.
-- [terminals.ts](../../../apps/server/src/code/terminals.ts) · 304 líneas · lo usan 3 · 1 prueba — Varias sesiones de terminal reales sobre tmux. Siguen vivas aunque se cierre el movil. Dentro: `TERMINAL_ID`, `MAX_TERMINALS`, `TERMINAL_KEYS`, `TERMINAL_AGENTS`, `isAgent`.
+- [terminal-host.ts](../../../apps/server/src/code/terminal-host.ts) · 109 líneas · se arranca aparte · 1 prueba — El proceso que tiene los terminales. Escucha solo en un socket del contenedor: el puente entra por ahi, y los hooks de Claude avisan por ahi. Dentro: `PHOTO_JSON`, `createTerminalHost`.
+- [terminals.ts](../../../apps/server/src/code/terminals.ts) · 319 líneas · lo usan 3 · 1 prueba — Varias sesiones de terminal reales sobre tmux. Siguen vivas aunque se cierre el movil. Dentro: `TERMINAL_ID`, `MAX_TERMINALS`, `TERMINAL_KEYS`, `TERMINAL_AGENTS`, `isAgent`.
 - [tool-client.mjs](../../../apps/server/src/code/tool-client.mjs) · 21 líneas — Cliente con el que el motor pide herramientas, sin ver las llaves.
 - [tool-gateway.ts](../../../apps/server/src/code/tool-gateway.ts) · 67 líneas · lo usa bridge.ts · 1 prueba — Puerta de herramientas de Agntia Code: operaciones concretas y con permiso, nunca órdenes libres. Dentro: `ToolGateway`, `Operation`.
 - [video-control.ts](../../../apps/server/src/code/video-control.ts) · 479 líneas · lo usan 3 · 1 prueba — El editor de video visto por dos lados: el panel del fundador y Agentia Code (Codex). Dentro: `VIDEO_ID`, `VIDEO_PIECE`, `VIDEO_INSTRUCTIONS`, `VideoControl`, `VideoAsset`.
@@ -56,8 +56,8 @@ Contexto y diario propios de Agntia Code.
 - [almacen.ts](../../../apps/server/src/code/estudio/almacen.ts) · 113 líneas · lo usan 4 · 1 prueba — Proyectos guardados como archivos, con versiones, y la mediateca. Todo en el disco del motor. Dentro: `ID`, `nuevoId`, `Negado`, `mimeDe`, `Almacen`.
 - [cola.ts](../../../apps/server/src/code/estudio/cola.ts) · 78 líneas · lo usa estudio.ts — La cola: lo pesado va de uno en uno y de todo queda apuntado cuánto tardó y cuánta memoria usó. Dentro: `Cola`, `Carril`, `Faena`, `Encargo`.
 - [comandos.ts](../../../apps/server/src/code/estudio/comandos.ts) · 226 líneas · lo usa estudio.ts — Los mandos de cada herramienta. Los botones y el chat pasan todos por aquí: no hay otra puerta. Dentro: `CAJAS`, `comandoDe`, `Contexto`, `Salida`, `Comando`.
-- [estudio.ts](../../../apps/server/src/code/estudio/estudio.ts) · 260 líneas · lo usan 2 · 1 prueba — El Estudio por dentro: proyectos, mandos, talleres y las herramientas que ve el chat. Dentro: `Estudio`, `OpcionesEstudio`, `CorridaEstudio`.
-- [instrucciones.ts](../../../apps/server/src/code/estudio/instrucciones.ts) · 9 líneas · lo usa cli.ts — Lo que el chat tiene que saber para manejar el Estudio. Dentro: `ESTUDIO_INSTRUCTIONS`.
+- [estudio.ts](../../../apps/server/src/code/estudio/estudio.ts) · 267 líneas · lo usan 2 · 1 prueba — El Estudio por dentro: proyectos, mandos, talleres y las herramientas que ve el chat. Dentro: `Estudio`, `OpcionesEstudio`, `CorridaEstudio`.
+- [instrucciones.ts](../../../apps/server/src/code/estudio/instrucciones.ts) · 11 líneas · lo usa cli.ts — Lo que el chat tiene que saber para manejar el Estudio. Dentro: `ESTUDIO_INSTRUCTIONS`.
 - [obrero.ts](../../../apps/server/src/code/estudio/obrero.ts) · 64 líneas · lo usa estudio.ts — Programa aparte que pinta y mezcla. Si se atasca se mata sin tocar el chat ni el terminal. Dentro: `Faena`.
 - [rutas.ts](../../../apps/server/src/code/estudio/rutas.ts) · 45 líneas · lo usa bridge.ts · 1 prueba — Las direcciones del Estudio dentro del puente. Solo llega aquí quien trae la llave del puente. Dentro: `ESTUDIO_MB`, `rutasEstudio`.
 
@@ -88,7 +88,7 @@ Agntia Code en la app.
 
 Comunicación con el puente, terminales, voz y vídeo.
 
-- [CodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeTerminals.ts) · 111 líneas · lo usan 5 · 1 prueba — Los terminales reales, vistos desde el navegador. Mismo origen, misma sesion y mismas comprobaciones que el resto de Agentia Code. Dentro: `listTerminals`, `createTerminal`, `closeTerminal`, `pasteInTerminal`, `resizeTerminal`.
+- [CodeTerminals.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeTerminals.ts) · 113 líneas · lo usan 5 · 1 prueba — Los terminales reales, vistos desde el navegador. Mismo origen, misma sesion y mismas comprobaciones que el resto de Agentia Code. Dentro: `listTerminals`, `createTerminal`, `closeTerminal`, `pasteInTerminal`, `photoToTerminal`.
 - [CodeTransport.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeTransport.ts) · 52 líneas · lo usa useCodeLive.ts · 1 prueba — Comunicación con el puente de Agntia Code. Dentro: `createCodeTransport`, `userTurnsToMessages`, `CodeSession`, `CodeTurn`, `CodeAttachmentRef`.
 - [CodeVideo.ts](../../../apps/web/src/workspaces/code-v1/adapters/CodeVideo.ts) · 221 líneas · lo usan 6 · 2 pruebas — El editor de video visto desde el navegador. Misma sesion y mismas comprobaciones que los terminales. Dentro: `listVideos`, `createVideo`, `readVideo`, `renderVideo`, `polishVideo`.
 - [hands-free.ts](../../../apps/web/src/workspaces/code-v1/adapters/hands-free.ts) · 21 líneas · lo usa useHandsFree.ts · 1 prueba — Reglas del modo manos libres. Dentro: `SEND_AFTER_MS`, `joinSpeech`, `spokenCommand`.
@@ -104,8 +104,8 @@ Pantallas y piezas de Agntia Code.
 - [CanonicalCodeChat.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeChat.tsx) · 30 líneas · lo usan 2 — Chat de Agntia Code dentro de la app. Dentro: `CanonicalCodeChat`, `CanonicalCodeChatProps`.
 - [CanonicalCodeExecution.tsx](../../../apps/web/src/workspaces/code-v1/components/CanonicalCodeExecution.tsx) · 76 líneas · lo usa CanonicalCodeChat.tsx — Encargar trabajos de código al runtime. Dentro: `CanonicalCodeExecution`.
 - [CodeBrand.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeBrand.tsx) · 38 líneas · lo usan 2 — Emblema de Agntia Code. Dentro: `CodeBrand`.
-- [CodeChatShell.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx) · 218 líneas · lo usa CodeApp.tsx — Armazón del chat de Agntia Code. Dentro: `CodeChatShell`.
-- [CodeComposer.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeComposer.tsx) · 113 líneas · lo usan 4 — Caja de escritura, modelo y adjuntos. Dentro: `previewModels`, `CodeModelSelect`, `CodeComposer`, `CodeEngine`, `CodeModel`.
+- [CodeChatShell.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx) · 219 líneas · lo usa CodeApp.tsx — Armazón del chat de Agntia Code. Dentro: `CodeChatShell`.
+- [CodeComposer.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeComposer.tsx) · 114 líneas · lo usan 4 — Caja de escritura, modelo y adjuntos. Dentro: `previewModels`, `CodeModelSelect`, `CodeComposer`, `CodeEngine`, `CodeModel`.
 - [CodeMessage.tsx](../../../apps/web/src/workspaces/code-v1/components/CodeMessage.tsx) · 50 líneas · lo usan 4 — Un mensaje, su actividad y sus aprobaciones. Dentro: `ApprovalCard`, `CodeMessage`, `CodeActivity`, `CodeApproval`, `CodeMessageData`.
 - [CodePermissions.tsx](../../../apps/web/src/workspaces/code-v1/components/CodePermissions.tsx) · 37 líneas · lo usan 3 — Permisos y autonomía. Dentro: `permissionGroups`, `CodePermissions`, `PermissionMode`, `PermissionPolicy`, `AutonomyControls`.
 - [GovernedCampaigns.tsx](../../../apps/web/src/workspaces/code-v1/components/GovernedCampaigns.tsx) · 98 líneas · lo usa CanonicalCodeChat.tsx — Campañas de código y sus turnos. Dentro: `GovernedCampaigns`.
@@ -113,7 +113,7 @@ Pantallas y piezas de Agntia Code.
 - [PublishWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/PublishWorkspace.tsx) · 19 líneas · ningún archivo lo importa — Pantallas de publicación, de ejemplo. Dentro: `PublishWorkspace`, `PublishView`.
 - [QualityWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/QualityWorkspace.tsx) · 25 líneas · ningún archivo lo importa — Pantallas de pruebas, de ejemplo. Dentro: `QualityWorkspace`, `QualityView`.
 - [TechnicalWorkspace.tsx](../../../apps/web/src/workspaces/code-v1/components/TechnicalWorkspace.tsx) · 24 líneas · ningún archivo lo importa — Pantallas técnicas, de ejemplo. Dentro: `TechnicalWorkspace`, `TechnicalView`.
-- [TerminalPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalPanel.tsx) · 91 líneas · lo usa CodeChatShell.tsx — El panel de abajo: tirador, terminales deslizando, boton X/+ y teclas. Dentro: `TerminalPanel`.
+- [TerminalPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalPanel.tsx) · 103 líneas · lo usa CodeChatShell.tsx — El panel de abajo: tirador, terminales deslizando, boton X/+ y teclas. Dentro: `TerminalPanel`.
 - [TerminalScreen.tsx](../../../apps/web/src/workspaces/code-v1/components/TerminalScreen.tsx) · 261 líneas · lo usa TerminalPanel.tsx — Un terminal: xterm.js pinta; los dedos, el teclado del movil y la seleccion son nuestros. Dentro: `TerminalScreen`, `ScreenKeys`.
 - [VideoPanel.tsx](../../../apps/web/src/workspaces/code-v1/components/VideoPanel.tsx) · 263 líneas · lo usa CodeChatShell.tsx — El panel de video: reproductor instantaneo, linea de tiempo, pasos del agente y subidas. Dentro: `VideoPanel`.
 - [VideoPlayer.tsx](../../../apps/web/src/workspaces/code-v1/components/VideoPlayer.tsx) · 427 líneas · lo usa VideoPanel.tsx — Reproductor instantaneo: dos `video` con las copias ligeras se alternan sobre un unico reloj, con los mismos efectos, titulos y subtitulos que pondra el motor al exportar, y una linea de tiempo que se edita con el dedo. Dentro: `Swatches`, `Slider`, `VideoPlayer`, `Selection`, `VideoPlayerProps`.

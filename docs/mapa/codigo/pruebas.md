@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-795 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+796 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -17,12 +17,12 @@
 - [attachment-source.test.ts](../../../apps/server/src/code/attachment-source.test.ts) · 1 — attachment resolution requires scope and delegates owner authorization
 - [attachment-store.test.ts](../../../apps/server/src/code/attachment-store.test.ts) · 1 — staging verifies scope, integrity, replay and collection uniqueness
 - [attachment-transfer.test.ts](../../../apps/server/src/code/attachment-transfer.test.ts) · 1 — invalid transfer requests fail before accessing storage
-- [attachment-vision.test.ts](../../../apps/server/src/code/attachment-vision.test.ts) · 2 — recognizes supported raster signatures
+- [attachment-vision.test.ts](../../../apps/server/src/code/attachment-vision.test.ts) · 3 — recognizes supported raster signatures
 - [chat-history-attachments.test.ts](../../../apps/server/src/code/chat-history-attachments.test.ts) · 1 — attachment history preserves legacy rows and binds metadata to receipts
 - [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 6 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
-- [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 9 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
+- [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 10 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
 - [native-session.test.ts](../../../apps/server/src/code/native-session.test.ts) · 3 — binds one Codex thread per session and checkout
-- [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 17 — keeps independent sessions, types accents and closes only one
+- [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 18 — leaves a photo where the program can open it and types its path without Enter
 - [video-control.test.ts](../../../apps/server/src/code/video-control.test.ts) · 14 — el agente mira, corta con nombres cortos y genera la vista previa
 - [video-media-session.test.ts](../../../apps/server/src/code/video-media-session.test.ts) · 4 — firma y verifica persona, empresa y caducidad
 - [video-timing.test.ts](../../../apps/server/src/code/video-timing.test.ts) · 2 — el cálculo de tiempo da igual en TypeScript y en Python con los mismos casos
@@ -286,6 +286,7 @@
 - [conversation-browser.test.ts](../../../tests/conversation-browser.test.ts) · 5 — chat browse_web emits real SDK tool events and returns observed source content immediately
 - [correo.test.ts](../../../tests/correo.test.ts) · 6 — correo entrante: texto, partes peligrosas y citas
 - [crash-recovery.test.ts](../../../tests/crash-recovery.test.ts) · 1 — el proceso worker muere a mitad de tarea y la tarea queda running con lease
+- [crear-en-el-chat.test.ts](../../../tests/crear-en-el-chat.test.ts) · 2 — Crear en el chat: la imagen sale en su tarjeta, se guarda y se apunta lo que cuesta
 - [database-pool-config.test.ts](../../../tests/database-pool-config.test.ts) · 1 — PostgreSQL pool has bounded acquisition and accepts per-process limits
 - [dead-letter.test.ts](../../../tests/dead-letter.test.ts) · 6 — enqueue mueve 10 tareas al dead-letter
 - [deferred-actions.test.ts](../../../tests/deferred-actions.test.ts) · 6 — importe pequeno: 1 firma programa y ejecuta tras la ventana
