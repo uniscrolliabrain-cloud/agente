@@ -69,6 +69,10 @@ if [[ -n "${CODE_ATTACHMENT_COUNT:-}" ]]; then
   args+=(--ro-bind "$source_file" "/run/code-attachments/input-$i.bin")
  done
 fi
+# Ethical Hacker works on a second repository; nobody else sees it.
+if [[ "${CODE_ETHICAL:-0}" == 1 && -d /workspace/repos/agntia-ciberseguridad/.git && ! -L /workspace/repos/agntia-ciberseguridad ]]; then
+ args+=(--bind /workspace/repos/agntia-ciberseguridad /workspace/repos/agntia-ciberseguridad)
+fi
 # Use the native gh credential helper without writing a token to Git config.
 # Limit automatic credential lookup to github.com HTTPS.
 if [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then

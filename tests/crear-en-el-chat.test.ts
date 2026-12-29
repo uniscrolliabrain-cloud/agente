@@ -43,6 +43,8 @@ test("Crear en el chat: la imagen sale en su tarjeta, se guarda y se apunta lo q
   assert.match(String((await usa(set(ia, "m2"), "crear_video", { descripcion: "The fox walks", segundos: 30 })).error), /no válidos/);
   falla = true; await usa(set(ia, "m3"), "crear_imagen", { descripcion: "A cat" });
   const mala = (await until(ve, (l) => l.some((x) => x.messageId === "m3" && x.estado === "fallo"))).find((x) => x.messageId === "m3")!; assert.match(mala.error!, /saldo/);
+  // El vídeo se guarda por detrás: se espera a que acabe, y tiene que haber salido bien.
+  const filmado = (await until(ve, (l) => l.every((x) => x.estado === "hecho" || x.estado === "fallo"))).find((x) => x.messageId === "m2")!; assert.equal(filmado.estado, "hecho"); assert.match(filmado.nombre!, /\.mp4$/);
 });
 
 test("Gasto: por día, semana y mes, por agente y por modelo, sin enseñar llaves", async (t) => {
