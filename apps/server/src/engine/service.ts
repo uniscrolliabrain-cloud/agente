@@ -553,6 +553,18 @@ export class AgentService {
     return rows.map(row => ({ ...row, tenantId: null }));
   }
 
+  /** BAJA_CIERRA_LO_APROBADO_V1 - lo que se aprobó para alguien que se ha ido y no llegó a empezar se cancela: si algún día vuelve, no sale solo. */
+  private async dropLeft(owner: string, task: AgentTask): Promise<boolean> {
+    if (task.kind !== "operation" || task.status !== "queued" || !task.tenantId || !await this.tenantService?.hasLeft(owner, task.tenantId)) return false;
+    const at = new Date().toISOString(), error = "La persona ya no está en la empresa.";
+    return this.db.transaction(async () => {
+      if (!await this.db.compareAndSwap<AgentTask>(owner, "tasks", task.id, { status: "queued", updatedAt: task.updatedAt }, { status: "cancelled", error, updatedAt: at })) return false;
+      if (task.attempts === 0 && typeof task.state.approvalId === "string")
+        await this.db.compareAndSwap(owner, "actions", task.state.approvalId, { status: "executing", taskId: task.id }, { status: "failed", error, completedAt: at });
+      return true;
+    });
+  }
+
   private inMaintenanceRow<T>(row: { tenantId: string | null; owner: string }, fn: () => Promise<T>): Promise<T> {
     return row.tenantId ? runInTenantScope({ tenantId: row.tenantId, actorId: row.owner }, fn) : fn();
   }
@@ -700,7 +712,7 @@ export class AgentService {
       }
       const taskStatusPage = await this.maintenanceRows<AgentTask>("tasks", 200, ["queued", "scheduled", "running"]);
       for (const row of taskStatusPage) {
-        await this.inMaintenanceRow(row, () => this.publishOutcome(row.owner, row.value)).catch(error =>
+        await this.inMaintenanceRow(row, async () => await this.dropLeft(row.owner, row.value) || this.publishOutcome(row.owner, row.value)).catch(error =>
           backgroundFailure(`publish outcome ${row.value.id}`, error));
       }
       const monitorPage = await this.maintenanceRows<Monitor>("monitors", 500, ["active"]);
