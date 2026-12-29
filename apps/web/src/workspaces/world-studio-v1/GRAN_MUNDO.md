@@ -23,7 +23,7 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `apps/server/src/game-room.ts` | Salas en memoria: recados pequeños con número creciente, presentes por TTL de 45 s, sin datos personales |
 
 Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.tsx` (botón en Tus mundos),
-`live/WorldStudio.tsx` (abre un v2 en `GranMundo`), `live/worlds.ts` (tipos con los dos documentos),
+`live/WorldStudio.tsx` (la entrada: abre siempre `GranMundo`), `live/worlds.ts` (tipos con los dos documentos),
 `PlayMode.tsx` (`exitLabel` y `talk` para reutilizar los mandos) y `apps/server/src/worlds.ts` (acepta v1 y v2).
 
 ## Qué cumple de la lista (25 dic 2026)
@@ -244,6 +244,10 @@ Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
 - **Pantalla** `live/FichaPersonaje.tsx`: menú del juego › Personajes, o «Diseñar su voz y su guion» en Cerebro. Trabaja sobre una copia hasta «Guardar».
 - **Edificios por dentro** (INTERIOR_V1): `starter/interiores.json` guarda paredes, suelos y techos de `agntia/loft-oficina` y `agntia/sala-academia`. **Figura hecha:** `who.modelo` (`personas.ts`, `live/figura-hecha.ts`); si no carga, sale el muñeco. Al aligerar una figura, la cara entera va pegada al hueso `Head`: si la barbilla cuelga del cuello, se estira al andar. **Motos:** `agntia/moto` y `agntia/moto-peque` (al 60 %) se conducen como un coche, con el gesto `Montar`; las figuras hechas llevan las manos al puño (`PUNO` en `open-engine.ts`).
 - **Límites:** entre dos móviles, cada uno ve a los acompañantes del suyo. Los despachos laterales de la oficina están cerrados con cristal.
+
+## Entrar en el juego (ENTRADA_V1)
+
+[entrada.ts](live/entrada.ts) elige el mundo que se abre: el último jugado, el más reciente, uno antiguo traído al gran mundo o uno nuevo. Ante un fallo pasajero reintenta durante unos 23 segundos. Si no puede, `WorldStudio.tsx` enseña el aviso con «Reintentar». **El estudio antiguo (`WorldStudioWorkspace` con el mundo de 100 × 100 m) no debe usarse como plan B.** Pruebas: `apps/web/tests/entrada-mundo.test.ts`.
 
 ## Mandos: construir, jugar y rodar
 

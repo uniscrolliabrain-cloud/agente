@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { BIG_CHUNK, BIG_CHUNKS, BIG_HALF, BIG_SEED, bigDocSchema, isBigDoc, storedWorldDocSchema, toBigDoc, worldDocSchema } from "../../../packages/domain/src/world-doc";
 import { BOUNCE_COLORS, BOUNCE_HEIGHT, bounceRadius, bounceTop, chunkIndexAt, chunkKey, chunkProps, dockOf, farCells, heightAt, ISLAND, islandLanding, LAKE, nearPathTiles, PATH_COLORS, pathsOf, pickQuality, SPAWN, surfaceAt, trailBrightness, TRAIL_SECONDS, treeClimb, WATER_Y, waveAt, zipLineOf, ZONES, zoneAt } from "../src/workspaces/world-studio-v1/live/worldgen";
 import { chunkBudget, chunksToDrop, farHideRadius, lodFor, planChunks } from "../src/workspaces/world-studio-v1/live/streaming";
-import { emptyWorld } from "../src/workspaces/world-studio-v1/live/doc";
+import { emptyWorld } from "./mundo-viejo";
 
 const S = BIG_SEED;
 

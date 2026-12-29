@@ -68,14 +68,11 @@ Nada queda en bucle salvo las animaciones del personaje que se elijan. Con «red
 ## Conectar el motor
 Un renderer es un componente que acepta `RendererProps`. Debe llamar a `onSelect` y `onCamera`. `box` es la caja proyectada de cada entidad, de 0 a 1. Si el motor usa el arrastre lateral para girar la cámara, no debe llamar a `onSpareDrag`; a Personajes y Recursos se entra entonces por el menú derecho.
 
-## Qué funciona hoy (MUNDO_3D_V1)
-Gaming abre `live/WorldStudio.tsx`: el mismo estudio con un mundo de verdad detrás.
-- `live/doc.ts`: el documento del mundo (`packages/domain/src/world-doc.ts`), cambios puros y deshacer. `live/engine.ts`: PlayCanvas, se descarga aparte y solo pinta cuando algo cambia. `live/LiveRenderer.tsx`: dedos, nombres y viñetas. `live/doll.ts`: el muñeco de Personajes en 3D.
-- Piezas: `starter/` (57 de KayKit, CC0) van en la app; las del World Computer llegan por `/api/mundos/piezas` si responde (`WORLD_ASSETS_URL`, por defecto `http://127.0.0.1:8810`).
+## Qué se abre en Gaming
+`live/WorldStudio.tsx` busca tu mundo (`live/entrada.ts`) y abre siempre `live/GranMundo.tsx`. Si el servidor falla, lo dice y ofrece reintentar. El estudio antiguo (plaza de 100 × 100 m, con su propio motor) se quitó el 29 de diciembre de 2026.
+- `live/doc.ts`: cómo se crea una persona. `live/doll.ts`: el muñeco de Personajes en 3D.
+- Piezas: `starter/` van en la app; las del World Computer llegan por `/api/mundos/piezas` si responde (`WORLD_ASSETS_URL`, por defecto `http://127.0.0.1:8810`).
 - Se guarda solo en `/api/mundos`; en la demo, en el navegador. Compartido: lo edita todo el equipo; si dos cambian a la vez, gana el primero y al otro se le avisa.
-- Jugar: joystick, choques, saltar, hablar con vecinos y conducir. Los vecinos siguen rutinas. El micrófono abre la llamada con quien esté en el chat.
-- Sin WebGL se queda la foto de antes (`PhotoRenderer`).
-- **Falta:** cerebro con IA de los vecinos (se guarda, aún no conversa), que Gonzo construya desde el chat, varios jugadores a la vez y sonido. «Gravedad» solo cambia el salto; «Jugadores» solo se guarda.
 
 ## Pruebas
 `npx tsx --test apps/web/tests/world-studio.test.ts apps/web/tests/mundo-3d.test.ts apps/web/tests/gran-mundo.test.ts tests/mundos.test.ts`

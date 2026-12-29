@@ -1337,7 +1337,12 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
-  agent.ownAgent = async (tenantId, owner = "", threadId) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId)) : null;
+  agent.ownAgent = async (tenantId, owner = "", threadId) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId, async (que, quien, mensaje) => {
+    // CUIDADO_JUEGO_V1 - se avisa a quien dirige sin copiar lo escrito: lo lee en los chats.
+    const cuentas = (await accounts.all(tenantId)).filter((a) => a.userId !== owner), nombre = (await users.getById(owner))?.name ?? "Alguien";
+    for (const a of cuentas) if ((await tenantService.findMembership(a.userId, tenantId))?.role === "owner")
+      await agent.notify(a.userId, que.aviso === "peligro" ? "Mira este chat cuanto antes" : "Mira este chat", `${nombre} ha escrito a ${quien === "maya" ? "Maya" : "Gonzo"} algo que conviene que leas. Está en sus chats.`, undefined, `cuidado:${owner}:${threadId}:${mensaje}`);
+  })) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);

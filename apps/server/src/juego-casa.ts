@@ -6,6 +6,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
+import { backgroundFailure } from "./log.ts";
+import { cuida, type Cuidado } from "./juego-cuidado.ts";
 import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 
 const CASA = "juego-casa", AGENTES = "agentes", MENSAJES = "mensajes", PRESENCIA = "presencia";
@@ -22,9 +24,15 @@ export async function leeAgente(db: Db, id: Quien): Promise<Agente> {
   return { frase, como, recuerdos };
 }
 /** El chat de LAIA es aquí el de Maya; cualquier otro, el de Gonzo. */
-export async function agenteDelChat(db: Db, owner: string, threadId?: string) {
+export async function agenteDelChat(db: Db, owner: string, threadId?: string, avisa?: (que: Cuidado, quien: Quien, mensaje: string) => Promise<void>) {
   const hilo = threadId ? await db.get<{ id: string; agent?: string }>(owner, "threads", threadId) : null, id: Quien = hilo?.agent === "laia" ? "maya" : "gonzo";
-  return { prompt: promptDe(await leeAgente(db, id), id), tools: ["remember_fact"] };
+  return { prompt: promptDe(await leeAgente(db, id), id), tools: ["remember_fact"],
+    /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */
+    antes: async (texto: string, mensaje: string): Promise<string | null> => {
+      const que = cuida(texto); if (!que) return null;
+      await avisa?.(que, id, mensaje).catch((e: unknown) => backgroundFailure("aviso a quien dirige el espacio de juegos", e, { owner }));
+      return que.respuesta;
+    } };
 }
 
 export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null }
