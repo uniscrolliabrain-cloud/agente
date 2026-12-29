@@ -1,9 +1,10 @@
 /* MEDIATECA_V1 - Conocimiento: pestañas, mediateca y buscador. Paleta claro-v3 / oscuro-v3. */
-.kw-home { min-height: 100%; background: var(--cv3-bg, #fff); color: var(--cv3-ink, #2b1d36); font-family: Manrope, system-ui, sans-serif; }
-.kw-home-tabs { display: flex; gap: 6px; padding: 18px clamp(16px, 4vw, 40px) 0; overflow-x: auto; scrollbar-width: none; }
-.kw-home-tabs button { border: 0; background: transparent; color: var(--cv3-muted, #6f6378); font: 600 14px/1 Manrope, sans-serif; padding: 10px 14px; border-radius: 999px; white-space: nowrap; cursor: pointer; }
-.kw-home-tabs button[aria-current="page"] { background: var(--cv3-fill, #f3eef8); color: var(--cv3-ink, #2b1d36); font-weight: 700; }
-.kw-home .agntia-workspace.kw { min-height: auto; }
+.kn-root { --cv3-bg: var(--pz-bg); --cv3-ink: var(--pz-ink); --cv3-muted: var(--pz-muted); --cv3-muted-2: var(--pz-muted); --cv3-fill: var(--pz-soft); --cv3-fill-2: var(--pz-soft); --cv3-card: var(--pz-card); --cv3-line: var(--pz-line); --cv3-line-strong: var(--pz-line-2); --cv3-accent: var(--pz-violet); --cv3-grad: var(--pz-grad); }
+.kn-root .mt-root { max-width: none; padding: 0; } .kn-root .mt-head { align-items: center; } .kn-root .mt-head p { margin: 0; font-size: 15px; line-height: 1.45; }
+.kn-root .mt-search input { outline: none !important; } .kn-root .mt-search:focus-within { box-shadow: 0 0 0 2px var(--pz-violet); }
+.kn-root .mt-upload { flex: none; min-height: 44px; padding: 0 20px; } .kn-root .mt-upload { background: var(--pz-grad); color: #fff; }
+.pz-root.kn-root .mt-chips button { min-height: 44px; padding: 0 14px; border: 1px solid var(--pz-line-2); } .pz-root.kn-root .mt-chips button[aria-pressed="true"] { border-color: transparent; background: var(--pz-chip); color: var(--pz-chip-ink); }
+.pz-root.kn-root .mt-card { padding: 0; border: 1px solid var(--pz-line); background: var(--pz-card); }
 
 .mt-root { position: relative; padding: 18px clamp(16px, 4vw, 40px) 48px; max-width: 1180px; margin: 0 auto; }
 .mt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }

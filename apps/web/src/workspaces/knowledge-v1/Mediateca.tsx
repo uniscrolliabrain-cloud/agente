@@ -86,8 +86,7 @@ export default function Mediateca() {
       onDrop={onDrop}>
       <header className="mt-head">
         <div>
-          <h2>Mediateca</h2>
-          <p>Vídeos, reels, fotos, guía de marca y todo el material de la empresa.</p>
+          <p>Vídeos, fotos, la guía de tu marca y todo el material de tu empresa.</p>
         </div>
         <button className="mt-upload" onClick={() => input.current?.click()}>
           <Upload size={17} strokeWidth={2} aria-hidden="true" /> Subir

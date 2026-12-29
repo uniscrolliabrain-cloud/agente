@@ -88,8 +88,16 @@ test("the owner reads documents, tasks and SOP catalog of the active company onl
   }
 });
 
+// REPASO_V1 - Conocimiento: lo que sube una empresa no se ve en otra. Los recuerdos se comprueban en tests/core-09/failure-lesson.test.ts.
+test("las fotos y archivos de Conocimiento son solo de su empresa", async () => {
+  const form = new FormData(); form.append("file", new File(["tarifas"], "tarifas.txt", { type: "text/plain" }));
+  const up = await call(tokenA, "/api/mediateca", { method: "POST", body: form }); assert.ok(up.status < 300, String(up.status));
+  const list = async (token: string) => ((await (await call(token, "/api/mediateca")).json()) as { items: { name: string }[] }).items.map((i) => i.name);
+  assert.deepEqual(await list(tokenA), ["tarifas.txt"]); assert.deepEqual(await list(tokenB), []);
+});
+
 test("without a session the read spaces answer 401 and return no data", async () => {
-  for (const path of ["/api/portfolio/projects", "/api/documents", "/api/agent/tasks", "/api/chat-sop-catalog"]) {
+  for (const path of ["/api/portfolio/projects", "/api/documents", "/api/agent/tasks", "/api/chat-sop-catalog", "/api/mediateca", "/api/cognition-v2/memories?kind=semantic&limit=50"]) {
     const response = await server.app.request(path);
     assert.equal(response.status, 401, path);
   }

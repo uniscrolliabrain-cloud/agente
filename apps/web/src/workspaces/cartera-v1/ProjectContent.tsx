@@ -1,32 +1,33 @@
-// CARTERA_VIVA_V1 - lo que hay dentro de un proyecto, repartido en sus pestañas.
+// CARTERA_VIVA_V1 - lo que hay dentro de un proyecto: de qué va, cómo está, sus notas y lo entregado.
 import { useEffect, useState } from "react";
-import { getProject, type ProjectDetail } from "../../api/projects";
+import { getProject, updateProject, type ProjectDetail, type ProjectStatus } from "../../api/projects";
 import { useTalkTo } from "../../hooks/useTalkTo";
+import { said } from "../piel-v1/Pedir";
 
+const ESTADOS: readonly [ProjectStatus, string][] = [["active", "Activo"], ["paused", "En pausa"], ["completed", "Terminado"], ["archived", "Archivado"]];
 const day = (iso: string) => (Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleDateString("es-ES", { dateStyle: "medium" }) : "");
 /** `revision` cambia cuando el proyecto cambia: se vuelve a leer sin vaciar la ficha. */
-export default function ProjectContent({ id, name, revision, part }: { id: string; name: string; revision: string; part: string }) {
-  const [loaded, setLoaded] = useState<ProjectDetail | null>(null);
-  const [failed, setFailed] = useState(false);
+export default function ProjectContent({ id, name, revision, onChanged, onLeave }: { id: string; name: string; revision: string; onChanged: () => void; onLeave: () => void }) {
+  const [project, setProject] = useState<ProjectDetail | null>(null), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false), [bad, setBad] = useState("");
   const talk = useTalkTo("laia");
   useEffect(() => {
-    let active = true;
-    setFailed(false);
-    getProject(id).then((p) => { if (active) setLoaded(p); }, () => { if (active) setFailed(true); });
+    let active = true; setFailed(false);
+    getProject(id).then((p) => { if (active) setProject(p); }, () => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [id, revision]);
-  const project = loaded?.id === id ? loaded : null;
-  if (!project) return failed ? <p role="alert">No se ha podido abrir su contenido.</p> : <p role="status">Abriendo su contenido…</p>;
-  const notes = project.blocks.filter((b) => b.text.trim());
-  if (part === "Desarrollo") return notes.length
-    ? <ul>{notes.map((b) => <li key={b.id}>{b.type === "checklist" ? `${b.checked ? "Hecho" : "Pendiente"}: ` : ""}{b.text}</li>)}</ul>
-    : <p>Todavía no hay notas ni pasos en este proyecto.</p>;
-  if (part === "Actividad") return project.artifacts.length
-    ? <ul>{[...project.artifacts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((a) => <li key={a.id}><strong>{a.title}</strong> · {day(a.createdAt)}<br />{a.summary}</li>)}</ul>
-    : <p>Todavía no se ha entregado nada en este proyecto.</p>;
-  if (part === "Galería") return <p>Todavía no hay imágenes en este proyecto.</p>;
+  if (!project) return failed ? <p className="pz-error" role="alert">No he podido abrir este proyecto.</p> : <p className="pz-quiet" role="status">Abriendo…</p>;
+  const move = async (status: ProjectStatus) => {
+    setBusy(true); setBad("");
+    try { const p = await updateProject(id, { status }, project.updatedAt); setProject({ ...project, ...p }); onChanged(); } catch (e) { setBad(said(e)); } finally { setBusy(false); }
+  };
+  const notes = project.blocks.filter((b) => b.text.trim()), done = [...project.artifacts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return <>
-    <p>{project.description || "Este proyecto todavía no tiene descripción."}</p>
-    {talk && <button type="button" onClick={() => talk(`Quiero avanzar en el proyecto «${name}». `)}>Hablarlo con LAIA</button>}
+    {project.description && <p>{project.description}</p>}
+    <div className="pz-wrap" role="group" aria-label="Cómo está">{ESTADOS.map(([s, label]) => <button key={s} type="button" className="pz-second" aria-pressed={project.status === s} disabled={busy} onClick={() => { if (s !== project.status) void move(s); }}>{label}</button>)}</div>
+    {bad && <p className="pz-error" role="alert">{bad}</p>}
+    {notes.length > 0 && <section className="cu-part"><h3>Notas y pasos</h3><ul>{notes.map((b) => <li key={b.id}>{b.type === "checklist" && <small>{b.checked ? "Hecho" : "Pendiente"}</small>}{b.text}</li>)}</ul></section>}
+    {done.length > 0 && <section className="cu-part"><h3>Lo que ha entregado tu equipo</h3><ul>{done.map((a) => <li key={a.id}><small>{day(a.createdAt)}</small><b>{a.title}</b><br />{a.summary}</li>)}</ul></section>}
+    {!notes.length && !done.length && <p className="pz-quiet">Todavía no hay notas ni entregas.</p>}
+    {talk && <button type="button" className="pz-main" onClick={() => { onLeave(); talk(`Quiero avanzar en el proyecto «${name}». `); }}>Hablarlo con LAIA</button>}
   </>;
 }

@@ -41,10 +41,10 @@ function Start({ home, onDone }: { home: MailHome; onDone: () => void }) {
   if (!home.owner) return <div className="pz-empty"><p>Todavía no tienes ninguna dirección de correo. Te la da quien dirige la empresa.</p></div>;
   return (
     <form className="pz-empty" onSubmit={(e) => { e.preventDefault(); setBusy(true); prepareBoxes(mine).then(onDone, (x) => { setError(said(x)); setBusy(false); }); }}>
-      <p>Elige tu dirección. También se crea una para cada agente.</p>
-      <label className="cor-mine"><input aria-label="Tu dirección" autoCapitalize="none" spellCheck={false} value={mine} onChange={(e) => setMine(e.target.value.trim().toLowerCase())} /><span>@{home.domain}</span></label>
-      {error && <p role="alert">{error}</p>}
-      <button className="pz-main" disabled={!mine || busy}>Crear direcciones</button>
+      <h2>Tu correo propio</h2><p>Elige tu dirección. También se crea una para cada agente.</p>
+      <label className="cor-mine"><input aria-label="Tu dirección" placeholder="tu nombre" autoCapitalize="none" spellCheck={false} value={mine} onChange={(e) => setMine(e.target.value.trim().toLowerCase())} /><span>@{home.domain}</span></label>
+      {error && <p className="pz-error" role="alert">{error}</p>}
+      <button className="pz-main" disabled={!mine || busy}>{busy ? "Un momento…" : "Crear"}</button>
     </form>
   );
 }
