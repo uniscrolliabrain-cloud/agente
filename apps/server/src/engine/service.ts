@@ -188,6 +188,8 @@ export class AgentService {
   private readonly sopExecutor: SOPExecutor;
   /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
   readonly operations: OperationExecutor;
+  /** Cerrar una operación incierta pasa por la puerta: es donde están su recibo y su permiso. */
+  reconcileOperation?: (receiptId: string, outcome: "executed" | "not_executed", note: string | undefined, ctx: import("./authz/pdp.ts").PolicyContext) => Promise<unknown>;
   slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
@@ -868,7 +870,7 @@ export class AgentService {
           "system.maintenance",
           { kind: "system", id: "consolidate-turn" },
           { tasks: 0, monitors: 0 },
-          { dedupeKey: `consolidate:${turnId}` },
+          { tenantId, dedupeKey: `consolidate:${turnId}` },
         );
       }
     } catch {
@@ -937,7 +939,7 @@ export class AgentService {
               "system.maintenance",
               { kind: "system", id: "consolidate" },
               { tasks: 0, monitors: 0 },
-              { dedupeKey: `consolidate:${turn.id}` },
+              { tenantId, dedupeKey: `consolidate:${turn.id}` },
             );
           }
         }
@@ -3190,6 +3192,15 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     void owner;
   }
 
+  /** Con qué certeza acabó: lo dice el recibo de la operación y, en lo demás, si quedó algo por comprobar. */
+  operationEffect?: (tenantId: string, receiptId: string) => Promise<"confirmed" | "accepted" | "unknown" | undefined>;
+  private async outcomeEffect(task: AgentTask) {
+    if (task.status !== "succeeded" && task.status !== "failed") return undefined;
+    const receiptId = task.kind === "operation" ? (task.state.operation as { decisionId?: string } | undefined)?.decisionId : undefined;
+    if (receiptId && task.tenantId && this.operationEffect) return this.operationEffect(task.tenantId, receiptId);
+    return task.status === "failed" && task.state.reconciliationRequired === true ? "unknown" as const : undefined;
+  }
+
   private async publishOutcome(owner: string, saved: AgentTask) {
     const task = await this.getTask(owner, saved.id);
     const scope = currentTenantScope();
@@ -3204,12 +3215,14 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       : undefined;
     if (type) {
       if (!this.bus) throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
-      const publicationKey = "task-outcome:v1:" + canonicalDigest([
-        transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt,
-      ]);
+      const effect = await this.outcomeEffect(transition);
+      const key = [transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt];
+      // Lo publicado antes de contar el efecto conserva su clave.
+      const publicationKey = effect ? "task-outcome:v2:" + canonicalDigest([...key, effect]) : "task-outcome:v1:" + canonicalDigest(key);
       const payload = {
         taskId: transition.id,
         title: transition.title.slice(0, 200),
+        ...(effect ? { effect } : {}),
         ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
         ...(type === "task.completed" && howItWent(transition) !== "done" ? { outcome: howItWent(transition)! } : {}),
         ...(transition.assignedTo ? { agent: transition.assignedTo.slice(0, 200) } : {}),
@@ -3254,7 +3267,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } else if (task.status === "failed") {
       await this.notify(
         owner,
-        "Un trabajo no ha salido bien",
+        await this.outcomeEffect(task) ? "Hay que comprobar si se hizo" : "Un trabajo no ha salido bien",
         task.error ?? task.title,
         task.id,
         `task-error:${task.id}:${task.attempts}`,

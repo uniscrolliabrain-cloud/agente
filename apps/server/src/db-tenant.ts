@@ -85,6 +85,13 @@ export class TenantScopedStore {
     return this.forOwner(owner, key => this.store.list<T>(key, kind, options));
   }
 
+  /** Consulta de solo lectura en la partición de una empresa: recibe su clave física y respeta el ámbito en curso. */
+  async companyQuery<T>(tenantId: string, query: (key: string) => [string, unknown[]]): Promise<T[]> {
+    const scope = currentTenantScope();
+    if (scope && scope.tenantId !== tenantId) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+    return this.withTenant(tenantId, () => this.store.rawQuery<T>(...query(tenantPrefix(tenantId) + tenantId)));
+  }
+
   async listPaged<T = Record<string, unknown>>(
     owner: string,
     kind: string,

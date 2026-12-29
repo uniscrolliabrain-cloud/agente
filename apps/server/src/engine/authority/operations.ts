@@ -9,6 +9,7 @@ import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
 import { runProcedure } from "./procedure.ts";
+import { publishedProcedure } from "./procedures.ts";
 import { digest as authorityDigest, KERNEL_OWNER, proposalDigest } from "./gate.ts";
 
 export const operationStateSchema = z.strictObject({
@@ -57,6 +58,12 @@ export class OperationExecutor {
       if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId || decision.owner !== owner || decision.owner !== actorId || decision.roleId !== roleId)
         throw Error("OPERATION_DECISION_REVOKED");
       if (decision.reviewId && task.state.approvalId !== decision.reviewId) throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      // Retirarlo, o quitarlo del rol, para lo que aún no ha salido. Publicar otra versión no: se hace lo que se aprobó.
+      if (op.operation === `procedure:${op.procedure.id}`) {
+        const role = await this.deps.store.get<{ sops?: string[]; active?: boolean }>(task.tenantId!, "agent-roles", roleId);
+        if (!await publishedProcedure(this.deps.store, task.tenantId!, op.procedure.id) || !role || role.active === false || !role.sops?.includes(op.procedure.id))
+          throw Error("OPERATION_PROCEDURE_RETIRED");
+      }
       if (decision.proposerKind === "slow") {
         if (!decision.reviewId || !decision.revision) throw Error("SLOW_PROVENANCE_DENIED");
         const review = await this.deps.store.get<{ status: string; tenantId: string; taskId: string; operationDecisionId: string; principal: string;

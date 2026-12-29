@@ -119,8 +119,24 @@ export async function recoverListener(db: TenantScopedStore, bus: Pick<EventBus,
     return count;
   });
 }
+export const notificationsListener = (db: TenantScopedStore): DurableListener =>
+  ({id:"business-notification-replay-v1",windowMs:RECOVERY_FIRST_WINDOW_MS,project:event=>projectNotificationEvent(db,event)});
 export const recoverNotifications = (db: TenantScopedStore, bus: Pick<EventBus,"replayTenant">, tenantId:string):Promise<number> =>
-  recoverListener(db,bus,tenantId,{id:"business-notification-replay-v1",windowMs:RECOVERY_FIRST_WINDOW_MS,project:event=>projectNotificationEvent(db,event)});
+  recoverListener(db,bus,tenantId,notificationsListener(db));
+
+/** APARTADO_REINTENTO_V1 - vuelve a intentar uno apartado, a mano. Usa la misma proyección que el repaso, que no repite nada hacia
+ * fuera; no mueve la posición de los demás. Si falla, sigue apartado. */
+export async function retrySetAside(db: TenantScopedStore, tenantId: string, listener: DurableListener, eventId: string): Promise<boolean> {
+  return runInTenantScope({tenantId,actorId:tenantId},async()=>{
+    const row=await db.get<{id:string;owner:string;retriedAt?:string}>(tenantId,"events-set-aside",`${listener.id}:${eventId}`);
+    if(!row||row.retriedAt)return false;
+    const event=await db.get<SystemEvent>(row.owner,"system-events",eventId);
+    if(!event||event.tenantId!==tenantId||event.owner!==row.owner)return false;
+    await runInTenantScope({tenantId,actorId:event.owner},()=>listener.project(event));
+    await db.put(tenantId,"events-set-aside",{...row,retriedAt:new Date().toISOString()});
+    return true;
+  });
+}
 
 export function startNotificationsConsumer(
   owners: string[],
