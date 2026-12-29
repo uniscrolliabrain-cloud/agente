@@ -47,6 +47,7 @@ test("Crear en el chat: la imagen sale en su tarjeta, se guarda y se apunta lo q
   assert.equal(await cuantos(), habia); assert.equal(pedidas.length, 1); await pon(`empresa:${media!.id}`, { leer: null }); await pon("empresa", { crear: null });
   assert.match(String((await usa(set(undefined), "archivo_llevar", { archivo: "5f0c2b6e-0000-4000-8000-000000000000", donde: "drive" })).error), /no está entre los tuyos/);
   const v = await usa(set(ia, "m2"), "crear_video", { descripcion: "The fox walks", segundos: 3, foto: media!.id }); assert.equal(v.en_marcha, true); assert.match(String((pedidas.at(-1) as { foto: string }).foto), /^data:image\/png/);
+  const videos = await until(ve, (l) => l.some((x) => x.messageId === "m2" && x.estado === "hecho")); const video = videos.find((x) => x.messageId === "m2"); assert.equal(video!.tipo, "video"); assert.match(video!.nombre!, /\.mp4$/);
   assert.match(String((await usa(set(ia, "m2"), "crear_video", { descripcion: "The fox walks", segundos: 30 })).error), /no válidos/);
   falla = true; await usa(set(ia, "m3"), "crear_imagen", { descripcion: "A cat" });
   const mala = (await until(ve, (l) => l.some((x) => x.messageId === "m3" && x.estado === "fallo"))).find((x) => x.messageId === "m3")!; assert.match(mala.error!, /saldo/);
