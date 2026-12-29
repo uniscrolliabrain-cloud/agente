@@ -1,6 +1,6 @@
 # El camino: de lo que hay a un sistema que trabaja, lo cuenta y lo recuerda
 
-**Claude Code · 28-12-2026 · Código:** `main` en `252f7fd1c` · **Encargo y visión:** [README](README.md)
+**Claude Code · 28-12-2026 · Código:** `main` en `252f7fd1c` · **Encargo y visión:** [README](../README.md)
 
 La [primera auditoría](audit%20claude%20cli.md) dice **qué falta**. Esta contesta otra pregunta del fundador: **¿cómo llega el código desde lo que es hasta que todo esté conectado, los agentes hagan el trabajo, lo recuerden como suyo y se pueda manejar en automático?**
 
@@ -22,7 +22,7 @@ Son arreglos de unión, no sistemas nuevos. **Con tres retoques en una copia des
 
 ## 2. Cómo se ha comprobado
 
-Se arrancó la aplicación real en memoria, con los ocho profesionales, un modelo simulado, base de datos vacía, sin claves y con las llamadas web bloqueadas. **Coste: cero. Llamadas a internet: cero.** Las dos comprobaciones están en [`comprobaciones/`](comprobaciones/) y cualquier agente puede repetirlas.
+Se arrancó la aplicación real en memoria, con los ocho profesionales, un modelo simulado, base de datos vacía, sin claves y con las llamadas web bloqueadas. **Coste: cero. Llamadas a internet: cero.** Las dos comprobaciones están en [`comprobaciones/`](../../pendientes/coherencia-transversal/comprobaciones/) y cualquier agente puede repetirlas.
 
 Lo que esto **no** demuestra: la calidad de las respuestas (el modelo era simulado; se mira qué le llega, no qué contesta) ni que la configuración sea idéntica a la de producción. El correo y la cita aprobados también eran simulados.
 

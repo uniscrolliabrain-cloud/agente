@@ -12,8 +12,8 @@ Ejecutado con datos inventados, sin red, sin modelos y con una base vacía. «Le
 
 | | Hallazgo | Cómo se sabe | Dónde |
 |---|---|---|---|
-| 1 | **Una llamada de teléfono puede hacerse dos veces.** Si el proveedor tarda y no se sabe si marcó, se borra la reserva. Al repetir con la misma clave, vuelve a marcar. El propio cliente avisa de que el resultado es incierto, pero la ruta no distingue ese caso | Ejecutado: una clave, dos peticiones de marcar. [`llamada.mts`](comprobaciones/llamada.mts) | `voice-routes.ts` |
-| 2 | **Borrar un chat no borra lo que se recuerda de él.** Desaparece de la lista, pero su resumen se entrega al agente en un chat nuevo. Los mensajes siguen también en el diario. La pantalla no lo avisa | El resumen, ejecutado: [`borrado.mts`](comprobaciones/borrado.mts). El diario, leído | `threads-routes.ts`, `engine/cognition/v2/conversation-summary.ts` |
+| 1 | **Una llamada de teléfono puede hacerse dos veces.** Si el proveedor tarda y no se sabe si marcó, se borra la reserva. Al repetir con la misma clave, vuelve a marcar. El propio cliente avisa de que el resultado es incierto, pero la ruta no distingue ese caso | Ejecutado: una clave, dos peticiones de marcar. [`llamada.mts`](../comprobaciones/llamada.mts) | `voice-routes.ts` |
+| 2 | **Borrar un chat no borra lo que se recuerda de él.** Desaparece de la lista, pero su resumen se entrega al agente en un chat nuevo. Los mensajes siguen también en el diario. La pantalla no lo avisa | El resumen, ejecutado: [`borrado.mts`](../comprobaciones/borrado.mts). El diario, leído | `threads-routes.ts`, `engine/cognition/v2/conversation-summary.ts` |
 | 3 | **Un corte en mal momento deja una ficha sin su aviso.** Se mató el proceso entre guardar y avisar: quedó la ficha y ningún aviso | Ejecutado con PostgreSQL y un corte real. El control sin corte guarda los dos | `fichas.ts`, `app.ts` |
 | 4 | **Las acciones aprobadas avisan igual que las fichas**, después de guardar y sin clave. No se ha encontrado quien recupere ese aviso | Leído | `actions.ts` |
 | 5 | **Las alertas del sistema no llegan a nadie.** Las generales solo se escriben en el registro interno; las de observación hay que ir a mirarlas. Sí llega un aviso cuando fallan diez tareas en una hora | Leído | `index.ts` (`LogAlertHandler`), `engine/observation/alerts.ts` |
@@ -88,7 +88,7 @@ El sistema se da por cerrado cuando todo esto se cumple **en cada zona**, con pr
 
 1. **Al borrar un chat, ¿se olvida también lo aprendido en él?** Hoy no. Puede ser siempre, nunca o preguntarlo al borrar, pero la pantalla debería decirlo.
 2. **El diario guarda las palabras de las personas y no se ha encontrado forma de borrarlas.** Falta decidir cuánto se conservan y qué se hace si alguien pide su borrado. Conviene que lo mire quien lleve la parte legal.
-3. **El grafo multicapa sigue «aparcado»** en la [lista de pendientes](../LISTA.md), y el repositorio en [cierre](../CIERRE.md). «Se hace todo» lo contradice: hay que actualizarlo antes de que alguien empiece.
+3. **El grafo multicapa sigue «aparcado»** en la [lista de pendientes](../../pendientes/LISTA.md), y el repositorio en [cierre](../../pendientes/CIERRE.md). «Se hace todo» lo contradice: hay que actualizarlo antes de que alguien empiece.
 
 ## 6. Lo que sigue sin comprobarse
 

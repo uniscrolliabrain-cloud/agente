@@ -85,9 +85,9 @@ Todo avisa → cada aviso lleva su agente → el grafo lo une → Slow y Present
 
 ## 7. Pendiente de decidir por el fundador
 
-- La [lista de pendientes](../LISTA.md) tiene el grafo de varias capas y la atención global como «aparcado: no conectar hasta que la medición lo pida». El fundador los describe como la base. **Hay que decidir cuál manda**; aquí no se ha cambiado.
-- El repositorio está en [cierre](../CIERRE.md) y no abre frentes nuevos. Falta decidir cuándo se retoma esto.
-- Los sprints hechos por el runtime (23 de diciembre) se archivaron el 26 y se conservan: ver [Guardado](../GUARDADO.md). Son un antecedente de «el runtime lo hace y el agente lo cuenta», no la solución completa.
+- La [lista de pendientes](../../pendientes/LISTA.md) tiene el grafo de varias capas y la atención global como «aparcado: no conectar hasta que la medición lo pida». El fundador los describe como la base. **Hay que decidir cuál manda**; aquí no se ha cambiado.
+- El repositorio está en [cierre](../../pendientes/CIERRE.md) y no abre frentes nuevos. Falta decidir cuándo se retoma esto.
+- Los sprints hechos por el runtime (23 de diciembre) se archivaron el 26 y se conservan: ver [Guardado](../../pendientes/GUARDADO.md). Son un antecedente de «el runtime lo hace y el agente lo cuenta», no la solución completa.
 
 ## 8. Qué pasa cuando algo falla
 

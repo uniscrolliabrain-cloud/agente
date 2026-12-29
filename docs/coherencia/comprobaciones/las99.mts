@@ -1,7 +1,7 @@
 // Ejecuta las 99 recetas del catálogo en memoria, con modelo simulado y sin red, y cuenta cómo acaban.
-// Uso: env -i PATH="$PATH" HOME=/tmp node_modules/.bin/tsx --import ./tests/setup.ts docs/pendientes/coherencia-transversal/comprobaciones/las99.mts
+// Uso: env -i PATH="$PATH" HOME=/tmp node_modules/.bin/tsx --import ./tests/setup.ts docs/coherencia/comprobaciones/las99.mts
 import { randomUUID } from "node:crypto";
-const R=new URL("../../../../",import.meta.url).href;
+const R=new URL("../../../",import.meta.url).href;
 const { arrancar, EMPRESAS } = await import(R+"tests/capacidades/harness.ts");
 const { publicar } = await import(R+"scripts/pmv-agentes.ts");
 const { runInTenantScope } = await import(R+"apps/server/src/tenant-scope.ts");

@@ -37,7 +37,7 @@ Las autorizaciones de integración y el alcance de cada trabajo provienen de la 
 
 Al crear un archivo de código, escribe en su primera línea un comentario en español sencillo que diga qué hace: de ahí sale el mapa. Si un archivo pasa a hacer otra cosa, cambia esa frase o la suya en [resumenes.json](docs/mapa/codigo/resumenes.json).
 
-En `docs` hay cuatro carpetas: `mapa`, `manual`, `pendientes` y `legacy`. No crees otras.
+En `docs` hay cinco carpetas: `mapa`, `manual`, `pendientes`, `coherencia` y `legacy`. No crees otras.
 
 ## Coordinación entre ramas
 

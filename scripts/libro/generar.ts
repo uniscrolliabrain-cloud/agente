@@ -178,7 +178,7 @@ export async function generar(version = ""): Promise<Libro> {
 
   // ───────── Documentos: cada apartado es una página ─────────
   const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "inicio";
-  const fila = (f: string) => ["docs/manual/", "docs/mapa/", "docs/pendientes/"].findIndex((d) => f.startsWith(d)) >>> 0;
+  const fila = (f: string) => ["docs/manual/", "docs/mapa/", "docs/pendientes/", "docs/coherencia/"].findIndex((d) => f.startsWith(d)) >>> 0;
   const docs = todos.filter((f) => f.endsWith(".md") && !f.startsWith("docs/mapa/codigo/") && f !== "docs/mapa/CODIGO.md").sort((a, b) => fila(a) - fila(b));
   for (const f of docs) {
     const trozos: { titulo: string; lineas: string[] }[] = [{ titulo: "", lineas: [] }]; let valla = false;
@@ -189,7 +189,7 @@ export async function generar(version = ""): Promise<Libro> {
     const cose = (ls: string[]) => ls.join("\n").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t: string, u: string) => {
       if (/^https?:/.test(u)) return `${t} (${u})`; const [p, h] = u.split("#"), a = p ? normalize(join(dirname(f), decodeURIComponent(p))).replaceAll("\\", "/").replace(/\/$/, "") : f;
       return conocidos.has(a) ? enlace(a.endsWith(".md") ? `doc/${a}${h ? `#${slug(decodeURIComponent(h))}` : ""}` : `archivo/${a}`, t.replace(/`/g, "")) : enlace(`carpeta/${a}`, t.replace(/`/g, "")); }).replace(/<!--[\s\S]*?-->/g, "").trim();
-    const grupo = manual ? "Manual" : f.startsWith("docs/mapa/") ? "Mapa" : f.startsWith("docs/pendientes/") ? "Lo que falta y lo pensado" : f === "CHANGELOG.md" ? "Cambios" : "Otros documentos";
+    const grupo = manual ? "Manual" : f.startsWith("docs/mapa/") ? "Mapa" : f.startsWith("docs/pendientes/") || f.startsWith("docs/coherencia/") ? "Lo que falta y lo pensado" : f === "CHANGELOG.md" ? "Cambios" : "Otros documentos";
     const intro = cose(trozos[0]!.lineas), frase = (c: string) => corta(limpia(c.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, "$1").replace(/^\s*(?:[-*]|\d+\.)\s+/gm, "").replace(/[#*`>|]|---+/g, " ")), 240);
     pon({ id: raiz, parte, grupo, titulo: nombre, resumen: frase(intro) || nombre, cuerpo: partes(intro, hijas.length > 0 && `## Apartados\n\n${lista(hijas.map((h) => enlace(h.id, h.titulo.replace(/[*`]/g, ""))))}`), fuente: f, interna: true, mira: hijas.slice(0, 4).map((h) => h.id) });
     hijas.forEach((h, i) => { const c = cose(h.lineas); pon({ id: h.id, parte, grupo, titulo: `${h.titulo.replace(/[*`]/g, "")}`, resumen: frase(c) || `Apartado de ${nombre}`, cuerpo: partes(`De ${enlace(raiz, nombre)}`, c), fuente: f, interna: true, mira: [raiz, hijas[i + 1]?.id, hijas[i - 1]?.id].filter((x): x is string => Boolean(x)) }); });

@@ -1,13 +1,13 @@
 // Comprueba si, tras borrar un chat, su resumen sigue llegando al agente en un chat nuevo. Base en memoria y datos inventados.
-// Desde la raíz: node --import tsx --import ./tests/setup.ts docs/pendientes/coherencia-transversal/comprobaciones/borrado.mts
+// Desde la raíz: node --import tsx --import ./tests/setup.ts docs/coherencia/comprobaciones/borrado.mts
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
-const { Hono } = await import(pathToFileURL(createRequire(new URL("../../../../apps/server/package.json", import.meta.url)).resolve("hono")).href);
-import { createStore } from "../../../../apps/server/src/db.ts";
-import { installCognitionV2 } from "../../../../apps/server/src/engine/cognition/v2/storage.ts";
-import { ConversationSummaries, SUMMARIES_KIND } from "../../../../apps/server/src/engine/cognition/v2/conversation-summary.ts";
-import * as rutas from "../../../../apps/server/src/threads-routes.ts";
-import { runInTenantScope } from "../../../../apps/server/src/tenant-scope.ts";
+const { Hono } = await import(pathToFileURL(createRequire(new URL("../../../apps/server/package.json", import.meta.url)).resolve("hono")).href);
+import { createStore } from "../../../apps/server/src/db.ts";
+import { installCognitionV2 } from "../../../apps/server/src/engine/cognition/v2/storage.ts";
+import { ConversationSummaries, SUMMARIES_KIND } from "../../../apps/server/src/engine/cognition/v2/conversation-summary.ts";
+import * as rutas from "../../../apps/server/src/threads-routes.ts";
+import { runInTenantScope } from "../../../apps/server/src/tenant-scope.ts";
 const db = await createStore(); await installCognitionV2(db);
 const S = new ConversationSummaries(db, {} as any, async () => null, async () => ""), id: any = { tenantId: "A", actorId: "alice", owner: "alice", policyRevision: "1", purpose: "chat" };
 await db.put("alice", "threads", { id: "chat-1", title: "Privado", updatedAt: new Date().toISOString(), messageCount: 2 } as any); await db.put("alice", "conversations", { id: "chat-1", messages: [] } as any);

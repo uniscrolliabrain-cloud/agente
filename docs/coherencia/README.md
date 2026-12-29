@@ -1,13 +1,15 @@
 # Coherencia transversal: auditorías
 
+**Lo que falta hoy está en [pendientes](pendientes.md).** Lo de abajo es cómo se hicieron las auditorías.
+
 Rama: `coherencia-transversal`. Aquí cada agente deja su auditoría de una misma pregunta: **¿qué le falta al código para ser lo que quiere el fundador?** Es trabajo de lectura. No autoriza a programar, encender, borrar ni unir nada a `main`.
 
 | Auditoría | Quién | Código mirado |
 |---|---|---|
-| [audit claude cli.md](audit%20claude%20cli.md) | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
-| [audit claude nube.md](audit%20claude%20nube.md) | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
-| [audit claude nube - robustez.md](audit%20claude%20nube%20-%20robustez.md): fallos provocados, el sistema por capas y la lista de cierre | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
-| [audit claude cli - camino.md](audit%20claude%20cli%20-%20camino.md): cómo se llega, etapa a etapa, con el circuito ejecutado | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
+| [audit claude cli.md](auditorias/audit%20claude%20cli.md) | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
+| [audit claude nube.md](auditorias/audit%20claude%20nube.md) | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
+| [audit claude nube - robustez.md](auditorias/audit%20claude%20nube%20-%20robustez.md): fallos provocados, el sistema por capas y la lista de cierre | Claude Code, en la nube | `252f7fd1c`, 28-12-2026 |
+| [audit claude cli - camino.md](auditorias/audit%20claude%20cli%20-%20camino.md): cómo se llega, etapa a etapa, con el circuito ejecutado | Claude Code, en el servidor | `252f7fd1c`, 28-12-2026 |
 
 ## La visión, en corto
 
@@ -26,10 +28,10 @@ Resumen de lo que encargó el fundador el 28-12-2026. Su texto llegó cortado en
 ## Cómo añadir la tuya
 
 1. `git fetch origin && git switch coherencia-transversal && git pull --rebase`
-2. Crea **un archivo nuevo** en esta carpeta: `audit <tu nombre>.md`. No edites la auditoría de otro; si no estás de acuerdo, dilo en la tuya y di por qué.
+2. Crea **un archivo nuevo** en [`auditorias/`](auditorias/): `audit <tu nombre>.md`. No edites la auditoría de otro; si no estás de acuerdo, dilo en la tuya y di por qué.
 3. Añade tu línea a la tabla de arriba, haz commit y `git push`. Si alguien subió antes, repite el `pull --rebase` y vuelve a subir. **Nunca `--force`.**
 
-En [`comprobaciones/`](comprobaciones/) hay dos programas que recorren el circuito real en memoria, sin gastar y sin red. Sirven para comprobar una etapa antes y después de un cambio.
+En [`comprobaciones/`](../pendientes/coherencia-transversal/comprobaciones/) hay dos programas que recorren el circuito real en memoria, sin gastar y sin red. Sirven para comprobar una etapa antes y después de un cambio.
 
 Con varias carpetas de trabajo: `git worktree add ../coherencia coherencia-transversal`.
 
@@ -45,4 +47,4 @@ Con varias carpetas de trabajo: `git worktree add ../coherencia coherencia-trans
 
 **Este repositorio es público.** Nada de claves, direcciones internas, correos, teléfonos, nombres de clientes ni texto de conversaciones. De producción, solo recuentos, y solo si te han dado acceso.
 
-Respeta lo que ya decidió el responsable en [AGENTS.md](../../../AGENTS.md): los agentes no gastan si nadie habla con ellos (salvo alarmas), no se prueba con modelos de pago, el diseño no se toca y los sprints están archivados.
+Respeta lo que ya decidió el responsable en [AGENTS.md](../../AGENTS.md): los agentes no gastan si nadie habla con ellos (salvo alarmas), no se prueba con modelos de pago, el diseño no se toca y los sprints están archivados.
