@@ -500,7 +500,8 @@ export class AgentService {
           if(!scope||scope.tenantId!==task.tenantId||!task.assignedBy||scope.actorId!==task.assignedBy||
             !this.tenantService||typeof roleId!=="string"||task.assignedTo!==roleId)return false;
           if(!await this.tenantService.canRequestGovernedSop(task.tenantId,task.assignedBy,owner))return false;
-          if(task.state.humanOrigin!==undefined){
+          // En una operacion el origen lo comprueba su ejecutor, que la cierra; aqui se quedaria en cola para siempre.
+          if(task.state.humanOrigin!==undefined&&task.kind!=="operation"){
             const parsed=z.strictObject({threadId:z.string().min(1).max(200),runId:z.string().min(1).max(200),inputEventId:z.string().min(1).max(200)}).safeParse(task.state.humanOrigin);
             if(!parsed.success||!this.cognitionV2)return false;
             const identity=await this.cognitionV2.identity(task.tenantId,task.assignedBy,owner,"chat");

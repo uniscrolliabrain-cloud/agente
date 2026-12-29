@@ -1,6 +1,6 @@
 # Campaña de integración del circuito operativo
 
-29 de diciembre de 2026. Auditoría y diseño. Solo INT-1A está hecho, en su rama y **sin unir**. No sustituye a las campañas de Muse ni de Freebuff: las compara con el código y dice cómo unirlas sin perder nada.
+29 de diciembre de 2026. Auditoría, diseño y ejecución. No sustituye a las campañas de Muse ni de Freebuff: las compara con el código y dice cómo unirlas sin perder nada.
 
 > El repositorio no pierde patrimonio; solo gana capacidades demostradas.
 
@@ -12,6 +12,34 @@
 - **Ya había recibos.** El nuevo de Freebuff repite el nombre de otro, nadie lo lee y a veces dice «confirmado» cuando solo está aceptado.
 - **Los gates 6, 7 y 8 de Freebuff son pruebas,** no cambios. Queda trabajo ahí.
 - **Slow no propone acciones en producción.** Unir esto no lo enciende.
+
+## Cómo ha quedado, 29-12-2026
+
+Alfonso pidió terminarla con lo que ya había, sin código nuevo de más y con pocas pruebas. Esto manda sobre el diseño de abajo.
+
+| Gate | Resultado |
+|---|---|
+| INT-0 | Hecho. H19 no era de la app: un paso apagaba a Pedro y otro lo llamaba después |
+| INT-1A | Hecho y en `main` (PR 293) |
+| INT-1B | Hecho. Cada puerto de la puerta para si la empresa pedida no es la de la petición |
+| INT-2 | Hecho lo que protege. Un aviso sin empresa se guarda a nombre de su dueño y sale en el registro. **No** se ha puesto el bus estricto: perdía avisos de fondo |
+| INT-3 | Hecho. El origen se guarda sin entrar en la huella y pasa a la tarea como `humanOrigin` |
+| INT-4 | Hecho con lo que había: un procedimiento se publica al ponerlo en el rol y se retira al quitarlo. Cupo aparte. Sin estados nuevos ni cargador: hoy no hay forma cómoda de cargar uno. **No se guardan versiones antiguas.** Slow sigue apagado |
+| INT-5 | Una sola lectura, `businessEffectState`. No se ha traído `effect-receipt.ts` |
+| INT-6 | Hecho. «Se aprobó y se lanzó», con la respuesta que consta |
+| INT-7A y 7B | Hecho sin código: ver la tabla |
+| INT-8 | **Reducido.** Batería completa y cortes de INT-1A. Faltan las doce situaciones de T-8 y la revisión de otro agente |
+| INT-9 mínimo | Hecho. Quien se va no entra, no aprueba y no se le empieza ni sigue ningún trabajo. Restaurar una sola empresa ya existía y pasa sus pruebas (`backup-tenant.ts`) |
+| INT-12 mínimo | Restauración real: 17 s, 31 tablas y 25.767 filas idénticas. **Falta** la copia fuera: necesita el permiso de Google |
+
+### Quién escucha los avisos
+
+| Oyente | Si hay un corte |
+|---|---|
+| Notificaciones y reacciones | Se recuperan con `recoverListener`. Uno que falla tres veces se aparta y se avisa |
+| Memoria, recibos del kernel, entregas y fichas de Cognition | Se recuperan con `DurableProjector`. Uno que falla cinco veces para su cola y salta la alerta `dead_letter` |
+| Índices de auditoría, de pensamientos y de estados | Se pierde la copia, no el dato: el aviso original sigue en `system-events` |
+| Métricas, aviso en el móvil y pantalla en directo | Se pierden. Son del momento |
 
 ## Orden recomendado
 

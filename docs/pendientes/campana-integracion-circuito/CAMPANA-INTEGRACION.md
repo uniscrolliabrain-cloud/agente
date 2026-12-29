@@ -1,6 +1,6 @@
 # Campaña de integración
 
-Diseño **PROPUESTO**. Solo está empezado INT-1A, en su rama y sin unir. Cada gate se une por separado y necesita su propio «sí» de Alfonso, porque **unir a `main` publica en producción**.
+Diseño original. Lo que de verdad se hizo está en el [README](README.md#cómo-ha-quedado-29-12-2026). Cada gate se une por separado y necesita su propio «sí» de Alfonso, porque **unir a `main` publica en producción**.
 
 Los números 2 a 12 son los de Muse y Freebuff, para seguir el rastro. INT-0 y INT-1 son nuevos.
 

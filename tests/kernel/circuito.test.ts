@@ -64,7 +64,10 @@ test("el origen se guarda y llega a la tarea, no rompe lo que ya estaba en march
   const pide = (over: object) => runInTenantScope({ tenantId: "a", actorId: "ana" }, () => gate.authorize({ ...base, ...over }, ctx));
   const hecho = await pide({ cause });
   assert.equal(hecho.status, "accepted", JSON.stringify(hecho));
-  assert.deepEqual(tasks[0]!.state.humanOrigin, cause);
+  assert.equal(tasks[0]!.state.humanOrigin, undefined, "un origen sin comprobar no llega a la tarea");
+  await runInTenantScope({ tenantId: "a", actorId: "ana" }, async () => ports.enqueue({ key: "k2", tenantId: "a", owner: "ana", roleId: "rol", held: true,
+    target: (await ports.resolveTarget("a", "ana", base.target))!, proposal: { ...base, cause, proposer: { kind: "slow", actorId: "ana", jobId: "j" } } }));
+  assert.deepEqual(tasks[1]!.state.humanOrigin, cause);
   assert.deepEqual(await pide({}), hecho, "sin origen es la misma");
   await assert.rejects(pide({ cause: { ...cause, runId: "otro" } }), /OPERATION_IDEMPOTENCY_CONFLICT/);
   const guardada = await runInTenantScope({ tenantId: "a", actorId: "ana" }, () => tdb.get<{ proposal: { cause: unknown } }>(KERNEL_OWNER, "operation-proposals", digest(["a", "clave-0001"])));

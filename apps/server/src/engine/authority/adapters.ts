@@ -148,8 +148,9 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     async enqueue({ key, tenantId, owner, roleId, target, proposal, held }) {
       sameTenant(tenantId);
       // ORIGEN_OPERACION_V1 - el mismo origen que las demas tareas: con el, el chat sabe que salio de lo que pidio.
+      // Solo el de Slow, que la puerta ha comprobado contra su conversacion.
       const { threadId, runId, inputEventId } = proposal.cause ?? {};
-      const origin = threadId && runId && inputEventId ? { humanOrigin: { threadId, runId, inputEventId } } : {};
+      const origin = proposal.proposer.kind === "slow" && threadId && runId && inputEventId ? { humanOrigin: { threadId, runId, inputEventId } } : {};
       if (target.procedure)
         return service.enqueueOperation(owner, { key, tenantId, roleId, title: target.procedure.name, prompt: proposal.rationale, held,
           state: { ...origin, operation: { decisionId: key, procedure: target.procedure, digests: target.digests ?? {},
