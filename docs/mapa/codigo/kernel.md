@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Kernel
 
-Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6046 líneas. [Volver al mapa](../CODIGO.md).
+Turnos, pensamientos, atención y registro inalterable. 55 archivos, 6047 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/kernel
 
@@ -88,7 +88,7 @@ Grafo de pensamientos de cada turno.
 - [store.ts](../../../apps/server/src/kernel/graph/store.ts) · 41 líneas · lo usan 5 — Contrato para guardar turnos y pensamientos. Dentro: `TurnStore`, `SnapshotImportCounts`.
 - [thought.ts](../../../apps/server/src/kernel/graph/thought.ts) · 240 líneas · lo usan 23 · 5 pruebas — Forma de un pensamiento y su atención. Dentro: `attentionAuthorSchema`, `attentionScopeSchema`, `matchReasonSchema`, `ignoreReasonSchema`, `thoughtRoleSchema`.
 - [turn.ts](../../../apps/server/src/kernel/graph/turn.ts) · 41 líneas · lo usan 10 — Vida de un turno, de que se abre a que se cierra. Dentro: `turnCloseReasonSchema`, `turnStatusSchema`, `turnClosedBySchema`, `turnSchema`, `TurnStatus`.
-- [views.ts](../../../apps/server/src/kernel/graph/views.ts) · 56 líneas · lo usa index.ts — Vistas del grafo de un turno: lectura rápida y calculada.
+- [views.ts](../../../apps/server/src/kernel/graph/views.ts) · 57 líneas · lo usa index.ts — Vistas del grafo de un turno: lectura rápida y calculada.
 
 ## apps/server/src/kernel/observers
 

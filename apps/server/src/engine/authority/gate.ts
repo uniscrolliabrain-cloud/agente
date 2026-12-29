@@ -83,6 +83,11 @@ function canonical(value: unknown): string {
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
 }
 
+/** ORIGEN_OPERACION_V1 - la fecha y el origen se guardan, pero no hacen distinta a la propuesta: asi las que ya
+ * estaban en marcha sin origen siguen valiendo. Dos origenes distintos con la misma clave si chocan. */
+export function proposalDigest({ createdAt: _at, cause: _cause, ...request }: OperationProposal): string { return digest(request); }
+const causeConflict = (a: OperationProposal, b: OperationProposal) => Boolean(a.cause && b.cause && digest(a.cause) !== digest(b.cause));
+
 export class AuthorityGate implements AuthorityPort {
   constructor(private readonly ports: GatePorts) {}
 
@@ -93,14 +98,16 @@ export class AuthorityGate implements AuthorityPort {
     const stored = await p.rules(tenantId);
     const rules = stored.length ? stored : defaultAuthorityRules(tenantId);
     const targets = await p.slowTargets(tenantId);
-    const catalog: { id: string; kind: "capability" | "sop"; contractDigest: string }[] = [];
+    const catalog: { id: string; kind: "capability" | "sop"; contractDigest: string; version?: number; name?: string }[] = [];
     for (const target of targets) {
       if (!await p.executorRole(tenantId, roleId, target)) continue;
       const verdict = evaluateAuthority(rules, { tenantId, proposer: "slow", actorId, roles: member.roles,
         target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects } });
       if (verdict.effect === "deny") continue;
-      catalog.push({ id: target.id, kind: target.kind, contractDigest: target.digest });
-      if (catalog.length === 20) break;
+      // Cupo aparte: muchas capacidades no dejan fuera a los procedimientos.
+      if (catalog.filter((x) => x.kind === target.kind).length === 20) continue;
+      catalog.push({ id: target.id, kind: target.kind, contractDigest: target.digest,
+        ...(target.procedure ? { version: target.procedure.version, name: target.procedure.name } : {}) });
     }
     return catalog;
   }
@@ -123,14 +130,15 @@ export class AuthorityGate implements AuthorityPort {
         return { status: "denied", proposalId: proposal.id, reason: "SLOW_PROVENANCE_DENIED" };
     }
     const decisionId = digest([proposal.tenantId, proposal.idempotencyKey]);
-    const { createdAt: _c, ...request } = proposal;
-    const requestDigest = digest(request);
+    const requestDigest = proposalDigest(proposal);
     const existing = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId);
     if (existing) {
       if (existing.tenantId !== ctx.tenantId || (existing.owner && existing.owner !== ctx.actor.id))
         return { status: "denied", proposalId: proposal.id, reason: "REPLAY_PRINCIPAL_MISMATCH" };
       if (existing.owner && !await p.member(ctx.tenantId, existing.owner))
         return { status: "denied", proposalId: proposal.id, reason: "PRINCIPAL_NOT_MEMBER" };
+      const prior = proposal.cause && await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", decisionId);
+      if (prior && causeConflict(prior.proposal, proposal)) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
       return this.replay(existing, requestDigest);
     }
     // La propuesta original se guarda para revalidarla al aprobar.
@@ -138,8 +146,7 @@ export class AuthorityGate implements AuthorityPort {
     if (!persisted) {
       const prior = await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", decisionId);
       if (!prior) throw new AppError("PROPOSAL_MISSING", 409);
-      const { createdAt: _priorCreated, ...priorRequest } = prior.proposal;
-      if (digest(priorRequest) !== requestDigest) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
+      if (proposalDigest(prior.proposal) !== requestDigest || causeConflict(prior.proposal, proposal)) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
     }
 
     const deny = async (reason: string, ruleIds: string[] = [], target?: ResolvedTarget) => {
@@ -326,8 +333,7 @@ export class AuthorityGate implements AuthorityPort {
       return close("denied", "SLOW_PROVENANCE_DENIED");
     const target = await p.resolveTarget(record.tenantId, record.owner, proposal.target);
     if (!target || digest(target) !== digest(record.target)) return close("denied", "TARGET_CHANGED");
-    const { createdAt: _created, ...request } = proposal;
-    if (proposal.tenantId !== record.tenantId || digest(request) !== record.requestDigest ||
+    if (proposal.tenantId !== record.tenantId || proposalDigest(proposal) !== record.requestDigest ||
         proposal.executorRoleId !== record.roleId ||
         digest({ decisionId: record.id, requestDigest: record.requestDigest, principal: record.owner,
           target, input: proposal.input, roleId: record.roleId }) !== revision ||

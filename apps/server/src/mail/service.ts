@@ -8,6 +8,7 @@ import type { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import { runInTenantScope } from "../tenant-scope.ts";
+import { ZONA_CASA } from "../zona.ts";
 import type { Professional } from "../engine/agents/personas/professional-brief.ts";
 import { fresh, parseMail, splitOf } from "./parse.ts";
 import { AGENT_LOCAL, COMPANY, KINDS, agentName, canRead, canSend, partition,
@@ -378,7 +379,7 @@ export class MailService {
     await this.tell(o.box, { what: "enviado", messageId: message.id, threadId, important: false });
     return true;
   }
-  private human(at: string) { return new Date(at).toLocaleString("es-ES", { timeZone: "Atlantic/Canary", dateStyle: "long", timeStyle: "short" }); }
+  private human(at: string) { return new Date(at).toLocaleString("es-ES", { timeZone: ZONA_CASA, dateStyle: "long", timeStyle: "short" }); }
 
   /** Pone un mensaje en su conversación, o la crea. */
   private async place(box: string, m: Message, fresh_: { place: Thread["place"]; split: Split; followUpAt: string | null }) {

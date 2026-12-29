@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 104 archivos, 20.844 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 104 archivos, 20.895 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -36,8 +36,8 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [response-edit-patch.ts](../../../apps/server/src/engine/response-edit-patch.ts) · 55 líneas · lo usan 5 · 1 prueba — Calcula cómo queda una respuesta al cambiar un trozo. Dentro: `responseDigest`, `responseEditProposalSchema`, `projectResponseEdit`, `ResponseEditProposal`, `ResponseEditSnapshot`.
 - [response-revisions.ts](../../../apps/server/src/engine/response-revisions.ts) · 34 líneas · lo usan 4 · 1 prueba — Versiones de una respuesta editada. Dentro: `appendResponseRevision`, `ResponseRevision`, `ResponseRevisionSeries`.
 - [retry.ts](../../../apps/server/src/engine/retry.ts) · 92 líneas · lo usan 4 · 2 pruebas — Reintenta esperando cada vez más. Dentro: `defaultIsRetryable`, `retryWithBackoff`, `RetryOptions`.
-- [routes.ts](../../../apps/server/src/engine/routes.ts) · 806 líneas · lo usa app.ts — Rutas del agente: tareas, roles, memoria, avisos y búsqueda. Dentro: `agentRoutes`.
-- [service.ts](../../../apps/server/src/engine/service.ts) · 3558 líneas · lo usan 29 · 8 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
+- [routes.ts](../../../apps/server/src/engine/routes.ts) · 807 líneas · lo usa app.ts — Rutas del agente: tareas, roles, memoria, avisos y búsqueda. Dentro: `agentRoutes`.
+- [service.ts](../../../apps/server/src/engine/service.ts) · 3560 líneas · lo usan 29 · 8 pruebas — Servicio principal del runtime: crea tareas, las mantiene, avisa, reacciona y ejecuta decisiones. El archivo más grande. Dentro: `isBulkMail`, `AgentService`, `BusinessOsServices`.
 - [sop-executor.ts](../../../apps/server/src/engine/sop-executor.ts) · 1531 líneas · lo usa service.ts · 6 pruebas — Ejecuta un procedimiento paso a paso: modelo, herramientas, cálculos y aprobaciones. Pieza central. Dentro: `SOPExecutor`, `assertSopResumeBinding`, `communicationProposalKey`.
 - [sop-triggers.ts](../../../apps/server/src/engine/sop-triggers.ts) · 302 líneas · lo usan 3 · 7 pruebas — Decide cuándo salta un procedimiento: por hora, correo o aviso. Dentro: `parseCron`, `lastDue`, `EMAIL_HAYSTACK_MAX`, `compileEmailMatcher`, `validateSopTrigger`.
 - [spoken.ts](../../../apps/server/src/engine/spoken.ts) · 34 líneas · lo usan 6 · 4 pruebas — En una llamada la respuesta se escucha: cambia la forma, no lo que se puede hacer. Dentro: `isCall`, `spokenStyle`, `clockText`, `ANSWER_FIRST`, `localTime`.
@@ -45,7 +45,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [task-board-read.ts](../../../apps/server/src/engine/task-board-read.ts) · 56 líneas · lo usa routes.ts · 1 prueba — Lista de tareas para el tablero, por páginas y con permiso. Dentro: `readTaskBoard`.
 - [task-plans.ts](../../../apps/server/src/engine/task-plans.ts) · 52 líneas · lo usa service.ts · 1 prueba — Pasos previstos para cada tipo de tarea. Dentro: `DEFAULT_PLANS`, `planForKind`, `TaskKind`.
 - [tenant-records.ts](../../../apps/server/src/engine/tenant-records.ts) · 300 líneas · lo usa migrate-vertical-slice-records.ts · 1 prueba — Lee y guarda registros comprobando siempre la empresa. Dentro: `RECORD_KINDS`, `scopeOfKind`, `isClassified`, `recordOwner`, `parseRecordOwner`.
-- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 396 líneas · lo usan 36 · 85 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
+- [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 404 líneas · lo usan 36 · 86 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
 - [transaction.ts](../../../apps/server/src/engine/transaction.ts) · 76 líneas · lo usa service.ts — Ayudas para guardar varias cosas de una vez. Dentro: `withTransaction`, `upsertIdempotent`, `withIdempotency`.
 - [user-presence.ts](../../../apps/server/src/engine/user-presence.ts) · 61 líneas · lo usan 3 · 1 prueba — Sabe si hay alguien delante: sin nadie, no se gasta. Dentro: `asksForWork`, `pauseAfterMs`, `UserPresence`.
 - [whatsapp-inbound.ts](../../../apps/server/src/engine/whatsapp-inbound.ts) · 175 líneas · lo usa whatsapp-routes.ts · 1 prueba — Recibe mensajes de WhatsApp y los pone en cola. Dentro: `whatsappBindings`, `extractIncomingMessages`, `bindingFor`, `validateBinding`, `enqueueIncoming`.
@@ -66,16 +66,16 @@ Quién es la persona y en qué empresa está.
 
 Quién puede autorizar qué, y el justificante.
 
-- [adapters.ts](../../../apps/server/src/engine/authority/adapters.ts) · 180 líneas · lo usa app.ts · 2 pruebas — Conecta la puerta de autoridad con empresas, roles y registros existentes. Dentro: `createGatePorts`, `AuthorityAdapterDeps`.
+- [adapters.ts](../../../apps/server/src/engine/authority/adapters.ts) · 203 líneas · lo usa app.ts · 3 pruebas — Conecta la puerta de autoridad con empresas, roles y registros existentes. Dentro: `createGatePorts`, `AuthorityAdapterDeps`.
 - [contract.ts](../../../apps/server/src/engine/authority/contract.ts) · 28 líneas · lo usan 2 — Contrato de la puerta única de autoridad: quién decide si algo se puede hacer. Dentro: `AuthorityPort`.
 - [defaults.ts](../../../apps/server/src/engine/authority/defaults.ts) · 21 líneas · lo usan 2 · 1 prueba — Reglas de una empresa que no ha puesto las suyas. Dentro: `defaultAuthorityRules`.
-- [gate.ts](../../../apps/server/src/engine/authority/gate.ts) · 433 líneas · lo usan 8 · 1 prueba — La puerta única: aquí se decide si algo se puede hacer. Dentro: `KERNEL_OWNER`, `digest`, `AuthorityGate`, `ResolvedTarget`, `GateTask`.
+- [gate.ts](../../../apps/server/src/engine/authority/gate.ts) · 439 líneas · lo usan 8 · 2 pruebas — La puerta única: aquí se decide si algo se puede hacer. Dentro: `KERNEL_OWNER`, `digest`, `proposalDigest`, `AuthorityGate`, `ResolvedTarget`.
 - [operations.ts](../../../apps/server/src/engine/authority/operations.ts) · 177 líneas · lo usan 2 · 1 prueba — Ejecuta lo que la puerta ha aceptado. Dentro: `operationStateSchema`, `singleStep`, `OperationExecutor`, `OperationState`, `OperationDeps`.
 - [policy.ts](../../../apps/server/src/engine/authority/policy.ts) · 69 líneas · lo usan 2 · 1 prueba — Las reglas de la puerta, escritas como datos. Dentro: `ruleMatches`, `evaluateAuthority`, `Risk`, `AuthorityRequest`, `AuthorityVerdict`.
 - [procedure.ts](../../../apps/server/src/engine/authority/procedure.ts) · 87 líneas · lo usa operations.ts · 2 pruebas — Ejecuta un procedimiento de versión 2 a través de la puerta. Dentro: `resolveTemplate`, `stepEnabled`, `runProcedure`, `TemplateScope`, `ProcedureRun`.
 - [response-edit-draft.ts](../../../apps/server/src/engine/authority/response-edit-draft.ts) · 32 líneas · ningún archivo lo importa — Prepara para aprobar un cambio en una respuesta. Dentro: `buildResponseEditDraft`, `ResponseEditDraftBinding`.
 - [routes.ts](../../../apps/server/src/engine/authority/routes.ts) · 53 líneas · lo usa app.ts — Rutas para que una persona pida o decida algo en la puerta. Dentro: `authorityRoutes`.
-- [slow-proposals.ts](../../../apps/server/src/engine/authority/slow-proposals.ts) · 87 líneas · lo usan 3 · 1 prueba — Lo unico que Slow puede pedir: un borrador. Dentro: `operationDraftSchema`, `readSlowExecutorBindings`, `matchesSlowDraft`, `proposeFromSlow`, `OperationDraft`.
+- [slow-proposals.ts](../../../apps/server/src/engine/authority/slow-proposals.ts) · 98 líneas · lo usan 3 · 1 prueba — Lo unico que Slow puede pedir: un borrador. Dentro: `operationDraftSchema`, `readSlowExecutorBindings`, `matchesSlowDraft`, `proposeFromSlow`, `OperationDraft`.
 
 ## apps/server/src/engine/authz
 

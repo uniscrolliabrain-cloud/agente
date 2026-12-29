@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Bus y vigilancia
 
-Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6616 líneas. [Volver al mapa](../CODIGO.md).
+Avisos de todo lo que pasa, informes, métricas y diagnóstico. 57 archivos, 6617 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/alerts
 
@@ -20,7 +20,7 @@ Registro de quién hizo qué.
 
 Bus de avisos.
 
-- [bus.ts](../../../apps/server/src/engine/events/bus.ts) · 500 líneas · lo usan 9 · 12 pruebas — Bus de avisos: cada cosa que pasa se publica, se guarda y se reparte. Dentro: `globalSchemaRegistry`, `EventBus`, `CausalLink`, `EmitOptions`, `EmitResult`.
+- [bus.ts](../../../apps/server/src/engine/events/bus.ts) · 501 líneas · lo usan 9 · 12 pruebas — Bus de avisos: cada cosa que pasa se publica, se guarda y se reparte. Dentro: `globalSchemaRegistry`, `EventBus`, `CausalLink`, `EmitOptions`, `EmitResult`.
 - [index.ts](../../../apps/server/src/engine/events/index.ts) · 22 líneas · lo usan 18 · 13 pruebas — Entrada del bus: reúne lo que usa el resto del código.
 - [operational-facts.ts](../../../apps/server/src/engine/events/operational-facts.ts) · 126 líneas · solo lo usan pruebas · 2 pruebas — Cuenta trabajos y avisos reales de un periodo. Solo lo usan las pruebas. Dentro: `readOperationalFacts`, `readExecutionFacts`, `ExecutionFactQuery`, `ExecutionFactRow`.
 - [retention-purge.ts](../../../apps/server/src/engine/events/retention-purge.ts) · 41 líneas · lo usan 2 — Borra los avisos caducados. Dentro: `purgeKernelRetention`, `retentionDaysForEvent`, `PurgeReport`.
