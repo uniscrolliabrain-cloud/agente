@@ -1,6 +1,6 @@
 // PATRIMONIO_V1 - lo que se repite: cabecera, dibujo de cada archivo, su tarjeta, sus opciones y las pestañas.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Blend, Box, Download, ExternalLink, FolderOpen, Image as ImageIcon, MoreVertical, Music, Play } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Blend, Box, Download, ExternalLink, FolderOpen, Image as ImageIcon, MoreVertical, Music, Play, ShieldCheck } from "lucide-react";
 import { openItem } from "../../api/espacio";
 import { COLLECTIONS } from "../../api/mediateca";
 import { BrandMark } from "../../components/BrandMark";
@@ -9,7 +9,9 @@ import { useBrand } from "../../lib/company-brand";
 import { sizeOf } from "../drive-v1/modelo";
 import { Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
-import { diaLargo, extension, type Pieza } from "./modelo";
+import Permisos from "../permisos-v1/Permisos";
+import EditarFicha from "./EditarFicha";
+import { claveDe, diaLargo, extension, type Pieza } from "./modelo";
 
 export function Cabeza({ titulo, grande, onBack, children }: { titulo: string; grande?: boolean; onBack: () => void; children?: ReactNode }) {
   const empresa = useBrand()?.brand?.name ?? "AgntiaPro";
@@ -48,10 +50,12 @@ export function Tarjeta({ pieza, onAbrir }: { pieza: Pieza; onAbrir: (p: Pieza) 
   return <button type="button" className="pt-card" onClick={() => onAbrir(pieza)}><Dibujo pieza={pieza} /><span><b>{pieza.nombre}</b><small><span>{medida(pieza)}</span><span>{diaLargo(pieza.at)}</span></small></span><MoreVertical size={19} aria-hidden="true" /></button>;
 }
 export function Ficha({ pieza, onClose, onTaller }: { pieza: Pieza; onClose: () => void; onTaller: (p: Pieza) => void }) {
-  const bridge = useAppBridge(), [url, setUrl] = useState(pieza.url), [bad, setBad] = useState("");
+  const bridge = useAppBridge(), [url, setUrl] = useState(pieza.url), [bad, setBad] = useState(""), [otra, setOtra] = useState<"ficha" | "permisos" | null>(null);
   const propio = pieza.origen === "drive" && !pieza.de;
   useEffect(() => { if (pieza.origen !== "drive" || pieza.bytes === null) return; const c = new AbortController(); openItem(pieza, c.signal).then((n) => setUrl(n.enlace ?? null), (e) => { if (!c.signal.aborted) setBad(said(e)); }); return () => c.abort(); }, [pieza]);
   const grupo = COLLECTIONS.find((c) => c.id === pieza.coleccion)?.label;
+  if (otra === "ficha") return <EditarFicha pieza={pieza} onClose={() => setOtra(null)} />;
+  if (otra === "permisos") return <Permisos en={claveDe(pieza)} titulo={pieza.nombre} onClose={() => setOtra(null)} />;
   return (
     <Hoja title={pieza.nombre} onClose={onClose}>
       {url && pieza.tipo === "imagenes" && !/svg/.test(pieza.mime) && <img className="pt-ver" src={url} alt={pieza.nombre} />}
@@ -66,6 +70,8 @@ export function Ficha({ pieza, onClose, onTaller }: { pieza: Pieza; onClose: () 
         {pieza.etiquetas.length > 0 && <div><dt>Etiquetas</dt><dd>{pieza.etiquetas.join(", ")}</dd></div>}
       </dl>
       <div className="es-menu">
+        {!pieza.de && <button type="button" onClick={() => setOtra("ficha")}><BadgeCheck size={20} />Ficha</button>}
+        <button type="button" onClick={() => setOtra("permisos")}><ShieldCheck size={20} />Permisos de los agentes</button>
         {pieza.tipo === "documentos" && <button type="button" onClick={() => { onClose(); onTaller(pieza); }}><Blend size={20} />Siete versiones</button>}
         {propio && <button type="button" onClick={() => { onClose(); bridge?.go("drive", pieza.id); }}><FolderOpen size={20} />Abrir en Drive</button>}
         {pieza.origen === "empresa" && <button type="button" onClick={() => { onClose(); bridge?.go("memory"); }}><FolderOpen size={20} />Ir a Conocimiento</button>}

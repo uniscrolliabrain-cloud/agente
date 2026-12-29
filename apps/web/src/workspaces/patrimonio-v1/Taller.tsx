@@ -5,6 +5,7 @@ import { leerTanda, pedirTanda, type Tanda, type VersionAgente } from "../../api
 import { BrandMark } from "../../components/BrandMark";
 import { Hoja, Pantalla } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
+import { Cara } from "./Cara";
 import type { Pieza } from "./modelo";
 import Montar from "./Montar";
 import Recorrido from "./Recorrido";
@@ -14,10 +15,6 @@ import "./taller.css";
 type Modo = "notas" | "comparar" | "montar" | "flujo";
 const MODOS = [["notas", "Notas", Flower2], ["comparar", "Comparar", GitCompareArrows], ["montar", "Montar", Blend], ["flujo", "Flujo", Route]] as const;
 
-export function Cara({ id, size = 40 }: { id: string; size?: number }) {
-  const q = quien(id);
-  return <span className="tl-cara" style={{ "--c": q.color, width: size, height: size, fontSize: size * .42 } as CSSProperties} aria-hidden="true">{q.foto ? <img src={`/equipo/${q.foto}.webp`} alt="" draggable={false} /> : q.nombre[0]}</span>;
-}
 export default function Taller({ pieza, onBack, onPropuesta }: { pieza: Pieza; onBack: () => void; onPropuesta: (id: string) => void }) {
   const [tanda, setTanda] = useState<Tanda | null | "sin_conectar" | undefined>(undefined), [modo, setModo] = useState<Modo>("notas"), [elegido, setElegido] = useState(""), [bad, setBad] = useState(""), [pide, setPide] = useState(false), [ocupado, setOcupado] = useState(false);
   const pon = useCallback((t: Tanda | null | "sin_conectar") => { setTanda(t); if (t && t !== "sin_conectar") setElegido((e) => t.versiones.some((v) => v.agente === e) ? e : mejor(t)?.agente ?? t.versiones[0]?.agente ?? ""); }, []);

@@ -2,7 +2,7 @@
 //
 // Cada persona tiene su propia partición: nada se ve hasta que se comparte. Los bytes viven en el disco privado de la
 // empresa y nunca se sirven con un nombre ni un tipo que el navegador pueda ejecutar.
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { appendFile, mkdir, open, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -13,12 +13,17 @@ import { AppError } from "../errors.ts";
 import { readableText } from "../file-text.ts";
 import { backgroundFailure } from "../log.ts";
 import type { RagService } from "../engine/rag.ts";
+import { textoDeTarjetas } from "../../../../packages/domain/src/ficha-archivo.ts";
+import { enMemoria } from "../../../../packages/domain/src/permisos-agentes.ts";
 import { blocksOf, docSchema, plainText, toMarkdown, type Doc } from "./documento.ts";
+import { FichasArchivo } from "./ficha-archivo.ts";
+import { cadenaEn, NODES, partition, Permisos } from "./permisos.ts";
+
+export { partition };
 
 export const QUOTA = 5 * 1024 ** 3, MAX_FILE = 2 * 1024 ** 3, CHUNK = 8 * 1024 * 1024, MAX_NODES = 20_000, KEEP_FREE = 10 * 1024 ** 3;
-const NODES = "drive-nodes", DOCS = "drive-docs", VERSIONS = "drive-doc-versions", TEXTS = "drive-texts", UPLOADS = "drive-uploads", SHARES = "drive-shares", COMPANY = "drive";
+const DOCS = "drive-docs", VERSIONS = "drive-doc-versions", TEXTS = "drive-texts", UPLOADS = "drive-uploads", SHARES = "drive-shares", COMPANY = "drive";
 const TEXT_LIMIT = 30_000, READABLE = 25 * 1024 * 1024, KEEP_VERSIONS = 20;
-export const partition = (owner: string) => `drive-${createHash("sha256").update(owner).digest("hex").slice(0, 32)}`;
 
 export type NodeKind = "carpeta" | "archivo" | "documento";
 export interface Share { quien: "nadie" | "empresa" | "personas"; personas: string[]; editar: boolean }
@@ -53,7 +58,9 @@ export interface Access { owner: string; node: DriveNode; mio: boolean; editar: 
 
 export class Drive {
   private readonly turns = new Map<string, Promise<unknown>>();
-  constructor(readonly options: DriveOptions) {}
+  /** PERMISOS_AGENTES_V1 - van con Drive para que nadie pueda usarlo sin ellos. */ readonly permisos: Permisos;
+  readonly fichas: FichasArchivo;
+  constructor(readonly options: DriveOptions) { this.permisos = new Permisos(options.db, options.now); this.fichas = new FichasArchivo(options.db, options.now); }
   private get db() { return this.options.db; }
   private iso() { return new Date((this.options.now ?? Date.now)()).toISOString(); }
   /** Un cambio detrás de otro por persona: el espacio y las carpetas se comprueban sin carreras. */
@@ -169,8 +176,8 @@ export class Drive {
       if (change.papelera === true) next.trashedAt = node.trashedAt ?? this.iso();
       if (change.papelera === false) { next.trashedAt = null; if (node.parent && await this.folder(owner, node.parent).then(() => false, () => true)) next.parent = null; }
       const saved = await this.swap(owner, node, next);
-      // A la papelera es ya: ni la respuesta que se está escribiendo puede seguir usándolo.
-      if (change.papelera === true) await this.retire(owner);
+      // A la papelera, o a una carpeta cerrada a los agentes, es ya: ni la respuesta que se está escribiendo puede seguir usándolo.
+      if (change.papelera === true || next.parent !== undefined) await this.retire(owner);
       return saved;
     });
   }
@@ -192,7 +199,7 @@ export class Drive {
       const all = await this.nodes(owner), doomed = [node];
       for (let i = 0; i < doomed.length; i++) doomed.push(...all.filter((n) => n.parent === doomed[i]!.id));
       for (const n of doomed.reverse()) {
-        await this.db.remove(COMPANY, SHARES, n.id);
+        await this.db.remove(COMPANY, SHARES, n.id); await this.fichas.quita(owner, `drive:${n.id}`);
         for (const v of n.kind === "documento" ? await this.versions(owner, n.id) : []) await this.db.remove(partition(owner), VERSIONS, v.id);
         for (const kind of [TEXTS, DOCS, NODES]) await this.db.remove(partition(owner), kind, n.id);
         if (n.blob) await rm(this.path(owner, n.blob), { force: true });
@@ -314,30 +321,45 @@ export class Drive {
     });
   }
   // ---------------------------------------------------------------- memoria
-  private async live(owner: string) { const all = await this.nodes(owner), map = new Map(all.map((n) => [n.id, n])); return all.filter((n) => n.kind !== "carpeta" && !Drive.trashed(n, map)); }
-  private async retire(owner: string): Promise<boolean> {
+  /** Lo que los agentes pueden recordar: ni lo que está en la papelera ni lo que la persona les ha cerrado. */
+  private async live(owner: string) {
+    const all = await this.nodes(owner), map = new Map(all.map((n) => [n.id, n])), reglas = await this.permisos.reglas(owner);
+    return all.filter((n) => n.kind !== "carpeta" && !Drive.trashed(n, map) && (!reglas.length || enMemoria(reglas, cadenaEn(n.id, (id) => map.get(id)?.parent))));
+  }
+  /** Saca de la memoria lo que ya no debe estar. */
+  async retire(owner: string): Promise<boolean> {
     const rag = this.options.documentos;
     if (!rag) return false;
     const live = new Set((await this.live(owner)).map((n) => SOURCE + n.id)), gone = (await rag.sources(owner)).filter((s) => s.id.startsWith(SOURCE) && !live.has(s.id));
     for (const source of gone) await rag.removeSource(owner, source.id);
     return gone.length > 0;
   }
-  /** Lo guardado por esta persona pasa a la memoria de sus agentes, y se actualiza cuando cambia. Un archivo por llamada; false si no queda. */
+  /** Lo guardado por esta persona pasa a la memoria de sus agentes, con su ficha delante, y se actualiza cuando cambia. Un archivo por llamada; false si no queda. */
   async indexPending(owner: string): Promise<boolean> {
     const rag = this.options.documentos;
     if (!rag) return false;
     if (await this.retire(owner)) return true;
+    const fichas = new Map((await this.fichas.todas(owner)).map((f) => [f.id, f]));
     for (const node of await this.live(owner)) {
-      const revision = `${node.kind === "documento" ? (await this.db.get<DocRecord>(partition(owner), DOCS, node.id))?.version : node.blob}|${node.name}`, sourceId = SOURCE + node.id;
+      const f = fichas.get(`drive:${node.id}`), revision = `${node.kind === "documento" ? (await this.db.get<DocRecord>(partition(owner), DOCS, node.id))?.version : node.blob}|${node.name}${f?.version ? `|f${f.version}` : ""}`, sourceId = SOURCE + node.id;
       if ((await rag.source(owner, sourceId))?.revision === revision) continue;
       const source = { sourceId, sourceName: node.name, kind: "upload" as const, revision }, text = await this.text({ owner, node, mio: true, editar: true }, toMarkdown).catch(() => null);
-      if (text?.trim()) await rag.ingestSource(owner, source, text); else await rag.recordSourceFailure(owner, source, "Sin texto legible");
+      // El nombre como título separa el archivo de su última tarjeta.
+      const todo = f?.ficha ? [textoDeTarjetas(node.name, f.ficha), text?.trim() ? `# ${node.name}\n\n${text}` : ""].filter(Boolean).join("\n\n") : text;
+      if (todo?.trim()) await rag.ingestSource(owner, source, todo); else await rag.recordSourceFailure(owner, source, "Sin texto legible");
+      // Si la persona lo cerró mientras se leía, sale ahora mismo.
+      await this.retire(owner);
       return true;
     }
     return false;
   }
   /** Cambia cuando cambia algo de lo guardado: así no se repasa todo cada vez. */
-  async stamp(owner: string): Promise<string> { const all = await this.nodes(owner); return `${all.length}|${all.reduce((last, n) => (n.updatedAt > last ? n.updatedAt : last), "")}`; }
+  async stamp(owner: string): Promise<string> { const all = await this.nodes(owner); return `${all.length}|${all.reduce((last, n) => (n.updatedAt > last ? n.updatedAt : last), "")}|${await this.fichas.stamp(owner)}|${await this.permisos.version(owner)}`; }
+  /** Lo compartido con esta persona, y de quién es: solo así se abre algo ajeno. */
+  async duenoDe(who: string, id: string): Promise<Access | null> {
+    for (const owner of new Set((await this.db.list<SharedRow>(COMPANY, SHARES, { limit: 5000 })).map((r) => r.owner))) if (owner !== who) { const a = await this.open(who, id, owner).catch(() => null); if (a) return a; }
+    return null;
+  }
   /** Texto para la IA: el documento como Markdown o lo legible de un archivo. */
   async text(a: Access, toMarkdown: (d: Doc) => string): Promise<string | null> {
     if (a.node.kind === "documento") return toMarkdown((await this.doc(a)).doc);

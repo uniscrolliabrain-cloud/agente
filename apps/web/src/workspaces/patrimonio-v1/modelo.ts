@@ -57,3 +57,5 @@ export function historial(piezas: readonly Pieza[], tope = 60): [string, Suceso[
   for (const s of todo) { const dia = diaLargo(s.at); dias.set(dia, [...dias.get(dia) ?? [], s]); }
   return [...dias];
 }
+/** La clave con la que el servidor conoce el archivo: la misma para permisos, fichas y Neo. */
+export const claveDe = (p: Pieza) => p.origen === "drive" ? `drive:${p.id}` : p.clave;

@@ -5,7 +5,7 @@ import { guardarFlujo, type Tanda } from "../../api/tandas";
 import { BrandMark } from "../../components/BrandMark";
 import { Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
-import { Cara } from "./Taller";
+import { Cara } from "./Cara";
 import { enNota, pasa, quien } from "./taller";
 
 const ANCHO = 350, Y = { original: 26, cara: 116, sop: 186, jev: 262, montaje: 366, kernel: 432, main: 498 };

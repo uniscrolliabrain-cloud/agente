@@ -8,6 +8,9 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Pantalla nueva con los archivos de Drive y de Conocimiento juntos: por tipo, en lista o cuadrícula, en un grafo o por fechas. La propuesta de cambio está dibujada y espera al servidor. [Guía](docs/manual/PATRIMONIO.md).
 - Siete versiones de un documento: una por agente, con nota; se comparan, se montan por párrafos y se llevan a propuesta. El flujo elige nota mínima y SOP. Falta el servidor.
+- Permisos de los agentes, uno a uno: qué puede ver, leer, recordar, cambiar, mover o tirar cada agente, en un archivo, una carpeta o en todo. «Pregunta» le hace esperar tu sí.
+- Ficha de cada archivo, a mano o con IA: de qué trata, quién sale, datos y preguntas que responde. Se convierte en tarjetas que los agentes encuentran.
+- Neo: viajar de un archivo a otro por las personas, empresas y temas que comparten, y preguntar con las fuentes a la vista.
 
 ### Repaso de pantallas
 

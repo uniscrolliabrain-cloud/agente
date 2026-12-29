@@ -8,10 +8,11 @@ Una pantalla para ver juntos los archivos de Drive y lo guardado en Conocimiento
 | Colecciones | Colecciones de la mediateca y carpetas de Drive. «Nueva colección» crea una carpeta | Funciona |
 | Grafo | Tipos, la etiqueta más usada y lo compartido, contados sobre esa misma lista | Funciona. No es el grafo de negocio |
 | Historial | Fecha de guardado y del último cambio | Funciona. No enseña las versiones de en medio |
+| Permisos de los agentes, fichas y Neo | `/api/archivos` | Funciona, con servidor |
 | Siete versiones de un documento | `/api/patrimonio/tandas` | **La pantalla está; falta el servidor.** Con 404 se dice que no está conectado |
 | Ramas y propuestas de cambio | `/api/patrimonio` | **La pantalla está; falta el servidor.** Mientras dé 404, se dice que no está conectado |
 
-En la demostración, las ramas, las propuestas y las siete versiones son de ejemplo.
+En la demostración, las ramas, las propuestas, las siete versiones, las fichas y los permisos son de ejemplo, y Neo busca sin IA.
 
 ## Lo que espera la pantalla
 
@@ -50,8 +51,27 @@ Tipos y comprobaciones en `apps/web/src/api/tandas.ts`.
 - **Los SOP** son los de la empresa. Elegirlos aquí no los activa ni los cambia.
 - **Sin decidir:** cómo se parte un PDF, una imagen o una hoja en partes. La pantalla solo trabaja con texto por partes.
 
+## Permisos de los agentes
+
+Se abren desde la ficha de un archivo y desde Archivos › Más opciones, que valen para todo o para la colección abierta. Contratos en `packages/domain/src/permisos-agentes.ts`; el servidor los guarda en `apps/server/src/espacio/permisos.ts`.
+
+- **Ocho cosas:** ver que existe, leer, recordar, proponer la ficha, crear dentro, cambiar, mover y tirar a la papelera. Cada una: sí, pregunta o no. De fábrica, sí, que es como estaba.
+- **Manda lo más cercano:** archivo, su carpeta, las de encima y todo. En el mismo sitio, lo dicho para un agente gana a lo de todos.
+- **«Pregunta»** deja un pedido en la portada. El sí vale una vez y caduca en una hora.
+- **La memoria es una para todo el equipo.** Si un agente no puede recordar un archivo, sale de ella y los demás lo leen abriéndolo.
+- **Un agente no se abre la puerta** moviendo el archivo a otra carpeta: se compara antes de mover.
+- **Solo una persona** comparte, publica, firma, borra para siempre y cambia permisos.
+
+## Fichas
+
+`GET/PUT /api/archivos/fichas/:clave`, con `version`: si otro la cambió, 409. `POST …/escribir` devuelve un borrador de la IA y no guarda nada; las cifras y citas que no están en el archivo se quitan. Un agente solo puede dejar una propuesta. Al guardar, la ficha se parte en tarjetas (`packages/domain/src/ficha-archivo.ts`) y entra en la memoria.
+
+## Neo
+
+Une archivos por las personas, empresas, temas y etiquetas de sus fichas. No guarda uniones aparte: se calculan (`packages/domain/src/neo.ts`), y las que salen de una ficha sin aprobar van en raya discontinua. Tres vistas de lo mismo: órbita, hilos y tiempo. `POST /api/archivos/preguntar` contesta con lo que hay en la memoria y dice de qué archivo sale. Un archivo sin ficha no está unido a nada: la pantalla los cuenta y deja escribirla.
+
 ## Damask
 
 La pantalla no habla con Damask. Cuando el adaptador esté listo, sus archivos pueden llegar por `/api/mediateca` con la forma de `MediaItem` y aparecerán aquí sin tocar la pantalla.
 
-Código: `apps/web/src/workspaces/patrimonio-v1`. Pruebas: `apps/web/tests/patrimonio.test.ts` y `taller.test.ts`.
+Código: `apps/web/src/workspaces/patrimonio-v1` y `permisos-v1`; servidor, `apps/server/src/espacio`. Pruebas: `apps/web/tests/patrimonio.test.ts`, `taller.test.ts` y `archivos.test.ts`, y `tests/permisos-archivos.test.ts`.

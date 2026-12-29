@@ -112,7 +112,8 @@ import { gestoriaDelEntorno, gestoriaRoutes } from "./gestoria-fichas.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
-import { driveToolset } from "./espacio/ia.ts";
+import { driveToolset } from "./espacio/herramientas.ts";
+import { archivosRoutes } from "./espacio/rutas-archivos.ts";
 import { Profiles } from "./espacio/perfil.ts";
 import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
 import { ResendClient } from "../../../packages/integrations/src/resend.ts";
@@ -1194,7 +1195,7 @@ export async function createApp(
     // 700 ms: lo que tarda en hacerse un vector, con margen. Si no llega, se busca por palabras como siempre.
     cognitionV2.context.documentMeaning = (identity, query) => runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => rag.meaning(identity.owner, query, 12, 700));
     cognitionV2.knowledge = new KnowledgePreparation(cognitionV2, tdb, personaRegistry, rag,
-      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || drive.indexPending(owner), stamp: (owner) => drive.stamp(owner) });
+      { indexPending: async (owner, tenantId) => await files.indexPending(owner, tenantId) || await drive.indexPending(owner) || drive.fichas.indexPending(owner, rag), stamp: (owner) => drive.stamp(owner) });
     cognitionV2.slow.waiting = waitingOrder(tdb);
     // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
     const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
@@ -1265,7 +1266,7 @@ export async function createApp(
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1603,6 +1604,7 @@ app.post("/api/billing/customer", async (c) => {
   {
     const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
     app.route("/api/drive", driveRoutes(space));
+    app.route("/api/archivos", archivosRoutes({ drive, conocimiento: { files }, rag, complete: completa, nombre: async (id) => (await users.getById(id))?.name ?? "Alguien" })); // ARCHIVOS_V1
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));

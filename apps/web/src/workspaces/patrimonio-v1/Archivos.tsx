@@ -1,10 +1,11 @@
 // PATRIMONIO_V1 - todos los archivos: por tipo, en lista o en cuadrícula, ordenados y con buscador a pantalla completa.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, LayoutGrid, List, MoreVertical, RefreshCw, Search, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, LayoutGrid, List, MoreVertical, RefreshCw, Search, ShieldCheck, Upload, X } from "lucide-react";
 import { COLLECTIONS } from "../../api/mediateca";
 import { BrandMark } from "../../components/BrandMark";
 import { useAppBridge } from "../../lib/app-bridge";
 import { Hoja, Pantalla } from "../piel-v1/Piel";
+import Permisos from "../permisos-v1/Permisos";
 import { busca, cuantos, cumple, ordena, ORDENES, TIPOS, type Filtro, type Orden, type Pieza, type Tipo } from "./modelo";
 import { Cabeza, Dibujo, Ficha, medida, Pestanas, Tarjeta } from "./piezas";
 
@@ -14,7 +15,7 @@ let rejilla = false;
 
 export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRefrescar, onTaller }: { piezas: readonly Pieza[]; cargando: boolean; aviso: string; inicio: Filtro; onBack: () => void; onRefrescar: () => void; onTaller: (p: Pieza) => void }) {
   const bridge = useAppBridge(), [filtro, setFiltro] = useState(inicio), [cuadros, setCuadros] = useState(rejilla), [orden, setOrden] = useState<Orden>("fecha"), [baja, setBaja] = useState(true);
-  const [hoja, setHoja] = useState<"orden" | "mas" | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [buscando, setBuscando] = useState(false), [tope, setTope] = useState(TROZO);
+  const [hoja, setHoja] = useState<"orden" | "mas" | "permisos" | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [buscando, setBuscando] = useState(false), [tope, setTope] = useState(TROZO);
   const lista = useMemo(() => ordena(piezas.filter((p) => cumple(p, filtro)), orden, baja), [piezas, filtro, orden, baja]);
   useEffect(() => setTope(TROZO), [filtro, orden, baja]);
   const grupo = filtro.etiqueta ? `#${filtro.etiqueta}` : filtro.compartidas ? "Compartido" : filtro.coleccion ? COLLECTIONS.find((c) => c.id === filtro.coleccion)?.label ?? filtro.coleccion : "";
@@ -45,7 +46,9 @@ export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRe
       {hoja === "mas" && <Hoja title="Archivos" onClose={() => setHoja(null)}><div className="es-menu">
         <button type="button" onClick={() => { setHoja(null); bridge?.go("drive"); }}><Upload size={20} />Subir archivos en Drive</button>
         <button type="button" onClick={() => { setHoja(null); onRefrescar(); }}><RefreshCw size={20} />Actualizar</button>
+        <button type="button" onClick={() => setHoja("permisos")}><ShieldCheck size={20} />Permisos de los agentes</button>
       </div><p className="pz-quiet">Aquí están los 50 últimos archivos de tu Drive y todo lo de Conocimiento.</p></Hoja>}
+      {hoja === "permisos" && <Permisos en={filtro.coleccion ? `coleccion:${filtro.coleccion}` : "todo"} titulo="Se aplica a todos los archivos." onClose={() => setHoja(null)} />}
       {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} onTaller={onTaller} />}
     </Pantalla>
   );

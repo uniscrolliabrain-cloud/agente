@@ -7,25 +7,28 @@ import type { Auth } from "../auth.ts";
 import { AppError } from "../errors.ts";
 import type { Complete } from "../mail/agent.ts";
 import type { UserService } from "../users.ts";
+import { Archivos } from "./archivos.ts";
 import { docSchema, toMarkdown, toPdf, type Doc } from "./documento.ts";
 import { Drive, INLINE, nodeName, shareSchema, type Access } from "./drive.ts";
 import { askFile, draftPost, planDrive, proposeFields, runSteps, stepsSchema, writeDoc, type Ask } from "./ia.ts";
 import { fillForm, joinPdfs, lookPdf, takePages } from "./pdf.ts";
 import { Profiles } from "./perfil.ts";
 
-type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string; userId?: string } } } };
+export type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string; userId?: string } } } };
 export const SIGNED_SPACE_PATHS = /^\/api\/(?:drive\/[^/]+\/contenido|perfil\/imagen\/[^/]+)$/;
 export interface SpaceDeps { drive: Drive; profiles: Profiles; auth: Pick<Auth, "sign">; users: Pick<UserService, "getById" | "list">; complete: Complete; isMember: (userId: string, tenantId: string) => Promise<boolean>; address: (userId: string, tenantId: string) => Promise<string | null> }
 
-const read = async <T>(c: Context, schema: z.ZodType<T>): Promise<T> => { const r = schema.safeParse(await c.req.json().catch(() => null)); if (!r.success) throw new AppError(r.error.issues[0]?.message ?? "Datos no válidos", 422); return r.data; };
+export const read = async <T>(c: Context, schema: z.ZodType<T>): Promise<T> => { const r = schema.safeParse(await c.req.json().catch(() => null)); if (!r.success) throw new AppError(r.error.issues[0]?.message ?? "Datos no válidos", 422); return r.data; };
 const folder = z.uuid().nullable().default(null), pedido = z.string().trim().max(4000), id = z.uuid();
-const human = async (c: Context<Env>, next: () => Promise<void>) => { const { actor } = c.get("ctx"); if (actor.kind !== "human" || actor.userId !== c.get("owner")) throw new AppError("Solo una persona puede usar esto", 403); await next(); };
+export const human = async (c: Context<Env>, next: () => Promise<void>) => { const { actor } = c.get("ctx"); if (actor.kind !== "human" || actor.userId !== c.get("owner")) throw new AppError("Solo una persona puede usar esto", 403); await next(); };
 const plain = (url: string) => { const u = new URL(url); return u.pathname + u.search; };
 
 export function driveRoutes({ drive, profiles, auth, users, complete, address }: SpaceDeps) {
   const app = new Hono<Env>(); app.use("*", human);
   const me = (c: Context<Env>) => c.get("owner"), node = (c: Context<Env>, need: "leer" | "editar" | "mio" = "leer") => drive.open(me(c), z.uuid().parse(c.req.param("id")), c.req.query("de") || undefined, need);
-  const ask = (c: Context<Env>): Ask => ({ complete, tenantId: c.get("ctx").tenantId, signal: c.req.raw.signal });
+  const ask = (c: Context<Env>): Ask => ({ complete, tenantId: c.get("ctx").tenantId, signal: c.req.raw.signal }), archivos = new Archivos(drive);
+  /** PERMISOS_AGENTES_V1 - quien contesta en estos botones es LAIA: si la persona le ha cerrado el archivo, no lo lee. */
+  const paraLaia = async (c: Context<Env>, a: Access) => { if (await drive.permisos.valor(me(c), "laia", "leer", (await archivos.abre(me(c), a.node.id)).sitio) === "no") throw new AppError("LAIA no puede leer este archivo. Lo has cerrado en Permisos.", 403); return a; };
   const name = async (userId: string) => (await users.getById(userId))?.name ?? "Alguien";
   const pdf = async (a: Access) => { if (a.node.mime !== "application/pdf") throw new AppError("Eso no es un PDF", 422); return drive.bytes(a); };
   const base = (n: string) => n.replace(/\.pdf$/i, "").slice(0, 130);
@@ -79,7 +82,7 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address }:
     return new Response(Readable.toWeb(drive.stream(a)) as ReadableStream, { headers: { ...headers, "content-length": String(total) } });
   });
   /** Preguntar por un archivo o un documento. */
-  app.post("/:id/preguntar", async (c) => { const a = await node(c), i = await read(c, z.strictObject({ pedido: pedido.default("") })); return c.json(await askFile(ask(c), a.node.name, await drive.text(a, toMarkdown), i.pedido)); });
+  app.post("/:id/preguntar", async (c) => { const a = await paraLaia(c, await node(c)), i = await read(c, z.strictObject({ pedido: pedido.default("") })); return c.json(await askFile(ask(c), a.node.name, await drive.text(a, toMarkdown), i.pedido)); });
 
   // ---- documentos
   const full = async (a: Access) => { const d = await drive.doc(a); return { ...drive.seen(a), doc: d.doc, versionDoc: d.version, comentarios: d.comments, autor: d.author }; };
@@ -87,8 +90,8 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address }:
   app.get("/:id/documento/version", async (c) => { const d = await drive.doc(await node(c)); return c.json({ versionDoc: d.version, autor: d.author, comentarios: d.comments }); });
   app.put("/:id/documento", async (c) => { const a = await node(c, "editar"), i = await read(c, z.strictObject({ version: z.number().int().positive(), doc: docSchema, ia: z.boolean().default(false) })); return c.json({ versionDoc: (await drive.saveDoc(a, i.version, i.doc, await name(me(c)), i.ia)).version }); });
   app.post("/:id/documento/pedir", async (c) => {
-    const a = await node(c, "editar"), i = await read(c, z.strictObject({ pedido: pedido.min(1, "Dile qué quieres"), doc: docSchema, seleccion: z.string().max(40_000).optional(), usar: z.array(id).max(5).default([]) })), parts: string[] = [];
-    for (const x of i.usar) { const from = await drive.open(me(c), x), text = await drive.text(from, toMarkdown); if (!text) throw new AppError(`«${from.node.name}» no tiene texto que se pueda leer`, 422); parts.push(`${from.node.name}\n${text.slice(0, 30_000)}`); }
+    const a = await paraLaia(c, await node(c, "editar")), i = await read(c, z.strictObject({ pedido: pedido.min(1, "Dile qué quieres"), doc: docSchema, seleccion: z.string().max(40_000).optional(), usar: z.array(id).max(5).default([]) })), parts: string[] = [];
+    for (const x of i.usar) { const from = await paraLaia(c, await drive.open(me(c), x)), text = await drive.text(from, toMarkdown); if (!text) throw new AppError(`«${from.node.name}» no tiene texto que se pueda leer`, 422); parts.push(`${from.node.name}\n${text.slice(0, 30_000)}`); }
     return c.json(await writeDoc(ask(c), { titulo: a.node.name, doc: i.doc, pedido: i.pedido, seleccion: i.seleccion, ...(parts.length ? { material: parts.join("\n\n=====\n\n") } : {}) }));
   });
   app.post("/:id/documento/pdf", async (c) => { const a = await node(c); return c.json(seen(c, await drive.save(me(c), { name: `${base(a.node.name)}.pdf`, parent: mine(a), bytes: await toPdf((await drive.doc(a)).doc, a.node.name) })), 201); });
@@ -101,7 +104,7 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address }:
   app.get("/:id/pdf", async (c) => { const a = await node(c); return c.json(await lookPdf(await pdf(a)).then((i) => ({ paginas: i.pageCount, campos: i.fields }), () => ({ paginas: 0, campos: [] }))); });
   app.post("/:id/pdf/separar", async (c) => { const a = await node(c), i = await read(c, z.strictObject({ paginas: z.string().max(300), nombre: nodeName.optional() })); return c.json(seen(c, await drive.save(me(c), { name: `${base(i.nombre ?? `${base(a.node.name)} (páginas ${i.paginas.replace(/[^\d,-]/g, "")})`)}.pdf`, parent: mine(a), bytes: await takePages(await pdf(a), i.paginas) })), 201); });
   app.post("/:id/pdf/proponer", async (c) => {
-    const a = await node(c), i = await read(c, z.strictObject({ pedido: pedido.default("") })), p = await profiles.get(me(c));
+    const a = await paraLaia(c, await node(c)), i = await read(c, z.strictObject({ pedido: pedido.default("") })), p = await profiles.get(me(c));
     return c.json(await proposeFields(ask(c), (await lookPdf(await pdf(a))).fields, JSON.stringify({ nombre: await name(me(c)), correo: await address(me(c), c.get("ctx").tenantId), telefono: p.telefono, ciudad: p.ciudad, web: p.web, cargo: p.titular }), i.pedido));
   });
   app.post("/:id/pdf/rellenar", async (c) => { const a = await node(c), i = await read(c, z.strictObject({ valores: z.record(z.string().max(300), z.union([z.string().max(5000), z.boolean()])) })); return c.json(seen(c, await drive.save(me(c), { name: `${base(a.node.name)} (relleno).pdf`, parent: mine(a), bytes: await fillForm(await pdf(a), i.valores) })), 201); });

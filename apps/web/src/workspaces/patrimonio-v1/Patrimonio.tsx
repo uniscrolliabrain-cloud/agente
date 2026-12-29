@@ -3,42 +3,48 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, CirclePlus, Folder, GitBranch, GitPullRequest, Images } from "lucide-react";
 import { createFolder, listDrive, type DriveItem } from "../../api/espacio";
 import { COLLECTIONS, listMedia } from "../../api/mediateca";
+import { leePermisos, type PedidoPermiso } from "../../api/archivos";
 import { leerPatrimonio, type EstadoPatrimonio } from "../../api/patrimonio";
 import { useAppBridge } from "../../lib/app-bridge";
 import { dayOf } from "../drive-v1/modelo";
 import { Hoja, Pantalla } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
+import { Pedidos } from "../permisos-v1/Permisos";
 import Archivos from "./Archivos";
 import Grafo from "./Grafo";
 import { cuantos, deDrive, deEmpresa, historial, ordena, type Filtro, type Pieza } from "./modelo";
 import { Cabeza, Dibujo, Ficha, Pestanas, Tarjeta } from "./piezas";
+import Neo from "./Neo";
 import Propuesta, { DICHO } from "./Propuesta";
 import Taller from "./Taller";
 import { petalo, quien, AGENTES } from "./taller";
 import "../piel-v1/espacio.css";
 import "./patrimonio.css";
+import "./neo.css";
 
 type Parte = "archivos" | "colecciones" | "grafo" | "historial";
 const PARTES: readonly (readonly [Parte, string])[] = [["archivos", "Archivos"], ["colecciones", "Colecciones"], ["grafo", "Grafo"], ["historial", "Historial"]];
 
 export default function Patrimonio() {
-  const bridge = useAppBridge(), [parte, setParte] = useState<Exclude<Parte, "archivos">>("grafo"), [lista, setLista] = useState<Filtro | null>(null), [propuesta, setPropuesta] = useState<string | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [nueva, setNueva] = useState(false), [taller, setTaller] = useState<Pieza | null>(null), [elige, setElige] = useState(false);
+  const bridge = useAppBridge(), [parte, setParte] = useState<Exclude<Parte, "archivos">>("grafo"), [lista, setLista] = useState<Filtro | null>(null), [propuesta, setPropuesta] = useState<string | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [nueva, setNueva] = useState(false), [taller, setTaller] = useState<Pieza | null>(null), [elige, setElige] = useState(false), [neo, setNeo] = useState(false), [pedidos, setPedidos] = useState<PedidoPermiso[]>([]);
   const [piezas, setPiezas] = useState<Pieza[]>([]), [carpetas, setCarpetas] = useState<DriveItem[]>([]), [git, setGit] = useState<EstadoPatrimonio | null>(null), [avisoGit, setAvisoGit] = useState(""), [cargando, setCargando] = useState(true), [aviso, setAviso] = useState(""), curso = useRef<AbortController | null>(null);
   const carga = useCallback(async () => {
     curso.current?.abort(); const c = curso.current = new AbortController(); setCargando(true);
-    const [mio, raiz, empresa, versiones] = await Promise.allSettled([listDrive({ vista: "recientes" }, c.signal), listDrive({}, c.signal), listMedia(c.signal), leerPatrimonio(c.signal)]);
+    const [mio, raiz, empresa, versiones, permisos] = await Promise.allSettled([listDrive({ vista: "recientes" }, c.signal), listDrive({}, c.signal), listMedia(c.signal), leerPatrimonio(c.signal), leePermisos(null, c.signal)]);
     if (c.signal.aborted) return;
     setPiezas([...(mio.status === "fulfilled" ? mio.value.items.map(deDrive) : []), ...(empresa.status === "fulfilled" ? empresa.value.items.map(deEmpresa) : [])]);
     setCarpetas(raiz.status === "fulfilled" ? raiz.value.items.filter((n) => n.kind === "carpeta") : []);
+    setPedidos(permisos.status === "fulfilled" ? permisos.value.pedidos : []);
     setGit(versiones.status === "fulfilled" ? versiones.value : null); setAvisoGit(versiones.status === "rejected" ? said(versiones.reason) : "");
     // Si falta una parte se dice cuál: media lista no es la lista entera.
-    const faltan = [mio.status === "rejected" || raiz.status === "rejected" ? "tu Drive" : "", empresa.status === "rejected" ? "Conocimiento" : ""].filter(Boolean);
+    const faltan = [mio.status === "rejected" || raiz.status === "rejected" ? "tu Drive" : "", empresa.status === "rejected" ? "Conocimiento" : "", permisos.status === "rejected" ? "los permisos de tus agentes" : ""].filter(Boolean);
     setAviso(faltan.length ? `No he podido abrir ${faltan.join(" ni ")}. Lo que ves no está completo.` : ""); setCargando(false);
   }, []);
   useEffect(() => { void carga(); return () => curso.current?.abort(); }, [carga]);
   const recientes = useMemo(() => ordena(piezas, "fecha", true).slice(0, 4), [piezas]), dias = useMemo(() => historial(piezas), [piezas]), documentos = useMemo(() => ordena(piezas.filter((p) => p.tipo === "documentos"), "fecha", true).slice(0, 30), [piezas]);
   if (propuesta) return <Propuesta id={propuesta} onBack={() => { setPropuesta(null); void carga(); }} />;
   if (taller) return <Taller pieza={taller} onBack={() => setTaller(null)} onPropuesta={(id) => { setTaller(null); setPropuesta(id); }} />;
+  if (neo) return <Neo piezas={piezas} onBack={() => setNeo(false)} onTaller={setTaller} />;
   if (lista) return <Archivos piezas={piezas} cargando={cargando} aviso={aviso} inicio={lista} onBack={() => setLista(null)} onRefrescar={() => void carga()} onTaller={setTaller} />;
   const pendientes = git?.propuestas.filter((p) => p.estado === "esperando") ?? [], principal = git?.ramas.find((r) => r.principal), cambios = git?.ramas.reduce((s, r) => s + r.cambios, 0) ?? 0;
   const propuestas = (cuales: EstadoPatrimonio["propuestas"]) => cuales.map((p) => <button key={p.id} type="button" className="pt-aviso" onClick={() => setPropuesta(p.id)}><i><GitPullRequest size={20} /></i><span><b>{p.titulo}</b><small>{p.autor} · {DICHO[p.estado]}</small></span><ChevronRight size={19} aria-hidden="true" /></button>);
@@ -50,7 +56,9 @@ export default function Patrimonio() {
       <div className="pt-body">
         {aviso && <p className="pz-error" role="alert">{aviso} <button type="button" onClick={() => void carga()}><u>Probar otra vez</u></button></p>}
         {parte === "grafo" && <>
+          <Pedidos pedidos={pedidos} onCambio={setPedidos} />
           <Grafo piezas={piezas} cargando={cargando} onAbrir={setLista} />
+          <button type="button" className="nx-puerta" onClick={() => setNeo(true)}><span><b>Neo</b><small>Viaja de un archivo a otro por lo que tienen en común.</small></span><svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true"><g fill="none" stroke="#fff" strokeOpacity=".35"><ellipse cx="80" cy="55" rx="62" ry="24" transform="rotate(-18 80 55)" /><ellipse cx="80" cy="55" rx="38" ry="42" /></g><circle cx="80" cy="55" r="13" fill="#fff" /><circle cx="24" cy="66" r="6" fill="#ecc878" /><circle cx="107" cy="25" r="5" fill="#d9c8f5" /><circle cx="118" cy="66" r="7" fill="#c9a5ff" /></svg></button>
           <button type="button" className="tl-puerta" onClick={() => setElige(true)}><svg width="76" height="76" viewBox="-108 -108 216 216" aria-hidden="true">{AGENTES.map((a, i) => <path key={a} d={petalo(98)} transform={`rotate(${i * 360 / AGENTES.length})`} fill={quien(a).color} />)}</svg><span><b>Siete versiones</b><small>Un documento, siete agentes. Se puntúan y te quedas con lo mejor de cada uno.</small></span></button>
           {propuestas(pendientes)}
           <div className="pt-titulo"><h2>Recientes{piezas.length > 0 && <span>{piezas.length}</span>}</h2><button type="button" onClick={() => setLista({})}>Ver todo<ChevronRight size={18} aria-hidden="true" /></button></div>

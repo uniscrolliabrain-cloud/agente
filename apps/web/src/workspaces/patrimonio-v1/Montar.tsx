@@ -3,7 +3,7 @@ import { useState, type CSSProperties } from "react";
 import { ArrowRight, Lock } from "lucide-react";
 import { llevarAPropuesta, type Tanda } from "../../api/tandas";
 import { said } from "../piel-v1/Pedir";
-import { Cara } from "./Taller";
+import { Cara } from "./Cara";
 import { enNota, montajeInicial, montajeListo, pasa, quien } from "./taller";
 
 export default function Montar({ tanda, onPropuesta }: { tanda: Tanda; onPropuesta: (id: string) => void }) {
