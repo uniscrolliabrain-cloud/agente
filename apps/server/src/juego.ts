@@ -9,7 +9,7 @@ import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { TenantService } from "./engine/tenant.ts";
 import { AppError } from "./errors.ts";
-import { personal, type Accounts } from "./espacio/cuenta.ts";
+import { password, personal, type Accounts } from "./espacio/cuenta.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 import type { UserService } from "./users.ts";
 
@@ -47,7 +47,7 @@ export interface JuegoDeps {
   db: Store; records: TenantScopedStore; users: UserService; tenants: TenantService; accounts: Accounts;
   isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
 }
-const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal });
+const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, clave: password });
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; title: string; updatedAt: string; messageCount: number }
 
@@ -55,7 +55,13 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder }
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
-  /** Solo el fundador, desde Agntia. Devuelve un enlace por persona: cada una pone su contraseña al abrirlo. */
+  /** Para Ajustes: si ya existe y con qué direcciones se entra. */
+  app.get("/", async (c) => {
+    if (!await isFounder(c.get("ctx"))) throw new AppError("Solo el fundador puede ver esto", 403);
+    const cuentas = await esJuego(db, JUEGO_TENANT) ? await accounts.all(JUEGO_TENANT) : [];
+    return c.json({ dominio: accounts.deps.domain, direcciones: cuentas.map((a) => a.id).sort() });
+  });
+  /** Solo el fundador, desde Agntia. Él pone la primera contraseña de cada cuenta; después, cada una cambia la suya. */
   app.post("/", async (c) => {
     if (!await isFounder(c.get("ctx"))) throw new AppError("Solo el fundador puede crear este espacio", 403);
     const leido = alta.safeParse(await c.req.json().catch(() => null));
@@ -68,10 +74,9 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder }
     const registro = await db.insertIfAbsent<Registro>("system", "tenant-membership", { id: JUEGO_TENANT, tenantId: JUEGO_TENANT, displayName: nombre, tipo: TIPO, createdAt: new Date().toISOString(), createdBy: c.get("owner") });
     // Si un alta anterior se quedó a medias, sin nadie dentro, se puede repetir.
     if (!registro && (!await esJuego(db, JUEGO_TENANT) || (await accounts.all(JUEGO_TENANT)).length)) throw new AppError("Ese espacio ya existe", 409);
-    const primero = await accounts.incorpora(dueno.nombre, dueno.direccion, JUEGO_TENANT, "owner");
-    const segundo = await accounts.incorpora(colaborador.nombre, colaborador.direccion, JUEGO_TENANT, "member");
-    const da = ({ direccion, enlace }: typeof primero) => ({ direccion, enlace });
-    return c.json({ empresa: JUEGO_TENANT, dueno: da(primero), colaborador: da(segundo) }, 201);
+    const primero = await accounts.incorporaConClave(dueno.nombre, dueno.direccion, JUEGO_TENANT, "owner", dueno.clave);
+    const segundo = await accounts.incorporaConClave(colaborador.nombre, colaborador.direccion, JUEGO_TENANT, "member", colaborador.clave);
+    return c.json({ empresa: JUEGO_TENANT, dueno: primero, colaborador: segundo }, 201);
   });
 
   // Desde aquí, solo quien dirige el espacio de juegos y dentro de él.

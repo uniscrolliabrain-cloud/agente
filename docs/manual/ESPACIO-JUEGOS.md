@@ -4,13 +4,13 @@ Una empresa más (`juego`) en la misma instalación y la misma base que Agntia, 
 
 ## Alta
 
-`POST /api/juego`, solo el fundador y desde Agntia:
+En **Ajustes › Espacio de juegos**, solo el fundador y desde Agntia. Por dentro es `POST /api/juego`:
 
 ```json
-{ "nombre": "…", "dueno": { "nombre": "…", "direccion": "…" }, "colaborador": { "nombre": "…", "direccion": "…" } }
+{ "nombre": "…", "dueno": { "nombre": "…", "direccion": "…", "clave": "…" }, "colaborador": { "nombre": "…", "direccion": "…", "clave": "…" } }
 ```
 
-`direccion` es lo que va antes de la arroba. Devuelve un enlace de un solo uso por persona, que vale 72 horas: al abrirlo, cada una pone su contraseña. La dirección sirve para entrar; no crea un buzón de correo. Solo puede haber un espacio de juegos. Los nombres y las direcciones viven en la base, nunca en el repositorio.
+`direccion` es lo que va antes de la arroba. El fundador pone la primera contraseña de las dos cuentas, de 10 caracteres o más; es la única alta en que no la elige cada persona con su enlace. Después cada una puede cambiar la suya. La dirección sirve para entrar; no crea un buzón de correo. Solo puede haber un espacio de juegos. Los nombres y las direcciones viven en la base, nunca en el repositorio.
 
 ## Qué se abre
 

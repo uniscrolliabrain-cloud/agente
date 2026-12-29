@@ -64,23 +64,26 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
     return { status: res.status, json: await res.json().catch(() => null) as any };
   };
 
-  const datos = { nombre: "Juegos", dueno: { nombre: "Padre", direccion: "padre" }, colaborador: { nombre: "Hijo", direccion: "hijo" } };
+  const datos = { nombre: "Juegos", dueno: { nombre: "Padre", direccion: "padre", clave: "clave-del-padre-1" }, colaborador: { nombre: "Hijo", direccion: "hijo", clave: "clave-del-hijo-1" } };
   assert.equal((await pide("/api/juego", undefined, "POST", datos)).status, 401);
   assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, colaborador: datos.dueno })).status, 422);
+  assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, colaborador: { ...datos.colaborador, clave: "corta" } })).status, 422);
   assert.equal(await esJuego(db, "juego"), false);
+  assert.deepEqual((await pide("/api/juego", fundador)).json.direcciones, []);
   const alta = await pide("/api/juego", fundador, "POST", datos);
   assert.equal(alta.status, 201, JSON.stringify(alta.json));
-  assert.deepEqual(Object.keys(alta.json.dueno).sort(), ["direccion", "enlace"]);
+  assert.doesNotMatch(JSON.stringify(alta.json), /clave/);
+  assert.deepEqual((await pide("/api/juego", fundador)).json.direcciones, [alta.json.dueno, alta.json.colaborador].sort());
   assert.equal((await pide("/api/juego", fundador, "POST", datos)).status, 409);
-  assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, dueno: { nombre: "X", direccion: "equis" }, colaborador: { nombre: "Y", direccion: "ygriega" } })).status, 409);
+  assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, dueno: { nombre: "X", direccion: "equis", clave: "clave-de-equis" }, colaborador: { nombre: "Y", direccion: "ygriega", clave: "clave-de-ygriega" } })).status, 409);
 
-  // Cada persona abre su enlace, pone su contraseña y después entra con ella.
-  const estrena = async (p: { direccion: string; enlace: string }, clave: string) => {
-    assert.equal((await pide("/api/auth/agntia/estrenar", undefined, "POST", { token: p.enlace.split("#estrenar=")[1], clave })).status, 200);
-    const entra = await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: p.direccion, clave });
+  // Cada persona entra con su dirección y su contraseña.
+  const entraCon = async (direccion: string, clave: string) => {
+    const entra = await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion, clave });
     assert.equal(entra.status, 200); return { token: entra.json.token as string, id: entra.json.user.id as string };
   };
-  const padre = await estrena(alta.json.dueno, "clave-del-padre-1"), hijo = await estrena(alta.json.colaborador, "clave-del-hijo-1");
+  const padre = await entraCon(alta.json.dueno, "clave-del-padre-1"), hijo = await entraCon(alta.json.colaborador, "clave-del-hijo-1");
+  assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: alta.json.colaborador, clave: "clave-del-padre-1" })).status, 401);
   assert.equal((await tenants.findMembership(padre.id, "juego"))?.role, "owner");
   assert.equal((await tenants.findMembership(hijo.id, "juego"))?.role, "member");
   assert.equal(await tenants.findMembership(hijo.id, "agntia"), null);
@@ -90,6 +93,7 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
     for (const ruta of ["/api/workspace", "/api/correo", "/api/fichas/clientes", "/api/admin/tenants", "/api/buscador"]) assert.equal((await pide(ruta, quien.token)).status, 403, ruta);
     assert.equal((await pide("/api/threads?tenantId=agntia", quien.token)).status, 403);
     assert.equal((await pide("/api/juego", quien.token, "POST", datos)).status, 403);
+    assert.equal((await pide("/api/juego", quien.token)).status, 403);
     assert.equal((await pide("/api/mundos", quien.token)).status, 200);
   }
   assert.notEqual((await pide("/api/workspace", fundador)).status, 403);

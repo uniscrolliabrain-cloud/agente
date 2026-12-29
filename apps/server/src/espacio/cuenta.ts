@@ -21,7 +21,7 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 /** Direcciones que no son de una persona: las de los agentes y las que otros usan para hacerse pasar por la empresa. */
 const RESERVED = new Set([...Object.values(AGENT_LOCAL), "hola", "info", "admin", "administrador", "soporte", "seguridad", "facturas", "noreply", "no-reply", "postmaster", "abuse", "webmaster", "agntia"]);
 export const personal = localPart.refine((v) => !RESERVED.has(v), "Esa dirección está reservada");
-const password = z.string().min(10, "Usa al menos 10 caracteres").max(200);
+export const password = z.string().min(10, "Usa al menos 10 caracteres").max(200);
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "El enlace no es válido");
 
 export interface Account { id: string; userId: string; tenantId: string; ready: boolean; invite: { digest: string; expiresAt: number } | null; createdAt: string }
@@ -93,15 +93,23 @@ export class Accounts {
     if (await this.db.get("system", KIND, email) || await this.deps.users.getByEmail(email)) throw new AppError(`La dirección ${email} ya está ocupada`, 409);
     return email;
   }
-  /** Crea a la persona, su dirección y su sitio en la empresa. Devuelve el enlace de un solo uso con el que pone su contraseña. */
-  async incorpora(nombre: string, local: string, tenantId: string, role: "owner" | "member"): Promise<{ direccion: string; enlace: string; user: User }> {
+  /** Crea a la persona, su dirección y su sitio en la empresa. Sin `clave`, queda pendiente de que la elija con su enlace. */
+  private async alta(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave?: string): Promise<{ account: Account; user: User }> {
     const email = await this.libre(local), { users, tenants } = this.deps;
-    // La contraseña inicial es aleatoria y nadie la conoce: la suya la elige con el enlace.
-    const user = await users.create({ email, name: nombre, password: randomBytes(32).toString("base64url"), role: "user" });
+    // Sin clave, la inicial es aleatoria y nadie la conoce: la suya la elige con el enlace.
+    const user = await users.create({ email, name: nombre, password: clave ?? randomBytes(32).toString("base64url"), role: "user" });
     let account: Account;
-    try { account = await this.create(email, user.id, tenantId, false); await tenants.addMembership(user.id, tenantId, role); await tenants.setMembership(user.id, tenantId); }
+    try { account = await this.create(email, user.id, tenantId, clave !== undefined); await tenants.addMembership(user.id, tenantId, role); await tenants.setMembership(user.id, tenantId); }
     catch (error) { await users.remove(user.id).catch(() => undefined); throw error; }
-    return { direccion: email, enlace: await this.invite(account), user };
+    return { account, user };
+  }
+  async incorpora(nombre: string, local: string, tenantId: string): Promise<{ direccion: string; enlace: string; user: User }> {
+    const { account, user } = await this.alta(nombre, local, tenantId, "member");
+    return { direccion: account.id, enlace: await this.invite(account), user };
+  }
+  /** Solo para el espacio de juegos: el fundador pone la primera contraseña de las dos cuentas de su familia. */
+  async incorporaConClave(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave: string): Promise<string> {
+    return (await this.alta(nombre, local, tenantId, role, clave)).account.id;
   }
   async create(address: string, userId: string, tenantId: string, ready: boolean): Promise<Account> {
     const made = await this.db.insertIfAbsent<Account>("system", KIND, { id: address, userId, tenantId, ready, invite: null, createdAt: new Date().toISOString() });
@@ -175,7 +183,7 @@ export function accountRoutes(accounts: Accounts) {
   app.post("/personas", async (c) => {
     await boss(c);
     const input = await read(c, z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal })), tenantId = c.get("ctx").tenantId;
-    const { user, direccion, enlace } = await accounts.incorpora(input.nombre, input.direccion, tenantId, "member");
+    const { user, direccion, enlace } = await accounts.incorpora(input.nombre, input.direccion, tenantId);
     await accounts.deps.mailbox?.(c.get("owner"), tenantId, input.direccion, user).catch((error: unknown) => backgroundFailure("agntia account mailbox", error));
     return c.json({ direccion, enlace }, 201);
   });
