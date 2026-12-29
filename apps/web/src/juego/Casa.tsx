@@ -5,19 +5,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, ChevronRight, CodeXml, Eye, FileText, FileType2, Gamepad2, HardDrive, Hammer, Infinity as Siempre, LogOut, MapPin, Menu, MessageCircleMore, Mountain, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
-import { leeCasa, type Casa as Datos, type Mensaje, type Persona, type Quien } from "../api/juego";
+import { leeCasa, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
 import { BrandMark } from "../components/BrandMark";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
-import { ComoSon, CrearJuego, Familia, hora, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
-import gonzo from "./img/gonzo.webp";
+import { ComoSon, CrearJuego, Familia, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
+import { Cara, CARAS, Globo } from "./Piezas";
 import lago from "./img/lago.webp";
-import maya from "./img/maya.webp";
 import "./juego.css";
 
 type Sitio = "mundo" | "familia" | Quien | "codigo" | "crear" | "gaming" | "drive" | "docs" | "hojas" | "pdf" | "perfil" | "vigilar" | "agentes";
 interface Entrada { id: Sitio; label: string; icon: LucideIcon }
-export const CARAS: Record<Quien, string> = { maya, gonzo };
 const CHAT_DE: Record<Quien, ChatAgent> = { maya: "laia", gonzo: "lucas" };
 const JUGAR: Entrada[] = [{ id: "mundo", label: "Mundo", icon: Star }, { id: "gaming", label: "Jugar", icon: Gamepad2 }, { id: "crear", label: "Crear juego", icon: Hammer }, { id: "codigo", label: "Agntia Code", icon: CodeXml }];
 const HABLAR: Entrada[] = [{ id: "familia", label: "Chat", icon: MessageCircleMore }, { id: "maya", label: "Maya", icon: Sparkles }, { id: "gonzo", label: "Gonzo", icon: Gamepad2 }];
@@ -25,10 +23,6 @@ const ESPACIO: Entrada[] = [{ id: "drive", label: "Drive", icon: HardDrive }, { 
 const DIRIGE: Entrada[] = [{ id: "vigilar", label: "Los chats de todos", icon: Eye }, { id: "agentes", label: "Cómo son Maya y Gonzo", icon: Settings2 }];
 const PANTALLAS: readonly Sitio[] = ["gaming", "drive", "docs", "hojas", "pdf", "perfil"];
 const LEIDO = "agntia.juego.leido";
-
-export function Cara({ persona, size = 44 }: { persona?: Persona | undefined; size?: number }) {
-  return <span className="jg-cara" style={{ width: size, height: size, fontSize: size * .42 }}>{persona?.foto ? <img src={persona.foto} alt="" /> : <b aria-hidden="true">{(persona?.nombre.trim()[0] ?? "·").toUpperCase()}</b>}{persona?.enLinea && <i role="img" aria-label="En línea" />}</span>;
-}
 
 export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code, ajustes, salir }: {
   nombre: string; charla: Charla; abrirChat: (quien: ChatAgent, nuevo?: boolean) => Promise<unknown>; chatDe: ChatAgent | null;
@@ -146,8 +140,4 @@ function Mundo({ nombre, casa, fallo, nuevo, ir, hablar, menu }: { nombre: strin
       </section>
     </div>
   );
-}
-export function Globo({ m, casa }: { m: Mensaje; casa: Datos }) {
-  const de = casa.personas.find((p) => p.id === m.de), mio = m.de === casa.yo;
-  return <div className="jg-globo" data-mio={mio || undefined}><Cara persona={de} size={34} /><div><p>{m.texto}</p><small>{de?.nombre.split(" ")[0] ?? "Alguien"} • {hora(m.at)}</small></div></div>;
 }

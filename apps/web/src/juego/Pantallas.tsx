@@ -5,11 +5,10 @@ import { apiFetch } from "../api/client";
 import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
-import { CARAS, Globo } from "./Casa";
+import { CARAS, Globo, hora } from "./Piezas";
 
 export interface Charla { messages: ChatMessage[]; streaming: boolean; streamBuf: string; sendDisabled?: boolean; error: string | null; send: (texto: string) => boolean | void; cancel: () => void }
 const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
-export const hora = (at: string) => { const d = new Date(at), hoy = d.toDateString() === new Date().toDateString(); return new Intl.DateTimeFormat("es-ES", hoy ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d); };
 
 function Escribir({ pista, texto, cambia, envia, parado, para }: { pista: string; texto: string; cambia: (t: string) => void; envia: () => void; parado: boolean; para?: (() => void) | undefined }) {
   return (
