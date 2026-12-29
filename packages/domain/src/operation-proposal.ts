@@ -43,7 +43,6 @@ export const operationCauseSchema = z.strictObject({
   inputEventId: id.optional(),
   messageId: id.optional(),
 }).refine((cause) => Object.values(cause).some((value) => value !== undefined), "La causa debe indicar al menos un origen");
-export type OperationCause = z.infer<typeof operationCauseSchema>;
 
 export const operationProposalSchema = z.strictObject({
   /** 1: propuestas de Slow y de humanos. 2: anade proponente de sistema y rol ejecutor. */
