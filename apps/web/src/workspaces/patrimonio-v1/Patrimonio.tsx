@@ -13,6 +13,8 @@ import Grafo from "./Grafo";
 import { cuantos, deDrive, deEmpresa, historial, ordena, type Filtro, type Pieza } from "./modelo";
 import { Cabeza, Dibujo, Ficha, Pestanas, Tarjeta } from "./piezas";
 import Propuesta, { DICHO } from "./Propuesta";
+import Taller from "./Taller";
+import { petalo, quien, AGENTES } from "./taller";
 import "../piel-v1/espacio.css";
 import "./patrimonio.css";
 
@@ -20,7 +22,7 @@ type Parte = "archivos" | "colecciones" | "grafo" | "historial";
 const PARTES: readonly (readonly [Parte, string])[] = [["archivos", "Archivos"], ["colecciones", "Colecciones"], ["grafo", "Grafo"], ["historial", "Historial"]];
 
 export default function Patrimonio() {
-  const bridge = useAppBridge(), [parte, setParte] = useState<Exclude<Parte, "archivos">>("grafo"), [lista, setLista] = useState<Filtro | null>(null), [propuesta, setPropuesta] = useState<string | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [nueva, setNueva] = useState(false);
+  const bridge = useAppBridge(), [parte, setParte] = useState<Exclude<Parte, "archivos">>("grafo"), [lista, setLista] = useState<Filtro | null>(null), [propuesta, setPropuesta] = useState<string | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [nueva, setNueva] = useState(false), [taller, setTaller] = useState<Pieza | null>(null), [elige, setElige] = useState(false);
   const [piezas, setPiezas] = useState<Pieza[]>([]), [carpetas, setCarpetas] = useState<DriveItem[]>([]), [git, setGit] = useState<EstadoPatrimonio | null>(null), [avisoGit, setAvisoGit] = useState(""), [cargando, setCargando] = useState(true), [aviso, setAviso] = useState(""), curso = useRef<AbortController | null>(null);
   const carga = useCallback(async () => {
     curso.current?.abort(); const c = curso.current = new AbortController(); setCargando(true);
@@ -34,9 +36,10 @@ export default function Patrimonio() {
     setAviso(faltan.length ? `No he podido abrir ${faltan.join(" ni ")}. Lo que ves no está completo.` : ""); setCargando(false);
   }, []);
   useEffect(() => { void carga(); return () => curso.current?.abort(); }, [carga]);
-  const recientes = useMemo(() => ordena(piezas, "fecha", true).slice(0, 4), [piezas]), dias = useMemo(() => historial(piezas), [piezas]);
+  const recientes = useMemo(() => ordena(piezas, "fecha", true).slice(0, 4), [piezas]), dias = useMemo(() => historial(piezas), [piezas]), documentos = useMemo(() => ordena(piezas.filter((p) => p.tipo === "documentos"), "fecha", true).slice(0, 30), [piezas]);
   if (propuesta) return <Propuesta id={propuesta} onBack={() => { setPropuesta(null); void carga(); }} />;
-  if (lista) return <Archivos piezas={piezas} cargando={cargando} aviso={aviso} inicio={lista} onBack={() => setLista(null)} onRefrescar={() => void carga()} />;
+  if (taller) return <Taller pieza={taller} onBack={() => setTaller(null)} onPropuesta={(id) => { setTaller(null); setPropuesta(id); }} />;
+  if (lista) return <Archivos piezas={piezas} cargando={cargando} aviso={aviso} inicio={lista} onBack={() => setLista(null)} onRefrescar={() => void carga()} onTaller={setTaller} />;
   const pendientes = git?.propuestas.filter((p) => p.estado === "esperando") ?? [], principal = git?.ramas.find((r) => r.principal), cambios = git?.ramas.reduce((s, r) => s + r.cambios, 0) ?? 0;
   const propuestas = (cuales: EstadoPatrimonio["propuestas"]) => cuales.map((p) => <button key={p.id} type="button" className="pt-aviso" onClick={() => setPropuesta(p.id)}><i><GitPullRequest size={20} /></i><span><b>{p.titulo}</b><small>{p.autor} · {DICHO[p.estado]}</small></span><ChevronRight size={19} aria-hidden="true" /></button>);
   return (
@@ -48,6 +51,7 @@ export default function Patrimonio() {
         {aviso && <p className="pz-error" role="alert">{aviso} <button type="button" onClick={() => void carga()}><u>Probar otra vez</u></button></p>}
         {parte === "grafo" && <>
           <Grafo piezas={piezas} cargando={cargando} onAbrir={setLista} />
+          <button type="button" className="tl-puerta" onClick={() => setElige(true)}><svg width="76" height="76" viewBox="-108 -108 216 216" aria-hidden="true">{AGENTES.map((a, i) => <path key={a} d={petalo(98)} transform={`rotate(${i * 360 / AGENTES.length})`} fill={quien(a).color} />)}</svg><span><b>Siete versiones</b><small>Un documento, siete agentes. Se puntúan y te quedas con lo mejor de cada uno.</small></span></button>
           {propuestas(pendientes)}
           <div className="pt-titulo"><h2>Recientes{piezas.length > 0 && <span>{piezas.length}</span>}</h2><button type="button" onClick={() => setLista({})}>Ver todo<ChevronRight size={18} aria-hidden="true" /></button></div>
           <div className="pt-lista">{recientes.map((p) => <Tarjeta key={p.clave} pieza={p} onAbrir={setAbierta} />)}</div>
@@ -65,7 +69,8 @@ export default function Patrimonio() {
         {parte !== "historial" && <button type="button" className="pt-oro" onClick={() => setNueva(true)}><CirclePlus size={21} aria-hidden="true" />Nueva colección</button>}
       </div>
       {nueva && <Nueva onClose={() => setNueva(false)} onHecha={() => { setNueva(false); setParte("colecciones"); void carga(); }} />}
-      {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} />}
+      {elige && <Hoja title="¿De qué documento?" onClose={() => setElige(false)}><div className="pt-lista">{documentos.map((p) => <Tarjeta key={p.clave} pieza={p} onAbrir={(x) => { setElige(false); setTaller(x); }} />)}</div>{!documentos.length && <p className="pz-quiet">Aún no hay documentos.</p>}</Hoja>}
+      {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} onTaller={setTaller} />}
     </Pantalla>
   );
 }

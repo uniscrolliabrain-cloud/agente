@@ -8,9 +8,10 @@ Una pantalla para ver juntos los archivos de Drive y lo guardado en Conocimiento
 | Colecciones | Colecciones de la mediateca y carpetas de Drive. «Nueva colección» crea una carpeta | Funciona |
 | Grafo | Tipos, la etiqueta más usada y lo compartido, contados sobre esa misma lista | Funciona. No es el grafo de negocio |
 | Historial | Fecha de guardado y del último cambio | Funciona. No enseña las versiones de en medio |
+| Siete versiones de un documento | `/api/patrimonio/tandas` | **La pantalla está; falta el servidor.** Con 404 se dice que no está conectado |
 | Ramas y propuestas de cambio | `/api/patrimonio` | **La pantalla está; falta el servidor.** Mientras dé 404, se dice que no está conectado |
 
-En la demostración, las ramas y la propuesta son de ejemplo.
+En la demostración, las ramas, las propuestas y las siete versiones son de ejemplo.
 
 ## Lo que espera la pantalla
 
@@ -30,8 +31,27 @@ La decisión envía `{ decision: "aprobar" | "pedir_cambios", revision, motivo? 
 - **Errores:** `{ "error": "frase para una persona" }`. 403 sin permiso, 409 si cambió, 503 si Damask no responde. El 404 de `GET /api/patrimonio` significa «sin conectar»: no usarlo para otra cosa.
 - **Corte al enviar:** la pantalla vuelve a leer la propuesta y no repite el envío.
 
+## Siete versiones
+
+Un documento, siete agentes: Laia, Marcos, Carla, Ana, Pedro, Antonio y Juan. Cada uno escribe la suya en su rama y recibe una nota de 0 a 10. La persona compara, monta la suya párrafo a párrafo y la lleva a propuesta. Se abre desde la portada de Patrimonio o en la ficha de un documento.
+
+Tipos y comprobaciones en `apps/web/src/api/tandas.ts`.
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /api/patrimonio/tandas?archivo=` | `{ tanda }`, o `{ tanda: null }` si ese archivo no tiene versiones. `archivo` es `empresa:<id>` (mediateca) o `drive:<id>` |
+| `POST /api/patrimonio/tandas` | Encarga las versiones: `{ archivo, agentes }`. Gasta: la pantalla pide confirmación. Repetir el envío no puede encargarlas dos veces |
+| `PUT /api/patrimonio/tandas/:id/flujo` | Guarda nota mínima, repeticiones (0 a 3) y SOP de cada agente: `{ revision, flujo }` |
+| `POST /api/patrimonio/tandas/:id/montaje` | `{ revision, elegidas }`, de qué agente es cada parte. Devuelve `{ propuesta }` |
+
+- **La nota la pone el servidor.** La pantalla la enseña. JEV hoy clasifica notas, no puntúa archivos: hay que ampliarlo. Sin puntuar es `null` y no pasa.
+- **El servidor comprueba el montaje:** todas las partes, solo de versiones que llegan a la mínima. Una nota alta no concede permiso.
+- **El original no se toca.** El montaje crea una propuesta y sigue el camino de arriba, con la firma del kernel.
+- **Los SOP** son los de la empresa. Elegirlos aquí no los activa ni los cambia.
+- **Sin decidir:** cómo se parte un PDF, una imagen o una hoja en partes. La pantalla solo trabaja con texto por partes.
+
 ## Damask
 
 La pantalla no habla con Damask. Cuando el adaptador esté listo, sus archivos pueden llegar por `/api/mediateca` con la forma de `MediaItem` y aparecerán aquí sin tocar la pantalla.
 
-Código: `apps/web/src/workspaces/patrimonio-v1`. Pruebas: `apps/web/tests/patrimonio.test.ts`.
+Código: `apps/web/src/workspaces/patrimonio-v1`. Pruebas: `apps/web/tests/patrimonio.test.ts` y `taller.test.ts`.

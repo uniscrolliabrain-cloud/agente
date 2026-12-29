@@ -12,13 +12,13 @@ const PARTES: readonly (readonly [Tipo | "total", string])[] = [["total", "Total
 const TROZO = 60;
 let rejilla = false;
 
-export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRefrescar }: { piezas: readonly Pieza[]; cargando: boolean; aviso: string; inicio: Filtro; onBack: () => void; onRefrescar: () => void }) {
+export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRefrescar, onTaller }: { piezas: readonly Pieza[]; cargando: boolean; aviso: string; inicio: Filtro; onBack: () => void; onRefrescar: () => void; onTaller: (p: Pieza) => void }) {
   const bridge = useAppBridge(), [filtro, setFiltro] = useState(inicio), [cuadros, setCuadros] = useState(rejilla), [orden, setOrden] = useState<Orden>("fecha"), [baja, setBaja] = useState(true);
   const [hoja, setHoja] = useState<"orden" | "mas" | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [buscando, setBuscando] = useState(false), [tope, setTope] = useState(TROZO);
   const lista = useMemo(() => ordena(piezas.filter((p) => cumple(p, filtro)), orden, baja), [piezas, filtro, orden, baja]);
   useEffect(() => setTope(TROZO), [filtro, orden, baja]);
   const grupo = filtro.etiqueta ? `#${filtro.etiqueta}` : filtro.compartidas ? "Compartido" : filtro.coleccion ? COLLECTIONS.find((c) => c.id === filtro.coleccion)?.label ?? filtro.coleccion : "";
-  if (buscando) return <><Buscador piezas={piezas} onAbrir={setAbierta} onClose={() => setBuscando(false)} />{abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} />}</>;
+  if (buscando) return <><Buscador piezas={piezas} onAbrir={setAbierta} onClose={() => setBuscando(false)} />{abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} onTaller={onTaller} />}</>;
   return (
     <Pantalla className="es-root pt-root">
       <Cabeza titulo="Archivos" onBack={onBack}>
@@ -46,7 +46,7 @@ export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRe
         <button type="button" onClick={() => { setHoja(null); bridge?.go("drive"); }}><Upload size={20} />Subir archivos en Drive</button>
         <button type="button" onClick={() => { setHoja(null); onRefrescar(); }}><RefreshCw size={20} />Actualizar</button>
       </div><p className="pz-quiet">Aquí están los 50 últimos archivos de tu Drive y todo lo de Conocimiento.</p></Hoja>}
-      {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} />}
+      {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} onTaller={onTaller} />}
     </Pantalla>
   );
 }

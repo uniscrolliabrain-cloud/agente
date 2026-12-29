@@ -7,6 +7,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ### Patrimonio
 
 - Pantalla nueva con los archivos de Drive y de Conocimiento juntos: por tipo, en lista o cuadrícula, en un grafo o por fechas. La propuesta de cambio está dibujada y espera al servidor. [Guía](docs/manual/PATRIMONIO.md).
+- Siete versiones de un documento: una por agente, con nota; se comparan, se montan por párrafos y se llevan a propuesta. El flujo elige nota mínima y SOP. Falta el servidor.
 
 ### Repaso de pantallas
 

@@ -22,16 +22,26 @@ const inicial = (): Propuesta => ({
   comprobaciones: [{ id: "identidad", estado: "ok", detalle: "Laia, verificada" }, { id: "permiso", estado: "ok", detalle: "Puede cambiar el patrimonio" }, { id: "procedencia", estado: "ok", detalle: "Fuentes trazadas" }, { id: "firma", estado: "espera", detalle: "Falta tu decisión" }],
   puede: { aprobar: true, pedirCambios: true },
 });
-let propuesta: Propuesta | null = null;
+let guardadas: Propuesta[] | null = null;
+const todas = () => guardadas ??= [inicial()];
+/** Lo montado en el taller nace como propuesta nueva. Devuelve su identificador. */
+export function demoMontaje(archivo: string, autores: readonly string[], partes: number): string {
+  const lista = todas(), id = `demo-montaje-${lista.length}`;
+  guardadas = [{ ...inicial(), id, titulo: `Versión montada de «${archivo}»`, origen: `montaje/${lista.length}`, autor: "Tú", creadaAt: new Date().toISOString(), archivos: [{ ruta: `documentos/${archivo}`, mas: partes, menos: partes }], versionesNuevas: 1, relaciones: 0, revisada: null, comprobaciones: inicial().comprobaciones.map((c) => c.id === "identidad" ? { ...c, detalle: "Tú, verificado" } : c.id === "procedencia" ? { ...c, detalle: `Escrita por ${autores.join(", ")}` } : c) }, ...lista];
+  return id;
+}
 export function demoPatrimonio(method: string, path: string, body: Record<string, unknown>): EstadoPatrimonio | Propuesta {
-  const p = propuesta ??= inicial();
-  if (path === "/api/patrimonio") return { ramas: [{ nombre: "main", principal: true, cambios: 0 }, { nombre: p.origen, principal: false, cambios: p.archivos.length }], propuestas: [p] };
-  if (!path.startsWith(`/api/patrimonio/propuestas/${p.id}`)) throw new Error("Esa propuesta ya no está");
+  const lista = todas();
+  if (path === "/api/patrimonio") return { ramas: [{ nombre: "main", principal: true, cambios: 0 }, ...lista.map((p) => ({ nombre: p.origen, principal: false, cambios: p.archivos.length }))], propuestas: lista };
+  const p = lista.find((x) => x.id === path.split("/")[4]);
+  if (!p) throw new Error("Esa propuesta ya no está");
   if (method === "POST") {
     if (body.revision !== p.revision) throw new Error("La propuesta ha cambiado. Vuelve a mirarla.");
     const si = body.decision === "aprobar";
     // Aprobar no es unir: queda esperando la firma, como hará el kernel.
-    propuesta = { ...p, revision: p.revision + 1, estado: si ? "esperando" : "cambios_pedidos", puede: { aprobar: false, pedirCambios: false }, comprobaciones: p.comprobaciones.map((c) => c.id === "firma" ? { ...c, detalle: si ? "Tu sí ha llegado. El kernel la está validando" : "No se firma: has pedido cambios" } : c) };
+    const nueva: Propuesta = { ...p, revision: p.revision + 1, estado: si ? "esperando" : "cambios_pedidos", puede: { aprobar: false, pedirCambios: false }, comprobaciones: p.comprobaciones.map((c) => c.id === "firma" ? { ...c, detalle: si ? "Tu sí ha llegado. El kernel la está validando" : "No se firma: has pedido cambios" } : c) };
+    guardadas = lista.map((x) => x.id === p.id ? nueva : x);
+    return nueva;
   }
-  return propuesta!;
+  return p;
 }

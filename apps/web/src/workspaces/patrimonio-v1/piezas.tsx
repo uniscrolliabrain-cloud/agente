@@ -1,6 +1,6 @@
 // PATRIMONIO_V1 - lo que se repite: cabecera, dibujo de cada archivo, su tarjeta, sus opciones y las pestañas.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Box, Download, ExternalLink, FolderOpen, Image as ImageIcon, MoreVertical, Music, Play } from "lucide-react";
+import { ArrowLeft, Blend, Box, Download, ExternalLink, FolderOpen, Image as ImageIcon, MoreVertical, Music, Play } from "lucide-react";
 import { openItem } from "../../api/espacio";
 import { COLLECTIONS } from "../../api/mediateca";
 import { BrandMark } from "../../components/BrandMark";
@@ -47,7 +47,7 @@ export const medida = (p: Pieza) => p.bytes === null ? "Documento" : sizeOf(p.by
 export function Tarjeta({ pieza, onAbrir }: { pieza: Pieza; onAbrir: (p: Pieza) => void }) {
   return <button type="button" className="pt-card" onClick={() => onAbrir(pieza)}><Dibujo pieza={pieza} /><span><b>{pieza.nombre}</b><small><span>{medida(pieza)}</span><span>{diaLargo(pieza.at)}</span></small></span><MoreVertical size={19} aria-hidden="true" /></button>;
 }
-export function Ficha({ pieza, onClose }: { pieza: Pieza; onClose: () => void }) {
+export function Ficha({ pieza, onClose, onTaller }: { pieza: Pieza; onClose: () => void; onTaller: (p: Pieza) => void }) {
   const bridge = useAppBridge(), [url, setUrl] = useState(pieza.url), [bad, setBad] = useState("");
   const propio = pieza.origen === "drive" && !pieza.de;
   useEffect(() => { if (pieza.origen !== "drive" || pieza.bytes === null) return; const c = new AbortController(); openItem(pieza, c.signal).then((n) => setUrl(n.enlace ?? null), (e) => { if (!c.signal.aborted) setBad(said(e)); }); return () => c.abort(); }, [pieza]);
@@ -66,6 +66,7 @@ export function Ficha({ pieza, onClose }: { pieza: Pieza; onClose: () => void })
         {pieza.etiquetas.length > 0 && <div><dt>Etiquetas</dt><dd>{pieza.etiquetas.join(", ")}</dd></div>}
       </dl>
       <div className="es-menu">
+        {pieza.tipo === "documentos" && <button type="button" onClick={() => { onClose(); onTaller(pieza); }}><Blend size={20} />Siete versiones</button>}
         {propio && <button type="button" onClick={() => { onClose(); bridge?.go("drive", pieza.id); }}><FolderOpen size={20} />Abrir en Drive</button>}
         {pieza.origen === "empresa" && <button type="button" onClick={() => { onClose(); bridge?.go("memory"); }}><FolderOpen size={20} />Ir a Conocimiento</button>}
         {url && pieza.origen === "empresa" && <a href={url} target="_blank" rel="noreferrer"><ExternalLink size={20} />Abrir</a>}

@@ -1,5 +1,5 @@
 /* PATRIMONIO_V1 - archivos, grafo y propuestas. Usa los colores de piel.css; el dorado, uno por pantalla. */
-.pt-root, .pz-scrim { --pt-oro: linear-gradient(135deg, #ecc878, #cf9b3a); --pt-ok: #14804a; --pt-mal: #b3261e; --pt-ambar: #8a5a00; --pt-sombra: 0 8px 22px -16px rgba(58, 30, 84, .45); }
+.pt-root, .tl-root, .pz-scrim { --pt-oro: linear-gradient(135deg, #ecc878, #cf9b3a); --pt-ok: #14804a; --pt-mal: #b3261e; --pt-ambar: #8a5a00; --pt-sombra: 0 8px 22px -16px rgba(58, 30, 84, .45); }
 [data-theme="dark"] :is(.pt-root, .pz-scrim) { --pt-ok: #6fd3a0; --pt-mal: #ff9d94; --pt-ambar: #e9c08e; --pt-sombra: none; }
 .pt-head { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 20px 8px; box-sizing: border-box; }
 .pt-head > div { flex: 1; min-width: 0; }
@@ -21,7 +21,7 @@
 .pt-chip { display: inline-flex; align-items: center; align-self: start; justify-self: start; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--pz-chip); color: var(--pz-chip-ink); font-size: 14px; font-weight: 600; } .pz-root button.pt-chip { min-height: 44px; padding: 0 16px; background: var(--pz-chip); color: var(--pz-chip-ink); font-size: 14px; font-weight: 600; }
 /* archivos */
 .pt-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } @media (min-width: 900px) { .pt-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.pz-root .pt-card { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 12px 12px 12px 14px; border: 1px solid var(--pz-line); border-radius: 20px; background: var(--pz-card); box-shadow: var(--pt-sombra); text-align: left; }
+:is(.pz-root, .pz-scrim) .pt-card { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 12px 12px 12px 14px; border: 1px solid var(--pz-line); border-radius: 20px; background: var(--pz-card); box-shadow: var(--pt-sombra); text-align: left; }
 .pt-card > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 5px; } .pt-card > svg { flex: none; color: var(--pz-muted); }
 .pt-card b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .pt-card small { color: var(--pz-muted); font-size: 14px; } .pt-card small span + span { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--pz-line-2); }
