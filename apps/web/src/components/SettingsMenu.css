@@ -112,6 +112,7 @@ html[data-theme="dark"] .aj-field em { color: #ff9b8f; }
 .aj-backdrop.ga-over { z-index: 1097; }
 .settings-menu.aj.ga-over { z-index: 1098; }
 .aj .mo-spend { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; }
+.ga-over .mo-chips, .ga-total { flex: none; }
 .ga-total { display: flex; flex-direction: column; gap: 2px; margin: 0 6px; }
 .ga-total strong { font-size: 34px; letter-spacing: -.035em; line-height: 1.15; }
 .ga-total span, .ga-list small, .aj .ga-note { font-size: 14px; color: var(--aj-soft); }
