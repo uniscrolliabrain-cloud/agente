@@ -1,7 +1,8 @@
 // MOTORES_V1 - Ajustes > Modelos: arriba se pasan los agentes con el dedo; debajo, el modelo del que está en el centro.
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Wallet } from "lucide-react";
 import { readMotores, setMotor, type Motor, type Motores, type Quien } from "../api/motores";
+import GastoSheet from "./GastoSheet";
 import { PEOPLE } from "../workspaces/agenda-v1/model";
 
 const GROUPS: { id: Motor["grupo"]; title: string; note: string }[] = [
@@ -13,7 +14,7 @@ const GROUPS: { id: Motor["grupo"]; title: string; note: string }[] = [
 const about = (q: Quien) => q.id === "slow" ? "Piensa por detrás: notas y resúmenes. Trabaja mucho, así que mejor uno gratis o barato." : q.id === "elia" ? "Vive en Agntia World" : !q.activo ? "Todavía no conversa contigo" : PEOPLE.find((p) => p.id === q.id)?.area ?? "";
 
 export default function ModelsPage() {
-  const [data, setData] = useState<Motores | null>(null), [at, setAt] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(""), [other, setOther] = useState("");
+  const [data, setData] = useState<Motores | null>(null), [at, setAt] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(""), [other, setOther] = useState(""), [spending, setSpending] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
   const load = () => { setError(""); readMotores().then(setData, (e: unknown) => setError(e instanceof Error ? e.message : "No se pudo cargar.")); };
   useEffect(load, []);
@@ -35,6 +36,8 @@ export default function ModelsPage() {
     <div className="aj-body mo">
       {error && <p className="aj-message" role="alert">{error}</p>}
       {!data && (error ? <button type="button" className="aj-secondary" onClick={load}>Reintentar</button> : <p className="aj-text">Cargando…</p>)}
+      {data && <button type="button" className="aj-secondary mo-spend" onClick={() => setSpending(true)}><Wallet size={18} aria-hidden="true" />Ver el gasto</button>}
+      {spending && <GastoSheet onClose={() => setSpending(false)} />}
       {data && <div className="mo-strip" ref={strip} onScroll={settle} role="group" aria-label="Agentes">
         {data.quienes.map((q, i) => {
           const photo = PEOPLE.find((p) => p.id === q.id)?.photo;

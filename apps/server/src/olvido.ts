@@ -15,7 +15,7 @@ export interface Privacidad { id: string; olvidar: boolean; /** Si quiere recibi
 const DEFECTO: Privacidad = { id: ID, olvidar: false, semanal: true, at: "" };
 export const privacidadDe = async (db: Pick<TenantScopedStore, "get">, owner: string): Promise<Privacidad> => ({ ...DEFECTO, ...await db.get<Privacidad>(owner, KIND, ID) });
 /** Lo que se apunta por conversación fuera de la propia conversación. */
-const POR_CHAT = ["conversation-summaries", "cognition-cards", "chat-views", "cognitive-turns", "cognitive-thoughts"];
+const POR_CHAT = ["conversation-summaries", "cognition-cards", "chat-views", "chat-creaciones", "cognitive-turns", "cognitive-thoughts"];
 /** Lo que se recuerda de una persona sin ser de un chat concreto. */
 const DE_LA_PERSONA = [...POR_CHAT, "memories", "learning-facts", "learning-patterns", "failure-lessons"];
 
