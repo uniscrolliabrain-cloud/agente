@@ -8,7 +8,7 @@ No es una revisión del repositorio entero ni de producción. **(D)** quiere dec
 
 - [ ] **Ver producción.** El Observatorio diario no está conectado: bus, grafo y Slow salen sin datos. Sus informes van a una rama pública; antes hace falta un sitio privado.
 - [ ] **Copia fuera del servidor.** Falta el permiso de Google (D).
-- [ ] **Slow no llega solo al kernel.** Prepara propuestas, pero su trabajo de fondo no las envía. Nada debe hacerse sin un «sí».
+- [ ] **Slow ya llega solo al kernel** en la rama `claude/nifty-mendel-5x2dyw`: sus propuestas esperan un «sí». Falta unirlo y decir en producción qué rol las ejecuta (`COGNITION_V2_SLOW_EXECUTORS`).
 - [ ] **Procedimientos sin cargar** en producción el 26-12-2026: Slow no tenía qué proponer (D).
 - [ ] **Dependencias.** El informe del 29-12-2026 cuenta 1 fallo crítico y 13 altos. Falta mirar cuáles afectan a la app.
 

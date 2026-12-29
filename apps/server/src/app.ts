@@ -1242,7 +1242,7 @@ export async function createApp(
       const { transversalRoutes } = await import("./transversal-routes.ts");
       app.route("/api/transversal", transversalRoutes(cognitionV2));
     }
-    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, async (identity, origin, jobId) => {
+    const submitDrafts: NonNullable<Parameters<typeof cognitionV2Routes>[1]> = async (identity, origin, jobId) => {
       const { tenantId, actorId } = identity;
       const executorRoleId = slowExecutorRole(tenantId, actorId);
       if (!executorRoleId) throw new AppError("SLOW_AUTHORITY_PORT_UNAVAILABLE", 503);
@@ -1252,7 +1252,11 @@ export async function createApp(
       if (!job) throw new AppError("SLOW_DRAFTS_NOT_AVAILABLE", 404);
       return runInTenantScope({ tenantId, actorId }, () => proposeFromSlow(authorityGate,
         { tenantId, actorId, jobId, executorRoleId, origin: origin.inputEventId ? origin : undefined }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
-    }));
+    };
+    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, submitDrafts));
+    // SLOW_AL_KERNEL_V1 - el worker usa esta misma puerta. Sin rol configurado, los borradores esperan.
+    cognitionV2.slow.submitDrafts = async (identity, origin, jobId) => slowExecutorRole(identity.tenantId, identity.actorId)
+      ? runInTenantScope({ tenantId: identity.tenantId, actorId: identity.actorId }, () => submitDrafts(identity, origin, jobId)) : null;
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
       const { observerRoutes } = await import("./routes/observer.ts");

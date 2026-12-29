@@ -5,6 +5,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ## Unreleased
 
 - Slow ya no se para cuando no hay nadie: acaba las notas pendientes con sus topes de siempre. Los agentes siguen dormidos hasta que alguien les hable o suene una alarma.
+- Lo que Slow propone llega solo al Kernel y espera el «sí» de la persona. Hace falta configurar qué rol lo ejecuta.
 
 ### Espacio de juegos
 
