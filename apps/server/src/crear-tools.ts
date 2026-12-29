@@ -9,6 +9,7 @@ import { NAMES, type Professional, professionalOf } from "./engine/agents/person
 import { imageType } from "./engine/chat-images.ts";
 import type { ChatTool, ChatToolset } from "./engine/chat-tool.ts";
 import { AppError } from "./errors.ts";
+import { Archivos } from "./espacio/archivos.ts";
 import type { Drive } from "./espacio/drive.ts";
 import { type CreaConIa, NoSale } from "./estudio-app.ts";
 import type { Files } from "./files.ts";
@@ -47,6 +48,10 @@ export function crearToolset(sitio: Sitio, ia: CreaConIa | undefined, scope: Sco
     if (!args.success) return { error: `Datos no válidos: ${args.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` };
     try { return await runInTenantScope(scope, () => run(args.data)); } catch (error) { signal.throwIfAborted(); return { error: error instanceof AppError ? error.message : "No se pudo completar." }; }
   } });
+  // PERMISOS_AGENTES_V1 - guardar y abrir pasan por lo que la persona deja a cada agente. Lo adjuntado en el chat se le da en mano; lo que ya está en la mediateca lleva sus reglas.
+  const { permisos } = sitio.drive, archivos = new Archivos(sitio.drive), MEDIATECA = { clave: "empresa", nombre: "la mediateca", cadena: ["empresa", "todo"] };
+  const lee = async (id: string) => { const a = await archivos.abre(owner, `empresa:${id}`).catch((e) => { if (e instanceof AppError && e.status === 404) return null; throw e; }); return a ? [{ op: "leer" as const, sitio: a.sitio }] : []; };
+  const guardaEn = async (donde: "drive" | "mediateca", carpeta?: string) => ({ op: "crear" as const, sitio: donde === "mediateca" ? MEDIATECA : carpeta ? (await archivos.abre(owner, carpeta)).sitio : { clave: "todo", nombre: "Mi Drive", cadena: ["todo"] } });
   const empieza = async (tipo: Creacion["tipo"], que: string, model: string, usd: number, hace: () => Promise<Uint8Array>) => {
     const suyas = (await db.list<Creacion>(owner, CREACIONES, { limit: 500 })).filter((c) => c.threadId === turn.threadId && c.messageId === turn.messageId);
     if (suyas.length >= POR_MENSAJE) return { error: `Como mucho ${POR_MENSAJE} por mensaje.` };
@@ -74,14 +79,16 @@ export function crearToolset(sitio: Sitio, ia: CreaConIa | undefined, scope: Sco
   const descripcion = z.string().trim().min(3).max(1500).describe("Lo que se tiene que ver, con detalle. En inglés sale mejor"), forma = z.enum(["1:1", "16:9", "9:16"]), archivo = z.uuid().describe("El id que viene en [Adjunto: …, id: …]");
   const g = VIDEOS_IA[0]!, tools = [
     tool("archivo_llevar", "Guarda en el Drive o en la mediateca de la persona un archivo que ha adjuntado en este chat. El original se queda.", z.object({ archivo, donde: z.enum(["drive", "mediateca"]), nombre: z.string().trim().min(1).max(120).optional(), carpeta: z.uuid().optional().describe("Carpeta del Drive, si la pide") }), async (a) => {
+      await permisos.exige(owner, person, [...await lee(a.archivo), await guardaEn(a.donde, a.carpeta)]);
       const n = await lleva(sitio, scope, { archivo: a.archivo }, a.donde, a); await did({ app: a.donde === "drive" ? "Drive" : "Mediateca", agente: NAMES[person], id: n.id, que: `guardó «${n.nombre}»` });
       return { guardado: n.nombre, en: a.donde === "drive" ? "Drive" : "la mediateca" };
     }),
     ...(ia && turn.messageId ? [
       tool("crear_imagen", "Hace una imagen nueva con IA cuando la persona la pide. Cuesta unos céntimos.", z.object({ descripcion, forma: forma.default("1:1"), modelo: z.enum(IMAGENES_IA.map((m) => m.id) as [string, ...string[]]).default(IMAGENES_IA[0]!.id).describe(`Solo otro si lo pide. ${IMAGENES_IA.map((m) => `${m.id}: ${m.nombre}, ${centimos(m.precio)}`).join("; ")}`) }), async (a) => {
-        const m = IMAGENES_IA.find((x) => x.id === a.modelo)!; return empieza("imagen", a.descripcion, m.modelo, m.precio, () => ia.dibuja(a));
+        await permisos.exige(owner, person, [await guardaEn("mediateca")]); const m = IMAGENES_IA.find((x) => x.id === a.modelo)!; return empieza("imagen", a.descripcion, m.modelo, m.precio, () => ia.dibuja(a));
       }),
       tool("crear_video", `Hace un vídeo corto con IA cuando la persona lo pide, de ${g.min} a ${SEGUNDOS_CHAT} segundos. Cuesta ${centimos(g.precio)} por segundo. Con foto, el vídeo empieza en ella.`, z.object({ descripcion, segundos: z.int().min(g.min).max(SEGUNDOS_CHAT).default(4), forma: forma.default("9:16"), foto: archivo.optional() }), async (a) => {
+        await permisos.exige(owner, person, [...a.foto ? await lee(a.foto) : [], await guardaEn("mediateca")]);
         let foto: string | undefined;
         if (a.foto) { const b = await files.get(owner, a.foto).then(() => files.bytes(owner, a.foto!, scope.tenantId), () => { throw new AppError("Esa foto no está entre las suyas", 404); }), mime = imageType(b); if (!mime || b.length > 8 * 1024 * 1024) return { error: "Esa foto no vale para empezar un vídeo." }; foto = `data:${mime};base64,${b.toString("base64")}`; }
         return empieza("video", a.descripcion, g.modelo, g.precio * a.segundos, () => ia.filma({ ...a, modelo: g.id, foto }));

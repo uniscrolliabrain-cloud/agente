@@ -38,11 +38,21 @@ test("Crear en el chat: la imagen sale en su tarjeta, se guarda y se apunta lo q
   const [media] = await runInTenantScope(scope, () => db.list<{ id: string; collection: string }>("ana", "media-items")); assert.equal(media!.collection, "fotos");
   // Lo adjuntado se lleva al Drive; lo de otra persona, no.
   const llevado = await usa(set(undefined), "archivo_llevar", { archivo: media!.id, donde: "drive", nombre: "Zorro" }); assert.equal(llevado.guardado, "Zorro.png"); assert.equal((await runInTenantScope(scope, () => drive.nodes("ana")))[0]!.name, "Zorro.png");
+  // PERMISOS_AGENTES_V1 - ni guarda en una carpeta cerrada, ni saca copia de lo que no puede leer, ni gasta si no puede guardar.
+  const pon = (en: string, permisos: object) => runInTenantScope(scope, () => drive.permisos.pone("ana", en, "laia", permisos)), cuantos = async () => (await runInTenantScope(scope, () => drive.nodes("ana"))).length;
+  const cerrada = await runInTenantScope(scope, () => drive.createFolder("ana", "Privado", null)), habia = await cuantos();
+  await pon(`drive:${cerrada.id}`, { crear: "no" }); assert.match(String((await usa(set(undefined), "archivo_llevar", { archivo: media!.id, donde: "drive", carpeta: cerrada.id })).error), /No tienes permiso para crear/);
+  await pon(`empresa:${media!.id}`, { leer: "no" }); assert.match(String((await usa(set(undefined), "archivo_llevar", { archivo: media!.id, donde: "drive" })).error), /No tienes permiso para leer/); assert.match(String((await usa(set(ia, "m9"), "crear_video", { descripcion: "The fox runs", segundos: 3, foto: media!.id })).error), /No tienes permiso para leer/);
+  await pon("empresa", { crear: "preguntar" }); assert.match(String((await usa(set(ia, "m9"), "crear_imagen", { descripcion: "A bear" })).error), /Necesitas su permiso/);
+  assert.equal(await cuantos(), habia); assert.equal(pedidas.length, 1); await pon(`empresa:${media!.id}`, { leer: null }); await pon("empresa", { crear: null });
   assert.match(String((await usa(set(undefined), "archivo_llevar", { archivo: "5f0c2b6e-0000-4000-8000-000000000000", donde: "drive" })).error), /no está entre los tuyos/);
   const v = await usa(set(ia, "m2"), "crear_video", { descripcion: "The fox walks", segundos: 3, foto: media!.id }); assert.equal(v.en_marcha, true); assert.match(String((pedidas.at(-1) as { foto: string }).foto), /^data:image\/png/);
+  const videos = await until(ve, (l) => l.some((x) => x.messageId === "m2" && x.estado === "hecho")); const video = videos.find((x) => x.messageId === "m2"); assert.equal(video!.tipo, "video"); assert.match(video!.nombre!, /\.mp4$/);
   assert.match(String((await usa(set(ia, "m2"), "crear_video", { descripcion: "The fox walks", segundos: 30 })).error), /no válidos/);
   falla = true; await usa(set(ia, "m3"), "crear_imagen", { descripcion: "A cat" });
   const mala = (await until(ve, (l) => l.some((x) => x.messageId === "m3" && x.estado === "fallo"))).find((x) => x.messageId === "m3")!; assert.match(mala.error!, /saldo/);
+  // El vídeo se guarda por detrás: se espera a que acabe, y tiene que haber salido bien.
+  const filmado = (await until(ve, (l) => l.every((x) => x.estado === "hecho" || x.estado === "fallo"))).find((x) => x.messageId === "m2")!; assert.equal(filmado.estado, "hecho"); assert.match(filmado.nombre!, /\.mp4$/);
 });
 
 test("Gasto: por día, semana y mes, por agente y por modelo, sin enseñar llaves", async (t) => {

@@ -54,6 +54,10 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS failure_code text`,
     `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS output_context_digest text`,
     `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS output_digest text`,
+    // SLOW_AL_KERNEL_V1 - si los borradores de este trabajo ya llegaron a la puerta del kernel, y cuándo volver a intentarlo.
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS proposals_state text`,
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS proposals_attempts integer NOT NULL DEFAULT 0`,
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS proposals_next_at timestamptz`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_sequences (tenant text PRIMARY KEY, sequence bigint NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_events (tenant text NOT NULL, sequence bigint NOT NULL, event_id text NOT NULL,
       event jsonb NOT NULL, PRIMARY KEY(tenant,sequence), UNIQUE(tenant,event_id))`,

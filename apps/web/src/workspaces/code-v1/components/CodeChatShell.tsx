@@ -1,9 +1,9 @@
 import { uploadFile } from "../../../api/files";
 import { photoForChat } from "../../../lib/chat-photo";
 import type { ChatAttachment } from "../../../types/api";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, } from "lucide-react";
-import { CodeComposer, CodeModelSelect, previewModels } from "./CodeComposer";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
+import { CodeComposer, CodeModelSelect, ETHICAL_HACKER, previewModels } from "./CodeComposer";
 import { CodePermissions } from "./CodePermissions";
 import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
@@ -88,6 +88,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  },[]);
  const models=live?remote.models:previewModels;
  const model=models.find(item=>item.id===selection.model);
+ const hacker=models.some(item=>item.id===ETHICAL_HACKER&&(!live||item.configured));
  const state=live?remote.state:"idle";
  const busy=state==="running"||state==="continuing"||state==="approval";
  const messageCount=current?.messages.length??0;
@@ -138,6 +139,11 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
   if(conversation)setSelection(conversation.selection);
   setRail(false);
  }
+ function newChat(ethical:boolean){
+  openChat(null);
+  if(ethical)setSelection({model:ETHICAL_HACKER,engine:"codex"});
+  else if(selection.model===ETHICAL_HACKER){const usual=models.find(item=>item.id!==ETHICAL_HACKER&&(!live||item.configured));if(usual)setSelection({model:usual.id,engine:"codex"});}
+ }
  function send(attachment?:{id:string}|readonly {id:string}[]){
   const attachments:readonly {id:string}[]=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
   if(!canSend||(!draft.trim()&&!attachments.length))return;
@@ -158,7 +164,8 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
   <aside ref={railRef} id="agcode-navigation" className={"agcode-rail"+(rail?" agcode-mobile-open":"")+(desktopRail?"":" agcode-desktop-hidden")}>
    <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setRail(false)}><X/></button></div>
    <div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>Repositorio</strong><div className="agcode-muted">{live?remote.checkout||"Sin repositorio conectado":"Vista previa"}</div></div></div>
-   <nav className="agcode-nav" aria-label="Conversaciones"><button onClick={()=>openChat(null)}><Plus size={19}/> Nueva conversación</button><strong>Chats ({chats.length})</strong>{chats.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</nav>
+   <nav className="agcode-nav" aria-label="Conversaciones"><button onClick={()=>newChat(false)}><Plus size={19}/> Nueva conversación</button>{hacker&&<button onClick={()=>newChat(true)}><ShieldCheck size={19}/> Ethical Hacker</button>}
+    {([["Chats",chats.filter(chat=>chat.selection.model!==ETHICAL_HACKER)],["Ethical Hacker",chats.filter(chat=>chat.selection.model===ETHICAL_HACKER)]] as const).map(([title,list],i)=>(i===0||list.length>0)&&<Fragment key={title}><strong>{title} ({list.length})</strong>{list.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</Fragment>)}</nav>
    <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?"Computer conectado":"Computer sin conectar"):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">Ejecución activa</p>}</div>
    <button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/> Volver a la app</button>
   </aside>
@@ -177,7 +184,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {!live&&<p className="agcode-muted">Vista previa temporal. No se ha guardado en Computer.</p>}
      {live&&remote.approvals.map(request=><ApprovalCard key={request.id} request={request} onDecision={remote.decide}/>)}
      {thinking&&<CodeThinking sending={remote.submitting}/>}
-    </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
+    </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>{selection.model===ETHICAL_HACKER?"Ethical Hacker":"Agntia Code"}</h1></div>}
    </main>
    <footer className="agcode-bottom" ref={footerRef} style={terminals.open||videoOpen||estudioOpen?{paddingBottom:24}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
@@ -205,7 +212,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    {live&&terminals.open&&<Suspense fallback={null}><TerminalPanel terminals={terminals} available={area.height} composer={footer}/></Suspense>}
    {live&&videoOpen&&<Suspense fallback={null}><VideoPanel video={video} available={area.height} composer={footer}/></Suspense>}
    {live&&estudioOpen&&<Suspense fallback={null}><EstudioPanel e={estudio} available={area.height} composer={footer}
-    {...(video.available?{onVideo:(id?:string)=>{if(id)video.select(id);estudio.esconde();video.show();}}:{})} {...(terminals.available?{onTerminal:()=>terminals.show(terminals.server?"computer":undefined)}:{})}/></Suspense>}
+    {...(video.available?{onVideo:(id?:string)=>{if(id)video.select(id);estudio.esconde();video.show();}}:{})} {...(terminals.available?{onTerminal:()=>terminals.show(terminals.server?"computer":undefined)}:{})} onEscribe={setDraft}/></Suspense>}
   </section>
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}

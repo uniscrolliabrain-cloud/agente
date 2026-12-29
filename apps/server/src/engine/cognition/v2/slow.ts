@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { cognitiveIdentitySchema, cognitiveRefSchema, slowOutputSchema, classificationV2Schema, cognitiveRecordSchema,
   type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { backgroundFailure } from "../../../log.ts";
 import { payloadSchemas } from "../../events/schemas.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import type { Store } from "../../../db.ts";
@@ -266,6 +267,40 @@ export class SlowCognitionQueue {
         .find(candidate => candidate.jobId === proposer.jobId);
       return Boolean(job && matchesSlowDraft(proposal, job.drafts, input.data.origin));
     } catch {
+      return false;
+    }
+  }
+  /** SLOW_AL_KERNEL_V1 - set by the composition: takes the drafts of one completed job to the authority gate.
+   * null: nobody has said yet in whose role they would run; they wait without using up attempts. */
+  submitDrafts?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>, jobId: string) => Promise<readonly unknown[] | null>;
+  /** One completed job with drafts, to the kernel. It uses no model and grants nothing: the gate decides, and a person approves.
+   * A crash in between repeats it, and the gate answers the same decision. True when it delivered one. */
+  async deliverProposals(tenant: string): Promise<boolean> {
+    if (!this.submitDrafts) return false;
+    const now = this.clock();
+    const [job] = await this.db.rawQuery<{ id: string; data: unknown; proposals_attempts: number }>(`UPDATE cognition_v2_slow_jobs
+      SET proposals_attempts=proposals_attempts+1,proposals_next_at=$2::timestamptz+LEAST(3600,2*power(2,proposals_attempts))*interval '1 second'
+      WHERE tenant=$1 AND id=(SELECT id FROM cognition_v2_slow_jobs WHERE tenant=$1 AND state='completed' AND proposals_state IS NULL
+        AND jsonb_typeof(output->'proposals')='array' AND output->'proposals'<>'[]'::jsonb AND data->'origin' IS NOT NULL
+        AND (proposals_next_at IS NULL OR proposals_next_at<=$2::timestamptz) ORDER BY proposals_next_at NULLS FIRST,id FOR UPDATE SKIP LOCKED LIMIT 1)
+      RETURNING id,data,proposals_attempts`, [tenant, new Date(now).toISOString()]);
+    if (!job) return false;
+    try {
+      const input = jobInput.parse(job.data);
+      if (input.identity.tenantId !== tenant || !input.origin) throw Error("SLOW_PROPOSAL_SCOPE_INVALID");
+      if (!await this.submitDrafts(input.identity, input.origin, job.id)) {
+        await this.db.rawQuery("UPDATE cognition_v2_slow_jobs SET proposals_attempts=0,proposals_next_at=$3 WHERE tenant=$1 AND id=$2",
+          [tenant, job.id, new Date(now + 3_600_000).toISOString()]);
+        return false;
+      }
+      await this.db.rawQuery("UPDATE cognition_v2_slow_jobs SET proposals_state='sent',proposals_next_at=NULL WHERE tenant=$1 AND id=$2", [tenant, job.id]);
+      return true;
+    } catch (error) {
+      // Its card may not be projected yet, or its evidence was withdrawn: it is tried again for some hours, then stays recorded as failed.
+      if (Number(job.proposals_attempts) >= 12) {
+        await this.db.rawQuery("UPDATE cognition_v2_slow_jobs SET proposals_state='failed',proposals_next_at=NULL WHERE tenant=$1 AND id=$2", [tenant, job.id]);
+        backgroundFailure("slow proposals to kernel", error);
+      }
       return false;
     }
   }

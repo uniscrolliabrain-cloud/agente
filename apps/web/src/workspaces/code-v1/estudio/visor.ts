@@ -1,32 +1,21 @@
 // ESTUDIO_V1 - el visor 3D del Estudio: escenas y muñecos, con la cámara en el dedo.
 import * as pc from "playcanvas";
-import type { Escena, Movimiento, Parte, Personaje, Pieza3D, Vec } from "../../../../../../packages/domain/src/estudio/tipos";
+import { actoEn, formasCara, MIRADAS, postura } from "../../../../../../packages/domain/src/estudio/gestos";
+import type { Escena, Parte, Personaje, Pieza3D, Vec } from "../../../../../../packages/domain/src/estudio/tipos";
 import { baja } from "./api";
 
-type Giro = [eje: "x" | "y" | "z", grados: number];
-type Postura = Record<string, Giro[]>;
-/** Movimientos nuestros, por cuentas. Ejes del mundo: x adelante y atrás, y torcer, z a los lados. */
-export function postura(que: Movimiento, t: number): Postura {
-  const s = Math.sin, abajo: Postura = { upperarm_l: [["z", -36]], upperarm_r: [["z", 36]] };
-  if (que === "quieto") return { upperarm_l: [["z", -36 + s(t * 2)]], upperarm_r: [["z", 36 - s(t * 2)]], spine_03: [["x", s(t * 2) * 1.2]] };
-  if (que === "sentado") return { ...abajo, thigh_l: [["x", -86]], thigh_r: [["x", -86]], calf_l: [["x", 86]], calf_r: [["x", 86]] };
-  if (que === "saludar") return { upperarm_l: abajo.upperarm_l!, upperarm_r: [["z", -78]], lowerarm_r: [["z", s(t * 9) * 26 - 12]], Head: [["z", s(t * 3) * 5]] };
-  if (que === "bailar") { const p = t * 7; return { upperarm_l: [["z", 40 + s(p) * 45]], upperarm_r: [["z", -40 + s(p) * 45]], spine_01: [["y", s(p) * 14], ["z", s(p) * 6]], Head: [["z", s(p) * -9]], thigh_l: [["x", Math.max(0, s(p)) * -34]], calf_l: [["x", Math.max(0, s(p)) * 48]], thigh_r: [["x", Math.max(0, -s(p)) * -34]], calf_r: [["x", Math.max(0, -s(p)) * 48]] }; }
-  const corre = que === "correr", p = t * (corre ? 11 : 6.4), a = corre ? 46 : 27, dobla = corre ? 78 : 42, codo: Giro[] = corre ? [["x", -80]] : [["x", -14]];
-  return { thigh_l: [["x", -s(p) * a]], thigh_r: [["x", s(p) * a]], calf_l: [["x", Math.max(0, Math.cos(p)) * dobla + 4]], calf_r: [["x", Math.max(0, -Math.cos(p)) * dobla + 4]], upperarm_l: [["z", -36], ["x", s(p) * a]], upperarm_r: [["z", 36], ["x", -s(p) * a]], lowerarm_l: codo, lowerarm_r: codo, spine_01: [["x", corre ? 12 : 3], ["y", s(p) * 5]] };
-}
 const EJE = { x: new pc.Vec3(1, 0, 0), y: new pc.Vec3(0, 1, 0), z: new pc.Vec3(0, 0, 1) };
 const color = (h: string) => new pc.Color().fromString(h);
-interface Puesta { cuerpo: pc.Entity; clave: string; dentro?: pc.Entity; huesos?: Map<string, { e: pc.Entity; local: pc.Quat; mundo: pc.Quat; pos: pc.Vec3 }>; clips?: string[] }
+interface Puesta { cuerpo: pc.Entity; clave: string; dentro?: pc.Entity; huesos?: Map<string, { e: pc.Entity; local: pc.Quat; mundo: pc.Quat; pos: pc.Vec3 }>; clips?: string[]; caras?: { m: pc.MorphInstance; hay: Set<string> }[] }
 
 export class Visor {
   readonly app: pc.Application; private camara: pc.Entity; private piezas = new Map<string, Puesta>(); private luces: pc.Entity[] = []; private cargas = new Map<string, Promise<pc.Asset>>();
-  private mira = new pc.Vec3(0, 0.8, 0); private giro = { yaw: 30, pitch: 14, lejos: 4 }; private mide: ResizeObserver; private roto = false; private reloj = 0; private vivo: Personaje | null = null;
+  private mira = new pc.Vec3(0, 0.8, 0); private giro = { yaw: 30, pitch: 14, lejos: 4 }; private mide: ResizeObserver; private roto = false; private reloj = 0; private vivo: Personaje | null = null; /** Qué forma tiene la boca ahora, si hay una voz sonando. */ boca: (() => string | null) | null = null; private actuo = 0;
   constructor(readonly tela: HTMLCanvasElement, private o: { camara?: (pos: Vec, mira: Vec) => void; pieza?: () => string | null; mueve?: (id: string, pos: Vec, fin: boolean) => void; falla?: () => void; clips?: (c: string[]) => void }) {
     this.app = new pc.Application(tela, { graphicsDeviceOptions: { antialias: true, alpha: false } }); this.app.setCanvasFillMode(pc.FILLMODE_NONE); this.app.setCanvasResolution(pc.RESOLUTION_FIXED, 2, 2);
     this.app.scene.ambientLight = new pc.Color(0.5, 0.48, 0.55); this.camara = new pc.Entity("camara"); this.camara.addComponent("camera", { clearColor: color("#eee9f5"), fov: 45, nearClip: 0.05, farClip: 500 }); this.app.root.addChild(this.camara);
     this.mide = new ResizeObserver(([x]) => { const r = Math.min(2, devicePixelRatio || 1), w = Math.round((x?.contentRect.width ?? 0) * r), h = Math.round((x?.contentRect.height ?? 0) * r); if (w > 1 && h > 1) this.app.setCanvasResolution(pc.RESOLUTION_FIXED, w, h); }); this.mide.observe(tela);
-    this.app.on("update", (dt: number) => { this.reloj += dt; if (this.vivo) this.anima(); this.coloca(); }); this.app.start(); this.gestos();
+    this.app.on("update", (dt: number) => { this.reloj += dt; if (this.vivo) this.anima(dt); this.coloca(); }); this.app.start(); this.gestos();
   }
   cierra() { this.roto = true; this.mide.disconnect(); this.app.destroy(); }
   private coloca() { const { yaw, pitch, lejos } = this.giro, a = yaw * pc.math.DEG_TO_RAD, b = pitch * pc.math.DEG_TO_RAD, m = this.mira; this.camara.setPosition(m.x + Math.sin(a) * Math.cos(b) * lejos, m.y + Math.sin(b) * lejos, m.z + Math.cos(a) * Math.cos(b) * lejos); this.camara.lookAt(m); }
@@ -71,19 +60,25 @@ export class Visor {
       const r = a.resource as pc.ContainerResource & { animations?: pc.Asset[] }, e = r.instantiateRenderEntity({ castShadows: true }); p.dentro = e; p.cuerpo.addChild(e); e.syncHierarchy(); p.huesos = new Map();
       e.forEach((n) => { if (n instanceof pc.Entity && !p!.huesos!.has(n.name)) p!.huesos!.set(n.name, { e: n, local: n.getLocalRotation().clone(), mundo: n.getRotation().clone(), pos: n.getPosition().clone() }); });
       for (const c of e.findComponents("render") as pc.RenderComponent[]) for (const m of c.meshInstances) if (m.material) m.material = m.material.clone();
+      p.caras = (e.findComponents("render") as pc.RenderComponent[]).flatMap((c) => c.meshInstances).flatMap((m) => m.morphInstance ? [{ m: m.morphInstance, hay: new Set(m.morphInstance.morph.targets.map((x) => x.name)) }] : []);
       const clips = (r.animations ?? []).map((x) => x.resource as pc.AnimTrack); p.clips = clips.map((c) => c.name); if (clips.length) { e.addComponent("anim", { activate: true, speed: 1 }); for (const c of clips) e.anim!.assignAnimation(c.name.replace(/\W/g, "_"), c); }
     }
-    const listo = this.piezas.get("yo")!; if (!listo.dentro) return; this.o.clips?.(listo.clips ?? []); this.vivo = d;
+    const listo = this.piezas.get("yo")!; if (!listo.dentro) return; this.o.clips?.(listo.clips ?? []); if (JSON.stringify(this.vivo?.actuacion) !== JSON.stringify(d.actuacion)) this.actuo = this.reloj; this.vivo = d;
     for (const c of listo.dentro.findComponents("render") as pc.RenderComponent[]) for (const m of c.meshInstances) { const v = m.material as pc.StandardMaterial, parte = v.name.replace(/\.\d+$/, "") as Parte, hex = d.colores[parte]; if (hex && v.diffuse) { v.diffuse = color(hex); v.update(); } }
     const an = listo.dentro.anim; if (an) { if (d.clip && listo.clips!.includes(d.clip)) { an.playing = true; an.baseLayer?.transition(d.clip.replace(/\W/g, "_"), 0.2); } else { an.playing = false; for (const h of listo.huesos!.values()) h.e.setLocalRotation(h.local); } }
   }
   get conHuesos() { return Boolean(this.piezas.get("yo")?.huesos?.has("upperarm_l")); }
-  private anima() {
+  get conBoca() { return Boolean(this.piezas.get("yo")?.caras?.some((c) => c.hay.has("viseme_aa"))); }
+  /** Vuelve la actuación al principio. */
+  empieza() { this.actuo = this.reloj; }
+  private anima(dt: number) {
     const p = this.piezas.get("yo"), d = this.vivo; if (!p?.huesos || !d || !p.dentro) return; const h = p.huesos, m = new pc.Quat(), g = new pc.Quat(), inv = new pc.Quat(), pon = (n: string, k: number) => h.get(n)?.e.setLocalScale(k, k, k), { cabeza, brazos, piernas, tronco } = d.proporciones;
     pon("Head", cabeza); pon("spine_01", tronco); pon("neck_01", 1 / tronco); for (const l of "lr") { pon(`clavicle_${l}`, 1 / tronco); pon(`upperarm_${l}`, brazos); pon(`thigh_${l}`, piernas); }
-    if (!d.clip) { const pose = postura(d.movimiento, this.reloj); for (const [n, x] of h) { const giros = pose[n]; if (!giros) { if (n in QUIETOS) x.e.setLocalRotation(x.local); continue; } m.set(0, 0, 0, 1); for (const [eje, grados] of giros) m.mul2(g.setFromAxisAngle(EJE[eje], grados), m); inv.copy(x.mundo).invert(); g.copy(x.local).mul(inv).mul(m).mul(x.mundo); x.e.setLocalRotation(g); } }
+    const va = d.clip ? null : actoEn(d.actuacion ?? [], this.reloj - this.actuo), hace = va?.acto.hace ?? d.movimiento;
+    const formas = formasCara(va?.acto.cara ?? d.cara ?? "neutra", this.boca?.() ?? null, this.reloj); for (const c of p.caras ?? []) for (const n of c.hay) { const quiere = formas[n] ?? 0, hay = c.m.getWeight(n); if (Math.abs(quiere - hay) > 0.004) c.m.setWeight(n, hay + (quiere - hay) * Math.min(1, dt * (n.startsWith("parpadeo") ? 60 : 22))); }
+    if (!d.clip) { const pose = postura(hace, va ? va.dentro : this.reloj), mira = MIRADAS[va?.acto.mira ?? d.mira ?? "frente"], suave = Math.min(1, dt * 12); if (mira.length) pose.Head = [...(pose.Head ?? []), ...mira]; for (const [n, x] of h) { const giros = pose[n]; if (!giros) { if (n in QUIETOS) x.e.setLocalRotation(g.slerp(x.e.getLocalRotation(), x.local, suave)); continue; } m.set(0, 0, 0, 1); for (const [eje, grados] of giros) m.mul2(g.setFromAxisAngle(EJE[eje], grados), m); inv.copy(x.mundo).invert(); g.copy(x.local).mul(inv).mul(m).mul(x.mundo); x.e.setLocalRotation(inv.slerp(x.e.getLocalRotation(), g, suave)); } }
     // El pie más bajo pisa siempre el suelo.
-    const pies = ["ball_l", "ball_r"].map((n) => h.get(n)).filter((x) => x !== undefined); if (pies.length) { p.dentro.setLocalPosition(0, 0, 0); const base = Math.min(...pies.map((x) => x.pos.y)); p.dentro.setLocalPosition(0, d.movimiento === "sentado" && !d.clip ? base - Math.min(...pies.map((x) => x.e.getPosition().y)) : base * piernas - Math.min(...pies.map((x) => x.e.getPosition().y)), 0); }
+    const pies = ["ball_l", "ball_r"].map((n) => h.get(n)).filter((x) => x !== undefined); if (pies.length) { p.dentro.setLocalPosition(0, 0, 0); const base = Math.min(...pies.map((x) => x.pos.y)); p.dentro.setLocalPosition(0, hace === "sentado" && !d.clip ? base - Math.min(...pies.map((x) => x.e.getPosition().y)) : base * piernas - Math.min(...pies.map((x) => x.e.getPosition().y)), 0); }
   }
 }
 const QUIETOS = Object.fromEntries(["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01", "spine_03", "Head"].map((n) => [n, 1]));

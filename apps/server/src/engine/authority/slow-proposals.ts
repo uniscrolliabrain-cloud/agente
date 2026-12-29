@@ -1,8 +1,8 @@
 // SLOW_PROPOSALS_V1 (A04) - lo unico que Slow puede pedir: un borrador. El
 // servidor pone todo lo que da autoridad (empresa, proponente, clave, fecha,
 // rol ejecutor) y lo pasa por la misma puerta que cualquier otra propuesta.
-// AG2 anade `proposals: operationDraftSchema[]` a la salida de Slow y llama a
-// `proposeFromSlow` desde su worker, nunca desde Fast.
+// Slow deja `proposals: operationDraftSchema[]` en su salida y el worker las trae
+// aqui (`deliverProposals`, en cognition/v2/slow.ts), nunca Fast.
 import { z } from "zod";
 import { cognitiveRefSchema } from "../../../../../packages/domain/src/cognitive-reference.ts";
 import { operationProposalSchema, operationTargetSchema, type AuthorityDecision } from "../../../../../packages/domain/src/operation-proposal.ts";

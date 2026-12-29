@@ -159,7 +159,7 @@ Lo que no dé tiempo se queda como está.
 
 ## Bloque 7. Cerrar
 
-- **Documentación.** Sigue en cuatro carpetas: `mapa`, `manual`, `pendientes` y `legacy`. El manual cuenta lo que hay ahora; `AGENTS.md`, `README.md`, `CHANGELOG.md`, el mapa y la lista de pendientes, al día. Enlaces comprobados.
+- **Documentación.** Sigue en cinco carpetas: `mapa`, `manual`, `pendientes`, `coherencia` y `legacy`. El manual cuenta lo que hay ahora; `AGENTS.md`, `README.md`, `CHANGELOG.md`, el mapa y la lista de pendientes, al día. Enlaces comprobados.
 - **Ramas.** Borra las 540 archivadas, una a una: solo si su commit es el que apunta `INDICE.md` de la rama `archivo` y ese commit sigue al alcance desde `archivo`. Borra también las que tengan todo su trabajo dentro de `antesala` (`git merge-base --is-ancestor`) y nadie haya tocado en siete días, y las tuyas ya unidas. **No borres** las que tienen trabajo propio de [RAMAS](../RAMAS.md), `laboratorio`, `android`, `mapa`, `unused/session-signing-key` ni las que estén en uso. Deja en `RAMAS.md` las que quedan.
 - **Congelar.** `antesala` a `main`, producción sana y etiqueta `cerrado-2026-12` (o el mes que sea). En `AGENTS.md`: el repositorio está congelado, solo entran arreglos y lo que pida el responsable.
 - **Resumen** en el handoff, para una persona que no programa: qué hay nuevo, cómo probarlo desde el móvil paso a paso, qué salió y dónde está guardado, qué no quedó hecho y qué le toca a él.

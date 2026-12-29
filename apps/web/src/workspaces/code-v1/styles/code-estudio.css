@@ -57,3 +57,7 @@
 /* Girado: la mesa a un lado y los mandos al otro. */
 @media (orientation:landscape) and (min-width:600px){.agest-mesa{flex-direction:row}.agest-ver{flex:1 1 52%}.agest-mandos{flex:1 1 48%}.agest-ver>.agest-opciones{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.agest-ver>.agest-opciones>span{display:none}.agcode-shell .agest-ver>.agest-opciones button{flex:none}}
 @media (orientation:landscape) and (max-height:520px){.agest .agterm-title{min-height:44px;padding-top:0}.agest .agterm-corner{top:0}.agcode-shell .agvid.agest .agvid-keys button{flex-direction:row;min-height:44px;gap:6px}.agcode-shell .agest-menu button{min-height:92px;padding:9px 12px}.agest-menu svg{width:18px;height:18px}}
+/* Control: quién, dónde, cuándo y cómo de cada cosa. */
+.agest-datos{display:grid;gap:8px;margin:0;font-size:13px;line-height:1.4}.agest-datos div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}.agest-datos dt{color:var(--s)}.agest-datos dd{margin:0;overflow-wrap:anywhere}.agest-datos ol{margin:0;padding-left:18px}.agest-datos a{color:var(--a)}
+.agest-hojas progress{width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:var(--b)}.agest-hojas progress::-webkit-progress-bar{background:var(--b)}.agest-hojas progress::-webkit-progress-value{background:var(--a)}.agest-hojas progress::-moz-progress-bar{background:var(--a)}
+.agest-fijas{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.agcode-shell .agest-fijas button{flex:none}

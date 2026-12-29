@@ -1,5 +1,6 @@
 // Codex is the only coding engine. It talks to OpenRouter through the
 // Responses API with the scoped AGNTIA_CODE credential.
+import { ETHICAL_INSTRUCTIONS, ETHICAL_MODEL } from "./ethical-hacker.ts";
 const modelPattern = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/;
 // Codex is not a CLI flag dialect: the trusted CLI speaks the official App
 // Server protocol and consumes its fixed model argument only.
@@ -31,6 +32,13 @@ export function codexFounderArguments(source:NodeJS.ProcessEnv,instructions:{ter
   ]:[]),
   "-c","developer_instructions="+JSON.stringify([...(terminal?[instructions.terminal]:[]),...(video?[instructions.video]:[]),...(estudio&&instructions.estudio?[instructions.estudio]:[])].join("\n\n")),
  ];
+}
+/** Ethical Hacker solo tiene a su experto: ni terminales, ni servidor, ni video, ni Estudio. */
+export function codexEthicalArguments(source:NodeJS.ProcessEnv):string[]{
+ const base=source.CODE_TOOL_URL??"";
+ if(!/^http:\/\/(?:127\.0\.0\.1|fly-local-6pn):\d{2,5}$/.test(base))throw Error("CODE_TOOL_URL_INVALID");
+ return ["-c",`mcp_servers.experto.url="${base}/engine-tools/experto-mcp"`,"-c",'mcp_servers.experto.bearer_token_env_var="CODE_TOOL_TOKEN"',
+  "-c","mcp_servers.experto.tool_timeout_sec=120","-c","developer_instructions="+JSON.stringify(ETHICAL_INSTRUCTIONS)];
 }
 export function codexAppServerArguments(model:string):string[]{
  if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
@@ -72,11 +80,12 @@ export const CODE_MODELS = [
  {id:"amazon/ergo-1.0",label:"Amazon Ergo",provider:"openrouter",engines:["codex"]},
  {id:"openai/gpt-6-luna",label:"GPT-6 Luna",provider:"openrouter",engines:["codex"]},
  {id:"openai/gpt-6.2-sol",label:"GPT-6.2 Sol",provider:"openrouter",engines:["codex"]},
+ {id:ETHICAL_MODEL,label:"Ethical Hacker",provider:"openrouter",engines:["codex"]},
 ] as const;
 /** Los que ven fotos, segun la lista de OpenRouter. A los demas no se les manda: rechazarian el mensaje entero. */
 const SEES=new Set(["deepseek/deepseek-v4.1-flash-1214","openai/gpt-6-luna","openai/gpt-6.2-sol"]);
 export const modelSees=(model:string)=>SEES.has(model);
 export const CODE_OPENROUTER_MODELS=CODE_MODELS.map(m=>m.id);
 export function codeModelCatalog(env:NodeJS.ProcessEnv,allowed:readonly string[]){
- return CODE_MODELS.map(m=>({...m,configured:Boolean(env.AGNTIA_CODE&&allowed.includes(m.id))}));
+ return CODE_MODELS.map(m=>({...m,configured:Boolean(env.AGNTIA_CODE&&allowed.includes(m.id)&&(m.id!==ETHICAL_MODEL||env.DEEPSEEK_CIBERSAFE))}));
 }
