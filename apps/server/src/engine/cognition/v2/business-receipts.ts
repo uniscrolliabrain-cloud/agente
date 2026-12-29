@@ -14,6 +14,7 @@ const receiptSchema = z.object({
   fence: z.number().int().positive(),
   attemptId: id,
   keyVersion: z.literal(2),
+  reconciliation: z.object({ outcome: z.enum(["executed", "not_executed"]) }).optional(),
 });
 
 export type BusinessOperation = z.infer<typeof operationSchema>;
@@ -67,11 +68,11 @@ export class BusinessReceiptReader {
           await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       const current=await this.db.get<unknown>(this.physicalOwner(identity.tenantId,identity.tenantId),"idempotency-claims",row.id);
       if(digest(current)!==digest(row.data) || await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
-      const { id, stepId, capabilityId, status, fence, attemptId, outcome } = parsed.data;
+      const { id, stepId, capabilityId, status, fence, attemptId, outcome, reconciliation } = parsed.data;
       receipts.push({ id, stepId, capabilityId, status, fence, attemptId,
         dispatch: outcome === "not_dispatched" && status === "failed" ? "not_dispatched" as const : "not_established" as const,
         confirmation: status === "done" && outcome === "confirmed" ? "adapter_confirmed" as const : "unconfirmed" as const,
-        effectState: businessEffectState(status,outcome) });
+        effectState: businessEffectState(status,outcome), ...(reconciliation ? { reconciled: reconciliation.outcome } : {}) });
     }
     await this.context.assertAuthorized(identity);
     return { operation, receipts, truncated: rows.length > 100 || incomplete, authority: "none" as const };
@@ -95,7 +96,7 @@ export function summarizeBusinessTurn(result:Awaited<ReturnType<BusinessReceiptR
   const rows=result.tasks.flatMap(t=>t.receipts.map(r=>({
     taskId:t.taskId,receiptId:r.id,stepId:r.stepId,capabilityId:r.capabilityId,
     attemptId:r.attemptId,fence:r.fence,status:r.status,effectState:r.effectState,
-    dispatch:r.dispatch,confirmation:r.confirmation,
+    dispatch:r.dispatch,confirmation:r.confirmation,...(r.reconciled?{reconciled:r.reconciled}:{}),
   })));
   const incomplete=result.truncated||result.tasks.some(t=>t.truncated||!t.receipts.length);
   const visible=rows.slice(0,20);

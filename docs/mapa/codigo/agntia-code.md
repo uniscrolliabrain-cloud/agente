@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 110 archivos, 13.737 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 110 archivos, 13.739 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -123,9 +123,9 @@ Pantallas y piezas de Agntia Code.
 
 - [EstudioPanel.tsx](../../../apps/web/src/workspaces/code-v1/estudio/EstudioPanel.tsx) · 78 líneas · lo usa CodeChatShell.tsx — El panel del Estudio: menú, mesa de trabajo, mediateca y cola. Mismo marco que el terminal y el vídeo. Dentro: `EstudioPanel`.
 - [Ordena.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Ordena.tsx) · 15 líneas · lo usan 3 — Lista que se reordena arrastrando el asa con el dedo, o con las flechas del teclado. Dentro: `Ordena`.
-- [api.ts](../../../apps/web/src/workspaces/code-v1/estudio/api.ts) · 40 líneas · lo usan 7 — La pantalla habla con el motor del Estudio. Los archivos se bajan con la sesión y quedan en memoria. Dentro: `vista`, `latido`, `crea`, `abre`, `manda`.
+- [api.ts](../../../apps/web/src/workspaces/code-v1/estudio/api.ts) · 40 líneas · lo usan 8 — La pantalla habla con el motor del Estudio. Los archivos se bajan con la sesión y quedan en memoria. Dentro: `vista`, `latido`, `crea`, `abre`, `manda`.
 - [piezas.tsx](../../../apps/web/src/workspaces/code-v1/estudio/piezas.tsx) · 87 líneas · lo usan 14 — Piezas que comparten las doce mesas: campos, reglas, colores, lienzo y elegir archivo. Dentro: `Accion`, `useDibujante`, `Dibujante`, `Campo`, `Regla`.
-- [useEstudio.ts](../../../apps/web/src/workspaces/code-v1/estudio/useEstudio.ts) · 74 líneas · lo usan 3 — Qué proyecto se ve, qué hace la IA y qué hay en la cola. Dentro: `useEstudio`, `EstudioVivo`.
+- [useEstudio.ts](../../../apps/web/src/workspaces/code-v1/estudio/useEstudio.ts) · 76 líneas · lo usan 4 — Qué proyecto se ve, qué hace la IA y qué hay en la cola. Dentro: `dejaAbierto`, `useEstudio`, `EstudioVivo`.
 - [visor.ts](../../../apps/web/src/workspaces/code-v1/estudio/visor.ts) · 91 líneas · lo usan 2 — El visor 3D del Estudio: escenas y muñecos, con la cámara en el dedo. Dentro: `postura`, `Visor`.
 
 ## apps/web/src/workspaces/code-v1/estudio/mesas

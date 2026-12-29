@@ -101,6 +101,9 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
+import { LibroDeAgntia } from "./libro.ts";
+import { libroRoutes } from "./libro-routes.ts";
+import { libroToolset } from "./libro-tools.ts";
 import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
 import { MODULO_IDS } from "../../../packages/domain/src/fichas.ts";
 import { fichasDe, mencionadas, pintaFichas, todoDeToolset } from "./fichas-contexto.ts";
@@ -129,7 +132,10 @@ import { AuthorityGate, digest as authorityDigest } from "./engine/authority/gat
 import { knowledgeRecordingCapability } from "./engine/knowledge-recording-runtime.ts";
 import { MAX_RECORDING_BYTES } from "./engine/knowledge-recording.ts";
 import { captureTrigger, setCapture } from "./engine/knowledge-capture.ts";
-import { createGatePorts } from "./engine/authority/adapters.ts";
+import { createGatePorts, createProcedureAdmin } from "./engine/authority/adapters.ts";
+import { outcomeEffect } from "./engine/authority/effects.ts";
+import { notificationsListener, retrySetAside } from "./engine/events/consumers/notifications.ts";
+import { reactionsListener } from "./engine/reactions/engine.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
 import {
@@ -307,7 +313,7 @@ export async function createApp(
       })
     : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
-    tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
+    tenantForOwner: (owner) => tenantService.tenantForEvent(owner),
     ...(browserPush ? { browserNotice: browserPush.schedule } : {}),
   });
   const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
@@ -606,16 +612,24 @@ export async function createApp(
   };
   const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
+  agent.reconcileOperation = (...args) => authorityGate.reconcile(...args);
+  agent.operationEffect = async (tenantId, receiptId) => outcomeEffect(await runInTenantScope({ tenantId, actorId: "kernel" }, () => authorityGate.provenStage(receiptId, tenantId)));
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
-    // The typed authority catalog also serves professional projection (SOP vs
-    // capability). Slow's current inference contract only advertises capability
-    // targets: keep its established wire shape and do not advertise SOP digests
-    // as capability digests. The authority gate remains the source of truth.
+    // SOP_SLOW_CATALOG_V1 - Slow recibe el catalogo tipado completo: capacidades
+    // y procedimientos publicados, con su version. La puerta sigue decidiendo.
     const catalog = await runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
-    return catalog.filter(target => target.kind === "capability")
-      .map(({ id, contractDigest }) => ({ id, contractDigest }));
+    const out: import("./engine/cognition/v2/slow.ts").SlowCatalogTarget[] = [];
+    for (const target of catalog) {
+      if (target.kind === "capability") {
+        out.push({ kind: "capability", id: target.id, contractDigest: target.contractDigest });
+      } else if (target.version !== undefined) {
+        out.push({ kind: "sop", id: target.id, version: target.version, contractDigest: target.contractDigest,
+          ...(target.name ? { name: target.name } : {}) });
+      }
+    }
+    return out;
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
@@ -1206,7 +1220,7 @@ export async function createApp(
       const job = batches.find(batch => batch.jobId === jobId);
       if (!job) throw new AppError("SLOW_DRAFTS_NOT_AVAILABLE", 404);
       return runInTenantScope({ tenantId, actorId }, () => proposeFromSlow(authorityGate,
-        { tenantId, actorId, jobId, executorRoleId }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
+        { tenantId, actorId, jobId, executorRoleId, origin: origin.inputEventId ? origin : undefined }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
     }));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
@@ -1254,8 +1268,9 @@ export async function createApp(
     return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
   };
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
+  const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1586,6 +1601,7 @@ app.post("/api/billing/customer", async (c) => {
   }));
   app.route("/api/correo", mailRoutes(mail, completa));
   app.route("/api/hojas", sheetRoutes(tdb)); // HOJAS_V1
+  app.route("/api/libro", libroRoutes(libro, (c) => isFounder(c.get("ctx" as never) as AppCtx))); // EL_LIBRO_V1
   app.route("/api/fichas", fichasRoutes(fichas, quienEs)); // FICHAS_V1
   app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
@@ -1747,8 +1763,12 @@ app.post("/api/billing/customer", async (c) => {
   const observedInstallations = Object.freeze(installedCapabilityEvidence.map(entry => ({ ...entry,
     version: entry.pin?.version ?? "NO_DATA", state: entry.pin ? "registered_with_pin" : "registered_unpinned" })));
   setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => observedInstallations });
-  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
-  app.route("/api/operations", authorityRoutes(authorityGate));
+  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, isFounder,
+    async retrySetAside(tenantId, id, eventId) {
+      const listener = [notificationsListener(tdb), reactionsListener(agent.reactions)].find((l) => l.id === id);
+      return listener ? retrySetAside(tdb, tenantId, listener, eventId) : false;
+    }, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
+  app.route("/api/operations", authorityRoutes(authorityGate, createProcedureAdmin({ service: agent, tenants: tenantService })));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

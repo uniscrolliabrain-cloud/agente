@@ -176,6 +176,12 @@ export class TenantService {
     return tenantId;
   }
 
+  /** AVISO_SIN_ADIVINAR_V1 - de qué empresa es un aviso que llega sin decirlo. Quien está en varias no tiene una por defecto: se dice que no se sabe. */
+  async tenantForEvent(owner: string): Promise<string> {
+    if (this.strict && !currentTenantScope() && (await this.membershipsFor(owner)).length > 1) throw Error("EVENT_TENANT_AMBIGUOUS");
+    return this.tenantIdFor(owner);
+  }
+
   /**
    * TENANT_MEMBERSHIP_FRESH_V1 - lectura sin caché para decidir permisos.
    * El caché enruta; no autoriza: una revocación debe cortar en la siguiente
@@ -203,6 +209,14 @@ export class TenantService {
     if(user?.id!==actorId||user.data?.id!==actorId||user.data.active!==true)return false;
     const current=await this.findMembership(actorId,tenantId);
     return Boolean(current&&["owner","admin"].includes(current.role)&&!(await this.tenantState(tenantId)).suspended);
+  }
+
+  /** BAJA_CORTA_TAREAS_V1 - alguien con cuenta que está de baja o ya no es de esta empresa. Quien no tiene cuenta (sistema, demo) no cuenta. */
+  async hasLeft(userId: string, tenantId: string): Promise<boolean> {
+    if (!this.strict) return false;
+    const user = await this.db.get<{ data?: { active?: boolean } }>("system", "users", userId);
+    const member = await this.findMembership(userId, tenantId);
+    return user ? user.data?.active !== true || !member : Boolean(member);
   }
 
   async removeMembership(userId: string, tenantId: string): Promise<boolean> {

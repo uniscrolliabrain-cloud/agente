@@ -52,7 +52,7 @@ export class FiveMemories {
     const id = digest([eventId, kind]), told = kind === "episodic" ? toldAs(event) : null;
     // Lo que ya se guardó con la forma anterior no se reescribe.
     const [kept] = await this.context.projections.db.rawQuery<{ event: SystemEvent }>("SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, digest([identity.tenantId, id])]);
-    const body = kept ? cognitiveRecordSchema.parse(kept.event.payload.record).body : JSON.stringify({ ...(told ? { dicho: told.said } : {}), eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: "not_established",
+    const body = kept ? cognitiveRecordSchema.parse(kept.event.payload.record).body : JSON.stringify({ ...(told ? { dicho: told.said } : {}), eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: event.payload.effect === "confirmed" ? "adapter_confirmed" : "not_established",
       ...(event.type === "sop.step_completed" ? { sopId: event.payload.sopId, stepId: event.payload.stepId, taskId: event.payload.taskId } : {}) });
     return this.propose(identity, kind, id, body,
       [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt, undefined, "reported_fact", told ? { title: told.title, relevance: .7 } : {});
@@ -133,6 +133,8 @@ export class FiveMemories {
     if(!event||event.tenantId!==identity.tenantId||event.owner!==identity.actorId||
       event.id!==current.sourceEventId||event.type!=="task.failed"||event.source.kind!=="task"||
       await this.context.projections.revoked(identity.tenantId,event.id))return null;
+    // Lo que no se sabe si ocurrió no enseña que fallara.
+    if(event.payload.effect)return null;
     const error=typeof event.payload.error==="string"?event.payload.error.trim().slice(0,200):"";
     if(!error)return null;
     const refs=[{tenantId:identity.tenantId,kind:"memory" as const,id:current.id,revision:current.revision}];

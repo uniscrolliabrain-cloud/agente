@@ -1,30 +1,51 @@
-import InkTitle from "../../components/InkTitle";
-import {useEffect,useState,useSyncExternalStore} from "react";
-import {isRealSession,captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
-import {fetchAnalyticsOverview,type AnalyticsRange} from "../../api/analytics";
-import {operationalMetrics} from "../../product/metrics/operational";
-import {MetricCards} from "../../product/metrics/MetricCards";
-export default function RealAnalytics(){
- const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
- return <ScopedAnalytics key={revision}/>;
+// ANALITICA_V2 - los números de la empresa que se pueden contar de verdad; cada uno lleva a su pantalla.
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { captureSession, getSessionRevision, isRealSession, subscribeToSessionChanges } from "../../api/client";
+import { listLeads } from "../../api/leads";
+import { fetchAnalyticsOverview, type AnalyticsRange } from "../../api/analytics";
+import { useAppBridge } from "../../lib/app-bridge";
+import type { AppView } from "../../components/SidebarV2";
+import { operationalMetrics } from "../../product/metrics/operational";
+import { Cabecera, Pantalla } from "../piel-v1/Piel";
+import "../piel-v1/espacio.css";
+import "../piel-v1/cuadros.css";
+
+const RANGES: readonly [AnalyticsRange, string][] = [["7d", "7 días"], ["30d", "30 días"], ["90d", "90 días"]];
+const CARDS: Record<string, [string, AppView]> = { "tasks-updated-completed": ["Trabajos terminados", "tasks"], "tasks-open": ["Trabajos abiertos", "tasks"], "projects-active": ["Proyectos activos", "projects"], "actions-review-or-scheduled": ["Cosas por decidir", "today"] };
+export default function RealAnalytics() {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  return <ScopedAnalytics key={revision} />;
 }
-function ScopedAnalytics(){
- const [session]=useState(captureSession),[range,setRange]=useState<AnalyticsRange>("30d"),[reload,setReload]=useState(0);
- const [data,setData]=useState<{rows:ReturnType<typeof operationalMetrics>;generatedAt:string;range:AnalyticsRange}|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
- useEffect(()=>{
-  const controller=new AbortController();setData(null);setError("");setLoading(true);
-  const tenant=session.session?.tenantId;
-  if(!tenant||!isRealSession(session.session)){setError("No he podido identificar tu empresa.");setLoading(false);return;}
-  void fetchAnalyticsOverview(range,controller.signal).then(result=>{
-   if(controller.signal.aborted||!session.isCurrent())return;
-   setData({rows:operationalMetrics(result,tenant,range),generatedAt:result.generatedAt,range});setLoading(false);
-  }).catch(()=>{if(!controller.signal.aborted&&session.isCurrent()){setData(null);setError("No he podido consultar los indicadores.");setLoading(false);}});
-  return ()=>controller.abort();
- },[range,reload,session]);
- if(!session.isCurrent())return null;
- return <main className="av-root"><header><small>Tu empresa en cifras</small><h1><InkTitle>Analítica.</InkTitle></h1><p>Consulta la actividad y los trabajos de tu empresa.</p><span className="av-period">Periodo de actualización de tareas</span></header>
- <nav>{(["7d","30d","90d"] as const).map(r=><button key={r} aria-pressed={range===r} onClick={()=>{if(r!==range){setData(null);setLoading(true);setRange(r);}}}>Últimos {r.slice(0,-1)} días</button>)}<button onClick={()=>{setData(null);setLoading(true);setReload(n=>n+1);}}>Actualizar</button></nav>
- {loading&&<p role="status">Consultando datos…</p>}{error&&<p role="alert">{error}</p>}
- {data&&data.range===range&&<><p>Consultado el {new Date(data.generatedAt).toLocaleString("es-ES")}.</p><MetricCards metrics={data.rows}/></>}
- <section className="av-card av-insight"><h2>Resultados empresariales</h2><p>Todavía no hay datos suficientes para mostrar ingresos, márgenes y otros resultados empresariales.</p></section></main>;
+function ScopedAnalytics() {
+  const [session] = useState(captureSession), [range, setRange] = useState<AnalyticsRange>("30d"), [again, setAgain] = useState(0), bridge = useAppBridge();
+  const [data, setData] = useState<{ rows: ReturnType<typeof operationalMetrics>; at: string; range: AnalyticsRange } | null>(null), [error, setError] = useState(""), [leads, setLeads] = useState<number | null>(null);
+  useEffect(() => {
+    const controller = new AbortController(), tenant = session.session?.tenantId; setError("");
+    if (!tenant || !isRealSession(session.session)) { setError("No he podido confirmar tu empresa."); return; }
+    void fetchAnalyticsOverview(range, controller.signal).then((r) => { if (!controller.signal.aborted && session.isCurrent()) setData({ rows: operationalMetrics(r, tenant, range), at: r.generatedAt, range }); })
+      .catch(() => { if (!controller.signal.aborted && session.isCurrent()) { setData(null); setError("Ahora mismo no puedo leer los números."); } });
+    // Las mismas que enseña Proyectos, para que los dos sitios digan lo mismo.
+    listLeads(controller.signal).then((l) => { if (session.isCurrent()) setLeads(l.length); }, () => {});
+    return () => controller.abort();
+  }, [range, again, session]);
+  if (!session.isCurrent()) return null;
+  const rows = data?.range === range ? data.rows : null, days = RANGES.find(([r]) => r === range)![1];
+  const number = (v: number | null) => v === null ? <span aria-label="Sin dato">–</span> : v.toLocaleString("es-ES");
+  return (
+    <Pantalla className="es-root cu-wide">
+      <Cabecera title="Analítica" star onBack={() => bridge?.go("apps")} action={null} />
+      <nav className="es-tabs" aria-label="Periodo">{RANGES.map(([r, name]) => <button key={r} type="button" aria-current={range === r ? "page" : undefined} onClick={() => setRange(r)}>{name}</button>)}</nav>
+      <div className="es-body">
+        {error ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>Probar otra vez</button></div>
+          : !rows ? <p className="pz-quiet" role="status">Contando…</p> : <>
+            <div className="cu-cards">{rows.map((m, i) => { const card = CARDS[m.id]; if (!card) return null; const [name, view] = card; return (
+              <button key={m.id} type="button" className="cu-card" data-main={i === 0 || undefined} disabled={!bridge} onClick={() => bridge?.go(view)}><strong>{number(m.measure.value)}</strong><small>{name}{i === 0 ? ` en ${days}` : ""}</small></button>); })}
+              <button type="button" className="cu-card" disabled={!bridge} onClick={() => bridge?.go("projects")}><strong>{number(leads)}</strong><small>Oportunidades guardadas</small></button></div>
+            <p className="cu-foot">Contado el {new Date(data!.at).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Los trabajos terminados cuentan por la fecha de su último cambio.{rows.some((m) => m.scope.startsWith("Hay más")) ? " Tienes tantos registros que el número real puede ser mayor." : ""}</p>
+          </>}
+        <h2 className="cu-title">Tu dinero</h2>
+        <div className="pz-wrap">{([["facturas", "Facturas"], ["gastos", "Gastos"], ["tesoreria", "Tesorería"]] as const).map(([v, name]) => <button key={v} type="button" className="pz-second" disabled={!bridge} onClick={() => bridge?.go(v)}>{name}</button>)}</div>
+      </div>
+    </Pantalla>
+  );
 }

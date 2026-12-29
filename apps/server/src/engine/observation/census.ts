@@ -14,7 +14,7 @@ import { capabilityCensus } from "./capabilities.ts";
 import { effectsCensus } from "./effects.ts";
 import { learningCensus } from "./learning.ts";
 import { evolutionCensus } from "./snapshots.ts";
-import { busCensus, jevCensus, thoughts } from "./circuit.ts";
+import { busCensus, jevCensus, setAside, thoughts } from "./circuit.ts";
 
 // OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
 const GAUGES = {
@@ -209,7 +209,7 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
   const effects = await effectsCensus(db, tenantId, period);
   const learning = await learningCensus(db, tenantId, period, cognition);
   const evolution = await evolutionCensus(db, tenantId);
-  const bus = await busCensus(db, tenantId);
+  const bus = { ...await busCensus(db, tenantId), setAside: await setAside(db, tenantId) };
   const jev = await jevCensus(db, tenantId);
   const thought = await thoughts(db, tenantId, 15);
   return { ...base, sops, sessions, notebook, capabilities, effects, learning, evolution, bus, jev, thoughts: thought };

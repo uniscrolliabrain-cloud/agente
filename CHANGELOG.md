@@ -4,8 +4,17 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Repaso de pantallas
+
+- Tareas, Proyectos, Equipo, Analítica y Archivos pasan al mismo diseño que Clientes, Drive y Agenda, en claro y en oscuro.
+- Estudio y Conocimiento ya se abren en la empresa de verdad. Estudio enseña las herramientas y lo último hecho; Conocimiento, lo que sabe el equipo, las fotos y vídeos y el buscador.
+- Conocimiento cuenta cada recuerdo en una frase y no enseña las notas internas de análisis.
+- En Proyectos se puede cambiar cómo está un proyecto. Las oportunidades tienen su propia pestaña.
+- Observar usa los colores de la casa, tiene modo oscuro y nada se sale en el móvil.
+
 ### Terminar todo
 
+- El libro de Agntia: una wiki dentro de la app con una página por cada aplicación, orden, receta, ruta y archivo. Se busca, se le pregunta a LAIA y se descarga como ebook. [Guía](docs/manual/LIBRO.md).
 - El juego gana el bosque de las dos orillas y un mundo nuevo, Nácar y Aérea, en su menú.
 - En el mapa del juego, tocar cualquier punto te teletransporta con una explosión de aura. Hay dos mapas: todo el mundo y el campus.
 - Las hojas de cálculo se hacen, se miran y se cambian desde el chat, y el agente recuerda que lo hizo.

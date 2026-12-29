@@ -37,6 +37,7 @@ const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automat
 // AGENDA_V1 - semana del equipo.
 // PANTALLAS_V1 - correo y hojas con la piel de la marca.
 const ComposeWorkspace = lazy(() => import("../workspaces/correo-v1/ComposeWorkspace"));
+const LibroWorkspace = lazy(() => import("../workspaces/libro-v1/Libro"));
 const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"));
 // ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
 const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
@@ -85,6 +86,7 @@ const demoViews = {
   ),
   correo: <View><ComposeWorkspace /></View>,
   hojas: <View><SheetWorkspace /></View>,
+  libro: <View><LibroWorkspace /></View>,
   drive: <View><Drive key="drive" /></View>,
   docs: <View><Drive key="docs" only="documentos" /></View>,
   pdf: <View><Drive key="pdf" only="pdf" /></View>,
