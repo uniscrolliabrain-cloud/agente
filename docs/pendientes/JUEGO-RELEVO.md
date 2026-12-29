@@ -68,9 +68,9 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 
 De más fácil a más difícil. Una tarea cada vez.
 
-### 1. El muñeco normal en la moto
+### 1. Las manos del muñeco normal en la moto
 
-Antes iba de pie. El cambio ya está escrito en `W/live/campus/figura.ts` (busca `monta`) y compila, pero **nadie lo ha visto en el juego**. En `scripts/juego/banco.mjs`, quita `modelo: "traje"` del texto de prueba, ejecútalo y mira la captura. Tiene que ir sentado, con las piernas a los lados y los brazos hacia delante. El fundador paró este trabajo: pregúntale si lo quiere antes de seguir.
+Ya va sentado, visto en el juego. Las manos se quedan un poco cortas y no llegan al manillar; las figuras (Sol, Laia, traje) sí. La postura está en `W/live/campus/figura.ts` (busca `monta`). Míralo con `node scripts/juego/banco.mjs muneco`.
 
 ### 2. El robot como personaje
 
@@ -145,7 +145,7 @@ pnpm test:arquitectura
 
 El banco necesita Playwright con su Chromium. Usa el juego de verdad con un servidor de mentira y borra al acabar los dos archivos `_prueba` que crea en `apps/web`. En la página, `window.motor` es el motor: `goTo(x, z, giro)`, `move(0, -1)` para ir adelante, `zoomTo` y `camYaw` para la cámara.
 
-Lo último que se pasó: 368 pruebas de la web, sin fallos, y las de arquitectura y contratos, sin fallos. La batería completa del repositorio se pasó por partes antes de añadir las figuras y las motos, y no se ha repetido después.
+Lo último que se pasó, el 29 de diciembre, con `main` ya unido en la rama: tipos, auditorías y la batería completa. Con cuatro partes a la vez, 18 archivos del servidor se quedaron sin tiempo y falló una prueba de velocidad; repetidos aparte, pasan todos. En la misma escena, la rama y `main` van a la misma velocidad y se ven igual.
 
 ## Trampas ya descubiertas
 

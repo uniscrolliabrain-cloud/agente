@@ -23,7 +23,6 @@ export const vozFxSchema = z.strictObject({
 export type VozFxGuardado = z.infer<typeof vozFxSchema>;
 const corto = z.string().min(1).max(60);
 export const vozDisenoSchema = z.strictObject({ voz: corto.optional(), fx: vozFxSchema });
-export type VozDiseno = z.infer<typeof vozDisenoSchema>;
 /** Lo que guarda un mundo: la voz de cada personaje (por su id) y las recetas propias. */
 export const vocesMundoSchema = z.strictObject({
   de: z.record(corto, vozDisenoSchema).refine((v) => Object.keys(v).length <= 200, { message: "Hay demasiadas voces" }),
