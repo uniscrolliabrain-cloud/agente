@@ -69,6 +69,29 @@ escriben parados. Antes de arrancar la restauración, separa sus claves
 y su entorno y revisa las acciones pendientes. La orden de restauración
 solo recupera datos. No arranca la aplicación ni sus workers.
 
+## Personas que se van, claves y entrada de emergencia
+
+**Baja.** Al quitar a alguien de la empresa o apagar su cuenta, su sesión y sus enlaces firmados dejan de valer en la petición siguiente. No aprueba ni se le empieza nada. Lo que tenía aprobado y sin empezar se cancela en el siguiente repaso, así que no sale si vuelve. Lo programado queda parado, no borrado. Cambiar de papel es quitar y volver a dar de alta con el nuevo.
+
+**Quién publica procedimientos.** Solo quien tiene el papel `owner` en esa empresa. Ni `admin`, ni un agente, ni otra empresa.
+
+**Si nadie puede entrar.** Con el servidor de la app parado y desde el propio servidor: `pnpm admin:create -- --email CORREO --password "NUEVA"`. Crea la cuenta o la repara, la enciende y le pone esa contraseña. No la enseña.
+
+**Claves.** Viven en el gestor de claves y en el entorno privado del servidor, nunca aquí. Para cambiar una: crear la nueva en el proveedor, ponerla, reiniciar, comprobar, y solo entonces anular la vieja.
+
+| Grupo | Nombres | Al cambiarla |
+|---|---|---|
+| Modelos | `FAST_LLM_API_KEY`, `SLOW_LLM_API_KEY`, `EMBEDDINGS_LLM_API_KEY`, `KNOWLEDGE_RECORDING_LLM_API_KEY`, `JEV_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GEMINI_ELIA`, `ENVIDIA_API` | Nada más |
+| Voz y cara | `ELEVENLABS_API_KEY`, `ANAM_API_KEY`, `SIMLI_API_KEY`, `VAPI_API_KEY`, `AGNTIA_VOZ_KEY`, `AGNTIA_OIDO_KEY` | Las dos últimas, a la vez en su servicio |
+| Correo y mensajes | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `MAIL_INBOUND_SECRET`, `WHATSAPP_*` | El secreto de avisos, a la vez en el proveedor |
+| Google, GitHub y conexiones | `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_SECRET`, `COMPOSIO_API_KEY`, `GOOGLE_MAPS_API_KEY` | Puede pedir conectar de nuevo |
+| Cobros | `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | El segundo, a la vez en Stripe |
+| Entre piezas propias | `WORKER_TOKEN`, `CODE_BRIDGE_TOKEN`, `CODE_TOOL_TOKEN`, `CODE_VIDEO_TOKEN`, `ESTUDIO_NAVEGADOR_TOKEN`, `METRICS_TOKEN` | A la vez en las dos piezas |
+| Avisos en el móvil | `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY` | Hay que volver a dar permiso en cada móvil |
+| **Cifrado** | `TOKEN_ENCRYPTION_KEY` | **No se cambia sin más:** lo guardado con ella deja de poder leerse. Se copia aparte |
+
+**Parar.** El servidor avisa a lo que está en marcha y espera hasta diez segundos a que apunte su resultado. Si algo no llega a tiempo, su reserva queda y al volver sale como incierto: no se repite.
+
 ## Interpretación de evidencia
 
 | Nivel | Qué permite concluir |

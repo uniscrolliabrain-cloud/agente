@@ -6,8 +6,10 @@
 
 ## En un minuto
 
+Esto es lo que encontró la auditoría. Cómo ha quedado, más abajo.
+
 - **Freebuff ha hecho una buena base.** Sus 63 pruebas pasan también aquí y su rama no choca en texto con `main`. Pero no conviene unirla entera: hay partes que corregir antes.
-- **Hay un fallo que ya está en `main`.** Si el repaso automático pasa entre tu «sí» y el momento de hacerlo, la operación se cancela y queda como «incierta». No se hace nada de más, pero tu aprobación se pierde.
+- **Había un fallo en `main`, ya corregido.** Si el repaso automático pasa entre tu «sí» y el momento de hacerlo, la operación se cancela y queda como «incierta». No se hace nada de más, pero tu aprobación se pierde.
 - **El riesgo entre empresas es real por dentro.** El camino normal lo corta. Una pieza interna, llamada con la empresa equivocada, devuelve el procedimiento de la otra. La protección de la base de datos no lo evita.
 - **Ya había recibos.** El nuevo de Freebuff repite el nombre de otro, nadie lo lee y a veces dice «confirmado» cuando solo está aceptado.
 - **Los gates 6, 7 y 8 de Freebuff son pruebas,** no cambios. Queda trabajo ahí.
@@ -15,31 +17,42 @@
 
 ## Cómo ha quedado, 29-12-2026
 
-Alfonso pidió terminarla con lo que ya había, sin código nuevo de más y con pocas pruebas. Esto manda sobre el diseño de abajo.
+«Hecho» quiere decir que cumple su aceptación y que hay una prueba que falla si deja de cumplirla. Una primera vuelta dio por hechas puertas a medias; esta tabla la corrige.
 
-| Gate | Resultado |
-|---|---|
-| INT-0 | Hecho. H19 no era de la app: un paso apagaba a Pedro y otro lo llamaba después |
-| INT-1A | Hecho y en `main` (PR 293) |
-| INT-1B | Hecho. Cada puerto de la puerta para si la empresa pedida no es la de la petición |
-| INT-2 | Hecho lo que protege. Un aviso sin empresa se guarda a nombre de su dueño y sale en el registro. **No** se ha puesto el bus estricto: perdía avisos de fondo |
-| INT-3 | Hecho. El origen se guarda sin entrar en la huella y pasa a la tarea como `humanOrigin` |
-| INT-4 | Hecho con lo que había: un procedimiento se publica al ponerlo en el rol y se retira al quitarlo. Cupo aparte. Sin estados nuevos ni cargador: hoy no hay forma cómoda de cargar uno. **No se guardan versiones antiguas.** Slow sigue apagado |
-| INT-5 | Una sola lectura, `businessEffectState`. No se ha traído `effect-receipt.ts` |
-| INT-6 | Hecho. «Se aprobó y se lanzó», con la respuesta que consta |
-| INT-7A y 7B | Hecho sin código: ver la tabla |
-| INT-8 | **Reducido.** Batería completa y cortes de INT-1A. Faltan las doce situaciones de T-8 y la revisión de otro agente |
-| INT-9 mínimo | Hecho. Quien se va no entra, no aprueba y no se le empieza ni sigue ningún trabajo. Restaurar una sola empresa ya existía y pasa sus pruebas (`backup-tenant.ts`) |
-| INT-12 mínimo | Restauración real: 17 s, 31 tablas y 25.767 filas idénticas. **Falta** la copia fuera: necesita el permiso de Google |
+| Puerta | Estado | Lo que hay | Prueba |
+|---|---|---|---|
+| INT-0 | Hecho | Base común. H19 no era de la app | Batería completa |
+| INT-1A | Hecho | Un «sí» no se pierde en el repaso | `tests/kernel/aprobacion-y-repaso.test.ts` |
+| INT-1B | Hecho | Sin empresa, o con la de otra, se para | `tests/kernel/circuito.test.ts` |
+| INT-2 | Hecho | Todo el que avisa está clasificado. Lo que no se sabe de quién es va a una bandeja | `tests/kernel/inventario-avisos.test.ts`, `bandeja-y-apartados.test.ts` |
+| INT-3 | Hecho | De la conversación al resultado y al revés | `tests/viva-c10-positive-slice.test.ts` |
+| INT-4 | Hecho; Slow sigue apagado | Versiones que no se pisan, autor, vista previa, publicar y retirar | `tests/kernel/procedimientos.test.ts` |
+| INT-5 | Hecho | Un solo recibo. Lo incierto lo aclara una persona | `tests/kernel/estados-del-efecto.test.ts` |
+| INT-6 | Hecho | Aprobado, aceptado, hecho, en duda y comprobado son recuerdos distintos | `tests/kernel/estados-del-efecto.test.ts` |
+| INT-7A | Hecho | [Lista de oyentes](../../mapa/avisos-internos.md), vigilada | `tests/kernel/inventario-avisos.test.ts` |
+| INT-7B | Hecho | Retraso, parados y apartados se ven y se reintentan a mano | `tests/kernel/bandeja-y-apartados.test.ts` |
+| INT-8 | **Falta la segunda revisión** | Las doce situaciones pasan dos veces seguidas en PostgreSQL | `tests/circuito/doce-situaciones.test.ts` |
+| INT-9 mínimo | Hecho | Quien se va no entra, no aprueba y no deja nada por salir. Hay entrada de emergencia | `tests/circuito/baja-y-parada.test.ts` |
+| INT-12 mínimo | **Falta la copia fuera** | Restaurada una copia real: 17 s, 31 tablas y 25.767 filas idénticas. Parar no deja un efecto sin estado | `tests/circuito/baja-y-parada.test.ts` |
+| INT-10, INT-11, INT-T | **No abiertos** | Esperan una decisión | — |
 
-### Quién escucha los avisos
+### Para cerrar la campaña
 
-| Oyente | Si hay un corte |
-|---|---|
-| Notificaciones y reacciones | Se recuperan con `recoverListener`. Uno que falla tres veces se aparta y se avisa |
-| Memoria, recibos del kernel, entregas y fichas de Cognition | Se recuperan con `DurableProjector`. Uno que falla cinco veces para su cola y salta la alerta `dead_letter` |
-| Índices de auditoría, de pensamientos y de estados | Se pierde la copia, no el dato: el aviso original sigue en `system-events` |
-| Métricas, aviso en el móvil y pantalla en directo | Se pierden. Son del momento |
+1. Que otro agente o persona repita la revisión: [encargo listo](HANDOFF-EJECUCION.md).
+2. El permiso de Google para guardar la copia fuera del servidor.
+
+### Fallos que salieron al terminarla
+
+- Si un envío acababa en duda, la memoria decía «no está hecho». Ahora dice que no se sabe.
+- El trabajo aprobado de alguien que se iba quedaba en la cola y habría salido si volvía. Ahora se cancela.
+- Quitar a alguien de una empresa desde el panel de administración no dejaba marcada la empresa como «solo miembros».
+
+### Lo que sigue siendo verdad
+
+- Nadie puede garantizar que algo de fuera pase exactamente una vez. Si el proveedor no lo aclara, se enseña la duda y no se repite.
+- Las pruebas usan un proveedor de mentira: demuestran la lógica, no a los proveedores reales.
+- Los procedimientos de antes, sin envoltura, siguen valiendo. De ellos no se sabe quién los publicó.
+- El aviso rojo de Vercel en GitHub no es de la app: es un proyecto antiguo que sigue enlazado. Se quita desconectándolo en Vercel.
 
 ## Orden recomendado
 

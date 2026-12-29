@@ -1,6 +1,6 @@
 # Encargo para Freebuff o Codex
 
-**No empieces sin el «sí» de Alfonso a la campaña.** Este documento explica cómo; no autoriza.
+Reglas para cualquier agente que trabaje en esta campaña. Este documento explica cómo; no autoriza.
 
 ## Lee esto, en este orden
 
@@ -55,19 +55,25 @@
 - Necesita de Alfonso: <decisión, en una frase sencilla>
 ```
 
-## Primer encargo
+## Encargo de ahora: la segunda revisión
 
-> INT-1A ya está hecho en `integracion/int-1a-aprobacion-viva`, a falta de unirlo. No lo repitas: el siguiente es INT-1B. Lo de abajo queda como referencia.
+INT-0 a INT-7B, INT-9 e INT-12 mínimos están en `main`. No los repitas. Falta que alguien que no los hizo intente romperlos. **Solo mirar y probar: no cambies nada.**
 
-### INT-1A
+1. PostgreSQL 17 desechable, solo en `127.0.0.1`, con `pg_dump` y `pg_restore` de esa versión o mayor.
+2. Las doce situaciones, dos veces:
 
-**INT-0 y después INT-1A.** Es el fallo que ya está en la app, es pequeño y no depende de Freebuff.
+   ```bash
+   CIRCUITO_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:55432/postgres \
+     npx tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/circuito/doce-situaciones.test.ts
+   ```
+3. Las de cada puerta, según la tabla del [README](README.md), y las de PostgreSQL del [plan](PLAN-DE-PRUEBAS.md).
+4. Intenta romperlo. Por ejemplo:
+   - Haz que el recibo diga «confirmado» sin una reserva que lo demuestre.
+   - Haz que la empresa B vea, apruebe o ejecute algo de A.
+   - Mata el proceso en un punto que las doce no prueben, y busca un segundo envío.
+   - Publica, cambia por detrás y retira un procedimiento mientras otro lo aprueba.
+   - Olvida todo mientras se releen avisos, y busca una palabra en todas las tablas.
+   - Vuelve a dar de alta a alguien que se fue.
+5. Entrega el parte de arriba con lo que falle: archivo, línea y pasos para repetirlo. Marca como grave lo que duplique un efecto, cruce empresas, pierda un «sí» o diga «hecho» sin estarlo.
 
-1. Crea `integracion/int-1a-aprobacion-viva`.
-2. Convierte `mantenimiento.test.ts` en `tests/kernel/aprobacion-y-repaso.test.ts`. Tiene que exigir un efecto y las dos cosas en `succeeded`. Debe fallar.
-3. Añade: tarea en pausa, tarea fallida, tarea inexistente, reserva incierta, repaso durante la ejecución, y una acción de correo colgada que **sí** debe acabar incierta.
-4. Corrige `recoverInterruptedActions` según INT-1A.
-5. Repite `tests/persistence.test.ts`, `tests/trans01-dispatch-outbox.test.ts`, `tests/core-03/`, `tests/core-02/records-rls.test.ts` y `tests/kernel/circuit.test.ts`.
-6. Entrega y espera.
-
-INT-1B puede hacerlo otro agente a la vez: no comparten archivos.
+La campaña se cierra si no aparece nada grave.
