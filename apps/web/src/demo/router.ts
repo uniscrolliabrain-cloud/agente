@@ -13,7 +13,7 @@ import { demoMedios, demoPatrimonio } from "./patrimonio";
 import { demoTandas } from "./tandas";
 import { demoModelos } from "./modelos";
 import { demoElia } from "./elia";
-import { demoMotores } from "./motores";
+import { demoGasto, demoMotores } from "./motores";
 import { demoArchivos } from "./archivos";
 import { demoSpace } from "./espacio";
 import { demoFichas } from "./fichas";
@@ -103,6 +103,7 @@ export async function demoRequest<T>(
   if (p.startsWith("/api/fichas/")) return clone(demoFichas(method, p, body)) as T;
   if (p === "/api/elia" || p.startsWith("/api/elia/")) return clone(demoElia(method, p, body)) as T;
   if (p.startsWith("/api/modelos/")) return clone(demoModelos(method, p, body)) as T;
+  if (p === "/api/motores/gasto") return clone(demoGasto) as T;
   if (p === "/api/motores" || p.startsWith("/api/motores/")) return clone(demoMotores(method, p, body)) as T;
   if (p === "/api/libro" || p.startsWith("/api/libro/")) return clone(await demoLibro(url)) as T;
   if (p === "/api/mediateca" && method === "GET") return clone(demoMedios()) as T;

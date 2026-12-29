@@ -1,5 +1,5 @@
 // MOTORES_V1 - los modelos de la demostración: se eligen, pero no se llama a ninguno.
-import type { Motores } from "../api/motores";
+import type { Gasto, Motores } from "../api/motores";
 import { PEOPLE } from "../workspaces/agenda-v1/model";
 
 const data: Motores = {
@@ -9,6 +9,9 @@ const data: Motores = {
   quienes: [...PEOPLE.filter((p) => p.id !== "yo").map((p) => ({ id: p.id as string, nombre: p.name, seApaga: p.id !== "laia" })), { id: "elia", nombre: "Elia", seApaga: false }, { id: "slow", nombre: "Slow", seApaga: false }]
     .map((q) => ({ ...q, modelo: null, encendido: true, activo: true })),
 };
+const linea = (nombre: string, usd: number, veces: number, dentro?: string) => ({ nombre, usd, veces, palabras: veces * 2100, ...(dentro ? { dentro: [{ nombre: dentro, usd, veces, palabras: veces * 2100 }] } : {}) });
+const gasto = (n: number) => ({ cobrado: { app: 0.09 * n, code: 0.05 * n }, agentes: [linea("LAIA", 0.04 * n, 12 * n, "DeepSeek 4.1 Flash"), linea("Slow", 0.02 * n, 20 * n, "DeepSeek 4.1 Flash"), linea("Marcos", 0.01 * n, 4 * n, "GPT 6 Luna")], modelos: [linea("DeepSeek 4.1 Flash", 0.06 * n, 32 * n), linea("GPT 6 Luna", 0.01 * n, 4 * n)] });
+export const demoGasto: Gasto = { saldo: 6.4, periodos: { hoy: gasto(1), semana: gasto(4), mes: gasto(15) } };
 export function demoMotores(method: string, path: string, body: Record<string, unknown>): Motores {
   const who = data.quienes.find((q) => q.id === path.split("/")[3]);
   if (method === "PUT" && who) { if (body.modelo !== undefined) who.modelo = body.modelo as string | null; if (typeof body.encendido === "boolean") who.encendido = body.encendido; }

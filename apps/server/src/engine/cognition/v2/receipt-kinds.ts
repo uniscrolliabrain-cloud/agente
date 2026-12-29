@@ -18,6 +18,10 @@ export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedura
     case "task.failed":
       return event.source.kind === "task" && id(event.source.id) &&
         payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
+    // RECUERDO_DE_LA_DECISION_V1 - se recuerda lo que se decidió, no lo que está esperando. Que se aprobara no dice que se hiciera.
+    case "kernel.operation.decided":
+      return event.source.kind === "kernel" && p.principal === event.owner && id(p.receiptId) && id(p.title) && p.event !== "kernel.operation.review_opened" &&
+        payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
     // APPS_QUE_CUENTAN_V1 - lo que un agente hizo en una ficha. Lo que hace la persona con su dedo ya lo sabe ella.
     case "ficha.changed":
       return id(p.agente) && id(p.fichaId) && payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
@@ -44,10 +48,19 @@ export function toldAs(event: SystemEvent): { title: string; said: string } | nu
   const who = AGENT_NAMES[text(p.agent, 200).replace(/^agntia-/, "").replace(/^juan-gestoria$/, "juan") as ChatAgent];
   const by = who ? `${who}: ` : "", day = event.emittedAt.slice(0, 10), result = text(p.result, 600);
   if (event.type === "action.executed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» se aprobó y se lanzó el ${day}.${result ? ` Qué salió: ${result}` : " No consta la respuesta de fuera."}` };
+  if (event.type === "kernel.operation.decided") {
+    const said = p.event === "kernel.operation.approved" ? `«${what}» se aprobó el ${day}. Que esté aprobado no quiere decir que esté hecho.`
+      : p.event === "kernel.operation.accepted" ? `«${what}» se puso en marcha el ${day}. No necesitaba aprobación. Eso no dice todavía que esté hecho.`
+      : p.event === "kernel.operation.reconciled" ? `El ${day} una persona comprobó que «${what}» ${p.outcome === "executed" ? "sí se hizo" : "no llegó a hacerse"}.`
+      : p.reason === "REVIEW_REJECTED" ? `El ${day} se dijo que no a «${what}». No se hizo.` : `«${what}» no se permitió el ${day}. No se hizo.`;
+    return { title: what, said };
+  }
+  if (p.effect === "accepted") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» se mandó el ${day} y lo aceptaron, pero falta que lo confirmen.` };
+  if (p.effect === "unknown") return { title: `${by}${what}`.slice(0, 200), said: `${by}No se sabe si «${what}» llegó a hacerse el ${day}. Hay que comprobarlo antes de repetirlo.` };
   if (event.type === "task.failed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» no salió bien el ${day}. No está hecho.` };
   if (event.type !== "task.completed") return null;
   const how = p.outcome === "partial" ? "quedó a medias" : p.outcome === "nothing" ? "no se llegó a hacer" : "se terminó";
-  return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» ${how} el ${day}.${result ? ` Qué salió: ${result}` : ""}` };
+  return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» ${how} el ${day}${p.effect === "confirmed" ? " y consta la confirmación" : ""}.${result ? ` Qué salió: ${result}` : ""}` };
 }
 /** Lo que un recuerdo de trabajo le dice a quien contesta, siempre en una frase. `null`: notas internas de análisis. `undefined`: no es de trabajo. */
 export function toldInMemory(record: { kind: string; memoryKind?: string | undefined; body: string }): string | null | undefined {

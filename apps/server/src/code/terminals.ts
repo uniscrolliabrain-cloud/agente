@@ -3,9 +3,12 @@
 // leer /workspace/home (token del puente, clave de OpenRouter).
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { rasterImageType } from "./attachment-vision.ts";
 
 const exec = promisify(execFile);
 export const TERMINAL_ID = /^t-[a-f0-9]{8}$/;
@@ -148,6 +151,18 @@ export class TerminalManager {
   }
   async key(id: string, key: TerminalKey) {
     await this.serial(async () => { await this.onSession(id, ["send-keys", "-t", id + ":", key]); await this.touched(id); });
+  }
+  /** Deja una foto donde el programa del terminal la pueda abrir y escribe su ruta, sin Enter. */
+  async photo(id: string, name: string, bytes: Uint8Array) {
+    const kind = rasterImageType(bytes);
+    if (!kind) throw new TerminalError("terminal_not_a_photo", 400);
+    if ((await this.get(id)).target === "server") throw new TerminalError("terminal_photo_here_only", 409);
+    const dir = join(this.options.env.HOME ?? this.options.cwd, "fotos"), clean = name.normalize("NFD").replace(/\.[^.]*$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "foto";
+    const path = join(dir, `${clean}-${randomBytes(3).toString("hex")}.${kind.slice(6).replace("jpeg", "jpg")}`);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
+    await this.paste(id, path + " ");
+    return { path };
   }
   /** En bloque y sin Enter: varias lineas no se ejecutan solas. */
   async paste(id: string, raw: string) {

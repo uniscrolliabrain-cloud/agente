@@ -1,7 +1,8 @@
 // CODE_TERMINALS_V1 - el panel de abajo: tirador, terminales deslizando, boton X/+ y teclas.
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Plus, X } from "lucide-react";
-import { terminalLabel } from "../adapters/CodeTerminals";
+import { uploadForChat } from "../../../lib/chat-photo";
+import { photoToTerminal, terminalLabel } from "../adapters/CodeTerminals";
 import { HIDE_BELOW, MIN_PANEL, ownTouches, panelHeight, swipeOffset, swipeResult } from "../adapters/terminal-touch";
 import type { CodeTerminals } from "../hooks/useCodeTerminals";
 import TerminalScreen, { type ScreenKeys } from "./TerminalScreen";
@@ -18,6 +19,8 @@ export default function TerminalPanel({ terminals, available, composer }: { term
   const [swipe, setSwipe] = useState(0);
   const [adding, setAdding] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
+  const photo = useRef<HTMLInputElement>(null);
   const grip = useRef<{ y: number; height: number } | null>(null);
   const hold = useRef<number>(), held = useRef(false);
   useEffect(() => { if (!adding) return; const timer = window.setTimeout(() => setAdding(false), 4000); return () => window.clearTimeout(timer); }, [adding]);
@@ -51,6 +54,13 @@ export default function TerminalPanel({ terminals, available, composer }: { term
     else if (result.why === "limit") terminals.report(`Ya tienes ${max} terminales abiertos, que es el máximo.`);
     else if (result.why === "unused") terminals.report("Este terminal aún está sin usar.");
   }
+  async function sendPhoto(file: File) {
+    const id = visible!.id;
+    setSending(true);
+    try { await photoToTerminal(id, (await uploadForChat(file)).id); }
+    catch { terminals.report(visible!.target === "server" ? "En el terminal del servidor no se pueden dejar fotos." : "No se pudo dejar la foto en el terminal."); }
+    finally { setSending(false); }
+  }
   function corner() {
     if (held.current) { held.current = false; return; }
     if (adding) { setAdding(false); void terminals.create(); }
@@ -82,6 +92,8 @@ export default function TerminalPanel({ terminals, available, composer }: { term
       </div>}
     </div>
     <div className="agterm-keys" role="toolbar" aria-label="Teclas del terminal">
+      {visible.target !== "server" && <><button type="button" disabled={sending} aria-label="Dejar una foto en el terminal" onClick={() => photo.current?.click()}>{sending ? "Subiendo…" : "Foto"}</button>
+        <input ref={photo} type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void sendPhoto(file); }}/></>}
       {KEYS.map(([label, key]) => <button key={key} type="button" aria-label={spoken[key] ?? label} aria-pressed={key === "ctrl" ? control : undefined}
         onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()}
         onClick={() => { if (key === "ctrl") keys.current?.toggleControl(); else keys.current?.press(key); }}>{label}</button>)}

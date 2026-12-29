@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { capabilityContractSchema, type CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import { sopSchema } from "../../../../../packages/domain/src/sop.ts";
-import { procedureSchema, triggerSchema, type Procedure, type Trigger } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import { triggerSchema, type Procedure, type Trigger } from "../../../../../packages/domain/src/kernel-contracts.ts";
 import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
@@ -17,6 +17,10 @@ import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget } from "./gat
 import { singleStep } from "./operations.ts";
 import type { Risk } from "./policy.ts";
 import { currentTenantScope } from "../../tenant-scope.ts";
+import { backgroundFailure } from "../../log.ts";
+import { AppError } from "../../errors.ts";
+import { PROCEDURE_LIMIT, procedureHistory, publishProcedure, publishedProcedure, publishedProcedures, retireProcedure, type ProcedureStore } from "./procedures.ts";
+import type { EffectClaim } from "./effects.ts";
 
 const RISK: Risk[] = ["low", "medium", "high", "critical"];
 const MAX_INPUT_BYTES = 64 * 1024;
@@ -60,10 +64,11 @@ function procedureTarget(p: Procedure, contracts: CapabilityContract[]): Resolve
     digests: Object.fromEntries(list.map((c) => [c.id, describe(c).digest])),
     reads: unique(list.filter(isRead).map((c) => c.id)) };
 }
-/** EMPRESA_EXPLICITA_V1 - el almacen lee la empresa de la peticion en curso: si no es la que se pide, se para. */
+/** EMPRESA_EXPLICITA_V1 - el almacen lee la empresa de la peticion en curso: si no es la que se pide, o no hay ninguna, se para. */
 function sameTenant(tenantId: string): void {
   const scope = currentTenantScope();
-  if (scope && scope.tenantId !== tenantId) throw Error("TENANT_SCOPE_MISMATCH");
+  if (!scope) throw Error("TENANT_SCOPE_REQUIRED");
+  if (scope.tenantId !== tenantId) throw Error("TENANT_SCOPE_MISMATCH");
 }
 
 export interface AuthorityAdapterDeps {
@@ -75,14 +80,29 @@ export interface AuthorityAdapterDeps {
 export function createGatePorts({ service, tenants, users }: AuthorityAdapterDeps): GatePorts {
   const db = service.db;
   const bundle = async (tenantId: string) => { sameTenant(tenantId); return (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities; };
+  const told = new Map<string, string>();
+  /** Un aviso por cada cambio, no uno por turno. */
+  const tell = (tenantId: string, what: string, ids: string[]) => {
+    const key = `${tenantId}:${what}`, now = ids.join(",");
+    if ((told.get(key) ?? "") === now) return;
+    told.set(key, now);
+    if (ids.length) backgroundFailure(`catálogo de Slow: ${ids.length} fuera`, Error(now.slice(0, 500)), { tenantId });
+  };
   return {
+    catalogOmitted: tell,
+    async claims(tenantId, owner, taskId) {
+      sameTenant(tenantId);
+      const query = (key: string): [string, unknown[]] => [`SELECT data FROM records WHERE owner=$1 AND kind='idempotency-claims' AND data->>'tenantId'=$2
+        AND data->>'owner'=$3 AND data->'operation'->>'kind'='task' AND data->'operation'->>'id'=$4 ORDER BY id LIMIT 200`, [key, tenantId, owner, taskId]];
+      const rows = "companyQuery" in db ? await db.companyQuery<{ data: EffectClaim }>(tenantId, query) : await db.rawQuery<{ data: EffectClaim }>(...query(tenantId));
+      return rows.map((row) => row.data);
+    },
     async slowTargets(tenantId) {
       const contracts = await bundle(tenantId);
       // Nunca un SOP v1. Que se proponga o no lo decide despues su rol: quitarlo del rol lo retira.
-      const procedures = (await db.list<unknown>(KERNEL_OWNER, "procedures", { limit: 500 })).flatMap((row) => {
-        const parsed = procedureSchema.safeParse(row), target = parsed.success ? procedureTarget(parsed.data, contracts) : null;
-        return target ? [target] : [];
-      });
+      const published = await publishedProcedures(db, tenantId);
+      if (published.more) tell(tenantId, "procedures", [`mas de ${PROCEDURE_LIMIT}`]);
+      const procedures = published.procedures.flatMap((p) => { const target = procedureTarget(p, contracts); return target ? [target] : []; });
       return [...contracts.map((contract): ResolvedTarget => ({ kind: "capability", id: contract.id, ...describe(contract) })), ...procedures];
     },
     async resolveTarget(tenantId, owner, target: OperationTarget) {
@@ -96,9 +116,10 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
       }
       // PROCEDURE_V2_TARGET - un proceso v2 guardado como datos de la empresa manda
       // sobre un SOP v1 con el mismo id: lo ejecuta el interprete generico.
-      const procedure = procedureSchema.safeParse(await db.get(KERNEL_OWNER, "procedures", target.sopId));
-      if (procedure.success) {
-        return procedure.data.version === target.version ? procedureTarget(procedure.data, contracts) : null;
+      if (await db.get(KERNEL_OWNER, "procedures", target.sopId)) {
+        // Uno retirado no deja paso a un SOP antiguo con el mismo nombre.
+        const procedure = await publishedProcedure(db, tenantId, target.sopId);
+        return procedure?.version === target.version ? procedureTarget(procedure, contracts) : null;
       }
       const parsed = sopSchema.safeParse(await db.get(owner, "sops", target.sopId));
       if (!parsed.success || !parsed.data.active || parsed.data.id !== target.sopId || parsed.data.version !== target.version) return null;
@@ -193,10 +214,54 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
         throw Error("OPERATION_RELEASE_NOT_CONFIRMED");
     },
     async audit(tenantId, event, data) {
-      const pick = (k: string) => typeof data[k] === "string" ? { [k]: data[k] as string } : {};
-      await service.bus?.emit(KERNEL_OWNER, "kernel.operation.decided", { kind: "kernel", id: String(data.decisionId ?? "") },
-        { event: event as never, decisionId: String(data.decisionId ?? ""), ...pick("reason"), ...pick("reviewId"), ...pick("taskId") }, { tenantId });
+      const pick = (k: string) => typeof data[k] === "string" && data[k] ? { [k]: (data[k] as string).slice(0, 200) } : {};
+      if (!service.bus) return;
+      // El aviso es de la persona para la que se trabaja: asi lo recuerda quien habla con ella y lo borra su «olvidar».
+      const said = await service.bus.emit(typeof data.principal === "string" && data.principal ? data.principal : KERNEL_OWNER, "kernel.operation.decided",
+        { kind: "kernel", id: String(data.decisionId ?? "") }, { event: event as never, decisionId: String(data.decisionId ?? ""), ...pick("receiptId"), ...pick("principal"),
+          ...pick("title"), ...pick("approvedBy"), ...pick("outcome"), ...pick("reason"), ...pick("reviewId"), ...pick("taskId"), ...(data.cause ? { cause: data.cause } : {}) }, { tenantId });
+      if (said?.error && !said.persisted) throw new AppError("No se ha podido guardar. Prueba otra vez.", 503, { code: "EVENT_NOT_RECORDED" });
     },
     now: () => new Date(),
   };
 }
+
+/** CARGAR_PROCEDIMIENTOS_V1 - enseña lo que haría y solo escribe si se confirma. Usa el mismo paquete, la misma traducción y el mismo
+ * almacén que la puerta: lo que aquí sale bien es lo que Slow verá. Publica y retira únicamente el dueño de la empresa. */
+export function createProcedureAdmin({ service, tenants }: Pick<AuthorityAdapterDeps, "service" | "tenants">) {
+  const db = service.db as ProcedureStore;
+  const owner = async (tenantId: string, actorId: string) => {
+    sameTenant(tenantId);
+    if ((await tenants.findMembership(actorId, tenantId))?.role !== "owner" || (await tenants.tenantState(tenantId)).suspended) throw new AppError("PROCEDURE_OWNER_REQUIRED", 403);
+  };
+  const plan = async (tenantId: string, procedure: Procedure) => {
+    const contracts = (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities, target = procedureTarget(procedure, contracts);
+    const missing = unique(procedure.steps.map((s) => s.capabilityId).filter((id) => !contracts.some((c) => c.id === id)));
+    const { procedures, more } = await publishedProcedures(db, tenantId), now = procedures.find((p) => p.id === procedure.id);
+    const roles = (await db.list<AgentRole>(tenantId, "agent-roles", { limit: 200 })).filter((r) => r.active !== false && r.sops?.includes(procedure.id)).map((r) => r.id);
+    const count = procedures.filter((p) => p.id !== procedure.id).length + 1;
+    return { id: procedure.id, version: procedure.version, digest: contractDigest(procedure), now: now ? { version: now.version, digest: contractDigest(now) } : null,
+      change: !now ? "publish" as const : contractDigest(now) === contractDigest(procedure) ? "none" as const : "replace" as const, executable: target !== null, effects: target?.effects ?? [], risk: target?.risk ?? null, roles,
+      warnings: [...missing.map((id) => `La empresa no tiene la capacidad ${id}.`), ...(!target && !missing.length ? ["Tiene un paso que necesita su propia aprobación o una lectura protegida: así no se puede ejecutar."] : []),
+        ...(roles.length ? [] : ["Ningún puesto lo tiene asignado: nadie lo propondrá."]), ...(count > 20 ? [`Habría ${count} publicados y Slow solo ve 20 por puesto.`] : []), ...(more ? [`Hay más de ${PROCEDURE_LIMIT}: la lista está cortada.`] : [])] };
+  };
+  return {
+    async list(tenantId: string, actorId: string) { await owner(tenantId, actorId); return { procedures: await procedureHistory(db) }; },
+    async publish(tenantId: string, actorId: string, procedure: Procedure, confirm: boolean) {
+      await owner(tenantId, actorId);
+      const seen = await plan(tenantId, procedure);
+      if (!confirm || seen.change === "none") return { ...seen, done: false };
+      if (!seen.executable) throw new AppError("PROCEDURE_NOT_EXECUTABLE", 409);
+      await publishProcedure(db, tenantId, procedure, actorId, new Date().toISOString());
+      return { ...seen, done: true };
+    },
+    async retire(tenantId: string, actorId: string, id: string, confirm: boolean) {
+      await owner(tenantId, actorId);
+      const live = await publishedProcedure(db, tenantId, id);
+      if (!live) throw new AppError("PROCEDURE_NOT_FOUND", 404);
+      if (confirm) await retireProcedure(db, tenantId, id, actorId, new Date().toISOString());
+      return { id, version: live.version, change: "retire" as const, done: confirm };
+    },
+  };
+}
+export type ProcedureAdmin = ReturnType<typeof createProcedureAdmin>;

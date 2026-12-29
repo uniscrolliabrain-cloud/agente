@@ -40,6 +40,7 @@ test("pedir algo de una empresa con el ámbito de otra se para siempre", async (
     enqueue: (p) => p.enqueue({ key: "k", tenantId: "b", owner: "ana", roleId: "rol", target: bien, proposal: {} as never, held: false }),
   };
   for (const [name, cruce] of Object.entries(cruces)) await assert.rejects(en("a", () => cruce(ports)), /TENANT_SCOPE_MISMATCH/, name);
+  for (const [name, cruce] of Object.entries(cruces)) await assert.rejects(cruce(ports), /TENANT_SCOPE_REQUIRED/, `${name}, sin empresa`);
 });
 
 test("Slow ve los procedimientos de su rol aunque haya muchas capacidades, y quitarlo del rol lo retira", async (t) => {

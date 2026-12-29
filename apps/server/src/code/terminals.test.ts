@@ -43,6 +43,13 @@ async function manager(t: TestContext) {
 }
 
 describe("terminal sessions", { skip }, () => {
+  it("leaves a photo where the program can open it and types its path without Enter", async (t) => {
+    const { root, terminals, shows, ready } = await manager(t), one = await ready(), png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2]);
+    const { path } = await terminals.photo(one.id, "../Mi foto ñ.heic", png);
+    assert.match(path, /\/home\/fotos\/Mi-foto-n-[a-f0-9]{6}\.png$/); assert.ok(path.startsWith(root)); assert.deepEqual(await readFile(path), png);
+    await shows(one.id, /fotos/);
+    await assert.rejects(terminals.photo(one.id, "x.png", Buffer.from("#!/bin/sh")), /terminal_not_a_photo/);
+  });
   it("keeps independent sessions, types accents and closes only one", async (t) => {
     const { terminals, shows, ready } = await manager(t);
     const one = await ready(), two = await ready();

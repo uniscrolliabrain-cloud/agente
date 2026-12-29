@@ -11,7 +11,7 @@ const nombre = (q: Quien) => q === "todos" ? "Todos" : q === "laia" ? "Laia" : p
 const VALORES: readonly [Valor, string][] = [["si", "Sí"], ["preguntar", "Pregunta"], ["no", "No"]];
 const PIDE: Record<Operacion, string> = { ver: "ver", leer: "leer", memoria: "recordar", ficha: "escribir la ficha de", crear: "crear algo en", editar: "cambiar", organizar: "mover o renombrar", papelera: "tirar a la papelera" };
 /** Lo que tiene sentido en cada sitio: a una foto de Conocimiento un agente no puede cambiarla ni tirarla. */
-export const operacionesEn = (en: string, carpeta: boolean, ajeno: boolean): Operacion[] => OPERACIONES.filter((op) => ajeno ? ["ver", "leer", "editar"].includes(op) : /^(?:empresa|coleccion)/.test(en) ? ["ver", "leer", "memoria", "ficha"].includes(op) : op !== "crear" || carpeta);
+export const operacionesEn = (en: string, carpeta: boolean, ajeno: boolean): Operacion[] => OPERACIONES.filter((op) => ajeno ? ["ver", "leer", "editar"].includes(op) : /^(?:empresa|coleccion)/.test(en) ? ["ver", "leer", "memoria", "ficha"].includes(op) || op === "crear" && en === "empresa" : op !== "crear" || carpeta);
 
 /** Lo que los agentes han pedido y espera un sí. */
 export function Pedidos({ pedidos, onCambio }: { pedidos: readonly PedidoPermiso[]; onCambio: (p: PedidoPermiso[]) => void }) {

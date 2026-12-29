@@ -328,6 +328,7 @@ Cada pieza del programa con su enlace: procedimientos, fichas, capacidades, tipo
 | [Cuentas y empresas](cuentas-y-empresas.md) | 164 |
 | [Agntia Code](agntia-code.md) | 87 |
 | [Vigilancia](vigilancia.md) | 96 |
+| [Avisos internos](avisos-internos.md) | lista vigilada por una prueba |
 | [Conexiones de fuera](conexiones-de-fuera.md) | 40 |
 | [Gaming](gaming.md) | 16 |
 
