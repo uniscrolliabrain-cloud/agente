@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Espacio de juegos
+
+- Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio, con su propia portada oscura y su menú; lo demás está cerrado en el servidor.
+- Allí Maya programa y Gonzo inventa juegos de Roblox con código Luau, sin Roblox Studio. Quien dirige cambia cómo son. El Gonzo y la Elia de Agntia no cambian.
+- Quien dirige puede leer los chats y los archivos de la otra persona. Publicar en Roblox todavía no está. [Guía](docs/manual/ESPACIO-JUEGOS.md).
+
 ### Repaso de pantallas
 
 - Tareas, Proyectos, Equipo, Analítica y Archivos pasan al mismo diseño que Clientes, Drive y Agenda, en claro y en oscuro.

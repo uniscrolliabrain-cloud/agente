@@ -1,0 +1,68 @@
+// La casa del espacio de juegos: el chat de la familia, quién está conectado y cómo son Maya y Gonzo.
+//
+// JUEGO_CASA_V1 - Maya y Gonzo los cambia quien dirige desde la app. Los límites de `juego-gonzo.ts` van siempre
+// detrás de lo que escriba y no se pueden quitar: con ellos habla un menor.
+import { Hono } from "hono";
+import { z } from "zod";
+import type { TenantScopedStore } from "./db-tenant.ts";
+import { AppError } from "./errors.ts";
+import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
+
+const CASA = "juego-casa", AGENTES = "agentes", MENSAJES = "mensajes", PRESENCIA = "presencia";
+const EN_LINEA_MS = 60_000, APUNTA_MS = 20_000, VISIBLES = 100;
+type Db = Pick<TenantScopedStore, "get" | "put" | "list" | "insertIfAbsent">;
+
+const agente = z.strictObject({ frase: z.string().trim().max(80), como: z.string().trim().min(1, "Escribe cómo es").max(8000), recuerdos: z.array(z.string().trim().min(1).max(400)).max(80) });
+const quien = z.enum(["maya", "gonzo"]);
+const mensaje = z.strictObject({ id: z.uuid(), texto: z.string().trim().min(1, "Escribe algo").max(1000, "Es demasiado largo") });
+interface Mensaje { id: string; de: string; texto: string; at: string }
+
+export async function leeAgente(db: Db, id: Quien): Promise<Agente> {
+  const { frase, como, recuerdos } = { ...DE_SERIE[id], ...await db.get<Agente & { id: string }>(CASA, AGENTES, id) };
+  return { frase, como, recuerdos };
+}
+/** El chat de LAIA es aquí el de Maya; cualquier otro, el de Gonzo. */
+export async function agenteDelChat(db: Db, owner: string, threadId?: string) {
+  const hilo = threadId ? await db.get<{ id: string; agent?: string }>(owner, "threads", threadId) : null, id: Quien = hilo?.agent === "laia" ? "maya" : "gonzo";
+  return { prompt: promptDe(await leeAgente(db, id), id), tools: ["remember_fact"] };
+}
+
+export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null }
+type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
+export function casaRoutes({ db, dentro, personas, ahora = Date.now }: { db: Db; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
+  const app = new Hono<Env>();
+  app.use("*", async (c, next) => {
+    const { tenantId, actor } = c.get("ctx");
+    if (actor.kind !== "human" || !await dentro(tenantId)) throw new AppError("Esto solo está en el espacio de juegos", 403);
+    c.header("Cache-Control", "no-store"); await next();
+  });
+  const manda = async (yo: string) => { if (!(await personas(yo)).find((p) => p.id === yo)?.dirige) throw new AppError("Esto solo lo cambia quien dirige", 403); };
+
+  app.get("/", async (c) => {
+    const yo = c.get("owner"), now = ahora(), visto = await db.get<{ at: string }>(CASA, PRESENCIA, yo);
+    if (!visto || now - Date.parse(visto.at) > APUNTA_MS) await db.put(CASA, PRESENCIA, { id: yo, at: new Date(now).toISOString() });
+    const [gente, presentes, todos, maya, gonzo] = await Promise.all([personas(yo), db.list<{ id: string; at: string }>(CASA, PRESENCIA, { limit: 50 }), db.list<Mensaje>(CASA, MENSAJES, { limit: 5000 }), leeAgente(db, "maya"), leeAgente(db, "gonzo")]);
+    const cerca = new Set(presentes.filter((p) => now - Date.parse(p.at) < EN_LINEA_MS).map((p) => p.id)); cerca.add(yo);
+    return c.json({ yo, personas: gente.map((p) => ({ ...p, enLinea: cerca.has(p.id) })), agentes: { maya: maya.frase, gonzo: gonzo.frase },
+      mensajes: todos.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-VISIBLES) });
+  });
+  app.post("/mensajes", async (c) => {
+    const leido = mensaje.safeParse(await c.req.json().catch(() => null));
+    if (!leido.success) throw new AppError(leido.error.issues[0]?.message ?? "Datos no válidos", 422);
+    const nuevo: Mensaje = { ...leido.data, de: c.get("owner"), at: new Date(ahora()).toISOString() };
+    // El mismo envío repetido no sale dos veces, y nadie pisa un mensaje de otro.
+    const guardado = await db.insertIfAbsent<Mensaje>(CASA, MENSAJES, nuevo) ?? await db.get<Mensaje>(CASA, MENSAJES, nuevo.id);
+    if (guardado?.de !== nuevo.de) throw new AppError("No se ha podido enviar", 409);
+    return c.json(guardado, 201);
+  });
+  app.get("/agentes/:quien", async (c) => { await manda(c.get("owner")); return c.json(await leeAgente(db, de(c.req.param("quien")))); });
+  app.put("/agentes/:quien", async (c) => {
+    await manda(c.get("owner"));
+    const id = de(c.req.param("quien")), leido = agente.safeParse(await c.req.json().catch(() => null));
+    if (!leido.success) throw new AppError(leido.error.issues[0]?.message ?? "Datos no válidos", 422);
+    await db.put(CASA, AGENTES, { id, ...leido.data });
+    return c.json(leido.data);
+  });
+  return app;
+}
+function de(valor: string): Quien { const r = quien.safeParse(valor); if (!r.success) throw new AppError("Ese agente no existe", 404); return r.data; }
