@@ -10,6 +10,7 @@ import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
 import { runProcedure } from "./procedure.ts";
 import { digest as authorityDigest, KERNEL_OWNER } from "./gate.ts";
+import { deriveEffectReceipt } from "../../../../../packages/domain/src/effect-receipt.ts";
 
 export const operationStateSchema = z.strictObject({
   decisionId: z.string().min(1),
@@ -153,10 +154,25 @@ export class OperationExecutor {
     if (approvalId)
       await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
         { status: "succeeded", completedAt: new Date().toISOString() });
-    const executed=stepResults.filter(step=>step.status!=="skipped").length;
+    const executedSteps = stepResults.filter(step=>step.status!=="skipped");
+    const executed=executedSteps.length;
+    // RECIBO_EFECTO_V1 (Gate 5): la evidencia positiva solo existe para lecturas
+    // con claim local; un efecto externo sin prueba de vuelta queda unknown.
+    const recordedAt = new Date().toISOString();
+    const positiveEvidence = executedSteps.flatMap(step => step.status === "read_completed" && step.claimId
+      ? [{ kind: "commit_receipt" as const, source: "operation", ref: step.claimId, observedAt: recordedAt }] : []);
+    // Solo un paso con efecto (no lectura) puede haber cambiado algo fuera.
+    const effectSteps = executedSteps.filter(step => step.status === "confirmed");
+    const readOnly = executed > 0 && effectSteps.length === 0;
+    const externalEffect = effectSteps.length > 0;
+    const effectReceipt = deriveEffectReceipt({ id: authorityDigest([task.id, op.decisionId, "effect"]),
+      tenantId: task.tenantId, decisionId: op.decisionId, attemptId: task.id, operation: op.operation, operationId: task.id,
+      externalEffect, draftOnly: executed === 0 || readOnly, outcome: executed === 0 ? "draft" : "completed",
+      ...(readOnly ? { reason: "read_only_operation" } : {}),
+      ...(positiveEvidence.length ? { evidence: positiveEvidence } : {}), recordedAt });
     const operationOutcome={decisionId:op.decisionId,taskId:task.id,tenantId:task.tenantId,actorId,
       kind:executed===0?"no_op":executed===stepResults.length?"completed":"partial",
-      executed,skipped:stepResults.length-executed,steps:stepResults};
+      executed,skipped:stepResults.length-executed,steps:stepResults,effectReceipt};
     const summary = `Operacion ${op.procedure.name}: ${executed} de ${stepResults.length} paso(s) ejecutados; ${operationOutcome.skipped} omitidos.`;
     await ctx.guard();
     await ctx.event("result", "Work completed", summary);

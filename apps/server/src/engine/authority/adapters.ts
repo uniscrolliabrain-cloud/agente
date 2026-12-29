@@ -52,7 +52,30 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
     async slowTargets(tenantId) {
-      return (await bundle(tenantId)).map(contract => ({ kind: "capability", id: contract.id, ...describe(contract) }));
+      const contracts = await bundle(tenantId);
+      const capabilities: ResolvedTarget[] = contracts.map(contract => ({ kind: "capability" as const, id: contract.id, ...describe(contract) }));
+      // SOP_SLOW_CATALOG_V1 - procedimientos v2 publicados de esta empresa. Solo
+      //los que el interprete generico puede ejecutar de verdad; nunca SOP v1.
+      const procedures: ResolvedTarget[] = [];
+      const rows = await db.list<unknown>(KERNEL_OWNER, "procedures", { limit: 500 }).catch(() => []);
+      for (const row of rows) {
+        const parsed = procedureSchema.safeParse(row);
+        if (!parsed.success) continue;
+        const p = parsed.data;
+        const used = p.steps.map((step) => contracts.find((c) => c.id === step.capabilityId));
+        if (used.some((c) => !c)) continue;
+        const list = used as CapabilityContract[];
+        if (list.some((c) => c.requiresApproval)) continue;
+        if (p.steps.some(step => (step.capabilityId === "read_drive_file" || step.capabilityId === "search_drive_files") &&
+          (p.steps.length !== 1 || !p.steps[0]!.required || !isRead(list[0]!)))) continue;
+        procedures.push({ kind: "sop", id: p.id, digest: contractDigest(p), tags: unique(list.flatMap((c) => c.tags)),
+          risk: RISK[Math.max(...list.map((c) => RISK.indexOf(c.risk)))]!,
+          effects: unique(list.flatMap((c) => c.sideEffects.map((e) => e.kind))), requiresApproval: false,
+          operation: `procedure:${p.id}`, procedure: p,
+          digests: Object.fromEntries(list.map((c) => [c.id, describe(c).digest])),
+          reads: unique(list.filter(isRead).map((c) => c.id)), version: p.version, name: p.name });
+      }
+      return [...capabilities, ...procedures];
     },
     async resolveTarget(tenantId, owner, target: OperationTarget) {
       const contracts = await bundle(tenantId);
@@ -83,7 +106,7 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
           effects: unique(list.flatMap((c) => c.sideEffects.map((e) => e.kind))), requiresApproval: false,
           operation: `procedure:${p.id}`, procedure: p,
           digests: Object.fromEntries(list.map((c) => [c.id, describe(c).digest])),
-          reads: unique(list.filter(isRead).map((c) => c.id)) };
+          reads: unique(list.filter(isRead).map((c) => c.id)), version: p.version, name: p.name };
       }
       const parsed = sopSchema.safeParse(await db.get(owner, "sops", target.sopId));
       if (!parsed.success || !parsed.data.active || parsed.data.id !== target.sopId || parsed.data.version !== target.version) return null;

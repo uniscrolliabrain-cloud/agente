@@ -18,7 +18,8 @@
    constructor(private readonly deps: ViewsDeps) {}
 
    async readView(ctx: KernelContext, scope: ReadViewScope, turnId?: string): Promise<ReadViewResult> {
-     const tenantId = await this.deps.kernel.deps.tenants.resolve(ctx.owner);
+     // IDENTIDAD_ESTRICTA_V1 - la empresa sale del contexto ya autorizado, no del owner.
+     const tenantId = ctx.tenantId;
      if ((scope === "turn.thoughts" || scope === "turn.recent") && turnId) {
        // VIEWS_READ_PAGED_V1 - tope de 200 thoughts por lectura.
        const all = await this.deps.kernel.deps.store.thoughtsOf(tenantId, turnId);
@@ -39,7 +40,7 @@
    }
 
    async computeView(ctx: KernelContext, scope: ComputeViewScope, params: Record<string, unknown> = {}): Promise<ComputeViewResult> {
-     const tenantId = await this.deps.kernel.deps.tenants.resolve(ctx.owner);
+     const tenantId = ctx.tenantId;
      // V2_PROD: si hay businessGraph, consulta real, si no placeholder honesto
      let data: Record<string, unknown> = { tenantId, scope, params, note: "businessGraph not wired yet - implement in engine/business/graph.ts" };
      if (this.deps.businessGraph) {

@@ -609,13 +609,19 @@ export async function createApp(
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
-    // The typed authority catalog also serves professional projection (SOP vs
-    // capability). Slow's current inference contract only advertises capability
-    // targets: keep its established wire shape and do not advertise SOP digests
-    // as capability digests. The authority gate remains the source of truth.
+    // SOP_SLOW_CATALOG_V1 - Slow recibe el catalogo tipado completo: capacidades
+    // y procedimientos publicados, con su version. La puerta sigue decidiendo.
     const catalog = await runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
-    return catalog.filter(target => target.kind === "capability")
-      .map(({ id, contractDigest }) => ({ id, contractDigest }));
+    const out: import("./engine/cognition/v2/slow.ts").SlowCatalogTarget[] = [];
+    for (const target of catalog) {
+      if (target.kind === "capability") {
+        out.push({ kind: "capability", id: target.id, contractDigest: target.contractDigest });
+      } else if (target.version !== undefined) {
+        out.push({ kind: "sop", id: target.id, version: target.version, contractDigest: target.contractDigest,
+          ...(target.name ? { name: target.name } : {}) });
+      }
+    }
+    return out;
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
@@ -1206,7 +1212,7 @@ export async function createApp(
       const job = batches.find(batch => batch.jobId === jobId);
       if (!job) throw new AppError("SLOW_DRAFTS_NOT_AVAILABLE", 404);
       return runInTenantScope({ tenantId, actorId }, () => proposeFromSlow(authorityGate,
-        { tenantId, actorId, jobId, executorRoleId }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
+        { tenantId, actorId, jobId, executorRoleId, origin: origin.inputEventId ? origin : undefined }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
     }));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");

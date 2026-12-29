@@ -33,6 +33,9 @@ export interface ResolvedTarget {
   digests?: Record<string, string>;
   /** Capacidades del objetivo sin efectos ni aprobacion (se leen sin claim). */
   reads?: string[];
+  /** Version y nombre visibles del procedimiento publicado, si es un SOP. */
+  version?: number;
+  name?: string;
 }
 export interface GateTask { taskId: string }
 export interface GatePorts {
@@ -65,8 +68,13 @@ export interface GatePorts {
 interface DecisionRecord {
   id: string; tenantId: string; owner: string; requestDigest: string; proposalId: string;
   proposerKind?: OperationProposal["proposer"]["kind"];
+  cause?: OperationProposal["cause"];
   target: ResolvedTarget; roleId?: string; status: AuthorityDecision["status"];
   reviewId?: string; revision?: string; taskId?: string; releasedAt?: string | null; reason?: string; ruleIds: string[];
+  /** RECIBO_ACEPTACION_V1 - distinto de la decision; estable para reintentos. */
+  receiptId?: string;
+  /** Revisor humano que aprobo la ejecucion. */
+  approvedBy?: string;
 }
 interface ReviewPointer { id: string; decisionId: string; owner: string }
 interface ReviewRecord {
@@ -76,6 +84,8 @@ interface ReviewRecord {
 }
 
 export const digest = (value: unknown) => createHash("sha256").update(canonical(value)).digest("hex");
+/** RECIBO_ACEPTACION_V1 - la aceptacion tiene recibo propio, separado de la decision. */
+export const acceptanceReceiptId = (decisionId: string) => digest([decisionId, "acceptance"]);
 function canonical(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -93,14 +103,16 @@ export class AuthorityGate implements AuthorityPort {
     const stored = await p.rules(tenantId);
     const rules = stored.length ? stored : defaultAuthorityRules(tenantId);
     const targets = await p.slowTargets(tenantId);
-    const catalog: { id: string; kind: "capability" | "sop"; contractDigest: string }[] = [];
+    const catalog: { id: string; kind: "capability" | "sop"; contractDigest: string; version?: number; name?: string }[] = [];
     for (const target of targets) {
       if (!await p.executorRole(tenantId, roleId, target)) continue;
       const verdict = evaluateAuthority(rules, { tenantId, proposer: "slow", actorId, roles: member.roles,
         target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects } });
       if (verdict.effect === "deny") continue;
-      catalog.push({ id: target.id, kind: target.kind, contractDigest: target.digest });
-      if (catalog.length === 20) break;
+      catalog.push({ id: target.id, kind: target.kind, contractDigest: target.digest,
+        ...(target.kind === "sop" && target.version !== undefined ? { version: target.version } : {}),
+        ...(target.kind === "sop" && target.name ? { name: target.name } : {}) });
+      if (catalog.length === 40) break;
     }
     return catalog;
   }
@@ -189,7 +201,8 @@ export class AuthorityGate implements AuthorityPort {
     const review = verdict.effect === "review" || target.requiresApproval || proposal.proposer.kind === "slow";
 
     const base = { id: decisionId, tenantId: proposal.tenantId, owner: principal, requestDigest,
-      proposalId: proposal.id, proposerKind: proposal.proposer.kind, target, roleId, ruleIds: verdict.ruleIds };
+      proposalId: proposal.id, proposerKind: proposal.proposer.kind, target, roleId, ruleIds: verdict.ruleIds,
+      ...(proposal.cause ? { cause: proposal.cause } : {}) };
     if (review) return p.store.transaction(async () => {
       const revision = digest({ decisionId, requestDigest, principal, target, input: proposal.input, roleId });
       const reviewId = digest([decisionId, "review"]);
@@ -211,11 +224,12 @@ export class AuthorityGate implements AuthorityPort {
     return p.store.transaction(async () => {
       const task = await p.enqueue({ key: decisionId, tenantId: proposal.tenantId, owner: principal,
         roleId, target, proposal, held: false });
+      const receiptId = acceptanceReceiptId(decisionId);
       const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
-        { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
+        { ...base, status: "accepted", taskId: task.taskId, receiptId } satisfies DecisionRecord);
       if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
-      await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, taskId: task.taskId });
-      return { status: "accepted", proposalId: proposal.id, receiptId: decisionId, taskId: task.taskId };
+      await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, receiptId, taskId: task.taskId });
+      return { status: "accepted", proposalId: proposal.id, receiptId, taskId: task.taskId };
     });
   }
 
@@ -370,7 +384,8 @@ export class AuthorityGate implements AuthorityPort {
     if (!taskId) throw new AppError("DECISION_BINDING_CONFLICT", 409);
     const accepted = record.status === "accepted" ? record :
       await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
-        { status: "pending_approval", revision, reviewId }, { status: "accepted", taskId, releasedAt: null }) ??
+        { status: "pending_approval", revision, reviewId },
+        { status: "accepted", taskId, releasedAt: null, receiptId: acceptanceReceiptId(record.id), approvedBy: ctx.actor.id }) ??
       await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id);
     if (!accepted || accepted.status !== "accepted" || accepted.taskId !== taskId ||
         accepted.reviewId !== reviewId || accepted.requestDigest !== record.requestDigest)
@@ -425,7 +440,8 @@ export class AuthorityGate implements AuthorityPort {
     // Preserve legacy accepted records without a release marker.
     if (r.status === "accepted" && r.releasedAt === null && r.reviewId && r.revision)
       return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId, revision: r.revision };
-    if (r.status === "accepted") return { status: "accepted", proposalId: r.proposalId, receiptId: r.id, taskId: r.taskId };
+    if (r.status === "accepted") return { status: "accepted", proposalId: r.proposalId,
+      receiptId: r.receiptId ?? acceptanceReceiptId(r.id), taskId: r.taskId };
     if (r.status === "pending_approval") return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId!, revision: r.revision! };
     return { status: "denied", proposalId: r.proposalId, reason: r.reason ?? "DENIED" };
   }

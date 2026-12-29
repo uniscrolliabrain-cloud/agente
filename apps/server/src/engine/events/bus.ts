@@ -388,8 +388,9 @@ export class EventBus {
     const scoped = currentTenantScope()?.tenantId;
     if (scoped) return scoped;
     if (this.options.tenantForOwner && owner !== "system") {
-      const resolved = await this.options.tenantForOwner(owner).catch(() => undefined);
-      if (resolved) return resolved;
+      // IDENTIDAD_ESTRICTA_V1 - con resolvedor configurado, un owner sin empresa
+      // falla; nunca se atribuye el evento al usuario como tenant fantasma.
+      return this.options.tenantForOwner(owner);
     }
     if (owner !== "system") {
       import("../../metrics/registry.ts")
