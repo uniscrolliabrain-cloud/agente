@@ -13,5 +13,8 @@ Aquí están enteros los modelos que hizo el fundador, con todas sus caras, text
 | `robot-companero.glb` | Robot blanco y morado, con esqueleto y 20 movimientos | **Ninguna: por hacer** |
 | `coche-volador.glb` | Coche volador morado y dorado | **Ninguna: por hacer** |
 | `fotos/` | Cómo tienen que quedar oficina, academia y jardín. Del jardín solo hay foto | |
+| `capturas/` | El juego mientras se hacía, incluidos fallos ya arreglados. Orientan; no son el diseño final | |
+| `descartados/cuatro-figuras-pegadas.glb` | Cuatro figuras en una sola pieza: no se pueden mover | No se usa |
+| `descartados/traje-sin-movimientos.glb` | Versión ligera del fundador, sin movimientos | No se usa |
 
 Para abrirlos en Blender: `node scripts/juego/abre.mjs sol.glb /tmp/sol.glb`. Cómo se trabaja con ellos: [relevo del juego](../../../../../../docs/pendientes/JUEGO-RELEVO.md).

@@ -343,6 +343,7 @@
   "scripts/actors": "Preparar fichas de profesionales.",
   "scripts/antesala": "Informe de la antesala.",
   "scripts/juego": "Preparar los modelos 3D del juego y sacar capturas.",
+  "scripts/voz-medir": "Medir la voz y el dictado propios, con muestras de cada voz.",
   "scripts/audits": "Auditorías automáticas del código.",
   "scripts/branding": "Comprobación de paquetes de marca.",
   "scripts/ci": "Comprobaciones de la CI.",
