@@ -20,3 +20,5 @@ tests
 .env
 .env.*
 !.env.example
+# Modelos originales del juego: solo para trabajar con ellos, no entran en la app.
+apps/web/src/workspaces/world-studio-v1/por-mejorar
