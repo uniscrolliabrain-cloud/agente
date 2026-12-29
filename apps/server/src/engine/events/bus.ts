@@ -148,7 +148,7 @@ export class EventBus {
       if (requestTenant && options.tenantId && requestTenant !== options.tenantId) {
         throw new Error(`TENANT_MISMATCH: request scope ${requestTenant} != event tenant ${options.tenantId}`);
       }
-      const tenantId = await this.resolveTenant(owner, options.tenantId);
+      const tenantId = await this.resolveTenant(owner, options.tenantId, type);
       // El evento y el StoreSink deben usar la misma partición. TenantScopedStore
       // resuelve por owner; fijamos el tenant ya validado durante las escrituras.
       const emitInTenant = <T>(operation: () => T): T =>
@@ -383,12 +383,13 @@ export class EventBus {
    * resolver inyectado y, solo como ultimo recurso, owner. El fallback deja
    * metrica para que un evento mal etiquetado no pase desapercibido.
    */
-  private async resolveTenant(owner: string, explicit?: string): Promise<string> {
+  private async resolveTenant(owner: string, explicit: string | undefined, type: string): Promise<string> {
     if (explicit) return explicit;
     const scoped = currentTenantScope()?.tenantId;
     if (scoped) return scoped;
     if (this.options.tenantForOwner && owner !== "system") {
-      const resolved = await this.options.tenantForOwner(owner).catch(() => undefined);
+      // No se pierde ni se calla: queda guardado aparte, a nombre de su dueño, y el registro dice cuál fue.
+      const resolved = await this.options.tenantForOwner(owner).catch((error) => { backgroundFailure(`event sin empresa: ${type}`, error); return undefined; });
       if (resolved) return resolved;
     }
     if (owner !== "system") {

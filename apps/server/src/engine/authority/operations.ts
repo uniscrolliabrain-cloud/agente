@@ -9,7 +9,7 @@ import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
 import { runProcedure } from "./procedure.ts";
-import { digest as authorityDigest, KERNEL_OWNER } from "./gate.ts";
+import { digest as authorityDigest, KERNEL_OWNER, proposalDigest } from "./gate.ts";
 
 export const operationStateSchema = z.strictObject({
   decisionId: z.string().min(1),
@@ -68,10 +68,10 @@ export class OperationExecutor {
         const row = await this.deps.store.get<{ proposal: unknown }>(KERNEL_OWNER, "operation-proposals", op.decisionId);
         const parsed = operationProposalSchema.safeParse(row?.proposal);
         if (!parsed.success) throw Error("SLOW_PROVENANCE_DENIED");
-        const { createdAt: _createdAt, ...request } = parsed.data;
+        const request = parsed.data;
         if (request.id !== decision.proposalId || request.tenantId !== task.tenantId ||
             request.proposer.kind !== "slow" || request.proposer.actorId !== actorId || request.executorRoleId !== roleId ||
-            authorityDigest(request) !== decision.requestDigest || !await this.deps.slowProposalCurrent?.(parsed.data))
+            proposalDigest(request) !== decision.requestDigest || !await this.deps.slowProposalCurrent?.(parsed.data))
           throw Error("SLOW_PROVENANCE_DENIED");
       }
     };

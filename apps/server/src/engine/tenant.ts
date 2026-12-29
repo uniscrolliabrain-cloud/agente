@@ -205,6 +205,14 @@ export class TenantService {
     return Boolean(current&&["owner","admin"].includes(current.role)&&!(await this.tenantState(tenantId)).suspended);
   }
 
+  /** BAJA_CORTA_TAREAS_V1 - alguien con cuenta que está de baja o ya no es de esta empresa. Quien no tiene cuenta (sistema, demo) no cuenta. */
+  async hasLeft(userId: string, tenantId: string): Promise<boolean> {
+    if (!this.strict) return false;
+    const user = await this.db.get<{ data?: { active?: boolean } }>("system", "users", userId);
+    const member = await this.findMembership(userId, tenantId);
+    return user ? user.data?.active !== true || !member : Boolean(member);
+  }
+
   async removeMembership(userId: string, tenantId: string): Promise<boolean> {
     this.assertTenant(tenantId);
     const existing = await this.findMembership(userId, tenantId);
