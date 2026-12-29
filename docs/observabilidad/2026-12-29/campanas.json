@@ -1,0 +1,47 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-29T11:34:35.460Z",
+  "since": "2026-12-28T11:34:35.401Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "uniscrolliabrain-cloud-patch-3",
+      "label": "#292",
+      "filesChanged": 2
+    },
+    {
+      "ref": "uniscrolliabrain-cloud-patch-2",
+      "label": "#291",
+      "filesChanged": 1
+    }
+  ],
+  "collisions": [],
+  "mainDrift": [],
+  "stale": [],
+  "agents": [],
+  "convergences": [],
+  "docs": {
+    "areas": {
+      "README.md": 1,
+      "legacy": 5054,
+      "manual": 130,
+      "mapa": 29,
+      "pendientes": 96
+    },
+    "activity": {
+      "(estructura antigua)": {
+        "added": 53,
+        "modified": 87,
+        "deleted": 2,
+        "renamed": 1
+      },
+      "manual": {
+        "added": 2,
+        "modified": 4,
+        "deleted": 0,
+        "renamed": 0
+      }
+    },
+    "catalogs": []
+  }
+}

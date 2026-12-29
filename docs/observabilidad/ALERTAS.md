@@ -1,16 +1,21 @@
-# Alertas del observatorio · 2026-12-28
+# Alertas del observatorio · 2026-12-29
 
-- **biopsia** · BIO-23: nuevo fichero de más de 800 líneas
-- **biopsia** · BIO-28: 19 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-28: nuevo fichero de más de 800 líneas
+- **biopsia** · BIO-03: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-06: 3 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-25: 2 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-26: 6 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28: 1 catch vacío(s) nuevo(s)
 - **dependencias** · 1 críticas y 13 altas
-- **configuración** · variable nueva sin documentar: ELIA_MENTE
-- **configuración** · variable nueva sin documentar: ANTESALA
-- **configuración** · variable nueva sin documentar: ANTESALA_ESTADO_URL
-- **configuración** · variable nueva sin documentar: EVENTO
-- **configuración** · variable nueva sin documentar: CABEZA
-- **api** · 15 endpoint(s) nuevos, 0 retirados
-- **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
+- **configuración** · variable nueva sin documentar: ESTUDIO_IA
+- **configuración** · variable nueva sin documentar: ESTUDIO_ENABLED
+- **configuración** · variable nueva sin documentar: ESTUDIO_NAVEGADOR_URL
+- **configuración** · variable nueva sin documentar: ESTUDIO_NAVEGADOR_TOKEN
+- **configuración** · variable nueva sin documentar: TOPE_TOKENS_DIA
+- **configuración** · variable nueva sin documentar: CHATS_SEMANALES
+- **configuración** · variable nueva sin documentar: LIBRO_ARCHIVO
+- **configuración** · variable nueva sin documentar: TENANT_CAPABILITY_BUNDLES
+- **configuración** · variable nueva sin documentar: AGENTE_REVISION
+- **api** · 47 endpoint(s) nuevos, 0 retirados
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
 - **repos hijos** · agntia-iamotion: TOKEN_MISSING

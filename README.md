@@ -3,24 +3,29 @@
 Informes diarios generados por `.github/workflows/observatorio.yml` en main. Cada carpeta es un día;
 su README.md resume y lista las señales de desvío frente al día anterior.
 
-## Último día: [2026-12-28](informes/2026-12-28/README.md)
+## Último día: [2026-12-29](informes/2026-12-29/README.md)
 
-main `f86c66e6d` · 22 informes
+main `e32b578a1` · 22 informes
 
-Gates: 12/13 en verde · Tests: 2967 pasan, 0 fallan
+Gates: 12/13 en verde · Tests: 3040 pasan, 0 fallan
 
-## Señales de desvío · 30
-- **biopsia** · BIO-23: nuevo fichero de más de 800 líneas
-- **biopsia** · BIO-28: 19 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-28: nuevo fichero de más de 800 líneas
+## Señales de desvío · 35
+- **biopsia** · BIO-03: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-06: 3 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-25: 2 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-26: 6 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28: 1 catch vacío(s) nuevo(s)
 - **dependencias** · 1 críticas y 13 altas
-- **configuración** · variable nueva sin documentar: ELIA_MENTE
-- **configuración** · variable nueva sin documentar: ANTESALA
-- **configuración** · variable nueva sin documentar: ANTESALA_ESTADO_URL
-- **configuración** · variable nueva sin documentar: EVENTO
-- **configuración** · variable nueva sin documentar: CABEZA
-- **api** · 15 endpoint(s) nuevos, 0 retirados
-- **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
+- **configuración** · variable nueva sin documentar: ESTUDIO_IA
+- **configuración** · variable nueva sin documentar: ESTUDIO_ENABLED
+- **configuración** · variable nueva sin documentar: ESTUDIO_NAVEGADOR_URL
+- **configuración** · variable nueva sin documentar: ESTUDIO_NAVEGADOR_TOKEN
+- **configuración** · variable nueva sin documentar: TOPE_TOKENS_DIA
+- **configuración** · variable nueva sin documentar: CHATS_SEMANALES
+- **configuración** · variable nueva sin documentar: LIBRO_ARCHIVO
+- **configuración** · variable nueva sin documentar: TENANT_CAPABILITY_BUNDLES
+- **configuración** · variable nueva sin documentar: AGENTE_REVISION
+- **api** · 47 endpoint(s) nuevos, 0 retirados
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
 - **repos hijos** · agntia-iamotion: TOKEN_MISSING
@@ -42,30 +47,31 @@ Gates: 12/13 en verde · Tests: 2967 pasan, 0 fallan
 - **runtime** · sin conexión acreditada al API desplegado; revisar credenciales y conectividad
 
 ## Informes
-- [Circuito determinista: bus, JEV, thoughts y grafo](informes/2026-12-28/circuito-determinista.md)
-- [Instalaciones efectivas observadas en API](informes/2026-12-28/instalaciones-runtime.md)
-- [Infraestructura y exportadores de telemetría](informes/2026-12-28/infra-observabilidad.md)
-- [Consumo, aprendizaje y recibos de negocio](informes/2026-12-28/consumo-recibos.md)
-- [Evolución empresarial y métodos](informes/2026-12-28/empresa-evolucion.md)
-- [Repositorios hijos: CI, releases y artefactos](informes/2026-12-28/repos-hijos.md)
-- [Runtime desplegado: taller, censo, SOPs y alertas](informes/2026-12-28/runtime.md)
-- [Mapa de convergencia del código](informes/2026-12-28/convergencias.md)
-- [Gates y auditorías](informes/2026-12-28/auditorias.md)
-- [Salud de las pruebas](informes/2026-12-28/tests-salud.md)
-- [Biopsia diaria · 30 dominios](informes/2026-12-28/biopsia-diaria.md)
-- [Arquitectura y fronteras](informes/2026-12-28/arquitectura.md)
-- [Rumbo frente a la hoja de ruta](informes/2026-12-28/rumbo.md)
-- [Campañas, PR y convergencias](informes/2026-12-28/campanas.md)
-- [Desarrollo del código](informes/2026-12-28/codigo.md)
-- [Higiene de ramas](informes/2026-12-28/ramas.md)
-- [Superficie HTTP](informes/2026-12-28/api.md)
-- [Configuración](informes/2026-12-28/configuracion.md)
-- [Documentación viva](informes/2026-12-28/documentacion.md)
-- [Superficies: real frente a demo](informes/2026-12-28/superficies.md)
-- [Capacidades y repos hijos](informes/2026-12-28/capacidades.md)
-- [Dependencias y vulnerabilidades](informes/2026-12-28/dependencias.md)
+- [Circuito determinista: bus, JEV, thoughts y grafo](informes/2026-12-29/circuito-determinista.md)
+- [Instalaciones efectivas observadas en API](informes/2026-12-29/instalaciones-runtime.md)
+- [Infraestructura y exportadores de telemetría](informes/2026-12-29/infra-observabilidad.md)
+- [Consumo, aprendizaje y recibos de negocio](informes/2026-12-29/consumo-recibos.md)
+- [Evolución empresarial y métodos](informes/2026-12-29/empresa-evolucion.md)
+- [Repositorios hijos: CI, releases y artefactos](informes/2026-12-29/repos-hijos.md)
+- [Runtime desplegado: taller, censo, SOPs y alertas](informes/2026-12-29/runtime.md)
+- [Mapa de convergencia del código](informes/2026-12-29/convergencias.md)
+- [Gates y auditorías](informes/2026-12-29/auditorias.md)
+- [Salud de las pruebas](informes/2026-12-29/tests-salud.md)
+- [Biopsia diaria · 30 dominios](informes/2026-12-29/biopsia-diaria.md)
+- [Arquitectura y fronteras](informes/2026-12-29/arquitectura.md)
+- [Rumbo frente a la hoja de ruta](informes/2026-12-29/rumbo.md)
+- [Campañas, PR y convergencias](informes/2026-12-29/campanas.md)
+- [Desarrollo del código](informes/2026-12-29/codigo.md)
+- [Higiene de ramas](informes/2026-12-29/ramas.md)
+- [Superficie HTTP](informes/2026-12-29/api.md)
+- [Configuración](informes/2026-12-29/configuracion.md)
+- [Documentación viva](informes/2026-12-29/documentacion.md)
+- [Superficies: real frente a demo](informes/2026-12-29/superficies.md)
+- [Capacidades y repos hijos](informes/2026-12-29/capacidades.md)
+- [Dependencias y vulnerabilidades](informes/2026-12-29/dependencias.md)
 
 ## Histórico
+- [2026-12-29](informes/2026-12-29/README.md)
 - [2026-12-28](informes/2026-12-28/README.md)
 - [2026-12-27](informes/2026-12-27/README.md)
 - [2026-12-26](informes/2026-12-26/README.md)

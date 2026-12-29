@@ -1,0 +1,281 @@
+{
+  "report": "ramas",
+  "generatedAt": "2026-12-29T11:34:34.109Z",
+  "sha": "e32b578a1181168db1798af4257d37a1762972cf",
+  "data": {
+    "rows": [
+      {
+        "ref": "Muse",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 29,
+        "behind": 132,
+        "pr": null
+      },
+      {
+        "ref": "antesala",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 169,
+        "pr": null
+      },
+      {
+        "ref": "antesala-lista",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 169,
+        "pr": null
+      },
+      {
+        "ref": "archivo",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 2581,
+        "behind": 156,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 141,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt02-identidad-autoridad",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 140,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt03-runtime-receipts",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 139,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt04-eventbus-replay",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 138,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt05-empresa-conocimiento",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 137,
+        "pr": null
+      },
+      {
+        "ref": "audit/chatgpt-coherencia-transversal-mt06-cognicion-memoria",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 136,
+        "pr": null
+      },
+      {
+        "ref": "audit/grok-coherencia-transversal",
+        "days": 0,
+        "author": "Muse Auditor",
+        "ahead": 0,
+        "behind": 139,
+        "pr": null
+      },
+      {
+        "ref": "campaign/agntia-world-bosque",
+        "days": 1,
+        "author": "Codex",
+        "ahead": 0,
+        "behind": 127,
+        "pr": null
+      },
+      {
+        "ref": "claude/intelligent-brahmagupta-63zgeo",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 10,
+        "behind": 8,
+        "pr": null
+      },
+      {
+        "ref": "coherencia-transversal",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 137,
+        "pr": null
+      },
+      {
+        "ref": "coherencia-transversal-hallazgos",
+        "days": 0,
+        "author": "Claude",
+        "ahead": 0,
+        "behind": 140,
+        "pr": null
+      },
+      {
+        "ref": "damask-c8",
+        "days": 0,
+        "author": "root",
+        "ahead": 1,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "feat/nacar",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 156,
+        "pr": null
+      },
+      {
+        "ref": "feat/nacar-aerea-world",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 155,
+        "pr": null
+      },
+      {
+        "ref": "freebuff/c7d90ef77e6d769267260382",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 8,
+        "pr": null
+      },
+      {
+        "ref": "grok",
+        "days": 0,
+        "author": "Grok Auditor",
+        "ahead": 0,
+        "behind": 138,
+        "pr": null
+      },
+      {
+        "ref": "hojas-en-el-chat",
+        "days": 0,
+        "author": "root",
+        "ahead": 0,
+        "behind": 12,
+        "pr": null
+      },
+      {
+        "ref": "integrar-todo",
+        "days": 0,
+        "author": "root",
+        "ahead": 0,
+        "behind": 14,
+        "pr": null
+      },
+      {
+        "ref": "libro-de-agntia",
+        "days": 0,
+        "author": "root",
+        "ahead": 0,
+        "behind": 1,
+        "pr": null
+      },
+      {
+        "ref": "mapa",
+        "days": 0,
+        "author": "github-actions[bot]",
+        "ahead": 17,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "observatorio",
+        "days": 0,
+        "author": "observatorio[bot]",
+        "ahead": 29,
+        "behind": 6205,
+        "pr": null
+      },
+      {
+        "ref": "produccion",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 0,
+        "pr": null
+      },
+      {
+        "ref": "publicidad",
+        "days": 0,
+        "author": "Grok Auditor",
+        "ahead": 0,
+        "behind": 136,
+        "pr": null
+      },
+      {
+        "ref": "repaso-de-pantallas",
+        "days": 0,
+        "author": "root",
+        "ahead": 0,
+        "behind": 6,
+        "pr": null
+      },
+      {
+        "ref": "teletransporte",
+        "days": 0,
+        "author": "root",
+        "ahead": 0,
+        "behind": 9,
+        "pr": null
+      },
+      {
+        "ref": "terminar-todo",
+        "days": 0,
+        "author": "root",
+        "ahead": 0,
+        "behind": 130,
+        "pr": null
+      },
+      {
+        "ref": "uniscrolliabrain-cloud-patch-1",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 2,
+        "behind": 8,
+        "pr": null
+      },
+      {
+        "ref": "uniscrolliabrain-cloud-patch-2",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 8,
+        "pr": 291
+      },
+      {
+        "ref": "uniscrolliabrain-cloud-patch-3",
+        "days": 0,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 1,
+        "behind": 8,
+        "pr": 292
+      },
+      {
+        "ref": "voice",
+        "days": 1,
+        "author": "uniscrolliabrain-cloud",
+        "ahead": 0,
+        "behind": 144,
+        "pr": null
+      }
+    ]
+  }
+}
