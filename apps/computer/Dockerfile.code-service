@@ -42,10 +42,11 @@ COPY apps/computer/coder-terminals.sh /usr/local/bin/coder-terminals
 COPY apps/computer/code-terminal-hook.sh /usr/local/bin/code-terminal-hook
 COPY apps/computer/claude-managed-settings.json /etc/claude-code/managed-settings.json
 COPY apps/computer/codex-requirements.toml /etc/codex/requirements.toml
+COPY apps/computer/entrar.sh /usr/local/bin/entrar
 COPY apps/computer/blender-fotos.sh /usr/local/bin/blender-fotos
 COPY apps/computer/blender-fotos.py /usr/local/lib/blender-fotos.py
 COPY apps/computer/claude-3d.md /etc/claude-code/CLAUDE.md
-RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/coder-terminals /usr/local/bin/code-terminal-hook /usr/local/bin/blender-fotos \
+RUN chmod 0555 /usr/local/bin/entrar /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox /usr/local/bin/coder-terminals /usr/local/bin/code-terminal-hook /usr/local/bin/blender-fotos \
     && chmod 0444 /usr/local/lib/blender-fotos.py /etc/claude-code/CLAUDE.md /etc/claude-code/managed-settings.json /etc/codex/requirements.toml \
     && mkdir -p /workspace && chown node:node /workspace
 ENV LANG=C.UTF-8 TERM=xterm-256color

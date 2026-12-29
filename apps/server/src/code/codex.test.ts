@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { getRequestListener } from "@hono/node-server";
+import { ETHICAL_HANDS, ETHICAL_MODEL, Expert } from "./ethical-hacker.ts";
 import { createCodeBridge } from "./bridge.ts";
 import { checkoutLeasePath } from "./lease.ts";
 import { writeControls } from "./control.ts";
@@ -54,7 +58,7 @@ async function allFiles(root: string): Promise<string[]> {
   return out;
 }
 
-async function harness(t: TestContext, options: { checkouts?: string[]; allowedCheckout?: string; env?: Record<string, string | undefined> } = {}) {
+async function harness(t: TestContext, options: { checkouts?: string[]; allowedCheckout?: string; env?: Record<string, string | undefined>; allowed?: string[]; bridge?: Parameters<typeof createCodeBridge>[3] } = {}) {
   const root = await mkdtemp(join(tmpdir(), "code-codex-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const state = join(root, "state"), repos = join(root, "repos"), bin = join(root, "bin");
@@ -83,7 +87,7 @@ async function harness(t: TestContext, options: { checkouts?: string[]; allowedC
     }
   });
   await writeControls(state, { engineRuns: true, terminal: false, sprints: false });
-  const app = createCodeBridge(token, models);
+  const app = createCodeBridge(token, models, options.allowed, options.bridge);
   const post = (path: string, body: unknown) => app.request(path, { method: "POST", headers: auth, body: JSON.stringify(body) });
   const health = async () => await (await app.request("/health", { headers: auth })).json();
   const traceRows = async (): Promise<TraceRow[]> => {
@@ -349,5 +353,26 @@ describe("Codex App Server integration", () => {
     const runId = (await started.json()).runId;
     await h.waitIdle("final");
     assert.equal((await h.outputText("final", runId)).text, "solo final");
+  });
+
+  it("gives Ethical Hacker its expert and nothing else, without leaking the expert key", async t => {
+    const KEY = "fs_synthetic_expert_key_000000", asked: { auth: string; body: string }[] = [];
+    const expert = new Expert(KEY, (async (_url: unknown, init: RequestInit) => {
+      asked.push({ auth: new Headers(init.headers).get("authorization")!, body: String(init.body) });
+      return Response.json({ choices: [{ message: { content: "Falta comprobar el dueno." } }] });
+    }) as typeof fetch);
+    const h = await harness(t, { allowedCheckout: "agente", allowed: [ETHICAL_MODEL], bridge: { expert }, env: { DEEPSEEK_CIBERSAFE: KEY, GITHUB_ETHICAL_HACKER: "synthetic-limited" } });
+    const http = createServer(getRequestListener(h.app.fetch)); await new Promise<void>(done => http.listen(0, "127.0.0.1", done)); t.after(() => { http.close(); });
+    const port = process.env.CODE_BRIDGE_PORT; process.env.CODE_BRIDGE_PORT = String((http.address() as AddressInfo).port);
+    t.after(() => { if (port === undefined) delete process.env.CODE_BRIDGE_PORT; else process.env.CODE_BRIDGE_PORT = port; });
+    const response = await h.post("/runs", { sessionId: "etico", checkout: "agente", engine: "codex", model: ETHICAL_MODEL, prompt: 'CALL experto.preguntar {"pregunta":"mira esto: token=abcdef123456 de ana@ejemplo.com"}' });
+    assert.equal(response.status, 202, await response.clone().text());
+    await h.waitIdle("etico");
+    const rows = await h.traceRows();
+    assert.equal((rows.find(row => row.method === "thread/start")!.params as { model: string }).model, ETHICAL_HANDS);
+    assert.match(JSON.stringify(rows.find(row => row.method === "mcp")), /Falta comprobar el dueno/);
+    assert.equal(asked.length, 1); assert.equal(asked[0]!.auth, "Bearer " + KEY);
+    assert.doesNotMatch(asked[0]!.body, /abcdef123456|ana@ejemplo/);
+    for (const file of await allFiles(h.root)) assert.ok(!(await readFile(file, "utf8")).includes(KEY), file);
   });
 });
