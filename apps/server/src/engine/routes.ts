@@ -412,7 +412,8 @@ export function agentRoutes(
     const goalId = c.req.param("id");
     const goal = await service.db.get<import("../../../../packages/domain/src/goal.ts").Goal>(owner, "goals", goalId);
     if (!goal) throw new AppError("Goal not found", 404);
-    const tenantId = await service.tenantService?.tenantIdFor(owner) ?? owner;
+    // IDENTIDAD_ESTRICTA_V1 - en produccion el tenant se exige, nunca se cae al owner.
+    const tenantId = service.tenantService ? await service.tenantService.tenantIdFor(owner) : owner;
     const result = await service.orchestrator.runGoal(
       // GOAL_RUN_ACTOR_V1 - quien lanza el goal es el actor.
       { tenantId, owner, role: "user", requestId: "goal-run:" + goalId, goalId, actorId: owner },

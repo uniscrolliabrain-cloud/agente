@@ -43,7 +43,7 @@ export function toldAs(event: SystemEvent): { title: string; said: string } | nu
   const what = text(p.title, 200); if (!what) return null;
   const who = AGENT_NAMES[text(p.agent, 200).replace(/^agntia-/, "").replace(/^juan-gestoria$/, "juan") as ChatAgent];
   const by = who ? `${who}: ` : "", day = event.emittedAt.slice(0, 10), result = text(p.result, 600);
-  if (event.type === "action.executed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» se aprobó y se hizo el ${day}.` };
+  if (event.type === "action.executed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» se aprobó y se lanzó el ${day}.${result ? ` Qué salió: ${result}` : " No consta la respuesta de fuera."}` };
   if (event.type === "task.failed") return { title: `${by}${what}`.slice(0, 200), said: `${by}«${what}» no salió bien el ${day}. No está hecho.` };
   if (event.type !== "task.completed") return null;
   const how = p.outcome === "partial" ? "quedó a medias" : p.outcome === "nothing" ? "no se llegó a hacer" : "se terminó";

@@ -12,7 +12,7 @@ import type { Store } from "./db.ts";
 import type { EventBus } from "./engine/events/index.ts";
 import type { DeferredActions } from "./actions-deferred.ts";
 import type { PolicyEngine } from "./engine/policy/engine.ts";
-import type { AgentRole } from "../../../packages/domain/src/agent.ts";
+import { LIVE_TASK_STATUSES, type AgentRole, type TaskStatus } from "../../../packages/domain/src/agent.ts";
 import { AppError } from "./errors.ts";
 import type {
   ApprovalRequest,
@@ -1285,6 +1285,12 @@ export class ActionService {
         const decidedAt = Date.parse(live.decidedAt ?? "");
         if (!Number.isFinite(decidedAt) || decidedAt > cutoff) return false;
         if (action && live.hash !== undefined && action.hash !== live.hash) return false;
+        // APROBADO_Y_PENDIENTE_V1 - un permiso con su tarea viva no es un envío colgado: sigue esperando su paso.
+        if (action?.status === "executing" && action.taskId &&
+            (action as { approvalKind?: unknown }).approvalKind === "capability") {
+          const task = await this.db.get<{ status: TaskStatus }>(owner, "tasks", action.taskId);
+          if (task && LIVE_TASK_STATUSES.includes(task.status)) return false;
+        }
         // Exact fresh lease CAS; a heartbeat after the read invalidates it.
         // Old intents without attemptId still recover conservatively, never
         // dispatch. No new producer emits an unfenced attempt.
