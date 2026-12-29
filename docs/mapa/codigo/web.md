@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 208 archivos, 22.113 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 210 archivos, 22.166 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -55,7 +55,7 @@ Peticiones al servidor, una por tema.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
 - [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 14 líneas · lo usan 3 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 131 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
-- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 131 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
+- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 132 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 36 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
 - [company-notebook.ts](../../../apps/web/src/api/company-notebook.ts) · 43 líneas · lo usan 2 · 1 prueba — Lee y guarda el cuaderno de Mi Empresa. Dentro: `canUseCompanyNotebook`, `loadNotebookPage`, `saveNotebookPage`, `readTeamKnowledge`, `initializeAgntiaNotebook`.
@@ -70,6 +70,7 @@ Peticiones al servidor, una por tema.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
+- [libro.ts](../../../apps/web/src/api/libro.ts) · 18 líneas · lo usa Libro.tsx — Cliente del libro de Agntia. Leer y buscar no llama a ningún modelo. Dentro: `abreIndice`, `abreParte`, `buscaLibro`, `abrePagina`, `abreCodigo`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 3 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
 - [memory-doubts.ts](../../../apps/web/src/api/memory-doubts.ts) · 9 líneas · lo usa MemoryDoubts.tsx — Cliente de las dudas de memoria: dos notas que no dicen lo mismo. Dentro: `readMemoryDoubts`, `settleMemoryDoubt`, `MemoryDoubt`.
 - [modelos.ts](../../../apps/web/src/api/modelos.ts) · 39 líneas · lo usan 3 — Hablar con cada modelo en su aplicación: chats, proyectos, ajustes y la respuesta según llega. Dentro: `readModelo`, `setAjustes`, `readChat`, `setChat`, `dropChat`.
@@ -96,7 +97,7 @@ Peticiones al servidor, una por tema.
 Direcciones públicas y versión visual.
 
 - [publicSite.ts](../../../apps/web/src/config/publicSite.ts) · 32 líneas · lo usa vite.config.ts — Direcciones y páginas públicas. Dentro: `legalPages`, `publicSiteOrigin`, `legalUrl`.
-- [visual-composition.tsx](../../../apps/web/src/config/visual-composition.tsx) · 116 líneas · lo usa App.tsx — Qué versión visual se usa en cada pantalla. Dentro: `visualComposition`.
+- [visual-composition.tsx](../../../apps/web/src/config/visual-composition.tsx) · 118 líneas · lo usa App.tsx — Qué versión visual se usa en cada pantalla. Dentro: `visualComposition`.
 
 ## apps/web/src/demo
 
@@ -112,10 +113,11 @@ Datos inventados de la demostración.
 - [fixtures.ts](../../../apps/web/src/demo/fixtures.ts) · 1380 líneas · lo usan 4 — Datos sinteticos del tenant "Agntia-demo". Dentro: `demoUser`, `whatsappConnection`, `viewSpecs`, `viewOrder`, `workspaceDetail`.
 - [hojas.ts](../../../apps/web/src/demo/hojas.ts) · 25 líneas · lo usa router.ts — Hoja de ejemplo, solo en memoria. En una empresa real no aparece. Dentro: `demoSheets`.
 - [interlocutor.ts](../../../apps/web/src/demo/interlocutor.ts) · 47 líneas · lo usan 2 — En la demo también se puede pedir «pásame con…». Imita los avisos del servidor, sin red. Dentro: `demoOwner`, `demoPersonOf`, `demoInterlocutor`, `askedFor`, `demoHandoff`.
+- [libro.ts](../../../apps/web/src/demo/libro.ts) · 29 líneas · lo usa router.ts — El libro del espacio de ejemplo: solo lo escrito a mano y las fichas, sin servidor. Dentro: `demoLibro`.
 - [modelos.ts](../../../apps/web/src/demo/modelos.ts) · 32 líneas · lo usan 2 — Las apps de modelos en la demostración: guardan en memoria y dicen que son de ejemplo. Dentro: `demoModelos`, `demoDecir`.
 - [motores.ts](../../../apps/web/src/demo/motores.ts) · 18 líneas · lo usa router.ts — Los modelos de la demostración: se eligen, pero no se llama a ninguno. Dentro: `demoMotores`.
 - [professionals.ts](../../../apps/web/src/demo/professionals.ts) · 32 líneas · lo usa router.ts — Fichas de ejemplo, solo en memoria. Dentro: `demoProfessional`.
-- [router.ts](../../../apps/web/src/demo/router.ts) · 665 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
+- [router.ts](../../../apps/web/src/demo/router.ts) · 667 líneas · lo usan 2 — Adaptador de API del tenant demo. Dentro: `demoRequest`, `DemoRequestOptions`.
 - [team.ts](../../../apps/web/src/demo/team.ts) · 165 líneas · lo usa TeamWorkspace.tsx — Equipo sintetico del tenant "Interfaz". Dentro: `demoTeam`, `DEMO_AGENT_CATALOG`, `activateDemoAgent`.
 - [tenant.ts](../../../apps/web/src/demo/tenant.ts) · 25 líneas · lo usan 6 · 1 prueba — Tenant de ejemplo "Agntia-demo". Dentro: `DEMO_TENANT_ID`, `DEMO_TENANT_NAME`, `DEMO_TOKEN`, `DEMO_OWNER_ID`, `DEMO_AUTH_KEY`.
 
@@ -160,7 +162,7 @@ Datos y estado que comparten las pantallas.
 - [useNow.ts](../../../apps/web/src/hooks/useNow.ts) · 36 líneas · lo usa ToolCallsGroup.tsx · 1 prueba — Reloj compartido con un solo setInterval. Dentro: `useNow`, `fmtDur`.
 - [usePanel.ts](../../../apps/web/src/hooks/usePanel.ts) · 29 líneas · lo usa App.tsx — Estado de panel con persistencia en localStorage. Dentro: `usePanel`.
 - [useReducedMotion.ts](../../../apps/web/src/hooks/useReducedMotion.ts) · 20 líneas · lo usan 4 — Respeta la preferencia de menos movimiento. Dentro: `useReducedMotion`.
-- [useTalkTo.ts](../../../apps/web/src/hooks/useTalkTo.ts) · 17 líneas · lo usan 12 — El equipo de hoy, leído una sola vez para todas las pantallas, y cómo hablar con cada uno. Dentro: `useTeamToday`, `useTeam`, `refreshTeam`, `useTalkTo`.
+- [useTalkTo.ts](../../../apps/web/src/hooks/useTalkTo.ts) · 17 líneas · lo usan 13 — El equipo de hoy, leído una sola vez para todas las pantallas, y cómo hablar con cada uno. Dentro: `useTeamToday`, `useTeam`, `refreshTeam`, `useTalkTo`.
 - [useTasks.ts](../../../apps/web/src/hooks/useTasks.ts) · 19 líneas · lo usa App.tsx — Tareas del usuario. Dentro: `useTasks`.
 - [useThreads.ts](../../../apps/web/src/hooks/useThreads.ts) · 238 líneas · lo usan 2 — Lista de conversaciones y sus cambios. Dentro: `useThreads`.
 - [useTypewriter.ts](../../../apps/web/src/hooks/useTypewriter.ts) · 46 líneas · lo usan 2 — Velocidad adaptativa (40-600 chars/s) con rAF. Dentro: `useTypewriter`.
@@ -182,7 +184,7 @@ Portada comercial.
 Utilidades: llamadas, voz, fotos, nombres y formato.
 
 - [accent.ts](../../../apps/web/src/lib/accent.ts) · 51 líneas · lo usan 2 — Color de la aplicación elegido en «Mi perfil». Dentro: `ACCENTS`, `readAccent`, `applyAccent`, `initAccent`, `AccentId`.
-- [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 32 líneas · lo usan 25 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
+- [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 32 líneas · lo usan 26 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
 - [asked-turn.ts](../../../apps/web/src/lib/asked-turn.ts) · 19 líneas · lo usa useChat.ts · 1 prueba — Recuerda lo que se pidió de verdad en un envío. Dentro: `requestOf`, `AskedTurn`.
 - [attachment-mark.ts](../../../apps/web/src/lib/attachment-mark.ts) · 7 líneas · lo usa useChat.ts · 1 prueba — Dice al agente qué archivo acompaña a un mensaje; el servidor busca esta misma marca para enseñarle la foto. Dentro: `toldToAgent`.
 - [call-ahead.ts](../../../apps/web/src/lib/call-ahead.ts) · 48 líneas · lo usa LiveCall.tsx · 1 prueba — La respuesta empieza a pensarse en la primera pausa, sin que suene nada. Dentro: `PAUSE_MS`, `CallAhead`, `AheadVerdict`, `AheadPorts`.
@@ -198,7 +200,7 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 3 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.
 - [company-brand.tsx](../../../apps/web/src/lib/company-brand.tsx) · 106 líneas · lo usan 5 — Lee y aplica la identidad visual de la empresa activa. Dentro: `CompanyBrandContext`, `useBrand`, `brandImage`, `accentFor`, `useCompanyBrand`.
-- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 90 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
+- [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 92 líneas · lo usan 4 · 4 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
 - [consent.ts](../../../apps/web/src/lib/consent.ts) · 74 líneas · lo usan 3 — Una sola fuente para la elección de cookies del navegador. Guarda la decisión y avisa a quien la necesite. Dentro: `CONSENT_KEY`, `CONSENT_EVENT`, `OPEN_COOKIE_PREFERENCES_EVENT`, `readConsent`, `applyConsent`.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 9 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 13 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.

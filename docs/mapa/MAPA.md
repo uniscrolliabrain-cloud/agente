@@ -7,6 +7,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 - **Qué hace cada archivo** está en el [mapa del código](CODIGO.md).
 - **Los temas salen** del plan del fundador y de lo que está a medias. El orden es el del plan.
 - **Después de ese commit** se retiraron 14 archivos del servidor sin uso ([#244](https://github.com/uniscrolliabrain-cloud/agente/pull/244)). Dos salen en las zonas y ya no existen: `engine/actors/professional-profile.ts` y `engine/notifications-stream.ts`.
+- **Desde entonces, 28-12-2026:** cada agente tiene su chat y una línea del tiempo; hay «borrar y olvidar»; los agentes apuntan en la agenda y hacen hojas de cálculo desde el chat, y recuerdan que lo hicieron; el juego tiene bosque, Nácar y Aérea, y mapa con teletransporte. Lo hecho y lo que falta, en [Terminar todo](../pendientes/TERMINAR.md).
 - **Al cerrar un tema**, cambia su estado aquí en el mismo PR. Si hay que rehacer enlaces, fíjalos al commit nuevo.
 
 ## Índice
@@ -42,6 +43,7 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 
 - [16. Interruptores con su etiqueta](#16-interruptores-con-su-etiqueta)
 - [17. Lo reservado: 34 espacios](#17-lo-reservado-34-espacios)
+- [18. El libro de Agntia](#18-el-libro-de-agntia)
 
 **Todo lo demás**
 
@@ -295,6 +297,20 @@ Para orientar a cualquier agente antes de tocar el código. Cada tema dice qué 
 - [Las fichas propias](https://github.com/uniscrolliabrain-cloud/agente/blob/a33b6f0e96af85fb079904fc21a17d84df312006/packages/domain/src/fichas.ts#L39-L42) · `packages/domain/src/fichas.ts:39-42`: lo que se usa hoy
 
 **Hecho cuando:** se decide y queda escrito en este mapa.
+
+## 18. El libro de Agntia
+
+**Qué quiero:** un libro interactivo dentro de la app, como una wiki, que explique cada detalle del software y al que se le pregunte cualquier duda.
+
+**Estado:** hecho. Casi todo se saca del propio código al publicar: cada aplicación, orden, receta, ruta, aviso, interruptor, caja de datos, prueba, archivo y función. A mano solo se escribe la explicación sencilla. [Cómo funciona](../manual/LIBRO.md).
+
+**Dónde mirar:**
+
+- [El generador](../../scripts/libro/generar.ts): lee el programa y hace las páginas, sin modelos ni red
+- [Los textos escritos a mano](../../packages/domain/src/libro-textos.ts)
+- [Lo que usan los agentes](../../apps/server/src/libro-tools.ts): buscar, abrir y leer el código
+
+**Hecho cuando:** sigue así. Si aparece una aplicación sin explicación, falla una prueba.
 
 ## Inventario por zonas
 
