@@ -16,6 +16,8 @@ export const listTerminals = () => call<TerminalList>("");
 export const createTerminal = (target: TerminalTarget, cols: number, rows: number) => call<CodeTerminal>("", { target, cols, rows });
 export const closeTerminal = (id: string) => call(`/${id}/close`, {});
 export const pasteInTerminal = (id: string, text: string) => call(`/${id}/paste`, { text });
+/** Una foto ya subida, al terminal: llega como archivo y se escribe su ruta. */
+export const photoToTerminal = (id: string, archivo: string) => call<{ path: string }>(`/${id}/photo`, { archivo });
 export const resizeTerminal = (id: string, cols: number, rows: number) => call(`/${id}/resize`, { cols, rows });
 /** ASISTENTE_VOZ_V1 - escrito y enviado de una vez, solo si ese agente sigue delante y no pide permiso. */
 export const sayInTerminal = (id: string, agent: "claude" | "codex", text: string) => call<{ seq: number }>(`/${id}/say`, { agent, text });

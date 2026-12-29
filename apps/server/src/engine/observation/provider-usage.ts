@@ -45,6 +45,20 @@ export async function observeProviderCall<T>(db:Store,scope:UsageScope,call:(obs
     try{ if(!db.afterCommit(persist)) persist(); }catch{ console.warn("[observation] provider usage persistence failed"); }
   }
 }
+/** GASTO_A_LA_VISTA_V1 - lo que se paga por pieza y no por palabras (imágenes, vídeos) o ya viene con su precio. */
+export async function apuntaCoste(db: Store, tenantId: string, c: { persona: string | null; model: string; usd: number }): Promise<void> {
+  if (!(c.usd > 0)) return;
+  await withCognitionTenant(db, tenantId, () => db.put(tenantId + ":observation", PROVIDER_USAGE_KIND, { id: randomUUID(), tenantId, lane: "fast", persona: c.persona, correlation: null, at: new Date().toISOString(), outcome: "returned", provider: "openrouter", model: c.model, inputTokens: null, outputTokens: null, usd: c.usd }))
+    .catch(() => console.warn("[observation] provider usage persistence failed"));
+}
+export interface UsoDeModelo { lane: string; persona: string | null; provider: string | null; model: string | null; calls: number; inputTokens: number; outputTokens: number; usd: number }
+export async function usoPorModelo(db: Store, tenantId: string, from: string): Promise<UsoDeModelo[]> {
+  const rows = await withCognitionTenant(db, tenantId, () => db.rawQuery<Record<keyof UsoDeModelo, string | number | null>>(`
+    SELECT data->>'lane' AS lane, data->>'persona' AS persona, data->>'provider' AS provider, data->>'model' AS model, count(*)::int AS calls,
+    coalesce(sum((data->>'inputTokens')::bigint),0) AS "inputTokens", coalesce(sum((data->>'outputTokens')::bigint),0) AS "outputTokens", coalesce(sum((data->>'usd')::numeric),0) AS usd
+    FROM records WHERE owner=$1 AND kind=$2 AND data->>'tenantId'=$3 AND data->>'at' >= $4 AND data->>'model' IS NOT NULL GROUP BY 1,2,3,4`, [tenantId + ":observation", PROVIDER_USAGE_KIND, tenantId, from]));
+  return rows.map((r) => ({ lane: String(r.lane), persona: r.persona as string | null, provider: r.provider as string | null, model: r.model as string | null, calls: Number(r.calls), inputTokens: Number(r.inputTokens), outputTokens: Number(r.outputTokens), usd: Number(r.usd) }));
+}
 export async function providerUsageCensus(db:Store,tenantId:string,period:{from:string;until:string}){
   return withCognitionTenant(db,tenantId,async()=>{
     const rows=await db.rawQuery<{lane:string;persona:string|null;provider:string|null;model:string|null;calls:number;reported:number;inputTokens:number|null;outputTokens:number|null}>(`

@@ -7,6 +7,7 @@ import type { Store } from "./db.ts";
 import { NAMES, PROFESSIONALS, professionalOf, type Professional } from "./engine/agents/personas/professional-brief.ts";
 import { AppError } from "./errors.ts";
 import { type LaneProfile, OPENROUTER_BASE_URL } from "./llm-config.ts";
+import type { Gasto } from "./motores-gasto.ts";
 import { modelosDeAgente, openRouterLaneKey } from "./modelos.ts";
 
 /** «casa/…» es de esta máquina, «gratis/…» es Gemini con su llave gratis, «nvidia-gratis/…» es NVIDIA con la suya y el resto son ids de OpenRouter. */
@@ -105,11 +106,12 @@ export class Motores {
 }
 
 type Vars = { Variables: { owner: string; ctx: { tenantId: string } } };
-export function motoresRoutes(motores: Motores, dirige: (owner: string, tenantId: string) => Promise<boolean>, conversa: (tenantId: string, owner: string, person: Professional) => boolean) {
+export function motoresRoutes(motores: Motores, dirige: (owner: string, tenantId: string) => Promise<boolean>, conversa: (tenantId: string, owner: string, person: Professional) => boolean, gasto?: (tenantId: string) => Promise<Gasto>) {
   const app = new Hono<Vars>(), cambio = z.strictObject({ modelo: z.string().max(120).regex(MOTOR_ID).nullable().optional(), encendido: z.boolean().optional() });
   const ficha = (c: Context<Vars>) => { const { tenantId } = c.get("ctx"), owner = c.get("owner"); return motores.ficha(tenantId, (person) => conversa(tenantId, owner, person)); };
   app.use("*", async (c, next) => { if (!await dirige(c.get("owner"), c.get("ctx").tenantId)) throw new AppError("Esto solo lo cambia quien dirige", 403); await next(); c.header("Cache-Control", "no-store"); });
   app.get("/", async (c) => c.json(await ficha(c)));
+  app.get("/gasto", async (c) => { if (!gasto) throw new AppError("No existe", 404); return c.json(await gasto(c.get("ctx").tenantId)); });
   app.put("/:quien", async (c) => {
     const todos = c.req.param("quien") === "todos", quien = QUIENES.find((q) => q === c.req.param("quien")), input = cambio.safeParse(await c.req.json().catch(() => null));
     if (!quien && !todos) throw new AppError("No existe", 404);
