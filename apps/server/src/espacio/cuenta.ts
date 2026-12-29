@@ -20,8 +20,8 @@ export const FRESH_MS = 30 * 60 * 1000;
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 /** Direcciones que no son de una persona: las de los agentes y las que otros usan para hacerse pasar por la empresa. */
 const RESERVED = new Set([...Object.values(AGENT_LOCAL), "hola", "info", "admin", "administrador", "soporte", "seguridad", "facturas", "noreply", "no-reply", "postmaster", "abuse", "webmaster", "agntia"]);
-const personal = localPart.refine((v) => !RESERVED.has(v), "Esa dirección está reservada");
-const password = z.string().min(10, "Usa al menos 10 caracteres").max(200);
+export const personal = localPart.refine((v) => !RESERVED.has(v), "Esa dirección está reservada");
+export const password = z.string().min(10, "Usa al menos 10 caracteres").max(200);
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "El enlace no es válido");
 
 export interface Account { id: string; userId: string; tenantId: string; ready: boolean; invite: { digest: string; expiresAt: number } | null; createdAt: string }
@@ -87,6 +87,29 @@ export class Accounts {
     if (!await this.db.compareAndSwap<Account>("system", KIND, account.id, { invite: account.invite }, { invite: { digest: digest(secret), expiresAt: Date.now() + INVITE_MS } })) throw new AppError("Ha cambiado en otro sitio. Prueba otra vez.", 409);
     // Va detrás de «#»: así no llega a los registros del servidor ni a otras páginas.
     return `${this.deps.config.publicUrl.replace(/\/$/, "")}/#estrenar=${secret}`;
+  }
+  async libre(local: string): Promise<string> {
+    const email = `${local}@${this.deps.domain}`;
+    if (await this.db.get("system", KIND, email) || await this.deps.users.getByEmail(email)) throw new AppError(`La dirección ${email} ya está ocupada`, 409);
+    return email;
+  }
+  /** Crea a la persona, su dirección y su sitio en la empresa. Sin `clave`, queda pendiente de que la elija con su enlace. */
+  private async alta(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave?: string): Promise<{ account: Account; user: User }> {
+    const email = await this.libre(local), { users, tenants } = this.deps;
+    // Sin clave, la inicial es aleatoria y nadie la conoce: la suya la elige con el enlace.
+    const user = await users.create({ email, name: nombre, password: clave ?? randomBytes(32).toString("base64url"), role: "user" });
+    let account: Account;
+    try { account = await this.create(email, user.id, tenantId, clave !== undefined); await tenants.addMembership(user.id, tenantId, role); await tenants.setMembership(user.id, tenantId); }
+    catch (error) { await users.remove(user.id).catch(() => undefined); throw error; }
+    return { account, user };
+  }
+  async incorpora(nombre: string, local: string, tenantId: string): Promise<{ direccion: string; enlace: string; user: User }> {
+    const { account, user } = await this.alta(nombre, local, tenantId, "member");
+    return { direccion: account.id, enlace: await this.invite(account), user };
+  }
+  /** Solo para el espacio de juegos: el fundador pone la primera contraseña de las dos cuentas de su familia. */
+  async incorporaConClave(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave: string): Promise<string> {
+    return (await this.alta(nombre, local, tenantId, role, clave)).account.id;
   }
   async create(address: string, userId: string, tenantId: string, ready: boolean): Promise<Account> {
     const made = await this.db.insertIfAbsent<Account>("system", KIND, { id: address, userId, tenantId, ready, invite: null, createdAt: new Date().toISOString() });
@@ -159,15 +182,10 @@ export function accountRoutes(accounts: Accounts) {
   });
   app.post("/personas", async (c) => {
     await boss(c);
-    const input = await read(c, z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal })), tenantId = c.get("ctx").tenantId, email = `${input.direccion}@${accounts.deps.domain}`;
-    if (await db.get("system", KIND, email) || await users.getByEmail(email)) throw new AppError("Esa dirección ya está ocupada", 409);
-    // La contraseña inicial es aleatoria y nadie la conoce: la suya la elige con el enlace.
-    const user = await users.create({ email, name: input.nombre, password: randomBytes(32).toString("base64url"), role: "user" });
-    let account: Account;
-    try { account = await accounts.create(email, user.id, tenantId, false); await tenants.addMembership(user.id, tenantId, "member"); await tenants.setMembership(user.id, tenantId); }
-    catch (error) { await users.remove(user.id).catch(() => undefined); throw error; }
+    const input = await read(c, z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal })), tenantId = c.get("ctx").tenantId;
+    const { user, direccion, enlace } = await accounts.incorpora(input.nombre, input.direccion, tenantId);
     await accounts.deps.mailbox?.(c.get("owner"), tenantId, input.direccion, user).catch((error: unknown) => backgroundFailure("agntia account mailbox", error));
-    return c.json({ direccion: email, enlace: await accounts.invite(account) }, 201);
+    return c.json({ direccion, enlace }, 201);
   });
   /** Otro enlace para quien lo perdió u olvidó su contraseña. */
   app.post("/personas/:direccion/enlace", async (c) => { await boss(c); const a = await person(c); if (a.userId === c.get("owner")) throw new AppError("Tu contraseña se cambia desde tu cuenta", 409); return c.json({ direccion: a.id, enlace: await accounts.invite(a) }); });

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-798 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+799 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -323,6 +323,7 @@
 - [hojas.test.ts](../../../tests/hojas.test.ts) · 1 — hojas: privadas hasta compartirlas, con control de versión
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
+- [juego.test.ts](../../../tests/juego.test.ts) · 3 — el puente del juego nunca es el del fundador
 - [juntos.test.ts](../../../tests/juntos.test.ts) · 3 — una ficha y su aviso quedan juntos, o ninguno
 - [jwt-authz.test.ts](../../../tests/jwt-authz.test.ts) · 10 — un JWT valido sin membresia no entra; con la membresia dada de alta, entra en ese tenant
 - [kernel-coherence.test.ts](../../../tests/kernel-coherence.test.ts) · 12 — el tenant del contexto manda aunque el resolver cambie entre operaciones

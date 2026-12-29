@@ -29,6 +29,8 @@ export const MODELOS: ModelosConfig = {
     // juan: { modelo: "deepseek/deepseek-v3.2", reserva: ["meta/muse-spark-1.3-contributor"] },
   },
   empresas: {
+    // El espacio de juegos: Gonzo contesta con el mismo modelo que en Agntia.
+    juego: { principal: { modelo: "meta/muse-ember-1.1", reserva: ["deepseek/deepseek-v4-flash"] } },
     // Ejemplo: solo en agntia-iadev.
     // "agntia-iadev": { antonia: { modelo: "qwen/qwen3-235b-a22b-2507" } },
   },
