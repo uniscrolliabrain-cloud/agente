@@ -51,6 +51,37 @@ Esta tabla es conceptual; los enumerados y transiciones concretas se consultan e
 
 Ejemplo: si una petición de escritura se interrumpe después de despacharse, conservar la identidad de operación, investigar su resultado y evitar un nuevo envío automático hasta resolver la incertidumbre.
 
+### ¿Se hizo? Un solo recibo
+
+`GET /api/operations/receipts/:id` junta la decisión, la tarea y las reservas del efecto ([effects.ts](../../apps/server/src/engine/authority/effects.ts)). No guarda otra verdad. Lo ve quien lo pidió y quien puede aprobar.
+
+| Estado | Qué quiere decir |
+|---|---|
+| `pending_approval`, `denied`, `approved`, `started` | Espera el sí, no se permitió, aprobado sin empezar, en marcha |
+| `accepted_unconfirmed` | Fuera lo aceptaron. No es «hecho» |
+| `confirmed`, `partial`, `no_effect` | Consta que se hizo, que se hizo una parte, o que no salió |
+| `uncertain` | No se sabe, o las pruebas se contradicen. No se repite solo |
+| `reconciled_executed`, `reconciled_not_executed` | Una persona lo comprobó |
+
+Lo incierto y lo aceptado se aclaran con `POST …/receipts/:id/reconcile` y `outcome` (`executed` o `not_executed`). Solo quien puede aprobar, una vez, y sin repetir ni deshacer nada. La reserva conserva lo que demostró; al lado queda quien lo aclaró.
+
+### Publicar y retirar un procedimiento v2
+
+Solo el dueño de la empresa, y nunca un agente. `POST /api/operations/procedures` enseña qué cambiaría; con `confirm: true` lo publica. `POST …/procedures/:id/retire` lo retira. `GET /api/operations/procedures` da el historial con autor.
+
+Una versión no se cambia por dentro: `PROCEDURE_VERSION_CONFLICT`. Volver a una anterior es publicarla otra vez. Retirarlo, o quitarlo del puesto, para lo aprobado que aún no ha salido; publicar otra versión, no. Slow ve hasta 20 procedimientos y 20 capacidades por puesto; lo que no cabe queda en el registro.
+
+### Qué recuerda quien contesta
+
+| Memoria | Quién la escribe | Quién la lee | De quién es | Cómo se quita |
+|---|---|---|---|---|
+| Lo decidido y lo hecho | `ReceiptMemoryProjector`, al leer el diario | El chat, y la pantalla Conocimiento | De la persona para la que se trabaja | «Borrar y olvidar», o retirar el recuerdo |
+| Lección de un fallo | El mismo; nunca de algo en duda | El chat | De esa persona | Igual, y al caducar su recuerdo |
+| Aviso de la campana | `publishOutcome` y el repaso de avisos | La campana | De esa persona | Al borrar el aviso |
+| Decisión, reserva y recibo | La puerta y el ejecutor | El recibo | De la empresa | No se borra con un chat |
+
+Elia, Agntia Code y Gonzo tienen lo suyo aparte. Si la memoria se atasca, sale en Estado y no se da por recordado.
+
 ## Procedimientos v1: pasos `calculate` y `capability`
 
 Al conjunto cerrado de herramientas de los procedimientos v1 se añaden dos pasos, registrados como herramientas y sujetos a la misma allowlist (`allowedTools`), al mismo fence y a las mismas vistas:

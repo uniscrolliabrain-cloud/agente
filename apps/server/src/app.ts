@@ -60,7 +60,10 @@ import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { openRouterLaneKey } from "./modelos.ts";
-import { montaEstudio } from "./estudio-app.ts";
+import { type CreaConIa, montaEstudio } from "./estudio-app.ts";
+import { creacionesDe, crearToolset, lleva } from "./crear-tools.ts";
+import { creaGasto } from "./motores-gasto.ts";
+import { apuntaCoste } from "./engine/observation/provider-usage.ts";
 import { MediaSession, authorizeMedia, cookieSecure, readCookie } from "./code/video-media-session.ts";
 import { logContext } from "./log.ts";
 import { Files, MEDIA_MAX_BYTES } from "./files.ts";
@@ -82,7 +85,7 @@ import { talkIdOf } from "./engine/agents/personas/professional-brief.ts";
 import { antesalaRoutes, interruptor } from "./antesala.ts";
 import { DE_FUERA } from "./elia-motor.ts";
 import { esGratis, Motores, motoresRoutes, perfilDe, pregunta } from "./motores.ts";
-import { Despertador } from "./despertador.ts";
+import { Despertador, enAlarma } from "./despertador.ts";
 import { UserPresence, asksForWork, pauseAfterMs } from "./engine/user-presence.ts";
 import { backgroundFailure } from "./log.ts";
 import { ComposioClient } from "../../../packages/integrations/src/composio.ts";
@@ -134,7 +137,10 @@ import { AuthorityGate, digest as authorityDigest } from "./engine/authority/gat
 import { knowledgeRecordingCapability } from "./engine/knowledge-recording-runtime.ts";
 import { MAX_RECORDING_BYTES } from "./engine/knowledge-recording.ts";
 import { captureTrigger, setCapture } from "./engine/knowledge-capture.ts";
-import { createGatePorts } from "./engine/authority/adapters.ts";
+import { createGatePorts, createProcedureAdmin } from "./engine/authority/adapters.ts";
+import { outcomeEffect } from "./engine/authority/effects.ts";
+import { notificationsListener, retrySetAside } from "./engine/events/consumers/notifications.ts";
+import { reactionsListener } from "./engine/reactions/engine.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
 import {
@@ -312,7 +318,7 @@ export async function createApp(
       })
     : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
-    tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
+    tenantForOwner: (owner) => tenantService.tenantForEvent(owner),
     ...(browserPush ? { browserNotice: browserPush.schedule } : {}),
   });
   const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
@@ -611,6 +617,8 @@ export async function createApp(
   };
   const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
+  agent.reconcileOperation = (...args) => authorityGate.reconcile(...args);
+  agent.operationEffect = async (tenantId, receiptId) => outcomeEffect(await runInTenantScope({ tenantId, actorId: "kernel" }, () => authorityGate.provenStage(receiptId, tenantId)));
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
@@ -1324,9 +1332,14 @@ export async function createApp(
   // CHAT_FOTOS_V1 - ver las fotos del chat, igual para LAIA y para los demás.
   agent.chatImages = (scope, owner, messages, onlyNow) => chatSight(files, scope, owner, messages, onlyNow);
   if (cognitionV2) cognitionV2.chatImages = agent.chatImages;
+  // CREAR_EN_EL_CHAT_V1 - imágenes y vídeos cuestan dinero: solo el fundador, y nunca en una alarma. Guardar archivos, cualquiera los suyos.
+  let creaConIa: CreaConIa | undefined;
+  const crear = async (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, turn: { threadId: string; messageId?: string | undefined; personaId?: string | undefined }) =>
+    crearToolset({ db: tdb, files, drive }, creaConIa && !enAlarma() && scope.actorId === owner && await isFounderIdentity(owner, scope.tenantId) ? creaConIa : undefined, scope, owner, turn, signal, loHizo(bus, owner), (c) => apuntaCoste(db, scope.tenantId, c));
+  agent.crear = crear;
   if (cognitionV2) cognitionV2.chatTools = async (scope, owner, signal, threadId, personaId, messageId) => {
     const sets = (await Promise.all([recallToolset(cognitionV2, tdb, scope, owner, threadId, signal, messageId), professionalReadings(agent, scope, owner, threadId, signal), workToolset(agent, scope, owner, signal), encargoToolset(agent, tdb, personaRegistry, scope, owner, signal, { threadId, messageId, personaId }), github.toolset(scope, owner, signal), mailToolset(mail, scope, owner, signal, personaId),
-      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal)])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
+      viewToolset(tdb, { tenantId: scope.tenantId, owner }, readViews, { threadId, messageId: messageId ?? "", ...(personaId ? { personaId } : {}) }, signal), crear(scope, owner, signal, { threadId, messageId, personaId })])).filter((set) => set !== null).concat(await companyTools(scope, owner, signal, personaId));
     return sets.length ? { tools: sets.flatMap((set) => set.tools), instructions: sets.map((set) => set.instructions).join("") } : null;
   };
   // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
@@ -1403,7 +1416,9 @@ export async function createApp(
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
-  montaEstudio(app as never, { puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
+  creaConIa = montaEstudio(app as never, {
+    lleva: async (c, que, donde, nombre) => { const scope = c.get("ctx") as { tenantId: string }, n = await lleva({ db: tdb, files, drive }, { tenantId: scope.tenantId, actorId: c.get("owner") as string }, que, donde, { nombre }); return `Guardado en ${donde === "drive" ? "Drive" : "la mediateca"}: ${n.nombre}`; },
+    puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
     ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
@@ -1423,7 +1438,7 @@ export async function createApp(
     const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
     const videoBrandPut = /^\/video\/brand$/;
     const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|polish|clean-speech|shorts|see|auto-zoom|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|polish|clean-speech|shorts|see|auto-zoom|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close|photo)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "DELETE" && videoDelete.test(path) || method === "PUT" && videoBrandPut.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
       return c.json({ error: "code_route_denied" }, 404);
@@ -1451,6 +1466,15 @@ export async function createApp(
           headers: { "content-type": "text/event-stream", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" },
         });
       } catch { cut.abort(); return c.json({ error: "code_unavailable" }, 503); }
+    }
+    // FOTO_AL_TERMINAL_V1 - la foto ya está subida: aquí solo llega su id, y se la lleva el terminal que está delante.
+    if (method === "POST" && /^\/terminals\/t-[a-f0-9]{8}\/photo$/.test(path)) {
+      const { archivo } = z.strictObject({ archivo: z.uuid() }).parse(await c.req.json().catch(() => null));
+      const file = await files.get(principal.owner, archivo), bytes = await files.bytes(principal.owner, archivo, principal.tenantId);
+      try {
+        const response = await fetch(base + path, { method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000), headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ name: file.name, data: bytes.toString("base64") }) });
+        return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+      } catch { return c.json({ error: "code_unavailable" }, 503); }
     }
     // CODE_VIDEO_V1 - fotogramas y videos ya montados, sin pasar por la memoria del servidor.
     if (videoFile.test(path)) {
@@ -1655,10 +1679,10 @@ app.post("/api/billing/customer", async (c) => {
   // ELIA_V1 - la charla con Elia; su modelo corre en esta máquina.
   const dirige = async (owner: string, tenantId: string) => (await quienEs(owner, tenantId))?.dirige ?? false;
   app.route("/api/antesala", antesalaRoutes(antesala, ({ tenantId, owner, persona }) => persona ? isFounderIdentity(owner, tenantId) : Promise.resolve(false)));
-  app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null));
+  app.route("/api/motores", motoresRoutes(motores, dirige, (tenantId, owner, person) => talkIdOf(personaRegistry, tenantId, person, owner) !== null, creaGasto(db)));
   app.route("/api/elia", eliaRoutes(createElia({ db: tdb, memory, dirige, motores, nameOf: async (owner) => (await users.getById(owner))?.name.trim().split(/\s+/)[0], ...(options.eliaFetch ? { fetch: options.eliaFetch } : {}) })));
   // MODELOS_CHAT_V1 - charla directa con cada modelo, sin herramientas ni datos de la empresa.
-  app.route("/api/modelos", modelosChatRoutes({ db: tdb, files, dirige, ...(options.modelosFetch ? { fetch: options.modelosFetch } : {}) }));
+  app.route("/api/modelos", modelosChatRoutes({ db: tdb, files, dirige, apunta: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: "modelos", model, usd }), ...(options.modelosFetch ? { fetch: options.modelosFetch } : {}) }));
   // DESPERTADOR_V1 - las alarmas de la agenda. El reloj solo lo arranca index.ts; aquí se monta.
   const despertador = new Despertador(tdb, {
     chat: (owner) => chatAgent(config, agent, owner, automationThreads),
@@ -1676,7 +1700,7 @@ app.post("/api/billing/customer", async (c) => {
       ? founderBoard(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) : null, despertador));
   // FICHA_PROFESIONAL_V1 - su historia, sus procedimientos y su trabajo registrado.
   app.route("/api/profesionales", professionalRoutes(tdb, personaRegistry, async (scope) => cognitionV2?.knowledge?.company(scope) ?? null));
-  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews));
+  app.route("/api/chat-views", chatViewsRoutes(tdb, readViews, (scope, threadId) => creacionesDe({ db: tdb, files }, scope, threadId)));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   const olvido = new Olvido(tdb, db, cognitionV2 ? cognitionV2.context : null);
   // CHATS_SEMANALES_V1 - solo lo arranca index.ts, y solo con CHATS_SEMANALES=1.
@@ -1791,8 +1815,12 @@ app.post("/api/billing/customer", async (c) => {
   const observedInstallations = Object.freeze(installedCapabilityEvidence.map(entry => ({ ...entry,
     version: entry.pin?.version ?? "NO_DATA", state: entry.pin ? "registered_with_pin" : "registered_unpinned" })));
   setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => observedInstallations });
-  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
-  app.route("/api/operations", authorityRoutes(authorityGate));
+  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, isFounder,
+    async retrySetAside(tenantId, id, eventId) {
+      const listener = [notificationsListener(tdb), reactionsListener(agent.reactions)].find((l) => l.id === id);
+      return listener ? retrySetAside(tdb, tenantId, listener, eventId) : false;
+    }, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
+  app.route("/api/operations", authorityRoutes(authorityGate, createProcedureAdmin({ service: agent, tenants: tenantService })));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

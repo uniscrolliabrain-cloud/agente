@@ -63,6 +63,14 @@ it("la app: solo el dueño, solo rutas conocidas y la voz con su llave fuera del
 it("apagado, el Estudio se dice apagado y no deja hacer nada", async () => {
   const app = new Hono().route("/estudio", rutasEstudio(undefined)); assert.deepEqual(await (await app.request("/estudio")).json(), { enabled: false }); assert.equal((await app.request("/estudio/proyectos", { method: "POST", body: "{}" })).status, 403);
 });
+it("guardar desde el chat de Code: lo adjunto y lo hecho en el Estudio llegan a la app con su dueño", async (t) => {
+  const e = await hace(t), motor = new Hono().route("/estudio", rutasEstudio(e)), llevado: unknown[] = []; process.env.CODE_PROXY_ENABLED = "1"; t.after(() => { delete process.env.CODE_PROXY_ENABLED; });
+  const app = new Hono(); montaEstudio(app as never, { puerta: async () => ({ base: "http://puente.example", llave: "x".repeat(40) }), http: (async (u: string | URL | Request, i?: RequestInit) => motor.request(String(u).slice("http://puente.example".length), i)) as typeof fetch,
+    lleva: async (_c, que, donde, nombre) => { llevado.push({ ...("bytes" in que ? { bytes: que.bytes.length } : que), donde, nombre }); return "Guardado en Drive"; } });
+  const m = await e.sube(PNG, { nombre: "Zorro", mime: "image/png", quien: "ia" }), usa = async (args: unknown) => { const r = e.mcp({ revoked: false }, { id: 1, method: "tools/call", params: { name: "guardar", arguments: args } }); for (let i = 0; i < 5; i++) { await new Promise((ya) => setTimeout(ya, 20)); await app.request("/api/code/estudio/latido", { method: "POST" }); } return JSON.stringify(await r); };
+  assert.match(await usa({ medio: m.id, donde: "drive" }), /Guardado en Drive/); assert.match(await usa({ adjunto: "5f0c2b6e-0000-4000-8000-000000000000", donde: "mediateca", nombre: "foto.jpg" }), /Guardado/); assert.match(await usa({ donde: "drive" }), /uno de los dos/);
+  assert.deepEqual(llevado, [{ bytes: PNG.length, donde: "drive", nombre: "Zorro.png" }, { archivo: "5f0c2b6e-0000-4000-8000-000000000000", donde: "mediateca", nombre: "foto.jpg" }]);
+});
 it("dibujar y filmar con IA: el modelo elegido, el precio con tope y la llave solo a OpenRouter", async (t) => {
   const e = await hace(t), motor = new Hono().route("/estudio", rutasEstudio(e)), R = "/api/code/estudio", MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(40)]); process.env.CODE_PROXY_ENABLED = "1"; t.after(() => { delete process.env.CODE_PROXY_ENABLED; });
   const fuera: { url: string; body: Record<string, unknown> | null }[] = []; let estado = 200, mira = "https://openrouter.ai/api/v1/videos/uno", vueltas = 0;

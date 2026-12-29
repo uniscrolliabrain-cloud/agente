@@ -19,7 +19,7 @@ const FOUNDER = { CODE_BRIDGE_URL: "http://127.0.0.1:8789", CODE_BRIDGE_TOKEN: "
 const SUYO = { CODE_BRIDGE_URL_JUEGO: "http://127.0.0.1:8790", CODE_BRIDGE_TOKEN_JUEGO: "llave-del-juego" };
 
 test("el puente del juego nunca es el del fundador", () => {
-  assert.deepEqual(puertaDelJuego({ ...FOUNDER, ...SUYO }), { base: "http://127.0.0.1:8790", llave: "llave-del-juego" });
+  assert.deepEqual(puertaDelJuego({ ...FOUNDER, ...SUYO }), { base: "http://127.0.0.1:8790", llave: "llave-del-juego", sinIa: true });
   assert.equal(puertaDelJuego(FOUNDER), "sin_puente");
   assert.equal(puertaDelJuego({ ...FOUNDER, ...SUYO, CODE_BRIDGE_URL_JUEGO: FOUNDER.CODE_BRIDGE_URL }), "sin_puente");
   assert.equal(puertaDelJuego({ ...FOUNDER, ...SUYO, CODE_BRIDGE_TOKEN_JUEGO: FOUNDER.CODE_BRIDGE_TOKEN }), "sin_puente");
@@ -28,7 +28,7 @@ test("el puente del juego nunca es el del fundador", () => {
 
 test("solo se abre lo de la lista", () => {
   for (const ruta of ["/api/threads", "/api/copilotkit/agent/x/run", "/api/mundos/piezas", "/api/code/health"]) assert.ok(abiertoEnJuego("GET", ruta, false), ruta);
-  for (const ruta of ["/api/correo", "/api/fichas", "/api/admin/tenants", "/api/company/members", "/api/codeX", "/api/nuevo"]) assert.ok(!abiertoEnJuego("GET", ruta, true), ruta);
+  for (const ruta of ["/api/correo", "/api/fichas", "/api/admin/tenants", "/api/company/members", "/api/codeX", "/api/modelos/gpt/decir", "/api/nuevo"]) assert.ok(!abiertoEnJuego("GET", ruta, true), ruta);
   assert.ok(!abiertoEnJuego("DELETE", "/api/threads/uno", false));
   assert.ok(abiertoEnJuego("DELETE", "/api/threads/uno", true));
 });

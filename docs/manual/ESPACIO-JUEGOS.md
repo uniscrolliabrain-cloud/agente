@@ -18,13 +18,13 @@ La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que 
 
 ## Interfaz
 
-Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Maya; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
+Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Gonzo; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
 
 ## Maya y Gonzo
 
-Maya programa y Gonzo inventa. Quien dirige cambia su frase, su carácter y lo que saben en «Cómo son Maya y Gonzo». Detrás van siempre, y no se cambian desde la app, cómo se programa en Roblox y los límites con un menor (`apps/server/src/juego-gonzo.ts`). Por dentro, el chat de Maya es el hilo del agente `laia` y el de Gonzo, el de `lucas`. No es la Elia de Agntia: no lleva su historia ni su motor.
+Maya ayuda con el cole y acompaña; Gonzo enseña a programar. Quien dirige cambia su frase, su carácter y lo que saben en «Cómo son Maya y Gonzo». Detrás van siempre, y no se cambian desde la app, cómo se programa en Roblox y los límites con un menor (`apps/server/src/juego-gonzo.ts`). Por dentro, el chat de Maya es el hilo del agente `laia` y el de Gonzo, el de `lucas`. No es la Elia de Agntia: no lleva su historia ni su motor.
 
 Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. No tienen herramientas de correo, archivos de empresa ni tareas.
 
@@ -50,3 +50,5 @@ Solo el dueño del espacio: `GET /api/juego/chats` y `GET /api/juego/chats/:pers
 Suspender la empresa `juego` en el panel de empresas corta a las dos personas en la siguiente petición.
 
 Prueba: `tests/juego.test.ts`.
+
+Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).

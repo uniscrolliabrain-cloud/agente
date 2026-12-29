@@ -9,6 +9,7 @@ const engines=["codex"] as const;
 export const previewModels:readonly CodeModel[]=[
 {id:"amazon/ergo-1.0",label:"Amazon Ergo",provider:"openrouter",engines,configured:false},
 {id:"qwen/qwen3-coder-next",label:"Qwen Coder Next",provider:"openrouter",engines,configured:false},
+{id:"deepseek/deepseek-v4.1-flash-1214",label:"DeepSeek 4.1 Flash · ve fotos",provider:"openrouter",engines,configured:false},
 {id:"deepseek/deepseek-v3.2",label:"DeepSeek V3.2",provider:"openrouter",engines,configured:false},
 {id:"openai/gpt-6-luna",label:"GPT Luna",provider:"openrouter",engines,configured:false},
 {id:"openai/gpt-6.2-sol",label:"GPT Sol",provider:"openrouter",engines,configured:false}];

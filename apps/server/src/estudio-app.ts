@@ -2,18 +2,24 @@
 import type { Hono, MiddlewareHandler } from "hono";
 import { type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
 import type { PuertaCode } from "./juego.ts";
+import { AppError } from "./errors.ts";
 import { ownVoices, own, type OwnService } from "./own-speech.ts";
 
 const RUTA = /^(?:\/(?:latido|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
 const SUBE = 60 * 1024 * 1024;
-interface Encargo { id: string; tipo: "voz" | "imagen" | "clip"; voz?: string; texto?: string; descripcion?: string; modelo?: string; forma?: Forma; segundos?: number; foto?: string }
+interface Encargo { id: string; tipo: "voz" | "imagen" | "clip" | "guardar"; voz?: string; texto?: string; descripcion?: string; modelo?: string; forma?: Forma; segundos?: number; foto?: string; archivo?: string; medio?: string; donde?: "drive" | "mediateca"; nombre?: string }
+export type PideImagen = Pick<Encargo, "descripcion" | "modelo" | "forma">;
+export type PideVideo = PideImagen & Pick<Encargo, "segundos" | "foto">;
+/** Lo mismo que usa el Estudio, con su mismo tope del día, para el chat de los agentes. */
+export interface CreaConIa { dibuja: (e: PideImagen) => Promise<Uint8Array>; filma: (e: PideVideo) => Promise<Uint8Array> }
 const ROUTER = "https://openrouter.ai/api/v1";
 /** Un fallo que se cuenta tal cual a la persona. */
-class NoSale extends Error {}
+export class NoSale extends Error {}
 export interface EstudioApp {
   /** El puente de quien pide: cada espacio tiene el suyo. */ puerta: (c: Parameters<MiddlewareHandler>[0]) => Promise<PuertaCode>;
   voz?: OwnService; /** La llave de OpenRouter para dibujar y hacer vídeo. Sin ella, «En preparación»: cada uno cuesta dinero. */ ia?: { llave: string } | undefined; http?: typeof fetch; /** Cada cuánto se pregunta si el vídeo está. */ esperaMs?: number;
   /** Dónde se guarda lo gastado en el día. */ gasto?: { lee: () => Promise<{ dia: string; usd: number } | null>; guarda: (g: { dia: string; usd: number }) => Promise<unknown> };
+  /** Lleva un archivo al Drive o a la mediateca de quien está delante y dice cómo ha quedado. */ lleva?: (c: Parameters<MiddlewareHandler>[0], que: { archivo: string } | { nombre: string; bytes: Uint8Array }, donde: "drive" | "mediateca", nombre?: string) => Promise<string>;
 }
 /** PCM de 16 bits mono dentro de un WAV. */
 export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
@@ -21,7 +27,7 @@ export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
   pon(0, "RIFF"); v.setUint32(4, 36 + n, true); pon(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); pon(36, "data"); v.setUint32(40, n, true); y.set(pcm.subarray(0, n), 44); return y;
 }
 
-export function montaEstudio(app: Hono<never>, o: EstudioApp) {
+export function montaEstudio(app: Hono<never>, o: EstudioApp): CreaConIa | undefined {
   const http = o.http ?? fetch; let voces: { id: string; nombre: string }[] = [], miradas = 0;
   type Puente = (ruta: string, init?: RequestInit) => Promise<Response>;
   const puenteDe = ({ base, llave }: Exclude<PuertaCode, string>): Puente => (ruta, init = {}) => http(base + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, authorization: "Bearer " + llave } });
@@ -32,13 +38,13 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
   const devuelve = (usd: number) => uno(async () => { gasto.usd = Math.max(0, gasto.usd - usd); await o.gasto?.guarda({ ...gasto }); }).catch(() => undefined);
   const router = (ruta: string, llave: string, body?: unknown, ms = 60_000) => http(ruta.startsWith("https:") ? ruta : ROUTER + ruta, { method: body ? "POST" : "GET", redirect: "error", headers: { authorization: "Bearer " + llave, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(ms) });
   const porQue = (s: number) => new NoSale(s === 402 ? "Se ha acabado el saldo de OpenRouter." : s === 400 || s === 403 ? "La IA no ha aceptado esa descripción. Prueba con otras palabras." : s === 429 ? "Está lleno ahora mismo. Prueba en un rato." : "La IA no ha contestado bien. Prueba otra vez.");
-  async function dibuja(e: Encargo, llave: string): Promise<Uint8Array> {
+  async function dibuja(e: PideImagen, llave: string): Promise<Uint8Array> {
     const m = IMAGENES_IA.find((x) => x.id === e.modelo); if (!m) throw new NoSale("Ese modelo no existe."); await cobra(m.precio);
     const r = await router("/images", llave, { model: m.modelo, prompt: e.descripcion, aspect_ratio: e.forma ?? "1:1", provider: { data_collection: "deny" }, ...(m.id === "gpt" ? { quality: "medium" } : { resolution: "1K" }) }, 170_000);
     if (!r.ok) { await devuelve(m.precio); throw porQue(r.status); }
     const b = Buffer.from((await r.json() as { data?: { b64_json?: string }[] }).data?.[0]?.b64_json ?? "", "base64"); if (!b.length) throw new NoSale("La IA no ha dado ninguna imagen."); return b;
   }
-  async function filma(e: Encargo, llave: string): Promise<Uint8Array> {
+  async function filma(e: PideVideo, llave: string): Promise<Uint8Array> {
     const m = VIDEOS_IA.find((x) => x.id === e.modelo), s = Math.round(e.segundos ?? 0); if (!m || s < m.min || s > m.max) throw new NoSale("Ese vídeo no se puede pedir así."); const usd = m.precio * s; await cobra(usd);
     const r = await router("/videos", llave, { model: m.modelo, prompt: e.descripcion, duration: s, resolution: m.calidad, aspect_ratio: e.forma ?? "16:9", provider: { data_collection: "deny" }, ...(e.foto ? { frame_images: [{ type: "image_url", image_url: { url: e.foto }, frame_type: "first_frame" }] } : {}) });
     if (!r.ok) { await devuelve(usd); throw porQue(r.status); }
@@ -53,23 +59,27 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
     }
     throw new NoSale("El vídeo ha tardado demasiado.");
   }
-  async function atiende(e: Encargo, puente: Puente) {
+  async function atiende(e: Encargo, c: Parameters<MiddlewareHandler>[0], puente: Puente, ia = o.ia) {
     const entrega = (cuerpo: Uint8Array | null, fallo?: string) => puente(`/encargos/${e.id}`, { method: "PUT", headers: { "content-type": "application/octet-stream", ...(fallo ? { "x-fallo": encodeURIComponent(fallo) } : {}) }, body: cuerpo ? new Uint8Array(cuerpo) : new Uint8Array(1), signal: AbortSignal.timeout(60_000) }).then(() => undefined, () => undefined);
     try {
       if (e.tipo === "voz" && o.voz) {
         const r = await own(http, o.voz, "/habla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voz: e.voz, texto: e.texto, hz: 24000 }) }, 10_000, AbortSignal.timeout(170_000));
         return r?.ok ? entrega(wavDe(new Uint8Array(await r.arrayBuffer()), 24000)) : entrega(null, "La voz está ocupada. Prueba otra vez.");
       }
-      if (e.tipo === "imagen" && o.ia) return entrega(await dibuja(e, o.ia.llave));
-      if (e.tipo === "clip" && o.ia) return entrega(await filma(e, o.ia.llave));
+      if (e.tipo === "guardar" && o.lleva && e.donde) {
+        const r = e.medio ? await puente(`/medios/${e.medio}`, { signal: AbortSignal.timeout(60_000) }) : null; if (r && !r.ok) throw new NoSale("Ese archivo ya no está.");
+        return entrega(new TextEncoder().encode(await o.lleva(c, r ? { nombre: e.nombre ?? "Archivo", bytes: new Uint8Array(await r.arrayBuffer()) } : { archivo: e.archivo ?? "" }, e.donde, e.nombre)));
+      }
+      if (e.tipo === "imagen" && ia) return entrega(await dibuja(e, ia.llave));
+      if (e.tipo === "clip" && ia) return entrega(await filma(e, ia.llave));
       return entrega(null, e.tipo === "voz" ? "Las voces no están encendidas." : "Dibujar con IA está en preparación.");
-    } catch (x) { return entrega(null, x instanceof NoSale ? x.message : "No ha respondido a tiempo."); }
+    } catch (x) { return entrega(null, x instanceof NoSale || x instanceof AppError ? x.message : "No ha respondido a tiempo."); }
   }
   const pasa: MiddlewareHandler = async (c) => {
     const puerta = await o.puerta(c);
     if (puerta === "cerrada") return c.json({ error: "code_forbidden" }, 403);
     if (puerta === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
-    const puente = puenteDe(puerta);
+    const puente = puenteDe(puerta), ia = puerta.sinIa ? undefined : o.ia; // Con un menor, el dibujo por IA solo pasa por Maya, con su filtro.
     const ruta = c.req.path.slice("/api/code/estudio".length), metodo = c.req.method;
     if (!RUTA.test(ruta) || !["GET", "POST", "DELETE"].includes(metodo)) return c.json({ error: "code_route_denied" }, 404);
     if (Number(c.req.header("content-length") ?? 0) > SUBE) return c.json({ error: "body_too_large" }, 413);
@@ -77,8 +87,8 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
       if (ruta === "/latido") {
         // La pantalla está abierta: se miran las voces y se recoge lo que el motor no puede hacer sin llave.
         if (o.voz && !voces.length && Date.now() - miradas > 60_000) { miradas = Date.now(); voces = (await ownVoices(http, o.voz, AbortSignal.timeout(4000)).catch(() => [])).map((v) => ({ id: v.id, nombre: v.name.split(" · ")[0]! })); }
-        const r = await puente("/latido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voces, imagenIa: Boolean(o.ia), videoIa: Boolean(o.ia) }), signal: AbortSignal.timeout(10_000) });
-        if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e, puente); return c.json({ vale: r.ok });
+        const r = await puente("/latido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voces, imagenIa: Boolean(ia), videoIa: Boolean(ia) }), signal: AbortSignal.timeout(10_000) });
+        if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e, c, puente, ia); return c.json({ vale: r.ok });
       }
       const cabeceras: Record<string, string> = {}; for (const n of ["content-type", "range", "x-nombre", "x-licencia", "x-origen"]) { const v = c.req.header(n); if (v) cabeceras[n] = v; }
       const cuerpo = metodo === "POST" && ruta === "/medios" ? c.req.raw.body : metodo === "POST" ? await c.req.text() : null;
@@ -88,4 +98,5 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   };
   app.all("/api/code/estudio", pasa as never); app.all("/api/code/estudio/*", pasa as never);
+  const llave = o.ia?.llave; return llave ? { dibuja: (e) => dibuja(e, llave), filma: (e) => filma(e, llave) } : undefined;
 }

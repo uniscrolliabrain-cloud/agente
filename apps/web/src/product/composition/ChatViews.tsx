@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { giveOpinion, readTurnSources, type Opinion, type TurnSource, type TurnSources } from "../../api/turn-sources";
 import { useAppBridge } from "../../lib/app-bridge";
-import { readChatViews, type ChatView, type WaitingItem } from "../../api/chat-views";
+import { readChatViews, type ChatView, type Creacion, type WaitingItem } from "../../api/chat-views";
 import { ChatCard, useTurnEnd } from "../../workspaces/agenda-v1/ChatCard";
 import { Face } from "../../workspaces/agenda-v1/Task";
 import { PEOPLE, personOf, professionalOf } from "../../workspaces/agenda-v1/model";
@@ -38,6 +38,19 @@ export function ViewCard({ view, enter }: { view: ChatView; enter?: boolean }) {
       {!view.empty && <footer><p className="vw-more">Datos de las {at(view)}</p>
         {more && <button type="button" className="ag-soft" onClick={() => setOpen(true)}>{total > limit && spec.kind !== "detail" ? `Ver todo (${total})` : "Ver en grande"}</button>}</footer>}
       {open && <ViewSheet view={view} onClose={() => setOpen(false)} />}
+    </ChatCard>
+  );
+}
+
+/** CREAR_EN_EL_CHAT_V1 - la imagen o el vídeo que se ha pedido: haciéndose, hecho o por qué no ha salido. */
+function MadeCard({ made, enter }: { made: Creacion; enter?: boolean }) {
+  const person = personOf(made.person), what = made.tipo === "video" ? "Vídeo" : "Imagen";
+  return (
+    <ChatCard className="vw-card vw-made" enter={enter} person={person} title={what} note={made.estado === "marcha" ? "Haciéndose…" : made.estado === "hecho" ? "Guardado en la mediateca" : "No ha salido"} label={`${what} de ${person.name}`}>
+      {made.estado === "hecho" && made.url ? <>
+        {made.tipo === "video" ? <video src={made.url} controls playsInline preload="metadata" /> : <img src={made.url} alt={made.que} />}
+        <footer><a className="ag-soft" href={made.url} download={made.nombre}>Descargar</a></footer>
+      </> : <p role="status">{made.estado === "marcha" ? made.tipo === "video" ? "Suele tardar uno o dos minutos. Puedes seguir hablando." : "Tarda unos segundos." : made.error}</p>}
     </ChatCard>
   );
 }
@@ -82,10 +95,10 @@ const NONE: WaitingItem[] = [];
 /** Con quién se habla, dicho como en la agenda. */
 export const talkingTo = (personaId: string | undefined, name: string | null | undefined): string =>
   (personaId && professionalOf(personaId)?.id) || PEOPLE.find((p) => p.name.toLowerCase() === name?.toLowerCase())?.id || "laia";
-const NO_TURNS: TurnSources[] = [];
+const NO_TURNS: TurnSources[] = [], NO_MADE: Creacion[] = [];
 /** Se lee al abrir la conversación y cada vez que el profesional termina de hablar. */
 export function useChatViews(threadId: string | null, streaming: boolean, messages: readonly { id: string; role: string }[]) {
-  const [shown, setShown] = useState<{ thread: string; list: ChatView[]; waiting: WaitingItem[] } | null>(null);
+  const [shown, setShown] = useState<{ thread: string; list: ChatView[]; waiting: WaitingItem[]; made: Creacion[] } | null>(null);
   const [from, setFrom] = useState<{ thread: string; turns: TurnSources[] } | null>(null);
   const opening = useRef(new Set<string>()), first = useRef<string | null>(null);
   useTurnEnd(streaming, useCallback((signal: AbortSignal) => {
@@ -93,20 +106,30 @@ export function useChatViews(threadId: string | null, streaming: boolean, messag
     // Sin respuesta no se estorba a la conversación: se conserva lo que había.
     const read = () => readChatViews(threadId, signal);
     void readTurnSources(threadId, signal).then(({ turns }) => { if (!signal.aborted) setFrom({ thread: threadId, turns }); }, () => undefined);
-    void read().catch(async () => { await new Promise((go) => setTimeout(go, 1500)); signal.throwIfAborted(); return read(); }).then(({ views, waiting = [] }) => {
+    void read().catch(async () => { await new Promise((go) => setTimeout(go, 1500)); signal.throwIfAborted(); return read(); }).then(({ views, waiting = [], creaciones = [] }) => {
       if (signal.aborted) return;
-      if (first.current !== threadId) { first.current = threadId; opening.current = new Set(views.map((v) => v.id)); }
-      setShown({ thread: threadId, list: views, waiting });
+      if (first.current !== threadId) { first.current = threadId; opening.current = new Set([...views, ...creaciones].map((v) => v.id)); }
+      setShown({ thread: threadId, list: views, waiting, made: creaciones });
     }, () => undefined);
   }, [threadId]));
   const list = shown?.thread === threadId ? shown.list : null;
+  const made = shown?.thread === threadId ? shown.made : NO_MADE, pending = made.some((m) => m.estado === "marcha");
+  // Mientras algo se hace, se mira de vez en cuando; al terminar, se deja de mirar.
+  useEffect(() => {
+    if (!pending || !threadId) return;
+    const controller = new AbortController(), timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void readChatViews(threadId, controller.signal).then(({ creaciones = [] }) => setShown((now) => now?.thread === threadId ? { ...now, made: creaciones } : now), () => undefined);
+    }, 4000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [pending, threadId]);
   const turns = from?.thread === threadId ? from.turns : NO_TURNS;
   const after = useCallback((index: number, settled: boolean): ReactNode => {
     if (!settled) return null;
     const views = viewsAfter(list ?? [], messages, index).map((v) => { const old = opening.current.has(v.id); return <Settled key={v.id} now={old}><ViewCard view={v} enter={!old} /></Settled>; });
+    const creations = viewsAfter(made, messages, index).map((m) => { const old = opening.current.has(m.id); return <Settled key={m.id} now={old}><MadeCard made={m} enter={!old} /></Settled>; });
     const answered = viewsAfter(turns, messages, index), sources = answered.flatMap((t) => t.sources), last = answered.at(-1);
-    return <>{sources.length > 0 && <Sources items={sources} />}{last && <Thumbs key={last.messageId} messageId={last.messageId} given={last.opinion} />}{views}</>;
-  }, [list, turns, messages]);
+    return <>{sources.length > 0 && <Sources items={sources} />}{last && <Thumbs key={last.messageId} messageId={last.messageId} given={last.opinion} />}{views}{creations}</>;
+  }, [list, turns, made, messages]);
   /** Cuántas había al abrir: la conversación se coloca al final una vez, con ellas ya puestas. */
   return { after, ready: list !== null, waiting: shown?.thread === threadId ? shown.waiting : NONE };
 }

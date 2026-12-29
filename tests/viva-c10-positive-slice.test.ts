@@ -248,6 +248,21 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     const slowTask = await db.get<AgentTask>(tenantId+":"+owner.id,"tasks",admitted.taskId);
     assert.equal(slowTask?.status,"succeeded",slowTask?.error ?? undefined);
     assert.equal((await db.get<{status:string}>(tenantId+":"+owner.id,"actions",approvedReview.reviewId))?.status,"succeeded");
+    // INT-3 - del resultado se llega a la conversación, a quien lo aprobó y a quien lo hizo; y de la conversación, al resultado.
+    const receipt = await http(`/api/operations/receipts/${admitted.receiptId}`);
+    assert.deepEqual([receipt.stage, receipt.proposedBy, receipt.principal, receipt.approvedBy, receipt.taskId], ["confirmed", "slow", owner.id, owner.id, admitted.taskId]);
+    assert.deepEqual(receipt.cause, { conversationId: origin.threadId, ...origin });
+    assert.deepEqual(slowTask?.state.humanOrigin, origin);
+    const told = await db.rawQuery<{event:{type:string;owner:string;payload:Record<string,unknown>}}>("SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event->'payload'->'cause'->>'inputEventId'=$2 ORDER BY sequence",[tenantId,origin.inputEventId]);
+    assert.deepEqual(told.filter(row=>row.event.payload.receiptId===admitted.receiptId).map(row=>[row.event.owner,row.event.payload.event,row.event.payload.approvedBy]),
+      [[owner.id,"kernel.operation.review_opened",undefined],[owner.id,"kernel.operation.approved",owner.id]]);
+    // Ni otro hilo ni otra persona ni otra empresa pueden hacer suya esa causa.
+    const stored = await db.get<{proposal:Record<string,unknown>}>(tenantId+":kernel","operation-proposals",admitted.receiptId); assert.ok(stored);
+    for (const cause of [{ ...origin, conversationId: "otro", threadId: "otro" }, { ...origin, conversationId: origin.threadId, inputEventId: "de-otra-persona" }])
+      assert.equal(await runtime.slow.verifiesPublishedProposal({ ...stored.proposal, cause } as never), false);
+    for (const proposer of [{ kind: "slow", actorId: "otra-persona", jobId: job.id }]) assert.equal(await runtime.slow.verifiesPublishedProposal({ ...stored.proposal, proposer } as never), false);
+    assert.equal(await runtime.slow.verifiesPublishedProposal({ ...stored.proposal, tenantId: "foreign-tenant" } as never), false);
+    assert.equal(await runtime.slow.verifiesPublishedProposal(stored.proposal as never), true);
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
     // This is a separate human admission, not automatic promotion of a Slow hypothesis.
     const task=await http("/api/agent/tasks","POST",{kind:"sop",prompt:"Execute approved local procedure",roleId:role.id,input:{sopId},origin},201);

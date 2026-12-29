@@ -37,8 +37,8 @@ export function Familia({ casa, fallo, anotar }: { casa: Casa | null; fallo: str
 }
 
 const EMPEZAR: Record<Quien, string[]> = {
-  maya: ["Haz un script que dé una moneda al tocar una pieza", "¿Qué es un RemoteEvent?", "Tengo un error en la consola"],
-  gonzo: ["Dame tres ideas de juego", "Ponme un reto para hoy", "¿Cómo hago que mi obby enganche?"],
+  maya: ["Explícame las fracciones", "Hazme preguntas para un examen", "Ayúdame a organizar la semana"],
+  gonzo: ["Haz un script que dé una moneda al tocar una pieza", "¿Qué es un RemoteEvent?", "Ponme un reto para hoy"],
 };
 export function Hablar({ quien, charla, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], fin = useFinal(`${mensajes.length}${charla.streamBuf.length}`);
@@ -58,7 +58,7 @@ export function Hablar({ quien, charla, listo, idea, gastada, frase }: { quien: 
 }
 
 const TIPOS = ["Obby de saltos", "Tycoon", "Simulador", "Aventura con misiones", "Carreras", "Supervivencia"];
-/** Lo que en otros sitios se hace en Roblox Studio. Hoy se diseña y se escribe con Maya; guardar y publicar aún no está. */
+/** Lo que en otros sitios se hace en Roblox Studio. Hoy se diseña y se escribe con Gonzo; guardar y publicar aún no está. */
 export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => void }) {
   const [tipo, setTipo] = useState(TIPOS[0]!), [idea, setIdea] = useState("");
   const mia = idea.trim() ? ` Mi idea: ${idea.trim().replace(/[.\s]+$/, "")}.` : "";
@@ -69,8 +69,8 @@ export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => v
       <h2>¿Qué juego quieres?</h2>
       <div className="jg-tipos">{TIPOS.map((t) => <button key={t} type="button" aria-pressed={t === tipo} onClick={() => setTipo(t)}>{t}</button>)}</div>
       <label>Tu idea<textarea rows={3} maxLength={600} value={idea} placeholder="Un volcán que sube y hay que escapar saltando" onChange={(e) => setIdea(e.target.value)} /></label>
-      <button type="button" className="jg-boton" onClick={() => hablar("maya", pide)}>Empezar con Maya</button>
-      <button type="button" className="jg-accion" onClick={() => hablar("gonzo", `Ayúdame a pensar un juego de tipo ${tipo}.${mia}`)}><Lightbulb size={17} aria-hidden="true" />Pensarlo antes con Gonzo</button>
+      <button type="button" className="jg-boton" onClick={() => hablar("gonzo", pide)}>Empezar con Gonzo</button>
+      <button type="button" className="jg-accion" onClick={() => hablar("gonzo", `Ayúdame a pensar un juego de tipo ${tipo}.${mia}`)}><Lightbulb size={17} aria-hidden="true" />Pensar antes la idea</button>
       <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón.</p></section>
     </div>
   );
@@ -80,7 +80,7 @@ export function SinCode({ code, cerrar, hablar }: { code: (cerrar: () => void) =
   useEffect(() => { let vivo = true; apiFetch("/api/code/health").then(() => { if (vivo) setHay(true); }, () => { if (vivo) setHay(false); }); return () => { vivo = false; }; }, []);
   if (hay === null) return <p className="jg-suave" role="status">Un momento…</p>;
   if (hay) return <div className="jg-code">{code(cerrar)}</div>;
-  return <div className="jg-hoja"><section className="jg-falta"><h2>Todavía no conectado</h2><p>Agntia Code de este espacio necesita su propio sitio en el servidor, separado del de Agntia.</p></section><button type="button" className="jg-boton" onClick={hablar}>Programar con Maya</button></div>;
+  return <div className="jg-hoja"><section className="jg-falta"><h2>Todavía no conectado</h2><p>Agntia Code de este espacio necesita su propio sitio en el servidor, separado del de Agntia.</p></section><button type="button" className="jg-boton" onClick={hablar}>Programar con Gonzo</button></div>;
 }
 
 /** Solo quien dirige: los chats de cada persona con Maya y con Gonzo, para leer. */
@@ -112,7 +112,7 @@ export function ComoSon() {
       {datos && <><label>Frase de su tarjeta<input maxLength={80} value={datos.frase} onChange={(e) => setDatos({ ...datos, frase: e.target.value })} /></label>
         <label>Cómo es y qué hace<textarea rows={12} maxLength={8000} value={datos.como} onChange={(e) => setDatos({ ...datos, como: e.target.value })} /></label>
         <label>Lo que sabe (una cosa por línea)<textarea rows={6} value={sabe} onChange={(e) => setSabe(e.target.value)} /></label>
-        <p className="jg-suave">Las normas de seguridad y cómo se programa en Roblox van siempre detrás y no se cambian aquí.</p>
+        <p className="jg-suave">Las normas de seguridad, y en Gonzo cómo se programa en Roblox, van siempre detrás y no se cambian aquí.</p>
         <button type="submit" className="jg-boton" disabled={guarda}>{guarda ? "Un momento…" : "Guardar"}</button></>}
       {aviso && <p role="status">{aviso}</p>}
     </form>

@@ -12,6 +12,7 @@
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import { cognitionInstalled } from "./installed.ts";
+import { UNASSIGNED } from "../events/bus.ts";
 
 type Row = Record<string, unknown>;
 const s = (v: unknown) => (v == null ? null : String(v));
@@ -39,6 +40,21 @@ export async function busCensus(db: Store, tenantId: string) {
       problems: dead.map((d) => ({ consumer: String(d.consumer), eventId: String(d.eventId), type: s(d.type), status: String(d.status), attempts: Number(d.attempts), at: s(d.at) })) };
   }, { lastSequence: 0, events: 0, consumers: [] as { consumer: string; sequence: number | null; lag: number | null; fence: number | null; leaseOwner: string | null; leaseUntil: string | null; inbox: Record<string, number> }[],
     problems: [] as { consumer: string; eventId: string; type: string | null; status: string; attempts: number; at: string | null }[] });
+}
+
+/** APARTADOS_V1 - lo que un oyente dejó aparte y todavía nadie ha vuelto a intentar. Vale también en una empresa sin Cognition. */
+export async function setAside(db: Store, tenantId: string) {
+  const rows = await db.withRecordsTenant(tenantId, () => db.rawQuery<Row>(`SELECT data FROM records WHERE owner=$1 AND kind='events-set-aside' AND data->>'retriedAt' IS NULL ORDER BY updated_at DESC LIMIT 100`, [`${tenantId}:${tenantId}`]));
+  return rows.map(({ data }) => { const d = data as Row; return { listener: String(d.listener), eventId: String(d.eventId), type: s(d.type), at: s(d.at) }; });
+}
+/** COLA_PARADA_V1 - un evento que agotó sus intentos para su cola a propósito. Esto le da otra tanda: sigue siendo el siguiente, así que nada se salta ni se adelanta. */
+export async function retryDeadLetter(db: Store, tenantId: string, consumer: string, eventId: string): Promise<boolean> {
+  return run(db, tenantId, async (q) => (await q(`UPDATE cognition_v2_inbox SET status='retry',attempts=0,next_at=NULL WHERE tenant=$1 AND consumer=$2 AND event_id=$3 AND status='dead_letter' RETURNING event_id`, [consumer, eventId])).length === 1, false);
+}
+/** BANDEJA_SIN_EMPRESA_V1 - avisos guardados que nadie supo de qué empresa eran. Solo qué fueron, cuándo y de quién. */
+export async function unassignedEvents(db: Store) {
+  const rows = await db.withRecordsTenant(UNASSIGNED, () => db.rawQuery<Row>(`SELECT data FROM records WHERE owner LIKE $1 AND kind='system-events' ORDER BY updated_at DESC LIMIT 100`, [`${UNASSIGNED}:%`]));
+  return rows.map(({ data }) => { const e = data as Row; return { id: String(e.id), type: s(e.type), at: s(e.emittedAt), owner: s(e.owner) }; });
 }
 
 const brief = (e: Row) => { const ev = e.event as Record<string, unknown>; const p = (ev.payload ?? {}) as Record<string, unknown>;

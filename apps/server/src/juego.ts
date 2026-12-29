@@ -24,14 +24,14 @@ export async function esJuego(db: Pick<Store, "get">, tenantId: string): Promise
 }
 
 /** Lo que se abre. Todo lo demás está cerrado, también lo que se añada mañana. */
-const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|modelos|mundos|code|files|notifications|drive|hojas)(?:\/|$)/;
+const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|mundos|code|files|notifications|drive|hojas)(?:\/|$)/;
 export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): boolean {
   if (!ABIERTO.test(ruta)) return false;
   // El dueño lo ve todo: quien colabora no puede hacer desaparecer una conversación.
   return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));
 }
 
-export type PuertaCode = { base: string; llave: string } | "cerrada" | "sin_puente";
+export type PuertaCode = { base: string; llave: string; /** Sin dibujo ni vídeo por IA en el Estudio. */ sinIa?: true } | "cerrada" | "sin_puente";
 /**
  * CODE_JUEGO_V1 - el puente de Agntia Code de este espacio. Tiene su propio proceso, su carpeta y su llave: el del
  * fundador incluye una terminal con el código y las claves de Agntia, así que nunca se usa como reserva.
@@ -40,7 +40,7 @@ export function puertaDelJuego(env: NodeJS.ProcessEnv = process.env): PuertaCode
   const base = env.CODE_BRIDGE_URL_JUEGO?.trim(), llave = env.CODE_BRIDGE_TOKEN_JUEGO?.trim();
   if (!base || !llave) return "sin_puente";
   if (!/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(base) || base === env.CODE_BRIDGE_URL?.trim() || llave === env.CODE_BRIDGE_TOKEN?.trim()) return "sin_puente";
-  return { base, llave };
+  return { base, llave, sinIa: true };
 }
 
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string; userId?: string } } } };

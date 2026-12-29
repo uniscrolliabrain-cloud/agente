@@ -24,7 +24,7 @@ export async function leeAgente(db: Db, id: Quien): Promise<Agente> {
 /** El chat de LAIA es aquí el de Maya; cualquier otro, el de Gonzo. */
 export async function agenteDelChat(db: Db, owner: string, threadId?: string) {
   const hilo = threadId ? await db.get<{ id: string; agent?: string }>(owner, "threads", threadId) : null, id: Quien = hilo?.agent === "laia" ? "maya" : "gonzo";
-  return { prompt: promptDe(await leeAgente(db, id)), tools: ["remember_fact"] };
+  return { prompt: promptDe(await leeAgente(db, id), id), tools: ["remember_fact"] };
 }
 
 export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null }

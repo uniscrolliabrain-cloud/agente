@@ -152,6 +152,13 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       return c.json({id:result.id,size:result.size,sha256:result.sha256},201);
     } catch {return c.json({error:"code_attachment_stage_failed"},422);}
   });
+  app.post("/terminals/:id/photo",bodyLimit({maxSize:14*1024*1024,onError:c=>c.json({error:"body_too_large"},413)}),async c=>{
+    const id=c.req.param("id");
+    if(!/^t-[a-f0-9]{8}$/.test(id))return c.json({error:"not_found"},404);
+    if(!await terminalsEnabled())return c.json({error:"terminal_disabled"},403);
+    const response=await terminalRequest!(`/terminals/${id}/photo`,{method:"POST",body:await c.req.json(),signal:AbortSignal.timeout(20_000)});
+    return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
+  });
   // CODE_VIDEO_V1 - los videos del movil entran por trozos; el motor junta y comprueba.
   app.put("/video/projects/:project/uploads/:upload/:offset", bodyLimit({maxSize:VIDEO_PIECE,onError:c=>c.json({error:"body_too_large"},413)}), async c=>{
     const {project,upload,offset}=c.req.param();

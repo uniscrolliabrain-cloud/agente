@@ -8,8 +8,8 @@ import { businessEffectState } from "../cognition/v2/business-receipts.ts";
 
 export async function effectsCensus(db: Store, tenantId: string, period: { from: string; until: string }) {
   return withCognitionTenant(db, tenantId, async () => {
-    const rows = await db.rawQuery<{ id: string; capability: string; status: string; outcome: string | null; operation: string; at: string }>(
-      `SELECT id, data->>'capabilityId' AS capability, data->>'status' AS status, data->>'outcome' AS outcome,
+    const rows = await db.rawQuery<{ id: string; capability: string; status: string; outcome: string | null; reconciled: string | null; operation: string; at: string }>(
+      `SELECT id, data->>'capabilityId' AS capability, data->>'status' AS status, data->>'outcome' AS outcome, data->'reconciliation'->>'outcome' AS reconciled,
         coalesce(data->'operation'->>'kind','?') || ':' || coalesce(data->'operation'->>'id','?') AS operation, updated_at AS at
        FROM records WHERE owner=$1 AND kind='idempotency-claims' AND data->>'tenantId'=$2
        AND updated_at >= $3::timestamptz AND updated_at < $4::timestamptz ORDER BY updated_at DESC LIMIT 2000`,
@@ -17,7 +17,8 @@ export async function effectsCensus(db: Store, tenantId: string, period: { from:
     const byCapability = new Map<string, Record<string, number>>();
     const toReconcile: { id: string; capability: string; state: string; operation: string; at: string }[] = [];
     for (const r of rows) {
-      const state = businessEffectState(r.status, r.outcome);
+      // Lo que una persona ya aclaró no vuelve a pedir que se aclare.
+      const state = r.reconciled ? `reconciled_${r.reconciled}` : businessEffectState(r.status, r.outcome);
       const m = byCapability.get(r.capability) ?? {};
       m[state] = (m[state] ?? 0) + 1;
       byCapability.set(r.capability, m);

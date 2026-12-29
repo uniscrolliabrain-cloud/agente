@@ -96,7 +96,7 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
               {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
-              {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("maya")} />}
+              {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("gonzo")} />}
               {sitio === "vigilar" && <Vigilar />}
               {sitio === "agentes" && <ComoSon />}
             </div>}
@@ -137,7 +137,7 @@ function Mundo({ nombre, casa, fallo, nuevo, ir, hablar, menu }: { nombre: strin
         <button type="button" data-verde onClick={() => ir("codigo")}><span><CodeXml size={22} aria-hidden="true" /></span><div><b>Agente coding</b><small>Agntia Code</small></div><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
       <h2 className="jg-titulo">Tus agentes</h2>
-      <div className="jg-dos">{agente("maya", "CODING", Sparkles, "Hablar", () => hablar("maya"), Send)}{agente("gonzo", "JUEGOS", Gamepad2, "Jugar", () => ir("gaming"), Gamepad2)}</div>
+      <div className="jg-dos">{agente("maya", "COLE", Sparkles, "Hablar", () => hablar("maya"), Send)}{agente("gonzo", "CÓDIGO", CodeXml, "Hablar", () => hablar("gonzo"), Send)}</div>
       <section className="jg-hoy">
         <header><h2>Chat</h2>{otros[0] && <span>Solo tú y {otros[0].nombre.split(" ")[0]}</span>}</header>
         {casa && !casa.mensajes.length && <p className="jg-suave">Todavía no hay mensajes.</p>}

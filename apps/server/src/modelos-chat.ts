@@ -79,12 +79,12 @@ export async function* lee(body: ReadableStream<Uint8Array>): AsyncGenerator<Tro
 }
 const porQue = (status: number) => status === 429 ? "Está lleno o se ha acabado su cupo de hoy. Prueba en un rato o elige otro modelo." : status === 402 ? "Se ha acabado el saldo de OpenRouter." : status === 401 || status === 403 ? "Su llave no vale ahora mismo." : status === 404 ? "Ese modelo no está disponible ahora." : status === 400 || status === 413 ? "No ha aceptado el mensaje. Prueba más corto o sin foto." : "No ha contestado. Prueba otra vez.";
 
-export interface ModelosChatOptions { db: Db; files: Pick<Files, "get" | "bytes">; dirige: (owner: string, tenantId: string) => Promise<boolean>; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; esperaMs?: number }
+export interface ModelosChatOptions { db: Db; files: Pick<Files, "get" | "bytes">; dirige: (owner: string, tenantId: string) => Promise<boolean>; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; esperaMs?: number; /** Para la cuenta de Ajustes › Modelos. */ apunta?: (tenantId: string, model: string, usd: number) => Promise<void> }
 type Vars = { Variables: { owner: string; ctx: { tenantId: string } } };
 const uuid = z.uuid(), ajustesSchema = z.strictObject({ modelo: z.string().max(120), esfuerzo: z.enum(["rapido", "normal", "fondo"]), largo: z.enum(["corto", "normal", "largo"]), calor: z.enum(["preciso", "normal", "creativo"]), instrucciones: z.string().trim().max(4000) }).partial();
 const proyectoSchema = z.strictObject({ nombre: z.string().trim().min(1, "Ponle un nombre").max(80), instrucciones: z.string().trim().max(8000) });
 
-export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch: http = fetch, esperaMs = 240_000 }: ModelosChatOptions, limiter = new RateLimiter(90, 60 * 60 * 1000)) {
+export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch: http = fetch, esperaMs = 240_000, apunta }: ModelosChatOptions, limiter = new RateLimiter(90, 60 * 60 * 1000)) {
   const app = new Hono<Vars>(), hablando = new Set<string>();
   const cual = (c: Context<Vars>): AppModelo => { const a = APP_MODELO[c.req.param("app") as ModeloAppId]; if (!a) throw new AppError("Esa aplicación no existe", 404); return a; };
   const lee1 = async <T>(c: Context<Vars>, schema: z.ZodType<T>): Promise<T> => { const r = schema.safeParse(await c.req.json().catch(() => null)); if (!r.success) throw new AppError(r.error.issues[0]?.code === "too_big" ? "Es demasiado largo" : "Datos no válidos", 422); return r.data; };
@@ -181,7 +181,7 @@ export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch:
           const suyo: MensajeChat | null = texto ? { id: randomUUID(), de: "modelo", texto, at: new Date().toISOString(), modelo: modelo.id, ...(fallo ? { parada: true as const } : {}) } : null;
           // Si el chat se borró mientras contestaba, no vuelve.
           if (suyo && await db.get(owner, CHATS, este.id)) await db.put<Hoja>(owner, HOJAS, { id: este.id, mensajes: [...hilo, suyo] });
-          await suma(owner, a, coste);
+          await suma(owner, a, coste); await apunta?.(c.get("ctx").tenantId, modelo.id, coste);
           await manda({ acaba: { mensaje: suyo, ...(fallo ? { fallo } : {}) } });
         } finally { hablando.delete(este.id); }
       }
