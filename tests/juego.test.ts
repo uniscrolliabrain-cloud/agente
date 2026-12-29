@@ -1,0 +1,184 @@
+// Prueba el espacio de juegos entero: alta, entrada de las dos personas, qué se abre, Agntia Code aparte y qué ve quien dirige.
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { createApp } from "../apps/server/src/app.ts";
+import { createAuth } from "../apps/server/src/auth.ts";
+import { bindCanonicalOwner, CANONICAL_OWNER_EMAIL } from "../apps/server/src/canonical-owner.ts";
+import { createStore } from "../apps/server/src/db.ts";
+import { ConversationAgent } from "../apps/server/src/engine/conversation.ts";
+import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { abiertoEnJuego, esJuego, puertaDelJuego } from "../apps/server/src/juego.ts";
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
+import { UserService } from "../apps/server/src/users.ts";
+import { testConfig } from "./helpers/config.ts";
+
+const FOUNDER = { CODE_BRIDGE_URL: "http://127.0.0.1:8789", CODE_BRIDGE_TOKEN: "llave-del-fundador" };
+const SUYO = { CODE_BRIDGE_URL_JUEGO: "http://127.0.0.1:8790", CODE_BRIDGE_TOKEN_JUEGO: "llave-del-juego" };
+
+test("el puente del juego nunca es el del fundador", () => {
+  assert.deepEqual(puertaDelJuego({ ...FOUNDER, ...SUYO }), { base: "http://127.0.0.1:8790", llave: "llave-del-juego", sinIa: true });
+  assert.equal(puertaDelJuego(FOUNDER), "sin_puente");
+  assert.equal(puertaDelJuego({ ...FOUNDER, ...SUYO, CODE_BRIDGE_URL_JUEGO: FOUNDER.CODE_BRIDGE_URL }), "sin_puente");
+  assert.equal(puertaDelJuego({ ...FOUNDER, ...SUYO, CODE_BRIDGE_TOKEN_JUEGO: FOUNDER.CODE_BRIDGE_TOKEN }), "sin_puente");
+  assert.equal(puertaDelJuego({ ...SUYO, CODE_BRIDGE_URL_JUEGO: "http://otro.example:8790" }), "sin_puente");
+});
+
+test("solo se abre lo de la lista", () => {
+  for (const ruta of ["/api/threads", "/api/copilotkit/agent/x/run", "/api/mundos/piezas", "/api/code/health"]) assert.ok(abiertoEnJuego("GET", ruta, false), ruta);
+  for (const ruta of ["/api/correo", "/api/fichas", "/api/admin/tenants", "/api/company/members", "/api/codeX", "/api/modelos/gpt/decir", "/api/nuevo"]) assert.ok(!abiertoEnJuego("GET", ruta, true), ruta);
+  assert.ok(!abiertoEnJuego("DELETE", "/api/threads/uno", false));
+  assert.ok(abiertoEnJuego("DELETE", "/api/threads/uno", true));
+});
+
+test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), "juego-")), config = testConfig({ dataDir, mode: "live", accessKey: "clave-de-prueba" });
+  const before = { ...process.env };
+  Object.assign(process.env, FOUNDER, { CODE_PROXY_ENABLED: "1", FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "meta/otro", FAST_LLM_API_KEY: "prueba" });
+  delete process.env.CODE_BRIDGE_URL_JUEGO; delete process.env.CODE_BRIDGE_TOKEN_JUEGO;
+  const db = await createStore({ dataDir });
+  let server: Awaited<ReturnType<typeof createApp>> | undefined;
+  t.after(async () => {
+    for (const k of [...Object.keys(FOUNDER), ...Object.keys(SUYO), "CODE_PROXY_ENABLED", "FAST_LLM_PROVIDER", "FAST_LLM_MODEL", "FAST_LLM_API_KEY"]) if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k];
+    await server?.agent.stop(); await db.close(); await rm(dataDir, { recursive: true, force: true });
+  });
+  const users = new UserService(db), tenants = new TenantService(db, config);
+  const founder = await users.create({ email: CANONICAL_OWNER_EMAIL, name: "Fundador", password: "una-clave-larga", role: "admin" });
+  await bindCanonicalOwner(db, tenants, founder);
+  const fundador = (await (await createAuth(db, config)).session(config.accessKey, founder.id)).token;
+  const llamadas: { url: string; llave: string | null }[] = [];
+  const alModelo: any[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
+    if (String(url).startsWith("https://openrouter.ai/")) {
+      alModelo.push(JSON.parse(String(init?.body)));
+      const trozo = (delta: object, fin: string | null) => `data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", created: 1, model: "m", choices: [{ index: 0, delta, finish_reason: fin }] })}\n\n`;
+      return new Response(trozo({ role: "assistant", content: "¡Vamos a por ese obby!" }, null) + trozo({}, "stop") + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
+    }
+    llamadas.push({ url: String(url), llave: new Headers(init?.headers).get("authorization") }); return Response.json({ ok: true });
+  });
+  const { app } = server = await createApp(db, config);
+  const pide = async (ruta: string, token?: string, method = "GET", body?: unknown) => {
+    const res = await app.request(ruta, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    return { status: res.status, json: await res.json().catch(() => null) as any };
+  };
+
+  const datos = { nombre: "Juegos", dueno: { nombre: "Padre", direccion: "padre", clave: "clave-del-padre-1" }, colaborador: { nombre: "Hijo", direccion: "hijo", clave: "clave-del-hijo-1" } };
+  assert.equal((await pide("/api/juego", undefined, "POST", datos)).status, 401);
+  assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, colaborador: datos.dueno })).status, 422);
+  assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, colaborador: { ...datos.colaborador, clave: "corta" } })).status, 422);
+  assert.equal(await esJuego(db, "juego"), false);
+  assert.deepEqual((await pide("/api/juego", fundador)).json.direcciones, []);
+  const alta = await pide("/api/juego", fundador, "POST", datos);
+  assert.equal(alta.status, 201, JSON.stringify(alta.json));
+  assert.doesNotMatch(JSON.stringify(alta.json), /clave/);
+  assert.deepEqual((await pide("/api/juego", fundador)).json.direcciones, [alta.json.dueno, alta.json.colaborador].sort());
+  assert.equal((await pide("/api/juego", fundador, "POST", datos)).status, 409);
+  assert.equal((await pide("/api/juego", fundador, "POST", { ...datos, dueno: { nombre: "X", direccion: "equis", clave: "clave-de-equis" }, colaborador: { nombre: "Y", direccion: "ygriega", clave: "clave-de-ygriega" } })).status, 409);
+
+  // Cada persona entra con su dirección y su contraseña.
+  const entraCon = async (direccion: string, clave: string) => {
+    const entra = await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion, clave });
+    assert.equal(entra.status, 200); return { token: entra.json.token as string, id: entra.json.user.id as string };
+  };
+  const padre = await entraCon(alta.json.dueno, "clave-del-padre-1"), hijo = await entraCon(alta.json.colaborador, "clave-del-hijo-1");
+  assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: alta.json.colaborador, clave: "clave-del-padre-1" })).status, 401);
+  assert.equal((await tenants.findMembership(padre.id, "juego"))?.role, "owner");
+  assert.equal((await tenants.findMembership(hijo.id, "juego"))?.role, "member");
+  assert.equal(await tenants.findMembership(hijo.id, "agntia"), null);
+
+  // Cerrado en el servidor, también para quien dirige. Y no se puede saltar a Agntia.
+  for (const quien of [padre, hijo]) {
+    for (const ruta of ["/api/workspace", "/api/correo", "/api/fichas/clientes", "/api/admin/tenants", "/api/buscador"]) assert.equal((await pide(ruta, quien.token)).status, 403, ruta);
+    assert.equal((await pide("/api/threads?tenantId=agntia", quien.token)).status, 403);
+    assert.equal((await pide("/api/juego", quien.token, "POST", datos)).status, 403);
+    assert.equal((await pide("/api/juego", quien.token)).status, 403);
+    assert.equal((await pide("/api/mundos", quien.token)).status, 200);
+  }
+  assert.notEqual((await pide("/api/workspace", fundador)).status, 403);
+
+  // Agntia Code: sin su propio puente no hay nada, y nunca se cae al del fundador.
+  llamadas.length = 0;
+  for (const ruta of ["/api/code/health", "/api/code/estudio"]) assert.equal((await pide(ruta, hijo.token)).status, 503, ruta);
+  assert.equal(llamadas.length, 0);
+  Object.assign(process.env, SUYO);
+  for (const [quien, puerto, llave] of [[hijo, "8790", "llave-del-juego"], [padre, "8790", "llave-del-juego"], [{ token: fundador }, "8789", "llave-del-fundador"]] as const) for (const ruta of ["/api/code/health", "/api/code/terminals", "/api/code/estudio"]) {
+    llamadas.length = 0;
+    assert.equal((await pide(ruta, quien.token)).status, 200, ruta);
+    assert.equal(llamadas.length, 1);
+    assert.ok(llamadas[0]!.url.startsWith(`http://127.0.0.1:${puerto}/`), llamadas[0]!.url);
+    assert.equal(llamadas[0]!.llave, "Bearer " + llave);
+  }
+
+  // Los chats: quien dirige lee los de los dos; quien colabora, solo los suyos, y no los puede borrar.
+  const hilo = await pide("/api/threads", hijo.token, "POST", { title: "Mi primer obby", agent: "lucas" });
+  assert.equal(hilo.status, 201);
+  assert.equal((await pide(`/api/threads/${hilo.json.id}`, hijo.token, "DELETE")).status, 403);
+  assert.equal((await pide("/api/juego/chats", hijo.token)).status, 403);
+  assert.equal((await pide("/api/juego/chats", fundador)).status, 403);
+  const vista = await pide("/api/juego/chats", padre.token);
+  assert.equal(vista.status, 200);
+  assert.deepEqual(vista.json.personas.find((p: { id: string }) => p.id === hijo.id).chats.map((x: { title: string }) => x.title), ["Mi primer obby"]);
+  assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, padre.token)).status, 200);
+  assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, hijo.token)).status, 403);
+  assert.equal((await pide(`/api/juego/chats/${founder.id}/x`, padre.token)).status, 404);
+
+  // Gonzo propio aquí; en Agntia, el de siempre.
+  // La casa: su chat, quién está y Maya y Gonzo, que solo cambia quien dirige.
+  assert.equal((await pide("/api/juego/casa", fundador)).status, 403);
+  const uno = { id: crypto.randomUUID(), texto: "¿Jugamos?" };
+  assert.equal((await pide("/api/juego/casa/mensajes", padre.token, "POST", uno)).status, 201);
+  assert.equal((await pide("/api/juego/casa/mensajes", padre.token, "POST", uno)).status, 201);
+  assert.equal((await pide("/api/juego/casa/mensajes", hijo.token, "POST", uno)).status, 409);
+  await pide("/api/juego/casa", padre.token);
+  const casa = (await pide("/api/juego/casa", hijo.token)).json;
+  assert.deepEqual(casa.mensajes.map((m: any) => [m.de, m.texto]), [[padre.id, "¿Jugamos?"]]);
+  assert.deepEqual(casa.personas.map((p: any) => [p.nombre, p.dirige, p.enLinea]), [["Padre", true, true], ["Hijo", false, true]]);
+  const nueva = { frase: "Programa contigo", como: "Eres Maya y te encantan los volcanes.", recuerdos: ["A quien ayudas le gustan los obbys"] };
+  assert.equal((await pide("/api/juego/casa/agentes/maya", hijo.token)).status, 403);
+  assert.equal((await pide("/api/juego/casa/agentes/maya", hijo.token, "PUT", nueva)).status, 403);
+  assert.equal((await pide("/api/juego/casa/agentes/maya", padre.token, "PUT", nueva)).status, 200);
+  const conMaya = await pide("/api/threads/agentes/laia/abrir", hijo.token, "POST", {});
+  const maya = (await server.agent.ownAgent!("juego", hijo.id, conMaya.json.id))!.prompt, gonzo = (await server.agent.ownAgent!("juego", hijo.id, hilo.json.id))!.prompt;
+  assert.match(maya, /volcanes[\s\S]*le gustan los obbys[\s\S]*manda sobre todo lo anterior[\s\S]*116 111/);
+  assert.match(gonzo, /^Eres Gonzo/); assert.doesNotMatch(gonzo, /volcanes/);
+
+  // Mi espacio: quien dirige ve lo del menor sin compartirlo y no lo cambia; al revés, no.
+  const doc = async (quien: { token: string }, nombre: string) => (await pide("/api/drive/documentos", quien.token, "POST", { nombre, carpeta: null })).json.id as string;
+  const delHijo = await doc(hijo, "Mi plan"), delPadre = await doc(padre, "Cosas mías");
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", padre.token)).json.items.map((i: any) => [i.name, i.mio, i.editar]), [["Mi plan", false, false]]);
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", hijo.token)).json.items, []);
+  assert.equal((await pide(`/api/drive/${delHijo}/documento?de=${hijo.id}`, padre.token)).status, 200);
+  assert.equal((await pide(`/api/drive/${delHijo}/documento?de=${hijo.id}`, padre.token, "PUT", { version: 1, doc: { type: "doc", content: [{ type: "paragraph" }] } })).status, 403);
+  assert.equal((await pide(`/api/drive/${delPadre}/documento?de=${padre.id}`, hijo.token)).status, 404);
+  const hoja = (quien: { token: string }) => pide("/api/hojas", quien.token, "POST", { id: crypto.randomUUID(), title: "Monedas", tabs: [{ id: crypto.randomUUID(), name: "Uno", cells: {} }] });
+  const suHoja = (await hoja(hijo)).json.id, miHoja = (await hoja(padre)).json.id;
+  assert.equal((await pide(`/api/hojas/${suHoja}`, padre.token)).status, 200);
+  assert.equal((await pide(`/api/hojas/${suHoja}`, padre.token, "PATCH", { version: 1, title: "Otra" })).status, 404);
+  assert.equal((await pide(`/api/hojas/${miHoja}`, hijo.token)).status, 404);
+
+  const suyo = await server.agent.ownAgent!("juego");
+  assert.match(suyo!.prompt, /Eres Gonzo[\s\S]*Luau/); assert.deepEqual(suyo!.tools, ["remember_fact"]);
+  assert.equal(await server.agent.ownAgent!("agntia"), null);
+
+  const habla = async (owner: string, tenantId: string) => {
+    alModelo.length = 0;
+    const agente = new ConversationAgent({ ...config, agentBackend: "model", model: "openrouter/meta/otro" }, server!.agent, owner), eventos: any[] = [];
+    await runInTenantScope({ tenantId, actorId: owner }, () => new Promise<void>((listo, mal) => agente.run({ threadId: hilo.json.id, runId: "r1", state: {}, messages: [{ id: "m1", role: "user", content: "Investiga y prepara un obby completo con lava" }], tools: [], context: [], forwardedProps: {} })
+      .subscribe({ next: (e) => eventos.push(e), error: mal, complete: listo })));
+    return { dicho: eventos.map((e) => e.delta ?? "").join(""), pedido: alModelo[0], fallo: eventos.find((e) => e.type === "RUN_ERROR")?.message };
+  };
+  const charla = await habla(hijo.id, "juego");
+  assert.equal(charla.fallo, undefined); assert.match(charla.dicho, /obby/);
+  const sistema = JSON.stringify(charla.pedido.messages.filter((m: { role: string }) => m.role !== "user"));
+  assert.match(sistema, /Eres Gonzo/); assert.doesNotMatch(sistema, /Eres Laia|delegate_task/);
+  assert.equal(charla.pedido.model, "meta/muse-ember-1.1");
+  assert.deepEqual((charla.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")), ["remember_fact"]);
+  const deCasa = await habla(founder.id, "agntia");
+  assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
+
+  // Pararlo corta a los dos.
+  await db.put("system", "tenant-state", { id: "juego", suspended: true });
+  for (const quien of [padre, hijo]) assert.equal((await pide("/api/threads", quien.token)).status, 403);
+});

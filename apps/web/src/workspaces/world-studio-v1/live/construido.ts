@@ -2,10 +2,10 @@
 import * as pc from "playcanvas";
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import { shapeOf } from "./build-catalog";
-import type { Indice } from "./campus/solidos";
+import type { Indice, Solido, Suelo } from "./campus/solidos";
 import { partOf } from "./catalog";
 import { applyLook } from "./looks";
-import { esSuelo, Modelos, type Modelo } from "./modelos";
+import { esSuelo, Modelos, porDentro, type Modelo } from "./modelos";
 
 interface Puesta { piece: BigPiece; model: string; entity: pc.Entity; body: pc.Entity | null; m: Modelo | null; state: "espera" | "cargando" | "listo" | "falla"; look: string; own: pc.Material[]; tries: number }
 const rad = Math.PI / 180, CAR = "city-builder-kaykit/car-hatchback";
@@ -16,6 +16,12 @@ export function modelOf(p: BigPiece): string | null {
   return shapeOf(p) === "coche" && partOf(CAR)?.url ? CAR : null;
 }
 
+/** INTERIOR_V1 - los edificios en los que se entra: sus paredes, muebles, suelos y techo, medidos sobre el modelo. Cada fila es [x, z, medio ancho, medio fondo, altura]. */
+export function interiorDe(p: Pick<BigPiece, "asset" | "x" | "z" | "ry" | "s">, y: number): { solids: Solido[]; floors: Suelo[] } | null {
+  const h = porDentro(p.asset); if (!h) return null; y -= h.hunde * p.s; const a = p.ry * rad, cos = Math.cos(a), sin = Math.sin(a), s = p.s;
+  const en = ([x, z, w, d]: number[]) => ({ x: p.x + (x! * cos + z! * sin) * s, z: p.z + (z! * cos - x! * sin) * s, hw: w! * s, hd: d! * s, cos, sin });
+  return { solids: h.muros.map((m) => ({ ...en(m), y0: y, y1: y + m[4]! * s })), floors: [...h.suelos, ...h.techos].map((m) => ({ ...en(m), y0: y + m[4]! * s, y1: y + m[4]! * s })) };
+}
 export class Construido {
   private readonly puestas = new Map<string, Puesta>(); private readonly modelos: Modelos; private dead = false; private at = { x: 0, z: 0 };
   /** `cambia` avisa de que una pieza ya tiene su modelo y sobra el dibujo provisional. */
@@ -64,6 +70,7 @@ export class Construido {
   /** Lo que estorba: la caja del modelo; en los árboles altos, solo el tronco. */
   private pared(q: Puesta) {
     const p = q.piece, m = q.m!, g = `p:${p.id}`; this.cuerpos.quitar(g); if (m.size.y * p.s < 0.45 || esSuelo(q.model, m)) return;
+    const dentro = interiorDe(p, this.suelo(p)); if (dentro) { this.cuerpos.poner(g, dentro.solids, dentro.floors); return; }
     const a = p.ry * rad, cos = Math.cos(a), sin = Math.sin(a), thin = p.kind === "naturaleza" && m.size.y > 3 && m.size.x < 6 ? 0.18 : 0.94, y = this.suelo(p), s = p.s;
     const caja = { x: p.x + (m.center.x * cos + m.center.z * sin) * s, z: p.z + (m.center.z * cos - m.center.x * sin) * s, hw: (m.size.x * s * thin) / 2, hd: (m.size.z * s * thin) / 2, cos, sin }, alto = y + m.size.y * s;
     // A lo bajo se puede subir de un salto.
