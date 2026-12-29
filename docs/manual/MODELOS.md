@@ -9,7 +9,7 @@ aplicación. Las operaciones de prueba se simulan sin usar estas claves.
 |---|---|---|
 | Fast V2, con o sin herramientas | Turno de chat de una persona. Perfil Fast efectivo, adaptado mediante `language-model.ts`. | Cuatro huecos y 1.000 admisiones por empresa y día. 15 s sin herramientas y 180 s con ellas. La salida por llamada se limita a 2.048 tokens o 8.192 con herramientas y algunos perfiles. |
 | Chat anterior | Turno de una persona. Cadena configurada de chat, con las herramientas de su ámbito. | Usa topes del carril y del proveedor según la configuración anterior. El cierre conserva esta ruta y sus modelos. |
-| Slow V2 y recados | Una conversación previa o un encargo durable. Perfil Slow. El observador deriva notas y resúmenes bajo el mismo circuito. | Dos huecos, 45 s, 100 admisiones diarias por empresa para el carril Slow. El worker comprueba presencia. El cupo fuera de presencia `COGNITION_V2_SLOW_ALONE_PER_DAY` es cero de fábrica. |
+| Slow V2 y recados | Una conversación previa o un encargo durable. Perfil Slow. El observador deriva notas y resúmenes bajo el mismo circuito. | Dos huecos, 45 s, 100 admisiones diarias por empresa para el carril Slow. Sin nadie delante, Slow acaba lo pendiente con esos límites y el tope del día; `COGNITION_V2_SLOW_ALONE_PER_DAY` lo limita más, y con 0 espera. Los recados y los resúmenes sí esperan presencia. |
 | Clasificador JEV | Opcional al clasificar una salida candidata de Slow, con credencial y contrato de salida para la empresa. TypeSafe u OpenRouter según perfil. | Permiso de salida y recibo independiente. Slow acota el tiempo del clasificador entre 100 ms y 8 s. |
 | Presenter de llamada y respuesta adelantada | Llamada activa. Perfil Fast para adelantamiento y perfil de representación cuando está disponible. | Presenter, tres huecos, 12 s y 600 admisiones diarias. Adelantamiento, 24 huecos, 12 s y 2.000 admisiones diarias. La campaña conserva voz y llamadas. |
 | Tareas de agente, planes, documentos y monitores | Tarea durable. La cadena puede depender del rol. | Antes de inferir se consultan los límites de uso disponibles. La ejecución de modelo anterior tiene un máximo de cinco minutos. De fábrica las tareas de estos tipos esperan presencia. |
@@ -40,7 +40,8 @@ La pone una persona, con agente, hora y un máximo de minutos despierto
 (hasta 240). Vive en [despertador.ts](../../apps/server/src/despertador.ts).
 
 - Usa el mismo chat, modelo y herramientas de ese agente. Lo demás del
-  trabajo de fondo sigue esperando a que haya alguien.
+  trabajo de fondo sigue esperando a que haya alguien, menos Slow, que acaba
+  lo que quedó pendiente.
 - Suena una sola vez por día previsto, con el reloj de quien la puso. Si el
   servidor estaba parado o había tres despiertos, vale hasta una hora tarde.
 - Se apaga al acabar, al llegar al tope, si falla, si contesta dos veces sin

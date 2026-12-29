@@ -1,7 +1,7 @@
 // Recorre petición, tarea, permiso, recuerdo y lo que lee Fast, en memoria, con modelo simulado y sin red.
-// Uso: env -i PATH="$PATH" HOME=/tmp node_modules/.bin/tsx --import ./tests/setup.ts docs/pendientes/coherencia-transversal/comprobaciones/circuito.mts
+// Uso: env -i PATH="$PATH" HOME=/tmp node_modules/.bin/tsx --import ./tests/setup.ts docs/coherencia/comprobaciones/circuito.mts
 import { randomUUID } from "node:crypto";
-const R=new URL("../../../../",import.meta.url).href;
+const R=new URL("../../../",import.meta.url).href;
 const { arrancar, EMPRESAS } = await import(R+"tests/capacidades/harness.ts");
 const { publicar } = await import(R+"scripts/pmv-agentes.ts");
 const { runInTenantScope } = await import(R+"apps/server/src/tenant-scope.ts");

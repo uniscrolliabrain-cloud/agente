@@ -8,7 +8,7 @@ test("sin nadie conectado Slow solo trabaja si hay cupo del día y algo que hace
   const m = await mundo();
   try {
     assert.equal(await m.runtime.aloneBudget("A", 2), false, "nada pendiente"); await m.di("El plazo es el martes");
-    assert.equal(await m.runtime.aloneBudget("A"), false, "sin permiso, espera a la persona");
+    assert.equal(await m.runtime.aloneBudget("A"), true, "sin cupo propio, Slow acaba lo pendiente"); assert.equal(await m.runtime.aloneBudget("A", 0), false, "con 0 espera a la persona");
     assert.deepEqual([await m.runtime.aloneBudget("A", 2), await m.runtime.aloneBudget("A", 2), await m.runtime.aloneBudget("A", 2)], [true, true, false]);
   } finally { await m.close(); }
 });

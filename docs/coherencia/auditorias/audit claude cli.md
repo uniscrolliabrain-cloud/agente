@@ -1,6 +1,6 @@
 # Auditoría de coherencia transversal · Claude Code
 
-**Fecha:** 28-12-2026 · **Código:** `main` en `252f7fd1c` · **Encargo y visión:** [README](README.md)
+**Fecha:** 28-12-2026 · **Código:** `main` en `252f7fd1c` · **Encargo y visión:** [README](../README.md)
 
 ## 1. Respuesta corta
 
@@ -115,7 +115,7 @@ Lo que falta es unirlo: **objetivo → tarea del kernel → sesión → pruebas 
 
 Quien se guíe solo por los documentos se equivocará en esto:
 
-- El [mapa de capacidades](../MAPA-CAPACIDADES.md) pone como apagados `TRANSVERSAL_V3`, `JEV_TENANTS` y la memoria longitudinal. **Los tres están encendidos.**
+- El [mapa de capacidades](../../pendientes/MAPA-CAPACIDADES.md) pone como apagados `TRANSVERSAL_V3`, `JEV_TENANTS` y la memoria longitudinal. **Los tres están encendidos.**
 - Dice que Laia está fuera de Cognition V2. Hoy entra por la conversación transversal: V2 registra el turno y le da contexto, aunque **sigue hablando el chat clásico**. Conviven dos caminos.
 - `AGENTS.md` sigue hablando de congelar el repositorio sin frentes nuevos, y desde entonces han entrado Estudio, Modelos IA, Elia y Hojas. Hay que decidir qué fase es esta.
 
