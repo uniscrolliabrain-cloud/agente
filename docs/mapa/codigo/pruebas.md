@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-789 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+795 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -672,6 +672,11 @@
 - [webstudio-vertical.test.ts](../../../tests/capacidades/webstudio-vertical.test.ts) · 2 — WebStudio company audit travels through the existing operation worker and persists…
 - [whatsapp.test.ts](../../../tests/capacidades/whatsapp.test.ts) · 1 — whatsapp.borrador-aprobacion-envio + whatsapp.reconciliar: revisión, efecto único y…
 
+## tests/circuito
+
+- [baja-y-parada.test.ts](../../../tests/circuito/baja-y-parada.test.ts) · 3 — alta, trabajo, cambio de papel y baja: ni sesión, ni enlace, ni aprobación
+- [doce-situaciones.test.ts](../../../tests/circuito/doce-situaciones.test.ts) · 12 — 1. dos empresas a la vez, con los mismos identificadores
+
 ## tests/code-run
 
 - [deadline-busy.test.ts](../../../tests/code-run/deadline-busy.test.ts) · 2 — CODE_RUN_GOVERNED_V1: a run past its deadline is cancelled on the bridge and fails
@@ -832,12 +837,16 @@
 ## tests/kernel
 
 - [aprobacion-y-repaso.test.ts](../../../tests/kernel/aprobacion-y-repaso.test.ts) · 5 — lo aprobado se hace una vez aunque el repaso pase antes de empezar
+- [bandeja-y-apartados.test.ts](../../../tests/kernel/bandeja-y-apartados.test.ts) · 7 — un aviso que nadie sabe de quién es se guarda en la bandeja, no se reparte y solo lo…
 - [circuit.test.ts](../../../tests/kernel/circuit.test.ts) · 7 — circuito: un humano propone, la puerta acepta, el worker ejecuta con el runner y deja…
 - [circuito.test.ts](../../../tests/kernel/circuito.test.ts) · 4 — pedir algo de una empresa con el ámbito de otra se para siempre
 - [decision-con-empresa.test.ts](../../../tests/kernel/decision-con-empresa.test.ts) · 1 — la decisión del kernel lleva su empresa
+- [estados-del-efecto.test.ts](../../../tests/kernel/estados-del-efecto.test.ts) · 4 — tabla completa: decisión, tarea y pruebas dan un único estado
 - [evidence-atomicity.test.ts](../../../tests/kernel/evidence-atomicity.test.ts) · 5 — a failed audit append rolls back the turn it was recording
 - [gate.test.ts](../../../tests/kernel/gate.test.ts) · 14 — politica: sin reglas deniega; deny gana a review y review a allow
+- [inventario-avisos.test.ts](../../../tests/kernel/inventario-avisos.test.ts) · 2 — cada aviso del código está apuntado, con la forma en que sabe de qué empresa es
 - [lifecycle-audit.test.ts](../../../tests/kernel/lifecycle-audit.test.ts) · 5 — healthy tenants keep the kernel healthy and write ready
+- [procedimientos.test.ts](../../../tests/kernel/procedimientos.test.ts) · 5 — primero se enseña, luego se publica; la versión no se pisa y queda quién hizo cada cosa
 - [procedure-runtime-fence.test.ts](../../../tests/kernel/procedure-runtime-fence.test.ts) · 5 — stops without checkpoint on
 - [slow.test.ts](../../../tests/kernel/slow.test.ts) · 2 — Slow: el servidor completa la autoridad y la clave es estable para el mismo job
 - [snapshot-roundtrip.test.ts](../../../tests/kernel/snapshot-roundtrip.test.ts) · 3 — export covers every owner of the tenant and is verifiable

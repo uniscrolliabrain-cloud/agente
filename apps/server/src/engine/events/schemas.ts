@@ -1,3 +1,4 @@
+import { operationCauseSchema } from "../../../../../packages/domain/src/operation-proposal.ts";
 import { z } from "zod";
 import { cognitiveRecordSchema, cognitiveHumanTurnPayloadSchema } from "../../../../../packages/domain/src/cognition-v2.ts";
 import { SYSTEM_EVENT_TYPES,type SystemEventType } from "./types.ts";
@@ -45,8 +46,8 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "cognition.v2.prompt.rendered": promptRenderedPayloadSchema,
   "task.created": z.object({ ...base, title: z.string().max(200), kind: z.string().max(40) }),
   "task.status_changed": z.object({ ...base, from: z.string().max(40), to: z.string().max(40) }),
-  "task.completed": z.object({ ...base, title: z.string().max(200), outcome: z.enum(["partial","nothing"]).optional(), agent: z.string().max(200).optional(), result: z.string().max(2000).optional() }),
-  "task.failed": z.object({ ...base, title: z.string().max(200), agent: z.string().max(200).optional(), error: z.string().max(2000).optional() }),
+  "task.completed": z.object({ ...base, effect: z.enum(["confirmed","accepted","unknown"]).optional(), title: z.string().max(200), outcome: z.enum(["partial","nothing"]).optional(), agent: z.string().max(200).optional(), result: z.string().max(2000).optional() }),
+  "task.failed": z.object({ ...base, effect: z.enum(["accepted","unknown"]).optional(), title: z.string().max(200), agent: z.string().max(200).optional(), error: z.string().max(2000).optional() }),
   "task.waiting_input": z.object({ ...base, title: z.string().max(200), question: z.string().max(2000).optional() }),
   "task.waiting_approval": z.object({ ...base, title: z.string().max(200) }),
   "task.controlled": z.object({ ...base, action: z.enum(["pause","resume","cancel","retry"]) }),
@@ -54,7 +55,9 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "sop.step_completed": z.object({ ...base, index: z.number().int().nonnegative(), title: z.string().max(200) }),
   "sop.step_skipped": z.object({ ...base, index: z.number().int().nonnegative(), title: z.string().max(200), reason: z.string().max(500).optional() }),
   "sop.failed": z.object({ ...base, error: z.string().max(2000).optional() }),
-  "kernel.operation.decided": z.object({ ...base, event: z.enum(["kernel.operation.accepted","kernel.operation.denied","kernel.operation.review_opened","kernel.operation.approved"]), decisionId: z.string().max(200), reason: z.string().max(200).optional(), reviewId: z.string().max(200).optional(), taskId: z.string().max(200).optional() }),
+  "kernel.operation.decided": z.object({ ...base, event: z.enum(["kernel.operation.accepted","kernel.operation.denied","kernel.operation.review_opened","kernel.operation.approved","kernel.operation.reconciled"]), decisionId: z.string().max(200),
+    // RECIBO_UNICO_V1 - que recibo es, de quien, quien lo aprobo y de donde salio.
+    receiptId: z.string().max(200).optional(), principal: z.string().max(200).optional(), approvedBy: z.string().max(200).optional(), title: z.string().max(200).optional(), outcome: z.enum(["executed","not_executed"]).optional(), cause: operationCauseSchema.optional(), reason: z.string().max(200).optional(), reviewId: z.string().max(200).optional(), taskId: z.string().max(200).optional() }),
   "code.run.progress": z.object({ ...base, runId: z.string().max(200), state: z.enum(["running","succeeded","failed","cancelled"]), events: z.number().int().nonnegative(), last: z.string().max(300) }),
   // SOP_V2_EVENTS - variantes con punto del enum (sop.step.completed, sop.completed).
   "sop.step.completed": z.object({ ...base, index: z.number().int().nonnegative(), title: z.string().max(200) }),

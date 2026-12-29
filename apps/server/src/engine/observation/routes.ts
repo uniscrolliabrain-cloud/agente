@@ -17,7 +17,7 @@ import { evaluateAlerts, publishAlertMetrics } from "./alerts.ts";
 import { sopInventory, sopsMarkdown } from "./sops.ts";
 import { diffSnapshots, listSnapshots, takeCompanySnapshot } from "./snapshots.ts";
 import { capabilityCensus } from "./capabilities.ts";
-import { busCensus, eventChain, graphNode, jevCensus, slowJob, thoughts } from "./circuit.ts";
+import { busCensus, eventChain, graphNode, jevCensus, retryDeadLetter, setAside, slowJob, thoughts, unassignedEvents } from "./circuit.ts";
 import { buildObservationOverview, overviewMarkdown, readToolLinks } from "./overview.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: { id: string; kind: string } } } };
@@ -28,7 +28,8 @@ const query = z.object({
   format: z.enum(["json", "md"]).default("json"),
 });
 
-export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService, "findMembership">; cognition?: ReportCardRuntime }) {
+export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService, "findMembership">; cognition?: ReportCardRuntime;
+  retrySetAside?: (tenantId: string, listener: string, eventId: string) => Promise<boolean>; isFounder?: (ctx: never) => Promise<boolean> }) {
   const app = new Hono<Vars>();
   app.use("*", async (c, next) => {
     if (!c.get("owner")) return c.json({ error: "UNAUTHENTICATED" }, 401);
@@ -108,7 +109,15 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
   // Circuito determinista: bus, cadena causal, Slow por trabajo, JEV, thoughts y grafo.
   const tenant = (c: { get(k: "ctx"): Vars["Variables"]["ctx"] }) => c.get("ctx")!.tenantId;
   const or404 = <T>(c: { json(v: unknown, s?: number): Response }, v: T | null, code: string) => v ? c.json(v) : c.json({ error: code }, 404);
-  app.get("/bus", async (c) => c.json(await busCensus(deps.db, tenant(c))));
+  app.get("/bus", async (c) => c.json({ ...await busCensus(deps.db, tenant(c)), setAside: await setAside(deps.db, tenant(c)) }));
+  // Volver a intentar algo que se quedó parado. No manda nada fuera: repite lo que ese oyente apunta dentro.
+  app.post("/bus/retry", async (c) => {
+    const { consumer, eventId } = z.strictObject({ consumer: z.string().min(1).max(200), eventId: z.string().min(1).max(200) }).parse(await c.req.json());
+    const done = await deps.retrySetAside?.(tenant(c), consumer, eventId) || await retryDeadLetter(deps.db, tenant(c), consumer, eventId);
+    return done ? c.json({ retried: true }) : c.json({ error: "NOTHING_TO_RETRY" }, 404);
+  });
+  // Lo que no es de ninguna empresa solo lo ve quien lleva la instalación.
+  app.get("/unassigned", async (c) => await deps.isFounder?.(c.get("ctx") as never) ? c.json({ events: await unassignedEvents(deps.db) }) : c.json({ error: "OBSERVATION_ADMIN_REQUIRED" }, 403));
   app.get("/events/:id/chain", async (c) => or404(c, await eventChain(deps.db, tenant(c), c.req.param("id")), "EVENT_NOT_FOUND"));
   app.get("/slow/:jobId", async (c) => or404(c, await slowJob(deps.db, tenant(c), c.req.param("jobId")), "SLOW_JOB_NOT_FOUND"));
   app.get("/jev", async (c) => c.json(await jevCensus(deps.db, tenant(c))));

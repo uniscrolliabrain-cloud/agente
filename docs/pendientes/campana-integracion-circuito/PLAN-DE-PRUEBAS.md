@@ -20,6 +20,7 @@ Para PostgreSQL, un contenedor desechable de la versión 17 que solo escuche en 
 |---|---|
 | `B01_RLS_FIXTURE_URL` | `agntia_b01_rls_test` |
 | `BACKUP_TEST_DATABASE_URL` | `agntia_backup_fixture`, con otra vacía `agntia_restore_fixture` |
+| `CIRCUITO_TEST_POSTGRES_URL` | Cualquiera del servidor desechable: crea y borra una base por prueba |
 | `COGNITION_TEST_POSTGRES_URL` | `agntia_cognition_test` para `viva-c10`; una vacía por grupo para el resto |
 
 - `trans01-runtime-login-preflight` necesita un servidor que acepte conexiones locales sin contraseña (`trust`).
@@ -34,7 +35,7 @@ Bloque de Freebuff, 63 de 63. PostgreSQL 17 sobre la mezcla, 70 de 70. Copia y r
 
 ## 3. Pruebas nuevas por gate
 
-Todas están **PENDIENTES**. Primero se escribe la prueba, se ve fallar por el motivo esperado y luego se corrige.
+T-0 a T-9 y T-12 están escritas; el archivo de cada una, en el [README](README.md). **T-10, T-11 y T-T, no abiertas.** T-1B se comprueba antes de leer nada, así que no depende de RLS ni del modo de capacidades; de punta a punta se prueba en `tenant` (las doce), `legacy` (`bandeja-y-apartados`) y `published` (`viva-c10`).
 
 | Id | Unitarias | Integración | Adversariales | De punta a punta |
 |---|---|---|---|---|
@@ -55,6 +56,8 @@ Todas están **PENDIENTES**. Primero se escribe la prueba, se ve fallar por el m
 | **T-T** | Orden de idioma y texto ausente | Fecha, zona y moneda | Texto largo; de derecha a izquierda solo si se abre ese idioma | Capturas en móvil |
 
 ## 4. T-8: las doce situaciones
+
+**Resultado, 29-12-2026:** 14 pruebas para las doce, dos vueltas seguidas en PostgreSQL 17.11, 14 de 14 cada una, ninguna saltada. En las 2 y 3 se mata un proceso de verdad. GitHub las repite dos veces en cada unión que toque el circuito (`backup-postgres.yml`, PostgreSQL 16).
 
 Mismo recorrido, sobre PostgreSQL, con dos empresas y proveedor simulado:
 
