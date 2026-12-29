@@ -9,6 +9,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AgentMemory } from "../../../packages/domain/src/agent.ts";
 import type { Store } from "./db.ts";
+import { ZONA_CASA } from "./zona.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { esCruel, esSecreto, limpia, RESPUESTAS, revisa, seSale, type Aviso } from "./elia-cuidado.ts";
 import { FICHAS_ELIA, IDENTIDAD, MUESTRAS, SOBRE_ELLA, VIVENCIAS, type FichaElia } from "./elia-ficha.ts";
@@ -48,8 +49,8 @@ export function loQueCuenta(text: string): string | null {
   const phrase = text.split(/(?<=[.!?\n])\s+/).map((s) => s.trim()).filter((s) => s.length > 7 && !/[?¿]/.test(s) && DE_MI.test(s)).join(" ").slice(0, 240);
   return phrase && !esSecreto(phrase) ? phrase : null;
 }
-const dia = (at: string | number) => new Date(at).toLocaleDateString("es-ES", { timeZone: "Atlantic/Canary", day: "numeric", month: "long" });
-const hora = (at: number) => new Date(at).toLocaleString("es-ES", { timeZone: "Atlantic/Canary", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const dia = (at: string | number) => new Date(at).toLocaleDateString("es-ES", { timeZone: ZONA_CASA, day: "numeric", month: "long" });
+const hora = (at: number) => new Date(at).toLocaleString("es-ES", { timeZone: ZONA_CASA, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 /** Solo los que hablan de lo mismo: si se le ponen delante los demás, los mete en todas las respuestas. */
 export function eligeRecuerdos(all: readonly AgentMemory[], text: string, max: number): AgentMemory[] {
   const asked = new Set(terms(text));

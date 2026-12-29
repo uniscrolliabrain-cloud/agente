@@ -43,7 +43,26 @@ function anchored<T extends { evidenceRefs: SlowInput["evidence"] }>(ontology: T
 }
 const deliberationOutputSchema = slowOutputSchema.extend({ proposals: z.array(operationDraftSchema).max(3).optional() });
 export type SlowInput = z.infer<typeof jobInput>;
-export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[]; known?: KnownNote[] };
+export type SlowCapabilityTarget = { kind?: "capability"; id: string; contractDigest: string };
+export type SlowSopTarget = { kind: "sop"; id: string; version: number; contractDigest: string; name?: string };
+export type SlowCatalogTarget = SlowCapabilityTarget | SlowSopTarget;
+/** SEPARA_CATALOGO_SLOW_V1 - no mezcla digests de capacidad con SOP. */
+export function splitSlowCatalog(catalog: readonly SlowCatalogTarget[] | undefined,
+  allowResponseEdit: boolean): { capabilities: { id: string; contractDigest: string }[]; sops: { id: string; version: number; contractDigest: string; name?: string }[] } {
+  const capabilities: { id: string; contractDigest: string }[] = [];
+  const sops: { id: string; version: number; contractDigest: string; name?: string }[] = [];
+  for (const target of catalog ?? []) {
+    if (target.kind === "sop") {
+      sops.push({ id: target.id, version: target.version, contractDigest: target.contractDigest,
+        ...(target.name ? { name: target.name } : {}) });
+      continue;
+    }
+    if (target.id === "response_edit" && !allowResponseEdit) continue;
+    capabilities.push({ id: target.id, contractDigest: target.contractDigest });
+  }
+  return { capabilities, sops };
+}
+export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; sops?: { id: string; version: number; contractDigest: string; name?: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string; waiting?: { id: string; about: string }[]; known?: KnownNote[] };
 export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal, onUsage?: import("./provider.ts").UsageObserver, models?: readonly import("../../../llm-config.ts").LaneProfile[]): Promise<unknown> }
 export interface SemanticEvaluationContext {
   identity: CognitiveIdentity; evidence: SlowInput["evidence"]; contextDigest: string; operationId?: string;
@@ -68,7 +87,7 @@ export class RulesClassifier implements SemanticClassifier {
 export class SlowCognitionQueue {
   /** Optional revision-aware check. Until installed, editorial effects are denied. */
   verifyResponseEditDraft?: (identity: CognitiveIdentity, input: SlowInput, draft: OperationDraft) => Promise<boolean>;
-  operationCatalog?: (identity: CognitiveIdentity) => Promise<NonNullable<SlowInferenceInput["capabilities"]>>;
+  operationCatalog?: (identity: CognitiveIdentity) => Promise<SlowCatalogTarget[]>;
   capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string; correlationId?: string }) => Promise<{ id: string }>;
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
   /** VISTAS_CHAT_V4 - dentro de este mismo trabajo, Slow puede ordenar lo ya preparado para la espera. */
@@ -245,7 +264,7 @@ export class SlowCognitionQueue {
     try {
       const job = (await this.readOperationDrafts(input.data.identity, input.data.origin))
         .find(candidate => candidate.jobId === proposer.jobId);
-      return Boolean(job && matchesSlowDraft(proposal, job.drafts));
+      return Boolean(job && matchesSlowDraft(proposal, job.drafts, input.data.origin));
     } catch {
       return false;
     }
@@ -315,14 +334,15 @@ export class SlowCognitionQueue {
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         signal.throwIfAborted();
         const catalog = await this.operationCatalog?.(job.data.identity);
-        const capabilities = catalog?.filter(c => c.id !== "response_edit" || Boolean(this.verifyResponseEditDraft));
+        const { capabilities, sops } = splitSlowCatalog(catalog, Boolean(this.verifyResponseEditDraft));
         const { tenantId, actorId } = job.data.identity;
         const waiting = await this.waiting?.offer({ tenantId, owner: actorId }).catch(() => []);
         const known = job.data.origin ? await this.context.nearest(job.data.identity, preparedContext.map(c => c.body).join("\n").slice(0, 6000), KNOWN_NOTES, job.data.origin.inputEventId) : [];
         signal.throwIfAborted();
         const answer = await this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
           ...(known.length ? { known: known.map((r, i) => ({ n: i + 1, title: r.title, body: r.body.slice(0, 500), noted: r.createdAt.slice(0, 10) })) } : {}),
-          ...(capabilities?.length ? { capabilities } : {}), ...(waiting && waiting.length > 1 ? { waiting } : {}) }, signal);
+          ...(capabilities.length ? { capabilities } : {}), ...(sops.length ? { sops } : {}),
+          ...(waiting && waiting.length > 1 ? { waiting } : {}) }, signal);
         // The order is a hint outside the note: it is taken apart before the note is validated and saved.
         if (typeof answer !== "object" || answer === null) return answer;
         const { waiting: order, changes, ...note } = answer as Record<string, unknown>;

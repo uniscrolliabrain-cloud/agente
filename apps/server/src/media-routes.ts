@@ -11,6 +11,7 @@ import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { categoryFromMime, isDocument, type Files } from "./files.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 
 export const MEDIA_COLLECTIONS = ["videos", "reels", "fotos", "marca", "audio", "documentos", "otros"] as const;
 export type MediaCollection = (typeof MEDIA_COLLECTIONS)[number];
@@ -105,10 +106,13 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
 
   app.post("/", async (c) => {
     const owner = c.get("owner");
+    const tenantId = c.get("ctx")?.tenantId ?? currentTenantScope()?.tenantId;
+    // IDENTIDAD_ESTRICTA_V1 - la mediateca no elige tenant por defecto.
+    if (!tenantId) throw new AppError("NO_MEMBERSHIP: no se pudo resolver la empresa", 403);
     const data = await c.req.parseBody();
     const file = data.file;
     if (!(file instanceof File)) throw new AppError("Elige un archivo para subir", 422);
-    const artifact = await files.import(owner, file.name, new Uint8Array(await file.arrayBuffer()), "Mediateca", "default"); // FALLBACK_TENANT_V1
+    const artifact = await files.import(owner, file.name, new Uint8Array(await file.arrayBuffer()), "Mediateca", tenantId);
     const requested = z.enum(MEDIA_COLLECTIONS).safeParse(data.collection);
     const now = new Date().toISOString();
     const item: MediaItem = {

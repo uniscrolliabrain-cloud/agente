@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { CANONICAL_TENANT_ID as TENANT, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import type { Store } from "./db.ts";
+import { ZONA_CASA } from "./zona.ts";
 import { withTenantRls } from "./db-rls.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { AgendaItem } from "./agenda-routes.ts";
@@ -54,7 +55,7 @@ Con los deberes, enséñale a pensar: no se los hagas. No prometas nada que toda
 4. Si algo todavía no funciona, díselo y seguid imaginando el juego hablando.` },
 ];
 
-const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { timeZone: "Atlantic/Canary", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { timeZone: ZONA_CASA, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 /** FAMILIA_V1 - lo que LAIA y Gonzo saben de su hijo cuando quien habla es el fundador. Dice si han hablado con él y
  * cuándo, por lo que consta en el servidor; nunca lo que contó. */
 async function familyNote(db: Store, records: Pick<Store | TenantScopedStore, "get" | "list">, guest: Guest, person: "laia" | "lucas"): Promise<string> {

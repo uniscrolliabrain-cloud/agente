@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { capabilityContractSchema, type CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import { sopSchema } from "../../../../../packages/domain/src/sop.ts";
-import { procedureSchema, triggerSchema, type Trigger } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import { procedureSchema, triggerSchema, type Procedure, type Trigger } from "../../../../../packages/domain/src/kernel-contracts.ts";
 import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
@@ -16,6 +16,7 @@ import type { UserService } from "../../users.ts";
 import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget } from "./gate.ts";
 import { singleStep } from "./operations.ts";
 import type { Risk } from "./policy.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
 
 const RISK: Risk[] = ["low", "medium", "high", "critical"];
 const MAX_INPUT_BYTES = 64 * 1024;
@@ -41,6 +42,30 @@ function inputValid(contract: CapabilityContract | undefined, input: Record<stri
   try { return z.fromJSONSchema(schema as never).safeParse(input).success; } catch { return false; }
 }
 
+/** Un procedimiento v2 que el interprete puede ejecutar entero, o null. */
+function procedureTarget(p: Procedure, contracts: CapabilityContract[]): ResolvedTarget | null {
+  const used = p.steps.map((step) => contracts.find((c) => c.id === step.capabilityId));
+  if (used.some((c) => !c)) return null;
+  const list = used as CapabilityContract[];
+  // Una revision liga un solo contenido: un proceso con pasos que exigen
+  // aprobacion propia aun no se admite (fail-closed).
+  if (list.some((c) => c.requiresApproval)) return null;
+  // Match the runtime's standalone-only boundary for protected external reads.
+  if (p.steps.some((step) => step.capabilityId === "read_drive_file" || step.capabilityId === "search_drive_files") &&
+    (p.steps.length !== 1 || !p.steps[0]!.required || !isRead(list[0]!))) return null;
+  return { kind: "sop", id: p.id, digest: contractDigest(p), tags: unique(list.flatMap((c) => c.tags)),
+    risk: RISK[Math.max(...list.map((c) => RISK.indexOf(c.risk)))]!,
+    effects: unique(list.flatMap((c) => c.sideEffects.map((e) => e.kind))), requiresApproval: false,
+    operation: `procedure:${p.id}`, procedure: p,
+    digests: Object.fromEntries(list.map((c) => [c.id, describe(c).digest])),
+    reads: unique(list.filter(isRead).map((c) => c.id)) };
+}
+/** EMPRESA_EXPLICITA_V1 - el almacen lee la empresa de la peticion en curso: si no es la que se pide, se para. */
+function sameTenant(tenantId: string): void {
+  const scope = currentTenantScope();
+  if (scope && scope.tenantId !== tenantId) throw Error("TENANT_SCOPE_MISMATCH");
+}
+
 export interface AuthorityAdapterDeps {
   service: AgentService;
   tenants: TenantService;
@@ -49,10 +74,16 @@ export interface AuthorityAdapterDeps {
 
 export function createGatePorts({ service, tenants, users }: AuthorityAdapterDeps): GatePorts {
   const db = service.db;
-  const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
+  const bundle = async (tenantId: string) => { sameTenant(tenantId); return (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities; };
   return {
     async slowTargets(tenantId) {
-      return (await bundle(tenantId)).map(contract => ({ kind: "capability", id: contract.id, ...describe(contract) }));
+      const contracts = await bundle(tenantId);
+      // Nunca un SOP v1. Que se proponga o no lo decide despues su rol: quitarlo del rol lo retira.
+      const procedures = (await db.list<unknown>(KERNEL_OWNER, "procedures", { limit: 500 })).flatMap((row) => {
+        const parsed = procedureSchema.safeParse(row), target = parsed.success ? procedureTarget(parsed.data, contracts) : null;
+        return target ? [target] : [];
+      });
+      return [...contracts.map((contract): ResolvedTarget => ({ kind: "capability", id: contract.id, ...describe(contract) })), ...procedures];
     },
     async resolveTarget(tenantId, owner, target: OperationTarget) {
       const contracts = await bundle(tenantId);
@@ -67,23 +98,7 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
       // sobre un SOP v1 con el mismo id: lo ejecuta el interprete generico.
       const procedure = procedureSchema.safeParse(await db.get(KERNEL_OWNER, "procedures", target.sopId));
       if (procedure.success) {
-        const p = procedure.data;
-        if (p.version !== target.version) return null;
-        const used = p.steps.map((step) => contracts.find((c) => c.id === step.capabilityId));
-        if (used.some((c) => !c)) return null;
-        const list = used as CapabilityContract[];
-        // Una revision liga un solo contenido: un proceso con pasos que exigen
-        // aprobacion propia aun no se admite (fail-closed).
-        if (list.some((c) => c.requiresApproval)) return null;
-        // Match the runtime's standalone-only boundary for protected external reads.
-        if(p.steps.some(step=>step.capabilityId==="read_drive_file"||step.capabilityId==="search_drive_files") &&
-          (p.steps.length!==1||!p.steps[0]!.required||!isRead(list[0]!)))return null;
-        return { kind: "sop", id: p.id, digest: contractDigest(p), tags: unique(list.flatMap((c) => c.tags)),
-          risk: RISK[Math.max(...list.map((c) => RISK.indexOf(c.risk)))]!,
-          effects: unique(list.flatMap((c) => c.sideEffects.map((e) => e.kind))), requiresApproval: false,
-          operation: `procedure:${p.id}`, procedure: p,
-          digests: Object.fromEntries(list.map((c) => [c.id, describe(c).digest])),
-          reads: unique(list.filter(isRead).map((c) => c.id)) };
+        return procedure.data.version === target.version ? procedureTarget(procedure.data, contracts) : null;
       }
       const parsed = sopSchema.safeParse(await db.get(owner, "sops", target.sopId));
       if (!parsed.success || !parsed.data.active || parsed.data.id !== target.sopId || parsed.data.version !== target.version) return null;
@@ -110,16 +125,19 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
       return { roles: [membership.role], canApprove: can(membership.role, "actions.approve") };
     },
     async executorRole(tenantId, roleId, target) {
+      sameTenant(tenantId);
       const role = await db.get<AgentRole>(tenantId, "agent-roles", roleId);
       if (!role || role.id !== roleId || role.active === false) return false;
       if (target.procedure) return role.sops.includes(target.id) &&
         target.procedure.steps.every((s) => role.allowedTools?.includes(s.capabilityId));
       return target.kind === "sop" ? role.sops.includes(target.id) : Boolean(role.allowedTools?.includes(target.id));
     },
-    async rules() {
+    async rules(tenantId) {
+      sameTenant(tenantId);
       return db.list(KERNEL_OWNER, "authority-rules", { limit: 500 });
     },
     async trigger(tenantId, triggerId, target) {
+      sameTenant(tenantId);
       const parsed = triggerSchema.safeParse(await db.get(KERNEL_OWNER, "triggers", triggerId));
       if (!parsed.success) return null;
       const trigger: Trigger = parsed.data;
@@ -128,9 +146,13 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     },
     store: db,
     async enqueue({ key, tenantId, owner, roleId, target, proposal, held }) {
+      sameTenant(tenantId);
+      // ORIGEN_OPERACION_V1 - el mismo origen que las demas tareas: con el, el chat sabe que salio de lo que pidio.
+      const { threadId, runId, inputEventId } = proposal.cause ?? {};
+      const origin = threadId && runId && inputEventId ? { humanOrigin: { threadId, runId, inputEventId } } : {};
       if (target.procedure)
         return service.enqueueOperation(owner, { key, tenantId, roleId, title: target.procedure.name, prompt: proposal.rationale, held,
-          state: { operation: { decisionId: key, procedure: target.procedure, digests: target.digests ?? {},
+          state: { ...origin, operation: { decisionId: key, procedure: target.procedure, digests: target.digests ?? {},
             input: proposal.input, operation: target.operation, requiresApproval: false, reads: target.reads ?? [], step: 0, results: {} } } });
       if (target.kind === "sop") {
         const task = await service.createTask(owner, { kind: "sop", prompt: proposal.rationale, roleId,
@@ -139,7 +161,7 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
       }
       return service.enqueueOperation(owner, {
         key, tenantId, roleId, title: target.id, prompt: proposal.rationale, held,
-        state: { operation: { decisionId: key, procedure: singleStep(target.id), digests: { [target.id]: target.digest },
+        state: { ...origin, operation: { decisionId: key, procedure: singleStep(target.id), digests: { [target.id]: target.digest },
           input: proposal.input, operation: target.operation, requiresApproval: target.requiresApproval,
           reads: target.reads ?? [], step: 0, results: {} } },
       });

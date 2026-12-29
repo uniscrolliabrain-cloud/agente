@@ -35,6 +35,16 @@ export const operationProposerSchema = z.discriminatedUnion("kind", [
     source: z.strictObject({ kind: z.enum(["cron", "webhook", "event"]), ref: id }) }),
 ]);
 
+/** ORIGEN_OPERACION_V1 - de donde nace la propuesta, para auditar sin adivinar. */
+export const operationCauseSchema = z.strictObject({
+  conversationId: id.optional(),
+  threadId: id.optional(),
+  runId: id.optional(),
+  inputEventId: id.optional(),
+  messageId: id.optional(),
+}).refine((cause) => Object.values(cause).some((value) => value !== undefined), "La causa debe indicar al menos un origen");
+export type OperationCause = z.infer<typeof operationCauseSchema>;
+
 export const operationProposalSchema = z.strictObject({
   /** 1: propuestas de Slow y de humanos. 2: anade proponente de sistema y rol ejecutor. */
   schemaVersion: z.union([z.literal(1), z.literal(2)]),
@@ -53,6 +63,8 @@ export const operationProposalSchema = z.strictObject({
   authority: z.literal("none"),
   /** Rol (empleado digital) que ejecutara el trabajo; obligatorio para ejecutar. */
   executorRoleId: id.optional(),
+  /** ORIGEN_OPERACION_V1 - conversacion, ejecucion o evento que motivo la propuesta. */
+  cause: operationCauseSchema.optional(),
 }).superRefine((p, ctx) => {
   if (p.schemaVersion === 1 && (p.proposer.kind === "system" || p.executorRoleId !== undefined))
     ctx.addIssue({ code: "custom", path: ["schemaVersion"], message: "Proponente de sistema y rol ejecutor exigen schemaVersion 2" });

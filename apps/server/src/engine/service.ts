@@ -511,6 +511,7 @@ export class AgentService {
           if(task.kind==="operation")return Boolean(role&&role.id===roleId&&role.active!==false);
           return Boolean(role&&role.id===roleId&&role.active!==false&&task.kind==="sop"&&typeof task.input.sopId==="string"&&role.sops.includes(task.input.sopId));
         }
+        if (task.tenantId && await this.tenantService?.hasLeft(owner, task.tenantId)) return false;
         const roleId =
           task.assignedTo ??
           (typeof task.state.roleId === "string" ? task.state.roleId : undefined);

@@ -27,7 +27,8 @@ export async function admitResponseEdit(
       human.payload.text !== resolved.instruction)
     throw Error("RESPONSE_EDIT_INSTRUCTION_NOT_JOURNALED");
   const catalog = await slow.operationCatalog?.(identity);
-  if (!catalog?.some(c => c.id === "response_edit")) throw Error("RESPONSE_EDIT_NOT_PUBLISHED");
+  if (!catalog?.some(c => (c.kind ?? "capability") === "capability" && c.id === "response_edit"))
+    throw Error("RESPONSE_EDIT_NOT_PUBLISHED");
   const { snapshot, selection } = resolved;
   // Do not embed mutable presentation text in the durable prompt until a
   // revision-aware evidence resolver is wired. A digest is not that evidence.
