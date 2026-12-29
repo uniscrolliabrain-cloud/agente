@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Patrimonio
+
+- Pantalla nueva con los archivos de Drive y de Conocimiento juntos: por tipo, en lista o cuadrícula, en un grafo o por fechas. La propuesta de cambio está dibujada y espera al servidor. [Guía](docs/manual/PATRIMONIO.md).
+
 ### Repaso de pantallas
 
 - Tareas, Proyectos, Equipo, Analítica y Archivos pasan al mismo diseño que Clientes, Drive y Agenda, en claro y en oscuro.

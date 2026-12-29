@@ -314,6 +314,7 @@
   "apps/web/src/workspaces/hojas-v1": "Hojas de cálculo.",
   "apps/web/src/workspaces/knowledge-v1": "Conocimiento: biblioteca, mediateca, memoria y buscador.",
   "apps/web/src/workspaces/observability-v1": "Observabilidad.",
+  "apps/web/src/workspaces/patrimonio-v1": "Patrimonio: archivos juntos, grafo, historial y propuestas de cambio.",
   "apps/web/src/workspaces/perfil-v1": "Perfil y cuenta.",
   "apps/web/src/workspaces/piel-v1": "Aspecto común de los espacios propios.",
   "apps/web/src/workspaces/smart-ux": "Accesos rápidos y lista de chats con gestos.",
