@@ -21,6 +21,7 @@ Sin estas variables el Estudio no aparece en el menú.
 | `ESTUDIO_NAVEGADOR_URL` | Puente | Dirección interna del navegador aislado |
 | `ESTUDIO_NAVEGADOR_TOKEN` | Puente y navegador | La llave entre los dos. Al menos 32 letras |
 | `ESTUDIO_IA=1` | App | Dibujos y vídeos con IA por OpenRouter. Cuesta dinero: sin ella salen «En preparación» |
+| `NANOGPT_API_KEY` | App | Muñecos 3D, arreglos y vídeos que hablan, por NanoGPT. Con la llave puesta se enciende solo |
 
 1. Construir la imagen del puente con `apps/computer/Dockerfile.code-service`. Ya trae FFmpeg y el pintor.
 2. Arrancar `apps/worker` en su contenedor, sin claves y sin puertos hacia fuera.
@@ -36,6 +37,30 @@ La lista de modelos y sus precios está en `packages/domain/src/estudio/ia.ts`. 
 - **Vídeo:** Grok Imagine y Muse Video 2. En Motion.
 - El precio se ve antes de pedirlo. Tope de 5 dólares al día.
 - El chat solo puede pedir el dibujo más barato y clips de Grok de hasta 6 segundos.
+
+## Muñecos 3D con IA
+
+En **Personajes → Con IA**. Los modelos y sus precios están en `packages/domain/src/estudio/nano.ts`.
+
+1. **El dibujo.** Una foto, o se dibuja desde una frase, de cuerpo entero y con los brazos separados.
+2. **El muñeco.** Idol Max Turbo sale puesto: es el más barato y ya trae huesos. También Hyper3D, TRELLIS 2, tres de Tripo y Meshy. Se pueden comparar varios con el mismo dibujo.
+3. **Arreglos de pago.** Poner huesos, aligerar, pintar, dar movimientos y separar en piezas.
+4. **Prepararlo, gratis.** Blender (`taller/adapta.py`) le pone nuestros nombres de huesos, su tamaño, los brazos a 45 grados, 15.000 triángulos como mucho y una boca con 15 formas y 4 gestos. El modelo tiene que traer huesos.
+
+En **Actuar**: 17 movimientos, 5 caras, adónde mira, actuaciones en cadena y una voz que mueve la boca. La boca sigue el sonido, no las letras.
+
+En **Motion → Que hable o actúe**: vídeos para cine con LongCat, HeyGen, Kling, OmniHuman, LatentSync, VEED, DreamActor, Wan y Seedance. Son vídeo: no mueven a un muñeco del juego.
+
+- Cada compra dice su precio y pide un sí. El tope de 5 dólares al día cuenta para todo.
+- Lo que NanoGPT cobra de verdad queda en Trabajos. En los vídeos el precio de antes es un cálculo.
+- Si el catálogo dice que ha subido más de un 25 %, no se pide.
+- El chat solo puede pedir el dibujo más barato y muñecos de Idol. Lo demás es del dueño, con el botón.
+- Los modelos Hunyuan no están: su licencia no vale en la Unión Europea.
+- La llave solo viaja a `nano-gpt.com`. El archivo hecho se baja sin ella.
+
+## Control
+
+El botón **Control** enseña lo que hay en `agntia-gaming`: qué toca hoy, el plan, piezas, movimientos, lo que falta, descargas, recetas, equipo, utensilios y puntos de control. De cada cosa dice quién, dónde, cuándo y cómo. Solo lee. Para cambiar algo, su botón deja escrito el encargo en el chat.
 
 ## Reglas que no se saltan
 

@@ -1364,7 +1364,8 @@ export async function createApp(
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
   montaEstudio(app as never, { puente: codeBridgeBase, llave: () => process.env.CODE_BRIDGE_TOKEN, dueno: (c) => isFounder(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
-    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
+    ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined,
+    nano: process.env.NANOGPT_API_KEY?.trim() ? { llave: process.env.NANOGPT_API_KEY.trim() } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,

@@ -1,17 +1,16 @@
 // ESTUDIO_V1 - el lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave.
 import type { Hono, MiddlewareHandler } from "hono";
 import { type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
+import { nano, NoSale, type EncargoNano } from "./estudio-nano.ts";
 import { ownVoices, own, type OwnService } from "./own-speech.ts";
 
-const RUTA = /^(?:\/(?:latido|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
+const RUTA = /^(?:\/(?:latido|control(?:\/buscar)?|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
 const SUBE = 60 * 1024 * 1024;
-interface Encargo { id: string; tipo: "voz" | "imagen" | "clip"; voz?: string; texto?: string; descripcion?: string; modelo?: string; forma?: Forma; segundos?: number; foto?: string }
+interface Encargo { id: string; tipo: "voz" | "imagen" | "clip" | "nano"; nano?: EncargoNano; voz?: string; texto?: string; descripcion?: string; modelo?: string; forma?: Forma; segundos?: number; foto?: string }
 const ROUTER = "https://openrouter.ai/api/v1";
-/** Un fallo que se cuenta tal cual a la persona. */
-class NoSale extends Error {}
 export interface EstudioApp {
   puente: () => string; llave: () => string | undefined; dueno: (c: Parameters<MiddlewareHandler>[0]) => Promise<boolean>;
-  voz?: OwnService; /** La llave de OpenRouter para dibujar y hacer vídeo. Sin ella, «En preparación»: cada uno cuesta dinero. */ ia?: { llave: string } | undefined; http?: typeof fetch; /** Cada cuánto se pregunta si el vídeo está. */ esperaMs?: number;
+  voz?: OwnService; /** La llave de OpenRouter para dibujar y hacer vídeo. Sin ella, «En preparación»: cada uno cuesta dinero. */ ia?: { llave: string } | undefined; /** La de NanoGPT: muñecos 3D, arreglos y vídeos que hablan. */ nano?: { llave: string } | undefined; http?: typeof fetch; /** Cada cuánto se pregunta si el vídeo está. */ esperaMs?: number;
   /** Dónde se guarda lo gastado en el día. */ gasto?: { lee: () => Promise<{ dia: string; usd: number } | null>; guarda: (g: { dia: string; usd: number }) => Promise<unknown> };
 }
 /** PCM de 16 bits mono dentro de un WAV. */
@@ -26,8 +25,11 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
   // Lo gastado hoy. Se guarda antes de pedir nada: reiniciar la app no estrena tope.
   let gasto = { dia: "", usd: 0 }, turno: Promise<unknown> = Promise.resolve();
   const uno = <T>(f: () => Promise<T>): Promise<T> => { const r = turno.then(f, f); turno = r.catch(() => undefined); return r; };
-  const cobra = (usd: number) => uno(async () => { const dia = new Date().toISOString().slice(0, 10); if (gasto.dia !== dia) { const antes = await o.gasto?.lee(); gasto = antes?.dia === dia ? { ...antes } : { dia, usd: 0 }; } if (gasto.usd + usd > TOPE_DIA) throw new NoSale(`Hoy ya se ha gastado el tope de ${TOPE_DIA} dólares en dibujos y vídeos.`); await o.gasto?.guarda({ dia, usd: gasto.usd + usd }); gasto.usd += usd; });
+  const cobra = (usd: number) => uno(async () => { const dia = new Date().toISOString().slice(0, 10); if (gasto.dia !== dia) { const antes = await o.gasto?.lee(); gasto = antes?.dia === dia ? { ...antes } : { dia, usd: 0 }; } if (gasto.usd + usd > TOPE_DIA) throw new NoSale(`Hoy ya se ha gastado el tope de ${TOPE_DIA} dólares en cosas de IA.`); await o.gasto?.guarda({ dia, usd: gasto.usd + usd }); gasto.usd += usd; });
   const devuelve = (usd: number) => uno(async () => { gasto.usd = Math.max(0, gasto.usd - usd); await o.gasto?.guarda({ ...gasto }); }).catch(() => undefined);
+  // Lo que de verdad ha costado puede no ser lo calculado: ya está gastado, así que se apunta aunque pase del tope.
+  const ajusta = (usd: number) => uno(async () => { gasto.usd = Math.max(0, gasto.usd + usd); await o.gasto?.guarda({ ...gasto }); }).catch(() => undefined);
+  const hazNano = o.nano ? nano(http, o.nano.llave, { cobra, devuelve, ajusta }, o.esperaMs) : null;
   const router = (ruta: string, llave: string, body?: unknown, ms = 60_000) => http(ruta.startsWith("https:") ? ruta : ROUTER + ruta, { method: body ? "POST" : "GET", redirect: "error", headers: { authorization: "Bearer " + llave, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(ms) });
   const porQue = (s: number) => new NoSale(s === 402 ? "Se ha acabado el saldo de OpenRouter." : s === 400 || s === 403 ? "La IA no ha aceptado esa descripción. Prueba con otras palabras." : s === 429 ? "Está lleno ahora mismo. Prueba en un rato." : "La IA no ha contestado bien. Prueba otra vez.");
   async function dibuja(e: Encargo, llave: string): Promise<Uint8Array> {
@@ -52,7 +54,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
     throw new NoSale("El vídeo ha tardado demasiado.");
   }
   async function atiende(e: Encargo) {
-    const entrega = (cuerpo: Uint8Array | null, fallo?: string) => puente(`/encargos/${e.id}`, { method: "PUT", headers: { "content-type": "application/octet-stream", ...(fallo ? { "x-fallo": encodeURIComponent(fallo) } : {}) }, body: cuerpo ? new Uint8Array(cuerpo) : new Uint8Array(1), signal: AbortSignal.timeout(60_000) }).then(() => undefined, () => undefined);
+    const entrega = (cuerpo: Uint8Array | null, fallo?: string, usd?: number) => puente(`/encargos/${e.id}`, { method: "PUT", headers: { "content-type": "application/octet-stream", ...(fallo ? { "x-fallo": encodeURIComponent(fallo) } : {}), ...(usd === undefined ? {} : { "x-coste": usd.toFixed(4) }) }, body: cuerpo ? new Uint8Array(cuerpo) : new Uint8Array(1), signal: AbortSignal.timeout(60_000) }).then(() => undefined, () => undefined);
     try {
       if (e.tipo === "voz" && o.voz) {
         const r = await own(http, o.voz, "/habla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voz: e.voz, texto: e.texto, hz: 24000 }) }, 10_000, AbortSignal.timeout(170_000));
@@ -60,7 +62,8 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
       }
       if (e.tipo === "imagen" && o.ia) return entrega(await dibuja(e, o.ia.llave));
       if (e.tipo === "clip" && o.ia) return entrega(await filma(e, o.ia.llave));
-      return entrega(null, e.tipo === "voz" ? "Las voces no están encendidas." : "Dibujar con IA está en preparación.");
+      if (e.tipo === "nano" && e.nano && hazNano) { const h = await hazNano(e.nano); return entrega(h.bytes, undefined, h.usd); }
+      return entrega(null, e.tipo === "voz" ? "Las voces no están encendidas." : e.tipo === "nano" ? "Falta la llave de NanoGPT." : "Dibujar con IA está en preparación.");
     } catch (x) { return entrega(null, x instanceof NoSale ? x.message : "No ha respondido a tiempo."); }
   }
   const pasa: MiddlewareHandler = async (c) => {
@@ -73,7 +76,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
       if (ruta === "/latido") {
         // La pantalla está abierta: se miran las voces y se recoge lo que el motor no puede hacer sin llave.
         if (o.voz && !voces.length && Date.now() - miradas > 60_000) { miradas = Date.now(); voces = (await ownVoices(http, o.voz, AbortSignal.timeout(4000)).catch(() => [])).map((v) => ({ id: v.id, nombre: v.name.split(" · ")[0]! })); }
-        const r = await puente("/latido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voces, imagenIa: Boolean(o.ia), videoIa: Boolean(o.ia) }), signal: AbortSignal.timeout(10_000) });
+        const r = await puente("/latido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voces, imagenIa: Boolean(o.ia), videoIa: Boolean(o.ia), nanoIa: Boolean(o.nano) }), signal: AbortSignal.timeout(10_000) });
         if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e); return c.json({ vale: r.ok });
       }
       const cabeceras: Record<string, string> = {}; for (const n of ["content-type", "range", "x-nombre", "x-licencia", "x-origen"]) { const v = c.req.header(n); if (v) cabeceras[n] = v; }

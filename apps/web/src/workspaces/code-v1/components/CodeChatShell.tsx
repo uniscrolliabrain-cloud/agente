@@ -204,7 +204,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    {live&&terminals.open&&<Suspense fallback={null}><TerminalPanel terminals={terminals} available={area.height} composer={footer}/></Suspense>}
    {live&&videoOpen&&<Suspense fallback={null}><VideoPanel video={video} available={area.height} composer={footer}/></Suspense>}
    {live&&estudioOpen&&<Suspense fallback={null}><EstudioPanel e={estudio} available={area.height} composer={footer}
-    {...(video.available?{onVideo:(id?:string)=>{if(id)video.select(id);estudio.esconde();video.show();}}:{})} {...(terminals.available?{onTerminal:()=>terminals.show(terminals.server?"computer":undefined)}:{})}/></Suspense>}
+    {...(video.available?{onVideo:(id?:string)=>{if(id)video.select(id);estudio.esconde();video.show();}}:{})} {...(terminals.available?{onTerminal:()=>terminals.show(terminals.server?"computer":undefined)}:{})} onEscribe={setDraft}/></Suspense>}
   </section>
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
