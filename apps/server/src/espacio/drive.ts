@@ -45,6 +45,8 @@ export const INLINE = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp|avif)|vi
 export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; tenantId: () => string; now?: () => number; quota?: number; isMember: (userId: string) => Promise<boolean>;
+  /** DAMASK_DRIVE_V1 - aviso cuando los bytes de un archivo cambian (alta o reemplazo). Nunca frena ni rompe Drive. */
+  archivoCambiado?: (owner: string, node: DriveNode, motivo: "alta" | "reemplazo") => Promise<void> | void;
   /** DRIVE_EN_LA_MEMORIA_V1 - el buscador de documentos de siempre. Sin él, Drive funciona igual y los agentes no leen lo guardado aquí. */
   documentos?: Pick<RagService, "source" | "sources" | "ingestSource" | "recordSourceFailure" | "removeSource">;
   /** JUEGO_V1 - las personas menores que esa persona tiene a su cargo. Sin él, nadie ve lo de nadie. */
@@ -249,12 +251,19 @@ export class Drive {
       return node;
     });
   }
-  private async place(owner: string, name: string, parent: string | null, blob: string, size: number, replaces: string | null): Promise<DriveNode> {
+  private async place(owner: string, name: string, parent: string | null, blob: string, size: number, replaces: string | null, aviso = true): Promise<DriveNode> {
     const mime = typeOf(name);
     let node: DriveNode;
     if (replaces) { const old = (await this.open(owner, replaces, owner, "mio")).node; if (old.kind !== "archivo") throw new AppError("Eso no es un archivo", 422); node = await this.swap(owner, old, { blob, size, mime }); if (old.blob) await rm(this.path(owner, old.blob), { force: true }); }
     else { await this.folder(owner, parent).catch(() => { parent = null; }); node = await this.db.put(partition(owner), NODES, { ...this.blank("archivo", name, parent, mime, size), blob }); }
     await this.index(owner, node).catch((error: unknown) => backgroundFailure("drive text", error));
+    const notify = aviso ? this.options.archivoCambiado : undefined;
+    if (notify) {
+      try {
+        const pending = notify(owner, node, replaces ? "reemplazo" : "alta");
+        if (pending && typeof pending.catch === "function") void pending.catch((error: unknown) => backgroundFailure("drive file changed", error));
+      } catch (error) { backgroundFailure("drive file changed", error); }
+    }
     return node;
   }
   private async index(owner: string, node: DriveNode) {
@@ -263,13 +272,13 @@ export class Drive {
     const text = await readableText(node.mime, await readFile(this.path(owner, node.blob)));
     if (text) await this.db.put(partition(owner), TEXTS, { id: node.id, text: fold(text).slice(0, TEXT_LIMIT) });
   }
-  /** Guarda bytes que ya están en memoria: un PDF hecho aquí, por ejemplo. */
-  save(owner: string, input: { name: string; parent: string | null; bytes: Uint8Array; replaces?: string }): Promise<DriveNode> {
+  /** Guarda bytes que ya están en memoria: un PDF hecho aquí, por ejemplo. `aviso: false` no avisa del cambio (restaurado desde Damask). */
+  save(owner: string, input: { name: string; parent: string | null; bytes: Uint8Array; replaces?: string; aviso?: boolean }): Promise<DriveNode> {
     return this.turn(owner, async () => {
       const name = nodeName.parse(input.name); await this.room(owner, input.bytes.length); await mkdir(this.dir(owner), { recursive: true, mode: 0o700 });
       const blob = randomUUID(), path = this.path(owner, blob);
       await writeFile(`${path}.tmp`, input.bytes, { mode: 0o600, flag: "wx" }); await rename(`${path}.tmp`, path);
-      try { return await this.place(owner, name, input.parent, blob, input.bytes.length, input.replaces ?? null); } catch (error) { await rm(path, { force: true }); throw error; }
+      try { return await this.place(owner, name, input.parent, blob, input.bytes.length, input.replaces ?? null, input.aviso !== false); } catch (error) { await rm(path, { force: true }); throw error; }
     });
   }
   async bytes(a: Access, max = 60 * 1024 * 1024): Promise<Buffer> {

@@ -9,20 +9,22 @@ import type { Complete } from "../mail/agent.ts";
 import type { UserService } from "../users.ts";
 import { docSchema, toMarkdown, toPdf, type Doc } from "./documento.ts";
 import { Drive, INLINE, nodeName, shareSchema, type Access } from "./drive.ts";
+import type { DamaskDrive } from "./damask-drive.ts";
 import { askFile, draftPost, planDrive, proposeFields, runSteps, stepsSchema, writeDoc, type Ask } from "./ia.ts";
 import { fillForm, joinPdfs, lookPdf, takePages } from "./pdf.ts";
 import { Profiles } from "./perfil.ts";
 
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string; userId?: string } } } };
 export const SIGNED_SPACE_PATHS = /^\/api\/(?:drive\/[^/]+\/contenido|perfil\/imagen\/[^/]+)$/;
-export interface SpaceDeps { drive: Drive; profiles: Profiles; auth: Pick<Auth, "sign">; users: Pick<UserService, "getById" | "list">; complete: Complete; isMember: (userId: string, tenantId: string) => Promise<boolean>; address: (userId: string, tenantId: string) => Promise<string | null> }
+export interface SpaceDeps { drive: Drive; profiles: Profiles; auth: Pick<Auth, "sign">; users: Pick<UserService, "getById" | "list">; complete: Complete; isMember: (userId: string, tenantId: string) => Promise<boolean>; address: (userId: string, tenantId: string) => Promise<string | null>; /** DAMASK_DRIVE_V1 - versiones en Damask para archivos elegidos; opcional. */
+  damask?: DamaskDrive }
 
 const read = async <T>(c: Context, schema: z.ZodType<T>): Promise<T> => { const r = schema.safeParse(await c.req.json().catch(() => null)); if (!r.success) throw new AppError(r.error.issues[0]?.message ?? "Datos no válidos", 422); return r.data; };
 const folder = z.uuid().nullable().default(null), pedido = z.string().trim().max(4000), id = z.uuid();
 const human = async (c: Context<Env>, next: () => Promise<void>) => { const { actor } = c.get("ctx"); if (actor.kind !== "human" || actor.userId !== c.get("owner")) throw new AppError("Solo una persona puede usar esto", 403); await next(); };
 const plain = (url: string) => { const u = new URL(url); return u.pathname + u.search; };
 
-export function driveRoutes({ drive, profiles, auth, users, complete, address }: SpaceDeps) {
+export function driveRoutes({ drive, profiles, auth, users, complete, address, damask }: SpaceDeps) {
   const app = new Hono<Env>(); app.use("*", human);
   const me = (c: Context<Env>) => c.get("owner"), node = (c: Context<Env>, need: "leer" | "editar" | "mio" = "leer") => drive.open(me(c), z.uuid().parse(c.req.param("id")), c.req.query("de") || undefined, need);
   const ask = (c: Context<Env>): Ask => ({ complete, tenantId: c.get("ctx").tenantId, signal: c.req.raw.signal });
@@ -96,6 +98,24 @@ export function driveRoutes({ drive, profiles, auth, users, complete, address }:
   app.get("/:id/documento/versiones/:version", async (c) => { const a = await node(c, "editar"), v = (await drive.versions(a.owner, a.node.id)).find((x) => x.id === c.req.param("version")); if (!v) throw new AppError("Esa versión ya no está", 404); return c.json({ doc: v.doc as Doc }); });
   app.post("/:id/documento/comentarios", async (c) => { const a = await node(c), i = await read(c, z.strictObject({ cita: z.string().max(500).default(""), texto: z.string().trim().min(1, "Escribe algo").max(2000) })), nombre = await name(me(c)); return c.json({ comentarios: await drive.comments(a, (old) => [...old, { id: randomUUID(), who: me(c), name: nombre, quote: i.cita, text: i.texto, at: new Date().toISOString(), done: false }]) }, 201); });
   app.patch("/:id/documento/comentarios/:comentario", async (c) => { const a = await node(c), i = await read(c, z.strictObject({ hecho: z.boolean() })); return c.json({ comentarios: await drive.comments(a, (old) => old.map((x) => { if (x.id !== c.req.param("comentario")) return x; if (x.who !== me(c) && !a.editar) throw new AppError("Ese comentario no es tuyo", 403); return { ...x, done: i.hecho }; })) }); });
+
+  // ---- versiones en Damask (solo en archivos elegidos; Drive sigue mandando)
+  app.get("/:id/damask", async (c) => {
+    if (!damask) throw new AppError("El historial de versiones no está disponible ahora mismo", 503);
+    const a = await node(c);
+    return c.json(await damask.estado(me(c), a.node.id, c.get("ctx").tenantId));
+  });
+  app.post("/:id/damask", async (c) => {
+    if (!damask) throw new AppError("El historial de versiones no está disponible ahora mismo", 503);
+    const i = await read(c, z.strictObject({ activo: z.boolean() })), a = await node(c, "editar");
+    if (!i.activo) return c.json(await damask.desactivar(me(c), a.node.id));
+    return c.json(await damask.activar(me(c), a.node.id, c.get("ctx").tenantId));
+  });
+  app.post("/:id/damask/restaurar", async (c) => {
+    if (!damask) throw new AppError("El historial de versiones no está disponible ahora mismo", 503);
+    const i = await read(c, z.strictObject({ versionId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/) }));
+    return c.json(await damask.restaurar(me(c), id.parse(c.req.param("id")), i.versionId, c.get("ctx").tenantId));
+  });
 
   // ---- PDF
   app.get("/:id/pdf", async (c) => { const a = await node(c); return c.json(await lookPdf(await pdf(a)).then((i) => ({ paginas: i.pageCount, campos: i.fields }), () => ({ paginas: 0, campos: [] }))); });
