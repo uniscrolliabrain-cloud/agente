@@ -54,3 +54,28 @@ test("uno que agota sus intentos para la cola, se ve, y al reintentarlo sigue po
   assert.equal((await s.h.pedir("a", "/api/observation/bus/retry", { method: "POST", body: { consumer: "receipt-memory-v1", eventId: malo.eventId } })).status, 200);
   assert.match(await s.recuerda("a"), /consta la confirmación/); const luego = await s.h.json<Bus>("a", "/api/observation/bus"); assert.equal(luego.problems.length, 0); assert.equal(s.proveedor.llamadas("a").length, 1);
 });
+test("un envío en duda se aclara desde el botón de siempre, entero y una sola vez", async (t) => {
+  const s = await escena(t), d = await s.pide("a"), ok = await s.aprueba("a", d); s.proveedor.modo("calla"); await s.trabaja("a", ok.taskId); s.proveedor.modo("confirma");
+  const apunte = async () => (await s.h.json<{ actions: { id: string; status: string }[] }>("a", "/api/workspace")).actions.find((x) => x.id === d.reviewId);
+  await s.h.db.recoverInterruptedActions(); // El repaso que la app hace sola cada poco.
+  assert.equal((await apunte())?.status, "outcome_unknown", "es lo que hace salir el botón");
+  const boton = (who: "a" | "b", outcome: string) => s.h.pedir(who, `/api/agent/actions/${d.reviewId}/reconcile`, { method: "POST", body: { outcome, note: "Lo he mirado en la tienda" } });
+  assert.equal((await boton("b", "executed")).status, 404);
+  assert.equal((await boton("a", "executed")).status, 200); assert.equal((await boton("a", "not_executed")).status, 409);
+  const r = await s.recibo("a", ok.receiptId); assert.deepEqual([r.stage, r.reconciled?.by, (await apunte())?.status], ["reconciled_executed", s.h.ownerId, "succeeded"]);
+  assert.match(await s.recuerda("a"), /sí se hizo/); await s.trabaja("a", ok.taskId); assert.equal(s.proveedor.llamadas("a").length, 1);
+});
+test("«Borrar y olvidar» quita el recuerdo de un pedido, y releer los avisos no lo trae de vuelta", async (t) => {
+  const s = await escena(t), ok = await s.aprueba("a", await s.pide("a")); await s.trabaja("a", ok.taskId); const otro = await s.aprueba("b", await s.pide("b")); await s.trabaja("b", otro.taskId);
+  assert.match(await s.recuerda("a"), /consta la confirmación/);
+  await s.h.json("a", "/api/privacidad", { method: "PUT", body: { olvidar: true } }); await s.h.json("a", "/api/privacidad/olvidar-todo", { method: "POST", body: { seguro: true } });
+  assert.doesNotMatch(await s.recuerda("a"), /Enviar el pedido/, "y la memoria de la empresa sigue andando");
+  await s.h.db.rawQuery("UPDATE cognition_v2_cursors SET sequence=0 WHERE consumer='receipt-memory-v1'"); await s.h.db.rawQuery("DELETE FROM cognition_v2_inbox WHERE consumer='receipt-memory-v1'");
+  assert.doesNotMatch(await s.recuerda("a"), /Enviar el pedido/, "tampoco al releer"); assert.match(await s.recuerda("b"), /consta la confirmación/, "lo de la otra empresa sigue");
+  assert.equal((await s.recibo("a", ok.receiptId)).stage, "confirmed", "el trabajo no es un chat: su recibo sigue");
+});
+test("sin paquetes por empresa (modo antiguo), tampoco se ve ni se decide lo de otra", async (t) => {
+  const s = await escena(t, { env: { TENANT_CAPABILITY_BUNDLES: "legacy" } }), d = await s.pide("a"); assert.equal(s.h.server.agent.capabilityMode, "legacy");
+  assert.ok([403, 404].includes((await s.decide("b", d)).status)); const ok = await s.aprueba("a", d); await s.trabaja("a", ok.taskId);
+  assert.equal((await s.h.pedir("b", `/api/operations/receipts/${ok.receiptId}`)).status, 404); assert.equal((await s.recibo("a", ok.receiptId)).stage, "confirmed"); assert.equal(s.proveedor.llamadas("b").length, 0);
+});

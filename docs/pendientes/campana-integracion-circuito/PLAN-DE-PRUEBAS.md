@@ -35,7 +35,7 @@ Bloque de Freebuff, 63 de 63. PostgreSQL 17 sobre la mezcla, 70 de 70. Copia y r
 
 ## 3. Pruebas nuevas por gate
 
-T-0 a T-9 y T-12 están escritas; el archivo de cada una, en el [README](README.md). **T-10, T-11 y T-T, no abiertas.** T-1B se comprueba antes de leer nada, así que no depende de RLS ni del modo de capacidades.
+T-0 a T-9 y T-12 están escritas; el archivo de cada una, en el [README](README.md). **T-10, T-11 y T-T, no abiertas.** T-1B se comprueba antes de leer nada, así que no depende de RLS ni del modo de capacidades; de punta a punta se prueba en `tenant` (las doce), `legacy` (`bandeja-y-apartados`) y `published` (`viva-c10`).
 
 | Id | Unitarias | Integración | Adversariales | De punta a punta |
 |---|---|---|---|---|

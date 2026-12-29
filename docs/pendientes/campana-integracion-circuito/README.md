@@ -45,7 +45,13 @@ Esto es lo que encontró la auditoría. Cómo ha quedado, más abajo.
 
 - Si un envío acababa en duda, la memoria decía «no está hecho». Ahora dice que no se sabe.
 - El trabajo aprobado de alguien que se iba quedaba en la cola y habría salido si volvía. Ahora se cancela.
+- «Borrar y olvidar» podía parar la memoria de toda la empresa: vaciaba avisos ya leídos sin actualizar su huella. Corregido; en producción no llegó a pasar.
+- Los botones «aclarar un envío en duda» y «deshacer un envío programado» llamaban a una dirección que el servidor no tiene. Corregido.
 - Quitar a alguien de una empresa desde el panel de administración no dejaba marcada la empresa como «solo miembros».
+
+### Sin pantalla todavía
+
+Publicar procedimientos, ver el recibo entero y reintentar avisos parados funciona por la API, pero no tiene botones. Aclarar un envío en duda sí: usa el botón que ya había, que sale tras el repaso automático. Las pantallas nuevas esperan capturas y un «sí».
 
 ### Lo que sigue siendo verdad
 
