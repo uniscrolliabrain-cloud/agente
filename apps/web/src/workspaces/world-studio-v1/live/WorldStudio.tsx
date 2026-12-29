@@ -11,6 +11,7 @@ import { group, type Part } from "./names";
 import { DAD, freeSpot, GROUND, newId, PERSON, person, SON, starterWorld, WORLD_SIZE, WorldStore } from "./doc";
 import type { Engine } from "./engine";
 import { LiveContext, type Live } from "./live-context";
+import { entraEnMundo } from "./entrada";
 import { familyOf, worldsFor } from "./worlds";
 
 const Loaded = lazy(() => import("./LiveRenderer").then((m) => ({ default: m.LiveRenderer })));
@@ -55,33 +56,14 @@ export default function WorldStudio() {
   useEffect(() => store.subscribe(() => { if (store.doc === saved.current) return; setSaving("pendiente"); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => void save().catch((e: Error) => tellUser(e.message)), 1500); }), [store, save, tellUser]);
   useEffect(() => { const hide = () => { if (document.visibilityState === "hidden") void save().catch(() => undefined); }; document.addEventListener("visibilitychange", hide); return () => { document.removeEventListener("visibilitychange", hide); void save().catch(() => undefined); }; }, [save]);
   const show = useCallback((world: WorldSummary | null, next: typeof store.doc) => { current.current = world; conflict.current = false; saved.current = next; store.load(next); setOpen(world); setSaving("guardado"); if (world) try { localStorage.setItem(LAST, world.id); } catch { /* da igual */ } }, [store]);
+  // ENTRADA_V1 - si no se puede abrir el mundo se dice y se ofrece reintentar; el estudio antiguo no sale nunca en su lugar.
+  const [fallo, setFallo] = useState<string | null>(null), [intento, setIntento] = useState(0);
   useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const all = await api.list(); if (!alive) return; setList(all); let last: string | null = null; try { last = localStorage.getItem(LAST); } catch { /* el más reciente */ }
-      // Se abre siempre el gran mundo: el último que jugaste o el más reciente.
-      const ordered = [...all].sort((a, b) => Number(b.id === last) - Number(a.id === last) || b.updatedAt.localeCompare(a.updatedAt));
-      for (const w of ordered) {
-        const { doc: found, ...rest } = await api.open(w.id); if (!alive) return;
-        if (isBigDoc(found)) { if (store.doc === saved.current) setBig({ summary: rest, doc: found }); return; }
-      }
-      // Si solo hay mundos antiguos (v1), se trae el más reciente al gran mundo: así construir y jugar es el mismo mundo.
-      for (const w of ordered) {
-        const { doc: found } = await api.open(w.id); if (!alive) return;
-        if (isBigDoc(found)) continue;
-        const next = toBigDoc(found);
-        try {
-          const saved = await api.save(w.id, w.version, next); if (!alive) return;
-          setList((l) => [saved, ...l.filter((x) => x.id !== saved.id)]); setBig({ summary: saved, doc: next }); return;
-        } catch { /* si no se puede guardar, se crea un gran mundo nuevo */ }
-      }
-      // Todavía no hay gran mundo (primera vez): se crea uno y se abre.
-      if (store.doc !== saved.current) return;
-      const next = makeBig(), made = await api.create(next); if (!alive) return;
-      setList((l) => [made, ...l.filter((w) => w.id !== made.id)]); setBig({ summary: made, doc: next });
-    })().catch(() => { if (alive) tellUser("No he podido traer tus mundos. Puedes construir igual."); }).finally(() => { if (alive) setFinding(false); });
+    let alive = true; let last: string | null = null; try { last = localStorage.getItem(LAST); } catch { /* el más reciente */ }
+    setFinding(true); setFallo(null);
+    entraEnMundo(api, last, () => makeBig()).then((e) => { if (alive) { setList(e.list); setBig({ summary: e.summary, doc: e.doc }); } }, (e: Error) => { if (alive) setFallo(e.message || "sin conexión"); }).finally(() => { if (alive) setFinding(false); });
     return () => { alive = false; };
-  }, [api, show, store, tellUser, family]);
+  }, [api, intento]);
 
   // ───────── Lo que ve el estudio ─────────
   const worlds: World[] = useMemo(() => { const here = { id: open?.id ?? "nuevo", name: doc.name, sceneId: "principal" }; return [here, ...list.filter((w) => w.id !== open?.id).map((w) => ({ id: w.id, name: w.mine ? w.name : `${w.name} · compartido`, sceneId: "principal" }))]; }, [list, open, doc.name]);
@@ -155,6 +137,7 @@ export default function WorldStudio() {
   const live = useMemo((): Live => ({ store, onReady: (e) => { engine.current = e; if (e) setState("listo"); }, onProblem: tellUser, onFail: () => setState("preview"), onDrive: setDriving }), [store, tellUser]);
   if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} catalog={catalog} onOpen={openWorld} onCreate={createBigWorld} onDelete={removeBig} /></Suspense>;
   if (finding) return <div className="ws-root"><div className="ws-state" role="status">Preparando el mundo…</div></div>;
+  if (fallo !== null) return <div className="ws-root"><div className="ws-state ws-state--fallo" role="alert"><p>No he podido abrir tu mundo.<br />No se ha borrado nada.<small>{fallo}</small></p><button type="button" className="ws-main-btn" onClick={() => setIntento((n) => n + 1)}>Reintentar</button></div></div>;
   // Sin 3D en este aparato se queda la vista previa de siempre.
   if (state === "preview") return <WorldStudioWorkspace />;
   return <LiveContext.Provider value={live}><WorldStudioWorkspace live worlds={worlds} scene={{ id: "principal", entities }} assets={catalog.assets} carousel={carousel} settings={doc.settings} renderer={Renderer} rendererState="listo" persistence={saving} shared={open?.shared === true} canUndo={store.canUndo} notice={notice} driving={driving} onAction={act} onVoice={() => startCall("voice")} /></LiveContext.Provider>;

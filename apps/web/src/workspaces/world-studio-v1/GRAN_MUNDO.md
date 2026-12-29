@@ -245,6 +245,10 @@ Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
 - **Edificios por dentro** (INTERIOR_V1): `starter/interiores.json` guarda paredes, suelos y techos de `agntia/loft-oficina` y `agntia/sala-academia`. **Figura hecha:** `who.modelo` (`personas.ts`, `live/figura-hecha.ts`); si no carga, sale el muñeco. Al aligerar una figura, la cara entera va pegada al hueso `Head`: si la barbilla cuelga del cuello, se estira al andar. **Motos:** `agntia/moto` y `agntia/moto-peque` (al 60 %) se conducen como un coche, con el gesto `Montar`; las figuras hechas llevan las manos al puño (`PUNO` en `open-engine.ts`).
 - **Límites:** entre dos móviles, cada uno ve a los acompañantes del suyo. Los despachos laterales de la oficina están cerrados con cristal.
 
+## Entrar en el juego (ENTRADA_V1)
+
+[entrada.ts](live/entrada.ts) elige el mundo que se abre: el último jugado, el más reciente, uno antiguo traído al gran mundo o uno nuevo. Ante un fallo pasajero reintenta durante unos 23 segundos. Si no puede, `WorldStudio.tsx` enseña el aviso con «Reintentar». **El estudio antiguo (`WorldStudioWorkspace` con el mundo de 100 × 100 m) no debe usarse como plan B.** Pruebas: `apps/web/tests/entrada-mundo.test.ts`.
+
 ## Mandos: construir, jugar y rodar
 
 - **Construir** es `WorldStudioWorkspace` (botones que cambian, panel, personajes, recursos y carrusel) puesto sobre el gran mundo. `live/GranVista.tsx` pasa los dedos al motor y `act` en `GranMundo.tsx` aplica cada `WorldAction`. El personaje se queda donde estaba: la cámara de construir va suelta (`BigEngine.setBuilding`).
