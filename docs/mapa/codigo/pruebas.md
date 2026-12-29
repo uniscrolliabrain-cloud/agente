@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-787 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+788 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -831,6 +831,7 @@
 
 ## tests/kernel
 
+- [aprobacion-y-repaso.test.ts](../../../tests/kernel/aprobacion-y-repaso.test.ts) · 5 — lo aprobado se hace una vez aunque el repaso pase antes de empezar
 - [circuit.test.ts](../../../tests/kernel/circuit.test.ts) · 7 — circuito: un humano propone, la puerta acepta, el worker ejecuta con el runner y deja…
 - [decision-con-empresa.test.ts](../../../tests/kernel/decision-con-empresa.test.ts) · 1 — la decisión del kernel lleva su empresa
 - [evidence-atomicity.test.ts](../../../tests/kernel/evidence-atomicity.test.ts) · 5 — a failed audit append rolls back the turn it was recording

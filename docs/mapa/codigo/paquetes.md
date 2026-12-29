@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 125 archivos, 12.134 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 125 archivos, 12.137 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -19,7 +19,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [actor.ts](../../../packages/domain/src/actor.ts) · 118 líneas · lo usan 17 · 8 pruebas — Quién actúa: persona o agente, con sus roles. Dentro: `actorKindSchema`, `actorRoleSchema`, `actorProfileSchema`, `actorRolesSchema`, `humanActorSchema`.
 - [agent-persona.ts](../../../packages/domain/src/agent-persona.ts) · 185 líneas · lo usan 17 · 13 pruebas — Forma de la ficha de un profesional: carácter, tono, capacidades y avatar. Dentro: `agentArchetypeSchema`, `agentStatusSchema`, `agentGenderSchema`, `agentFormalitySchema`, `agentPersonalitySchema`.
 - [agent-timeline.ts](../../../packages/domain/src/agent-timeline.ts) · 54 líneas · lo usan 13 · 1 prueba — Un chat por agente: reparte las conversaciones guardadas en trozos con título, fecha y dos líneas. Dentro: `CHAT_AGENTS`, `AGENT_NAMES`, `FULL_MESSAGES`, `piecesOf`, `sentAt`.
-- [agent.ts](../../../packages/domain/src/agent.ts) · 406 líneas · lo usan 48 · 51 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`, `agentMemoryKindSchema`.
+- [agent.ts](../../../packages/domain/src/agent.ts) · 409 líneas · lo usan 49 · 52 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `LIVE_TASK_STATUSES`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`.
 - [anonimiza.ts](../../../packages/domain/src/anonimiza.ts) · 47 líneas · solo lo usan pruebas · 1 prueba — Quita de un texto lo que señala a una persona antes de que salga del espacio de su cliente. Dentro: `anonimiza`, `anonimizaTodo`.
 - [assignment.ts](../../../packages/domain/src/assignment.ts) · 105 líneas · lo usan 14 — Forma común de un encargo. Dentro: `assignmentKindSchema`, `assignmentStatusSchema`, `assignmentPlanStepSchema`, `assignmentPlanSchema`, `assignmentEvidenceSchema`.
 - [business-facts.ts](../../../packages/domain/src/business-facts.ts) · 80 líneas · solo lo usan pruebas · 2 pruebas — Clasifica hechos de la empresa y suma importes exactos. Dentro: `businessFactSchema`, `partitionBusinessFacts`, `calculateMonetaryFacts`, `calculateObservedRatio`, `BusinessFact`.
@@ -27,8 +27,8 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [business-taxonomies.ts](../../../packages/domain/src/business-taxonomies.ts) · 50 líneas · lo usa viva-domain-plan.ts · 1 prueba — Clasificaciones de datos de empresa. Dentro: `BUSINESS_TAXONOMIES`, `compileBusinessTaxonomies`.
 - [business.ts](../../../packages/domain/src/business.ts) · 124 líneas · lo usan 8 — Entidades y relaciones de la empresa (versión 1). Dentro: `entityTypeSchema`, `provenanceSchema`, `businessEntitySchema`, `businessRelationSchema`, `businessFieldSchema`.
 - [call-timing.ts](../../../packages/domain/src/call-timing.ts) · 16 líneas · lo usan 4 · 1 prueba — Lo que tarda el servidor en cada tramo de una respuesta hablada. Solo viaja en las llamadas y solo lleva milisegundos: nunca texto ni identidad. Dentro: `CALL_TIMING_EVENT`, `CALL_STAGES`, `parseCallTiming`, `CallServerTiming`.
-- [capability-package.ts](../../../packages/domain/src/capability-package.ts) · 73 líneas · lo usan 24 · 16 pruebas — Forma de un paquete de capacidades instalable. Dentro: `capabilityPackageManifestSchema`, `validateCapabilityPackage`, `CapabilityPackageManifest`, `CapabilityExecutionContext`, `CapabilityExecutionResult`.
-- [capability.ts](../../../packages/domain/src/capability.ts) · 76 líneas · lo usan 35 · 26 pruebas — Forma de una capacidad: herramienta, skill o procedimiento que se puede ejecutar. Dentro: `capabilityRiskSchema`, `capabilitySideEffectSchema`, `capabilityCostSchema`, `capabilityContractSchema`, `tenantCapabilityBundleSchema`.
+- [capability-package.ts](../../../packages/domain/src/capability-package.ts) · 73 líneas · lo usan 24 · 17 pruebas — Forma de un paquete de capacidades instalable. Dentro: `capabilityPackageManifestSchema`, `validateCapabilityPackage`, `CapabilityPackageManifest`, `CapabilityExecutionContext`, `CapabilityExecutionResult`.
+- [capability.ts](../../../packages/domain/src/capability.ts) · 76 líneas · lo usan 35 · 27 pruebas — Forma de una capacidad: herramienta, skill o procedimiento que se puede ejecutar. Dentro: `capabilityRiskSchema`, `capabilitySideEffectSchema`, `capabilityCostSchema`, `capabilityContractSchema`, `tenantCapabilityBundleSchema`.
 - [card-ontology.ts](../../../packages/domain/src/card-ontology.ts) · 92 líneas · lo usan 6 · 1 prueba — Familias y dimensiones de las tarjetas cognitivas. Dentro: `CARD_ONTOLOGY_ID`, `CARD_ONTOLOGY_VERSION`, `cardFamilySchema`, `semanticProviderEvidenceSchema`, `chromaticProfileSchema`.
 - [card-selection.ts](../../../packages/domain/src/card-selection.ts) · 84 líneas · solo lo usan pruebas · 1 prueba — Elige qué tarjeta aprobada toca. Dentro: `CardPriorityConflict`, `selectCard`, `assertCardPublicationUnambiguous`, `CardMatch`.
 - [child-inventory.ts](../../../packages/domain/src/child-inventory.ts) · 15 líneas · lo usan 2 · 1 prueba — Lista de repositorios hijos y lo que ofrecen. Dentro: `childRepositoryNames`, `compileChildInventory`.

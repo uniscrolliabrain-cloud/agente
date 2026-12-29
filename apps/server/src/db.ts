@@ -8,6 +8,7 @@ import pg from "pg";
 import { backgroundFailure } from "./log.ts";
 import { assertRecordsRls } from "./db-rls.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
+import { LIVE_TASK_STATUSES } from "../../../packages/domain/src/agent.ts";
 
 type Row = { data: Record<string, unknown>; updated_at?: unknown };
 interface Database {
@@ -580,6 +581,8 @@ export class Store {
     return (result.rows[0]?.data as T | undefined) ?? null;
   }
   // DB_RECOVER_INTERRUPTED_ACTIONS_V1
+  // APROBADO_Y_PENDIENTE_V1 - el permiso de una operación o de un paso no es un envío: mientras su tarea siga viva,
+  // espera a que se haga. Lo que pase con el efecto lo guarda su reserva, no esta fila.
   async recoverInterruptedActions(): Promise<void> {
     if (this.recordsRls && !this.recordsTenant.getStore() && !currentTenantScope()) {
       return this.forEachRecordsTenant(() => this.recoverInterruptedActions());
@@ -593,7 +596,13 @@ export class Store {
          AND intent.data->>'status'='pending'
          AND (COALESCE(NULLIF(intent.data->>'leaseExpiresAt','')::timestamptz,
                        intent.updated_at + interval '5 minutes')) > now()
-       )`,
+       )
+       AND NOT ((action.data ? 'operationDecisionId' OR COALESCE(action.data->>'approvalKind','')='capability') AND EXISTS (
+         SELECT 1 FROM records AS task
+         WHERE task.owner=action.owner AND task.kind='tasks' AND task.id=action.data->>'taskId'
+         AND task.data->>'status' = ANY($1::text[])
+       ))`,
+      [[...LIVE_TASK_STATUSES]],
     );
   }
   async take<T>(owner: string, kind: string, id: string): Promise<T | null> {

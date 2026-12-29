@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 141 archivos, 26.521 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 141 archivos, 26.536 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -9,7 +9,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 
 - [acme-owner.ts](../../../apps/server/src/acme-owner.ts) · 69 líneas · lo usa viva-owner-preflight.ts — El owner del tenant demo `acme` entra con su cuenta de GitHub. Dentro: `ACME_TENANT_ID`, `ACME_DISPLAY_NAME`, `acmeOwnerGithub`, `isAcmeOwnerLogin`, `bindAcmeOwner`.
 - [actions-deferred.ts](../../../apps/server/src/actions-deferred.ts) · 219 líneas · lo usan 2 · 5 pruebas — Deshacer: una acción aprobada espera un momento y se puede cancelar. Dentro: `DeferredActions`, `StoreDeferredStore`, `MemoryDeferredStore`, `DeferredStatus`, `DeferredRecord`.
-- [actions.ts](../../../apps/server/src/actions.ts) · 1377 líneas · lo usan 3 · 19 pruebas — Acciones que esperan aprobación: proponer, decidir y ejecutar. Dentro: `ACTION_REVISION_VERSION`, `actionRevisionDigest`, `ActionService`, `ActionsStore`, `ActionDispatchIntent`.
+- [actions.ts](../../../apps/server/src/actions.ts) · 1383 líneas · lo usan 3 · 19 pruebas — Acciones que esperan aprobación: proponer, decidir y ejecutar. Dentro: `ACTION_REVISION_VERSION`, `actionRevisionDigest`, `ActionService`, `ActionsStore`, `ActionDispatchIntent`.
 - [admin-clients.ts](../../../apps/server/src/admin-clients.ts) · 153 líneas · lo usa app.ts — Panel maestro de clientes. Solo admin. Lista los clientes del repo (clientes/`nombre`/) y su estado real en la DB del tenant correspondiente. Dentro: `adminClientsRoutes`.
 - [admin-routes.ts](../../../apps/server/src/admin-routes.ts) · 282 líneas · lo usa app.ts — Rutas de administración: empresas, usuarios y mantenimiento. Solo para administradores. Dentro: `adminRoutes`.
 - [admin-tenants.ts](../../../apps/server/src/admin-tenants.ts) · 346 líneas · lo usa app.ts — Panel admin de tenants: health, uso, kill switch. Dentro: `adminTenantsRoutes`.
@@ -49,7 +49,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [config.ts](../../../apps/server/src/config.ts) · 337 líneas · lo usan 41 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 13 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
 - [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 408 líneas · lo usan 92 · 63 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
-- [db.ts](../../../apps/server/src/db.ts) · 866 líneas · lo usan 206 · 298 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 206 · 298 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 173 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `despiertoAhora`, `enSuReloj`, `zonaValida`, `toca`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.

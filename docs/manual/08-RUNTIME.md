@@ -11,7 +11,7 @@ El runtime administra tareas durables. Un procedimiento v2 se expresa como una l
 5. Se conserva resultado, checkpoint, evidencia y estado de la operación.
 6. Las proyecciones y la cognición consumen los resultados autorizados.
 
-La existencia de un checkpoint no sustituye al recibo de un efecto. Distinguir aceptado, confirmado, rechazado antes de despacho e incierto. Ante incertidumbre, reconciliar antes de repetir. La idempotencia requiere binding exacto a operación y entrada, no simplemente una etiqueta textual.
+La existencia de un checkpoint no sustituye al recibo de un efecto. Distinguir aceptado, confirmado, rechazado antes de despacho e incierto. Ante incertidumbre, reconciliar antes de repetir. La idempotencia requiere binding exacto a operación y entrada, no simplemente una etiqueta textual. El repaso automático marca como inciertos los envíos sin despacho vigente, pero no los permisos de una operación o de un paso mientras su tarea siga viva.
 
 ## Componentes
 
