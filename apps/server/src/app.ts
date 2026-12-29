@@ -112,6 +112,9 @@ import { gestoriaDelEntorno, gestoriaRoutes } from "./gestoria-fichas.ts";
 import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from "./fichas.ts";
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
+import { DamaskDrive } from "./espacio/damask-drive.ts";
+import { resolveDamaskHostPortsFromEnv } from "./engine/capabilities/damask-package.ts";
+import { readScanText } from "./engine/scan-reading.ts";
 import { driveToolset } from "./espacio/ia.ts";
 import { Profiles } from "./espacio/perfil.ts";
 import { driveRoutes, profileRoutes, SIGNED_SPACE_PATHS } from "./espacio/rutas.ts";
@@ -631,7 +634,17 @@ export async function createApp(
     agent.toolExecutors.set(cap.id, run);
   }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
-  await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
+  // MT4 LEE_ESCANEOS_V1 - el paquete Damask lee escaneos con el perfil de lectura que ya tenga la empresa.
+  const damaskBase = options.childCapabilityPorts?.damask ?? (() => { try { return resolveDamaskHostPortsFromEnv(process.env); } catch { return undefined; } })();
+  const damaskPorts = damaskBase ? { ...damaskBase, scan: {
+    async read(tenantId: string, bytes: Uint8Array, mimeType: string, signal: AbortSignal) {
+      const profile = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording;
+      if (!profile?.apiKey || profile.provider !== "google") throw Error("SCAN_READER_PROFILE_REQUIRED");
+      if (profile.baseUrl && profile.baseUrl.replace(/\/+$/, "") !== "https://generativelanguage.googleapis.com/v1beta") throw Error("SCAN_READER_PROFILE_REQUIRED");
+      return readScanText(mimeType, bytes, { model: profile.model, apiKey: profile.apiKey }, signal);
+    },
+  } } : undefined;
+  await installCapabilityBatch({ ...options.childCapabilityPorts, ...(damaskPorts ? { damask: damaskPorts } : {}), registry: agent.capabilities, executors: agent.toolExecutors },
     options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead, webstudioSource: tdb }, installedCapabilityEvidence);
   const professionalProjectionSource = options.professionalProjectionSource;
   if (cognitionV2 && professionalProjectionSource) {
@@ -852,7 +865,17 @@ export async function createApp(
   const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
   const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
     mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
-  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag });
+  // MT3 DAMASK_DRIVE_V1 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
+  const damaskDriveRef: { actual?: DamaskDrive } = {};
+  const drive = new Drive({ db: tdb, dataDir: config.dataDir, tenantId: inTenant, isMember: (id) => memberOf(id, inTenant()), documentos: rag,
+    archivoCambiado: (owner, node, motivo) => {
+      const actual = damaskDriveRef.actual;
+      if (!actual) return;
+      const tenantId = inTenant();
+      return actual.archivoCambiado(owner, node, motivo, tenantId).catch((error: unknown) => backgroundFailure("damask drive", error));
+    } });
+  const damaskDrive = new DamaskDrive({ db: tdb, drive, ...(options.childCapabilityPorts?.damask ? { ports: options.childCapabilityPorts.damask } : {}) });
+  damaskDriveRef.actual = damaskDrive;
   const profiles = new Profiles(tdb, { owner: async (id) => (await tenantService.findMembership(id, inTenant()))?.role === "owner" });
   app.route(MAIL_ENTRY, mailEntryRoutes(mail, process.env.MAIL_INBOUND_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
@@ -1595,7 +1618,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/gestoria", gestoriaRoutes(fichas, quienEs, gestoriaDelEntorno()));
   app.route("/api/portal", portalRoutes(fichas, (tenantId) => tenantService.publicName(tenantId)));
   {
-    const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null };
+    const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null, damask: damaskDrive };
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {

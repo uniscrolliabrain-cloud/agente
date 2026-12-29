@@ -45,6 +45,10 @@ function stub(options: {
       return new Response(JSON.stringify([version]), { status: 200 });
     if (url.pathname.endsWith("/thumb"))
       return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 200, headers: { "Content-Type": "image/jpeg" } });
+    if (url.pathname === "/api/v1/assets/asset-1/versions/ver-1/file" || url.pathname === "/api/v1/assets/asset-1/file")
+      return new Response(new TextEncoder().encode("hola damask"), { status: 200, headers: { "Content-Type": "application/pdf" } });
+    if (url.pathname === "/api/v1/assets" && init.method === "POST")
+      return new Response(JSON.stringify({ asset: { ...asset, id: "asset-nuevo" }, version }), { status: 201 });
     if (url.pathname === "/api/v1/assets/asset-1/versions" && init.method === "POST")
       return new Response(JSON.stringify({ version, asset }), { status: 201 });
     if (url.pathname === "/api/v1/assets/asset-1/versions/ver-1/restore" && init.method === "POST")
@@ -56,18 +60,19 @@ function stub(options: {
 }
 
 const uploadInput = { assetId: "asset-1", filename: "nota.txt", mimeType: "text/plain", content_base64: Buffer.from("hola damask").toString("base64"), comment: "segunda" };
+const formFile = (body: unknown) => (body as FormData).get("file") as File;
 
-test("manifiesto de 6 capacidades: 4 leen y 2 escriben", () => {
+test("manifiesto de 9 capacidades: 6 leen y 3 escriben", () => {
   const { pkg } = stub();
   assert.equal(DAMASK_PACKAGE_NAME, "agntia-damask");
   assert.equal(pkg.manifest.packageName, "agntia-damask");
-  assert.equal(pkg.manifest.version, "1.0.0");
+  assert.equal(pkg.manifest.version, "1.1.0");
   assert.equal(pkg.manifest.origin, "agntia-damask");
   assert.equal(pkg.manifest.contractVersion, 1);
   assert.deepEqual(pkg.manifest.capabilities.map(c => c.id), Object.keys(pkg.executors));
-  assert.equal(pkg.manifest.capabilities.length, 6);
+  assert.equal(pkg.manifest.capabilities.length, 9);
   const writes = pkg.manifest.capabilities.filter(c => c.sideEffects.some(e => e.kind === "write"));
-  assert.deepEqual(writes.map(c => c.id), ["damask.version.upload", "damask.version.restore"]);
+  assert.deepEqual(writes.map(c => c.id), ["damask.version.upload", "damask.version.restore", "damask.asset.create"]);
   assert.ok(writes.every(c => c.actionType === "Write" && c.risk === "medium"));
   assert.ok(pkg.manifest.capabilities.filter(c => !writes.includes(c)).every(c => c.actionType === "Read"));
   assert.ok(pkg.manifest.capabilities.every(c => c.kind === "tool" && c.requiresApproval === false && c.family === "DOCUMENTS"));
@@ -145,9 +150,11 @@ test("escribe una version nueva por multipart y confirma el efecto", async () =>
 });
 
 test("un vinculo viewer no escribe y falla cerrado sin red", async () => {
-  for (const id of ["damask.version.upload", "damask.version.restore"]) {
+  for (const id of ["damask.version.upload", "damask.version.restore", "damask.asset.create"]) {
     const { pkg, calls } = stub({ binding: viewer });
-    const input = id === "damask.version.upload" ? uploadInput : { assetId: "asset-1", versionId: "ver-1" };
+    const input = id === "damask.version.upload" ? uploadInput
+      : id === "damask.asset.create" ? { filename: "nota.txt", content_base64: uploadInput.content_base64 }
+      : { assetId: "asset-1", versionId: "ver-1" };
     await assert.rejects(pkg.executors[id]!(input, baseCtx), /DAMASK_WRITE_ROLE_REQUIRED/);
     assert.equal(calls.length, 0);
   }
@@ -164,6 +171,38 @@ test("restaura una version anterior sin borrar nada", async () => {
   const post = calls.find(c => c.method === "POST")!;
   assert.equal(post.url.pathname, "/api/v1/assets/asset-1/versions/ver-1/restore");
   assert.equal(post.init.body, undefined);
+});
+
+test("da de alta un archivo nuevo y descarga una version concreta", async () => {
+  const { pkg, calls } = stub();
+  const created = await pkg.executors["damask.asset.create"]!({
+    filename: "contrato.pdf", mimeType: "application/pdf", content_base64: Buffer.from("hola damask").toString("base64"), comment: "Drive",
+  }, baseCtx) as { output: { asset: { id: string; workspace_id: string } }; outcome?: string; externalRef?: string };
+  assert.equal(created.outcome, "confirmed");
+  assert.equal(created.externalRef, "asset-nuevo");
+  assert.equal(created.output.asset.workspace_id, WS);
+  const post = calls.find(c => c.method === "POST")!;
+  assert.equal(post.url.pathname, "/api/v1/assets");
+  assert.equal(formFile(post.init.body as FormData).name, "contrato.pdf");
+  const file = await pkg.executors["damask.version.file"]!({ assetId: "asset-1", versionId: "ver-1" }, baseCtx) as { output: { base64: string; size: number; content_type: string } };
+  assert.equal(Buffer.from(file.output.base64, "base64").toString(), "hola damask");
+  assert.equal(file.output.content_type, "application/pdf");
+  assert.ok(calls.some(c => c.url.pathname === "/api/v1/assets/asset-1/versions/ver-1/file"));
+});
+
+test("la lectura de escaneos exige lector y solo acepta imagen o PDF", async () => {
+  const { pkg, calls } = stub();
+  await assert.rejects(pkg.executors["damask.asset.text"]!({ assetId: "asset-1" }, baseCtx), /DAMASK_SCAN_READER_REQUIRED/);
+  assert.equal(calls.length, 2);
+  const seen: string[] = [];
+  const withScan = stub();
+  const ports = { ...withScan.ports, scan: { read: async (_t: string, _b: Uint8Array, mime: string) => { seen.push(mime); return { text: "texto leido", model: "gemini-2.5-flash" }; } } };
+  const { createDamaskCapabilityPackage } = await import("../../apps/server/src/engine/capabilities/damask-package.ts");
+  const scanPkg = createDamaskCapabilityPackage(ports);
+  const read = await scanPkg.executors["damask.asset.text"]!({ assetId: "asset-1" }, baseCtx) as { output: { text: string; model: string; mime_type: string } };
+  assert.equal(read.output.text, "texto leido");
+  assert.equal(read.output.mime_type, "application/pdf");
+  assert.deepEqual(seen, ["application/pdf"]);
 });
 
 test("rechaza entradas invalidas, claves peligrosas, tamanio y contexto", async () => {
@@ -230,18 +269,19 @@ test("configuracion confiable: entorno y validacion", () => {
   ]) assert.throws(() => resolveDamaskHostPortsFromEnv(env), /DAMASK_HOST_CONFIG_INVALID/);
 });
 
-test("instalador nativo acepta su pin y registra las 6 capacidades", async () => {
+test("instalador nativo acepta su pin y registra las 9 capacidades", async () => {
   const { pkg, ports } = stub();
-  const pin = { packageName: "agntia-damask", version: "1.0.0", origin: "agntia-damask", manifestDigest: digest(pkg.manifest) };
+  const pin = { packageName: "agntia-damask", version: "1.1.0", origin: "agntia-damask", manifestDigest: digest(pkg.manifest) };
   const registry = new CapabilityRegistry();
   const executors = new Map();
   const ids = await installDamaskCapabilityPackage({ registry, executors }, pin, ports);
   assert.deepEqual(ids, [
-    "damask.asset.get", "damask.asset.list", "damask.thumbnail.get",
-    "damask.version.list", "damask.version.restore", "damask.version.upload",
+    "damask.asset.create", "damask.asset.get", "damask.asset.list", "damask.asset.text",
+    "damask.thumbnail.get", "damask.version.file", "damask.version.list",
+    "damask.version.restore", "damask.version.upload",
   ]);
-  assert.equal(executors.size, 6);
-  assert.equal((await registry.list()).length, 6);
+  assert.equal(executors.size, 9);
+  assert.equal((await registry.list()).length, 9);
   await assert.rejects(installDamaskCapabilityPackage({ registry, executors }, pin, ports), /PACKAGE_EXECUTOR_COLLISION/);
   const fresh = () => ({ registry: new CapabilityRegistry(), executors: new Map() });
   await assert.rejects(installDamaskCapabilityPackage(fresh(), { ...pin, version: "9.9.9" }, ports), /DAMASK_PIN_IDENTITY_MISMATCH/);
@@ -257,7 +297,7 @@ test("instalador nativo acepta su pin y registra las 6 capacidades", async () =>
     process.env.DAMASK_URL = "https://damask.invalid";
     process.env.DAMASK_CAPABILITY_BINDINGS_JSON = JSON.stringify({ "tenant-a": editor });
     const installed = await installDamaskCapabilityPackage(fresh(), pin);
-    assert.equal(installed.length, 6);
+    assert.equal(installed.length, 9);
   } finally {
     if (previousUrl === undefined) delete process.env.DAMASK_URL; else process.env.DAMASK_URL = previousUrl;
     if (previousBindings === undefined) delete process.env.DAMASK_CAPABILITY_BINDINGS_JSON;
@@ -268,12 +308,12 @@ test("instalador nativo acepta su pin y registra las 6 capacidades", async () =>
 test("el instalador registrado reconoce agntia-damask", async () => {
   const { buildCapabilityInstallations } = await import("../../apps/server/src/capability-installations.ts");
   const { pkg } = stub();
-  const pin = { packageName: "agntia-damask", version: "1.0.0", origin: "agntia-damask", manifestDigest: digest(pkg.manifest) };
+  const pin = { packageName: "agntia-damask", version: "1.1.0", origin: "agntia-damask", manifestDigest: digest(pkg.manifest) };
   const [installation] = buildCapabilityInstallations(JSON.stringify([pin]));
   assert.equal(installation?.packageName, "agntia-damask");
   const { ports } = stub();
   const installed = await installation!.install({ registry: new CapabilityRegistry(), executors: new Map(), damask: ports });
-  assert.equal(installed.length, 6);
+  assert.equal(installed.length, 9);
   const [bad] = buildCapabilityInstallations(JSON.stringify([{ ...pin, manifestDigest: "c".repeat(64) }]));
   await assert.rejects(bad!.install({ registry: new CapabilityRegistry(), executors: new Map(), damask: ports }), /PACKAGE_DIGEST_MISMATCH/);
 });

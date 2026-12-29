@@ -9,7 +9,7 @@ import type { ToolExecutor } from "../execution/tool-executors.ts";
 import type { CapabilityPackagePin } from "./package-loader.ts";
 import { installCapabilityPackages } from "./package-tools.ts";
 
-export const DAMASK_PACKAGE = { packageName: "agntia-damask", version: "1.0.0", origin: "agntia-damask" } as const;
+export const DAMASK_PACKAGE = { packageName: "agntia-damask", version: "1.1.0", origin: "agntia-damask" } as const;
 export const DAMASK_PACKAGE_NAME = DAMASK_PACKAGE.packageName;
 export type DamaskFetch = (url: URL, init: RequestInit) => Promise<Response>;
 
@@ -22,16 +22,26 @@ export interface DamaskBinding {
   role: "viewer" | "editor";
 }
 
+export interface DamaskScanPort {
+  /** Lee con modelo el texto de una imagen o un PDF. El host elige el perfil y la clave del tenant. */
+  read(tenantId: string, bytes: Uint8Array, mimeType: string, signal: AbortSignal): Promise<{ text: string; model: string }>;
+}
+
 export interface DamaskHostPorts {
   baseUrl: string;
   bindings: Readonly<Record<string, DamaskBinding>>;
   fetchImpl?: DamaskFetch;
+  /** Opcional: lectura de escaneos. Sin el, damask.asset.text falla cerrado sin red. */
+  scan?: DamaskScanPort;
 }
 
 const MAX_INPUT_BYTES = 96 * 1024;
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_UPLOAD_INPUT_BYTES = 12 * 1024 * 1024;
 const MAX_THUMB_BYTES = 2 * 1024 * 1024;
+const MAX_SCAN_BYTES = 15 * 1024 * 1024;
+const MAX_SCAN_TEXT = 200_000;
+const SCAN_MIME = /^(?:application\/pdf|image\/(?:png|jpeg|webp))$/;
 const MAX_CONFIG_BYTES = 64 * 1024;
 const READ_TIMEOUT_MS = 20_000;
 const WRITE_TIMEOUT_MS = 60_000;
@@ -154,6 +164,27 @@ const CAPABILITIES: readonly CapabilityDefinition[] = [
     } },
     outputs: { type: "object", properties: { asset: { type: "object" }, version: { type: "object" } } },
   },
+  {
+    id: "damask.version.file", actionType: "Read", risk: "low", idempotency: "idempotent",
+    description: "Descarga los bytes de una version concreta de un archivo de Damask en base64 (hasta 8 MB).",
+    inputs: { type: "object", required: ["assetId", "versionId"], additionalProperties: false, properties: { assetId: { type: "string" }, versionId: { type: "string" } } },
+    outputs: { type: "object", properties: { asset_id: { type: "string" }, version_id: { type: "string" }, content_type: { type: "string" }, size: { type: "integer" }, base64: { type: "string" } } },
+  },
+  {
+    id: "damask.asset.create", actionType: "Write", risk: "medium", editor: true, idempotency: "at-most-once",
+    description: "Da de alta un archivo nuevo en el espacio de trabajo Damask vinculado, con su primera version.",
+    inputs: { type: "object", required: ["filename", "content_base64"], additionalProperties: false, properties: {
+      filename: { type: "string", maxLength: 255 }, mimeType: { type: "string", maxLength: 140 },
+      content_base64: { type: "string", maxLength: MAX_UPLOAD_INPUT_BYTES }, comment: { type: "string", maxLength: 500 },
+    } },
+    outputs: { type: "object", properties: { asset: { type: "object" }, version: { type: "object" } } },
+  },
+  {
+    id: "damask.asset.text", actionType: "Read", risk: "medium", idempotency: "idempotent",
+    description: "Lee el texto de un archivo de Damask; tambien sirve para PDF escaneados e imagenes.",
+    inputs: { type: "object", required: ["assetId"], additionalProperties: false, properties: { assetId: { type: "string" } } },
+    outputs: { type: "object", properties: { asset_id: { type: "string" }, mime_type: { type: "string" }, model: { type: "string" }, text: { type: "string" } } },
+  },
 ];
 
 const contracts = CAPABILITIES.map(def => capabilityContractSchema.parse({
@@ -191,8 +222,25 @@ function textOf(value: unknown, max: number, optional = true): string | undefine
 type Prepared =
   | { kind: "list"; query: Array<[string, string]> }
   | { kind: "asset"; assetId: string; versionId?: string }
+  | { kind: "versionFile"; assetId: string; versionId: string }
   | { kind: "upload"; assetId: string; filename: string; mimeType?: string; comment?: string; bytes: Buffer }
+  | { kind: "create"; filename: string; mimeType?: string; comment?: string; bytes: Buffer }
   | { kind: "restore"; assetId: string; versionId: string };
+
+function safeFilename(value: unknown): string {
+  const filename = textOf(value, 255, false)!;
+  if (/[\\/\u0000-\u001f\u007f]/.test(filename)) fail("DAMASK_INVALID_INPUT");
+  return filename;
+}
+
+function decodeUploadBytes(encoded: unknown): Buffer {
+  if (typeof encoded !== "string" || !encoded.length || encoded.length > MAX_UPLOAD_INPUT_BYTES || !BASE64.test(encoded))
+    fail("DAMASK_INVALID_INPUT");
+  const bytes = Buffer.from(encoded, "base64");
+  if (bytes.length > MAX_UPLOAD_BYTES) fail("DAMASK_INPUT_TOO_LARGE");
+  if (!bytes.length || bytes.toString("base64") !== encoded) fail("DAMASK_INVALID_INPUT");
+  return bytes;
+}
 
 /** Valida toda la entrada antes de cualquier llamada de red. */
 function prepareInput(id: string, raw: Raw): Prepared {
@@ -218,26 +266,27 @@ function prepareInput(id: string, raw: Raw): Prepared {
     for (const [key, value] of query) qs.append(key, value);
     return { kind: "list", query: [...qs.entries()] };
   }
-  if (id === "damask.asset.get" || id === "damask.version.list")
+  if (id === "damask.asset.get" || id === "damask.version.list" || id === "damask.asset.text")
     return { kind: "asset", assetId: idOf(raw.assetId) };
   if (id === "damask.thumbnail.get")
     return { kind: "asset", assetId: idOf(raw.assetId), ...(raw.versionId === undefined ? {} : { versionId: idOf(raw.versionId) }) };
+  if (id === "damask.version.file")
+    return { kind: "versionFile", assetId: idOf(raw.assetId), versionId: idOf(raw.versionId) };
   if (id === "damask.version.restore")
     return { kind: "restore", assetId: idOf(raw.assetId), versionId: idOf(raw.versionId) };
   if (id === "damask.version.upload") {
-    const assetId = idOf(raw.assetId);
-    const filename = textOf(raw.filename, 255, false)!;
-    if (/[\\/\u0000-\u001f\u007f]/.test(filename)) fail("DAMASK_INVALID_INPUT");
+    const assetId = idOf(raw.assetId), filename = safeFilename(raw.filename);
     const mimeType = textOf(raw.mimeType, 140);
     if (mimeType !== undefined && !MIME.test(mimeType)) fail("DAMASK_INVALID_INPUT");
     const comment = textOf(raw.comment, 500);
-    const encoded = raw.content_base64;
-    if (typeof encoded !== "string" || !encoded.length || encoded.length > MAX_UPLOAD_INPUT_BYTES || !BASE64.test(encoded))
-      fail("DAMASK_INVALID_INPUT");
-    const bytes = Buffer.from(encoded, "base64");
-    if (bytes.length > MAX_UPLOAD_BYTES) fail("DAMASK_INPUT_TOO_LARGE");
-    if (!bytes.length || bytes.toString("base64") !== encoded) fail("DAMASK_INVALID_INPUT");
-    return { kind: "upload", assetId, filename, ...(mimeType === undefined ? {} : { mimeType }), ...(comment === undefined ? {} : { comment }), bytes };
+    return { kind: "upload", assetId, filename, ...(mimeType === undefined ? {} : { mimeType }), ...(comment === undefined ? {} : { comment }), bytes: decodeUploadBytes(raw.content_base64) };
+  }
+  if (id === "damask.asset.create") {
+    const filename = safeFilename(raw.filename);
+    const mimeType = textOf(raw.mimeType, 140);
+    if (mimeType !== undefined && !MIME.test(mimeType)) fail("DAMASK_INVALID_INPUT");
+    const comment = textOf(raw.comment, 500);
+    return { kind: "create", filename, ...(mimeType === undefined ? {} : { mimeType }), ...(comment === undefined ? {} : { comment }), bytes: decodeUploadBytes(raw.content_base64) };
   }
   return fail("DAMASK_CAPABILITY_UNKNOWN");
 }
@@ -292,7 +341,7 @@ export function createDamaskCapabilityPackage(ports: DamaskHostPorts): Capabilit
       if (typeof key !== "string" || FORBIDDEN_KEYS.has(key)) fail("DAMASK_INVALID_INPUT");
     let body: string;
     try { body = JSON.stringify(rawInput); } catch { return fail("DAMASK_INVALID_INPUT"); }
-    if (Buffer.byteLength(body, "utf8") > (def.id === "damask.version.upload" ? MAX_UPLOAD_INPUT_BYTES : MAX_INPUT_BYTES))
+    if (Buffer.byteLength(body, "utf8") > (def.id === "damask.version.upload" || def.id === "damask.asset.create" ? MAX_UPLOAD_INPUT_BYTES : MAX_INPUT_BYTES))
       fail("DAMASK_INPUT_TOO_LARGE");
     if (!ctx || !nonempty(ctx.tenantId) || !nonempty(ctx.actorId) ||
         !nonempty(ctx.idempotencyKey) || !(ctx.signal instanceof AbortSignal))
@@ -348,6 +397,20 @@ export function createDamaskCapabilityPackage(ports: DamaskHostPorts): Capabilit
         if (!Array.isArray(versions)) fail("DAMASK_RESPONSE_INVALID");
         return { output: { asset_id: asset.id, versions: versions.map(safeVersion) } };
       }
+      if (def.id === "damask.asset.text") {
+        const scan = ports.scan;
+        if (!scan) fail("DAMASK_SCAN_READER_REQUIRED");
+        const mime = String(asset.mime_type);
+        if (!SCAN_MIME.test(mime)) fail("DAMASK_UNSUPPORTED_SCAN");
+        const response = await call("/api/v1/assets/" + encodeURIComponent(asset.id) + "/file", { method: "GET", headers: { Accept: "application/pdf,image/*" } });
+        const bytes = Buffer.from(await response.arrayBuffer());
+        if (!bytes.length || bytes.length > MAX_SCAN_BYTES) fail("DAMASK_INPUT_TOO_LARGE");
+        let read: { text: string; model: string };
+        try { read = await scan!.read(ctx.tenantId, bytes, mime, ctx.signal); }
+        catch { return fail("DAMASK_SCAN_READ_FAILED"); }
+        if (!read || typeof read.text !== "string" || typeof read.model !== "string") fail("DAMASK_RESPONSE_INVALID");
+        return { output: { asset_id: asset.id, mime_type: mime, model: read.model, text: read.text.slice(0, MAX_SCAN_TEXT) } };
+      }
       const suffix = plan.versionId ? "/versions/" + encodeURIComponent(plan.versionId) + "/thumb" : "/thumb";
       const response = await call("/api/v1/assets/" + encodeURIComponent(plan.assetId) + suffix, { method: "GET", headers: { Accept: "image/jpeg" } });
       const contentType = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
@@ -358,6 +421,26 @@ export function createDamaskCapabilityPackage(ports: DamaskHostPorts): Capabilit
         asset_id: asset.id, version_id: plan.versionId ?? null, content_type: contentType,
         size: bytes.length, base64: bytes.toString("base64"),
       } };
+    }
+
+    if (plan.kind === "versionFile") {
+      const asset = await readAsset(plan.assetId);
+      const response = await call("/api/v1/assets/" + encodeURIComponent(asset.id) + "/versions/" + encodeURIComponent(plan.versionId) + "/file", { method: "GET", headers: { Accept: "*/*" } });
+      const contentType = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase() || "application/octet-stream";
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) fail("DAMASK_RESPONSE_INVALID");
+      return { output: { asset_id: asset.id, version_id: plan.versionId, content_type: contentType, size: bytes.length, base64: bytes.toString("base64") } };
+    }
+
+    if (plan.kind === "create") {
+      const form = new FormData();
+      form.append("file", new Blob([new Uint8Array(plan.bytes)], { type: plan.mimeType ?? "application/octet-stream" }), plan.filename);
+      if (plan.comment !== undefined) form.append("comment", plan.comment);
+      const reply = await json("/api/v1/assets", { method: "POST", body: form });
+      if (!isObject(reply)) fail("DAMASK_RESPONSE_INVALID");
+      const asset = safeAsset(isObject(reply.asset) ? reply.asset : reply, bound.workspaceId);
+      const version = isObject(reply.version) ? safeVersion(reply.version) : null;
+      return { output: { asset, ...(version ? { version } : {}) }, outcome: "confirmed", externalRef: asset.id };
     }
 
     if (plan.kind === "upload") {
