@@ -2,8 +2,12 @@
 import * as pc from "playcanvas";
 import { MeshoptDecoder } from "meshoptimizer/decoder";
 import { partOf, readFile } from "./catalog";
+import interiores from "../starter/interiores.json";
 
 export interface Modelo { asset: pc.Asset; size: pc.Vec3; center: pc.Vec3; floor: number; clips: { idle?: pc.AnimTrack } }
+/** INTERIOR_V1 - los edificios en los que se entra. `hunde`: lo que se mete en el suelo para que la entrada quede baja. */
+export interface PorDentro { muros: number[][]; suelos: number[][]; techos: number[][]; hunde: number }
+export const porDentro = (id: string): PorDentro | undefined => (interiores as Record<string, PorDentro>)[id];
 let decoder: Promise<unknown> | null = null;
 /** Las calles van a ras de suelo; lo demás, apoyado. */
 export const esSuelo = (id: string, m: Pick<Modelo, "size">) => partOf(id)?.category === "Terrenos" && m.size.y < 1.2;
@@ -36,7 +40,7 @@ export class Modelos {
   /** Una copia para poner en el mundo, ya apoyada en el suelo. */
   copia(id: string, m: Modelo): pc.Entity {
     const inner = (m.asset.resource as pc.ContainerResource).instantiateRenderEntity({ castShadows: true }), body = new pc.Entity("modelo"); body.addChild(inner);
-    body.setLocalPosition(0, esSuelo(id, m) ? 0.07 - (m.floor + m.size.y) : -m.floor, 0);
+    body.setLocalPosition(0, esSuelo(id, m) ? 0.07 - (m.floor + m.size.y) : -m.floor - (porDentro(id)?.hunde ?? 0), 0);
     if (m.clips.idle) { inner.addComponent("anim", { activate: true }); inner.anim!.assignAnimation("Quieto", m.clips.idle); }
     return body;
   }

@@ -181,8 +181,14 @@ export function agentRoutes(
       id: string;
       status: string;
       taskId?: string;
+      operationDecisionId?: string;
     }>(owner, "actions", id);
     if (!action) throw new AppError("Action not found", 404);
+    // Una operación del kernel se aclara entera: su reserva, su revisión y su recuerdo, y no solo este apunte.
+    if (action.operationDecisionId && service.reconcileOperation) {
+      await service.reconcileOperation(action.operationDecisionId, body.outcome, body.note, c.get("ctx" as never));
+      return c.json(await service.db.get(owner, "actions", id));
+    }
     if (action.status !== "outcome_unknown") {
       throw new AppError(
         `Only outcome_unknown actions can be reconciled (current: ${action.status})`,
@@ -412,7 +418,8 @@ export function agentRoutes(
     const goalId = c.req.param("id");
     const goal = await service.db.get<import("../../../../packages/domain/src/goal.ts").Goal>(owner, "goals", goalId);
     if (!goal) throw new AppError("Goal not found", 404);
-    const tenantId = await service.tenantService?.tenantIdFor(owner) ?? owner;
+    // IDENTIDAD_ESTRICTA_V1 - en produccion el tenant se exige, nunca se cae al owner.
+    const tenantId = service.tenantService ? await service.tenantService.tenantIdFor(owner) : owner;
     const result = await service.orchestrator.runGoal(
       // GOAL_RUN_ACTOR_V1 - quien lanza el goal es el actor.
       { tenantId, owner, role: "user", requestId: "goal-run:" + goalId, goalId, actorId: owner },

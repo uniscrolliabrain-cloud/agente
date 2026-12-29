@@ -3,6 +3,8 @@
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft, CharacterMcp } from "../contracts";
 import { person } from "./doc";
+import { guionEnContexto } from "../../../../../../packages/domain/src/guion";
+import { ordenCuerpo } from "../../../../../../packages/domain/src/planes";
 import { dockOf, islandLanding, SPAWN } from "./worldgen";
 
 /** Lo que un personaje con IA puede hacer además de hablar. */
@@ -14,12 +16,17 @@ export const MCP_CAPABILITIES: readonly Capability[] = [
   { id: "faro", name: "Orientar", descripcion: "Dice dónde estás y cuánto falta al muelle o a la isla" },
   { id: "brillar", name: "Brillar", descripcion: "Lanza un destello de magia" },
 ];
+/** ACOMPAÑAR_V1 - lo que cualquiera que piense sabe hacer con el cuerpo. No es un poder: no se quita ni se pone. */
+export const CUERPO = ["seguir", "esperar", "llevar", "volver"] as const;
+export type OrdenCuerpo = (typeof CUERPO)[number];
+export const esDelCuerpo = (id: string): id is OrdenCuerpo => (CUERPO as readonly string[]).includes(id);
 export const capability = (id: string): Capability | undefined => MCP_CAPABILITIES.find((c) => c.id === id);
 
 /** MASTERMIND_V1 - el entrenamiento de Gonzo: cómo se usa el mastermind del gran mundo. */
 export const MASTERMIND_TRAINING: readonly string[] = [
   "Habla con Luna (prado), Nico (muelle) o Vera (isla). A menos de 16 m se despiertan y contestan con su IA; si estás lejos no gastan modelo.",
   "Cada personaje tiene su memoria de las últimas frases, su conocimiento (RAG) y solo las capacidades MCP que lleva: pista, música, bailar, orientar y brillar.",
+  "Pídeles que te sigan, que te esperen, que te lleven a un sitio o que se vuelvan: lo hacen con el cuerpo. «Sígueme», «espérame aquí», «llévame al muelle», «vuelve a tu sitio».",
   "Modo autónomo: los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo, sin que se lo pidas.",
   "Modo humano: tú eliges al personaje cercano, le das una orden escrita o pulsas una de sus capacidades y lo maneja el mastermind.",
   "Para crear uno, entra en Construir, pon un Personaje MCP delante de ti y personaliza su papel, su conocimiento, sus capacidades y su voz.",
@@ -151,6 +158,10 @@ export function localAnswer(profile: CharacterProfile, text: string, context = "
   const t = tokens(text).join(" "), caps = profile.capabilities;
   const has = (id: string) => caps.includes(id), can = (id: string) => (has(id) ? id : null);
   const introduce = `${profile.personality ? "" : ""}Soy ${profile.name}, ${profile.role.toLowerCase()}. ¿Quieres que te ayude con algo del mundo?`;
+  const orden = ordenCuerpo(text);
+  if (orden === "sigue") return { decir: "¡Voy contigo! Tú delante.", accion: "seguir" };
+  if (orden === "quieta") return { decir: "Vale, aquí te espero.", accion: "esperar" };
+  if (orden === "vuelve") return { decir: "Me vuelvo a mi sitio. ¡Hasta luego!", accion: "volver" };
   if (!t) return { decir: `Soy ${profile.name}. Dime algo y te contesto.`, accion: null };
   if (HAS(t, ["hola", "buenas", "hey", "saludos"])) return { decir: `¡Hola! Soy ${profile.name}, ${profile.role.toLowerCase()}. ¿Paseamos por el lago?`, accion: null };
   if (HAS(t, ["quien eres", "como te llamas", "tu nombre"])) return { decir: introduce, accion: null };
@@ -262,17 +273,17 @@ export class Mastermind {
   }
   history(id: string): MemoryLine[] { return this.memory.get(id) ?? []; }
   /** Lo que se le manda al modelo o a la respuesta local, con el RAG ya buscado. */
-  prepare(id: string, text: string, context: string): (BrainRequest & { profile: CharacterProfile }) | null {
+  prepare(id: string, text: string, context: string, va = 0): (BrainRequest & { profile: CharacterProfile }) | null {
     const char = this.chars.get(id); if (!char) return null;
     const profile = profileOf(char), past = this.history(id);
     const docs = [...knowledgeDocs(char), ...past.map((m, i) => ({ id: `m-${i}`, text: m.texto })), { id: "ctx", text: context }];
     const rag = retrieve(text, docs, 3).map((h) => h.text);
-    return { profile, message: text, history: past, capabilities: profile.capabilities, context: [context, ...rag].filter(Boolean).join("\n") };
+    return { profile, message: text, history: past, capabilities: [...profile.capabilities, ...CUERPO], context: [context, guionEnContexto(char.who.etapas, va), ...rag].filter(Boolean).join("\n") };
   }
-  async say(id: string, text: string, context: string): Promise<BrainReply | null> {
+  async say(id: string, text: string, context: string, va = 0): Promise<BrainReply | null> {
     const char = this.chars.get(id); if (!char) return null;
     const clean = text.trim().slice(0, 600); if (!clean) return null;
-    const req = this.prepare(id, clean, context); if (!req) return null;
+    const req = this.prepare(id, clean, context, va); if (!req) return null;
     let reply: BrainReply;
     if (char.brain === "script" || !this.opts.model) reply = localAnswer(req.profile, clean, req.context);
     else {

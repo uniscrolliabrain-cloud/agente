@@ -1,0 +1,107 @@
+// La ficha de un personaje a pantalla completa: su voz con mandos, su historia, sus pistas, sus etapas y probarlo antes de jugar.
+// GUION_V1 y VOZ_FX_V1 - trabaja sobre una copia; solo «Guardar» la lleva al juego.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
+import { MAX_ETAPAS, MAX_PISTAS, pistaQueToca, toca, type Cuando, type Etapa, type Hace, type Pista, type Suceso } from "../../../../../../packages/domain/src/guion";
+import { ordenCuerpo } from "../../../../../../packages/domain/src/planes";
+import { MandosVoz, type Receta } from "../../../voz-fx/MandosVoz";
+import type { CharacterDraft } from "../contracts";
+import { Chips, Segments } from "../parts";
+import { capability, Mastermind, profileOf, type WorldCharacter } from "./characters";
+import type { GameVoice, GameVoiceInfo } from "./voices";
+import { characterModel, requestSpeech } from "./voices";
+
+const PAGINAS = ["Voz", "Historia", "Pistas", "Etapas", "Probar"] as const;
+export type Pagina = (typeof PAGINAS)[number];
+const CUANDO: Record<Cuando, string> = { cerca: "Cuando estás a su lado", hablar: "Cuando le hablas", clave: "Cuando dices una palabra", llegar: "Cuando llegáis al sitio", recoger: "Cuando le traes algo" };
+const HACE: Record<Hace, string> = { nada: "Solo habla", sigue: "Te sigue", espera: "Te espera", lleva: "Te lleva a un sitio", vuelve: "Vuelve a su sitio", baila: "Baila", saluda: "Saluda", brilla: "Hace magia" };
+/** Lo que se puede coger en el mundo. */
+const COSAS = { flor: "Una flor", concha: "Una concha", seta: "Una seta", junco: "Un junco" } as const;
+export interface Persona { id: string; nombre: string; who: CharacterDraft; /** Solo se le cambia la voz: tú y Elia. */ soloVoz?: boolean }
+interface Props {
+  gente: readonly Persona[]; elegido: string; pagina?: Pagina; voces: readonly GameVoiceInfo[]; mias: readonly Receta[]; onMias(m: Receta[]): void; sitios: readonly string[]; avance: Readonly<Record<string, number>>;
+  sonido(): Promise<{ ctx: AudioContext; sale: AudioNode } | null>; hablador(): GameVoice | null; onGuarda(id: string, who: CharacterDraft): string; onEmpieza(id: string): void; onCierra(): void;
+}
+const nombreDe = (mapa: Record<string, string>, valor: string) => Object.keys(mapa).find((k) => mapa[k] === valor)!;
+
+export default function FichaPersonaje({ gente, elegido, pagina: primera = "Voz", voces, mias, onMias, sitios, avance, sonido, hablador, onGuarda, onEmpieza, onCierra }: Props) {
+  const [id, setId] = useState(elegido), [pagina, setPagina] = useState<Pagina>(primera), [copias, setCopias] = useState<Record<string, CharacterDraft>>({}), [aviso, setAviso] = useState(""), [salir, setSalir] = useState(false);
+  const p = gente.find((g) => g.id === id) ?? gente[0]!, who = copias[p.id] ?? p.who, sucias = Object.keys(copias), caja = useRef<HTMLDivElement>(null);
+  /** Sobre lo último: una receta cambia la voz y los efectos en el mismo toque. */
+  const cambia = (n: Partial<CharacterDraft>) => { setCopias((c) => ({ ...c, [p.id]: { ...(c[p.id] ?? p.who), ...n } })); setAviso(""); };
+  const mente = (k: "personality" | "story" | "goals" | "knowledge" | "prompt", v: string) => cambia({ brain: { ...who.brain, [k]: v } });
+  const paginas = p.soloVoz ? (["Voz"] as const) : PAGINAS, ahora: Pagina = p.soloVoz ? "Voz" : pagina;
+  const cierra = () => { if (sucias.length && !salir) setSalir(true); else onCierra(); };
+  const cierraRef = useRef(cierra); cierraRef.current = cierra;
+  useEffect(() => { caja.current?.focus(); const t = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); cierraRef.current(); } }; const el = caja.current; el?.addEventListener("keydown", t); return () => el?.removeEventListener("keydown", t); }, []);
+  const guarda = () => { let dicho = ""; for (const k of sucias) dicho = onGuarda(k, copias[k]!); setCopias({}); setSalir(false); setAviso(sucias.length > 1 ? "Guardado. Ya están así en el juego." : dicho); };
+  const etapas = who.etapas ?? [], pistas = who.pistas ?? [], ponE = (l: Etapa[]) => cambia({ etapas: l }), ponP = (l: Pista[]) => cambia({ pistas: l });
+  const etapa = (i: number, c: Partial<Etapa>) => ponE(etapas.map((e, k) => (k === i ? { ...e, ...c } : e)));
+  const mueve = (i: number, d: -1 | 1) => { const l = etapas.slice(), [e] = l.splice(i, 1); l.splice(i + d, 0, e!); ponE(l); };
+  const area = (k: "personality" | "story" | "goals" | "knowledge" | "prompt", label: string, max: number, filas: number, hueco: string) => <label className="ws-field"><span>{label}</span><textarea rows={filas} maxLength={max} value={who.brain[k]} placeholder={hueco} onChange={(ev) => mente(k, ev.target.value)} /></label>;
+  return (
+    <div ref={caja} className="fp" role="dialog" aria-modal="true" aria-label="Diseñar personajes" tabIndex={-1} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onKeyUp={(e) => e.stopPropagation()}>
+      <header className="fp-cabeza"><div><h2>{p.id === "yo" ? "Tu voz" : who.name || p.nombre}</h2><p>{p.id === "yo" ? "Así te oye tu compañero en la sala" : p.soloVoz ? "Su voz en el juego" : who.role}</p></div><button type="button" className="ws-round" aria-label="Cerrar" onClick={cierra}><X size={22} /></button></header>
+      <div className="fp-gente"><Chips label="A quién diseñas" options={gente.map((g) => g.nombre)} value={p.nombre} onChange={(n) => { const g = gente.find((x) => x.nombre === n); if (g) { setId(g.id); setSalir(false); } }} /></div>
+      {paginas.length > 1 && <div className="fp-paginas"><Segments label="Qué diseñas" options={PAGINAS} value={ahora} onChange={setPagina} /></div>}
+      <div className="fp-cuerpo" key={`${p.id}/${ahora}`}>
+        {ahora === "Voz" && <MandosVoz fx={who.voz ?? {}} onFx={(voz) => cambia({ voz })} voces={voces} mias={mias} onMias={onMias} sonido={sonido} habla={requestSpeech}
+          {...(p.id === "yo" ? {} : { voz: who.mcp?.voice ?? profileOf({ id: p.id, name: who.name, role: who.role, who, brain: "ia" }).voice, onVoz: (voice: string) => cambia({ mcp: { ...(who.mcp ?? { server: "gran-mundo", capabilities: [] }), voice } }) })}
+          frase={p.id === "yo" ? "" : `Hola, soy ${who.name}. ¿Te vienes conmigo a dar una vuelta por el lago?`} />}
+        {ahora === "Historia" && <div className="fp-dos">
+          <label className="ws-field"><span>Nombre</span><input value={who.name} maxLength={40} onChange={(ev) => cambia({ name: ev.target.value })} /></label>
+          <label className="ws-field"><span>Papel en el juego</span><input value={who.role} maxLength={40} placeholder="Camarero, vecina, guardián…" onChange={(ev) => cambia({ role: ev.target.value })} /></label>
+          {area("story", "Su historia", 2000, 6, "De dónde viene, a quién conoce y qué le ha pasado")}{area("personality", "Cómo es", 600, 3, "Curioso, despistado, muy amable…")}{area("goals", "Qué quiere", 600, 3, "Que encuentres el tesoro antes de la noche")}{area("knowledge", "Qué sabe", 2000, 5, "Los sitios, la gente y los secretos que conoce")}{area("prompt", "Cómo habla", 2000, 3, "Frases cortas, con refranes, siempre de usted…")}</div>}
+        {ahora === "Pistas" && <div className="fp-lista">
+          <p className="fp-nota">Las cuenta de una en una cuando le pides ayuda. Las que pongas para más adelante se las guarda hasta entonces.</p>
+          {pistas.map((x, i) => <div key={i} className="fp-ficha"><div className="fp-num"><b>Pista {i + 1}</b><button type="button" className="ws-round" aria-label={`Borrar la pista ${i + 1}`} onClick={() => ponP(pistas.filter((_, k) => k !== i))}><Trash2 size={18} /></button></div>
+            <label className="ws-field"><span className="ws-sr">Pista {i + 1}</span><textarea rows={2} maxLength={240} value={x.texto} placeholder="Mira debajo del muelle…" onChange={(ev) => ponP(pistas.map((y, k) => (k === i ? { ...y, texto: ev.target.value } : y)))} /></label>
+            {etapas.length > 0 && <div className="ws-field"><span>Desde cuándo</span><Chips label={`Desde cuándo cuenta la pista ${i + 1}`} options={["Siempre", ...etapas.map((_, k) => `Tras la etapa ${k + 1}`)]} value={x.desde ? `Tras la etapa ${x.desde}` : "Siempre"} onChange={(n) => ponP(pistas.map((y, k) => (k === i ? { ...y, desde: n === "Siempre" ? 0 : Number(n.split(" ").at(-1)) } : y)))} /></div>}</div>)}
+          <button type="button" className="ws-soft-btn" disabled={pistas.length >= MAX_PISTAS} onClick={() => ponP([...pistas, { texto: "", desde: 0 }])}><Plus size={18} />Añadir una pista</button></div>}
+        {ahora === "Etapas" && <div className="fp-lista">
+          <p className="fp-nota">Lo que pasa con él, paso a paso. Cada etapa espera a que ocurra algo; entonces habla, hace lo suyo y se prepara para la siguiente.</p>
+          {etapas.map((e, i) => <div key={i} className="fp-ficha" data-va={avance[p.id] === i || (i === 0 && !avance[p.id]) || undefined}><div className="fp-num"><b>Etapa {i + 1}</b>
+            <button type="button" className="ws-round" aria-label={`Subir la etapa ${i + 1}`} disabled={i === 0} onClick={() => mueve(i, -1)}><ArrowUp size={18} /></button><button type="button" className="ws-round" aria-label={`Bajar la etapa ${i + 1}`} disabled={i === etapas.length - 1} onClick={() => mueve(i, 1)}><ArrowDown size={18} /></button><button type="button" className="ws-round" aria-label={`Borrar la etapa ${i + 1}`} onClick={() => ponE(etapas.filter((_, k) => k !== i))}><Trash2 size={18} /></button></div>
+            <div className="ws-field"><span>Empieza</span><Chips label={`Cuándo empieza la etapa ${i + 1}`} options={Object.values(CUANDO)} value={CUANDO[e.cuando]} onChange={(n) => { const cuando = nombreDe(CUANDO, n) as Cuando, { clave: _, ...resto } = e; ponE(etapas.map((y, k) => (k === i ? { ...resto, cuando, ...(cuando === "recoger" ? { clave: "flor" } : cuando === "clave" ? { clave: "" } : {}) } : y))); }} /></div>
+            {e.cuando === "clave" && <label className="ws-field"><span>Qué palabra</span><input value={e.clave ?? ""} maxLength={60} placeholder="luciérnaga" onChange={(ev) => etapa(i, { clave: ev.target.value })} /></label>}
+            {e.cuando === "recoger" && <div className="ws-field"><span>Qué le traes</span><Chips label="Qué le traes" options={Object.values(COSAS)} value={COSAS[e.clave as keyof typeof COSAS] ?? null} onChange={(n) => etapa(i, { clave: nombreDe(COSAS, n) })} /></div>}
+            <label className="ws-field"><span>Qué dice</span><textarea rows={2} maxLength={300} value={e.dice} placeholder="Si lo dejas vacío, lo dice a su manera" onChange={(ev) => etapa(i, { dice: ev.target.value })} /></label>
+            <div className="ws-field"><span>Qué hace</span><Chips label={`Qué hace en la etapa ${i + 1}`} options={Object.values(HACE)} value={HACE[e.hace]} onChange={(n) => { const hace = nombreDe(HACE, n) as Hace, { sitio, ...resto } = e; ponE(etapas.map((y, k) => (k === i ? { ...resto, hace, ...(hace === "lleva" ? { sitio: sitio ?? sitios[0]! } : {}) } : y))); }} /></div>
+            {e.hace === "lleva" && <div className="ws-field"><span>A dónde</span><Chips label="A dónde te lleva" options={sitios} value={e.sitio ?? null} onChange={(sitio) => etapa(i, { sitio })} /></div>}</div>)}
+          <button type="button" className="ws-soft-btn" disabled={etapas.length >= MAX_ETAPAS} onClick={() => ponE([...etapas, { cuando: etapas.at(-1)?.hace === "lleva" ? "llegar" : etapas.length ? "hablar" : "cerca", dice: "", hace: "nada" }])}><Plus size={18} />Añadir una etapa</button>
+          {(avance[p.id] ?? 0) > 0 && <button type="button" className="ws-soft-btn" onClick={() => { onEmpieza(p.id); setAviso("En el juego empieza otra vez por la primera etapa."); }}>Empezar otra vez en el juego</button>}</div>}
+        {ahora === "Probar" && <Prueba who={who} id={p.id} hablador={hablador} />}
+      </div>
+      <footer className="fp-pie">{salir ? <><button type="button" className="ws-soft-btn" onClick={onCierra}>Salir sin guardar</button><button type="button" className="ws-main-btn" onClick={() => { guarda(); onCierra(); }}>Guardar y salir</button></>
+        : <><span role="status">{aviso || (sucias.length ? "Hay cambios sin guardar" : "")}</span><button type="button" className="ws-main-btn" disabled={!sucias.length} onClick={guarda}>Guardar</button></>}</footer>
+    </div>
+  );
+}
+
+/** Hablar con él aquí mismo: contesta con su cerebro, su voz y su guion, sin tocar la partida. */
+function Prueba({ who, id, hablador }: { who: CharacterDraft; id: string; hablador(): GameVoice | null }) {
+  const [lineas, setLineas] = useState<{ quien: "tu" | "el" | "hace"; texto: string }[]>([]), [texto, setTexto] = useState(""), [piensa, setPiensa] = useState(false), [va, setVa] = useState(0), dadas = useRef(0), fin = useRef<HTMLDivElement>(null), vivo = useRef(true);
+  const char = useMemo((): WorldCharacter => ({ id, name: who.name, role: who.role, x: 0, z: 0, who, brain: who.brain.kind === "script" && !who.mcp ? "script" : "ia", ...(who.mcp ? { mcp: who.mcp } : {}) }), [who, id]);
+  const mm = useRef<Mastermind | null>(null), anota = (quien: "tu" | "el" | "hace", t: string) => { if (vivo.current) setLineas((l) => [...l.slice(-39), { quien, texto: t }]); };
+  mm.current ??= new Mastermind({ playerName: "Jugador", model: characterModel, onLine() {}, onAction() {} }); mm.current.setCharacters([char]);
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; hablador()?.stop(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fin.current?.scrollIntoView({ block: "nearest" }); }, [lineas]);
+  const dice = (t: string) => { anota("el", t); void hablador()?.speak(t, profileOf(char).voice, {}, who.voz).catch(() => undefined); };
+  const pasa = (s: Suceso): "nada" | "dicho" | "mudo" => { const e = who.etapas?.[va]; if (!toca(e, s) || !e) return "nada"; setVa(va + 1); anota("hace", `Etapa ${va + 1} · ${HACE[e.hace]}${e.sitio && e.hace === "lleva" ? `: ${e.sitio}` : ""}`); if (e.dice.trim()) { dice(e.dice.trim()); mm.current!.remember(id, { dice: "personaje", texto: e.dice.trim() }); return "dicho"; } return "mudo"; };
+  const manda = async () => {
+    const t = texto.trim(); if (!t || piensa) return; setTexto(""); anota("tu", t); if (pasa({ tipo: "hablar", texto: t }) === "dicho") return; setPiensa(true);
+    try {
+      const orden = ordenCuerpo(t), r = await mm.current!.say(id, t, "El jugador está a tu lado, de pruebas.", va); if (!r || !vivo.current) return; dice(r.decir);
+      const cuerpo = orden ? { sigue: "seguir", quieta: "esperar", lleva: "llevar", vuelve: "volver" }[orden] : r.accion;
+      if (r.accion === "pista") anota("hace", `Pista: ${pistaQueToca(who.pistas, va, dadas.current++) ?? "la de la misión que lleves"}`);
+      else if (cuerpo) anota("hace", { seguir: "Se pone a seguirte", esperar: "Se queda esperándote", llevar: "Te lleva", volver: "Se vuelve a su sitio" }[cuerpo] ?? capability(cuerpo)?.name ?? cuerpo);
+    } finally { if (vivo.current) setPiensa(false); }
+  };
+  const e = who.etapas?.[va];
+  return <div className="fp-prueba">
+    <div className="fp-dichos" aria-live="polite">{lineas.length === 0 && <p className="fp-nota">Háblale como en el juego. Prueba «sígueme» o «dame una pista».</p>}{lineas.map((l, i) => <p key={i} data-quien={l.quien}>{l.texto}</p>)}{piensa && <p data-quien="hace">Pensando…</p>}<div ref={fin} /></div>
+    {!!who.etapas?.length && <div className="fp-sucesos"><span>{e ? `Etapa ${va + 1} de ${who.etapas.length}: espera ${CUANDO[e.cuando].replace("Cuando ", "a que ").toLowerCase()}` : "Guion terminado"}</span>
+      {e && e.cuando !== "hablar" && e.cuando !== "clave" && <button type="button" className="ws-soft-btn" onClick={() => pasa(e.cuando === "recoger" ? { tipo: "recoger", cosas: new Set([e.clave ?? ""]) } : { tipo: e.cuando as "cerca" | "llegar" })}>Ya ha pasado</button>}{va > 0 && <button type="button" className="ws-soft-btn" onClick={() => { setVa(0); setLineas([]); }}>Desde el principio</button>}</div>}
+    <form className="fp-manda" onSubmit={(ev) => { ev.preventDefault(); void manda(); }}><label className="ws-field"><span className="ws-sr">Dile algo</span><input value={texto} maxLength={300} placeholder={`Dile algo a ${who.name}`} onChange={(ev) => setTexto(ev.target.value)} /></label><button type="submit" className="ws-soft-btn" disabled={!texto.trim() || piensa}>Decir</button></form>
+  </div>;
+}

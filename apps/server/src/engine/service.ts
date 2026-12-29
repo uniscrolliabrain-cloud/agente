@@ -188,6 +188,8 @@ export class AgentService {
   private readonly sopExecutor: SOPExecutor;
   /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
   readonly operations: OperationExecutor;
+  /** Cerrar una operación incierta pasa por la puerta: es donde están su recibo y su permiso. */
+  reconcileOperation?: (receiptId: string, outcome: "executed" | "not_executed", note: string | undefined, ctx: import("./authz/pdp.ts").PolicyContext) => Promise<unknown>;
   slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
@@ -232,7 +234,11 @@ export class AgentService {
   /** HABLAR_Y_HACER_V1 - qué agente lleva un procedimiento. */
   agentOfProcedure?: (tenantId: string, sopId: string) => Promise<string | undefined>;
   recallTools?: (scope: { tenantId: string; actorId: string }, owner: string, threadId: string, signal: AbortSignal, messageId?: string) => Promise<import("./chat-tool.ts").ChatToolset | null>;
+  /** JUEGO_V1 - una empresa con sus propios agentes: cómo es el de ese chat y qué herramientas de la lista base usa. Nulo en las demás. */
+  ownAgent?: (tenantId: string, owner?: string, threadId?: string) => Promise<{ prompt: string; tools: readonly string[] } | null>;
   /** EMPRESA_EN_LA_CABEZA_V1 - fichas, archivos y «todo de X», iguales para LAIA y para los demás. */
+  /** CREAR_EN_EL_CHAT_V1 - imágenes, vídeos y guardar lo adjunto, en la conversación que se tiene delante. */
+  crear?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, turn: { threadId: string; messageId?: string | undefined; personaId?: string | undefined }) => Promise<import("./chat-tool.ts").ChatToolset | null>;
   companyTools?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId?: string) => Promise<import("./chat-tool.ts").ChatToolset[]>;
   readonly cards?: CognitionCardStore;
   // ENGINE_TENANT_V1 - punto unico de resolucion de tenant.
@@ -500,7 +506,8 @@ export class AgentService {
           if(!scope||scope.tenantId!==task.tenantId||!task.assignedBy||scope.actorId!==task.assignedBy||
             !this.tenantService||typeof roleId!=="string"||task.assignedTo!==roleId)return false;
           if(!await this.tenantService.canRequestGovernedSop(task.tenantId,task.assignedBy,owner))return false;
-          if(task.state.humanOrigin!==undefined){
+          // En una operacion el origen lo comprueba su ejecutor, que la cierra; aqui se quedaria en cola para siempre.
+          if(task.state.humanOrigin!==undefined&&task.kind!=="operation"){
             const parsed=z.strictObject({threadId:z.string().min(1).max(200),runId:z.string().min(1).max(200),inputEventId:z.string().min(1).max(200)}).safeParse(task.state.humanOrigin);
             if(!parsed.success||!this.cognitionV2)return false;
             const identity=await this.cognitionV2.identity(task.tenantId,task.assignedBy,owner,"chat");
@@ -511,6 +518,7 @@ export class AgentService {
           if(task.kind==="operation")return Boolean(role&&role.id===roleId&&role.active!==false);
           return Boolean(role&&role.id===roleId&&role.active!==false&&task.kind==="sop"&&typeof task.input.sopId==="string"&&role.sops.includes(task.input.sopId));
         }
+        if (task.tenantId && await this.tenantService?.hasLeft(owner, task.tenantId)) return false;
         const roleId =
           task.assignedTo ??
           (typeof task.state.roleId === "string" ? task.state.roleId : undefined);
@@ -528,7 +536,7 @@ export class AgentService {
   private async loadReactionsForAllTenants(): Promise<void> {
     const tenants = await this.collectActiveTenants();
     for (const tenant of tenants) {
-      await this.reactions.load(tenant).catch((error) =>
+      await runInTenantScope({ tenantId: tenant, actorId: tenant }, () => this.reactions.load(tenant)).catch((error) =>
         backgroundFailure("load reactions " + tenant, error),
       );
     }
@@ -547,6 +555,18 @@ export class AgentService {
     const rows = statuses ? await this.db.scanByStatus<T>(kind, statuses, limit)
       : await this.db.scan<T>(kind, limit);
     return rows.map(row => ({ ...row, tenantId: null }));
+  }
+
+  /** BAJA_CIERRA_LO_APROBADO_V1 - lo que se aprobó para alguien que se ha ido y no llegó a empezar se cancela: si algún día vuelve, no sale solo. */
+  private async dropLeft(owner: string, task: AgentTask): Promise<boolean> {
+    if (task.kind !== "operation" || task.status !== "queued" || !task.tenantId || !await this.tenantService?.hasLeft(owner, task.tenantId)) return false;
+    const at = new Date().toISOString(), error = "La persona ya no está en la empresa.";
+    return this.db.transaction(async () => {
+      if (!await this.db.compareAndSwap<AgentTask>(owner, "tasks", task.id, { status: "queued", updatedAt: task.updatedAt }, { status: "cancelled", error, updatedAt: at })) return false;
+      if (task.attempts === 0 && typeof task.state.approvalId === "string")
+        await this.db.compareAndSwap(owner, "actions", task.state.approvalId, { status: "executing", taskId: task.id }, { status: "failed", error, completedAt: at });
+      return true;
+    });
   }
 
   private inMaintenanceRow<T>(row: { tenantId: string | null; owner: string }, fn: () => Promise<T>): Promise<T> {
@@ -696,7 +716,7 @@ export class AgentService {
       }
       const taskStatusPage = await this.maintenanceRows<AgentTask>("tasks", 200, ["queued", "scheduled", "running"]);
       for (const row of taskStatusPage) {
-        await this.inMaintenanceRow(row, () => this.publishOutcome(row.owner, row.value)).catch(error =>
+        await this.inMaintenanceRow(row, async () => await this.dropLeft(row.owner, row.value) || this.publishOutcome(row.owner, row.value)).catch(error =>
           backgroundFailure(`publish outcome ${row.value.id}`, error));
       }
       const monitorPage = await this.maintenanceRows<Monitor>("monitors", 500, ["active"]);
@@ -866,7 +886,7 @@ export class AgentService {
           "system.maintenance",
           { kind: "system", id: "consolidate-turn" },
           { tasks: 0, monitors: 0 },
-          { dedupeKey: `consolidate:${turnId}` },
+          { tenantId, dedupeKey: `consolidate:${turnId}` },
         );
       }
     } catch {
@@ -935,7 +955,7 @@ export class AgentService {
               "system.maintenance",
               { kind: "system", id: "consolidate" },
               { tasks: 0, monitors: 0 },
-              { dedupeKey: `consolidate:${turn.id}` },
+              { tenantId, dedupeKey: `consolidate:${turn.id}` },
             );
           }
         }
@@ -3188,6 +3208,15 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     void owner;
   }
 
+  /** Con qué certeza acabó: lo dice el recibo de la operación y, en lo demás, si quedó algo por comprobar. */
+  operationEffect?: (tenantId: string, receiptId: string) => Promise<"confirmed" | "accepted" | "unknown" | undefined>;
+  private async outcomeEffect(task: AgentTask) {
+    if (task.status !== "succeeded" && task.status !== "failed") return undefined;
+    const receiptId = task.kind === "operation" ? (task.state.operation as { decisionId?: string } | undefined)?.decisionId : undefined;
+    if (receiptId && task.tenantId && this.operationEffect) return this.operationEffect(task.tenantId, receiptId);
+    return task.status === "failed" && task.state.reconciliationRequired === true ? "unknown" as const : undefined;
+  }
+
   private async publishOutcome(owner: string, saved: AgentTask) {
     const task = await this.getTask(owner, saved.id);
     const scope = currentTenantScope();
@@ -3202,12 +3231,14 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       : undefined;
     if (type) {
       if (!this.bus) throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
-      const publicationKey = "task-outcome:v1:" + canonicalDigest([
-        transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt,
-      ]);
+      const effect = await this.outcomeEffect(transition);
+      const key = [transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt];
+      // Lo publicado antes de contar el efecto conserva su clave.
+      const publicationKey = effect ? "task-outcome:v2:" + canonicalDigest([...key, effect]) : "task-outcome:v1:" + canonicalDigest(key);
       const payload = {
         taskId: transition.id,
         title: transition.title.slice(0, 200),
+        ...(effect ? { effect } : {}),
         ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
         ...(type === "task.completed" && howItWent(transition) !== "done" ? { outcome: howItWent(transition)! } : {}),
         ...(transition.assignedTo ? { agent: transition.assignedTo.slice(0, 200) } : {}),
@@ -3252,7 +3283,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } else if (task.status === "failed") {
       await this.notify(
         owner,
-        "Un trabajo no ha salido bien",
+        await this.outcomeEffect(task) ? "Hay que comprobar si se hizo" : "Un trabajo no ha salido bien",
         task.error ?? task.title,
         task.id,
         `task-error:${task.id}:${task.attempts}`,

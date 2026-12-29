@@ -15,6 +15,7 @@ import type { Files } from "./files.ts";
 import { type LaneProfile, OPENROUTER_BASE_URL } from "./llm-config.ts";
 import { esDeCasa, perfilDe } from "./motores.ts";
 import { RateLimiter } from "./rate-limit.ts";
+import { zonaDe, ZONA_CASA } from "./zona.ts";
 
 const CHATS = "modelo-chats", HOJAS = "modelo-mensajes", PROYECTOS = "modelo-proyectos", AJUSTES = "modelo-ajustes", GASTO = "modelo-gasto";
 const MAX_CHATS = 1000, MAX_MENSAJES = 400, MAX_PROYECTOS = 100, FOTO = 6 * 1024 * 1024;
@@ -24,10 +25,10 @@ type Parte = { type: "text"; text: string } | { type: "image_url"; image_url: { 
 export interface Turno { role: "system" | "user" | "assistant"; content: string | Parte[] }
 
 /** Solo lo que necesita para situarse. El carácter es el suyo. */
-export function deFabrica(app: AppModelo, modelo: ModeloChat, ajustes: AjustesModelo, proyecto?: Pick<ProyectoModelo, "nombre" | "instrucciones">, now = new Date()): string {
+export function deFabrica(app: AppModelo, modelo: ModeloChat, ajustes: AjustesModelo, proyecto?: Pick<ProyectoModelo, "nombre" | "instrucciones">, now = new Date(), zona = ZONA_CASA): string {
   const nombre = modelo.nombre.includes(app.nombre) ? modelo.nombre : `${app.nombre} ${modelo.nombre}`;
   return [
-    `Eres ${nombre}, de ${app.casa}. Hoy es ${now.toLocaleDateString("es-ES", { timeZone: "Atlantic/Canary", weekday: "long", day: "numeric", month: "long", year: "numeric" })}. Contesta en el idioma de quien te escribe. En este chat no tienes internet ni herramientas.`,
+    `Eres ${nombre}, de ${app.casa}. Hoy es ${now.toLocaleDateString("es-ES", { timeZone: zona, weekday: "long", day: "numeric", month: "long", year: "numeric" })}. Contesta en el idioma de quien te escribe. En este chat no tienes internet ni herramientas.`,
     ajustes.largo === "corto" ? "Contesta corto: lo justo." : ajustes.largo === "largo" ? "Contesta con detalle." : "",
     ajustes.instrucciones ? `Lo que quien te escribe quiere que sepas y cómo quiere que le contestes:\n${ajustes.instrucciones}` : "",
     proyecto?.instrucciones ? `Este chat es del proyecto «${proyecto.nombre}»:\n${proyecto.instrucciones}` : "",
@@ -78,12 +79,12 @@ export async function* lee(body: ReadableStream<Uint8Array>): AsyncGenerator<Tro
 }
 const porQue = (status: number) => status === 429 ? "Está lleno o se ha acabado su cupo de hoy. Prueba en un rato o elige otro modelo." : status === 402 ? "Se ha acabado el saldo de OpenRouter." : status === 401 || status === 403 ? "Su llave no vale ahora mismo." : status === 404 ? "Ese modelo no está disponible ahora." : status === 400 || status === 413 ? "No ha aceptado el mensaje. Prueba más corto o sin foto." : "No ha contestado. Prueba otra vez.";
 
-export interface ModelosChatOptions { db: Db; files: Pick<Files, "get" | "bytes">; dirige: (owner: string, tenantId: string) => Promise<boolean>; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; esperaMs?: number }
+export interface ModelosChatOptions { db: Db; files: Pick<Files, "get" | "bytes">; dirige: (owner: string, tenantId: string) => Promise<boolean>; env?: NodeJS.ProcessEnv; fetch?: typeof fetch; esperaMs?: number; /** Para la cuenta de Ajustes › Modelos. */ apunta?: (tenantId: string, model: string, usd: number) => Promise<void> }
 type Vars = { Variables: { owner: string; ctx: { tenantId: string } } };
 const uuid = z.uuid(), ajustesSchema = z.strictObject({ modelo: z.string().max(120), esfuerzo: z.enum(["rapido", "normal", "fondo"]), largo: z.enum(["corto", "normal", "largo"]), calor: z.enum(["preciso", "normal", "creativo"]), instrucciones: z.string().trim().max(4000) }).partial();
 const proyectoSchema = z.strictObject({ nombre: z.string().trim().min(1, "Ponle un nombre").max(80), instrucciones: z.string().trim().max(8000) });
 
-export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch: http = fetch, esperaMs = 240_000 }: ModelosChatOptions, limiter = new RateLimiter(90, 60 * 60 * 1000)) {
+export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch: http = fetch, esperaMs = 240_000, apunta }: ModelosChatOptions, limiter = new RateLimiter(90, 60 * 60 * 1000)) {
   const app = new Hono<Vars>(), hablando = new Set<string>();
   const cual = (c: Context<Vars>): AppModelo => { const a = APP_MODELO[c.req.param("app") as ModeloAppId]; if (!a) throw new AppError("Esa aplicación no existe", 404); return a; };
   const lee1 = async <T>(c: Context<Vars>, schema: z.ZodType<T>): Promise<T> => { const r = schema.safeParse(await c.req.json().catch(() => null)); if (!r.success) throw new AppError(r.error.issues[0]?.code === "too_big" ? "Es demasiado largo" : "Datos no válidos", 422); return r.data; };
@@ -147,7 +148,7 @@ export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch:
     const hilo = [...before.slice(0, at), mio].slice(-MAX_MENSAJES), este: ChatModelo = old ? { ...old, at: now, ...(at === 0 ? { titulo: tituloDe(input.texto) } : {}) } : { id: randomUUID(), app: a.id, titulo: tituloDe(input.texto || "Una foto"), proyecto: suyo, fijado: false, at: now };
     if (hablando.has(este.id)) throw new AppError("Espera a que acabe de contestar", 409);
     hablando.add(este.id);
-    const turnos: Turno[] = [{ role: "system", content: deFabrica(a, modelo, mios, proj) }];
+    const turnos: Turno[] = [{ role: "system", content: deFabrica(a, modelo, mios, proj, new Date(), await zonaDe(db as Store, owner)) }];
     try {
       const cabe = loQueCabe(hilo, esDeCasa(modelo.id) ? 7000 : 160_000), conFoto = new Set(cabe.filter((x) => x.foto && modelo.fotos).slice(-4).map((x) => x.id));
       for (const x of cabe) {
@@ -180,7 +181,7 @@ export function modelosChatRoutes({ db, files, dirige, env = process.env, fetch:
           const suyo: MensajeChat | null = texto ? { id: randomUUID(), de: "modelo", texto, at: new Date().toISOString(), modelo: modelo.id, ...(fallo ? { parada: true as const } : {}) } : null;
           // Si el chat se borró mientras contestaba, no vuelve.
           if (suyo && await db.get(owner, CHATS, este.id)) await db.put<Hoja>(owner, HOJAS, { id: este.id, mensajes: [...hilo, suyo] });
-          await suma(owner, a, coste);
+          await suma(owner, a, coste); await apunta?.(c.get("ctx").tenantId, modelo.id, coste);
           await manda({ acaba: { mensaje: suyo, ...(fallo ? { fallo } : {}) } });
         } finally { hablando.delete(este.id); }
       }

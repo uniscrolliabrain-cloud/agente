@@ -233,10 +233,10 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     const hola = await say(suyo.id, "Hola, ¿cómo vas?"); speaking(hola.prompt, "Marcos");
     assert.doesNotMatch(hola.prompt!, /acaba de pasar de/, "no saluda como si le hubieran pasado la llamada");
     const sigue = await say(suyo.id, "¿Y lo de Rizos?"); speaking(sigue.prompt, "Marcos"); assert.deepEqual(sigue.phases, []);
-    const calls = fast.length, r = await say(suyo.id, "Pásame con Pedro para que revise la web");
+    const calls = fast.length, r = await say(suyo.id, "Pásame con Antonio para que revise la web");
     assert.equal(fast.length, calls, "abrir otro chat no gasta modelo");
-    assert.deepEqual(r.phases.map((p) => [p.phase, p.to, p.draft]), [["opens", { kind: "persona", personaId: "agntia-pedro" }, "revise la web"]]);
-    assert.match(r.reply, /Te paso con Pedro/);
+    assert.deepEqual(r.phases.map((p) => [p.phase, p.to, p.draft]), [["opens", { kind: "persona", personaId: "agntia-antonio" }, "revise la web"]]);
+    assert.match(r.reply, /Te paso con Antonio/);
     assert.equal((await open(suyo.id)).transversalInterlocutor?.display?.displayName, "Marcos", "el chat sigue siendo de Marcos");
     const elegido = await say(suyo.id, "hola", { interlocutorChoice: { kind: "persona", personaId: "agntia-ana-publicista" } });
     assert.deepEqual(elegido.phases.map((p) => p.phase), ["opens"], "tampoco lo cambia una web antigua");

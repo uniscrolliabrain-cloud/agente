@@ -6,7 +6,7 @@ import type { EventBus } from "../events/index.ts";
 import type { EventSubscriberRegistry } from "../events/subscriber.ts";
 import { backgroundFailure } from "../../log.ts";
 import { runInTenantScope } from "../../tenant-scope.ts";
-import { recoverListener } from "../events/consumers/notifications.ts";
+import { recoverListener, type DurableListener } from "../events/consumers/notifications.ts";
 import { simpleRules } from "./simple-rules.ts";
 import type { ExecutionRole } from "../../../../../packages/domain/src/execution-context.ts";
 import {
@@ -148,9 +148,10 @@ export class ReactionEngine {
 /** Lo que pasó mientras nadie escuchaba. La primera vez empieza desde ahora: lo antiguo ya no viene a cuento. */
 export async function recoverReactions(db: TenantScopedStore, bus: Pick<EventBus, "replayTenant">, engine: Pick<ReactionEngine, "evaluate" | "load">, tenantId: string): Promise<number> {
   await runInTenantScope({ tenantId, actorId: tenantId }, () => engine.load(tenantId));
-  return recoverListener(db, bus, tenantId, { id: "reactions-replay-v1", windowMs: 0,
-    project: (event) => event.owner ? engine.evaluate(tenantId, event.type, event.payload as Record<string, unknown>, event.owner, true) : Promise.resolve() });
+  return recoverListener(db, bus, tenantId, reactionsListener(engine));
 }
+export const reactionsListener = (engine: Pick<ReactionEngine, "evaluate">): DurableListener => ({ id: "reactions-replay-v1", windowMs: 0,
+  project: (event) => event.owner ? engine.evaluate(event.tenantId, event.type, event.payload as Record<string, unknown>, event.owner, true) : Promise.resolve() });
 // REACTION_BUS_SUBSCRIBE_V2 - cada suceso se mira una vez, cuando ocurre. La versión anterior releía los últimos 200 cada
 // minuto y habría repetido la misma reacción sin fin; por eso nadie la arrancaba.
 export function subscribeToBus(registry: Pick<EventSubscriberRegistry, "subscribeAll">, engine: Pick<ReactionEngine, "evaluate">): { stop(): void } {

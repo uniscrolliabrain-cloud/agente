@@ -28,6 +28,9 @@ export const ALLOWED_TASK_TRANSITIONS: Record<TaskStatus, ReadonlySet<TaskStatus
   cancelled: new Set(),
 };
 
+/** Una tarea que aún puede hacer algo. */
+export const LIVE_TASK_STATUSES: readonly TaskStatus[] = ["queued", "scheduled", "running", "paused", "waiting_input", "waiting_approval"];
+
 export function canTransitionTask(from: TaskStatus, to: TaskStatus): boolean {
   return ALLOWED_TASK_TRANSITIONS[from].has(to);
 }

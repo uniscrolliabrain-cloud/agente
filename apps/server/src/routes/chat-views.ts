@@ -1,11 +1,12 @@
 // VISTAS_CHAT_V1 - lo que los profesionales han enseñado en una conversación, con datos de ahora.
 import { Hono } from "hono";
 import { AppError } from "../errors.ts";
+import type { CreacionServida } from "../crear-tools.ts";
 import type { ViewDb } from "../engine/views/catalog.ts";
 import { viewsOf, type AuthorizeRead } from "../engine/views/chat-views.ts";
 import { openWaiting, stillTrue, waitingCards } from "../engine/views/waiting-cards.ts";
 
-export function chatViewsRoutes(db: ViewDb, authorize: AuthorizeRead) {
+export function chatViewsRoutes(db: ViewDb, authorize: AuthorizeRead, creaciones?: (scope: { tenantId: string; actorId: string }, threadId: string) => Promise<CreacionServida[]>) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
   const scopeOf = (tenantId: string | undefined, owner: string) => {
     if (!tenantId || !owner) throw new AppError("Entra en tu empresa para verlo", 403);
@@ -17,8 +18,8 @@ export function chatViewsRoutes(db: ViewDb, authorize: AuthorizeRead) {
     if (!threadId) throw new AppError("Falta la conversación", 422);
     const scope = scopeOf(c.get("ctx")?.tenantId, c.get("owner"));
     // Lo de la espera viaja ya aquí, antes de que haga falta: al esperar solo se comprueba.
-    const [views, waiting] = await Promise.all([viewsOf(db, scope, authorize, threadId), authorize(scope).then((ok) => (ok ? waitingCards(db, scope) : []))]);
-    return c.json({ views, waiting: waiting.map(({ id, version, kind, people, lead, title, detail }) => ({ id, version, people, lead, title, detail, ...(kind === "aprobar" ? { yours: true } : {}) })) });
+    const [views, waiting, hechas] = await Promise.all([viewsOf(db, scope, authorize, threadId), authorize(scope).then((ok) => (ok ? waitingCards(db, scope) : [])), creaciones?.({ tenantId: scope.tenantId, actorId: scope.owner }, threadId) ?? []]);
+    return c.json({ views, ...(hechas.length ? { creaciones: hechas } : {}), waiting: waiting.map(({ id, version, kind, people, lead, title, detail }) => ({ id, version, people, lead, title, detail, ...(kind === "aprobar" ? { yours: true } : {}) })) });
   });
   app.get("/espera/:id", async (c) => {
     const card = await stillTrue(db, scopeOf(c.get("ctx")?.tenantId, c.get("owner")), authorize, c.req.param("id"), c.req.query("version") ?? "");

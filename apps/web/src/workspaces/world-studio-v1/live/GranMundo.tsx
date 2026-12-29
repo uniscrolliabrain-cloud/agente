@@ -2,17 +2,20 @@
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
 import { tellElia, wakeElia } from "../../../api/elia"; // ORILLA_V1
 import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
-import type { Destino } from "./viaje";
+import { despejado, destinoDicho, destinos, tierraFirme, type Destino } from "./viaje";
+import type { Pagina, Persona } from "./FichaPersonaje";
+import { pistaQueToca, toca, type Hace, type Suceso } from "../../../../../../packages/domain/src/guion";
+import { prepara } from "../../../voz-fx/cadena";
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
-import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import personThumb from "../assets/personaje.webp";
 import type { ActionResult, CharacterDraft, SceneSettings, World, WorldAction, WorldEntity } from "../contracts";
 import { MorphingToolButton } from "../MorphingToolButton";
 import { Chips } from "../parts";
-import { ordenDe, planDe, type Plan } from "../../../../../../packages/domain/src/planes";
+import { ordenCuerpo, ordenDe, planDe, type Plan } from "../../../../../../packages/domain/src/planes";
 import { PlayControls } from "../PlayMode";
 import { Charla, type Dicho } from "./Cajon";
 import WorldStudioWorkspace from "../WorldStudioWorkspace";
@@ -21,12 +24,12 @@ import { bringTown, buildItem, clearSpot, editBuilt, pieceFor } from "./build-ca
 import { partOf } from "./catalog";
 import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, PRIMERA_ORILLA, RAICES, RECUERDOS_BOSQUE, claroCercano, orillaAnterior, orillaDe, ramalRaices, type VecinoBosque } from "./bosque";
 import { marcaCercana, trazarRamal, type LaberintoRamal, type MarcaRamal } from "./bosque-laberinto";
-import { pesoRaices, type Quality } from "./worldgen";
+import { heightAt, pesoRaices, type Quality } from "./worldgen";
 import { EXCURSIONES_BOSQUE, dentroExcursion, paradaCercana, type ExcursionBosque } from "./bosque-excursiones";
 import { CARTA_DEL_ALAMO, COLORES_CARTA, PISTAS_CARTA } from "./bosque-cartas";
 import { EXCURSION_ARCHIVO, GLIFOS_ARCHIVO, MISION_ARCHIVO, TALLAS_ARCHIVO, type GlifoArchivo } from "./bosque-archivo";
 import { ESTACION_CARTA, ESTACIONES_BOSQUE, siguienteEstacion, type EstacionBosque } from "./bosque-estaciones";
-import { capability, contextForPlayer, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
+import { capability, contextForPlayer, esDelCuerpo, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
 import { newId, PERSON, person } from "./doc";
 import { girar, soltarGiro, tumbado } from "./girar";
@@ -42,6 +45,7 @@ import { worldsFor } from "./worlds";
 import type { StageHandle } from "./RodajePanel";
 
 const RodajePanel = lazy(() => import("./RodajePanel"));
+const FichaPersonaje = lazy(() => import("./FichaPersonaje"));
 const ORDER: ("auto" | Quality)[] = ["auto", "alta", "media", "baja"];
 const NAMES: Record<string, string> = { auto: "Calidad: sola", alta: "Calidad: alta", media: "Calidad: media", baja: "Calidad: baja" };
 interface Props {
@@ -117,6 +121,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const headingRef = useRef("Prado"), lastStatsRef = useRef<BigStats | null>(null), charactersRef = useRef<WorldCharacter[]>([]);
   const soundChoiceRef = useRef<"auto" | AmbientId>(DEFAULT_SOUND.ambient), progressRef = useRef(progress), questsRef = useRef<ReturnType<typeof allQuests>>([]);
   const mmModeRef = useRef<"autonomo" | "humano">(mmMode); mmModeRef.current = mmMode;
+  /** VOZ_FX_V1 - los efectos con los que habla cada uno. */
+  const fxDe = (id: string) => (id === "elia" ? dataRef.current.settings.voces?.de.elia?.fx : charactersRef.current.find((c) => c.id === id)?.who.voz);
   const capabilityRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
   const historyRef = useRef<BigPiece[][]>([]);
   const characters = useMemo(() => mergeCharacters(doc.seed, dataRef.current.built), [doc.seed, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,7 +140,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) { audioRef.current = new GameAudio(); voiceRef.current = new GameVoice(audioRef.current); }
     const audio = audioRef.current;
-    void audio.unlock().then(() => { if (!audio.ambient && !audio.playingMusic) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); });
+    void audio.unlock().then(() => { if (audio.ctx) void prepara(audio.ctx); if (!audio.ambient && !audio.playingMusic) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); });
   }, [doc.settings.hour]);
 
   // BOCADILLOS_V1: lo que dicen humanos y personajes sale sobre su cabeza y se escribe con el typewriter del chat.
@@ -167,7 +173,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const show = (spoken: boolean) => { if (shown || !alive.current) return; shown = true; say(kind, id, name, text, { spoken }); };
     window.clearTimeout(waitRef.current.get(slot)); if (!v || !v.audible) { show(false); return; }
     waitRef.current.set(slot, window.setTimeout(() => show(false), 2500));
-    void v.speak(text, voice, { onSound: () => show(true), onEnd: () => show(false) }).catch(() => show(false));
+    void v.speak(text, voice, { onSound: () => show(true), onEnd: () => show(false) }, fxDe(id)).catch(() => show(false));
   }, [say]);
   const clearBubbles = () => { for (const t of bubbleTimers.current.values()) window.clearTimeout(t); bubbleTimers.current.clear(); setBubbles([]); };
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4600); return () => clearTimeout(t); }, [notice]);
@@ -179,6 +185,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const onLineRef = useRef<(char: WorldCharacter, text: string) => void>(() => {});
   const onActionRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
   const sendTextRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const llegaRef = useRef<(id: string) => void>(() => {}), sucesoRef = useRef<(char: WorldCharacter, s: Suceso) => "nada" | "dicho" | "mudo">(() => "nada");
+  /** GUION_V1 - lo que llevas cogido, hasta cuándo calla cada uno tras hablar, y las pistas que ya ha dado. */
+  const fichaRef = useRef(false), cogidas = useRef(new Set<string>()), pausa = useRef(new Map<string, number>()), pistasDadas = useRef(new Map<string, number>());
   const ramalActivo = useRef<LaberintoRamal | null>(null);
   const excursionActiva = useRef<ExcursionBosque | null>(null);
   const alturaExcursion = useRef<number | undefined>(undefined);
@@ -205,7 +214,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             }
             setStats(s);
           }, onPrompt: (t) => setPrompt(t),
-          onCut: (id, kind) => { dataRef.current.cut.push(id); soonRef.current(); eventsRef.current({ type: "pick", kind }); },
+          onLlega: (id) => llegaRef.current(id),
+          onCut: (id, kind) => { cogidas.current.add(kind); dataRef.current.cut.push(id); soonRef.current(); eventsRef.current({ type: "pick", kind }); },
           onParked: (id, at) => { dataRef.current.built = editBuilt(dataRef.current.built, id, { ...at, y: undefined }); refresh(); soonRef.current(); },
           onBounce: () => eventsRef.current({ type: "bounce" }),
           onSound: (event) => audioRef.current?.playEvent(event),
@@ -257,14 +267,17 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   useEffect(() => {
     const tick = window.setInterval(() => {
       const eng = engineRef.current, p = eng?.playerAt(); if (!eng || !p) return;
-      if (modeRef.current === "construir") return;
+      if (modeRef.current === "construir" || fichaRef.current) return;
       eventsRef.current({ type: "move", x: p.x, z: p.z });
       const mm = mastermindRef.current; if (!mm) return;
       for (const c of mm.approach(p)) {
+        // Quien ya va contigo, o tiene algo que decirte de su guion, no te saluda como si nada.
+        if (eng.encargoDe(c.id) || toca(c.who.etapas?.[vaPor(c.id)], { tipo: "cerca" })) continue;
         const line = mm.greeting(c);
         sayAloud("char", c.id, c.name, line, profileOf(c).voice);
       }
       const list = mm.near(p);
+      for (const { char, distance } of list) if (distance < 9 && Date.now() > (pausa.current.get(char.id) ?? 0) && (sucesoRef.current(char, { tipo: "cerca" }) !== "nada" || sucesoRef.current(char, { tipo: "recoger", cosas: cogidas.current }) !== "nada")) break;
       setNear(list[0] ? { id: list[0].char.id, name: list[0].char.name, distance: Math.round(list[0].distance) } : null);
       setNearList(list.map((x) => ({ id: x.char.id, name: x.char.name, distance: Math.round(x.distance), caps: profileOf(x.char).capabilities })));
       if (mmModeRef.current === "autonomo") {
@@ -308,7 +321,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       // Le has pedido ir: vais los dos, sin tocar nada más.
       if (orden === "lleva" && propone) window.setTimeout(() => { if (!alive.current || modeRef.current !== "jugar") return; engineRef.current?.campus?.gente.acompana("elia", "sigue"); vamos(propone); }, 1600);
       // Lo importante no se va solo de la pantalla: se queda hasta que la persona lo cierra.
-      if (serio || dice.length > 420) setAyuda(dice); sayAloud("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > 420 ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.", VOZ_ELIA);
+      if (serio || dice.length > 420) setAyuda(dice); sayAloud("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > 420 ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.", dataRef.current.settings.voces?.de.elia?.voz ?? VOZ_ELIA);
       engineRef.current?.campus?.gente.gesto("elia", "Hablar", Math.min(9, 2 + dice.length * 0.03), engineRef.current.clock);
     } catch (e) { if (!alive.current) return; setBubbles((l) => l.filter((b) => !(b.kind === "vecino" && b.id === "elia"))); showNotice(turno.signal.aborted ? "Elia ha tardado demasiado. Prueba otra vez." : e instanceof Error && /sesi[oó]n/i.test(e.message) ? "Para hablar con Elia hay que entrar con tu cuenta." : "Elia no ha podido contestar ahora. Prueba otra vez."); }
     finally { window.clearTimeout(corta); eliaEspera.current = null; if (alive.current) { setThinking(false); const queda = eliaLuego.current; eliaLuego.current = ""; if (queda) void sayElia(queda, true); } }
@@ -369,10 +382,63 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   };
   eventsRef.current = applyQuestEvent;
 
+  // ───────── ACOMPAÑAR_V1 y GUION_V1: el cuerpo hace caso, y cada uno sigue su guion ─────────
+  const sitios = () => destinos(doc.seed, Boolean(engineRef.current?.campus), dataRef.current.built);
+  /** Te lleva: andando si está a mano; si no, saltáis los dos. */
+  const lleva = (char: WorldCharacter, d: Destino) => {
+    const eng = engineRef.current; if (!eng) return;
+    if (eng.sePuedeAndar(char.id, d)) { eng.encarga(char.id, "lleva", d); return; }
+    eng.encarga(char.id, "sigue");
+    window.setTimeout(() => {
+      if (!alive.current || modeRef.current === "construir" || engineRef.current !== eng) return; showNotice(`${d.nombre} está lejos: ${char.name} y tú vais de un salto`);
+      // A un edificio se llega por fuera, mirándolo.
+      const b = dataRef.current.built.find((p) => p.kind === "edificio" && p.x === d.x && p.z === d.z), t = b && tierraFirme((x, z) => heightAt(doc.seed, x, z), d.x, d.z, despejado(doc.seed, dataRef.current.built));
+      viajarMapa(t ? { nombre: d.nombre, ...t, ry: (Math.atan2(d.x - t.x, d.z - t.z) * 180) / Math.PI } : d);
+      window.setTimeout(() => { if (alive.current && engineRef.current === eng && eng.encargoDe(char.id) === "sigue") llegaRef.current(char.id); }, 5200);
+    }, 1800);
+  };
+  const vaPor = (id: string) => dataRef.current.settings.avance?.[id] ?? 0;
+  const ponAvance = (id: string, n: number) => { const s = dataRef.current.settings; dataRef.current.settings = { ...s, avance: { ...s.avance, [id]: n } }; refresh(); soonRef.current(); };
+  const hazlo = (char: WorldCharacter, hace: Hace, sitio?: string) => {
+    const eng = engineRef.current; if (!eng) return;
+    if (hace === "lleva") { const d = sitios().find((x) => x.nombre === sitio); if (d) lleva(char, d); else showNotice(`${char.name} no encuentra «${sitio ?? "ese sitio"}»`); }
+    else if (hace === "sigue" || hace === "espera" || hace === "vuelve") eng.encarga(char.id, hace);
+    else if (hace === "baila") eng.characterGesture(char.id, "Bailar", 7); else if (hace === "saluda") eng.characterGesture(char.id, "Saludar", 4);
+    else if (hace === "brilla") { audioRef.current?.play("brillo"); eng.characterGesture(char.id, "Saludar", 3); }
+  };
+  sucesoRef.current = (char, s) => {
+    const n = vaPor(char.id), e = char.who.etapas?.[n]; if (!e || !toca(e, s)) return "nada"; const dice = e.dice.trim();
+    ponAvance(char.id, n + 1); pausa.current.set(char.id, Date.now() + 3500 + dice.length * 70); if (e.cuando === "recoger" && e.clave) cogidas.current.delete(e.clave);
+    if (dice) { mastermindRef.current?.remember(char.id, { dice: "personaje", texto: dice }); onLineRef.current(char, dice); } hazlo(char, e.hace, e.sitio); return dice ? "dicho" : "mudo";
+  };
+  llegaRef.current = (id) => {
+    const char = charactersRef.current.find((c) => c.id === id); if (!char) return; engineRef.current?.encarga(id, "espera");
+    if (sucesoRef.current(char, { tipo: "llegar" }) === "nada") onLineRef.current(char, "Ya hemos llegado.");
+  };
+  /** Cumple lo que le pides y devuelve lo que tiene que saber al contestar, para que no diga una cosa y haga otra. */
+  const obedece = (char: WorldCharacter, text: string): string => {
+    const eng = engineRef.current, orden = ordenCuerpo(text); if (!eng || !orden) return "";
+    if (orden === "lleva") {
+      const lista = sitios(), d = destinoDicho(text, lista); if (!d) return `Te pide ir a un sitio que no conoces, y no os movéis. Dilo y ofrece uno de estos: ${lista.slice(0, 5).map((x) => x.nombre).join(", ")}.`;
+      lleva(char, d); return `Te pide ir a ${d.nombre} y ya le estás llevando. Dilo en una frase corta.`;
+    }
+    if (!eng.encarga(char.id, orden === "quieta" ? "espera" : orden)) return "Ahora mismo no puedes moverte. Dilo.";
+    return orden === "sigue" ? "Te pide que vayas con él y ya vas andando a su lado. Dilo en una frase corta." : orden === "quieta" ? "Te pide que te quedes aquí y te has quedado esperándole. Dilo en una frase corta." : "Te pide que te vuelvas a tu sitio y ya vas de camino. Despídete en una frase corta.";
+  };
+  const mandado = useRef(""), pedido = useRef("");
   // ───────── Capacidades de los personajes MCP ─────────
   const runCapability = (char: WorldCharacter, cap: string) => {
     const audio = audioRef.current;
-    if (cap === "pista") {
+    if (esDelCuerpo(cap)) {
+      // La orden clara ya se cumplió al oírla: la respuesta no la cambia.
+      if (mandado.current === char.id) return; const eng = engineRef.current;
+      if (cap === "llevar") { const d = destinoDicho(pedido.current, sitios()); if (d) lleva(char, d); else showNotice(`Dile a ${char.name} a qué sitio quieres ir`); }
+      else eng?.encarga(char.id, ({ seguir: "sigue", esperar: "espera", volver: "vuelve" } as const)[cap]);
+      return;
+    }
+    const suya = cap === "pista" ? pistaQueToca(char.who.pistas, vaPor(char.id), pistasDadas.current.get(char.id) ?? 0) : null;
+    if (suya) { pistasDadas.current.set(char.id, (pistasDadas.current.get(char.id) ?? 0) + 1); showNotice(`Pista de ${char.name}: ${suya}`); audio?.play("brillo", 0.6); }
+    else if (cap === "pista") {
       const cur = currentStep(progressRef.current, questsRef.current);
       showNotice(cur ? `Pista de ${char.name}: ${cur.step.prompt ?? cur.step.text}` : `${char.name}: abre «Misiones», empieza una y te daré pistas.`);
       audio?.play("brillo", 0.6);
@@ -414,12 +480,15 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     coopRef.current?.sendHabla({ name: me.name, text: clean });
     const st = lastStatsRef.current, cur = currentStep(progressRef.current, questsRef.current);
     const ctx = contextForPlayer({ heading: st?.heading ?? "Prado", at: st?.at ?? "", playerName: me.name, quest: cur ? `${cur.quest.title}: ${cur.step.text}` : null, near: char.name });
+    const paso = sucesoRef.current(char, { tipo: "hablar", texto: clean });
+    if (paso === "dicho") { eventsRef.current({ type: "talk", target: char.name.toLowerCase() }); return; }
+    const hecho = paso === "nada" ? obedece(char, clean) : ""; mandado.current = hecho || paso === "mudo" ? char.id : ""; pedido.current = clean;
     setThinking(true);
     try {
-      const reply = await mm.say(char.id, clean, ctx);
+      const reply = await mm.say(char.id, clean, [ctx, hecho].filter(Boolean).join(" "), vaPor(char.id));
       if (reply) coopRef.current?.sendIa({ charId: char.id, name: char.name, decir: reply.decir, accion: reply.accion });
       eventsRef.current({ type: "talk", target: char.name.toLowerCase() });
-    } finally { setThinking(false); }
+    } finally { setThinking(false); mandado.current = ""; }
   };
   sendTextRef.current = sendText;
   const toggleMic = async () => {
@@ -484,7 +553,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const stop = full(), at = engineRef.current?.center ?? { x: 0, z: 0 }; if (stop) return stop;
     add({ id: draft.id, asset: PERSON, name, kind: "personaje", ...clearSpot(taken(), at.x, at.z, 2.4), ry: 0, s: 1, who: next }); return done(`${name} ya está en el mundo`, draft.id);
   };
-  const setSettings = (next: SceneSettings) => { dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
+  const setSettings = (scene: SceneSettings) => { const { voces, avance } = dataRef.current.settings, next: SceneSettings = { ...scene, ...(voces ? { voces } : {}), ...(avance ? { avance } : {}) }; dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
   const act = async (a: WorldAction): Promise<ActionResult | void> => {
     switch (a.type) {
       case "entity.transform": return done({ mover: "Arrastra la pieza para moverla", rotar: "Arrastra a los lados para girarla", escalar: "Arrastra arriba o abajo para cambiar su tamaño" }[a.tool]);
@@ -589,13 +658,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
           say("char", msg.charId, msg.name, msg.decir);
           mastermindRef.current?.remember(msg.charId, { dice: "personaje", texto: msg.decir });
           if (msg.accion === "brillar") audioRef.current?.play("brillo");
-          void voiceRef.current?.speak(msg.decir, char ? profileOf(char).voice : "lola");
+          void voiceRef.current?.speak(msg.decir, char ? profileOf(char).voice : "lola", {}, char?.who.voz);
         },
         onHabla: (msg, from) => say("peer", from, msg.name, msg.text),
         onStage: (id, data) => stageRef.current?.remote(id, data),
         onStatus: (text, status) => setRoomUi((r) => ({ ...r, text, status })),
       });
     }
+    void coopRef.current.setVoz(meRef.current.voz);
     try { await coopRef.current.join(code); setRoomUi((r) => ({ ...r, joined: true })); }
     catch (e) { setRoomUi((r) => ({ ...r, status: "error", text: e instanceof Error ? e.message : "No se pudo entrar en la sala." })); }
   };
@@ -645,11 +715,31 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         <button type="button" className="ws-main-btn" onClick={addQuest}>Poner misión</button>
       </div></>;
   };
+  // ───────── FICHA_V1: diseñar la voz, la historia y el guion a pantalla completa ─────────
+  const [ficha, setFicha] = useState<{ id: string; pagina?: Pagina; borrador?: { who: CharacterDraft; pon: (w: CharacterDraft) => void } } | null>(null);
+  fichaRef.current = ficha !== null;
+  const abreFicha = (f: NonNullable<typeof ficha>) => { ensureAudio(); if (listening) closeEar(); voiceRef.current?.stop(); clearBubbles(); setPanel(null); engineRef.current?.move(0, 0); setFicha(f); };
+  const vozElia = dataRef.current.settings.voces?.de.elia;
+  const gente = (): Persona[] => {
+    const b = ficha?.borrador, cast = charactersRef.current.map((c): Persona => ({ id: c.id, nombre: c.name, who: b && c.id === b.who.id ? b.who : { ...c.who, id: c.id } }));
+    if (b && !cast.some((c) => c.id === b.who.id)) cast.unshift({ id: b.who.id, nombre: b.who.name || "Sin nombre", who: b.who });
+    const todos: Persona[] = [{ id: "yo", nombre: "Tú", who: { ...me, id: "yo" }, soloVoz: true }, ...cast, ...(engine?.campus ? [{ id: "elia", nombre: "Elia", soloVoz: true, who: person({ id: "elia", name: "Elia", mcp: { server: "gran-mundo", capabilities: [], voice: vozElia?.voz ?? VOZ_ELIA }, voz: vozElia?.fx ?? {} }) }] : [])];
+    // Dos con el mismo nombre se distinguen por su número.
+    return todos.map((g, i) => { const n = todos.slice(0, i).filter((x) => x.nombre === g.nombre).length; return n ? { ...g, nombre: `${g.nombre} ${n + 1}` } : g; });
+  };
+  const guardaFicha = (id: string, w: CharacterDraft): string => {
+    if (id === "elia") { const s = dataRef.current.settings, v = s.voces ?? { de: {}, mias: [] }; dataRef.current.settings = { ...s, voces: { ...v, de: { ...v.de, elia: { ...(w.mcp?.voice ? { voz: w.mcp.voice } : {}), fx: w.voz ?? {} } } } }; refresh(); soonRef.current(); return "Elia ya habla así"; }
+    const { voz, pistas, etapas, ...resto } = w, p = pistas?.filter((x) => x.texto.trim()).map((x) => ({ ...x, desde: Math.min(x.desde, etapas?.length ?? 0) }));
+    const next: CharacterDraft = { ...resto, ...(voz && Object.keys(voz).length ? { voz } : {}), ...(p?.length ? { pistas: p } : {}), ...(etapas?.length ? { etapas } : {}) };
+    if (id === "yo") void coopRef.current?.setVoz(next.voz); if (vaPor(id) > (etapas?.length ?? 0)) ponAvance(id, etapas?.length ?? 0);
+    ficha?.borrador?.pon(next); const r = saveWho(next); return id === "yo" ? "Tu voz ya está cambiada" : r.message ?? "Guardado";
+  };
   const brainExtra = (c: CharacterDraft, set: (next: CharacterDraft) => void) => {
     const mcp = c.mcp ?? { server: "gran-mundo", capabilities: [] }, voice = voices.find((v) => v.id === mcp.voice);
     return <>
       <div className="ws-field"><span>Poderes</span><div className="ws-toolgrid">{MCP_CAPABILITIES.map((x) => { const on = mcp.capabilities.includes(x.id); return <button key={x.id} type="button" aria-pressed={on} onClick={() => set({ ...c, mcp: { ...mcp, capabilities: on ? mcp.capabilities.filter((y) => y !== x.id) : [...mcp.capabilities, x.id] } })}><span>{x.name}</span></button>; })}</div></div>
-      <div className="ws-field"><span>Su voz</span><Chips label="Su voz" options={voices.map((v) => v.nombre)} value={voice?.nombre ?? null} onChange={(n) => { const v = voices.find((x) => x.nombre === n); if (v) set({ ...c, mcp: { ...mcp, voice: v.id } }); }} /></div></>;
+      <div className="ws-field"><span>Su voz</span><Chips label="Su voz" options={voices.map((v) => v.nombre)} value={voice?.nombre ?? null} onChange={(n) => { const v = voices.find((x) => x.nombre === n); if (v) set({ ...c, mcp: { ...mcp, voice: v.id } }); }} /></div>
+      <button type="button" className="ws-soft-btn" onClick={() => abreFicha({ id: c.id, borrador: { who: c, pon: set } })}><SlidersHorizontal size={18} />Diseñar su voz y su guion</button></>;
   };
   const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA);
   const [recuerdosBosque, setRecuerdosBosque] = useState<ReadonlySet<string>>(() => new Set());
@@ -830,6 +920,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <header><h2>{dataRef.current.name}</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar"><X size={20} /></button></header>
             <div className="gm-doors">
               {DOORS.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><d.icon size={24} /><b>{d.label}</b><small>{d.hint}</small></button>)}
+              <button type="button" onClick={() => abreFicha({ id: near?.id ?? charactersRef.current[0]?.id ?? "yo" })}><SlidersHorizontal size={24} /><b>Personajes</b><small>Su voz y su guion</small></button>
               <button type="button" onClick={film}><Clapperboard size={24} /><b>Rodaje</b><small>Haz tu película</small></button>
               <button type="button" onClick={() => { look(!inside); setPanel(null); }}><Eye size={24} /><b>{inside ? "Ver desde fuera" : "Ver desde dentro"}</b><small>Cambia la cámara</small></button>
               <button type="button" onClick={() => void turnPhone()}><Smartphone size={24} /><b>Girar el móvil</b><small>De pie o tumbado</small></button>
@@ -1035,6 +1126,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         <WorldStudioWorkspace key={`${summary.id}-${campusN}`} live worlds={studioWorlds} scene={{ id: "principal", entities }} assets={assets} carousel={carousel} settings={dataRef.current.settings} renderer={GranVista} rendererState="listo"
           persistence={saving} shared={shared} canUndo={historyRef.current.length > 0} notice={notice} without={WITHOUT} start={start} onPage={onPage} onAction={act} extra={studioExtra()} brainExtra={brainExtra} />
       </ObraContext.Provider></div>}
+      {ficha && <Suspense fallback={null}><FichaPersonaje gente={gente()} elegido={ficha.id} {...(ficha.pagina ? { pagina: ficha.pagina } : {})} voces={voices} mias={dataRef.current.settings.voces?.mias ?? []} sitios={sitios().map((d) => d.nombre)} avance={dataRef.current.settings.avance ?? {}}
+        onMias={(mias) => { const s = dataRef.current.settings; dataRef.current.settings = { ...s, voces: { de: s.voces?.de ?? {}, mias: mias.map((m) => ({ nombre: m.nombre, fx: m.fx, ...(m.voz ? { voz: m.voz } : {}) })) } }; refresh(); soonRef.current(); }}
+        sonido={async () => { ensureAudio(); const a = audioRef.current; if (!a) return null; await a.unlock(); a.listening(true); return a.ctx ? { ctx: a.ctx, sale: a.voiceOut ?? a.ctx.destination } : null; }}
+        hablador={() => voiceRef.current} onGuarda={guardaFicha} onEmpieza={(id) => ponAvance(id, 0)} onCierra={() => { audioRef.current?.listening(false); setFicha(null); }} /></Suspense>}
     </div>
   );
 }

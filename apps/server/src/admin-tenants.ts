@@ -240,8 +240,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     if (!tenantService) throw new AppError("TenantService no disponible", 503);
     const existing = await global.get("system", "users", userId).catch(() => null);
     if (!existing) throw new AppError("Usuario no encontrado", 404);
-    await global.remove(userId, "user-tenants", tenantId);
-    tenantService.invalidate(userId);
+    await tenantService.removeMembership(userId, tenantId);
     return c.json({ ok: true, tenantId, userId, removed: true });
   });
 

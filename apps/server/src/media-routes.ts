@@ -11,6 +11,7 @@ import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { categoryFromMime, isDocument, type Files } from "./files.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 
 export const MEDIA_COLLECTIONS = ["videos", "reels", "fotos", "marca", "audio", "documentos", "otros"] as const;
 export type MediaCollection = (typeof MEDIA_COLLECTIONS)[number];
@@ -37,7 +38,6 @@ export interface MediaItem {
   processing?: KnowledgeProcessing;
 }
 
-const KIND = "media-items";
 
 export function defaultCollection(mime: string): MediaCollection {
   const c = categoryFromMime(mime);
@@ -57,6 +57,19 @@ const edit = z.object({
   description: z.string().max(4000).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
 });
+
+/** La ficha con la que un archivo ya guardado aparece en la mediateca. */
+export function fichaDeMedio(artifact: Pick<Artifact, "id" | "name" | "mimeType">, data: { title?: unknown; description?: unknown; tags?: unknown; collection?: unknown } = {}): MediaItem {
+  const requested = z.enum(MEDIA_COLLECTIONS).safeParse(data.collection), now = new Date().toISOString();
+  return {
+    id: artifact.id, fileId: artifact.id,
+    collection: requested.success ? requested.data : defaultCollection(artifact.mimeType),
+    title: String(data.title ?? "").trim().slice(0, 200) || artifact.name.replace(/\.[^.]+$/, ""),
+    description: String(data.description ?? "").slice(0, 4000),
+    tags: cleanTags(data.tags), createdAt: now, updatedAt: now,
+  };
+}
+export const MEDIA_KIND = "media-items";
 
 export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture?: CapturePort) {
   const app = new Hono<{ Variables: { owner: string; ctx?: PolicyContext } }>();
@@ -92,7 +105,7 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
   app.get("/", async (c) => {
     const owner = c.get("owner");
     const collection = z.enum(MEDIA_COLLECTIONS).optional().parse(c.req.query("coleccion") || undefined);
-    const items = (await db.list<MediaItem>(owner, KIND))
+    const items = (await db.list<MediaItem>(owner, MEDIA_KIND))
       .filter(i => !collection || i.collection === collection)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const out = [];
@@ -105,27 +118,19 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
 
   app.post("/", async (c) => {
     const owner = c.get("owner");
+    const tenantId = c.get("ctx")?.tenantId ?? currentTenantScope()?.tenantId;
+    // IDENTIDAD_ESTRICTA_V1 - la mediateca no elige tenant por defecto.
+    if (!tenantId) throw new AppError("NO_MEMBERSHIP: no se pudo resolver la empresa", 403);
     const data = await c.req.parseBody();
     const file = data.file;
     if (!(file instanceof File)) throw new AppError("Elige un archivo para subir", 422);
-    const artifact = await files.import(owner, file.name, new Uint8Array(await file.arrayBuffer()), "Mediateca", "default"); // FALLBACK_TENANT_V1
-    const requested = z.enum(MEDIA_COLLECTIONS).safeParse(data.collection);
-    const now = new Date().toISOString();
-    const item: MediaItem = {
-      id: artifact.id,
-      fileId: artifact.id,
-      collection: requested.success ? requested.data : defaultCollection(artifact.mimeType),
-      title: String(data.title ?? "").trim().slice(0, 200) || artifact.name.replace(/\.[^.]+$/, ""),
-      description: String(data.description ?? "").slice(0, 4000),
-      tags: cleanTags(data.tags),
-      createdAt: now,
-      updatedAt: now,
-    };
+    const artifact = await files.import(owner, file.name, new Uint8Array(await file.arrayBuffer()), "Mediateca", tenantId);
+    const item = fichaDeMedio(artifact, data);
     // Only the explicit camera send intent requests processing. Tags alone do
     // not authorize external disclosure (ordinary Mediateca imports stay local).
     const processKnowledge = data.processKnowledge === "true" && categoryFromMime(artifact.mimeType) === "video";
     if (processKnowledge) item.processing = { status: "requested" };
-    await db.put(owner, KIND, item);
+    await db.put(owner, MEDIA_KIND, item);
     if (processKnowledge) {
       const ctx = c.get("ctx");
       try {
@@ -134,15 +139,15 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
         // The original already exists; never tell the client to re-upload.
         item.processing = { status: "dispatch_failed" };
       }
-      const saved = await db.compareAndSwap<MediaItem>(owner, KIND, item.id, {processing: {status:"requested"}}, {processing: item.processing});
-      const current = saved ?? await db.get<MediaItem>(owner, KIND, item.id);
+      const saved = await db.compareAndSwap<MediaItem>(owner, MEDIA_KIND, item.id, {processing: {status:"requested"}}, {processing: item.processing});
+      const current = saved ?? await db.get<MediaItem>(owner, MEDIA_KIND, item.id);
       if (current) return c.json(await view(owner, current, artifact), 201);
     }
     return c.json(await view(owner, item, artifact), 201);
   });
 
   app.get("/:id", async (c) => {
-    const owner = c.get("owner"), item = await db.get<MediaItem>(owner, KIND, c.req.param("id"));
+    const owner = c.get("owner"), item = await db.get<MediaItem>(owner, MEDIA_KIND, c.req.param("id"));
     if (!item) throw new AppError("No encuentro ese elemento de la mediateca", 404);
     return c.json(await view(owner, item, await files.get(owner, item.fileId)));
   });
@@ -151,7 +156,7 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
   // revision and same gate idempotency key, never a second binary upload.
   app.post("/:id/process", async (c) => {
     const owner = c.get("owner");
-    const item = await db.get<MediaItem>(owner, KIND, c.req.param("id"));
+    const item = await db.get<MediaItem>(owner, MEDIA_KIND, c.req.param("id"));
     if (!item || !item.processing) throw new AppError("No hay una solicitud de procesamiento", 404);
     const artifact = await files.get(owner, item.fileId);
     if (categoryFromMime(artifact.mimeType) !== "video") throw new AppError("Original no válido", 422);
@@ -163,8 +168,8 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
       } catch {
         item.processing = { status: "dispatch_failed" };
       }
-      const saved = await db.compareAndSwap<MediaItem>(owner, KIND, item.id, {processing:previous}, {processing:item.processing});
-      const current = saved ?? await db.get<MediaItem>(owner, KIND, item.id);
+      const saved = await db.compareAndSwap<MediaItem>(owner, MEDIA_KIND, item.id, {processing:previous}, {processing:item.processing});
+      const current = saved ?? await db.get<MediaItem>(owner, MEDIA_KIND, item.id);
       if (current) return c.json(await view(owner, current, artifact));
     }
     return c.json(await view(owner, item, artifact));
@@ -172,10 +177,10 @@ export function mediaRoutes(db: Store | TenantScopedStore, files: Files, capture
 
   app.patch("/:id", async (c) => {
     const owner = c.get("owner");
-    const item = await db.get<MediaItem>(owner, KIND, c.req.param("id"));
+    const item = await db.get<MediaItem>(owner, MEDIA_KIND, c.req.param("id"));
     if (!item) throw new AppError("No encuentro ese elemento de la mediateca", 404);
     const patch = edit.parse(await c.req.json());
-    const next = await db.compareAndSwap<MediaItem>(owner, KIND, item.id, {updatedAt:item.updatedAt}, {
+    const next = await db.compareAndSwap<MediaItem>(owner, MEDIA_KIND, item.id, {updatedAt:item.updatedAt}, {
       ...patch, tags: patch.tags ? cleanTags(patch.tags.join(",")) : item.tags, updatedAt: new Date().toISOString(),
     });
     if (!next) throw new AppError("La ficha ha cambiado; recarga la Mediateca", 409);

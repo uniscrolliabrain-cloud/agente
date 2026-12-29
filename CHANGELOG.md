@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Espacio de juegos
+
+- Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio, con su propia portada oscura y su menú; lo demás está cerrado en el servidor.
+- Allí Maya programa y Gonzo inventa juegos de Roblox con código Luau, sin Roblox Studio. Quien dirige cambia cómo son. El Gonzo y la Elia de Agntia no cambian.
+- Quien dirige puede leer los chats y los archivos de la otra persona. Publicar en Roblox todavía no está. [Guía](docs/manual/ESPACIO-JUEGOS.md).
+
 ### Repaso de pantallas
 
 - Tareas, Proyectos, Equipo, Analítica y Archivos pasan al mismo diseño que Clientes, Drive y Agenda, en claro y en oscuro.
@@ -32,6 +38,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ### Voz y juego
 
+- Juego: los personajes hacen caso con el cuerpo. «Sígueme», «espérame», «llévame a…» y «vuelve a tu sitio» se cumplen al momento.
+- Juego: pantalla «Personajes» para diseñar a cada uno: su voz con mandos, efectos y autotune oyéndolo en directo, su historia, sus pistas, sus etapas y una pestaña para probarlo. Tu voz también se puede cambiar en la sala de dos.
+- Juego: se puede construir y pisar por dentro una oficina y una sala de la academia, y hay figuras nuevas: barba y traje, Sol y Laia.
+- Juego: dos motos que se conducen, una grande y otra pequeña turquesa; se te ve montado y agarrado al manillar.
+- Juego: una historia de más de 1.500 letras ya no deja mudo al personaje, y «Instrucciones del sistema» por fin le llega.
 - Prueba de voces en directo (GPT-Live 1.2, Muse Realtime y Gemini Duplex) en una ventana que no tapa la app. Solo para el fundador. Sin probar todavía con OpenRouter de verdad.
 - Dictado propio con Parakeet v3 en lugar de Nemotron. Con las mismas frases de prueba, los fallos bajan del 7 % al 2 % en limpio y del 61 % al 36 % con mucho ruido.
 - Juego: los botones vuelven a ser los de siempre, se abre tumbado y la charla sale con el botón de escribir. Bocadillos que se escriben mientras se habla, eco en las voces y Elia que sigue y lleva a los sitios.

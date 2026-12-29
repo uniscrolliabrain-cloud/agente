@@ -55,13 +55,21 @@ it("guion, web y música salen bien y sin código colado", () => {
 it("la app: solo el dueño, solo rutas conocidas y la voz con su llave fuera del motor", async (t) => {
   const e = await hace(t), motor = new Hono().route("/estudio", rutasEstudio(e)); process.env.CODE_PROXY_ENABLED = "1"; t.after(() => { delete process.env.CODE_PROXY_ENABLED; }); let dueno = true; const visto: string[] = [];
   const red = (async (u: string | URL | Request, i?: RequestInit) => { const url = String(u); visto.push(url); if (url.startsWith("http://puente.example")) return motor.request(url.slice("http://puente.example".length), i); if (url.endsWith("/voces")) return Response.json({ voces: [{ id: "lola", nombre: "Lola", name: "Lola" }] }); return new Response(new Uint8Array(48_000)); }) as typeof fetch;
-  const app = new Hono(); montaEstudio(app as never, { puente: () => "http://puente.example", llave: () => "x".repeat(40), dueno: async () => dueno, voz: { url: "http://127.0.0.1:1", key: "secreta" }, http: red }); const R = "/api/code/estudio";
+  const app = new Hono(); montaEstudio(app as never, { puerta: async () => dueno ? { base: "http://puente.example", llave: "x".repeat(40) } : "cerrada", voz: { url: "http://127.0.0.1:1", key: "secreta" }, http: red }); const R = "/api/code/estudio";
   assert.equal((await (await app.request(R)).json() as { enabled: boolean }).enabled, true); assert.equal((await app.request(`${R}/encargos/${"a".repeat(32)}`)).status, 404); assert.equal((await app.request(`${R}/../runs`)).status, 404);
   const p = await (await app.request(`${R}/proyectos`, { method: "POST", body: JSON.stringify({ herramienta: "imagen", nombre: "Uno" }), headers: { "content-type": "application/json" } })).json() as { id: string }; const mal = await app.request(`${R}/proyectos/${p.id}/mando`, { method: "POST", body: JSON.stringify({ comando: "nada", args: {} }), headers: { "content-type": "application/json" } }); assert.ok([400, 422].includes(mal.status));
   dueno = false; const antes = visto.length; assert.equal((await app.request(R)).status, 403); assert.equal((await app.request(`${R}/latido`, { method: "POST" })).status, 403); assert.equal(visto.length, antes, "a otra persona ni se le pregunta al motor");
 });
 it("apagado, el Estudio se dice apagado y no deja hacer nada", async () => {
   const app = new Hono().route("/estudio", rutasEstudio(undefined)); assert.deepEqual(await (await app.request("/estudio")).json(), { enabled: false }); assert.equal((await app.request("/estudio/proyectos", { method: "POST", body: "{}" })).status, 403);
+});
+it("guardar desde el chat de Code: lo adjunto y lo hecho en el Estudio llegan a la app con su dueño", async (t) => {
+  const e = await hace(t), motor = new Hono().route("/estudio", rutasEstudio(e)), llevado: unknown[] = []; process.env.CODE_PROXY_ENABLED = "1"; t.after(() => { delete process.env.CODE_PROXY_ENABLED; });
+  const app = new Hono(); montaEstudio(app as never, { puerta: async () => ({ base: "http://puente.example", llave: "x".repeat(40) }), http: (async (u: string | URL | Request, i?: RequestInit) => motor.request(String(u).slice("http://puente.example".length), i)) as typeof fetch,
+    lleva: async (_c, que, donde, nombre) => { llevado.push({ ...("bytes" in que ? { bytes: que.bytes.length } : que), donde, nombre }); return "Guardado en Drive"; } });
+  const m = await e.sube(PNG, { nombre: "Zorro", mime: "image/png", quien: "ia" }), usa = async (args: unknown) => { const r = e.mcp({ revoked: false }, { id: 1, method: "tools/call", params: { name: "guardar", arguments: args } }); for (let i = 0; i < 5; i++) { await new Promise((ya) => setTimeout(ya, 20)); await app.request("/api/code/estudio/latido", { method: "POST" }); } return JSON.stringify(await r); };
+  assert.match(await usa({ medio: m.id, donde: "drive" }), /Guardado en Drive/); assert.match(await usa({ adjunto: "5f0c2b6e-0000-4000-8000-000000000000", donde: "mediateca", nombre: "foto.jpg" }), /Guardado/); assert.match(await usa({ donde: "drive" }), /uno de los dos/);
+  assert.deepEqual(llevado, [{ bytes: PNG.length, donde: "drive", nombre: "Zorro.png" }, { archivo: "5f0c2b6e-0000-4000-8000-000000000000", donde: "mediateca", nombre: "foto.jpg" }]);
 });
 it("dibujar y filmar con IA: el modelo elegido, el precio con tope y la llave solo a OpenRouter", async (t) => {
   const e = await hace(t), motor = new Hono().route("/estudio", rutasEstudio(e)), R = "/api/code/estudio", MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42"), Buffer.alloc(40)]); process.env.CODE_PROXY_ENABLED = "1"; t.after(() => { delete process.env.CODE_PROXY_ENABLED; });
@@ -70,7 +78,7 @@ it("dibujar y filmar con IA: el modelo elegido, el precio con tope y la llave so
     fuera.push({ url, body: i?.body ? JSON.parse(String(i.body)) : null }); if (estado !== 200) return new Response("{}", { status: estado });
     if (url.endsWith("/images")) return Response.json({ data: [{ b64_json: PNG.toString("base64") }] }); if (url.endsWith("/videos")) return Response.json({ id: "uno", polling_url: mira }, { status: 202 });
     if (url.endsWith("/uno")) return Response.json(++vueltas < 2 ? { status: "in_progress" } : { status: "completed", unsigned_urls: ["https://openrouter.ai/api/v1/videos/uno/content"] }); return new Response(MP4); }) as typeof fetch;
-  const app = new Hono(); montaEstudio(app as never, { puente: () => "http://puente.example", llave: () => "x".repeat(40), dueno: async () => true, ia: { llave: "or" }, http: red, esperaMs: 5 });
+  const app = new Hono(); montaEstudio(app as never, { puerta: async () => ({ base: "http://puente.example", llave: "x".repeat(40) }), ia: { llave: "or" }, http: red, esperaMs: 5 });
   const late = () => app.request(`${R}/latido`, { method: "POST" }), acaba = async (r: { trabajo?: { id: string } }) => { let v; do { await late(); v = await e.cola.acaba(r.trabajo!.id, 60); } while (v.estado === "espera" || v.estado === "marcha"); return v; };
   const g = await e.crea("guion", "Corto", "persona"); await e.hacer(g.id, "plano", { accion: "Un zorro mira el mar" }, "persona"); const plano = ((await e.almacen.proyecto(g.id)).datos as Datos["guion"]).planos[0]!.id;
   await assert.rejects(e.hacer(g.id, "dibujar", { id: plano }, "persona"), /preparación/, "sin la app delante no se dibuja"); await late();

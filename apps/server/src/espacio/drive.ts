@@ -48,7 +48,9 @@ export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; 
   /** DAMASK_DRIVE_V1 - aviso cuando los bytes de un archivo cambian (alta o reemplazo). Nunca frena ni rompe Drive. */
   archivoCambiado?: (owner: string, node: DriveNode, motivo: "alta" | "reemplazo") => Promise<void> | void;
   /** DRIVE_EN_LA_MEMORIA_V1 - el buscador de documentos de siempre. Sin él, Drive funciona igual y los agentes no leen lo guardado aquí. */
-  documentos?: Pick<RagService, "source" | "sources" | "ingestSource" | "recordSourceFailure" | "removeSource"> }
+  documentos?: Pick<RagService, "source" | "sources" | "ingestSource" | "recordSourceFailure" | "removeSource">;
+  /** JUEGO_V1 - las personas menores que esa persona tiene a su cargo. Sin él, nadie ve lo de nadie. */
+  aCargoDe?: (userId: string) => Promise<string[]> }
 const SOURCE = "propio:";
 /** Quién pide y de quién es lo que se abre: `mio` permite borrar y compartir. */
 export interface Access { owner: string; node: DriveNode; mio: boolean; editar: boolean }
@@ -89,7 +91,7 @@ export class Drive {
       if (at.share.quien === "empresa" || (at.share.quien === "personas" && at.share.personas.includes(who))) { view = true; edit ||= at.share.editar; }
       at = at.parent ? await this.db.get<DriveNode>(partition(owner), NODES, at.parent) : null;
     }
-    if (!view) throw gone();
+    if (!view && !await this.cuida(who, owner)) throw gone();
     if (need === "mio") throw new AppError("Solo puede hacerlo la persona dueña del archivo", 403);
     if (need === "editar" && !edit) throw new AppError("Puedes verlo, pero no cambiarlo", 403);
     return { owner, node, mio: false, editar: edit };
@@ -128,10 +130,13 @@ export class Drive {
       cursor = { cursorUpdatedAt: last.updatedAt, cursorId: last.data.id };
     }
   }
+  /** JUEGO_V1 - quien tiene a alguien a su cargo ve lo suyo, sin poder cambiarlo. */
+  private async cuida(who: string, owner: string): Promise<boolean> { return (await this.options.aCargoDe?.(who) ?? []).includes(owner); }
   private async sharedWith(who: string) {
-    const out = [];
+    const out = [], suyos = await this.options.aCargoDe?.(who) ?? [];
+    for (const owner of suyos) for (const node of await this.nodes(owner)) if (!node.parent && !node.trashedAt) out.push(this.seen({ owner, node, mio: false, editar: node.share.quien !== "nadie" && node.share.editar }));
     for (const row of await this.db.list<SharedRow>(COMPANY, SHARES, { limit: 5000 })) {
-      if (row.owner === who || !(row.share.quien === "empresa" || row.share.personas.includes(who))) continue;
+      if (row.owner === who || suyos.includes(row.owner) || !(row.share.quien === "empresa" || row.share.personas.includes(who))) continue;
       const found = await this.open(who, row.id, row.owner).catch(() => null);
       if (found) out.push(this.seen(found));
     }

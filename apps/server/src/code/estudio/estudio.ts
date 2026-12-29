@@ -19,7 +19,7 @@ export interface OpcionesEstudio { raiz: string; video?: VideoControl; navegador
 export interface CorridaEstudio { proyecto?: string; revoked: boolean }
 const herramienta = z.enum(HERRAMIENTAS.map((h) => h.id) as [HerramientaId, ...HerramientaId[]]);
 const nombre = z.string().trim().min(1).max(100);
-type Pedido = { tipo: "voz"; voz: string; texto: string } | { tipo: "imagen"; descripcion: string; modelo: string; forma: string } | { tipo: "clip"; descripcion: string; modelo: string; forma: string; segundos: number; foto?: string };
+type Pedido = { tipo: "voz"; voz: string; texto: string } | { tipo: "imagen"; descripcion: string; modelo: string; forma: string } | { tipo: "clip"; descripcion: string; modelo: string; forma: string; segundos: number; foto?: string } | { tipo: "guardar"; archivo?: string; medio?: string; donde: "drive" | "mediateca"; nombre?: string };
 interface EncargoApp { pedido: Pedido; cogido: boolean; llega: (b: Uint8Array) => void; falla: (e: Error) => void }
 
 const herramientasMcp = {
@@ -30,6 +30,7 @@ const herramientasMcp = {
   hacer: { que: "Usa un mando en un proyecto. Sin id, en el que tiene delante.", forma: z.strictObject({ proyecto: z.string().regex(ID).optional(), comando: z.string().max(40), args: z.record(z.string(), z.unknown()).default({}) }) },
   deshacer: { que: "Deshace el ultimo cambio de un proyecto, o lo rehace.", forma: z.strictObject({ proyecto: z.string().regex(ID).optional(), rehacer: z.boolean().default(false) }) },
   mediateca: { que: "Archivos guardados: id, tipo, licencia y donde se usa cada uno.", forma: z.strictObject({ tipo: z.enum(["imagen", "video", "sonido", "modelo", "pagina", "otro"]).optional(), busca: z.string().max(80).optional() }) },
+  guardar: { que: "Guarda un archivo en el Drive o en la mediateca de Alfonso. adjunto: el id de un archivo que ha adjuntado. medio: el id de algo hecho en el Estudio.", forma: z.strictObject({ adjunto: z.uuid().optional(), medio: z.string().regex(ID).optional(), donde: z.enum(["drive", "mediateca"]), nombre: z.string().trim().min(1).max(120).optional() }) },
   trabajos: { que: "La cola: en espera, en marcha, hechos y fallidos.", forma: z.strictObject({}) },
   esperar: { que: "Espera a un trabajo hasta 80 segundos y dice como ha quedado.", forma: z.strictObject({ trabajo: z.string().regex(ID) }) },
 } as const;
@@ -232,7 +233,7 @@ export class Estudio {
   async context(id: string | undefined) { return id ? `[Estudio] Delante de Alfonso:\n${(await this.cuenta(id)).slice(0, 6000)}` : "[Estudio] No tiene ningun proyecto del Estudio delante. Puedes crear uno con crear."; }
   private async usa(run: CorridaEstudio, que: NombreMcp, crudo: unknown): Promise<string> {
     if (run.revoked) throw new Negado("Alfonso ha pulsado Parar.");
-    const a = herramientasMcp[que].forma.parse(crudo ?? {}) as { proyecto?: string; herramienta: HerramientaId; nombre: string; comando: string; args: unknown; rehacer: boolean; tipo?: string; busca?: string; trabajo: string };
+    const a = herramientasMcp[que].forma.parse(crudo ?? {}) as { proyecto?: string; herramienta: HerramientaId; nombre: string; comando: string; args: unknown; rehacer: boolean; tipo?: string; busca?: string; trabajo: string; adjunto?: string; medio?: string; donde: "drive" | "mediateca" };
     const cual = () => { const v = a.proyecto ?? run.proyecto; if (!v) throw new Negado("Di que proyecto: usa proyectos o crea uno."); return v; }, trabajo = (t: Trabajo) => `Trabajo ${t.id} · ${t.titulo} · ${t.estado}${t.ms === null ? "" : ` · ${(t.ms / 1000).toFixed(1)} s`}${t.medio ? ` · archivo ${t.medio}` : ""}${t.error ? ` · ${t.error}` : ""}`;
     if (que === "proyectos") return `Disponible: ${JSON.stringify(await this.capacidades())}\n${HERRAMIENTAS.map((h) => `${h.id}: ${h.que}`).join("\n")}\nProyectos:\n${(await this.almacen.proyectos()).slice(0, 60).map((p) => `${p.id} · ${p.herramienta} · ${p.nombre}`).join("\n") || "ninguno"}`;
     if (que === "crear") { const p = await this.crea(a.herramienta, a.nombre, "ia"); run.proyecto = p.id; return this.cuenta(p.id); }
@@ -241,6 +242,12 @@ export class Estudio {
     if (que === "hacer") { const r = await this.hacer(run.proyecto = cual(), a.comando, a.args, "ia"); return `${r.texto} Version ${r.proyecto.version}.${r.medio ? ` Archivo ${r.medio}.` : ""}${r.trabajo ? `\n${trabajo(r.trabajo)}\nUsa esperar.` : ""}`; }
     if (que === "deshacer") { const p = await this.deshacer(cual(), a.rehacer ? 1 : -1, "ia"); return `Hecho. Ahora esta la version ${p.version}.`; }
     if (que === "mediateca") return (await this.almacen.medios()).filter((m) => (!a.tipo || m.tipo === a.tipo) && (!a.busca || m.nombre.toLowerCase().includes(a.busca.toLowerCase()))).slice(0, 80).map((m) => `${m.id} · ${m.tipo} · ${m.nombre} · ${m.licencia}${m.usos?.length ? ` · en ${m.usos.map((u) => u.nombre).join(", ")}` : ""}`).join("\n") || "Vacia.";
+    if (que === "guardar") {
+      if (Boolean(a.adjunto) === Boolean(a.medio)) throw new Negado("Di un adjunto o un medio, uno de los dos.");
+      const m = a.medio ? await this.almacen.medio(a.medio) : null, ext = m ? `.${m.mime === "text/html" ? "html" : m.mime === "model/gltf-binary" ? "glb" : m.mime.split("/")[1]!.replace("jpeg", "jpg").replace("quicktime", "mov")}` : "", como = a.nombre ?? m?.nombre;
+      const b = await this.pide(nuevoId(), { tipo: "guardar", donde: a.donde, ...(m ? { medio: m.id } : { archivo: a.adjunto! }), ...(como ? { nombre: /\.[a-z0-9]{2,4}$/i.test(como) ? como : como + ext } : {}) }, new AbortController().signal, 80_000);
+      return new TextDecoder().decode(b);
+    }
     if (que === "trabajos") return this.cola.todos().slice(0, 15).map(trabajo).join("\n") || "Ninguno.";
     return trabajo(await this.cola.acaba(a.trabajo, 80_000));
   }

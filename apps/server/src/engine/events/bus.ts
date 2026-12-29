@@ -30,6 +30,8 @@ import { observeKernel } from "../observability/hooks.ts";
 import { currentServicePrincipal } from "./service-principal.ts";
 
 const KIND = "system-events";
+/** BANDEJA_SIN_EMPRESA_V1 - aquí queda lo que nadie sabe de qué empresa es. No es una empresa: nadie puede entrar en ella y sus avisos no se reparten. */
+export const UNASSIGNED = "sin-empresa";
 const DEDUPE_KIND = "dedupe-state";
 const PUBLICATION_KIND = "event-publications";
 // EVENTBUS_DEDUPE_TTL_V1 - TTL configurable.
@@ -148,7 +150,7 @@ export class EventBus {
       if (requestTenant && options.tenantId && requestTenant !== options.tenantId) {
         throw new Error(`TENANT_MISMATCH: request scope ${requestTenant} != event tenant ${options.tenantId}`);
       }
-      const tenantId = await this.resolveTenant(owner, options.tenantId);
+      const tenantId = await this.resolveTenant(owner, options.tenantId, type);
       // El evento y el StoreSink deben usar la misma partición. TenantScopedStore
       // resuelve por owner; fijamos el tenant ya validado durante las escrituras.
       const emitInTenant = <T>(operation: () => T): T =>
@@ -303,6 +305,7 @@ export class EventBus {
       // EVENTS_BUS_PUBLISH_V1 Ã¢â‚¬â€ publicar a subscribers en vivo (SSE, mÃƒÂ©tricas).
       // Ver: docs/audits/08-bus-de-eventos/miniaudit.md ("Sin SSE").
       // EVENTBUS_PUBLISH_SUBSCRIBERS_V1
+      if (tenantId === UNASSIGNED) return;
       const delivered = globalSubscribers.publish(durableEvent);
       result.delivered = delivered;
       if (options.notify) {
@@ -380,16 +383,21 @@ export class EventBus {
 
   /**
    * EVENTBUS_RESOLVE_TENANT_V1 - prioridad: explicito, scope de la peticion,
-   * resolver inyectado y, solo como ultimo recurso, owner. El fallback deja
-   * metrica para que un evento mal etiquetado no pase desapercibido.
+   * resolver inyectado. Si el resolver no lo sabe, no se adivina: va a la
+   * bandeja, con metrica y registro. `system` es la instalacion. Un bus sin
+   * resolver (pruebas y herramientas) conserva el owner.
    */
-  private async resolveTenant(owner: string, explicit?: string): Promise<string> {
+  private async resolveTenant(owner: string, explicit: string | undefined, type: string): Promise<string> {
     if (explicit) return explicit;
     const scoped = currentTenantScope()?.tenantId;
     if (scoped) return scoped;
     if (this.options.tenantForOwner && owner !== "system") {
-      const resolved = await this.options.tenantForOwner(owner).catch(() => undefined);
+      const resolved = await this.options.tenantForOwner(owner).catch((error) => { backgroundFailure(`event sin empresa: ${type}`, error); return undefined; });
       if (resolved) return resolved;
+      import("../../metrics/registry.ts")
+        .then(({ globalMetrics }) => { globalMetrics.inc("event_bus_missing_tenant_total", {}); })
+        .catch(() => {});
+      return UNASSIGNED;
     }
     if (owner !== "system") {
       import("../../metrics/registry.ts")

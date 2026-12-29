@@ -23,6 +23,8 @@ export interface Despertar { id: string; tarea: string; dia: string; person: Pro
 export interface Alarma extends PlannedItem { notes?: string; despierta?: boolean; zona?: string; updatedAt: string }
 
 const sesion = new AsyncLocalStorage<{ person: Professional; guardado: Guardado[] }>();
+/** Trabaja por una alarma, sin nadie delante: no se gasta en imágenes ni vídeos. */
+export const enAlarma = () => sesion.getStore() !== undefined;
 const corto = (p: Professional) => (p === "ana-publicista" ? "ana" : p === "lucas" ? "gonzo" : p);
 /** Quién está despierto por una alarma en este hilo de trabajo, o nulo en un chat normal. GitHub lo pide al repartir sus
  * herramientas: apunta lo guardado de verdad y, como no hay nadie delante, solo deja escribir en ramas con su nombre. */
