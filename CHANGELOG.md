@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El juego abre siempre tu mundo
+
+- Si el servidor falla un momento al entrar, por ejemplo al publicar, el juego espera y vuelve a probar. Antes aparecía el estudio antiguo y se quedaba hasta recargar.
+- Si el servidor no vuelve, se dice y hay un botón para reintentar. No se crea ni se guarda nada mientras tanto.
+
 ### Espacio de juegos
 
 - Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio, con su propia portada oscura y su menú; lo demás está cerrado en el servidor.
