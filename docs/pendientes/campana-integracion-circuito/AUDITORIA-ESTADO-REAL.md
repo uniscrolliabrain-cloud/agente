@@ -84,7 +84,10 @@ La mezcla es un commit local de usar y tirar: `main` más Freebuff. No se ha sub
 
 Mismo resultado en `main` y en Freebuff. Lo bueno: falla hacia el lado seguro, no ejecuta. Lo malo: dice «incierto» cuando no ha salido nada y el «sí» del responsable se pierde.
 
-**HIPÓTESIS.** Si el repaso cae mientras el paso se ejecuta, `OperationExecutor` no podría pasar la revisión a `succeeded`: su cambio exige `executing` y su resultado no se comprueba. Quedaría un efecto confirmado con una revisión «incierta».
+**Ampliado al hacer INT-1A (HECHO).** Afecta a tres casos más, todos reproducidos con prueba:
+- El repaso cae mientras se ejecuta: el efecto se hace y la revisión queda «incierta».
+- Un corte entre el «sí» y soltar la tarea: aprobar otra vez ya no sirve.
+- El permiso de un paso dentro de una receta caduca a los cinco minutos, aunque su tarea siga esperando. Lo cierra también `ActionService.reconcileDispatchIntents`.
 
 ### H02 · Los puertos ignoran la empresa que se les pide
 **HECHO. Gravedad alta; hoy no se alcanza por el camino normal.**

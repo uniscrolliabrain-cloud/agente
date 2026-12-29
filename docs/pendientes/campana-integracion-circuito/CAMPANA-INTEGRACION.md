@@ -1,6 +1,6 @@
 # Campaña de integración
 
-Diseño **PROPUESTO**. Nada está empezado. Cada gate se une por separado y necesita su propio «sí» de Alfonso, porque **unir a `main` publica en producción**.
+Diseño **PROPUESTO**. Solo está empezado INT-1A, en su rama y sin unir. Cada gate se une por separado y necesita su propio «sí» de Alfonso, porque **unir a `main` publica en producción**.
 
 Los números 2 a 12 son los de Muse y Freebuff, para seguir el rastro. INT-0 y INT-1 son nuevos.
 
@@ -55,9 +55,10 @@ INT-1A, INT-1B e INT-2 pueden avanzar a la vez en ramas distintas. INT-1B e INT-
 
 ## INT-1A · Que un «sí» no se pierda
 
+- **Avance, 29-12-2026.** Hecho en la rama `integracion/int-1a-aprobacion-viva`, **sin unir ni publicar**. Más pequeño que lo previsto: si la tarea vive, el permiso se respeta; si no, queda incierto como antes. Decir «no se hizo» en vez de «incierto» cuando una tarea falla sin salir pasa a INT-5, que es quien lo sabe. Con la tarea viva protegida, el cierre a `succeeded` ya no choca con el repaso y no se ha tocado.
 - **Objetivo.** El repaso automático no toca operaciones vivas (H01).
 - **Estado demostrado.** Reproducido en `main` y en Freebuff (HECHO).
-- **Archivos y símbolos.** `apps/server/src/db.ts`: `recoverInterruptedActions`. `engine/authority/gate.ts`: paso a `executing`. `engine/authority/operations.ts`: cierre a `succeeded`.
+- **Archivos y símbolos.** `apps/server/src/db.ts`: `recoverInterruptedActions`. `engine/authority/gate.ts`: paso a `executing`. `engine/authority/operations.ts`: cierre a `succeeded`. `actions.ts`: `reconcileDispatchIntents`.
 - **Dependencias.** INT-0.
 - **Cambios.** El repaso se salta la acción que es revisión de una operación (`operationDecisionId`) y deja su suerte a su tarea: en cola, en marcha o en pausa, se respeta; fallida o cancelada, se cierra con ese resultado; con reserva incierta, `outcome_unknown`. Si la tarea no existe, incierta como hoy. El cierre comprueba si el cambio se aplicó y, si no, lo deja anotado.
 - **Compatibilidad.** Las acciones de correo, calendario y Drive siguen igual, con su `action-dispatch`.

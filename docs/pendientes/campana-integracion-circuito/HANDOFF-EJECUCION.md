@@ -55,7 +55,11 @@
 - Necesita de Alfonso: <decisión, en una frase sencilla>
 ```
 
-## Primer encargo, si se aprueba
+## Primer encargo
+
+> INT-1A ya está hecho en `integracion/int-1a-aprobacion-viva`, a falta de unirlo. No lo repitas: el siguiente es INT-1B. Lo de abajo queda como referencia.
+
+### INT-1A
 
 **INT-0 y después INT-1A.** Es el fallo que ya está en la app, es pequeño y no depende de Freebuff.
 

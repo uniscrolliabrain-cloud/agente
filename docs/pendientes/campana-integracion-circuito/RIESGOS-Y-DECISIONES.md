@@ -4,7 +4,7 @@
 
 | Riesgo | Hallazgo | Hoy | Qué lo cierra |
 |---|---|---|---|
-| Un «sí» se pierde y la app dice «incierto» | H01 | **Presente en `main`** | INT-1A |
+| Un «sí» se pierde y la app dice «incierto» | H01 | **Presente en `main`** | INT-1A, hecho en su rama y sin unir |
 | Una empresa ve un procedimiento de otra | H02, H03 | Interno; el camino normal lo corta | INT-1B, antes de INT-4 |
 | Decir «confirmado» sin estarlo | H10 | Solo si se une Freebuff tal cual | INT-5 |
 | Perder avisos de fondo | H09 | Solo si se une Freebuff tal cual | INT-2 |
@@ -53,6 +53,5 @@ Sin respuesta se puede hacer INT-0. Lo demás espera a D1.
 - **PENDIENTE.** Tiempo y resultado de una restauración real.
 - **PENDIENTE.** Por qué falla la conversación completa (H19).
 - **HIPÓTESIS.** Que las revisiones de SOP pendientes se cierren al cambiar la huella (H08).
-- **HIPÓTESIS.** Qué pasa si el repaso cae justo durante la ejecución (H01).
 - **PENDIENTE.** Comportamiento con proveedores reales.
 - **PENDIENTE.** Validez legal: es de un profesional.

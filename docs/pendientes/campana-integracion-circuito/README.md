@@ -1,6 +1,6 @@
 # Campaña de integración del circuito operativo
 
-29 de diciembre de 2026. Auditoría y diseño, **sin ejecutar**. No sustituye a las campañas de Muse ni de Freebuff: las compara con el código y dice cómo unirlas sin perder nada.
+29 de diciembre de 2026. Auditoría y diseño. Solo INT-1A está hecho, en su rama y **sin unir**. No sustituye a las campañas de Muse ni de Freebuff: las compara con el código y dice cómo unirlas sin perder nada.
 
 > El repositorio no pierde patrimonio; solo gana capacidades demostradas.
 
