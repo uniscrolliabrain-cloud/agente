@@ -9,6 +9,7 @@ import { demoAgenda } from "./agenda";
 import { demoMail } from "./correo";
 import { demoSheets } from "./hojas";
 import { demoLibro } from "./libro";
+import { demoMedios, demoPatrimonio } from "./patrimonio";
 import { demoModelos } from "./modelos";
 import { demoElia } from "./elia";
 import { demoMotores } from "./motores";
@@ -102,6 +103,8 @@ export async function demoRequest<T>(
   if (p.startsWith("/api/modelos/")) return clone(demoModelos(method, p, body)) as T;
   if (p === "/api/motores" || p.startsWith("/api/motores/")) return clone(demoMotores(method, p, body)) as T;
   if (p === "/api/libro" || p.startsWith("/api/libro/")) return clone(await demoLibro(url)) as T;
+  if (p === "/api/mediateca" && method === "GET") return clone(demoMedios()) as T;
+  if (p === "/api/patrimonio" || p.startsWith("/api/patrimonio/")) return clone(demoPatrimonio(method, p, body)) as T;
   if (p === "/api/hojas" || p.startsWith("/api/hojas/")) return clone(demoSheets(method, p, body)) as T;
   if (/^\/api\/(?:drive|perfil|cuenta)(?:\/|$)/.test(p)) return clone(demoSpace(method, url, body)) as T;
   if (p === "/api/agenda" || p.startsWith("/api/agenda/")) return clone(demoAgenda(method, p, body)) as T;

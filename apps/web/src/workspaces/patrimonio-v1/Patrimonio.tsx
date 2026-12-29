@@ -1,0 +1,76 @@
+// PATRIMONIO_V1 - la portada del patrimonio: grafo, colecciones, historial, lo reciente y las propuestas de cambio.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, CirclePlus, Folder, GitBranch, GitPullRequest, Images } from "lucide-react";
+import { createFolder, listDrive, type DriveItem } from "../../api/espacio";
+import { COLLECTIONS, listMedia } from "../../api/mediateca";
+import { leerPatrimonio, type EstadoPatrimonio } from "../../api/patrimonio";
+import { useAppBridge } from "../../lib/app-bridge";
+import { dayOf } from "../drive-v1/modelo";
+import { Hoja, Pantalla } from "../piel-v1/Piel";
+import { said } from "../piel-v1/Pedir";
+import Archivos from "./Archivos";
+import Grafo from "./Grafo";
+import { cuantos, deDrive, deEmpresa, historial, ordena, type Filtro, type Pieza } from "./modelo";
+import { Cabeza, Dibujo, Ficha, Pestanas, Tarjeta } from "./piezas";
+import Propuesta, { DICHO } from "./Propuesta";
+import "../piel-v1/espacio.css";
+import "./patrimonio.css";
+
+type Parte = "archivos" | "colecciones" | "grafo" | "historial";
+const PARTES: readonly (readonly [Parte, string])[] = [["archivos", "Archivos"], ["colecciones", "Colecciones"], ["grafo", "Grafo"], ["historial", "Historial"]];
+
+export default function Patrimonio() {
+  const bridge = useAppBridge(), [parte, setParte] = useState<Exclude<Parte, "archivos">>("grafo"), [lista, setLista] = useState<Filtro | null>(null), [propuesta, setPropuesta] = useState<string | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [nueva, setNueva] = useState(false);
+  const [piezas, setPiezas] = useState<Pieza[]>([]), [carpetas, setCarpetas] = useState<DriveItem[]>([]), [git, setGit] = useState<EstadoPatrimonio | null>(null), [avisoGit, setAvisoGit] = useState(""), [cargando, setCargando] = useState(true), [aviso, setAviso] = useState(""), curso = useRef<AbortController | null>(null);
+  const carga = useCallback(async () => {
+    curso.current?.abort(); const c = curso.current = new AbortController(); setCargando(true);
+    const [mio, raiz, empresa, versiones] = await Promise.allSettled([listDrive({ vista: "recientes" }, c.signal), listDrive({}, c.signal), listMedia(c.signal), leerPatrimonio(c.signal)]);
+    if (c.signal.aborted) return;
+    setPiezas([...(mio.status === "fulfilled" ? mio.value.items.map(deDrive) : []), ...(empresa.status === "fulfilled" ? empresa.value.items.map(deEmpresa) : [])]);
+    setCarpetas(raiz.status === "fulfilled" ? raiz.value.items.filter((n) => n.kind === "carpeta") : []);
+    setGit(versiones.status === "fulfilled" ? versiones.value : null); setAvisoGit(versiones.status === "rejected" ? said(versiones.reason) : "");
+    // Si falta una parte se dice cuál: media lista no es la lista entera.
+    const faltan = [mio.status === "rejected" || raiz.status === "rejected" ? "tu Drive" : "", empresa.status === "rejected" ? "Conocimiento" : ""].filter(Boolean);
+    setAviso(faltan.length ? `No he podido abrir ${faltan.join(" ni ")}. Lo que ves no está completo.` : ""); setCargando(false);
+  }, []);
+  useEffect(() => { void carga(); return () => curso.current?.abort(); }, [carga]);
+  const recientes = useMemo(() => ordena(piezas, "fecha", true).slice(0, 4), [piezas]), dias = useMemo(() => historial(piezas), [piezas]);
+  if (propuesta) return <Propuesta id={propuesta} onBack={() => { setPropuesta(null); void carga(); }} />;
+  if (lista) return <Archivos piezas={piezas} cargando={cargando} aviso={aviso} inicio={lista} onBack={() => setLista(null)} onRefrescar={() => void carga()} />;
+  const pendientes = git?.propuestas.filter((p) => p.estado === "esperando") ?? [], principal = git?.ramas.find((r) => r.principal), cambios = git?.ramas.reduce((s, r) => s + r.cambios, 0) ?? 0;
+  const propuestas = (cuales: EstadoPatrimonio["propuestas"]) => cuales.map((p) => <button key={p.id} type="button" className="pt-aviso" onClick={() => setPropuesta(p.id)}><i><GitPullRequest size={20} /></i><span><b>{p.titulo}</b><small>{p.autor} · {DICHO[p.estado]}</small></span><ChevronRight size={19} aria-hidden="true" /></button>);
+  return (
+    <Pantalla className="es-root pt-root">
+      <Cabeza titulo="Patrimonio" grande onBack={() => bridge?.go("today")} />
+      <div className="pt-lema"><p>La memoria de trabajo de tu empresa.</p>{principal && git && <span className="pt-rama"><b><GitBranch size={16} aria-hidden="true" />{principal.nombre}</b><small>{git.ramas.length} {git.ramas.length === 1 ? "rama" : "ramas"} · {cambios} {cambios === 1 ? "cambio" : "cambios"}</small></span>}</div>
+      <Pestanas nombre="Partes del patrimonio" todas={PARTES} abierta={parte} onAbrir={(p) => p === "archivos" ? setLista({}) : setParte(p)} />
+      <div className="pt-body">
+        {aviso && <p className="pz-error" role="alert">{aviso} <button type="button" onClick={() => void carga()}><u>Probar otra vez</u></button></p>}
+        {parte === "grafo" && <>
+          <Grafo piezas={piezas} cargando={cargando} onAbrir={setLista} />
+          {propuestas(pendientes)}
+          <div className="pt-titulo"><h2>Recientes{piezas.length > 0 && <span>{piezas.length}</span>}</h2><button type="button" onClick={() => setLista({})}>Ver todo<ChevronRight size={18} aria-hidden="true" /></button></div>
+          <div className="pt-lista">{recientes.map((p) => <Tarjeta key={p.clave} pieza={p} onAbrir={setAbierta} />)}</div>
+          {!cargando && !piezas.length && !aviso && <p className="pz-quiet">Aún no hay archivos. Lo que subas a Drive o a Conocimiento saldrá aquí.</p>}
+        </>}
+        {parte === "colecciones" && <div className="pt-colecciones">
+          {COLLECTIONS.map((c) => ({ ...c, n: piezas.filter((p) => p.coleccion === c.id) })).filter((c) => c.n.length).map((c) => <button key={c.id} type="button" onClick={() => setLista({ coleccion: c.id })}><span className="pt-pila">{c.n.slice(0, 3).map((p) => <Dibujo key={p.clave} pieza={p} />)}</span><b>{c.label}</b><small><Images size={14} aria-hidden="true" />{cuantos(c.n.length)}</small></button>)}
+          {carpetas.map((f) => <button key={f.id} type="button" onClick={() => bridge?.go("drive", f.id)}><span className="pt-pila"><i><Folder size={30} /></i></span><b>{f.name}</b><small>Carpeta de tu Drive</small></button>)}
+          {!cargando && !aviso && !carpetas.length && !piezas.some((p) => p.coleccion) && <p className="pz-quiet">Todavía no hay colecciones.</p>}
+        </div>}
+        {parte === "historial" && <>
+          {avisoGit ? <p className="pz-error" role="alert">No he podido leer las versiones. {avisoGit}</p> : git ? propuestas(git.propuestas) : !cargando && <p className="pt-nota"><GitBranch size={18} aria-hidden="true" />Las ramas y las propuestas de cambio aún no están conectadas. Mientras, aquí ves cuándo se guardó y cuándo cambió cada archivo.</p>}
+          {dias.map(([dia, sucesos]) => <section key={dia} className="pt-dia"><h2>{dia}</h2><ol>{sucesos.map((s) => <li key={s.clave} data-que={s.que}><button type="button" onClick={() => setAbierta(s.pieza)}><small>{s.que} · {dayOf(s.at)}</small><b>{s.pieza.nombre}</b></button></li>)}</ol></section>)}
+        </>}
+        {parte !== "historial" && <button type="button" className="pt-oro" onClick={() => setNueva(true)}><CirclePlus size={21} aria-hidden="true" />Nueva colección</button>}
+      </div>
+      {nueva && <Nueva onClose={() => setNueva(false)} onHecha={() => { setNueva(false); setParte("colecciones"); void carga(); }} />}
+      {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} />}
+    </Pantalla>
+  );
+}
+function Nueva({ onClose, onHecha }: { onClose: () => void; onHecha: () => void }) {
+  const [nombre, setNombre] = useState(""), [bad, setBad] = useState(""), [ocupado, setOcupado] = useState(false);
+  const crea = async () => { setOcupado(true); setBad(""); try { await createFolder(nombre.trim(), null); onHecha(); } catch (e) { setBad(said(e)); setOcupado(false); } };
+  return <Hoja title="Nueva colección" onClose={onClose}><form style={{ display: "contents" }} onSubmit={(e) => { e.preventDefault(); if (nombre.trim() && !ocupado) void crea(); }}><label className="pz-field"><span>Nombre</span><input value={nombre} maxLength={160} onChange={(e) => setNombre(e.target.value)} /></label><p className="pz-quiet">Se guarda como una carpeta en tu Drive. Solo la ves tú hasta que la compartas.</p>{bad && <p className="pz-error" role="alert">{bad}</p>}<button type="submit" className="pt-oro" disabled={ocupado || !nombre.trim()}>Crear</button></form></Hoja>;
+}
