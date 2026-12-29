@@ -181,8 +181,14 @@ export function agentRoutes(
       id: string;
       status: string;
       taskId?: string;
+      operationDecisionId?: string;
     }>(owner, "actions", id);
     if (!action) throw new AppError("Action not found", 404);
+    // Una operación del kernel se aclara entera: su reserva, su revisión y su recuerdo, y no solo este apunte.
+    if (action.operationDecisionId && service.reconcileOperation) {
+      await service.reconcileOperation(action.operationDecisionId, body.outcome, body.note, c.get("ctx" as never));
+      return c.json(await service.db.get(owner, "actions", id));
+    }
     if (action.status !== "outcome_unknown") {
       throw new AppError(
         `Only outcome_unknown actions can be reconciled (current: ${action.status})`,

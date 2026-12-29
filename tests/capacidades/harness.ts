@@ -35,10 +35,12 @@ export interface OpcionesArnes {
   app?: Parameters<typeof createApp>[2];
   // Publicaciones de prueba antes del montaje de la app (no producción).
   preparar?: (db: Store, email: string) => Promise<void>;
+  /** PostgreSQL desechable; sin ella, PGlite. */
+  databaseUrl?: string;
 }
 export async function arrancar(options: OpcionesArnes = {}): Promise<Arnes> {
   const directory = await mkdtemp(join(tmpdir(), "agente-capacidades-"));
-  const db = await createStore({ dataDir: join(directory, "db") });
+  const db = await createStore({ dataDir: join(directory, "db"), ...(options.databaseUrl ? { databaseUrl: options.databaseUrl } : {}) });
   const config = testConfig({ ...options.config, dataDir: directory });
   const initial = options.preparar ? undefined : await createApp(db, config, options.app);
   const credenciales = { email: "fundador@capacidades.local", password: "contrasena-larga-9", name: "Fundador" };

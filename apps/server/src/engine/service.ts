@@ -188,6 +188,8 @@ export class AgentService {
   private readonly sopExecutor: SOPExecutor;
   /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
   readonly operations: OperationExecutor;
+  /** Cerrar una operación incierta pasa por la puerta: es donde están su recibo y su permiso. */
+  reconcileOperation?: (receiptId: string, outcome: "executed" | "not_executed", note: string | undefined, ctx: import("./authz/pdp.ts").PolicyContext) => Promise<unknown>;
   slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
@@ -551,6 +553,18 @@ export class AgentService {
     return rows.map(row => ({ ...row, tenantId: null }));
   }
 
+  /** BAJA_CIERRA_LO_APROBADO_V1 - lo que se aprobó para alguien que se ha ido y no llegó a empezar se cancela: si algún día vuelve, no sale solo. */
+  private async dropLeft(owner: string, task: AgentTask): Promise<boolean> {
+    if (task.kind !== "operation" || task.status !== "queued" || !task.tenantId || !await this.tenantService?.hasLeft(owner, task.tenantId)) return false;
+    const at = new Date().toISOString(), error = "La persona ya no está en la empresa.";
+    return this.db.transaction(async () => {
+      if (!await this.db.compareAndSwap<AgentTask>(owner, "tasks", task.id, { status: "queued", updatedAt: task.updatedAt }, { status: "cancelled", error, updatedAt: at })) return false;
+      if (task.attempts === 0 && typeof task.state.approvalId === "string")
+        await this.db.compareAndSwap(owner, "actions", task.state.approvalId, { status: "executing", taskId: task.id }, { status: "failed", error, completedAt: at });
+      return true;
+    });
+  }
+
   private inMaintenanceRow<T>(row: { tenantId: string | null; owner: string }, fn: () => Promise<T>): Promise<T> {
     return row.tenantId ? runInTenantScope({ tenantId: row.tenantId, actorId: row.owner }, fn) : fn();
   }
@@ -698,7 +712,7 @@ export class AgentService {
       }
       const taskStatusPage = await this.maintenanceRows<AgentTask>("tasks", 200, ["queued", "scheduled", "running"]);
       for (const row of taskStatusPage) {
-        await this.inMaintenanceRow(row, () => this.publishOutcome(row.owner, row.value)).catch(error =>
+        await this.inMaintenanceRow(row, async () => await this.dropLeft(row.owner, row.value) || this.publishOutcome(row.owner, row.value)).catch(error =>
           backgroundFailure(`publish outcome ${row.value.id}`, error));
       }
       const monitorPage = await this.maintenanceRows<Monitor>("monitors", 500, ["active"]);
@@ -868,7 +882,7 @@ export class AgentService {
           "system.maintenance",
           { kind: "system", id: "consolidate-turn" },
           { tasks: 0, monitors: 0 },
-          { dedupeKey: `consolidate:${turnId}` },
+          { tenantId, dedupeKey: `consolidate:${turnId}` },
         );
       }
     } catch {
@@ -937,7 +951,7 @@ export class AgentService {
               "system.maintenance",
               { kind: "system", id: "consolidate" },
               { tasks: 0, monitors: 0 },
-              { dedupeKey: `consolidate:${turn.id}` },
+              { tenantId, dedupeKey: `consolidate:${turn.id}` },
             );
           }
         }
@@ -3190,6 +3204,15 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     void owner;
   }
 
+  /** Con qué certeza acabó: lo dice el recibo de la operación y, en lo demás, si quedó algo por comprobar. */
+  operationEffect?: (tenantId: string, receiptId: string) => Promise<"confirmed" | "accepted" | "unknown" | undefined>;
+  private async outcomeEffect(task: AgentTask) {
+    if (task.status !== "succeeded" && task.status !== "failed") return undefined;
+    const receiptId = task.kind === "operation" ? (task.state.operation as { decisionId?: string } | undefined)?.decisionId : undefined;
+    if (receiptId && task.tenantId && this.operationEffect) return this.operationEffect(task.tenantId, receiptId);
+    return task.status === "failed" && task.state.reconciliationRequired === true ? "unknown" as const : undefined;
+  }
+
   private async publishOutcome(owner: string, saved: AgentTask) {
     const task = await this.getTask(owner, saved.id);
     const scope = currentTenantScope();
@@ -3204,12 +3227,14 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       : undefined;
     if (type) {
       if (!this.bus) throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
-      const publicationKey = "task-outcome:v1:" + canonicalDigest([
-        transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt,
-      ]);
+      const effect = await this.outcomeEffect(transition);
+      const key = [transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt];
+      // Lo publicado antes de contar el efecto conserva su clave.
+      const publicationKey = effect ? "task-outcome:v2:" + canonicalDigest([...key, effect]) : "task-outcome:v1:" + canonicalDigest(key);
       const payload = {
         taskId: transition.id,
         title: transition.title.slice(0, 200),
+        ...(effect ? { effect } : {}),
         ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
         ...(type === "task.completed" && howItWent(transition) !== "done" ? { outcome: howItWent(transition)! } : {}),
         ...(transition.assignedTo ? { agent: transition.assignedTo.slice(0, 200) } : {}),
@@ -3254,7 +3279,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     } else if (task.status === "failed") {
       await this.notify(
         owner,
-        "Un trabajo no ha salido bien",
+        await this.outcomeEffect(task) ? "Hay que comprobar si se hizo" : "Un trabajo no ha salido bien",
         task.error ?? task.title,
         task.id,
         `task-error:${task.id}:${task.attempts}`,

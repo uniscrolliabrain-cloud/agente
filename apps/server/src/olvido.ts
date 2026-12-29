@@ -6,7 +6,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
-import type { CognitiveProjectionStore } from "./engine/cognition/v2/storage.ts";
+import { digest, type CognitiveProjectionStore } from "./engine/cognition/v2/storage.ts";
 import { AppError } from "./errors.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
 
@@ -23,6 +23,8 @@ interface Puertos { projections: Pick<CognitiveProjectionStore, "revoke"> }
 /** Borra lo dicho por esa persona (en un chat, o en todos) y todo lo que se dedujo de ello. */
 export async function olvidaLoDicho(db: Store, memory: Puertos, tenant: string, actor: string, threadId?: string): Promise<{ mensajes: number; recuerdos: number }> {
   return db.transaction(async () => {
+    // Los lectores del diario esperan: si uno apuntara ahora la huella de un aviso que se está vaciando, se quedaría parado.
+    await db.rawQuery("SELECT consumer FROM cognition_v2_cursors WHERE tenant=$1 ORDER BY consumer FOR UPDATE", [tenant]);
     const said = (await db.rawQuery<{ id: string; run: string | null }>(`SELECT event_id AS id,event->'payload'->>'runId' AS run FROM cognition_v2_events
       WHERE tenant=$1 AND event->>'owner'=$2 AND event->>'type'='cognition.v2.turn.admitted' AND ($3::text IS NULL OR event->'payload'->>'threadId'=$3)`, [tenant, actor, threadId ?? null]));
     const sources = said.map((row) => row.id);
@@ -52,10 +54,13 @@ export async function olvidaLoDicho(db: Store, memory: Puertos, tenant: string, 
     await db.rawQuery("DELETE FROM cognition_v2_prompts WHERE tenant=$1 AND actor=$2", [tenant, actor]);
     await db.rawQuery("DELETE FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2", [tenant, actor]);
     // El hueco del diario queda sin texto y sin tipo que nadie vuelva a leer.
-    await db.rawQuery(`UPDATE cognition_v2_events SET event=jsonb_build_object('id',event->'id','schemaVersion','1.0','tenantId',event->'tenantId','owner',event->'owner','type','cognition.v2.forgotten',
+    const emptied = await db.rawQuery<{ id: string; event: unknown }>(`UPDATE cognition_v2_events SET event=jsonb_build_object('id',event->'id','schemaVersion','1.0','tenantId',event->'tenantId','owner',event->'owner','type','cognition.v2.forgotten',
         'source',jsonb_build_object('kind','system','id','olvido'),'emittedAt',event->'emittedAt','payload','{}'::jsonb)
       WHERE tenant=$1 AND event->>'owner'=$2 AND (event_id=ANY($3::text[]) OR event->'payload'->'record'->>'id'=ANY($3::text[]) OR event->'payload'->>'jobId'=ANY($4::text[]) OR event->>'correlationId'=ANY($3::text[])
-        OR ($5::text IS NOT NULL AND event->'payload'->>'threadId'=$5) OR ($5::text IS NULL AND (event->>'type'='agent.did' OR event->>'type' LIKE 'cognition.%' AND event->>'type' NOT LIKE '%revoked')))`, [tenant, actor, all, jobs, threadId ?? null]);
+        OR ($5::text IS NOT NULL AND event->'payload'->>'threadId'=$5) OR ($5::text IS NULL AND (event->>'type'='agent.did' OR event->>'type' LIKE 'cognition.%' AND event->>'type' NOT LIKE '%revoked'))) RETURNING event_id AS id,event`, [tenant, actor, all, jobs, threadId ?? null]);
+    // OLVIDAR_NO_PARA_LA_MEMORIA_V1 - cada lector guarda la huella de lo que leyó. Si no cambia con el hueco, la memoria de toda la empresa se para.
+    await db.rawQuery("UPDATE cognition_v2_inbox i SET digest=x.digest FROM unnest($2::text[],$3::text[]) AS x(id,digest) WHERE i.tenant=$1 AND i.event_id=x.id AND i.digest IS NOT NULL",
+      [tenant, emptied.map((row) => row.id), emptied.map((row) => digest(row.event))]);
     return { mensajes: sources.length, recuerdos: objects.length };
   });
 }

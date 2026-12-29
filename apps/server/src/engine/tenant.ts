@@ -176,6 +176,12 @@ export class TenantService {
     return tenantId;
   }
 
+  /** AVISO_SIN_ADIVINAR_V1 - de qué empresa es un aviso que llega sin decirlo. Quien está en varias no tiene una por defecto: se dice que no se sabe. */
+  async tenantForEvent(owner: string): Promise<string> {
+    if (this.strict && !currentTenantScope() && (await this.membershipsFor(owner)).length > 1) throw Error("EVENT_TENANT_AMBIGUOUS");
+    return this.tenantIdFor(owner);
+  }
+
   /**
    * TENANT_MEMBERSHIP_FRESH_V1 - lectura sin caché para decidir permisos.
    * El caché enruta; no autoriza: una revocación debe cortar en la siguiente

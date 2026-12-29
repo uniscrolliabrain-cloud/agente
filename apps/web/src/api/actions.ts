@@ -26,7 +26,7 @@ export async function reconcileAction(
   outcome: "executed" | "not_executed",
   note?: string,
 ): Promise<ActionProposal> {
-  return apiFetch<ActionProposal>(`/api/actions/${encodeURIComponent(actionId)}/reconcile`, {
+  return apiFetch<ActionProposal>(`/api/agent/actions/${encodeURIComponent(actionId)}/reconcile`, {
     method: "POST",
     body: { outcome, ...(note ? { note } : {}) },
   });
@@ -37,7 +37,7 @@ export async function reconcileAction(
  * Ver: docs/audits/06-aprobaciones-acciones/roadmap.md §8.
  */
 export async function cancelAction(actionId: string): Promise<ActionProposal> {
-  return apiFetch<ActionProposal>(`/api/actions/${encodeURIComponent(actionId)}/cancel`, {
+  return apiFetch<ActionProposal>(`/api/agent/actions/${encodeURIComponent(actionId)}/cancel`, {
     method: "POST",
     body: {},
   });

@@ -12,6 +12,7 @@ import type { AuthorityPort } from "./contract.ts";
 import type { PolicyContext } from "../authz/pdp.ts";
 import { evaluateAuthority, type Risk } from "./policy.ts";
 import { defaultAuthorityRules } from "./defaults.ts";
+import { effectStage, openClaims, saidOf, type EffectClaim, type EffectStage, type Reconciliation } from "./effects.ts";
 
 export const KERNEL_OWNER = "kernel";
 const REVIEW_TTL_MS = 24 * 60 * 60 * 1000;
@@ -43,6 +44,10 @@ export interface GatePorts {
   executorRole(tenantId: string, roleId: string, target: ResolvedTarget): Promise<boolean>;
   slowProposalCurrent?(proposal: OperationProposal): Promise<boolean>;
   slowTargets?(tenantId: string): Promise<ResolvedTarget[]>;
+  /** Lo que se queda fuera del catalogo de Slow por el cupo: se avisa, no se calla. */
+  catalogOmitted?(tenantId: string, roleId: string, ids: string[]): void;
+  /** Reservas del efecto de una tarea, en la empresa de la peticion. */
+  claims?(tenantId: string, owner: string, taskId: string): Promise<EffectClaim[]>;
   rules(tenantId: string): Promise<unknown[]>;
   /** Disparador activo que coincide con la propuesta; devuelve su principal. */
   trigger(tenantId: string, triggerId: string, target: OperationTarget): Promise<{ principal?: string } | null>;
@@ -86,6 +91,10 @@ function canonical(value: unknown): string {
 /** ORIGEN_OPERACION_V1 - la fecha y el origen se guardan, pero no hacen distinta a la propuesta: asi las que ya
  * estaban en marcha sin origen siguen valiendo. Dos origenes distintos con la misma clave si chocan. */
 export function proposalDigest({ createdAt: _at, cause: _cause, ...request }: OperationProposal): string { return digest(request); }
+const titleOf = (target: ResolvedTarget | undefined) => target?.procedure?.name ?? target?.id;
+/** Lo que un aviso de decision dice siempre: que recibo es, de quien y de donde salio. Sin origen, no se inventa. */
+const facts = (record: { id: string; owner: string; target: ResolvedTarget }, proposal?: OperationProposal) =>
+  ({ decisionId: record.id, receiptId: record.id, principal: record.owner, title: titleOf(record.target), cause: proposal?.cause });
 const causeConflict = (a: OperationProposal, b: OperationProposal) => Boolean(a.cause && b.cause && digest(a.cause) !== digest(b.cause));
 
 export class AuthorityGate implements AuthorityPort {
@@ -98,6 +107,7 @@ export class AuthorityGate implements AuthorityPort {
     const stored = await p.rules(tenantId);
     const rules = stored.length ? stored : defaultAuthorityRules(tenantId);
     const targets = await p.slowTargets(tenantId);
+    const omitted: string[] = [];
     const catalog: { id: string; kind: "capability" | "sop"; contractDigest: string; version?: number; name?: string }[] = [];
     for (const target of targets) {
       if (!await p.executorRole(tenantId, roleId, target)) continue;
@@ -105,10 +115,11 @@ export class AuthorityGate implements AuthorityPort {
         target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects } });
       if (verdict.effect === "deny") continue;
       // Cupo aparte: muchas capacidades no dejan fuera a los procedimientos.
-      if (catalog.filter((x) => x.kind === target.kind).length === 20) continue;
+      if (catalog.filter((x) => x.kind === target.kind).length === 20) { omitted.push(`${target.kind}:${target.id}`); continue; }
       catalog.push({ id: target.id, kind: target.kind, contractDigest: target.digest,
         ...(target.procedure ? { version: target.procedure.version, name: target.procedure.name } : {}) });
     }
+    p.catalogOmitted?.(tenantId, roleId, omitted);
     return catalog;
   }
 
@@ -149,19 +160,21 @@ export class AuthorityGate implements AuthorityPort {
       if (proposalDigest(prior.proposal) !== requestDigest || causeConflict(prior.proposal, proposal)) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
     }
 
+    let principal: string | undefined;
     const deny = async (reason: string, ruleIds: string[] = [], target?: ResolvedTarget) => {
       const record: DecisionRecord = { id: decisionId, tenantId: proposal.tenantId, owner: "", requestDigest,
         proposalId: proposal.id, target: target ?? ({} as ResolvedTarget), status: "denied", reason, ruleIds };
-      const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions", record);
-      if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
-      await p.audit(proposal.tenantId, "kernel.operation.denied", { decisionId, reason, ruleIds });
-      return { status: "denied" as const, proposalId: proposal.id, reason };
+      return p.store.transaction(async () => {
+        const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions", record);
+        if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
+        await p.audit(proposal.tenantId, "kernel.operation.denied", { ...facts({ ...record, owner: principal ?? "" }, proposal), reason, ruleIds });
+        return { status: "denied" as const, proposalId: proposal.id, reason };
+      });
     };
 
     if (proposal.tenantId !== ctx.tenantId) return deny("TENANT_MISMATCH");
     // Principal: en nombre de quien se trabaja. El humano es el de la sesion;
     // Slow trabaja para el humano del job; un disparador, para su principal.
-    let principal: string | undefined;
     if (proposal.proposer.kind === "human") {
       if (ctx.actor.kind !== "human" || ctx.actor.id !== proposal.proposer.actorId) return deny("PROPOSER_MISMATCH");
       principal = proposal.proposer.actorId;
@@ -211,7 +224,7 @@ export class AuthorityGate implements AuthorityPort {
       const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
         { ...base, status: "pending_approval", reviewId, revision } satisfies DecisionRecord);
       if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
-      await p.audit(proposal.tenantId, "kernel.operation.review_opened", { decisionId, reviewId });
+      await p.audit(proposal.tenantId, "kernel.operation.review_opened", { ...facts(base, proposal), reviewId });
       return { status: "pending_approval", proposalId: proposal.id, reviewId, revision };
     });
     // The worker must only observe the task after the accepted decision is durable.
@@ -221,7 +234,7 @@ export class AuthorityGate implements AuthorityPort {
       const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
         { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
       if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
-      await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, taskId: task.taskId });
+      await p.audit(proposal.tenantId, "kernel.operation.accepted", { ...facts(base, proposal), taskId: task.taskId });
       return { status: "accepted", proposalId: proposal.id, receiptId: decisionId, taskId: task.taskId };
     });
   }
@@ -306,7 +319,9 @@ export class AuthorityGate implements AuthorityPort {
         (record.status === "accepted" && (record.releasedAt || !recovering || decision === "reject")))
       return this.view(record);
     const at = p.now().toISOString();
-    const close = async (status: "denied", reason: string) => {
+    const proposal = (await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", record.id))?.proposal;
+    // Lo decidido y su aviso se guardan juntos: un corte no deja uno sin el otro.
+    const close = (status: "denied", reason: string) => p.store.transaction(async () => {
       // A bound task can only be resumed with current authority. Never rewrite
       // an accepted review to say that an effect could not have happened.
       if (recovering) throw new AppError(reason, 409);
@@ -315,9 +330,9 @@ export class AuthorityGate implements AuthorityPort {
       if (!rejected) return this.view((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
       const done = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
         { status: "pending_approval" }, { status, reason });
-      await p.audit(ctx.tenantId, "kernel.operation.denied", { decisionId: record.id, reason });
+      await p.audit(ctx.tenantId, "kernel.operation.denied", { ...facts(record, proposal), reviewId, approvedBy: ctx.actor.id, reason });
       return this.view(done ?? (await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
-    };
+    });
     if (decision === "reject") return close("denied", "REVIEW_REJECTED");
     const approvedAt = recovering ? Date.parse(review.decidedAt ?? "") : Date.parse(at);
     const expiresAt = Date.parse(review.expiresAt);
@@ -327,7 +342,6 @@ export class AuthorityGate implements AuthorityPort {
       throw new AppError("REVIEW_APPROVER_DENIED", 403);
 
     // Revalidar en el momento de aprobar: el objetivo o la politica pudieron cambiar.
-    const proposal = (await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", record.id))?.proposal;
     if (!proposal) throw new AppError("PROPOSAL_MISSING", 409);
     if (proposal.proposer.kind === "slow" && !await p.slowProposalCurrent?.(proposal))
       return close("denied", "SLOW_PROVENANCE_DENIED");
@@ -416,10 +430,60 @@ export class AuthorityGate implements AuthorityPort {
     // Older accepted rows may not have a release marker. The release port is
     // idempotent on the same bound task, and the next retry will see the marker.
     const expected = { status: "accepted", taskId, reviewId, ...(accepted.releasedAt === null ? { releasedAt: null } : {}) };
-    const marked = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
-      expected, { releasedAt: p.now().toISOString() });
-    if (marked) await p.audit(ctx.tenantId, "kernel.operation.approved", { decisionId: record.id, reviewId, taskId });
+    const marked = await p.store.transaction(async () => {
+      const saved = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
+        expected, { releasedAt: p.now().toISOString() });
+      if (saved) await p.audit(ctx.tenantId, "kernel.operation.approved", { ...facts(record, proposal), reviewId, taskId, approvedBy: bound.approvedBy });
+      return saved;
+    });
     return this.view(marked ?? accepted);
+  }
+
+  /** RECIBO_UNICO_V1 - la operacion entera: quien la pidio y por que, quien la aprobo, que paso y como se sabe. */
+  private async operation(receiptId: string, tenantId: string) {
+    const p = this.ports, record = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", receiptId);
+    if (!record || record.tenantId !== tenantId) throw new AppError("Operation not found", 404);
+    const owner = record.owner;
+    const [review, task, claims, reconciled, proposal] = await Promise.all([
+      record.reviewId && owner ? p.store.get<ReviewRecord>(owner, "actions", record.reviewId) : null,
+      record.taskId && owner ? p.store.get<{ status: string; attempts?: number; state?: Record<string, unknown> }>(owner, "tasks", record.taskId) : null,
+      record.taskId && owner && p.claims ? p.claims(tenantId, owner, record.taskId) : [],
+      p.store.get<Reconciliation>(KERNEL_OWNER, "operation-reconciliations", receiptId),
+      p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", receiptId)]);
+    return { record, owner, review, task, claims, reconciled, cause: proposal?.proposal.cause ?? null, stage: effectStage(record, task, claims, reconciled), proven: effectStage(record, task, claims) };
+  }
+  /** Lo que dicen las pruebas, sin contar lo que una persona aclarase despues. */
+  async provenStage(receiptId: string, tenantId: string): Promise<EffectStage> { return (await this.operation(receiptId, tenantId)).proven; }
+
+  async operationEffectView(receiptId: string, ctx: PolicyContext) {
+    const { record, owner, review, task, claims, reconciled, cause, stage } = await this.operation(receiptId, ctx.tenantId);
+    const member = ctx.actor.kind === "human" && ctx.actor.active && ctx.actor.tenantId === ctx.tenantId ? await this.ports.member(ctx.tenantId, ctx.actor.id) : null;
+    if (!member || (ctx.actor.id !== owner && !member.canApprove)) throw new AppError("Operation not found", 404);
+    return { receiptId, stage, said: saidOf(stage), what: record.target.procedure?.name ?? record.target.id ?? null, principal: owner || null, proposedBy: record.proposerKind ?? null, cause,
+      approvedBy: review?.approvedBy ?? null, approvedAt: review?.approvedBy ? review.decidedAt ?? null : null, reason: record.reason ?? null,
+      reviewId: record.reviewId ?? null, taskId: record.taskId ?? null, taskStatus: task?.status ?? null,
+      claims: claims.map(({ id, stepId, capabilityId, status, outcome }) => ({ id, stepId, capabilityId, status, outcome: outcome ?? null })), reconciled: reconciled ?? null };
+  }
+
+  /** Aclarar una operacion incierta. Lo dice quien puede aprobar, una sola vez, y no repite ni deshace nada. */
+  async reconcile(receiptId: string, outcome: Reconciliation["outcome"], note: string | undefined, ctx: PolicyContext) {
+    const p = this.ports; await this.assertApprover(ctx);
+    const { record, owner, review, task, claims, reconciled, stage } = await this.operation(receiptId, ctx.tenantId);
+    if (reconciled) { if (reconciled.outcome === outcome) return this.operationEffectView(receiptId, ctx); throw new AppError("OPERATION_ALREADY_RECONCILED", 409); }
+    if (stage !== "uncertain" && stage !== "accepted_unconfirmed") throw new AppError("OPERATION_NOT_UNCERTAIN", 409);
+    if (task && !["succeeded", "failed", "cancelled"].includes(task.status)) throw new AppError("OPERATION_STILL_RUNNING", 409);
+    const said: Reconciliation = { id: receiptId, outcome, by: ctx.actor.id, at: p.now().toISOString(), ...(note ? { note: note.slice(0, 2000) } : {}) };
+    await p.store.transaction(async () => {
+      if (!await p.store.insertIfAbsent(KERNEL_OWNER, "operation-reconciliations", said)) throw new AppError("OPERATION_ALREADY_RECONCILED", 409);
+      // La reserva conserva lo que demostro; al lado queda quien lo aclaro.
+      for (const claim of openClaims(claims)) if (!await p.store.compareAndSwap(ctx.tenantId, "idempotency-claims", claim.id,
+        { status: claim.status, ...(claim.attemptId ? { attemptId: claim.attemptId } : {}) }, { reconciliation: { outcome, by: said.by, at: said.at } }))
+        throw new AppError("OPERATION_CHANGED_RETRY", 409);
+      if (review && ["executing", "outcome_unknown"].includes(review.status)) await p.store.compareAndSwap(owner, "actions", review.id, { status: review.status },
+        { status: outcome === "executed" ? "succeeded" : "failed", result: outcome === "executed" ? "Se comprobó que sí se hizo." : "Se comprobó que no se hizo.", error: null, completedAt: said.at });
+      await p.audit(ctx.tenantId, "kernel.operation.reconciled", { decisionId: receiptId, receiptId, principal: owner, title: titleOf(record.target), outcome, approvedBy: said.by, taskId: record.taskId, reviewId: record.reviewId });
+    });
+    return this.operationEffectView(receiptId, ctx);
   }
 
   private replay(existing: DecisionRecord, requestDigest: string): AuthorityDecision {

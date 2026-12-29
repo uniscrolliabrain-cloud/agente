@@ -132,7 +132,10 @@ import { AuthorityGate, digest as authorityDigest } from "./engine/authority/gat
 import { knowledgeRecordingCapability } from "./engine/knowledge-recording-runtime.ts";
 import { MAX_RECORDING_BYTES } from "./engine/knowledge-recording.ts";
 import { captureTrigger, setCapture } from "./engine/knowledge-capture.ts";
-import { createGatePorts } from "./engine/authority/adapters.ts";
+import { createGatePorts, createProcedureAdmin } from "./engine/authority/adapters.ts";
+import { outcomeEffect } from "./engine/authority/effects.ts";
+import { notificationsListener, retrySetAside } from "./engine/events/consumers/notifications.ts";
+import { reactionsListener } from "./engine/reactions/engine.ts";
 import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
 import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
 import {
@@ -310,7 +313,7 @@ export async function createApp(
       })
     : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
-    tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
+    tenantForOwner: (owner) => tenantService.tenantForEvent(owner),
     ...(browserPush ? { browserNotice: browserPush.schedule } : {}),
   });
   const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
@@ -609,6 +612,8 @@ export async function createApp(
   };
   const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
+  agent.reconcileOperation = (...args) => authorityGate.reconcile(...args);
+  agent.operationEffect = async (tenantId, receiptId) => outcomeEffect(await runInTenantScope({ tenantId, actorId: "kernel" }, () => authorityGate.provenStage(receiptId, tenantId)));
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
@@ -1758,8 +1763,12 @@ app.post("/api/billing/customer", async (c) => {
   const observedInstallations = Object.freeze(installedCapabilityEvidence.map(entry => ({ ...entry,
     version: entry.pin?.version ?? "NO_DATA", state: entry.pin ? "registered_with_pin" : "registered_unpinned" })));
   setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => observedInstallations });
-  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
-  app.route("/api/operations", authorityRoutes(authorityGate));
+  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, isFounder,
+    async retrySetAside(tenantId, id, eventId) {
+      const listener = [notificationsListener(tdb), reactionsListener(agent.reactions)].find((l) => l.id === id);
+      return listener ? retrySetAside(tdb, tenantId, listener, eventId) : false;
+    }, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
+  app.route("/api/operations", authorityRoutes(authorityGate, createProcedureAdmin({ service: agent, tenants: tenantService })));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,
