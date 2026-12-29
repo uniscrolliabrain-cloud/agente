@@ -37,6 +37,7 @@
 .ws-tag { position: absolute; transform: translate(-50%, -100%); padding: 6px 12px; border-radius: 999px; background: rgba(27, 16, 38, .82); color: #fff; font-size: 13px; font-weight: 650; white-space: nowrap; pointer-events: none; transition: left .45s cubic-bezier(.22, 1, .36, 1), top .45s cubic-bezier(.22, 1, .36, 1); }
 .ws-tag[data-on] { background: #fff; color: #2a1638; font-size: 14px; font-weight: 750; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .5); }
 .ws-state { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(27, 16, 38, .7); color: #fff; font-weight: 700; }
+.ws-state--fallo { align-content: center; gap: 18px; padding: 24px; text-align: center; background: #1b1026; } .ws-state--fallo p { margin: 0; line-height: 1.5; } .ws-state--fallo small { display: block; margin-top: 8px; font-weight: 500; opacity: .7; } .ws-root .ws-state--fallo .ws-main-btn { width: auto; padding: 0 32px; }
 
 /* Botones que se transforman */
 .ws-float { z-index: 2; }

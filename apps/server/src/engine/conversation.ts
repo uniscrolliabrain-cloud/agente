@@ -50,6 +50,14 @@ export { buildDailyBriefing, type BriefingRecord } from "./daily-briefing.ts";
 
 /** Marca del intento que contesta sin la foto. */
 const NO_PHOTO = "#sin-foto";
+/** Una respuesta fija con la misma forma que la de un modelo. */
+function fixedRun(input: RunAgentInput, text: string): { events: Observable<BaseEvent>; abort: () => void } {
+  const messageId = randomUUID(), ids = { threadId: input.threadId, runId: input.runId };
+  return { abort: () => undefined, events: new Observable<BaseEvent>((sub) => {
+    for (const event of [{ type: EventType.RUN_STARTED, ...ids }, { type: EventType.TEXT_MESSAGE_START, messageId, role: "assistant" }, { type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: text }, { type: EventType.TEXT_MESSAGE_END, messageId }, { type: EventType.RUN_FINISHED, ...ids }]) sub.next(event as BaseEvent);
+    sub.complete();
+  }) };
+}
 export class ConversationAgent extends AbstractAgent {
   // CONVERSATION_PENDING_HINTS_FIELD_V1
   private pendingMetaHints: import("../kernel/observers/meta.ts").MetaHint[] = [];
@@ -844,7 +852,10 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         let activeModel = chatModelChain[0] ?? this.config.model ?? "";
         // TIEMPOS_LLAMADA_V1 - lo que ha costado preparar el turno, justo antes de llamar al modelo.
         let preparedMs = isCall(input.state) ? Date.now() - turnStartedAt : undefined;
-        run = runWithModelFallback(
+        // CUIDADO_JUEGO_V1 - una respuesta ya decidida recorre el mismo camino que la del modelo, sin llamarlo.
+        const asked = typeof latest?.content === "string" ? latest.content : Array.isArray(latest?.content) ? latest.content.map((part) => (part as { text?: string }).text ?? "").join(" ") : "";
+        const fixed = asked ? await ownAgent?.antes?.(asked, latest?.id ?? input.runId) ?? null : null;
+        run = fixed !== null ? fixedRun(input, fixed) : runWithModelFallback(
           looking ? [...chatModelChain, ...chatModelChain.map((spec) => spec + NO_PHOTO)] : chatModelChain,
           (spec) => {
             const model = spec.replace(NO_PHOTO, ""), seen = sight && model !== spec ? withoutSight(sight) : sight;
@@ -928,7 +939,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
               sub.complete();
             },
             complete: () => {
-              void this.service
+              if (fixed === null) void this.service
                 .recordUsage(this.owner, "chat", activeModel, inputChars, outputChars)
                 .catch((error) => backgroundFailure("apuntar gasto del chat", error));
               // PRESENTER_WIRE_V1 Ã¢â‚¬â€ pregunta al Presenter quÃƒÂ©

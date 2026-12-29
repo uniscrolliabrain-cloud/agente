@@ -7,6 +7,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Slow ya no se para cuando no hay nadie: acaba las notas pendientes con sus topes de siempre. Los agentes siguen dormidos hasta que alguien les hable o suene una alarma.
 - Lo que Slow propone llega solo al Kernel y espera el «sí» de la persona. Hace falta configurar qué rol lo ejecuta.
 
+### El juego abre siempre tu mundo
+
+- Si el servidor falla un momento al entrar, por ejemplo al publicar, el juego espera y vuelve a probar. Antes aparecía el estudio antiguo y se quedaba hasta recargar.
+- Si el servidor no vuelve, se dice y hay un botón para reintentar. No se crea ni se guarda nada mientras tanto.
+- Hay un solo juego: el gran mundo, que se juega con el móvil tumbado. Se ha quitado el estudio antiguo, la plaza pequeña, con su motor aparte.
+- Con varios mundos se entra en el último que abriste. Antes ese dato ya no se apuntaba.
+- Maya, Gonzo y los personajes contestan con un texto fijo ante un peligro o algo sexual, sin llamar al modelo. Si es a Maya o a Gonzo, a quien dirige le llega un aviso.
+
 ### Espacio de juegos
 
 - Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio, con su propia portada oscura y su menú; lo demás está cerrado en el servidor.

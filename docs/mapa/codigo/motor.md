@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 107 archivos, 21.292 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 107 archivos, 21.303 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -14,7 +14,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [chat-tool.ts](../../../apps/server/src/engine/chat-tool.ts) · 14 líneas · lo usan 18 · 1 prueba — Forma común de una herramienta de chat, para LAIA y los profesionales. Dentro: `ChatTool`, `ChatToolset`.
 - [circuit-breaker.ts](../../../apps/server/src/engine/circuit-breaker.ts) · 164 líneas · lo usan 5 · 3 pruebas — Deja de llamar a un proveedor que está fallando y prueba más tarde. Dentro: `DEFAULT_CIRCUIT`, `CircuitBreaker`, `CircuitOpenError`, `CircuitRegistry`, `globalCircuits`.
 - [code-campaign-store.ts](../../../apps/server/src/engine/code-campaign-store.ts) · 111 líneas · lo usa routes.ts · 1 prueba — Guarda las campañas de código y sus turnos. Dentro: `CodeCampaignStore`, `CodeCampaign`, `CodeMacroturn`.
-- [conversation.ts](../../../apps/server/src/engine/conversation.ts) · 1191 líneas · lo usa agent.ts · 4 pruebas — Turno del chat clásico: contexto, herramientas y respuesta en directo. Dentro: `ConversationAgent`, `shouldDelegateToSlow`.
+- [conversation.ts](../../../apps/server/src/engine/conversation.ts) · 1202 líneas · lo usa agent.ts · 4 pruebas — Turno del chat clásico: contexto, herramientas y respuesta en directo. Dentro: `ConversationAgent`, `shouldDelegateToSlow`.
 - [daily-briefing.ts](../../../apps/server/src/engine/daily-briefing.ts) · 83 líneas · lo usan 2 — Resumen del día anterior con registros reales y citados. Dentro: `buildDailyBriefing`, `BriefingRecord`.
 - [dead-letter.ts](../../../apps/server/src/engine/dead-letter.ts) · 99 líneas · lo usa worker.ts · 2 pruebas — Tareas que han fallado del todo y esperan revisión. Dentro: `DeadLetterQueue`, `resetForRequeue`, `DeadLetterEntry`.
 - [edit-lock.ts](../../../apps/server/src/engine/edit-lock.ts) · 62 líneas · lo usa threads-routes.ts · 1 prueba — Evita que dos personas editen lo mismo a la vez. Dentro: `EditLock`, `globalEditLock`.
@@ -142,7 +142,7 @@ Cuando pasa algo, proponer el siguiente paso.
 
 Buscador general.
 
-- [analyzer.ts](../../../apps/server/src/engine/search/analyzer.ts) · 114 líneas · lo usan 12 · 1 prueba — Analizador de texto para español (y términos ingleses habituales). Dentro: `fold`, `words`, `stem`, `terms`, `editDistance`.
+- [analyzer.ts](../../../apps/server/src/engine/search/analyzer.ts) · 114 líneas · lo usan 13 · 1 prueba — Analizador de texto para español (y términos ingleses habituales). Dentro: `fold`, `words`, `stem`, `terms`, `editDistance`.
 - [engine.ts](../../../apps/server/src/engine/search/engine.ts) · 311 líneas · lo usan 4 · 1 prueba — Motor de búsqueda del patrimonio de información (archivos de los repositorios y chats). Dentro: `passages`, `SearchIndex`, `snippet`, `SearchDocKind`, `SearchDoc`.
 - [store.ts](../../../apps/server/src/engine/search/store.ts) · 57 líneas · lo usan 4 · 1 prueba — Persistencia del índice en disco (JSON comprimido). El índice invertido se reconstruye al cargar: es rápido y evita guardar estructuras frágiles. Dentro: `searchDir`, `indexPath`, `readSnapshot`, `writeSnapshot`, `LiveSearchIndex`.
 

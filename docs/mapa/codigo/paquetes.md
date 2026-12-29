@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 133 archivos, 12.536 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 133 archivos, 12.535 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -96,7 +96,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [views.ts](../../../packages/domain/src/views.ts) · 154 líneas · lo usan 14 · 3 pruebas — Descripción de una vista. Dentro: `runtimeViewSpecSchema`, `parseRuntimeViewSpec`, `RuntimeViewSpec`, `ViewKpi`, `ViewQueueItem`.
 - [voz-fx.ts](../../../packages/domain/src/voz-fx.ts) · 52 líneas · lo usan 8 · 1 prueba — Receta de una voz de personaje: qué voz base lleva y cuánto se le pone de cada efecto. Dentro: `MANDOS`, `ESCALAS`, `SIN_FX`, `vozFxSchema`, `vozDisenoSchema`.
 - [workspace-spec.ts](../../../packages/domain/src/workspace-spec.ts) · 109 líneas · lo usan 3 — Descripción de un espacio según los datos de la empresa. Dentro: `viewKindSchema`, `columnSpecSchema`, `actionSpecSchema`, `dataSourceSpecSchema`, `provenanceChipSchema`.
-- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 90 líneas · lo usan 14 · 12 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
+- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 89 líneas · lo usan 14 · 13 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
 
 ## packages/domain/src/actors
 

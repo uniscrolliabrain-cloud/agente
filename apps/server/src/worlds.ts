@@ -9,6 +9,7 @@ import type { Store } from "./db.ts";
 import { withTenantRls } from "./db-rls.ts";
 import { AppError } from "./errors.ts";
 import { GameRooms } from "./game-room.ts";
+import { cuida } from "./juego-cuidado.ts";
 import { ownSpeech, ownVoices, type OwnService } from "./own-speech.ts";
 
 /** MASTERMIND_V1 - capacidades que un personaje con IA puede usar en el mundo. */
@@ -105,6 +106,8 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
       historial: z.array(z.strictObject({ dice: z.enum(["jugador", "personaje"]), texto: z.string().max(400) })).max(12).default([]),
       capacidades: z.array(z.string().regex(/^[a-z_]{1,20}$/)).max(14).default([]),
     }).parse(await c.req.json());
+    // CUIDADO_JUEGO_V1 - con los personajes hablan menores: esto se contesta igual con modelo o sin él.
+    const cuidado = cuida(input.mensaje); if (cuidado) return c.json({ decir: cuidado.respuesta, accion: null }, 200, { "Cache-Control": "no-store" });
     if (!complete) throw new AppError("El cerebro de los personajes no tiene modelo configurado.", 503);
     const caps = input.capacidades.filter((x) => (CHARACTER_CAPABILITIES as readonly string[]).includes(x));
     const fence = (label: string, text: string) => `<<<${label}\n${text.replaceAll("<<<", "< <<").replaceAll(">>>", "> >>")}\n>>>`;

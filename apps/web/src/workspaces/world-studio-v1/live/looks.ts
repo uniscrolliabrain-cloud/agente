@@ -73,4 +73,3 @@ export function applyLook(device: pc.GraphicsDevice, entity: pc.Entity, look: Ma
   }
   return made;
 }
-export const groundColor = (look: MaterialRef | undefined) => look?.color ?? (look?.material === "Arena" ? "#e6c488" : look?.material === "Piedra" ? "#9a9ea7" : look?.material === "Madera" ? "#b98556" : look?.material === "Ladrillo" ? "#b4553d" : "#7dbb4f");

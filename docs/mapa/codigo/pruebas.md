@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-807 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+808 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -93,6 +93,7 @@
 - [composer-keys.test.ts](../../../apps/web/tests/composer-keys.test.ts) · 2 — enviar funciona al primer toque: ningún botón del cajón roba el foco ni la barra…
 - [comunicacion.test.ts](../../../apps/web/tests/comunicacion.test.ts) · 3 — los correos se agrupan por día en la hora de aquí
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
+- [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
 - [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 4 — los archivos se nombran, miden y ordenan como los contaría una persona
 - [fichas.test.ts](../../../apps/web/tests/fichas.test.ts) · 7 — los números se escriben como en España
@@ -105,7 +106,7 @@
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
 - [live-task-board.test.ts](../../../apps/web/tests/live-task-board.test.ts) · 2 — waiting and unknown states never become success
 - [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
-- [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 4 — los mundos de partida son válidos y cada uno lleva a quien entra
+- [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 1 — el catálogo habla español, junta variantes y descarta lo que no se puede colocar
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…

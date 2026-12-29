@@ -73,7 +73,6 @@ export const bigDocSchema = z.strictObject({
 export const storedWorldDocSchema = z.union([worldDocSchema, bigDocSchema]);
 export type WorldDoc = z.infer<typeof worldDocSchema>;
 export type BigDoc = z.infer<typeof bigDocSchema>;
-export type WorldPiece = z.infer<typeof worldPieceSchema>;
 export type BigPiece = z.infer<typeof bigPieceSchema>;
 export type WorldQuest = z.infer<typeof worldQuestSchema>;
 export type WorldQuestStep = z.infer<typeof worldQuestStepSchema>;

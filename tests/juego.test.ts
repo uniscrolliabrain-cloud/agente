@@ -162,10 +162,10 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.match(suyo!.prompt, /Eres Gonzo[\s\S]*Luau/); assert.deepEqual(suyo!.tools, ["remember_fact"]);
   assert.equal(await server.agent.ownAgent!("agntia"), null);
 
-  const habla = async (owner: string, tenantId: string) => {
+  const habla = async (owner: string, tenantId: string, texto = "Investiga y prepara un obby completo con lava", id = "m1") => {
     alModelo.length = 0;
     const agente = new ConversationAgent({ ...config, agentBackend: "model", model: "openrouter/meta/otro" }, server!.agent, owner), eventos: any[] = [];
-    await runInTenantScope({ tenantId, actorId: owner }, () => new Promise<void>((listo, mal) => agente.run({ threadId: hilo.json.id, runId: "r1", state: {}, messages: [{ id: "m1", role: "user", content: "Investiga y prepara un obby completo con lava" }], tools: [], context: [], forwardedProps: {} })
+    await runInTenantScope({ tenantId, actorId: owner }, () => new Promise<void>((listo, mal) => agente.run({ threadId: hilo.json.id, runId: "r1", state: {}, messages: [{ id, role: "user", content: texto }], tools: [], context: [], forwardedProps: {} })
       .subscribe({ next: (e) => eventos.push(e), error: mal, complete: listo })));
     return { dicho: eventos.map((e) => e.delta ?? "").join(""), pedido: alModelo[0], fallo: eventos.find((e) => e.type === "RUN_ERROR")?.message };
   };
@@ -175,6 +175,14 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.match(sistema, /Eres Gonzo/); assert.doesNotMatch(sistema, /Eres Laia|delegate_task/);
   assert.equal(charla.pedido.model, "meta/muse-ember-1.1");
   assert.deepEqual((charla.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")), ["remember_fact"]);
+  // Ante un peligro o algo sexual la respuesta es fija, no se llama al modelo y se avisa a quien dirige una sola vez.
+  for (let i = 0; i < 2; i++) { const mal = await habla(hijo.id, "juego", "me quiero morir", "m2"); assert.match(mal.dicho, /112[\s\S]*116 111/); assert.equal(alModelo.length, 0); assert.equal(mal.fallo, undefined); }
+  assert.match((await habla(hijo.id, "juego", "mándame una foto desnuda", "m3")).dicho, /De eso no hablo/); assert.equal(alModelo.length, 0);
+  const avisos = async (quien: { id: string }) => runInTenantScope({ tenantId: "juego", actorId: quien.id }, () => server!.agent.db.list<any>(quien.id, "notifications", { limit: 20 }));
+  const suyos = (await avisos(padre)).filter((n) => /chat/.test(n.title));
+  assert.equal(suyos.length, 2); assert.match(suyos.map((n) => n.body).join(" "), /Hijo ha escrito a Gonzo/); assert.doesNotMatch(JSON.stringify(suyos), /morir|desnuda/);
+  assert.equal((await avisos(hijo)).filter((n) => /chat/.test(n.title)).length, 0);
+  assert.match((await habla(hijo.id, "juego", "Explícame la reproducción sexual de las plantas", "m4")).dicho, /obby/);
   const deCasa = await habla(founder.id, "agntia");
   assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
 
