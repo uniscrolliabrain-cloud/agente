@@ -138,7 +138,7 @@ const audible = (pcm: Buffer) => { for (let at = 0; at + 1 < pcm.length; at += 1
 /** Une una llamada ya admitida con su voz. */
 function relay(client: WebSocket, session: Sesion, rooms: Sesiones, key: string, url: string): void {
   const voice = session.voice.make(), from = Date.now(), asked = new Set<string>(), kept: string[] = [];
-  let ready = false, over = false, heardAt = Date.now(), notes = 0;
+  let detail = "", ready = false, over = false, heardAt = Date.now(), notes = 0;
   const upstream = new WebSocket(`${url}?model=${encodeURIComponent(session.voice.model)}`, { headers: { Authorization: `Bearer ${key}` }, maxPayload: 4 * 1024 * 1024, handshakeTimeout: OPENING_MS });
   const tell = (event: object) => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(event)); };
   const say = (...events: object[]) => { if (upstream.readyState === WebSocket.OPEN) for (const event of events) upstream.send(JSON.stringify(event)); };
@@ -146,6 +146,8 @@ function relay(client: WebSocket, session: Sesion, rooms: Sesiones, key: string,
     if (over) return;
     over = true;
     clearInterval(clock); rooms.gone(session); delete session.push; delete session.hang;
+    // Sin nada de lo hablado: qué voz, si llegó a contestar, cuánto duró y por qué se cortó.
+    console.log(JSON.stringify({ event: "voz_directa_fin", voz: session.voice.id, lista: ready, segundos: Math.round((Date.now() - from) / 1000), motivo: reason ?? "cuelga la persona", ...(detail ? { detalle: detail } : {}) }));
     if (reason) tell({ type: "problem", text: reason, end: true });
     client.close(1000);
     say(...voice.close());
@@ -171,9 +173,9 @@ function relay(client: WebSocket, session: Sesion, rooms: Sesiones, key: string,
   };
 
   upstream.on("open", () => say(...voice.start(session)));
-  upstream.on("unexpected-response", (request, response) => { response.resume(); request.destroy(); end(REFUSED[response.statusCode ?? 0] ?? "OpenRouter no ha podido abrir esta voz."); });
-  upstream.on("error", () => end("Se ha cortado la conexión con la voz."));
-  upstream.on("close", () => end("La voz ha colgado."));
+  upstream.on("unexpected-response", (request, response) => { detail = `http ${response.statusCode}`; response.resume(); request.destroy(); end(REFUSED[response.statusCode ?? 0] ?? "OpenRouter no ha podido abrir esta voz."); });
+  upstream.on("error", (error) => { detail ||= (error as NodeJS.ErrnoException).code ?? error.name; end("Se ha cortado la conexión con la voz."); });
+  upstream.on("close", (code) => { detail ||= `cierre ${code}`; end("La voz ha colgado."); });
   upstream.on("message", (raw, binary) => {
     if (binary || over) return;
     let event: Record<string, unknown>;
@@ -183,6 +185,7 @@ function relay(client: WebSocket, session: Sesion, rooms: Sesiones, key: string,
       if (news.type === "ready") { if (ready) continue; ready = true; }
       else if (news.type === "mine") heardAt = Date.now();
       else if (news.type === "ask") { if (asked.has(news.id)) continue; asked.add(news.id); }
+      if (news.type === "problem") detail = news.text;
       tell(news);
     }
   });

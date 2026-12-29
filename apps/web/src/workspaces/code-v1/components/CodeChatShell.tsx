@@ -1,4 +1,5 @@
 import { uploadFile } from "../../../api/files";
+import { photoForChat } from "../../../lib/chat-photo";
 import type { ChatAttachment } from "../../../types/api";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, } from "lucide-react";
@@ -36,7 +37,7 @@ function useVisibleArea(){
 }
 
 async function uploadCodeFile(file:File):Promise<ChatAttachment>{
- const uploaded=await uploadFile(file);
+ const uploaded=await uploadFile(await photoForChat(file));
  return {id:uploaded.id,name:uploaded.name,size:uploaded.size};
 }
 const thinkingLabels = ["Pensando…", "Preparando la respuesta…", "Sigo trabajando…"];
