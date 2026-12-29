@@ -1,6 +1,7 @@
 // ESTUDIO_V1 - el lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave.
 import type { Hono, MiddlewareHandler } from "hono";
 import { type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
+import type { PuertaCode } from "./juego.ts";
 import { ownVoices, own, type OwnService } from "./own-speech.ts";
 
 const RUTA = /^(?:\/(?:latido|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
@@ -10,7 +11,7 @@ const ROUTER = "https://openrouter.ai/api/v1";
 /** Un fallo que se cuenta tal cual a la persona. */
 class NoSale extends Error {}
 export interface EstudioApp {
-  puente: () => string; llave: () => string | undefined; dueno: (c: Parameters<MiddlewareHandler>[0]) => Promise<boolean>;
+  /** El puente de quien pide: cada espacio tiene el suyo. */ puerta: (c: Parameters<MiddlewareHandler>[0]) => Promise<PuertaCode>;
   voz?: OwnService; /** La llave de OpenRouter para dibujar y hacer vídeo. Sin ella, «En preparación»: cada uno cuesta dinero. */ ia?: { llave: string } | undefined; http?: typeof fetch; /** Cada cuánto se pregunta si el vídeo está. */ esperaMs?: number;
   /** Dónde se guarda lo gastado en el día. */ gasto?: { lee: () => Promise<{ dia: string; usd: number } | null>; guarda: (g: { dia: string; usd: number }) => Promise<unknown> };
 }
@@ -22,7 +23,8 @@ export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
 
 export function montaEstudio(app: Hono<never>, o: EstudioApp) {
   const http = o.http ?? fetch; let voces: { id: string; nombre: string }[] = [], miradas = 0;
-  const puente = (ruta: string, init: RequestInit = {}) => http(o.puente() + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, authorization: "Bearer " + o.llave() } });
+  type Puente = (ruta: string, init?: RequestInit) => Promise<Response>;
+  const puenteDe = ({ base, llave }: Exclude<PuertaCode, string>): Puente => (ruta, init = {}) => http(base + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, authorization: "Bearer " + llave } });
   // Lo gastado hoy. Se guarda antes de pedir nada: reiniciar la app no estrena tope.
   let gasto = { dia: "", usd: 0 }, turno: Promise<unknown> = Promise.resolve();
   const uno = <T>(f: () => Promise<T>): Promise<T> => { const r = turno.then(f, f); turno = r.catch(() => undefined); return r; };
@@ -51,7 +53,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
     }
     throw new NoSale("El vídeo ha tardado demasiado.");
   }
-  async function atiende(e: Encargo) {
+  async function atiende(e: Encargo, puente: Puente) {
     const entrega = (cuerpo: Uint8Array | null, fallo?: string) => puente(`/encargos/${e.id}`, { method: "PUT", headers: { "content-type": "application/octet-stream", ...(fallo ? { "x-fallo": encodeURIComponent(fallo) } : {}) }, body: cuerpo ? new Uint8Array(cuerpo) : new Uint8Array(1), signal: AbortSignal.timeout(60_000) }).then(() => undefined, () => undefined);
     try {
       if (e.tipo === "voz" && o.voz) {
@@ -64,8 +66,10 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
     } catch (x) { return entrega(null, x instanceof NoSale ? x.message : "No ha respondido a tiempo."); }
   }
   const pasa: MiddlewareHandler = async (c) => {
-    if (!await o.dueno(c)) return c.json({ error: "code_forbidden" }, 403);
-    if (!o.llave() || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const puerta = await o.puerta(c);
+    if (puerta === "cerrada") return c.json({ error: "code_forbidden" }, 403);
+    if (puerta === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const puente = puenteDe(puerta);
     const ruta = c.req.path.slice("/api/code/estudio".length), metodo = c.req.method;
     if (!RUTA.test(ruta) || !["GET", "POST", "DELETE"].includes(metodo)) return c.json({ error: "code_route_denied" }, 404);
     if (Number(c.req.header("content-length") ?? 0) > SUBE) return c.json({ error: "body_too_large" }, 413);
@@ -74,7 +78,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp) {
         // La pantalla está abierta: se miran las voces y se recoge lo que el motor no puede hacer sin llave.
         if (o.voz && !voces.length && Date.now() - miradas > 60_000) { miradas = Date.now(); voces = (await ownVoices(http, o.voz, AbortSignal.timeout(4000)).catch(() => [])).map((v) => ({ id: v.id, nombre: v.name.split(" · ")[0]! })); }
         const r = await puente("/latido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voces, imagenIa: Boolean(o.ia), videoIa: Boolean(o.ia) }), signal: AbortSignal.timeout(10_000) });
-        if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e); return c.json({ vale: r.ok });
+        if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e, puente); return c.json({ vale: r.ok });
       }
       const cabeceras: Record<string, string> = {}; for (const n of ["content-type", "range", "x-nombre", "x-licencia", "x-origen"]) { const v = c.req.header(n); if (v) cabeceras[n] = v; }
       const cuerpo = metodo === "POST" && ruta === "/medios" ? c.req.raw.body : metodo === "POST" ? await c.req.text() : null;

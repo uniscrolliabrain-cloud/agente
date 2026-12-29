@@ -1,0 +1,107 @@
+// El espacio de juegos: una empresa aparte, con un dueño y un colaborador, que solo abre Gonzo, el juego y Agntia Code.
+//
+// JUEGO_V1 - vive en la misma instalación y en la misma base que las demás, con sus datos separados por empresa.
+// Lo cerrado se cierra aquí, en el servidor: esconder botones no basta. Los nombres y las direcciones de las personas
+// están en la base de datos, nunca en el código.
+import { Hono } from "hono";
+import { z } from "zod";
+import type { Store } from "./db.ts";
+import type { TenantScopedStore } from "./db-tenant.ts";
+import type { TenantService } from "./engine/tenant.ts";
+import { AppError } from "./errors.ts";
+import { personal, type Accounts } from "./espacio/cuenta.ts";
+import { runInTenantScope } from "./tenant-scope.ts";
+import type { UserService } from "./users.ts";
+
+export const JUEGO_TENANT = "juego";
+const TIPO = "juego";
+interface Registro { id: string; tenantId: string; displayName: string; tipo?: string; createdAt: string; createdBy: string }
+
+/** El nombre solo no basta: otra empresa que se llamara igual no abre nada de esto. */
+export async function esJuego(db: Pick<Store, "get">, tenantId: string): Promise<boolean> {
+  return tenantId === JUEGO_TENANT && (await db.get<Registro>("system", "tenant-membership", JUEGO_TENANT))?.tipo === TIPO;
+}
+
+/** Lo que se abre. Todo lo demás está cerrado, también lo que se añada mañana. */
+const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|modelos|mundos|code|files|notifications)(?:\/|$)/;
+export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): boolean {
+  if (!ABIERTO.test(ruta)) return false;
+  // El dueño lo ve todo: quien colabora no puede hacer desaparecer una conversación.
+  return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));
+}
+
+export type PuertaCode = { base: string; llave: string } | "cerrada" | "sin_puente";
+/**
+ * CODE_JUEGO_V1 - el puente de Agntia Code de este espacio. Tiene su propio proceso, su carpeta y su llave: el del
+ * fundador incluye una terminal con el código y las claves de Agntia, así que nunca se usa como reserva.
+ */
+export function puertaDelJuego(env: NodeJS.ProcessEnv = process.env): PuertaCode {
+  const base = env.CODE_BRIDGE_URL_JUEGO?.trim(), llave = env.CODE_BRIDGE_TOKEN_JUEGO?.trim();
+  if (!base || !llave) return "sin_puente";
+  if (!/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(base) || base === env.CODE_BRIDGE_URL?.trim() || llave === env.CODE_BRIDGE_TOKEN?.trim()) return "sin_puente";
+  return { base, llave };
+}
+
+type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string; userId?: string } } } };
+export interface JuegoDeps {
+  db: Store; records: TenantScopedStore; users: UserService; tenants: TenantService; accounts: Accounts;
+  isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
+}
+const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal });
+const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
+interface Hilo { id: string; title: string; updatedAt: string; messageCount: number }
+
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder }: JuegoDeps) {
+  const app = new Hono<Env>();
+  app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
+
+  /** Solo el fundador, desde Agntia. Devuelve un enlace por persona: cada una pone su contraseña al abrirlo. */
+  app.post("/", async (c) => {
+    if (!await isFounder(c.get("ctx"))) throw new AppError("Solo el fundador puede crear este espacio", 403);
+    const leido = alta.safeParse(await c.req.json().catch(() => null));
+    if (!leido.success) throw new AppError(leido.error.issues[0]?.message ?? "Datos no válidos", 422);
+    const { nombre, dueno, colaborador } = leido.data;
+    if (dueno.direccion === colaborador.direccion) throw new AppError("Las dos direcciones tienen que ser distintas", 422);
+    // Se mira todo antes de escribir nada.
+    if ((await tenants.tenantState(JUEGO_TENANT)).suspended) throw new AppError("Ese espacio está parado o dado de baja", 409);
+    for (const p of [dueno, colaborador]) await accounts.libre(p.direccion);
+    const registro = await db.insertIfAbsent<Registro>("system", "tenant-membership", { id: JUEGO_TENANT, tenantId: JUEGO_TENANT, displayName: nombre, tipo: TIPO, createdAt: new Date().toISOString(), createdBy: c.get("owner") });
+    // Si un alta anterior se quedó a medias, sin nadie dentro, se puede repetir.
+    if (!registro && (!await esJuego(db, JUEGO_TENANT) || (await accounts.all(JUEGO_TENANT)).length)) throw new AppError("Ese espacio ya existe", 409);
+    const primero = await accounts.incorpora(dueno.nombre, dueno.direccion, JUEGO_TENANT, "owner");
+    const segundo = await accounts.incorpora(colaborador.nombre, colaborador.direccion, JUEGO_TENANT, "member");
+    const da = ({ direccion, enlace }: typeof primero) => ({ direccion, enlace });
+    return c.json({ empresa: JUEGO_TENANT, dueno: da(primero), colaborador: da(segundo) }, 201);
+  });
+
+  // Desde aquí, solo quien dirige el espacio de juegos y dentro de él.
+  const dirige = async (c: { get(k: "owner"): string; get(k: "ctx"): Env["Variables"]["ctx"] }) => {
+    const { tenantId, actor } = c.get("ctx");
+    if (!await esJuego(db, tenantId) || actor.kind !== "human" || (await tenants.findMembership(c.get("owner"), tenantId))?.role !== "owner") throw new AppError("Solo quien dirige este espacio puede verlo", 403);
+  };
+  const deCasa = async (userId: string) => {
+    if (!await tenants.findMembership(userId, JUEGO_TENANT)) throw new AppError("Esa persona no está en este espacio", 404);
+    return <T>(lee: () => Promise<T>) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: userId }, lee);
+  };
+
+  app.get("/chats", async (c) => {
+    await dirige(c);
+    const personas = [];
+    for (const a of await accounts.all(JUEGO_TENANT)) {
+      const dentro = await deCasa(a.userId).catch(() => null);
+      if (!dentro) continue;
+      const hilos = await dentro(() => records.list<Hilo>(a.userId, "threads"));
+      personas.push({ id: a.userId, nombre: (await users.getById(a.userId))?.name ?? a.id, yo: a.userId === c.get("owner"),
+        chats: hilos.map(({ id, title, updatedAt, messageCount }) => ({ id, title, updatedAt, messageCount })).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)) });
+    }
+    return c.json({ personas });
+  });
+  app.get("/chats/:persona/:chat", async (c) => {
+    await dirige(c);
+    const de = c.req.param("persona"), id = c.req.param("chat"), dentro = await deCasa(de);
+    const [hilo, charla] = await dentro(() => Promise.all([records.get<Hilo>(de, "threads", id), records.get<{ messages: unknown[] }>(de, "conversations", id)]));
+    if (!hilo || !charla) throw new AppError("Ese chat no existe", 404);
+    return c.json({ id, title: hilo.title, updatedAt: hilo.updatedAt, messages: charla.messages });
+  });
+  return app;
+}

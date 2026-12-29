@@ -232,6 +232,8 @@ export class AgentService {
   /** HABLAR_Y_HACER_V1 - qué agente lleva un procedimiento. */
   agentOfProcedure?: (tenantId: string, sopId: string) => Promise<string | undefined>;
   recallTools?: (scope: { tenantId: string; actorId: string }, owner: string, threadId: string, signal: AbortSignal, messageId?: string) => Promise<import("./chat-tool.ts").ChatToolset | null>;
+  /** JUEGO_V1 - una empresa con su propio agente: cómo es y qué herramientas de la lista base usa. Nulo en las demás. */
+  ownAgent?: (tenantId: string) => Promise<{ prompt: string; tools: readonly string[] } | null>;
   /** EMPRESA_EN_LA_CABEZA_V1 - fichas, archivos y «todo de X», iguales para LAIA y para los demás. */
   companyTools?: (scope: { tenantId: string; actorId: string }, owner: string, signal: AbortSignal, personaId?: string) => Promise<import("./chat-tool.ts").ChatToolset[]>;
   readonly cards?: CognitionCardStore;

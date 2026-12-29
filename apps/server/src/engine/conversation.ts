@@ -660,10 +660,13 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             backgroundFailure("contexto del rol en el chat", error, { owner: this.owner });
           }
         }
-        const finalPrompt = roleContext
+        // JUEGO_V1 - una empresa con agente propio no hereda ni el papel ni las herramientas de LAIA.
+        const ownTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
+        const ownAgent = ownTenant ? await this.service.ownAgent?.(ownTenant) ?? null : null;
+        const finalPrompt = ownAgent ? ownAgent.prompt : roleContext
           ? `${rolePrompt(roleContext, contextBlock)}\n\n${prompt}`
           : prompt;
-        const finalPromptWithUrgent = finalPrompt + urgentBlock + delegateHint; // SHOULD_DELEGATE_SLOW_WIRE_V1
+        const finalPromptWithUrgent = ownAgent ? finalPrompt : finalPrompt + urgentBlock + delegateHint; // SHOULD_DELEGATE_SLOW_WIRE_V1
         // COGNITION_CARD_CHAT_INJECT_V1 - las tarjetas del slow entran como
         // datos del turno siguiente. Se reclaman una sola vez antes de pintar.
         let cognitionBlock = "";
@@ -809,17 +812,17 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         }
         // GITHUB_CHAT_V1 - las mismas herramientas que tienen los demas profesionales.
         const toolTenant = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
-        const github = toolTenant
+        const github = toolTenant && !ownAgent
           ? await this.service.github?.toolset({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal)
           : null;
         // CORREO_V1 - leer y dejar correos por aprobar; enviar es siempre de una persona.
-        const mail = toolTenant
+        const mail = toolTenant && !ownAgent
           ? await mailToolset(this.service.mail, { tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, (input.state as { personaId?: string } | undefined)?.personaId)
           : null;
         // VISTAS_CHAT_V1 - enseñar datos reales dentro de la conversación.
         const authorizeViews = this.service.authorizeViews;
         const speaking = (input.state as { personaId?: string } | undefined)?.personaId;
-        const views = toolTenant && authorizeViews && latest?.id
+        const views = toolTenant && !ownAgent && authorizeViews && latest?.id
           ? await viewToolset(this.service.db, { tenantId: toolTenant, owner: this.owner }, authorizeViews,
               { threadId: input.threadId, messageId: latest.id, ...(speaking ? { personaId: speaking } : {}) }, browserAbort.signal)
           : null;
@@ -827,10 +830,10 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         const recall = toolTenant && this.service.cognitionV2?.tenants.has(toolTenant)
           ? await this.service.recallTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.threadId, browserAbort.signal, latest?.id) ?? null
           : null;
-        const company = toolTenant
+        const company = toolTenant && !ownAgent
           ? await this.service.companyTools?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, speaking) ?? []
           : [];
-        const chatTools = [...tools.filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
+        const chatTools = [...tools.filter((tool) => !ownAgent || ownAgent.tools.includes(tool.name)).filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         // CHAT_FOTOS_V1 - si ningún modelo admite la foto, el primero contesta sin ella y lo dice.
         const sight = toolTenant
           ? await this.service.chatImages?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, input.messages, isCall(input.state)) ?? null
@@ -866,7 +869,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             // ambos configurables.
             // Mirar una foto tarda más en dar la primera palabra.
             firstByteMs: Math.max(Number(process.env.CHAT_FIRST_BYTE_MS ?? "8000") || 8000, looking ? 20000 : 0),
-            totalMs: Math.max(Number(process.env.CHAT_TOTAL_MS ?? "45000") || 45000, github ? 180000 : 0),
+            totalMs: Math.max(Number(process.env.CHAT_TOTAL_MS ?? "45000") || 45000, github || ownAgent ? 180000 : 0),
           },
         );
         // RECORD_USAGE_CHAT_V1 - contamos caracteres de entrada y salida del stream.

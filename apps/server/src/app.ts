@@ -24,6 +24,8 @@ import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
+import { abiertoEnJuego, esJuego, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
+import { GONZO_ROBLOX } from "./juego-gonzo.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
@@ -739,6 +741,18 @@ export async function createApp(
   };
   const isFounder = async (principal: AppCtx) =>
     principal.actor.kind === "human" && principal.actor.userId === principal.owner && isFounderIdentity(principal.owner, principal.tenantId);
+  // CODE_JUEGO_V1 - qué puente de Agntia Code le toca: el del fundador en Agntia y el suyo en el espacio de juegos.
+  const codeDoorFor = async (userId: string, company: string): Promise<PuertaCode> => {
+    if (await isFounderIdentity(userId, company)) {
+      const llave = process.env.CODE_BRIDGE_TOKEN;
+      return llave ? { base: codeBridgeBase(), llave } : "sin_puente";
+    }
+    if (config.mode === "sample" || !await esJuego(db, company)) return "cerrada";
+    const [me, membership] = await Promise.all([users.getById(userId), tenantService.findMembership(userId, company)]);
+    return me?.active && membership ? puertaDelJuego() : "cerrada";
+  };
+  const codeDoor = async (principal: AppCtx): Promise<PuertaCode> =>
+    principal.actor.kind === "human" && principal.actor.userId === principal.owner ? codeDoorFor(principal.owner, principal.tenantId) : "cerrada";
 
   // CODE_VIDEO_V1 - material ligero (copia, onda, tira) para <video>/<audio> del panel.
   // Va antes del auth Bearer: el reproductor no puede mandar cabeceras. La cookie es
@@ -749,14 +763,14 @@ export async function createApp(
     const path = new URL(c.req.url).pathname;
     const allowed = authorizeMedia(videoMedia, cookieHeader, path);
     if (!allowed.ok) return c.json({ error: "media_forbidden" }, 403);
-    if (!await isFounderIdentity(allowed.claim.person, allowed.claim.company)) return c.json({ error: "media_forbidden" }, 403);
-    const token = process.env.CODE_BRIDGE_TOKEN;
-    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const door = await codeDoorFor(allowed.claim.person, allowed.claim.company);
+    if (door === "cerrada") return c.json({ error: "media_forbidden" }, 403);
+    if (door === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const range = c.req.header("range");
     if (range && !/^bytes=(?:\d{1,15}-(?:\d{1,15})?|-\d{1,15})$/.test(range)) return c.json({ error: "invalid_range" }, 416);
     try {
-      const response = await fetch(`${codeBridgeBase()}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
-        headers: { authorization: "Bearer " + token, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
+      const response = await fetch(`${door.base}/video/projects/${allowed.parts.project}/assets/${allowed.parts.asset}/preview/${allowed.parts.kind}`, {
+        headers: { authorization: "Bearer " + door.llave, ...(range ? { range } : {}) }, redirect: "error", signal: c.req.raw.signal,
       });
       if (!response.ok) return c.json({ error: response.status === 404 ? "media_not_ready" : "code_unavailable" }, response.status === 404 ? 404 : 503);
       const headers = new Headers({ "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
@@ -1169,6 +1183,14 @@ export async function createApp(
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  // JUEGO_V1 - en el espacio de juegos solo se abre lo suyo, lo pida la pantalla o no.
+  app.use("/api/*", async (c, next) => {
+    const ctx = c.get("ctx");
+    if (ctx && !isTenantSelectionPath(c.req.path) && await esJuego(db, ctx.tenantId) &&
+        !abiertoEnJuego(c.req.method, c.req.path, (await tenantService.findMembership(ctx.owner, ctx.tenantId))?.role === "owner"))
+      return c.json({ error: "Esto no está en tu espacio de juegos", code: "NOT_IN_THIS_SPACE" }, 403);
+    await next();
+  });
   // USER_PRESENCE_V1 - quien pide trabajo despierta el de fondo de su empresa.
   const configuredPause = process.env.AGENT_PAUSE_AFTER_MINUTES;
   const userPresence = new UserPresence(db, pauseAfterMs(configuredPause ?? "10"));
@@ -1273,6 +1295,7 @@ export async function createApp(
       chats: (texto) => searchChats(tdb, owner, { texto }),
     }, scope, owner, signal)])).filter((set) => set !== null);
   agent.companyTools = companyTools;
+  agent.ownAgent = async (tenantId) => await esJuego(db, tenantId) ? { prompt: GONZO_ROBLOX, tools: ["remember_fact"] } : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
@@ -1334,7 +1357,7 @@ export async function createApp(
   // CODE_VIDEO_V1 - cookie de 15 min para el material ligero del panel. Solo fundador.
   app.post("/api/code/video/media-session", async (c) => {
     const principal = c.get("ctx");
-    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
+    if (await codeDoor(principal) === "cerrada") return c.json({ error: "code_forbidden" }, 403);
     const secure = cookieSecure(c.req.url, c.req.header("host"), c.req.header("x-forwarded-proto"));
     const value = videoMedia.sign(principal.owner, principal.tenantId);
     return c.json({ expires_in: 900, media: "/api/code/video/media" }, 200, { "set-cookie": videoMedia.cookie(value, secure), "cache-control": "no-store" });
@@ -1343,13 +1366,14 @@ export async function createApp(
   app.put("/api/code/video/projects/:project/uploads/:upload/:offset", bodyLimit({
     maxSize: 8 * 1024 * 1024, onError: (c) => c.json({ error: "body_too_large" }, 413),
   }), async (c) => {
-    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
-    const token = process.env.CODE_BRIDGE_TOKEN, { project, upload, offset } = c.req.param();
-    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const door = await codeDoor(c.get("ctx"));
+    if (door === "cerrada") return c.json({ error: "code_forbidden" }, 403);
+    const { project, upload, offset } = c.req.param();
+    if (door === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     if (!/^[a-f0-9]{32}$/.test(project) || !/^[a-f0-9]{32}$/.test(upload) || !/^\d{1,12}$/.test(offset)) return c.json({ error: "code_route_denied" }, 404);
     try {
-      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}/uploads/${upload}/${offset}`, {
-        method: "PUT", headers: { authorization: "Bearer " + token, "content-type": "application/octet-stream" },
+      const response = await fetch(`${door.base}/video/projects/${project}/uploads/${upload}/${offset}`, {
+        method: "PUT", headers: { authorization: "Bearer " + door.llave, "content-type": "application/octet-stream" },
         body: await c.req.arrayBuffer(), redirect: "error", signal: AbortSignal.timeout(120_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -1360,19 +1384,20 @@ export async function createApp(
     maxSize: 2_000_000,
     onError: (c) => c.json({ error: "body_too_large" }, 413),
   }), async (c) => {
-    if (!await isFounder(c.get("ctx"))) return c.json({ error: "code_forbidden" }, 403);
-    const token = process.env.CODE_BRIDGE_TOKEN, project = c.req.param("project");
-    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const door = await codeDoor(c.get("ctx"));
+    if (door === "cerrada") return c.json({ error: "code_forbidden" }, 403);
+    const project = c.req.param("project");
+    if (door === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     if (!/^[a-f0-9]{32}$/.test(project)) return c.json({ error: "code_route_denied" }, 404);
     try {
-      const response = await fetch(`${codeBridgeBase()}/video/projects/${project}`, {
-        method: "PATCH", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
+      const response = await fetch(`${door.base}/video/projects/${project}`, {
+        method: "PATCH", headers: { authorization: "Bearer " + door.llave, "content-type": "application/json" }, body: await c.req.text(), redirect: "error", signal: AbortSignal.timeout(20_000),
       });
       return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
-  montaEstudio(app as never, { puente: codeBridgeBase, llave: () => process.env.CODE_BRIDGE_TOKEN, dueno: (c) => isFounder(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
+  montaEstudio(app as never, { puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
     ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
@@ -1381,11 +1406,11 @@ export async function createApp(
     onError: (c) => c.json({ error: "body_too_large" }, 413),
   }), async (c) => {
     const principal = c.get("ctx");
-    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
-    const token = process.env.CODE_BRIDGE_TOKEN;
-    // Fixed private Fly address, not a user-selected upstream.
-    const base = codeBridgeBase();
-    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const door = await codeDoor(principal);
+    if (door === "cerrada") return c.json({ error: "code_forbidden" }, 403);
+    // Fixed private address, not a user-selected upstream.
+    if (door === "sin_puente" || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const { base, llave: token } = door;
     const path = c.req.path.slice("/api/code".length);
     const terminalStream = /^\/terminals\/t-[a-f0-9]{8}\/stream$/;
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
@@ -1400,12 +1425,12 @@ export async function createApp(
     // Execution remains disabled until effective isolation is deployed.
     if (path === "/runs" && process.env.CODE_EXECUTION_CERTIFIED !== "1") return c.json({error:"code_isolation_pending"},503);
     // CODE_TERMINALS_V1 - la pantalla del terminal en directo. Dura lo que dure la app abierta,
-    // y cada minuto se vuelve a comprobar que sigue siendo el fundador.
+    // y cada minuto se vuelve a comprobar que sigue pudiendo.
     if (terminalStream.test(path)) {
       const cut = new AbortController();
       const recheck = setInterval(() => {
-        void Promise.all([isFounder(principal), auth.owner(c.req.header("authorization"))])
-          .then(([founder, owner]) => { if (!founder || owner !== principal.owner) cut.abort(); }, () => cut.abort());
+        void Promise.all([codeDoor(principal), auth.owner(c.req.header("authorization"))])
+          .then(([now, owner]) => { if (typeof now === "string" || now.base !== base || owner !== principal.owner) cut.abort(); }, () => cut.abort());
       }, 60_000);
       recheck.unref();
       cut.signal.addEventListener("abort", () => clearInterval(recheck), { once: true });
@@ -1607,6 +1632,7 @@ app.post("/api/billing/customer", async (c) => {
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
+      if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx) }));
     }
   }
   // AGENDA_V1 - lo previsto para cada profesional; no ejecuta nada.

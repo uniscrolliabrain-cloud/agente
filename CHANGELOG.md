@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Espacio de juegos
+
+- Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Gonzo, el juego y Agntia Code; lo demás está cerrado en el servidor.
+- Allí Gonzo enseña a crear juegos de Roblox con código Luau, sin Roblox Studio. El Gonzo de Agntia no cambia.
+- Quien dirige puede leer los chats de las dos personas. Todavía no tiene pantalla. [Guía](docs/manual/ESPACIO-JUEGOS.md).
+
 ### Repaso de pantallas
 
 - Tareas, Proyectos, Equipo, Analítica y Archivos pasan al mismo diseño que Clientes, Drive y Agenda, en claro y en oscuro.
