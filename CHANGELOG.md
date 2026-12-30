@@ -9,6 +9,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El terminal «Servidor» corre en su propio proceso, con su usuario, su carpeta y su llave. En la app se ve igual. Hace falta reconstruir la imagen del puente y crear la llave nueva.
 - En el Estudio, si conduces tú el navegador, la IA no puede leer la página, guardarle una foto ni recuperar el mando deshaciendo.
 
+### Llamadas que contestan antes (sin probar con llamadas ni voces reales)
+
+- La voz ya no espera a la cara: habla enseguida y la cara entra en el primer silencio.
+- Se quita el silencio con el que empieza cada voz, entre 0,1 y 1 segundo según cuál.
+- Si el modelo no arranca en segundo y medio, se le pide otra vez. Puede gastar algo más en esas respuestas.
+- Se calla antes al interrumpirle y sabe hasta dónde le oíste. Si tarda, dice «Un momento.», y no lo dice si la respuesta ya ha llegado.
+- Las llamadas pasan delante del juego y del Estudio al usar la voz, y ya no se acumulan los intentos cuando está llena.
+- Ajustes › Voces y caras: voces de pago para elegir, con tope de 1 $ al día y la gratuita de repuesto. Las voces en directo, 5 $ al día.
+- «Copiar los tiempos» incluye el resumen de tus últimas llamadas.
+
 ### Agntia Code: cualquier modelo, y el servidor entero en el terminal
 
 - En la rueda de Agntia Code se elige entre todos los modelos de OpenRouter que saben usar herramientas, con buscador, filtros (gratis, baratos, ven fotos) y lo que cuesta cada uno.

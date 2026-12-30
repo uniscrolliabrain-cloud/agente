@@ -5,7 +5,7 @@ import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
 import type { SlowInferenceInput, SlowProvider } from "./slow.ts";
 import { renderCognitiveSkillPrompt } from "./prompts.ts";
 import { PublicTextStream, TOOL_FAILED, TOOL_OK } from "./public-text-event.ts";
-import { openStream } from "./open-stream.ts";
+import { CALL_SECOND_TRY_MS, openStream, SECOND_TRY_MS } from "./open-stream.ts";
 import { z } from "zod";
 import type { ChatTool } from "../../chat-tool.ts";
 import { withoutSight, type ChatSight } from "../../chat-images.ts";
@@ -86,7 +86,7 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
               toolChoice: { type: step < MAX_STEPS ? "auto" as const : "none" as const },
             } : {}),
           });
-          const response = (profile === "fast" || configured.quick) && configured.provider !== "ollama" ? await openStream(ask, abortSignal) : await ask(abortSignal);
+          const response = (profile === "fast" || configured.quick) && configured.provider !== "ollama" ? await openStream(ask, abortSignal, configured.quick ? CALL_SECOND_TRY_MS : SECOND_TRY_MS) : await ask(abortSignal);
           const reader = response.stream.getReader();
           const cancel = () => { void reader.cancel().catch(() => {}); };
           abortSignal.addEventListener("abort", cancel, { once: true });
