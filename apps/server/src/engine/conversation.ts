@@ -843,6 +843,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           : [];
         const crear = toolTenant && !ownAgent && await this.service.crear?.({ tenantId: toolTenant, actorId: currentTenantScope()?.actorId ?? this.owner }, this.owner, browserAbort.signal, { threadId: input.threadId, messageId: latest?.id, personaId: speaking });
         if (crear) company.push(crear);
+        const suyas = latest?.id ? await ownAgent?.suyas?.(latest.id, browserAbort.signal) : null;
+        if (suyas) company.push(suyas);
         const chatTools = [...tools.filter((tool) => !ownAgent || ownAgent.tools.includes(tool.name)).filter((tool) => !recall || tool.name !== "remember_fact"), ...[...(recall?.tools ?? []), ...(github?.tools ?? []), ...(mail?.tools ?? []), ...(views?.tools ?? []), ...company.flatMap((set) => set.tools)].map((tool) => defineTool({ ...tool, execute: (args: unknown) => tool.execute(args) }))];
         // CHAT_FOTOS_V1 - si ningún modelo admite la foto, el primero contesta sin ella y lo dice.
         const sight = toolTenant

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 225 archivos, 23.176 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 225 archivos, 23.203 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -54,7 +54,7 @@ Peticiones al servidor, una por tema.
 - [calls.ts](../../../apps/web/src/api/calls.ts) · 80 líneas · lo usan 7 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
-- [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 16 líneas · lo usan 3 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
+- [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 16 líneas · lo usan 6 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 131 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
 - [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 138 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 36 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
@@ -70,7 +70,7 @@ Peticiones al servidor, una por tema.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
-- [juego.ts](../../../apps/web/src/api/juego.ts) · 21 líneas · lo usan 3 — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `leeCasa`, `enviaMensaje`, `avisoLeido`, `leeAgente`, `guardaAgente`.
+- [juego.ts](../../../apps/web/src/api/juego.ts) · 23 líneas · lo usan 3 — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `leeCasa`, `enviaMensaje`, `avisoLeido`, `leeDibujos`, `leeAgente`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
 - [libro.ts](../../../apps/web/src/api/libro.ts) · 18 líneas · lo usa Libro.tsx — Cliente del libro de Agntia. Leer y buscar no llama a ningún modelo. Dentro: `abreIndice`, `abreParte`, `buscaLibro`, `abrePagina`, `abreCodigo`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 8 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
@@ -180,9 +180,9 @@ Datos y estado que comparten las pantallas.
 ## apps/web/src/juego
 
 - [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 148 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
-- [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 123 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `Hablar`, `CrearJuego`, `SinCode`, `Vigilar`.
-- [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 15 líneas · lo usan 2 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`.
-- [juego.css](../../../apps/web/src/juego/juego.css) · 68 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 142 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
+- [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 2 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
+- [juego.css](../../../apps/web/src/juego/juego.css) · 69 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 
 ## apps/web/src/landing
 

@@ -5,6 +5,7 @@
 // están en la base de datos, nunca en el código.
 import { Hono } from "hono";
 import { z } from "zod";
+import type { CreacionServida } from "./crear-tools.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { TenantService } from "./engine/tenant.ts";
@@ -49,12 +50,14 @@ export interface JuegoDeps {
   isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
   /** La foto de perfil de esa persona, con una dirección temporal para quien la mira. */
   foto(viewer: string, userId: string): Promise<string | null>;
+  /** Los dibujos que Maya ha hecho en un chat de esa persona. */
+  dibujos(userId: string, hilo: string): Promise<CreacionServida[]>;
 }
 const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, clave: password });
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; title: string; updatedAt: string; messageCount: number }
 
-export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto }: JuegoDeps) {
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos }: JuegoDeps) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
@@ -83,7 +86,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
   });
 
   // JUEGO_CASA_V1 - lo que ven los dos: su chat, quién está y cómo son Maya y Gonzo.
-  app.route("/casa", casaRoutes({ db: records, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
+  app.route("/casa", casaRoutes({ db: records, dibujos, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
     const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role;
     return papel ? [{ id: a.userId, nombre: (await users.getById(a.userId))?.name ?? a.id, dirige: papel === "owner", foto: await foto(viewer, a.userId) }] : [];
   }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));
@@ -115,7 +118,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
     const de = c.req.param("persona"), id = c.req.param("chat"), dentro = await deCasa(de);
     const [hilo, charla] = await dentro(() => Promise.all([records.get<Hilo>(de, "threads", id), records.get<{ messages: unknown[] }>(de, "conversations", id)]));
     if (!hilo || !charla) throw new AppError("Ese chat no existe", 404);
-    return c.json({ id, title: hilo.title, updatedAt: hilo.updatedAt, messages: charla.messages });
+    return c.json({ id, title: hilo.title, updatedAt: hilo.updatedAt, messages: charla.messages, dibujos: await dentro(() => dibujos(de, id)) });
   });
   return app;
 }

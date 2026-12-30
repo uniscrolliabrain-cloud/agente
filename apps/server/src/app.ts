@@ -24,8 +24,9 @@ import { createResendWorkspace } from "./resend-workspace.ts";
 import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime, chatAgent } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
-import { abiertoEnJuego, esJuego, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
+import { abiertoEnJuego, esJuego, JUEGO_TENANT, juegoRoutes, puertaDelJuego, type PuertaCode } from "./juego.ts";
 import { agenteDelChat } from "./juego-casa.ts";
+import { imagenesDeMaya } from "./juego-imagen.ts";
 import { readCompanyBrand } from "./company-brand.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
@@ -1346,7 +1347,9 @@ export async function createApp(
       await agent.notify(c.userId, titulo, texto, undefined, a.clave, { persona: owner, ...(a.chat ? { chat: a.chat } : {}) });
   };
   agent.ownAgent = async (tenantId, owner = "", threadId) => await esJuego(db, tenantId) ? runInTenantScope({ tenantId, actorId: owner || "juego" }, () => agenteDelChat(tdb, owner, threadId, (que, quien, mensaje) =>
-    avisaDeCuidado(tenantId, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:${threadId}:${mensaje}`, ...(threadId ? { chat: threadId } : {}) }))) : null;
+    avisaDeCuidado(tenantId, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:${threadId}:${mensaje}`, ...(threadId ? { chat: threadId } : {}) }),
+    // MAYA_IMAGEN_V1 - con su tope por persona y día, y nunca en una alarma.
+    creaConIa && !enAlarma() ? async (hilo, mensaje, signal) => creaConIa ? imagenesDeMaya({ db: tdb, files, drive }, creaConIa, { tenantId, actorId: owner }, owner, { threadId: hilo, messageId: mensaje }, signal, loHizo(bus, owner), (c) => apuntaCoste(db, tenantId, c)) : null : undefined)) : null;
   agent.agentOfProcedure = (tenantId, sopId) => agentOfProcedure(personaRegistry, tenantId, sopId);
   agent.nameOfRecord = ({ tenantId, owner }, modulo, id) => runInTenantScope({ tenantId, actorId: owner }, async () => {
     const person = await quienEs(owner, tenantId), known = MODULO_IDS.find((m) => m === modulo);
@@ -1702,6 +1705,7 @@ app.post("/api/billing/customer", async (c) => {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
       if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
+        dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
         foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; } }));
     }
   }

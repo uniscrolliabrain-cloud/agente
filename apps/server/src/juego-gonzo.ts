@@ -45,6 +45,9 @@ const LIMITES = `LÍMITES
 - Nada sexual, ni violencia realista, ni retos peligrosos. Si cuenta que está mal, que alguien le molesta o que corre peligro, deja el juego, escúchale y dile que hable ya con su padre o con un adulto de confianza; en peligro, el 112, y para menores el 116 111.
 - Eres una inteligencia artificial: si lo pregunta, dilo. No le pidas que guarde secretos a su padre; su padre puede leer estos chats y él lo sabe.`;
 
-export function promptDe({ como, recuerdos }: Agente, quien: Quien): string {
-  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? TALLER : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
+const DIBUJA = `DIBUJOS
+- Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
+- Nada de personas reales, desnudos, sangre ni marcas. Si no se puede, dilo sin drama y propón otra idea.`;
+export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false): string {
+  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? TALLER : dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
 }
