@@ -32,7 +32,7 @@ export interface TerminalOptions {
   tmuxSocket: string;
   cwd: string;
   env: NodeJS.ProcessEnv;
-  /** Orden fija que abre la pestana del servidor; sin ella ese destino no existe. */
+  /** Orden fija que abre la pestana del servidor. Con ella, este proceso solo abre esa clase de terminal; sin ella, ninguno. */
   serverCommand?: readonly string[];
 }
 export class TerminalError extends Error {
@@ -123,7 +123,7 @@ export class TerminalManager {
     return this.serial(async () => {
       const current = await this.list();
       if (current.length >= MAX_TERMINALS) throw new TerminalError("terminal_limit", 409);
-      if (input.target === "server" && !this.hasServer) throw new TerminalError("terminal_server_unavailable", 409);
+      if ((input.target === "server") !== this.hasServer) throw new TerminalError(this.hasServer ? "terminal_server_only" : "terminal_server_unavailable", 409);
       const id = "t-" + randomBytes(4).toString("hex");
       const taken = new Set(current.map((item) => item.name));
       let n = 1;

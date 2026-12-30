@@ -98,7 +98,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (server && !/^[a-z_][a-z0-9_-]{0,31}@[a-zA-Z0-9.-]{1,200}$/.test(server)) throw Error("CODE_TERMINAL_SERVER_INVALID");
   const terminals = new TerminalManager({
     tmuxSocket: process.env.CODE_TMUX_SOCKET ?? "agntia-terminals", cwd: process.env.CODE_TERMINAL_CWD ?? home,
-    env: Object.fromEntries(["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "CODE_TERMINAL_SOCKET"].flatMap((name) => process.env[name] ? [[name, process.env[name]]] : [])),
+    env: Object.fromEntries(["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TMUX_TMPDIR", "CODE_TERMINAL_SOCKET"].flatMap((name) => process.env[name] ? [[name, process.env[name]]] : [])),
     ...(server ? { serverCommand: ["ssh", "-tt", "-F", "/dev/null", "-i", key, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
       "-o", "UserKnownHostsFile=" + home + "/.ssh/agntia-server-known-hosts", "-o", "ServerAliveInterval=30", server] } : {}),
   });

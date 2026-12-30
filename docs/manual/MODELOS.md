@@ -75,3 +75,5 @@ La lista fija está en [providers.ts](../../apps/server/src/code/providers.ts) y
 ### Terminal «Servidor»
 
 Entra con el usuario que diga `CODE_TERMINAL_SERVER`. Como puede tener permisos de administrador, el modelo lee ese terminal si se le pide, pero [no puede escribir en él](../../apps/server/src/code/terminal-control.ts). Solo lo abre el fundador.
+
+Corre en [su propio proceso](../../apps/computer/coder-servidor.sh), con otro usuario, otra carpeta (`/workspace/servidor`) y otra llave que los demás terminales; el puente [los junta en una sola lista](../../apps/server/src/code/terminal-client.ts). Su llave se crea en `/workspace/servidor/.ssh/agntia-server`, con el archivo `agntia-server-known-hosts` al lado. Si queda una llave de antes en la carpeta de los terminales normales, este terminal no arranca hasta que se quite.
