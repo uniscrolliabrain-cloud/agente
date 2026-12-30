@@ -134,8 +134,8 @@ export class Campus {
     for (const a of ASCENSORES) { if (Math.hypot(x - a.x - a.dx, z - a.z - a.dz) > 2.6) continue; const arriba = wy > (a.y0 + a.y1) / 2; if (Math.abs(wy - (arriba ? a.y1 : a.y0)) > 1.2) continue; return { texto: arriba ? "Bajar en ascensor" : `Subir a ${a.nombre === "mirador" ? "lo alto" : "la planta alta"}`, hacer: () => ({ x: wx, y: (arriba ? a.y0 : a.y1) + 0.05, z: wz }) }; }
     let m = null as Asiento | null, md = 1.15; const ve = (s: Asiento) => { const d = Math.hypot(s.x - x, s.z - z); if (d < md && Math.abs(s.y - wy) < 1.2) { m = s; md = d; } }; for (const [k, p] of this.piezas) if (!k.endsWith("|lejos")) for (const s of p.asientos) ve(s); for (const s of this.orilla?.asientos ?? []) ve(s);
     if (m) { const s = m; return { texto: "Sentarse", hacer: () => ({ x: s.x + ORIGEN.x, y: s.y, z: s.z + ORIGEN.z, ry: (s.ry * 180) / Math.PI, sentado: true }) }; }
-    // Saludar y acariciar: un gesto. Con Elia, además, se abre la conversación.
-    const g = this.gente.cerca(x, wy, z); if (g) return { texto: `${g.id === "elia" ? "Hablar con" : "Saludar a"} ${g.nombre}`, hacer: () => { this.alHablar?.(g); this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
+    // Saludar y acariciar: un gesto. A quien hablas es quien te contesta después.
+    const g = this.gente.cerca(x, wy, z); if (g) return { texto: `Hablar con ${g.nombre}`, hacer: () => { this.alHablar?.(g); this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
     const b = this.animales.cerca(x, z); if (b) return { texto: `Acariciar a ${b.nombre}`, hacer: () => { this.animales.acaricia(b.id); return null; } };
     return null;
   }

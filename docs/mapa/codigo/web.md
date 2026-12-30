@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 226 archivos, 23.242 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 227 archivos, 23.316 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -37,7 +37,7 @@ Entrada de la web comercial.
 
 Armazón de la aplicación y arranque.
 
-- [App.tsx](../../../apps/web/src/App.tsx) · 850 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
+- [App.tsx](../../../apps/web/src/App.tsx) · 855 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
 - [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
@@ -160,7 +160,8 @@ Espacio de regalo y familia.
 Datos y estado que comparten las pantallas.
 
 - [sharedPolling.ts](../../../apps/web/src/hooks/sharedPolling.ts) · 69 líneas · lo usan 3 — Consulta periódica compartida entre pantallas. Dentro: `createSharedPolling`.
-- [useAgentChats.ts](../../../apps/web/src/hooks/useAgentChats.ts) · 49 líneas · lo usa App.tsx — Un chat por agente en la web: quién aparece en «Chats», cuál está abierto y cómo se pasa de uno a otro. Dentro: `agentOf`, `useAgentChats`.
+- [useAgentChats.ts](../../../apps/web/src/hooks/useAgentChats.ts) · 51 líneas · lo usa App.tsx — Un chat por agente en la web: quién aparece en «Chats», cuál está abierto y cómo se pasa de uno a otro. Dentro: `agentOf`, `useAgentChats`.
+- [useAgenteJuego.ts](../../../apps/web/src/hooks/useAgenteJuego.ts) · 57 líneas · lo usa App.tsx · 1 prueba — Hablar con un agente desde el juego usando su chat de siempre: abre su conversación, manda lo dicho y devuelve lo que contesta. Dentro: `pasoDe`, `useAgenteJuego`, `Turno`, `Paso`.
 - [useAuth.ts](../../../apps/web/src/hooks/useAuth.ts) · 64 líneas · lo usan 2 — Estado de la sesión. Dentro: `useAuth`, `AuthState`.
 - [useChat.ts](../../../apps/web/src/hooks/useChat.ts) · 512 líneas · lo usan 4 — Estado del chat: enviar, recibir y mostrar. Dentro: `useChat`, `SpokenEvent`.
 - [useLiveRefresh.ts](../../../apps/web/src/hooks/useLiveRefresh.ts) · 18 líneas · lo usan 5 — Vuelve a leer mientras la pantalla está a la vista y al regresar a ella. Reutiliza el sondeo existente; la primera lectura la hace cada pantalla al abrirse. Dentro: `useLiveRefresh`.
@@ -202,7 +203,7 @@ Portada comercial.
 Utilidades: llamadas, voz, fotos, nombres y formato.
 
 - [accent.ts](../../../apps/web/src/lib/accent.ts) · 51 líneas · lo usan 2 — Color de la aplicación elegido en «Mi perfil». Dentro: `ACCENTS`, `readAccent`, `applyAccent`, `initAccent`, `AccentId`.
-- [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 32 líneas · lo usan 30 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
+- [app-bridge.ts](../../../apps/web/src/lib/app-bridge.ts) · 42 líneas · lo usan 32 · 1 prueba — Cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo en Mi Empresa. Dentro: `AppBridgeContext`, `useAppBridge`, `leaveDraft`, `takeDraft`, `onDraft`.
 - [asked-turn.ts](../../../apps/web/src/lib/asked-turn.ts) · 19 líneas · lo usa useChat.ts · 1 prueba — Recuerda lo que se pidió de verdad en un envío. Dentro: `requestOf`, `AskedTurn`.
 - [attachment-mark.ts](../../../apps/web/src/lib/attachment-mark.ts) · 7 líneas · lo usa useChat.ts · 1 prueba — Dice al agente qué archivo acompaña a un mensaje; el servidor busca esta misma marca para enseñarle la foto. Dentro: `toldToAgent`.
 - [call-ahead.ts](../../../apps/web/src/lib/call-ahead.ts) · 48 líneas · lo usa LiveCall.tsx · 1 prueba — La respuesta empieza a pensarse en la primera pausa, sin que suene nada. Dentro: `PAUSE_MS`, `CallAhead`, `AheadVerdict`, `AheadPorts`.
@@ -419,7 +420,7 @@ Tabla.
 
 Formas de los datos del servidor.
 
-- [api.ts](../../../apps/web/src/types/api.ts) · 178 líneas · lo usan 33 — Formas de los datos que envía el servidor. Dentro: `TaskStatus`, `TaskKind`, `TaskStep`, `Evidence`, `AgentTask`.
+- [api.ts](../../../apps/web/src/types/api.ts) · 178 líneas · lo usan 34 — Formas de los datos que envía el servidor. Dentro: `TaskStatus`, `TaskKind`, `TaskStep`, `Evidence`, `AgentTask`.
 
 ## apps/web/src/view
 

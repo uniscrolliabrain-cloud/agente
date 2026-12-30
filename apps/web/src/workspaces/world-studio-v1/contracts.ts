@@ -24,7 +24,7 @@ export interface WorldAsset { id: string; name: string; category: AssetCategory;
 
 export type BrainKind = "jugador" | "script" | "ia";
 export interface CharacterBrain {
-  kind: BrainKind; routine: string; personality: string; story: string; goals: string;
+  kind: BrainKind; routine: string; personality: string; story: string; goals: string; /** MENTES_V1 - lo que le pesa por dentro. */ conflict?: string;
   prompt: string; knowledge: string; memory: boolean; model: string;
 }
 /** MASTERMIND_V1 - si el personaje viene de un MCP: servidor, capacidades que puede usar y su voz. */
@@ -39,7 +39,7 @@ export interface CharacterDraft {
 export type CameraView = "orbital" | "perspectiva" | "superior" | "libre";
 export interface CameraState { view: CameraView; zoom: number; x: number; y: number }
 export type StudioMode = "editor" | "jugador";
-export interface SceneSettings { hour: number; weather: string; light: number; gravity: number; players: number; snap: boolean; names: boolean; voces?: VocesMundo; avance?: Record<string, number> }
+export interface SceneSettings { hour: number; weather: string; light: number; gravity: number; players: number; snap: boolean; names: boolean; voces?: VocesMundo; avance?: Record<string, number>; /** Las fichas de quien no es una pieza del mundo. */ mentes?: Record<string, CharacterDraft> }
 
 export type ToolId = string;
 

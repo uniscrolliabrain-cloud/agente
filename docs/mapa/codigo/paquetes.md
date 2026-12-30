@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 133 archivos, 12.537 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 133 archivos, 12.539 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -18,7 +18,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [actor-screen-catalog.ts](../../../packages/domain/src/actor-screen-catalog.ts) · 1533 líneas · lo usan 2 · 1 prueba — Catálogo generado de pantallas y sus partes. Dentro: `actorScreenAuditSource`, `actorScreenIds`, `actorScreenCategories`, `actorScreenRosterReference`, `ActorScreenId`.
 - [actor.ts](../../../packages/domain/src/actor.ts) · 118 líneas · lo usan 17 · 8 pruebas — Quién actúa: persona o agente, con sus roles. Dentro: `actorKindSchema`, `actorRoleSchema`, `actorProfileSchema`, `actorRolesSchema`, `humanActorSchema`.
 - [agent-persona.ts](../../../packages/domain/src/agent-persona.ts) · 185 líneas · lo usan 17 · 13 pruebas — Forma de la ficha de un profesional: carácter, tono, capacidades y avatar. Dentro: `agentArchetypeSchema`, `agentStatusSchema`, `agentGenderSchema`, `agentFormalitySchema`, `agentPersonalitySchema`.
-- [agent-timeline.ts](../../../packages/domain/src/agent-timeline.ts) · 54 líneas · lo usan 17 · 1 prueba — Un chat por agente: reparte las conversaciones guardadas en trozos con título, fecha y dos líneas. Dentro: `CHAT_AGENTS`, `AGENT_NAMES`, `FULL_MESSAGES`, `piecesOf`, `sentAt`.
+- [agent-timeline.ts](../../../packages/domain/src/agent-timeline.ts) · 54 líneas · lo usan 21 · 2 pruebas — Un chat por agente: reparte las conversaciones guardadas en trozos con título, fecha y dos líneas. Dentro: `CHAT_AGENTS`, `AGENT_NAMES`, `FULL_MESSAGES`, `piecesOf`, `sentAt`.
 - [agent.ts](../../../packages/domain/src/agent.ts) · 411 líneas · lo usan 50 · 53 pruebas — Forma de una tarea, sus pasos y estados, y del rol de un agente. Dentro: `ALLOWED_TASK_TRANSITIONS`, `LIVE_TASK_STATUSES`, `canTransitionTask`, `agentToneSchema`, `agentAvatarSchema`.
 - [anonimiza.ts](../../../packages/domain/src/anonimiza.ts) · 47 líneas · lo usa ethical-hacker.ts · 1 prueba — Quita de un texto lo que señala a una persona antes de que salga del espacio de su cliente. Dentro: `anonimiza`, `anonimizaTodo`.
 - [assignment.ts](../../../packages/domain/src/assignment.ts) · 105 líneas · lo usan 14 — Forma común de un encargo. Dentro: `assignmentKindSchema`, `assignmentStatusSchema`, `assignmentPlanStepSchema`, `assignmentPlanSchema`, `assignmentEvidenceSchema`.
@@ -94,9 +94,9 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [verification.ts](../../../packages/domain/src/verification.ts) · 17 líneas · lo usan 2 — Resultado de comprobar un trabajo. Dentro: `verificationResultSchema`, `VerificationResult`.
 - [view-envelope.ts](../../../packages/domain/src/view-envelope.ts) · 61 líneas · lo usan 13 · 5 pruebas — Vista lista para pintar, con sus datos. Dentro: `viewProvenanceSchema`, `viewFreshnessSchema`, `viewPermissionsSchema`, `viewSourceSchema`, `viewEnvelopeSchema`.
 - [views.ts](../../../packages/domain/src/views.ts) · 154 líneas · lo usan 14 · 3 pruebas — Descripción de una vista. Dentro: `runtimeViewSpecSchema`, `parseRuntimeViewSpec`, `RuntimeViewSpec`, `ViewKpi`, `ViewQueueItem`.
-- [voz-fx.ts](../../../packages/domain/src/voz-fx.ts) · 52 líneas · lo usan 8 · 1 prueba — Receta de una voz de personaje: qué voz base lleva y cuánto se le pone de cada efecto. Dentro: `MANDOS`, `ESCALAS`, `SIN_FX`, `vozFxSchema`, `vozDisenoSchema`.
+- [voz-fx.ts](../../../packages/domain/src/voz-fx.ts) · 52 líneas · lo usan 9 · 1 prueba — Receta de una voz de personaje: qué voz base lleva y cuánto se le pone de cada efecto. Dentro: `MANDOS`, `ESCALAS`, `SIN_FX`, `vozFxSchema`, `vozDisenoSchema`.
 - [workspace-spec.ts](../../../packages/domain/src/workspace-spec.ts) · 109 líneas · lo usan 3 — Descripción de un espacio según los datos de la empresa. Dentro: `viewKindSchema`, `columnSpecSchema`, `actionSpecSchema`, `dataSourceSpecSchema`, `provenanceChipSchema`.
-- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 89 líneas · lo usan 14 · 13 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
+- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 91 líneas · lo usan 15 · 14 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
 
 ## packages/domain/src/actors
 
