@@ -113,4 +113,6 @@ Treinta veces menos. Pidiendo dos o tres por segundo se gasta menos que hoy.
 | Con el parche 02: su prueba y los tipos de la web y del servidor | Pasan |
 | Con el parche 02: el juego real en Chromium | Tabla de V03 y V04 |
 
+**PENDIENTE:** la versión publicada dice ser `3efbe6ade`, que no aparece en la copia del repositorio que he usado. Los fallos están comprobados en `main`, no en lo publicado.
+
 **NO EJECUTADO:** batería completa con los parches, móvil de verdad, navegador contra webs reales (la red de esta sesión no deja), producción por dentro y cuánto gasta tener dos aplicaciones abiertas a la vez. No consta si el Estudio tiene su navegador encendido en producción; el de los chats sí lo está.

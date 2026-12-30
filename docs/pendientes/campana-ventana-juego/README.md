@@ -43,7 +43,7 @@ flowchart LR
 
 Las olas 2 y 3 se pueden hacer a la vez. Se puede parar después de cualquiera y lo hecho sirve.
 
-**La ola 0 merece la pena aunque no se haga nada más:** corrige fallos que ya están en producción.
+**La ola 0 merece la pena aunque no se haga nada más:** corrige fallos que ya están en `main`.
 
 ## Lo que decides tú
 
