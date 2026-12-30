@@ -138,13 +138,13 @@
       "prompt": "Portada de videojuego para público familiar: Un ladrón con antifaz y calcetines de rayas se queda congelado de puntillas con una criatura bajo el brazo; una bocina con patas le grita al oído y Gonzo se tapa los cascos riéndose.\nDibujos animados clásicos en dos dimensiones: líneas elásticas, poses exageradas, fondos de gouache, rojo tomate y crema, la explosión de luz del grito en primer plano. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
     },
     {
-      "id": "expedicion-al-huevo",
+      "id": "el-cofre-que-ronca",
       "curso": 15,
       "estilo": "cueva de exploradores",
       "refs": [],
       "size": "1536x1024",
-      "alt": "Una exploradora de bloques sale de puntillas de una cueva de cristales abrazando un huevo moteado que brilla; dos guardianes de roca roncan apoyados uno en otro.",
-      "prompt": "Portada de videojuego para público familiar: Una exploradora de bloques sale de puntillas de una cueva de cristales abrazando un huevo moteado que brilla; dos guardianes de roca roncan apoyados uno en otro.\nAventura cinematográfica en tres dimensiones: cristales esmeralda, humedad, polvo en el aire, la única luz sale del huevo, contraste fuerte, tensión y ternura.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+      "alt": "Una exploradora de bloques sale de puntillas de una cueva de cristales con un cofre de madera a la espalda, dormido, que ronca con la tapa entreabierta y la lengua fuera; dos guardianes de roca roncan también, apoyados uno en otro.",
+      "prompt": "Portada de videojuego para público familiar: Una exploradora de bloques sale de puntillas de una cueva de cristales con un cofre de madera a la espalda, dormido, que ronca con la tapa entreabierta y la lengua fuera; dos guardianes de roca roncan también, apoyados uno en otro.\nAventura cinematográfica en tres dimensiones: cristales esmeralda, humedad, polvo en el aire, una antorcha cálida, contraste fuerte, tensión y ternura.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
     },
     {
       "id": "mercado-de-criaturas",
