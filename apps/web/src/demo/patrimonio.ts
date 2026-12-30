@@ -15,6 +15,15 @@ export const demoMedios = (): { items: MediaItem[] } => ({ items: [
   pieza(8, "Presentación de la marca.mp4", "video/mp4", 184_000_000, 80, { collection: "videos", tags: ["campaña"] }),
   pieza(9, "Nota de voz.m4a", "audio/mp4", 1_400_000, 120, { collection: "audio" }),
 ] });
+/** La papelera del ejemplo: vive solo en la pestaña. */
+const tirados = new Map<string, string>(), borrados = new Set<string>();
+export const demoMediosVivos = () => ({ items: demoMedios().items.filter((m) => !tirados.has(m.id) && !borrados.has(m.id)) });
+export function demoPapelera(method: string, p: string): unknown {
+  const id = p.split("/")[3];
+  if (!id) return { items: demoMedios().items.flatMap((m) => tirados.has(m.id) ? [{ id: m.id, nombre: m.title, mimeType: m.mimeType, size: m.size, at: tirados.get(m.id)! }] : []) };
+  if (method === "PUT") tirados.set(id, new Date().toISOString()); else { tirados.delete(id); if (method === "DELETE") borrados.add(id); }
+  return { ok: true };
+}
 const inicial = (): Propuesta => ({
   id: "demo-propuesta", titulo: "Ordenar las fuentes de 1897", origen: "laia/patrimonio", destino: "main", autor: "Laia", creadaAt: hace(2), estado: "esperando", revision: 1,
   archivos: [{ ruta: "patrimonio/fuentes/procedencia.md", mas: 48, menos: 6 }, { ruta: "grafos/relaciones/relaciones.json", mas: 32, menos: 4 }, { ruta: "versiones/v12/ficha_1897.md", mas: 18, menos: 2 }, { ruta: "patrimonio/archivo/plano_1897.jpg", mas: 0, menos: 0 }],

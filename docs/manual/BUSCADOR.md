@@ -37,6 +37,7 @@ Código: `apps/server/src/engine/search/` (analizador, motor, almacenamiento), `
 
 Conocimiento tiene tres pestañas: **Mediateca**, **Buscar en todo** y **Memoria**. La mediateca guarda vídeos, reels, fotos, material de marca (guía de marca, logotipos), audio y documentos. Se sube con el botón «Subir» o arrastrando archivos; si hay una colección seleccionada, lo subido entra en ella.
 
+- Borrar: `apps/server/src/papelera-archivos.ts`, rutas en `/api/papelera`. `PUT /:id` tira, `POST /:id/recuperar` devuelve y `DELETE /:id` borra para siempre, también los bytes. Vale igual para los archivos de la empresa. Lo tirado queda cerrado a la memoria de los agentes.
 - Servidor: `apps/server/src/media-routes.ts`, rutas `GET/POST /api/mediateca` y `PATCH /api/mediateca/:id`. Los bytes se guardan con el almacén de archivos existente (`files.ts`, importación durable con huella SHA-256); la ficha (`records`, tipo `media-items`) guarda colección, título, descripción y etiquetas.
 - Vídeo y audio admiten hasta 200 MB (`AGNTIA_MEDIA_MAX_MB`); solo la ruta de subida de la mediateca acepta ese tamaño, el resto sigue limitado a 12 MB. Se reproducen en la página con saltos (cabecera `Range`).
 - El rastreador indexa las fichas de la mediateca (tipo `medio`); cada una solo se devuelve a su dueño.

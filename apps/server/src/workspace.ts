@@ -961,8 +961,8 @@ export class WorkspaceService {
       "imports",
       reference,
     );
-    if (cached && cached.connectionId === connection.id)
-      return this.files.signed(owner, await this.files.get(owner, cached.artifactId));
+    const kept = cached && cached.connectionId === connection.id ? await this.files.get(owner, cached.artifactId).catch(() => null) : null;
+    if (kept) return this.files.signed(owner, kept); // si se borró, se trae otra vez
     // SAFE_ATTACHMENT_REF — el filename puede contener ":" porque encodeURIComponent no lo
 // escapa. Partimos por los dos primeros ":" y dejamos el resto intacto.
 const firstColon = reference.indexOf(":");

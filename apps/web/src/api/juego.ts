@@ -4,6 +4,8 @@ import { apiFetch } from "./client";
 
 export type Quien = "maya" | "gonzo";
 export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null; enLinea: boolean }
+/** CORONA_DENTRO_V1 - lo que va bajo cada nombre en la portada. La corona dice quién está dentro ahora, no quién dirige. */
+export const rotulo = (p: Pick<Persona, "dirige" | "enLinea">) => `${p.dirige ? "Papá" : "Hijo"}${p.enLinea ? " 👑" : ""}`;
 export interface Mensaje { id: string; de: string; texto: string; at: string }
 /** Solo le llegan a quien dirige. */
 export interface Aviso { id: string; titulo: string; texto: string; at: string; leido: boolean; persona?: string; chat?: string }
