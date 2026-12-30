@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-814 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+815 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -68,6 +68,7 @@
 
 ## apps/web/tests
 
+- [acciones-y-salidas.test.ts](../../../apps/web/tests/acciones-y-salidas.test.ts) · 7 — Atrás no da vueltas: volver a un sitio borra lo de después
 - [agenda-model.test.ts](../../../apps/web/tests/agenda-model.test.ts) · 4 — semana de lunes a domingo, con cambio de año y de hora
 - [ajustes-scroll.test.ts](../../../apps/web/tests/ajustes-scroll.test.ts) · 2 — las tres vistas de Espacio de juegos van en el contenedor que se desliza
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match

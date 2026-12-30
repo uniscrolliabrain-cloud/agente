@@ -7,16 +7,18 @@ import { lightPhoto } from "../../lib/foto-ligera";
 import { dayOf } from "../drive-v1/modelo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
+import Acciones from "../piel-v1/Acciones";
+import { deDireccion } from "../piel-v1/envio";
 import Cuenta from "./Cuenta";
 import Memoria from "./Memoria";
 import "../piel-v1/espacio.css";
 
 type Tab = "muro" | "yo" | "memoria" | "equipo" | "cuenta";
-const TABS: [Tab, string][] = [["muro", "Muro"], ["yo", "Mi perfil"], ["memoria", "Memoria"], ["equipo", "Personas"], ["cuenta", "Mi cuenta"]];
+const TABS: [Tab, string][] = [["yo", "Mi perfil"], ["muro", "Muro"], ["memoria", "Memoria"], ["equipo", "Personas"], ["cuenta", "Mi cuenta"]];
 export function Cara({ person, size = 44 }: { person: { nombre: string; foto: string | null }; size?: number }) { return <span className="es-photo" style={{ width: size, height: size, fontSize: size * .4 }} aria-hidden="true">{person.foto ? <img src={person.foto} alt="" /> : (person.nombre.trim()[0] ?? "·").toUpperCase()}</span>; }
 
 export default function Perfil() {
-  const bridge = useAppBridge(), [tab, setTab] = useState<Tab>(() => { const cuenta = sessionStorage.getItem("agntia_perfil") === "cuenta"; sessionStorage.removeItem("agntia_perfil"); return cuenta ? "cuenta" : "muro"; }), [other, setOther] = useState<string | null>(null);
+  const bridge = useAppBridge(), [tab, setTab] = useState<Tab>(() => { const cuenta = sessionStorage.getItem("agntia_perfil") === "cuenta"; sessionStorage.removeItem("agntia_perfil"); return cuenta ? "cuenta" : "yo"; }), [other, setOther] = useState<string | null>(null);
   // Desde Ajustes se llega directo a la cuenta, también si esta pantalla ya estaba abierta.
   useEffect(() => { const go = () => { sessionStorage.removeItem("agntia_perfil"); setOther(null); setTab("cuenta"); }; window.addEventListener("agntia:cuenta", go); return () => window.removeEventListener("agntia:cuenta", go); }, []);
   return (
@@ -50,7 +52,7 @@ function Pagina({ id, onPerson }: { id?: string; onPerson: (id: string) => void 
         {bad && <p className="pz-error" role="alert">{bad}</p>}
       </section>
       <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo(f); }} />
-      <Muro of={p.id} write={p.mio} onPerson={(x) => { if (x !== p.id) onPerson(x); }} />
+      <Muro of={p.id} write={p.mio} {...(p.mio ? { onEditar: () => setEdit(true) } : {})} onPerson={(x) => { if (x !== p.id) onPerson(x); }} />
       {edit && <Editar p={p} onClose={() => setEdit(false)} onDone={(n) => { setP(n); setEdit(false); }} />}
     </>
   );
@@ -61,7 +63,8 @@ function Editar({ p, onClose, onDone }: { p: Profile; onClose: () => void; onDon
   const field = (k: "titular" | "telefono" | "ciudad" | "web", label: string, max: number, mode?: "tel" | "url") => <label className="pz-field"><span>{label}</span><input value={v[k]} maxLength={max} inputMode={mode} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>;
   return <Hoja title="Tu perfil" onClose={onClose}>{field("titular", "A qué te dedicas", 120)}<label className="pz-field"><span>Sobre ti</span><textarea rows={4} maxLength={3000} value={v.sobre} onChange={(e) => setV({ ...v, sobre: e.target.value })} /></label>{field("telefono", "Teléfono", 40, "tel")}{field("ciudad", "Ciudad", 80)}{field("web", "Página web", 300, "url")}{bad && <p className="pz-error" role="alert">{bad}</p>}<button type="button" className="pz-main" disabled={busy} onClick={() => void save()}>Guardar</button></Hoja>;
 }
-function Muro({ of, write, onPerson }: { of?: string; write: boolean; onPerson: (id: string) => void }) {
+function Muro({ of, write, onPerson, onEditar }: { of?: string; write: boolean; onPerson: (id: string) => void; onEditar?: () => void }) {
+  const caja = useRef<HTMLTextAreaElement>(null);
   const [items, setItems] = useState<WallPost[] | null>(null), [next, setNext] = useState<string | null>(null), [bad, setBad] = useState(""), [text, setText] = useState(""), [photo, setPhoto] = useState(""), [busy, setBusy] = useState(false), [was, setWas] = useState<string | null>(null), [gone, setGone] = useState<string | null>(null), id = useRef(crypto.randomUUID()), pick = useRef<HTMLInputElement>(null), ai = useAsk();
   const load = useCallback(async (antes?: string, signal?: AbortSignal) => { const r = await wall({ de: of, antes }, signal); setItems((old) => antes ? [...old ?? [], ...r.items] : r.items); setNext(r.siguiente); }, [of]);
   useEffect(() => { const c = new AbortController(); load(undefined, c.signal).catch((e) => { if (!c.signal.aborted) setBad(said(e)); }); return () => c.abort(); }, [load]);
@@ -71,7 +74,7 @@ function Muro({ of, write, onPerson }: { of?: string; write: boolean; onPerson: 
   return (
     <>
       <div className="es-body">
-        {write && <div className="es-write"><textarea value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} placeholder="¿Qué quieres contar al equipo?" aria-label="Publicación nueva" />{photo && <img src={photo} alt="Foto elegida" />}<div className="pz-wrap" style={{ justifyContent: "space-between" }}>{photo ? <button type="button" className="pz-second" onClick={() => setPhoto("")}><X size={16} /> Quitar foto</button> : <button type="button" className="pz-second" onClick={() => pick.current?.click()}><ImageIcon size={17} /> Foto</button>}<button type="button" className="pz-main" disabled={busy || (!text.trim() && !photo)} onClick={() => void publish()}>Publicar</button></div></div>}
+        {write && <div className="es-write"><textarea ref={caja} value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} placeholder="¿Qué quieres contar al equipo?" aria-label="Publicación nueva" />{photo && <img src={photo} alt="Foto elegida" />}<div className="pz-wrap" style={{ justifyContent: "space-between" }}>{photo ? <button type="button" className="pz-second" onClick={() => setPhoto("")}><X size={16} /> Quitar foto</button> : <button type="button" className="pz-second" onClick={() => pick.current?.click()}><ImageIcon size={17} /> Foto</button>}<button type="button" className="pz-main" disabled={busy || (!text.trim() && !photo)} onClick={() => void publish()}>Publicar</button></div></div>}
         <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void run(async () => setPhoto(await lightPhoto(f, 1600, 1_000_000))); }} />
         {bad && <p className="pz-error" role="alert">{bad}</p>}
         {items?.map((p) => <Publicacion key={p.id} p={p} onPerson={onPerson} onChange={put} onBad={setBad} onRemove={() => setGone(p.id)} />)}
@@ -79,6 +82,9 @@ function Muro({ of, write, onPerson }: { of?: string; write: boolean; onPerson: 
         {next && <div className="pz-wrap" style={{ paddingTop: 16 }}><button type="button" className="pz-second" disabled={busy} onClick={() => void run(() => load(next))}>Ver más</button></div>}
       </div>
       {write && <Pedir hint="Dile a la IA qué quieres contar" busy={ai.busy} onStop={ai.stop} onAsk={(q) => { setBad(""); void ai.run(async (signal) => { const before = text, r = await draftPost(q, before, signal); setWas(before); setText(r.texto); }, setBad); }}>{was !== null && <Hecho actions={<><button type="button" className="pz-second" onClick={() => setWas(null)}>Vale</button><button type="button" className="pz-second" onClick={() => { setText(was); setWas(null); }}>Deshacer</button></>}>Te lo he dejado escrito arriba. Se publica cuando toques «Publicar».</Hecho>}</Pedir>}
+      {items && <Acciones nombre={of ? "tu muro" : "el muro"} {...(write ? { crear: { dice: "Publicar algo", haz: () => { caja.current?.scrollIntoView({ block: "center" }); caja.current?.focus({ preventScroll: true }); } } } : {})} editarYa={onEditar}
+        cosas={items.map((p) => ({ id: p.id, nombre: p.texto || "Una foto", detalle: `${p.autor.nombre} · ${dayOf(p.at)}` }))} {...(write ? { borrar: { vale: (id: string) => Boolean(items.find((p) => p.id === id)?.mio), aviso: () => "Se borra para todos y no se puede recuperar.", haz: async (id: string) => { await removePost(id); setItems((all) => all?.filter((x) => x.id !== id) ?? null); } } } : {})}
+        enviar={(id) => { const p = items.find((x) => x.id === id)!; return { titulo: `Publicación de ${p.autor.nombre}`, texto: p.texto, ...(p.foto ? { mime: "image/jpeg", archivo: deDireccion(p.foto, "publicacion.jpg", "image/jpeg") } : {}) }; }} />}
       {gone && <Hoja title="¿Borrar esta publicación?" onClose={() => setGone(null)}><p className="pz-quiet">Se borra para todos y no se puede recuperar.</p><div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => void run(async () => { await removePost(gone); setItems((all) => all?.filter((x) => x.id !== gone) ?? null); setGone(null); })}>Borrar</button><button type="button" className="pz-second" onClick={() => setGone(null)}>No, dejarla</button></div></Hoja>}
     </>
   );

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ListChecks, Plus, Search } from "lucide-react";
 import { listAgents } from "../../api/agents";
+import { controlTask } from "../../api/tasks";
 import { ApiError, apiFetch, captureSession } from "../../api/client";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useTalkTo } from "../../hooks/useTalkTo";
@@ -11,6 +12,7 @@ import { groupSchedule, scheduledWork } from "../../product/work/schedule";
 import { projectRuntimeTask } from "../../product/work/task-projection";
 import { professionalOf } from "../agenda-v1/model";
 import { Foto } from "../piel-v1/Piel";
+import Acciones from "../piel-v1/Acciones";
 import { validatePage, type TaskCursor, type TaskRow } from "./live-task-model";
 
 const GROUPS: readonly [Stage, string][] = [["review", "Te esperan"], ["running", "En marcha"], ["pending", "Por empezar"], ["interrupted", "No salieron"], ["done", "Terminadas"], ["unknown", "Sin confirmar"]];
@@ -83,6 +85,9 @@ export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario"
         : <div className="cu-groups cu-board">{GROUPS.filter(([s]) => groups[s].length).map(([stage, name]) => { const all = groups[stage], list = open.includes(stage) ? all : all.slice(0, SHOWN); return (
           <section className="cu-group" key={stage}><h2>{name} <small>{all.length}</small></h2>{list.map((i) => row(i, when(i.updatedAt)))}
             {all.length > list.length && <div className="cu-more"><button type="button" className="pz-second" onClick={() => setOpen((o) => [...o, stage])}>Ver las {all.length}</button></div>}</section>); })}</div>}
+      {state !== "error" && <Acciones nombre="tus tareas" {...(talk ? { crear: { dice: "Encargar algo", haz: () => talk("Quiero encargar un trabajo: ") } } : {})} cosas={items.map((i) => ({ id: i.ref.id, nombre: i.title, detalle: [i.assignee?.name, workStatusLabel(i)].filter(Boolean).join(" · ") }))}
+        {...(bridge ? { editar: (id: string) => bridge.openTask(id) } : {})} borrar={{ dice: "Cancelar la tarea", vale: (id) => { const s = rows.find((t) => t.id === id)?.status ?? ""; return !["completed", "failed", "cancelled", "done"].includes(s); }, aviso: () => "Tu equipo deja de trabajar en ella. Lo que ya haya hecho se queda.", haz: async (id) => { await controlTask(id, "cancel"); refresh(true); } }}
+          enviar={(id) => { const i = items.find((x) => x.ref.id === id)!; return { titulo: i.title, texto: `Tarea${i.assignee ? ` de ${i.assignee.name}` : ""}. ${workStatusLabel(i)}.` }; }} />}
       {cursor && state !== "error" && rows.length > 0 && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? "Un momento…" : "Ver tareas más antiguas"}</button></div>}
     </div>
   );

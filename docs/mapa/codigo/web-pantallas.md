@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 330 archivos, 35.944 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 336 archivos, 36.289 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -14,13 +14,13 @@ Registro de las pantallas grandes de la app.
 Agenda del equipo, tablero del fundador y tarjetas de sprints.
 
 - [AgendaSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaSheet.tsx) · 77 líneas · lo usa AgendaWorkspace.tsx — Hoja para crear, cambiar, cerrar o borrar una tarea. Dentro: `AgendaSheet`.
-- [AgendaWorkspace.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaWorkspace.tsx) · 248 líneas · lo usa visual-composition.tsx — La semana del equipo, uno a uno, y el tablero de quien dirige la empresa. Dentro: `newId`, `AgendaWorkspace`.
+- [AgendaWorkspace.tsx](../../../apps/web/src/workspaces/agenda-v1/AgendaWorkspace.tsx) · 254 líneas · lo usa visual-composition.tsx — La semana del equipo, uno a uno, y el tablero de quien dirige la empresa. Dentro: `newId`, `AgendaWorkspace`.
 - [ChatCard.tsx](../../../apps/web/src/workspaces/agenda-v1/ChatCard.tsx) · 35 líneas · lo usan 2 — Lo común de las tarjetas que un profesional deja en la conversación: quién, qué y cuándo se leen. Dentro: `ChatCard`, `useTurnEnd`.
 - [MemoryDoubts.tsx](../../../apps/web/src/workspaces/agenda-v1/MemoryDoubts.tsx) · 45 líneas · lo usan 2 — La pregunta de memoria con botones: qué vale, lo nuevo o lo de antes. Dentro: `MemoryDoubts`.
 - [ProfessionalSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/ProfessionalSheet.tsx) · 130 líneas · lo usan 4 — Su historia, cómo trabaja y qué ha hecho de verdad. Dentro: `ProfessionalSheet`.
 - [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 50 líneas · lo usan 8 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
 - [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 223 líneas · lo usan 3 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
-- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 24 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
+- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 25 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
 - [useSheet.ts](../../../apps/web/src/workspaces/agenda-v1/useSheet.ts) · 21 líneas · lo usan 8 — Foco, Escape y tabulador de las hojas de la agenda. Dentro: `useSheet`.
 
 ## apps/web/src/workspaces/analytics-v1
@@ -81,7 +81,7 @@ Cartera: contactos, clientes y proyectos.
 
 - [DetailContent.tsx](../../../apps/web/src/workspaces/cartera-v1/DetailContent.tsx) · 3 líneas · lo usa PortfolioWorkspace.tsx — Detalle de una ficha de Cartera. Dentro: `DetailContent`.
 - [LeadShelf.tsx](../../../apps/web/src/workspaces/cartera-v1/LeadShelf.tsx) · 40 líneas · lo usa LivePortfolio.tsx — Los negocios que la empresa ha aceptado, listos para trabajar con Marcos. Dentro: `LeadShelf`.
-- [LivePortfolio.tsx](../../../apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx) · 93 líneas · lo usa PortfolioWorkspace.tsx — Cartera con datos de la empresa. Dentro: `LivePortfolio`.
+- [LivePortfolio.tsx](../../../apps/web/src/workspaces/cartera-v1/LivePortfolio.tsx) · 97 líneas · lo usa PortfolioWorkspace.tsx — Cartera con datos de la empresa. Dentro: `LivePortfolio`.
 - [PortfolioWorkspace.tsx](../../../apps/web/src/workspaces/cartera-v1/PortfolioWorkspace.tsx) · 5 líneas · lo usa visual-composition.tsx — Cartera de demostración. Dentro: `PortfolioWorkspace`.
 - [ProjectContent.tsx](../../../apps/web/src/workspaces/cartera-v1/ProjectContent.tsx) · 34 líneas · lo usa LivePortfolio.tsx — Lo que hay dentro de un proyecto: de qué va, cómo está, sus notas y lo entregado. Dentro: `ProjectContent`.
 - [Shelf.tsx](../../../apps/web/src/workspaces/cartera-v1/Shelf.tsx) · 3 líneas · lo usa PortfolioWorkspace.tsx — Fila de fichas. Dentro: `Shelf`.
@@ -159,7 +159,7 @@ Comunicación: correo, WhatsApp y teléfono.
 
 - [Comunicacion.tsx](../../../apps/web/src/workspaces/comunicacion-v1/Comunicacion.tsx) · 25 líneas · lo usa visual-composition.tsx — Un solo sitio para hablar con la gente: correo, WhatsApp y teléfono. Dentro: `Comunicacion`.
 - [DraftCard.tsx](../../../apps/web/src/workspaces/comunicacion-v1/DraftCard.tsx) · 20 líneas · lo usan 2 — Un borrador por aprobar o programado. Sale en la bandeja y dentro de su conversación. Dentro: `DraftCard`.
-- [Mail.tsx](../../../apps/web/src/workspaces/comunicacion-v1/Mail.tsx) · 171 líneas · lo usa Comunicacion.tsx — La bandeja de correo. Todo sale de api/correo.ts: aquí solo se enseña y se elige. Dentro: `Mail`.
+- [Mail.tsx](../../../apps/web/src/workspaces/comunicacion-v1/Mail.tsx) · 175 líneas · lo usa Comunicacion.tsx — La bandeja de correo. Todo sale de api/correo.ts: aquí solo se enseña y se elige. Dentro: `Mail`.
 - [MailThread.tsx](../../../apps/web/src/workspaces/comunicacion-v1/MailThread.tsx) · 79 líneas · lo usan 2 — Una conversación de correo: leer, resumir y contestar. Dentro: `BackButton`, `MailThread`.
 - [WhatsApp.tsx](../../../apps/web/src/workspaces/comunicacion-v1/WhatsApp.tsx) · 48 líneas · lo usa Comunicacion.tsx — WhatsApp con la misma lista que el correo. En una empresa real solo se lee: responder aún no está abierto. Dentro: `WhatsApp`.
 - [comunicacion.css](../../../apps/web/src/workspaces/comunicacion-v1/comunicacion.css) · 182 líneas · lo usa Comunicacion.tsx — Tokens CLARO_V3/OSCURO_V3. Letra grande, aire y una sola cosa cada vez.
@@ -197,7 +197,7 @@ Explorador de documentos.
 - [DocumentPreview.tsx](../../../apps/web/src/workspaces/documents-explorer/DocumentPreview.tsx) · 13 líneas · lo usa DocumentsExplorer.tsx — Vista previa de ejemplo. Dentro: `DocumentPreview`.
 - [DocumentsExplorer.tsx](../../../apps/web/src/workspaces/documents-explorer/DocumentsExplorer.tsx) · 35 líneas · lo usa visual-composition.tsx — Explorador de documentos de demostración. Dentro: `DocumentsExplorer`.
 - [ExplorerParts.tsx](../../../apps/web/src/workspaces/documents-explorer/ExplorerParts.tsx) · 5 líneas · lo usa DocumentsExplorer.tsx — Carpetas y filas del explorador. Dentro: `FolderTile`, `FileRow`.
-- [LiveDocumentsExplorer.tsx](../../../apps/web/src/workspaces/documents-explorer/LiveDocumentsExplorer.tsx) · 76 líneas · lo usa DocumentsExplorer.tsx — Explorador con los documentos de la empresa. Dentro: `LiveDocumentsExplorer`.
+- [LiveDocumentsExplorer.tsx](../../../apps/web/src/workspaces/documents-explorer/LiveDocumentsExplorer.tsx) · 79 líneas · lo usa DocumentsExplorer.tsx — Explorador con los documentos de la empresa. Dentro: `LiveDocumentsExplorer`.
 - [explorer.css](../../../apps/web/src/workspaces/documents-explorer/explorer.css) · 56 líneas · lo usa DocumentsExplorer.tsx — Estilos del explorador.
 - [live-document-model.ts](../../../apps/web/src/workspaces/documents-explorer/live-document-model.ts) · 9 líneas · lo usan 3 · 1 prueba — Comprueba los documentos que llegan. Dentro: `validateDocumentPage`, `DocumentRow`, `DocumentCursor`, `DocumentPage`.
 - [model.ts](../../../apps/web/src/workspaces/documents-explorer/model.ts) · 21 líneas · lo usan 4 — Carpetas y documentos inventados. Dentro: `folders`, `initialDocs`, `pathOf`, `normalize`, `size`.
@@ -208,11 +208,12 @@ Explorador de documentos.
 Drive propio.
 
 - [Documento.tsx](../../../apps/web/src/workspaces/drive-v1/Documento.tsx) · 121 líneas · lo usa Drive.tsx — Escribir como en un procesador de textos, con la IA dentro. Se guarda solo. Dentro: `Documento`.
-- [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 147 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
+- [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 155 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
 - [Firma.tsx](../../../apps/web/src/workspaces/drive-v1/Firma.tsx) · 31 líneas · lo usa LectorPdf.tsx — La firma se hace con el dedo. Vive solo en la memoria de esta pestaña: ni se guarda aparte ni la usa la IA. Dentro: `trim`, `Firma`, `Trazo`.
 - [LectorPdf.tsx](../../../apps/web/src/workspaces/drive-v1/LectorPdf.tsx) · 75 líneas · lo usa Drive.tsx — Leer, subrayar, escribir encima, rellenar y firmar a mano (EmbedPDF, MIT). Todo pasa en el navegador: nada sale a otras webs. Dentro: `viewerConfig`, `LectorPdf`.
 - [Versiones.tsx](../../../apps/web/src/workspaces/drive-v1/Versiones.tsx) · 21 líneas · lo usa Drive.tsx — Las versiones guardadas de un archivo: encenderlas, verlas y volver a una. Dentro: `Versiones`.
 - [editor.ts](../../../apps/web/src/workspaces/drive-v1/editor.ts) · 21 líneas · lo usa Documento.tsx · 1 prueba — Qué sabe hacer el editor (Tiptap, MIT). Es lo mismo que el servidor acepta guardar. Dentro: `extensions`, `tidy`, `webLink`.
+- [enviar.ts](../../../apps/web/src/workspaces/drive-v1/enviar.ts) · 19 líneas · lo usan 2 · 1 prueba — Prepara un archivo o un documento de Drive para mandarlo a un agente, a redes o a la mediateca. Dentro: `escritoDe`, `envioDe`.
 - [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 56 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Icono`, `Compartir`, `Mover`, `Elegir`.
 - [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 16 líneas · lo usan 10 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
 
@@ -239,7 +240,7 @@ Escritorio de aplicaciones actual.
 Clientes, compras, gastos, inventario, contratos y personal.
 
 - [Extras.tsx](../../../apps/web/src/workspaces/fichas-v1/Extras.tsx) · 38 líneas · lo usan 2 — Lo que hace especial a cada sitio: avanzar, repetir, seguir pasos, recordar, publicar y enseñar al cliente. Dentro: `Avance`, `Extras`, `Contacto`.
-- [Fichas.tsx](../../../apps/web/src/workspaces/fichas-v1/Fichas.tsx) · 113 líneas · lo usa visual-composition.tsx — Lo que guarda la empresa. Cada aplicación abre con su propia pantalla (Vistas.tsx); la lista y la ficha son comunes. Dentro: `Fichas`.
+- [Fichas.tsx](../../../apps/web/src/workspaces/fichas-v1/Fichas.tsx) · 121 líneas · lo usa visual-composition.tsx — Lo que guarda la empresa. Cada aplicación abre con su propia pantalla (Vistas.tsx); la lista y la ficha son comunes. Dentro: `Fichas`.
 - [Gestoria.tsx](../../../apps/web/src/workspaces/fichas-v1/Gestoria.tsx) · 22 líneas · lo usa Fichas.tsx — El repaso de la gestoría de cada aplicación. Solo aparece si la gestoría está unida a la empresa. Dentro: `Gestoria`.
 - [VistaPiezas.tsx](../../../apps/web/src/workspaces/fichas-v1/VistaPiezas.tsx) · 15 líneas · lo usan 3 — Piezas que comparten las pantallas de cada aplicación, y lo que cada una recibe. Dentro: `Bloque`, `Nada`, `Aviso`, `VistaProps`.
 - [Vistas.tsx](../../../apps/web/src/workspaces/fichas-v1/Vistas.tsx) · 122 líneas · lo usa Fichas.tsx — Cada aplicación con la pantalla que pide su trabajo. Los datos y la ficha son los de siempre; «Lista» sigue a un toque. Dentro: `nombreVista`, `Vista`.
@@ -266,7 +267,7 @@ Pantalla de Formación.
 
 Hojas de cálculo.
 
-- [SheetWorkspace.tsx](../../../apps/web/src/workspaces/hojas-v1/SheetWorkspace.tsx) · 163 líneas · lo usa visual-composition.tsx — La hoja de cálculo abierta: cuadrícula, fórmulas, pestañas y guardado automático. Dentro: `SheetWorkspace`.
+- [SheetWorkspace.tsx](../../../apps/web/src/workspaces/hojas-v1/SheetWorkspace.tsx) · 168 líneas · lo usa visual-composition.tsx — La hoja de cálculo abierta: cuadrícula, fórmulas, pestañas y guardado automático. Dentro: `SheetWorkspace`.
 - [hojas.css](../../../apps/web/src/workspaces/hojas-v1/hojas.css) · 41 líneas · lo usa SheetWorkspace.tsx — Estilos de las hojas de cálculo.
 
 ## apps/web/src/workspaces/knowledge-v1
@@ -277,7 +278,7 @@ Conocimiento: biblioteca, mediateca, memoria y buscador.
 - [BuscadorTodo.tsx](../../../apps/web/src/workspaces/knowledge-v1/BuscadorTodo.tsx) · 59 líneas · lo usa KnowledgeWorkspace.tsx — "Buscar en todo": repositorios, chats y mediateca en una sola caja. Dentro: `BuscadorTodo`.
 - [KnowledgeWorkspace.tsx](../../../apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.tsx) · 74 líneas · lo usa visual-composition.tsx — Conocimiento: biblioteca, búsqueda y mediateca. Dentro: `KnowledgeWorkspace`.
 - [LibraryHome.tsx](../../../apps/web/src/workspaces/knowledge-v1/LibraryHome.tsx) · 17 líneas · lo usa KnowledgeWorkspace.tsx — Portada de la biblioteca. Dentro: `recentIds`, `notebookIds`, `attentionIds`, `LibraryHero`, `LibraryHome`.
-- [Mediateca.tsx](../../../apps/web/src/workspaces/knowledge-v1/Mediateca.tsx) · 213 líneas · lo usa KnowledgeWorkspace.tsx — Biblioteca de Conocimiento: vídeos, reels, fotos, marca, audio y documentos. Dentro: `Mediateca`.
+- [Mediateca.tsx](../../../apps/web/src/workspaces/knowledge-v1/Mediateca.tsx) · 218 líneas · lo usa KnowledgeWorkspace.tsx — Biblioteca de Conocimiento: vídeos, reels, fotos, marca, audio y documentos. Dentro: `Mediateca`.
 - [RealKnowledge.tsx](../../../apps/web/src/workspaces/knowledge-v1/RealKnowledge.tsx) · 65 líneas · lo usa KnowledgeWorkspace.tsx — Conocimiento guardado por los agentes. Dentro: `RealKnowledge`.
 - [StudyPanel.tsx](../../../apps/web/src/workspaces/knowledge-v1/StudyPanel.tsx) · 22 líneas · lo usa RealKnowledge.tsx — Relaciones entre recuerdos. Dentro: `StudyPanel`.
 - [knowledge-read-model.ts](../../../apps/web/src/workspaces/knowledge-v1/knowledge-read-model.ts) · 18 líneas · lo usan 3 · 1 prueba — Comprueba y nombra los recuerdos que llegan. Dentro: `memoryKinds`, `memoryLabels`, `validRef`, `validateList`, `validateDetail`.
@@ -323,13 +324,14 @@ Observabilidad.
 
 Patrimonio: archivos juntos, grafo, Neo, Sala, fichas, historial, siete versiones de un documento y propuestas de cambio.
 
-- [Archivos.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Archivos.tsx) · 70 líneas · lo usa Patrimonio.tsx — Todos los archivos: por tipo, en lista o en cuadrícula, ordenados y con buscador a pantalla completa. Dentro: `Archivos`.
+- [AccionesPiezas.tsx](../../../apps/web/src/workspaces/patrimonio-v1/AccionesPiezas.tsx) · 17 líneas · lo usan 2 — El botón de crear, editar, borrar y enviar para las piezas del patrimonio: las de Drive y las de la empresa. Dentro: `AccionesPiezas`.
+- [Archivos.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Archivos.tsx) · 72 líneas · lo usa Patrimonio.tsx — Todos los archivos: por tipo, en lista o en cuadrícula, ordenados y con buscador a pantalla completa. Dentro: `Archivos`.
 - [Cara.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Cara.tsx) · 9 líneas · lo usan 3 — La cara de un agente en el taller: su foto o su inicial, con su color. Dentro: `Cara`.
 - [EditarFicha.tsx](../../../apps/web/src/workspaces/patrimonio-v1/EditarFicha.tsx) · 56 líneas · lo usan 2 — La ficha de un archivo: a mano o con IA. Enseña las tarjetas en las que se convierte para que los agentes la encuentren. Dentro: `lista`, `EditarFicha`.
 - [Grafo.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Grafo.tsx) · 23 líneas · lo usa Patrimonio.tsx — El grafo del patrimonio: el emblema en el centro y alrededor lo que hay. Tocar un nudo abre sus archivos. Dentro: `Grafo`.
 - [Montar.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Montar.tsx) · 28 líneas · lo usa Taller.tsx — Montar una versión con lo mejor de cada agente: se toca un párrafo y se elige de quién es. Dentro: `Montar`.
 - [Neo.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Neo.tsx) · 65 líneas · lo usa Patrimonio.tsx — Viajar por lo que sabe la empresa: algo en el centro, lo que está unido a ello alrededor. Dentro: `Neo`.
-- [Patrimonio.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Patrimonio.tsx) · 93 líneas · lo usa visual-composition.tsx — La portada del patrimonio: grafo, colecciones, historial, lo reciente y las propuestas de cambio. Dentro: `Patrimonio`.
+- [Patrimonio.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Patrimonio.tsx) · 95 líneas · lo usa visual-composition.tsx — La portada del patrimonio: grafo, colecciones, historial, lo reciente y las propuestas de cambio. Dentro: `Patrimonio`.
 - [Propuesta.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Propuesta.tsx) · 60 líneas · lo usa Patrimonio.tsx — Una propuesta de cambio: qué cambia, qué comprueba el kernel y la decisión de la persona. Dentro: `DICHO`, `Propuesta`.
 - [Recorrido.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Recorrido.tsx) · 46 líneas · lo usa Taller.tsx — El flujo como un plano de metro: siete líneas salen del original, pasan por sus SOP y por JEV, y solo llegan las que dan la nota. Dentro: `Recorrido`.
 - [Sala.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Sala.tsx) · 117 líneas · lo usa Patrimonio.tsx — La sala del patrimonio: explorar todo lo que sabe la empresa, decidir lo propuesto, hacer mapas y expedientes, y poner al equipo a trabajar con una frase. Dentro: `Sala`.
@@ -338,7 +340,7 @@ Patrimonio: archivos juntos, grafo, Neo, Sala, fichas, historial, siete versione
 - [SalaTaller.tsx](../../../apps/web/src/workspaces/patrimonio-v1/SalaTaller.tsx) · 43 líneas · lo usa Sala.tsx — Repasos, archivos de golpe y versiones guardadas del patrimonio. Dentro: `Repasar`, `Golpe`, `Versiones`.
 - [Taller.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Taller.tsx) · 88 líneas · lo usa Patrimonio.tsx — El taller de un archivo: siete versiones, una por agente. Notas, comparar, montar y flujo. Dentro: `Taller`.
 - [ficha.css](../../../apps/web/src/workspaces/patrimonio-v1/ficha.css) · 10 líneas · lo usa EditarFicha.tsx — El editor de la ficha y sus tarjetas.
-- [modelo.ts](../../../apps/web/src/workspaces/patrimonio-v1/modelo.ts) · 62 líneas · lo usan 11 · 1 prueba — Junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Dentro: `TIPOS`, `nombreTipo`, `ORDENES`, `extension`, `tipoDe`.
+- [modelo.ts](../../../apps/web/src/workspaces/patrimonio-v1/modelo.ts) · 62 líneas · lo usan 12 · 1 prueba — Junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Dentro: `TIPOS`, `nombreTipo`, `ORDENES`, `extension`, `tipoDe`.
 - [neo.css](../../../apps/web/src/workspaces/patrimonio-v1/neo.css) · 28 líneas · lo usan 2 — Siempre de noche: un cielo, lo que miras en el centro y lo unido en órbita.
 - [patrimonio.css](../../../apps/web/src/workspaces/patrimonio-v1/patrimonio.css) · 80 líneas · lo usa Patrimonio.tsx — Archivos, grafo y propuestas. Usa los colores de piel.css; el dorado, uno por pantalla.
 - [piezas.tsx](../../../apps/web/src/workspaces/patrimonio-v1/piezas.tsx) · 84 líneas · lo usan 6 — Lo que se repite: cabecera, dibujo de cada archivo, su tarjeta, sus opciones y las pestañas. Dentro: `Cabeza`, `Pestanas`, `Dibujo`, `medida`, `Tarjeta`.
@@ -354,7 +356,7 @@ Perfil y cuenta.
 
 - [Cuenta.tsx](../../../apps/web/src/workspaces/perfil-v1/Cuenta.tsx) · 52 líneas · lo usa Perfil.tsx — Tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo. Dentro: `Cuenta`.
 - [Memoria.tsx](../../../apps/web/src/workspaces/perfil-v1/Memoria.tsx) · 72 líneas · lo usa Perfil.tsx — Lo que los agentes recuerdan de ti: verlo, corregirlo, tenerlo a mano y olvidarlo. Dentro: `Memoria`.
-- [Perfil.tsx](../../../apps/web/src/workspaces/perfil-v1/Perfil.tsx) · 99 líneas · lo usa visual-composition.tsx — La página de cada persona y el muro de la empresa. Solo se ve dentro de ella. Dentro: `Cara`, `Perfil`.
+- [Perfil.tsx](../../../apps/web/src/workspaces/perfil-v1/Perfil.tsx) · 105 líneas · lo usa visual-composition.tsx — La página de cada persona y el muro de la empresa. Solo se ve dentro de ella. Dentro: `Cara`, `Perfil`.
 
 ## apps/web/src/workspaces/permisos-v1
 
@@ -367,10 +369,14 @@ La ventana de permisos: qué puede hacer cada agente con cada archivo.
 
 Aspecto común de los espacios propios.
 
-- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 29 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
-- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 43 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [Acciones.tsx](../../../apps/web/src/workspaces/piel-v1/Acciones.tsx) · 132 líneas · lo usan 11 — Un solo botón redondo que flota delante de la pantalla: al deslizarlo pasa por crear, editar, borrar y enviar. Dentro: `Acciones`, `Cosa`, `AccionesProps`.
+- [Enviar.tsx](../../../apps/web/src/workspaces/piel-v1/Enviar.tsx) · 42 líneas · lo usa Acciones.tsx — La ventana «Enviar»: a un agente, a una red social o a una zona de la mediateca. Nada sale sin que la persona lo toque. Dentro: `Enviar`.
+- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 31 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
+- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 46 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [acciones.css](../../../apps/web/src/workspaces/piel-v1/acciones.css) · 32 líneas · lo usa Acciones.tsx — El botón de crear, editar, borrar y enviar, y la ventana de enviar.
 - [cuadros.css](../../../apps/web/src/workspaces/piel-v1/cuadros.css) · 31 líneas · lo usan 7 — Grupos, tarjetas y etiquetas de Tareas, Proyectos, Equipo, Analítica, Archivos, Conocimiento y Estudio.
-- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 69 líneas · lo usan 14 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
+- [envio.ts](../../../apps/web/src/workspaces/piel-v1/envio.ts) · 44 líneas · lo usan 6 · 1 prueba — Lo que se puede enviar y a dónde: redes, zonas de la mediateca y el texto que recibe un agente. Dentro: `REDES`, `dicho`, `enlaceRed`, `zonas`, `paraAgente`.
+- [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 70 líneas · lo usan 15 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
 - [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 68 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
 
 ## apps/web/src/workspaces/smart-ux
@@ -389,10 +395,10 @@ Accesos rápidos y lista de chats con gestos.
 Tareas y automatizaciones.
 
 - [AutomationStudio.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/AutomationStudio.tsx) · 5 líneas · lo usa TasksAutomationsWorkspace.tsx — Editor de automatizaciones de demostración. Dentro: `AutomationStudio`.
-- [LiveTaskBoard.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx) · 90 líneas · lo usa TasksAutomationsWorkspace.tsx — Tablero de tareas reales. Dentro: `LiveTaskBoard`.
+- [LiveTaskBoard.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/LiveTaskBoard.tsx) · 95 líneas · lo usa TasksAutomationsWorkspace.tsx — Tablero de tareas reales. Dentro: `LiveTaskBoard`.
 - [NodeIcon.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/NodeIcon.tsx) · 3 líneas · lo usa AutomationStudio.tsx — Icono de un paso. Dentro: `NodeIcon`.
 - [TaskBoard.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/TaskBoard.tsx) · 4 líneas · lo usa TasksAutomationsWorkspace.tsx — Tablero de demostración. Dentro: `TaskBoard`.
-- [TasksAutomationsWorkspace.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/TasksAutomationsWorkspace.tsx) · 24 líneas · lo usa visual-composition.tsx — Tareas y automatizaciones. Dentro: `TasksAutomationsWorkspace`.
+- [TasksAutomationsWorkspace.tsx](../../../apps/web/src/workspaces/tasks-automations-v1/TasksAutomationsWorkspace.tsx) · 22 líneas · lo usa visual-composition.tsx — Tareas y automatizaciones. Dentro: `TasksAutomationsWorkspace`.
 - [live-task-model.ts](../../../apps/web/src/workspaces/tasks-automations-v1/live-task-model.ts) · 18 líneas · lo usa LiveTaskBoard.tsx · 1 prueba — Comprueba y agrupa las tareas que llegan. Dentro: `lanes`, `laneFor`, `validatePage`, `TaskRow`, `TaskCursor`.
 - [model.ts](../../../apps/web/src/workspaces/tasks-automations-v1/model.ts) · 11 líneas · lo usan 3 — Tareas y pasos inventados. Dentro: `kinds`, `labels`, `asset`, `statuses`, `seed`.
 - [workspace.css](../../../apps/web/src/workspaces/tasks-automations-v1/workspace.css) · 4 líneas · lo usa TasksAutomationsWorkspace.tsx — Estilos de tareas.
@@ -421,7 +427,7 @@ Gaming: crear mundos y personajes.
 - [contracts.ts](../../../apps/web/src/workspaces/world-studio-v1/contracts.ts) · 115 líneas · lo usan 25 — Fronteras entre la interfaz del estudio y lo que venga detrás: motor gráfico, catálogo, guardado y Lucas. Dentro: `World`, `EntityKind`, `Vec3`, `Transform`, `ScreenBox`.
 - [defaults.ts](../../../apps/web/src/workspaces/world-studio-v1/defaults.ts) · 10 líneas · lo usan 3 · 2 pruebas — Ajustes y personaje de partida. Sin imágenes: también lo usan las pruebas. Dentro: `SETTINGS`, `LEO`.
 - [fixtures.ts](../../../apps/web/src/workspaces/world-studio-v1/fixtures.ts) · 82 líneas · lo usan 3 — FIXTURES DE DISEÑO. Nada de esto viene del servidor: se sustituye pasando `worlds`, `scene` y `assets` al estudio. Dentro: `WORLDS`, `SCENE`, `ASSETS`, `CATEGORIES`, `COLORS`.
-- [gestures.ts](../../../apps/web/src/workspaces/world-studio-v1/gestures.ts) · 61 líneas · lo usan 3 · 1 prueba — Un botón, tres gestos: tocar, mantener pulsado y deslizar. Lógica pura, sin React ni DOM, para poder probarla. Dentro: `HOLD_MS`, `STEP_PX`, `SLOP_PX`, `createMorphGesture`, `wrap`.
+- [gestures.ts](../../../apps/web/src/workspaces/world-studio-v1/gestures.ts) · 61 líneas · lo usan 5 · 1 prueba — Un botón, tres gestos: tocar, mantener pulsado y deslizar. Lógica pura, sin React ni DOM, para poder probarla. Dentro: `HOLD_MS`, `STEP_PX`, `SLOP_PX`, `createMorphGesture`, `wrap`.
 - [motion.ts](../../../apps/web/src/workspaces/world-studio-v1/motion.ts) · 68 líneas · lo usan 9 — Movimiento dentro del estudio, con el reloj del director de escena de la app (design-system/motion-director): dominó de piezas, de borrosas a nítidas. Dentro: `stepFor`, `cascade`, `trail`, `nudge`, `hop`.
 - [parts.tsx](../../../apps/web/src/workspaces/world-studio-v1/parts.tsx) · 49 líneas · lo usan 8 — Piezas pequeñas que comparten los paneles del estudio. Dentro: `Sheet`, `Segments`, `Chips`, `Swatches`, `Slider`.
 - [personas.ts](../../../apps/web/src/workspaces/world-studio-v1/personas.ts) · 17 líneas · lo usan 3 — Los cuerpos hechos aparte que puede llevar un personaje en vez del muñeco: nombre, foto y archivo. Dentro: `FIGURAS`, `figuraDe`, `FiguraHecha`.
@@ -441,7 +447,7 @@ El mundo en 3D en marcha.
 - [GranVista.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranVista.tsx) · 77 líneas · lo usa GranMundo.tsx — La ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo. Dentro: `ObraContext`, `spotOf`, `cameraAt`, `GranVista`, `Obra`.
 - [RodajePanel.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/RodajePanel.tsx) · 183 líneas · lo usa GranMundo.tsx — Los mandos del plató dentro del juego: cámaras, quién las lleva, acción, tomas y paso al editor. Dentro: `RodajePanel`, `StageHandle`.
 - [SpeechBubble.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/SpeechBubble.tsx) · 34 líneas · lo usa GranMundo.tsx — Lo que dicen los personajes y los jugadores sale sobre su cabeza, escrito con la misma técnica que el chat (useTypewriter + cursor parpadeante). Dentro: `LETRA_MS`, `SpeechBubble`, `SpeechBubbleProps`.
-- [WorldStudio.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/WorldStudio.tsx) · 58 líneas · lo usa visual-composition.tsx — Entrada del juego: busca tu mundo, lo abre en el gran mundo y se encarga de crear, cambiar y borrar mundos. Dentro: `WorldStudio`.
+- [WorldStudio.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/WorldStudio.tsx) · 60 líneas · lo usa visual-composition.tsx — Entrada del juego: busca tu mundo, lo abre en el gran mundo y se encarga de crear, cambiar y borrar mundos. Dentro: `WorldStudio`.
 - [agarre.ts](../../../apps/web/src/workspaces/world-studio-v1/live/agarre.ts) · 21 líneas · lo usan 2 — Pone las dos manos de un personaje en el manillar de la moto: se inclina lo justo y dobla los codos. Dentro: `coge`.
 - [aura.ts](../../../apps/web/src/workspaces/world-studio-v1/live/aura.ts) · 59 líneas · lo usa open-engine.ts — La explosión de aura: carga donde estás y estalla donde llegas. Las piezas se crean una vez y se apagan solas. Dentro: `CARGA`, `Aura`.
 - [bosque-archivo.ts](../../../apps/web/src/workspaces/world-studio-v1/live/bosque-archivo.ts) · 39 líneas · lo usan 2 · 1 prueba — Reúne las tallas físicas, los glifos y la misión del archivo dentro del álamo. Dentro: `GLIFOS_ARCHIVO`, `TALLAS_ARCHIVO`, `EXCURSION_ARCHIVO`, `MISION_ARCHIVO`, `GlifoArchivo`.

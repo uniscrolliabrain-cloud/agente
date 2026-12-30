@@ -3,6 +3,7 @@
 ## Archivos sin resumen
 
 - [apps/web/public/offline.html](../../../apps/web/public/offline.html)
+- [apps/web/src/components/fila-agentes.css](../../../apps/web/src/components/fila-agentes.css)
 - [juego/nacar-aerea/mundo/index.html](../../../juego/nacar-aerea/mundo/index.html)
 
 ## Archivos que han cambiado mucho desde que se escribió su resumen

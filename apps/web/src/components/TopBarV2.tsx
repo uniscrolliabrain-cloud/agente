@@ -1,6 +1,6 @@
 // B1_TOPBAR_V1
 import { useEffect, useRef, useState } from "react";
-import { Feather, Check, ChevronDown, Menu, Plus, Search, Settings } from "lucide-react";
+import { Feather, Check, ChevronDown, Menu, Search, Settings, SquarePen } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
 import KnowledgeCamera from "./KnowledgeCamera";
 
@@ -128,7 +128,7 @@ export default function TopBarV2({
           <span className="v2-search-kbd">⌘K</span>
         </button>
         <button className="v2-btn-new" onClick={onNewChat} aria-label="Nuevo chat">
-          <Plus size={16} />
+          <SquarePen size={18} aria-hidden="true" />
           <span className="v2-topbar-action-label">Nuevo chat</span>
         </button>
         <KnowledgeCamera />

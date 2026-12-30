@@ -1,3 +1,4 @@
+import "./command-palette.css";
 import { MODULO_IDS } from "@agente/domain/fichas";
 import { MODELO_APP_IDS } from "@agente/domain/modelos-chat";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -7,7 +8,7 @@ import { searchEntries, validateHits, destinationFor } from "../product/navigati
 import { globalSearch } from "../api/search";
 // COMMAND_PALETTE_WORKSPACES_V1
 import { WORKSPACE_ENTRIES } from "../workspaces/registry";
-import { FileText, Gauge, LayoutDashboard, MessageSquare, Plus, Search, Users } from "lucide-react";
+import { FileText, Gauge, LayoutDashboard, MessageSquare, Plus, Search, Users , X } from "lucide-react";
 import type { AppView } from "./SidebarV2";
 
 interface Props {
@@ -61,9 +62,7 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
     return () => dialog.removeEventListener("cancel", handleCancel);
   }, [onClose]);
 
-  const close = () => {
-    onClose();
-  };
+  const close = onClose;
 
   const options: Option[] = [
     {
@@ -148,9 +147,9 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
 
   if(!session.isCurrent())return null;
   return (
-    <dialog className="palette" ref={dialogRef} aria-label="Buscar o abrir una sección">
+    <dialog className="palette" ref={dialogRef} aria-label="Buscar o abrir una sección" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className="palette__search">
-        <Search size={15} aria-hidden="true" />
+        <label className="palette__caja"><Search size={20} aria-hidden="true" />
         <input
           ref={inputRef}
           className="palette__input"
@@ -162,8 +161,11 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
               visible[0].run();
             }
           }}
-          placeholder="Buscar o ejecutar una accion"
-        />
+          placeholder="¿Qué buscas?"
+          aria-label="Buscar o abrir una sección"
+          enterKeyHint="search"
+        /></label>
+        <button type="button" className="palette__x" aria-label="Cerrar" onClick={close}><X size={22} aria-hidden="true" /></button>
       </div>
       <div className="palette__list scroll" role="listbox">
         {searchState==="loading"&&<p role="status">Buscando…</p>}
@@ -175,12 +177,13 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
             <button
               key={o.id}
               className="palette__opt"
+              data-atajo={o.hint && /^(cmd|ctrl)/i.test(o.hint) ? "" : undefined}
               role="option"
               onClick={()=>{if(session.isCurrent())o.run();}}
             >
               {o.icon}
               <span>{o.label}</span>
-              {o.hint && <span style={{ marginLeft: "auto", opacity: 0.5, fontSize: 11 }}>{o.hint}</span>}
+              {o.hint && <span className="palette__hint">{o.hint}</span>}
             </button>
           ))
         )}
