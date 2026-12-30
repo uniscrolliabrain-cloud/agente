@@ -14,3 +14,5 @@ Este directorio guarda esa información distinguiendo atribución: **Alfonso** (
 - `06-INVENTARIO-REPOS.md` — inventario verificado solo lectura de `agente`, `agntia-world` y `Agntia-gaming`.
 - `07-IMAGENES-CREADAS.md` — imágenes creadas en el chat y sus rutas locales.
 - `08-DECISIONES-Y-SIGUIENTE-PASO.md` — decisiones, correcciones de Alfonso y siguiente paso acordado.
+- `ejemplos-few-shot/` — role plays falsos cortitos Sol/Gonzo como few-shot de tono.
+- `curso/` — curso de Gonzo de gamer consumidor a gamer creador: descripción, 6 módulos, 24 micro-lecciones tipo reel y tarjetas rack de contexto por misión en `curso/tarjetas-rack/`.
