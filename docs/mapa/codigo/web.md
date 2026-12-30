@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 248 archivos, 24.241 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 248 archivos, 24.243 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -70,7 +70,7 @@ Peticiones al servidor, una por tema.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
-- [juego.ts](../../../apps/web/src/api/juego.ts) · 23 líneas · lo usan 3 — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `leeCasa`, `enviaMensaje`, `avisoLeido`, `leeDibujos`, `leeAgente`.
+- [juego.ts](../../../apps/web/src/api/juego.ts) · 25 líneas · lo usan 3 · 1 prueba — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `rotulo`, `leeCasa`, `enviaMensaje`, `avisoLeido`, `leeDibujos`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
 - [libro.ts](../../../apps/web/src/api/libro.ts) · 18 líneas · lo usa Libro.tsx — Cliente del libro de Agntia. Leer y buscar no llama a ningún modelo. Dentro: `abreIndice`, `abreParte`, `buscaLibro`, `abrePagina`, `abreCodigo`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 10 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
@@ -164,7 +164,7 @@ Colores, letras y movimiento de la marca.
 - [mesa.css](../../../apps/web/src/dj/mesa.css) · 36 líneas · lo usa MesaDJ.tsx — La mesa sencilla. Ámbar el plato A, turquesa el B, morado lo de los dos. Primero el móvil tumbado; de pie, los platos arriba y el mezclador abajo.
 - [motor.ts](../../../apps/web/src/dj/motor.ts) · 130 líneas · lo usan 7 · 1 prueba — La mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. Dentro: `OTRO`, `db`, `cruceDe`, `Mesa`, `Lado`.
 - [piezas.tsx](../../../apps/web/src/dj/piezas.tsx) · 70 líneas · lo usa MesaDJ.tsx — Los mandos de la mesa: ruedecilla, deslizador, disco, vúmetro y ondas. Valen para la sencilla y para la pro. Dentro: `COLOR`, `Rueda`, `Fader`, `Vumetro`, `Disco`.
-- [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 62 líneas · lo usa sesion.ts · 1 prueba — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `entradaDe`, `Pinchadiscos`.
+- [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 62 líneas · lo usa sesion.ts · 2 pruebas — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `entradaDe`, `Pinchadiscos`.
 - [plato.js](../../../apps/web/src/dj/plato.js) · 68 líneas · lo usa motor.ts · 1 prueba — Un plato: lee la canción a la velocidad que toque, adelante, atrás o con el dedo encima. Dentro: `Plato`.
 - [prepara.worker.ts](../../../apps/web/src/dj/prepara.worker.ts) · 13 líneas · lo usa canciones.ts — Prepara las canciones en segundo plano, para que la pantalla no se pare. Dentro: `Encargo`.
 - [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 26 líneas · lo usan 5 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.

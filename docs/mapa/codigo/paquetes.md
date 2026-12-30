@@ -127,8 +127,8 @@ Contratos de los encargos.
 
 ## packages/domain/src/dj
 
-- [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 112 líneas · lo usan 10 · 1 prueba — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `analiza`, `ondas`, `golpe`.
-- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 53 líneas · lo usan 2 · 1 prueba — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
+- [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 112 líneas · lo usan 10 · 2 pruebas — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `analiza`, `ondas`, `golpe`.
+- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 53 líneas · lo usan 2 · 2 pruebas — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
 
 ## packages/domain/src/estudio
 

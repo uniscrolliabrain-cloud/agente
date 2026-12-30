@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-818 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+820 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -95,6 +95,7 @@
 - [company-read-model.test.ts](../../../apps/web/tests/company-read-model.test.ts) · 2 — publication is descriptive and scope exact
 - [composer-keys.test.ts](../../../apps/web/tests/composer-keys.test.ts) · 2 — enviar funciona al primer toque: ningún botón del cajón roba el foco ni la barra…
 - [comunicacion.test.ts](../../../apps/web/tests/comunicacion.test.ts) · 3 — los correos se agrupan por día en la hora de aquí
+- [corona-juego.test.ts](../../../apps/web/tests/corona-juego.test.ts) · 1 — la corona es de quien está dentro
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
@@ -109,7 +110,8 @@
 - [live-document-model.test.ts](../../../apps/web/tests/live-document-model.test.ts) · 2 — foreign tenant and duplicate identifiers rejected
 - [live-portfolio.test.ts](../../../apps/web/tests/live-portfolio.test.ts) · 2 — foreign tenant and duplicate IDs rejected
 - [live-task-board.test.ts](../../../apps/web/tests/live-task-board.test.ts) · 2 — waiting and unknown states never become success
-- [mesa-dj.test.ts](../../../apps/web/tests/mesa-dj.test.ts) · 12 — saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida
+- [mesa-dj-casa.test.ts](../../../apps/web/tests/mesa-dj-casa.test.ts) · 1 — las canciones de la casa suenan, no saturan y se conoce su paso
+- [mesa-dj.test.ts](../../../apps/web/tests/mesa-dj.test.ts) · 11 — saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida
 - [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 1 — el catálogo habla español, junta variantes y descarta lo que no se puede colocar
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
