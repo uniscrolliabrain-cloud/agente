@@ -88,6 +88,8 @@ export interface Medio { id: string; nombre: string; tipo: TipoMedio; mime: stri
 export interface Trabajo { id: string; tipo: string; titulo: string; proyecto: string | null; quien: Quien; estado: "espera" | "marcha" | "hecho" | "fallido"; creado: string; ms: number | null; memoriaMb: number | null; registro: string[]; medio: string | null; error: string | null }
 export interface Actividad { n: number; fecha: string; proyecto: string | null; quien: Quien; texto: string }
 /** Lo que este servidor sabe hacer ahora. Lo que falte sale «En preparación». */
+/** Por qué los muñecos con IA están apagados: la app no ve la llave, es el espacio de juegos, o el motor del Estudio es anterior a ellos. */
+export type EstadoNano = "lista" | "sin_llave" | "juego" | "motor";
 export interface Capacidades { navegador: boolean; blender: boolean; video: boolean; montaje: boolean; voz: boolean; dibujo: boolean; imagenIa: boolean; videoIa: boolean; /** Con la llave de NanoGPT: muñecos 3D y vídeos que hablan. */ nanoIa: boolean }
 /** Lo que hay en agntia-gaming, para manejarlo desde aquí. */
 export interface PasoControl { id: string; que: string; donde: string; hace: string; con?: string; necesita: string[]; sale: string; control: string; estado: string }
