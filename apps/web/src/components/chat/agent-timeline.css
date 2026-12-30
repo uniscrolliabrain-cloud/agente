@@ -14,3 +14,6 @@
 .at-break::before, .at-break::after { content: ""; flex: 1; min-width: 16px; height: 1px; background: var(--v2-border); }
 .cux-stage[data-phase="home"] .agent-timeline { flex: 0 1 auto; max-height: 42%; overflow-y: auto; overscroll-behavior: contain; }
 .cux-stage[data-phase="home"] .agent-timeline[data-open] { max-height: 62%; }
+.at-cerrada { display: flex; justify-content: center; }
+.at-puerta { align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--v2-text-3); font: 600 14px Manrope, var(--font), sans-serif; cursor: pointer; } .at-puerta:hover { background: var(--v2-bg-soft); }
+.at-puerta[aria-expanded="true"] svg:last-child { rotate: 180deg; }

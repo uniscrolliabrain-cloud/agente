@@ -2,6 +2,7 @@
 //
 // UN_SOLO_JUEGO_V1 - aquí ya no vive el estudio antiguo (la plaza pequeña de 100 × 100 m). O se abre el gran mundo, o se
 // dice que no se ha podido y se ofrece reintentar. Construir y jugar pasan los dos en `GranMundo`.
+import { useAppBridge } from "../../../lib/app-bridge";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { BIG_SEED, isBigDoc, toBigDoc, type BigDoc, type WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import { SETTINGS } from "../defaults";
@@ -17,6 +18,7 @@ const GranMundo = lazy(() => import("./GranMundo"));
 const makeBig = (name = "El gran mundo del lago"): BigDoc => ({ v: 2, name, seed: BIG_SEED, settings: { ...SETTINGS }, built: [], cut: [] });
 
 export default function WorldStudio() {
+  const bridge = useAppBridge();
   const [family] = useState(familyOf), [api] = useState(worldsFor);
   const [remote, setRemote] = useState<Part[]>([]), [list, setList] = useState<WorldSummary[]>([]);
   /** El mundo abierto: la pantalla entera es el gran mundo. */
@@ -52,6 +54,6 @@ export default function WorldStudio() {
   };
 
   if (big) return <Suspense fallback={<div className="ws-state" role="status">Preparando el gran mundo…</div>}><GranMundo key={big.summary.id} summary={big.summary} doc={big.doc} who={explorer} worlds={list} catalog={catalog} onOpen={openWorld} onCreate={createBigWorld} onDelete={removeBig} /></Suspense>;
-  if (fallo !== null) return <div className="ws-root"><div className="ws-state ws-state--fallo" role="alert"><p>No he podido abrir tu mundo.<br />No se ha borrado nada.<small>{fallo}</small></p><button type="button" className="ws-main-btn" onClick={() => setIntento((n) => n + 1)}>Reintentar</button></div></div>;
+  if (fallo !== null) return <div className="ws-root"><div className="ws-state ws-state--fallo" role="alert"><p>No he podido abrir tu mundo.<br />No se ha borrado nada.<small>{fallo}</small></p><button type="button" className="ws-main-btn" onClick={() => setIntento((n) => n + 1)}>Reintentar</button>{bridge && <button type="button" className="ws-exit" style={{ position: "static" }} onClick={() => bridge.go("apps")}>Volver</button>}</div></div>;
   return <div className="ws-root"><div className="ws-state" role="status">Preparando el mundo…</div></div>;
 }

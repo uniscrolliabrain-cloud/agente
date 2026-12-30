@@ -22,6 +22,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - Cinco libros enteros de dominio público, con marca de por dónde vas, y tres películas mudas servidas por Wikimedia Commons. Se entra por el menú o en la puerta de la Biblioteca y del Auditorio. Las películas, sin probar con conexión.
 
+### Un botón para todo, chats limpios y siempre una salida
+
+- Un solo botón redondo flota en cada pantalla: al deslizarlo pasa por crear, editar, borrar y enviar.
+- «Enviar» abre una ventana para mandarlo a un agente (queda escrito en su chat, sin mandar), a una red social o a una zona de la mediateca.
+- «Nuevo chat» abre siempre uno limpio y vuelve a verse en el móvil. Lo hablado antes queda plegado. Si no se puede abrir, se dice y se puede probar otra vez.
+- El botón «Atrás» del móvil cierra lo que haya delante o vuelve a la pantalla anterior, en vez de salir de la app.
+- El buscador se cierra con su cruz o tocando fuera, y las hojas largas no pierden la suya al bajar. Una ficha sin tocar se cierra sin preguntar.
+- En el menú, «Chat» y «Equipo» se deslizan por los nombres de tus agentes: tocar abre su chat.
+- «Mi perfil» se abre en tu perfil, con tu muro debajo.
+
 ### Ajustes: Espacio de juegos se desliza
 
 - En el móvil ya se llega a todos los campos y al botón. Antes la ventana cortaba lo que no cabía.

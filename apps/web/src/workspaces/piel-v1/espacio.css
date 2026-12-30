@@ -14,8 +14,8 @@
 :is(.pz-root, .pz-scrim) .pz-second[data-danger] { color: #b3261e; } [data-theme="dark"] :is(.pz-root, .pz-scrim) .pz-second[data-danger] { color: #ff9d94; }
 .es-body { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 20px 24px; box-sizing: border-box; }
 .es-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; width: 100%; max-width: 760px; margin: 0 auto; padding: 2px 20px 14px; box-sizing: border-box; } .es-tabs::-webkit-scrollbar { display: none; }
-.pz-root .es-tabs button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; color: var(--pz-muted); font-size: 15px; font-weight: 600; }
-.pz-root .es-tabs button[aria-current] { background: var(--pz-chip); color: var(--pz-chip-ink); }
+:is(.pz-root, .pz-scrim) .es-tabs button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; color: var(--pz-muted); font-size: 15px; font-weight: 600; }
+:is(.pz-root, .pz-scrim) .es-tabs button[aria-current] { background: var(--pz-chip); color: var(--pz-chip-ink); }
 .es-search { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 12px; padding: 0 14px; border-radius: 16px; background: var(--pz-soft); color: var(--pz-muted); }
 .es-search input { flex: 1; min-width: 0; height: 46px; border: 0; background: none; color: var(--pz-ink); font: 500 16px Manrope, var(--font), sans-serif; outline: none !important; }
 .es-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 -8px 6px; color: var(--pz-muted); font-size: 15px; }
@@ -66,3 +66,4 @@
 .es-at { display: flex; align-items: center; gap: 8px; } .es-at input { flex: 1; min-width: 0; } .es-at span { color: var(--pz-muted); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .es-doc[data-new] .ProseMirror, .es-ask form > svg { animation: none !important; } }
 .es-pad { width: 100%; height: auto; aspect-ratio: 2; border: 2px dashed var(--pz-line-2); border-radius: 18px; background: #fff; touch-action: none; cursor: crosshair; box-sizing: border-box; }
+.es-facts :is(span, a) { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .es-facts svg { flex: none; }
