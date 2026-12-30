@@ -6,7 +6,7 @@
 
 - **Typecheck:** PASS (`corepack pnpm typecheck`).
 - **Pruebas nuevas y arreglos:** commits `0e96f9ee5`, `67c0b9fb3`, `b02775173` y `e12973f54`.
-- **Suite entera:** 3140 pruebas, 3071 PASS, 19 FAIL y 45 omitidas. Los 15 fallos de pruebas se corrigieron en esos commits (SOP, `professional.json` de laia y marcos, libro) y se volvieron a pasar una a una. Quedan 4 fallos de entorno en `tests/espacio.test.ts` (ver «Fallos y límites»).
+- **Suite entera (última ejecución):** 3194 pruebas, 3140 PASS, 4 FAIL, 45 omitidas y 5 TODO. Los 4 fallos son de entorno en `tests/espacio.test.ts` (ver «Fallos y límites»). Los fallos de código de la primera pasada (SOP, `professional.json` de laia y marcos, libro) se corrigieron en los commits indicados arriba y se comprobaron uno a uno.
 - **Demo a 360 px:** las siete partes de Sala revisadas, sin desbordamiento horizontal (`innerWidth=360`, `scrollWidth=360`). «Rechazar» y «Versiones guardadas» revisados y capturados a 360 px.
 - **25 puntos con PostgreSQL local real:** ejecutados por HTTP real contra PostgreSQL 16.2 local; solo el modelo fue un doble simulado en 3, 18 y 24. Resultado honesto: 18 PASS, 7 NOT_RUN y 0 FAIL. Damask: NOT_RUN.
 - **Sin claves ni servicios reales:** Neo4j, Damask, Gemini/lectura, embeddings, JEV y modelo LLM no estaban configurados. Una prueba con doble simulado no demuestra el servicio real. Por eso 3, 9, 13, 18, 20, 24, 25 y Damask van NOT_RUN.
