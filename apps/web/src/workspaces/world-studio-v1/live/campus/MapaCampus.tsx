@@ -1,5 +1,6 @@
 // CAMPUS_V1 - el panel del mapa: tocas un sitio y apareces allí. Dos vistas, el campus y todo el mundo. También cambia la hora del día.
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { dibujaMapa } from "./mapa";
 import { CASAS } from "./orilla-datos";
 import { dibujaMundo, destinoEn, sitiosDelMundo, type Destino } from "../viaje";
@@ -18,7 +19,7 @@ export function MapaCampus({ motor, seed, piezas, viajar, cerrar }: { motor: Mot
   const con = (id: string) => { const l = motor.campus?.juntoA(id); if (l) viajar({ nombre: "", ...l }); }, hora = (m: number) => `${Math.floor((m % 1440) / 60)}:${String(m % 60).padStart(2, "0")}`;
   return (
     <section className="gm-panel" aria-label="Mapa">
-      <header><h2>Mapa</h2><button type="button" onClick={cerrar} aria-label="Cerrar">✕</button></header>
+      <header><h2>Mapa</h2><button type="button" onClick={cerrar} aria-label="Cerrar la cortina"><X size={20} /></button></header>
       <div className="gm-row" role="group" aria-label="Qué mapa ver"><button type="button" className={mundo ? "gm-main" : "gm-soft"} aria-pressed={mundo} onClick={() => setMundo(true)}>Todo el mundo</button><button type="button" className={mundo ? "gm-soft" : "gm-main"} aria-pressed={!mundo} onClick={() => setMundo(false)}>Campus</button></div>
       <canvas ref={ref} role="img" aria-label="Mapa. Toca un sitio para teletransportarte." style={{ width: "100%", aspectRatio: mundo ? "1" : "5 / 4", borderRadius: 14, display: "block", touchAction: "manipulation" }}
         onClick={(ev) => { const c = ev.currentTarget, r = c.getBoundingClientRect(), q = donde.current?.(((ev.clientX - r.left) * c.width) / r.width, ((ev.clientY - r.top) * c.height) / r.height); if (q) viajar(q); }} />

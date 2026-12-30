@@ -6,6 +6,8 @@ Para quien siga con el juego (FreeBuff u otro agente). Escrito el 28 de diciembr
 
 **Hay un solo juego:** el gran mundo (`W/live/GranMundo.tsx`). El estudio antiguo, la plaza pequeña, se quitó el 29 de diciembre. Un mundo guardado de entonces se convierte solo al abrirlo.
 
+**El juego se maneja con dos cortinas** desde el 30 de diciembre: están explicadas en [Mandos](../../apps/web/src/workspaces/world-studio-v1/GRAN_MUNDO.md#mandos-construir-jugar-y-rodar). Sin probar: móvil real, voces y agentes con el servidor de verdad.
+
 ## Cómo empezar
 
 ```bash
