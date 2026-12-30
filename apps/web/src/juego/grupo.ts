@@ -5,30 +5,17 @@ import { contestaEnGrupo, type Quien } from "../api/juego";
 import { hear, speech } from "../api/calls";
 import { apiFetch } from "../api/client";
 import { enGrupo } from "../lib/en-grupo";
+import { juntaAgentes, paraQuien } from "./grupo-reglas";
 import { VozSala } from "../workspaces/world-studio-v1/live/voz-sala";
 
 /** Una sala fija por espacio: el servidor ya separa las de cada empresa. */
-const SALA = "FAMILIA", CADA_MS = 1200, SE_FUE_MS = 9000, SIGUE_MS = 15_000;
+const SALA = "FAMILIA", CADA_MS = 1200, SE_FUE_MS = 9000;
 export const AGENTES: Record<Quien, string> = { maya: "Maya", gonzo: "Gonzo" };
 export const AGENTE_VOZ: Record<Quien, string> = { maya: "agente-maya", gonzo: "agente-gonzo" };
 interface Señal { n: number; de: string; tipo: string; datos: unknown }
 interface Estado { persona: string; callado: boolean; agentes: Partial<Record<Quien, number>> }
 export interface Dentro { /** El aparato. */ de: string; persona: string; callado: boolean }
 export interface Vista { gente: Dentro[]; agentes: Quien[]; pensando: Quien | null; fallo: string }
-
-/** ¿Le hablan a él? Lo nombran, o sigue la charla con quien acaba de contestar. */
-export function paraQuien(texto: string, dentro: readonly Quien[], ultimo: { quien: Quien; at: number } | null, ahora: number): Quien | null {
-  const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), oye: Record<Quien, RegExp> = { maya: /\bmayas?\b|\bmalla\b/, gonzo: /\bgon[sz]o\b|\bgonzalo\b/ };
-  const nombrados = dentro.filter((q) => oye[q].test(t)).sort((a, b) => t.search(oye[a]) - t.search(oye[b]));
-  if (nombrados[0]) return nombrados[0];
-  return ultimo && dentro.includes(ultimo.quien) && ahora - ultimo.at < SIGUE_MS ? ultimo.quien : null;
-}
-/** Quién está dentro según el último que lo tocó: el signo dice si entró o salió. */
-export function juntaAgentes(mio: Partial<Record<Quien, number>>, suyo: Partial<Record<Quien, number>>): Partial<Record<Quien, number>> {
-  const r = { ...mio };
-  for (const q of ["maya", "gonzo"] as const) { const v = suyo[q]; if (typeof v === "number" && Number.isFinite(v) && Math.abs(v) > Math.abs(r[q] ?? 0)) r[q] = v; }
-  return r;
-}
 
 export class Grupo {
   readonly me = `p-${Math.random().toString(36).slice(2, 12)}`;

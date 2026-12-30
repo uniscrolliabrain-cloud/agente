@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Hono } from "hono";
 import { casaRoutes } from "../apps/server/src/juego-casa.ts";
 import { abiertoEnJuego } from "../apps/server/src/juego.ts";
-import { juntaAgentes, paraQuien } from "../apps/web/src/juego/grupo.ts";
+import { juntaAgentes, paraQuien } from "../apps/web/src/juego/grupo-reglas.ts";
 import { mide } from "../apps/web/src/lib/cara-viva.ts";
 
 const FOTO = `data:image/webp;base64,${Buffer.from("RIFF0000WEBPVP8 dibujo-de-prueba").toString("base64")}`;
