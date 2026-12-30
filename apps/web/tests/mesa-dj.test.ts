@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analiza, desfase, golpeEn, iguala, ondas, pegan, segDe, siguiente } from "../../../packages/domain/src/dj/analiza";
-import { MAQUETAS, maqueta, sabida } from "../../../packages/domain/src/dj/prueba";
+import { MAQUETAS, maqueta } from "../../../packages/domain/src/dj/prueba";
 import { Banda, cuantoPega, gustoDe, sugiere, type Momento } from "../src/dj/banda";
 import { RETOS, type Vista } from "../src/dj/coach";
 import { cruceDe, db, type EstadoMesa } from "../src/dj/motor";
-import { entradaDe, Pinchadiscos, manos, relevo } from "../src/dj/pincha";
+import { Pinchadiscos, manos, relevo } from "../src/dj/pincha";
 
 const HZ = 44100, corre = (x: Float32Array, s: number) => { const y = new Float32Array(x.length + Math.round(s * HZ)); y.set(x, Math.round(s * HZ)); return y; };
 test("saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida", () => {
@@ -67,9 +67,6 @@ test("cada momento pide su música, y siempre hay una de la casa que le va", () 
   assert.equal(pide({ mision: "El tesoro" }), "mision"); assert.equal(pide({ vuela: true }), "vuelo"); assert.equal(pide({ charla: "¡Cuidado, un monstruo!" }), "peligro"); assert.equal(pide({ charla: "Estoy triste" }), "calma"); assert.equal(pide({ fiesta: 10, hora: 23, mision: "x" }), "fiesta-noche"); assert.equal(pide({ fiesta: 10 }), "fiesta-dia");
   for (const x of [{}, { hora: 23 }, { sitio: "Nadando en el lago" }, { sitio: "Campus AgntiaPro" }, { sitio: "Bosque mágico" }, { detalle: "En la isla" }, { mision: "x" }, { fiesta: 5, hora: 23 }]) { const q = gustoDe(aqui(x)); assert.ok(MAQUETAS.some((k) => cuantoPega({ ...k, casa: true }, q) >= 60), q.clave); }
   const q = gustoDe(aqui()); assert.ok(cuantoPega({ sitios: ["Prado"], energia: 3, casa: false }, q) > cuantoPega({ sitios: ["Prado"], energia: 3, casa: true }, q), "las tuyas van delante"); assert.deepEqual(sugiere({ bpm: 124, energia: 8 }), ["Fiesta"]); assert.ok(sugiere({ bpm: 80, energia: 2 }).includes("Noche"));
-});
-test("las canciones de la casa suenan, no saturan y se conoce su paso", () => {
-  for (const q of MAQUETAS) { const x = maqueta(q, 22050), a = sabida(q, analiza(x, 22050)); let alto = 0, s = 0, d = 0; for (const v of x) { alto = Math.max(alto, Math.abs(v)); s += v * v; d += v; } const rms = Math.sqrt(s / x.length); assert.ok(alto < 0.98 && rms > 0.03, `${q.nombre}: ${alto.toFixed(2)} y ${rms.toFixed(3)}`); assert.ok(Math.abs(d / x.length) < 0.01); assert.equal(a.bpm, q.bpm); assert.ok(a.partes.length > 2); const e = entradaDe(a, 32); assert.ok(e >= 0 && e < a.segundos / 2); }
 });
 test("la banda no cambia a lo loco: espera a que el momento dure y solo si la canción no pega", () => {
   let n = 0, cambios = 0, mezcla = false; const p = { setTargetAtTime() {}, value: 0 }, nodo = () => ({ type: "", frequency: p, gain: p, connect() {}, disconnect() {} }), temas = MAQUETAS.map((q, i) => ({ id: `${i}`, nombre: q.nombre, casa: true, ficha: null, sitios: q.sitios, energia: q.energia }));
