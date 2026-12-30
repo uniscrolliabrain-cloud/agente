@@ -9,7 +9,7 @@
 3. Comprueba la antesala: `node scripts/antesala/interruptor.mjs`. El 30-12 estaba **apagada**: rama desde `main`, PR a `main`, comprobaciones en verde y merge commit. La CI adelanta `produccion` y el servidor lo instala solo en unos minutos.
 4. Elige un punto de «Lo que falta», de arriba abajo.
 
-**Dónde se ha dejado:** todo lo terminado está en `main`. La última entrega de esta tanda es el [PR 320](https://github.com/uniscrolliabrain-cloud/agente/pull/320). No queda nada a medias sin subir, salvo lo que diga la sección «En curso».
+**Dónde se ha dejado:** todo lo terminado está en `main`. La última entrega de esta tanda es el [PR 321](https://github.com/uniscrolliabrain-cloud/agente/pull/321). No queda nada a medias sin subir, salvo lo que diga la sección «En curso».
 
 ## Cómo quiere trabajar el fundador
 
@@ -33,8 +33,8 @@
 | **Atrás** del móvil y salidas en todas las ventanas | `apps/web/src/lib/atras.ts`, `hooks/useAtras.ts`, `components/CommandPalette.tsx` | PR 311 |
 | Menú «Chat» y «Equipo» que se deslizan por los agentes | `components/FilaAgentes.tsx`, `SidebarV2.tsx` | PR 311 |
 | «Mi perfil» abre en el propio, con el muro debajo | `workspaces/perfil-v1/Perfil.tsx` | PR 311 |
-| **Elegir cualquier modelo** en Agntia Code y cambiarlo a mitad de chat | `apps/server/src/code/modelos-abiertos.ts`, `apps/web/src/workspaces/code-v1/components/ElegirModelo.tsx`, `code-v1/adapters/modelos.ts` | PR 320 |
-| Terminal «Servidor» con permisos de administrador; el modelo no puede escribir en él | `apps/server/src/code/terminal-control.ts` | PR 320 y servidor |
+| **Elegir cualquier modelo** en Agntia Code y cambiarlo a mitad de chat | `apps/server/src/code/modelos-abiertos.ts`, `apps/web/src/workspaces/code-v1/components/ElegirModelo.tsx`, `code-v1/adapters/modelos.ts` | PR 321 |
+| Terminal «Servidor» con permisos de administrador; el modelo no puede escribir en él | `apps/server/src/code/terminal-control.ts` | PR 321 y servidor |
 | **Borrar** en mediateca y archivos, con papelera | `apps/server/src/papelera-archivos.ts`, `apps/web/src/api/papelera.ts`, `piel-v1/Papelera.tsx` | PR 314 |
 
 Pruebas que lo guardan: `apps/web/tests/acciones-y-salidas.test.ts`, `tests/papelera-archivos.test.ts`. Normas de las piezas nuevas: [05-NORMAS](../manual/ux-estilo/05-NORMAS.md).
@@ -95,7 +95,7 @@ Lista entera en [LISTA](LISTA.md), apartado 2. En este orden:
 Lo llevan otros hilos: mira sus PR antes de tocar.
 
 - [ ] Relevos: [JUEGO-RELEVO](JUEGO-RELEVO.md), [SOL-WORLD](SOL-WORLD.md), [bosque](agntia-world-bosque.md).
-- [ ] PR 319 (vida, dinero de juego y ciudad), abierto y de otro hilo.
+- [x] PR 319 (vida, dinero de juego y ciudad): ya en `main`.
 
 ### 6. Otros frentes con relevo propio
 
