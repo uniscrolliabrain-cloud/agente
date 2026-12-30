@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/sol-world",
+  "images": [
+    {
+      "id": "la-oca-viva",
+      "curso": 2,
+      "estilo": "tablero de juguete en plastilina",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un tablero en espiral de casillas de barro pintado junto a un lago; una oca blanca enorme con botas de agua persigue a un jugador de bloques muerto de risa y Gonzo sale rebotado de una casilla con muelle.",
+      "prompt": "Portada de videojuego para público familiar: Un tablero en espiral de casillas de barro pintado junto a un lago; una oca blanca enorme con botas de agua persigue a un jugador de bloques muerto de risa y Gonzo sale rebotado de una casilla con muelle.\nHecho como animación de plastilina: huellas de dedos, bordes blandos, cartón y musgo de maqueta, sol cálido de tarde, colores de parchís. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "ciudad-de-los-secretos",
+      "curso": 3,
+      "estilo": "ciudad de bloques para vivir en ella",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un cruce de barrio con casas, tienda y coche de patrulla inventados; un vecino con gafas de sol esconde un paquete en la espalda mientras Maya lo mira de reojo desde la acera con una libreta.",
+      "prompt": "Portada de videojuego para público familiar: Un cruce de barrio con casas, tienda y coche de patrulla inventados; un vecino con gafas de sol esconde un paquete en la espalda mientras Maya lo mira de reojo desde la acera con una libreta.\nMundo de bloques de juego de rol de ciudad: piezas lisas de plástico, cielo azul de mediodía, calles limpias, sombras sencillas, cámara de tercera persona. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "mi-personaje-mis-reglas",
+      "curso": 4,
+      "estilo": "taller de héroes de arena",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "En un taller redondo, un héroe inventado a medio montar flota entre un pie con muelle, una capa y tres cascos distintos; Gonzo sostiene una llave inglesa más grande que él.",
+      "prompt": "Portada de videojuego para público familiar: En un taller redondo, un héroe inventado a medio montar flota entre un pie con muelle, una capa y tres cascos distintos; Gonzo sostiene una llave inglesa más grande que él.\nJuego de móvil de peleas de dibujos: cabezas grandes, brazos gruesos, volúmenes de goma, contorno oscuro, fondo amarillo y turquesa con rayos. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "el-dado-de-la-montana",
+      "curso": 5,
+      "estilo": "nieve de aventura",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un dado de piedra tan grande como una casa baja rodando por una montaña nevada, con los puntos encendidos, y tres exploradores de bloques con bufanda corren hacia una cabaña con la chimenea humeando.",
+      "prompt": "Portada de videojuego para público familiar: Un dado de piedra tan grande como una casa baja rodando por una montaña nevada, con los puntos encendidos, y tres exploradores de bloques con bufanda corren hacia una cabaña con la chimenea humeando.\nAventura de invierno de bloques: nieve blanda y brillante, abetos cuadrados, luz rosa de amanecer, cámara muy baja y sensación de avalancha.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "islas-de-luna",
+      "curso": 6,
+      "estilo": "acuarela tranquila",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya flota despacio, con el pelo hacia arriba, entre islas de hierba suspendidas sobre un lago negro; una luna gigantesca y un faro pequeño al fondo.",
+      "prompt": "Portada de videojuego para público familiar: Maya flota despacio, con el pelo hacia arriba, entre islas de hierba suspendidas sobre un lago negro; una luna gigantesca y un faro pequeño al fondo.\nJuego poético pintado en acuarela: papel con grano, manchas de azul tinta y plata, mucho aire vacío, casi sin contornos, silencio. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "el-suelo-es-lava",
+      "curso": 7,
+      "estilo": "carrera de obstáculos a todo color",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo salta de un autobús a un toldo rayado mientras la lava sube por una calle de juguete; detrás, otros corredores de bloques caen de culo sin hacerse daño.",
+      "prompt": "Portada de videojuego para público familiar: Gonzo salta de un autobús a un toldo rayado mientras la lava sube por una calle de juguete; detrás, otros corredores de bloques caen de culo sin hacerse daño.\nCircuito de obstáculos arcade: piezas de colores planos y saturados, lava naranja espesa como sirope, cielo turquesa, gran angular inclinado, energía de concurso. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "jardin-de-monstruos",
+      "curso": 8,
+      "estilo": "huerto de criaturas adorables",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un huerto con surcos y vallas de madera donde una flor enorme se abre y bosteza una criatura redonda y peluda con hojas en la cabeza; otras tres muy distintas asoman de sus macetas.",
+      "prompt": "Portada de videojuego para público familiar: Un huerto con surcos y vallas de madera donde una flor enorme se abre y bosteza una criatura redonda y peluda con hojas en la cabeza; otras tres muy distintas asoman de sus macetas.\nJuego de granja acogedor: volúmenes redondos de juguete de fieltro, hierba jugosa, luz dorada de mañana, verdes y melocotón, detalle tierno.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "ajedrez-de-titanes",
+      "curso": 9,
+      "estilo": "fantasía épica",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un caballo de ajedrez de piedra, alto como una torre, levanta la pata en un valle con baldosas gigantes; una jugadora diminuta le señala la casilla y al otro lado espera un titán de obsidiana.",
+      "prompt": "Portada de videojuego para público familiar: Un caballo de ajedrez de piedra, alto como una torre, levanta la pata en un valle con baldosas gigantes; una jugadora diminuta le señala la casilla y al otro lado espera un titán de obsidiana.\nFantasía épica pintada al óleo digital: escala inmensa, niebla entre montañas, rayos de sol fríos, piedra musgosa, oro viejo, composición de cartel de cine.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "cazatesoros",
+      "curso": 10,
+      "estilo": "misterio en el bosque",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo, con una linterna, recoge una moneda brillante entre raíces sin ver los dos ojos enormes y curiosos que asoman justo detrás; el monstruo lleva una moneda pegada en la nariz.",
+      "prompt": "Portada de videojuego para público familiar: Gonzo, con una linterna, recoge una moneda brillante entre raíces sin ver los dos ojos enormes y curiosos que asoman justo detrás; el monstruo lleva una moneda pegada en la nariz.\nMisterio de siluetas en papel recortado: capas de bosque negro y azul, niebla iluminada por detrás, un solo haz de luz ámbar, más gracioso que terrorífico. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "de-la-foto-al-juego",
+      "curso": 11,
+      "estilo": "mitad cuadro, mitad bloques",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un puente de piedra cruza una cascada: la mitad izquierda es un cuadro con pinceladas y la derecha el mismo puente hecho de cubos; Maya cruza justo por la unión y cambia de una técnica a otra.",
+      "prompt": "Portada de videojuego para público familiar: Un puente de piedra cruza una cascada: la mitad izquierda es un cuadro con pinceladas y la derecha el mismo puente hecho de cubos; Maya cruza justo por la unión y cambia de una técnica a otra.\nDos técnicas en una imagen: óleo impresionista a la izquierda y cubos pequeños de vóxel a la derecha, misma luz de atardecer, unión limpia y sorprendente. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "nombre-propio",
+      "curso": 12,
+      "estilo": "arte callejero",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya pinta con una brocha enorme un marco dorado vacío sobre un muro lleno de dibujos tachados con brochazos de color; botes, plantillas y huellas de pintura por el suelo.",
+      "prompt": "Portada de videojuego para público familiar: Maya pinta con una brocha enorme un marco dorado vacío sobre un muro lleno de dibujos tachados con brochazos de color; botes, plantillas y huellas de pintura por el suelo.\nCartel de arte urbano: tinta gruesa, trama de puntos, salpicaduras, papel pegado y rasgado, fucsia, negro y dorado, sin ninguna letra ni signo legible. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "base-de-criaturas",
+      "curso": 13,
+      "estilo": "base de coleccionista",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Una base abierta con suelo de losetas y cuatro pedestales: un caracol de cristal, un pan con patas, una nube con corona y uno vacío con foco; las monedas saltan a un cofre.",
+      "prompt": "Portada de videojuego para público familiar: Una base abierta con suelo de losetas y cuatro pedestales: un caracol de cristal, un pan con patas, una nube con corona y uno vacío con foco; las monedas saltan a un cofre.\nJuego de coleccionar en bloques: colores de caramelo muy saturados, plástico brillante, rayos y chispas alrededor de las criaturas raras, cámara en alto que lo enseña todo.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "la-alarma-ridicula",
+      "curso": 14,
+      "estilo": "comedia de dibujos animados",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un ladrón con antifaz y calcetines de rayas se queda congelado de puntillas con una criatura bajo el brazo; una bocina con patas le grita al oído y Gonzo se tapa los cascos riéndose.",
+      "prompt": "Portada de videojuego para público familiar: Un ladrón con antifaz y calcetines de rayas se queda congelado de puntillas con una criatura bajo el brazo; una bocina con patas le grita al oído y Gonzo se tapa los cascos riéndose.\nDibujos animados clásicos en dos dimensiones: líneas elásticas, poses exageradas, fondos de gouache, rojo tomate y crema, la explosión de luz del grito en primer plano. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "expedicion-al-huevo",
+      "curso": 15,
+      "estilo": "cueva de exploradores",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Una exploradora de bloques sale de puntillas de una cueva de cristales abrazando un huevo moteado que brilla; dos guardianes de roca roncan apoyados uno en otro.",
+      "prompt": "Portada de videojuego para público familiar: Una exploradora de bloques sale de puntillas de una cueva de cristales abrazando un huevo moteado que brilla; dos guardianes de roca roncan apoyados uno en otro.\nAventura cinematográfica en tres dimensiones: cristales esmeralda, humedad, polvo en el aire, la única luz sale del huevo, contraste fuerte, tensión y ternura.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "mercado-de-criaturas",
+      "curso": 16,
+      "estilo": "bazar en miniatura",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un mercado visto desde arriba con toldos, balanzas y criaturas sobre cojines; un vecino bigotudo ofrece tres monedas y Maya, detrás del mostrador, dice que no con la mano.",
+      "prompt": "Portada de videojuego para público familiar: Un mercado visto desde arriba con toldos, balanzas y criaturas sobre cojines; un vecino bigotudo ofrece tres monedas y Maya, detrás del mostrador, dice que no con la mano.\nMaqueta isométrica diminuta: casitas detalladas, efecto de miniatura con fondo desenfocado, farolillos de papel, tonos especia, teja y verde azulado. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "el-boton-magico",
+      "curso": 17,
+      "estilo": "susto de dibujo japonés",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo, con cara de culpable, tiene un pie sobre un botón rojo gigante en mitad de la hierba; la sombra de un dragón enorme lo cubre todo y el dragón asoma sonriendo.",
+      "prompt": "Portada de videojuego para público familiar: Gonzo, con cara de culpable, tiene un pie sobre un botón rojo gigante en mitad de la hierba; la sombra de un dragón enorme lo cubre todo y el dragón asoma sonriendo.\nPágina de manga en tinta: blanco y negro con tramas, líneas de velocidad, un solo color, el rojo del botón, encuadre dramático y cómico, sin bocadillos. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "velocidad-200",
+      "curso": 18,
+      "estilo": "carrera de noche roja",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un corredor inventado, humano, con casco liso y zapatillas de cometa, atraviesa tres vallas de cristal y deja su silueta recortada en cada una; trozos volando hacia la cámara.",
+      "prompt": "Portada de videojuego para público familiar: Un corredor inventado, humano, con casco liso y zapatillas de cometa, atraviesa tres vallas de cristal y deja su silueta recortada en cada una; trozos volando hacia la cámara.\nAcción oscura en alta velocidad: negro y rojo intenso, estelas, humo azul, destellos de lente, desenfoque de movimiento, puño hacia delante, fuerza de tráiler.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "plataformas-que-desaparecen",
+      "curso": 19,
+      "estilo": "arcade de píxeles",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Un personaje pequeño en pleno salto entre plataformas que se deshacen en cuadraditos detrás de él; al fondo, una bandera de luz y un abismo de estrellas.",
+      "prompt": "Portada de videojuego para público familiar: Un personaje pequeño en pleno salto entre plataformas que se deshacen en cuadraditos detrás de él; al fondo, una bandera de luz y un abismo de estrellas.\nPíxel art de máquina recreativa: paleta corta, píxeles nítidos y grandes, varias capas de fondo, azul eléctrico, rosa y menta, vista lateral.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "el-vecino-que-recuerda",
+      "curso": 20,
+      "estilo": "cuento ilustrado",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un vecino gruñón en bata abre su puerta con una libreta donde ha dibujado a Maya; ella le trae un loro verde posado en la mano y a él se le escapa una sonrisa.",
+      "prompt": "Portada de videojuego para público familiar: Un vecino gruñón en bata abre su puerta con una libreta donde ha dibujado a Maya; ella le trae un loro verde posado en la mano y a él se le escapa una sonrisa.\nCuento a lápiz de color y tinta: trazo tembloroso, textura de papel, portal cálido contra calle azul, flores en las ventanas, humor cariñoso. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "versiones",
+      "curso": 21,
+      "estilo": "laboratorio de retrofuturo",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Una estantería con seis cápsulas de cristal, cada una con la misma isla un poco más construida; una brilla intacta, en otra se desborda la lava y Gonzo protege la buena con los brazos abiertos.",
+      "prompt": "Portada de videojuego para público familiar: Una estantería con seis cápsulas de cristal, cada una con la misma isla un poco más construida; una brilla intacta, en otra se desborda la lava y Gonzo protege la buena con los brazos abiertos.\nCiencia ficción retro: metal esmaltado, bombillas, tubos, cristal curvo, verde menta y naranja, grano de ilustración antigua, orden y desastre a la vez. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "caza-el-bug",
+      "curso": 22,
+      "estilo": "detective en blanco y negro",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo con lupa sigue un rastro de monedas repetidas por un callejón mojado hasta una baldosa levantada por la que asoma un bicho de seis patas con sombrero.",
+      "prompt": "Portada de videojuego para público familiar: Gonzo con lupa sigue un rastro de monedas repetidas por un callejón mojado hasta una baldosa levantada por la que asoma un bicho de seis patas con sombrero.\nCine negro en tres dimensiones: casi todo en blanco y negro, persianas, lluvia, sombras largas, y solo verde ácido en el bicho y en los cascos del zorro. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "roblox-studio-por-dentro",
+      "curso": 23,
+      "estilo": "plano de constructor",
+      "refs": [],
+      "size": "1536x1024",
+      "alt": "Una mesa de arquitecto con un mundo de juguete abierto en capas, como una casa sin techo: engranajes, cajones y dentro un botón, un dragón dormido y una ciudad; una mano de bloques encaja una pieza.",
+      "prompt": "Portada de videojuego para público familiar: Una mesa de arquitecto con un mundo de juguete abierto en capas, como una casa sin techo: engranajes, cajones y dentro un botón, un dragón dormido y una ciudad; una mano de bloques encaja una pieza.\nCorte técnico sobre plano azul: líneas blancas de dibujo que se vuelven objetos de colores reales, vista explotada muy ordenada, sin letras, números ni pantallas.  Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "datos-que-se-guardan",
+      "curso": 24,
+      "estilo": "noche mágica acogedora",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya cierra una mochila abierta donde cada bolsillo guarda una criatura dormida; detrás, una puerta redonda de caja fuerte con forma de luna está llena de camitas encendidas.",
+      "prompt": "Portada de videojuego para público familiar: Maya cierra una mochila abierta donde cada bolsillo guarda una criatura dormida; detrás, una puerta redonda de caja fuerte con forma de luna está llena de camitas encendidas.\nAnimación familiar de noche: tela, lana y metal suaves, luz de lámpara, azul profundo y miel, profundidad de campo corta, calma de antes de dormir. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "dos-pantallas-una-verdad",
+      "curso": 25,
+      "estilo": "pantalla partida cooperativa",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "La misma cueva partida en diagonal: en un lado Gonzo ilumina un tesoro con la linterna y en el otro Maya está a oscuras tocando la pared; en la unión, un búho de piedra sostiene una balanza.",
+      "prompt": "Portada de videojuego para público familiar: La misma cueva partida en diagonal: en un lado Gonzo ilumina un tesoro con la linterna y en el otro Maya está a oscuras tocando la pared; en la unión, un búho de piedra sostiene una balanza.\nAventura cooperativa en dos mitades: formas simples de polígonos, un lado ámbar y el otro azul noche, simetría clara, diagonal luminosa que las separa. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. La primera imagen es Gonzo y la segunda es Maya. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "de-tu-mundo-a-roblox",
+      "curso": 27,
+      "estilo": "gran final de fantasía violeta",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un puente de luz une una isla de juguete con una ciudad violeta y dorada de torres recién construidas; Gonzo y Maya lo cruzan llevando entre los dos una caja que brilla y mucha gente de bloques los espera.",
+      "prompt": "Portada de videojuego para público familiar: Un puente de luz une una isla de juguete con una ciudad violeta y dorada de torres recién construidas; Gonzo y Maya lo cruzan llevando entre los dos una caja que brilla y mucha gente de bloques los espera.\nFantasía luminosa de gran mundo: torres de cristal, árboles lilas, agua dorada, cielo de tarde con nubes altas, detalle rico, sensación de estreno. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. La primera imagen es Gonzo y la segunda es Maya. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "quien-es-el-tragon",
+      "curso": 26,
+      "estilo": "vista desde arriba con secreto",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un dirigible panadería visto justo desde arriba, sin techo: seis panaderos de bloques con gorros de colores trabajan en salas distintas junto a una tarta gigante mordida; uno disimula con migas en la boca y Gonzo, en el centro, los mira a todos con sospecha.",
+      "prompt": "Portada de videojuego para público familiar: Un dirigible panadería visto justo desde arriba, sin techo: seis panaderos de bloques con gorros de colores trabajan en salas distintas junto a una tarta gigante mordida; uno disimula con migas en la boca y Gonzo, en el centro, los mira a todos con sospecha.\nIlustración plana de recortes vista en planta: formas simples y redondas, sombras cortas, paredes gruesas como un plano de casa de muñecas, crema, frambuesa y azul noche, humor de misterio. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y dibújalos en el estilo de esta portada. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    }
+  ]
+}

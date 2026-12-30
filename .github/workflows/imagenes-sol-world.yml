@@ -3,7 +3,7 @@ name: Imagenes Sol World
 on:
   push:
     branches: ['claude/project-thread-vnkfj3']
-    paths: ['tools/image-pipeline/jobs/sol-world-*.json']
+    paths: ['tools/image-pipeline/jobs/sol-world-portadas.json']
 permissions:
   contents: write
 concurrency:
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   generar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,16 +20,17 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install 'Pillow>=10,<12'
       - name: Generar
+        timeout-minutes: 90
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
           IMAGE_MODEL: openai/gpt-image-2
-          JOB_MANIFEST: tools/image-pipeline/jobs/sol-world-prueba.json
           DRY_RUN: 'false'
-        run: python tools/image-pipeline/generate.py
+        run: python tools/image-pipeline/portadas-sol-world.py
       - name: Guardar en esta rama
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- assets/generated/sol-world/
-          git commit -m "Imagen de prueba de Sol World, por revisar"
+          git commit -m "Portadas de Sol World, por revisar"
           git push origin "HEAD:${GITHUB_REF_NAME}"
