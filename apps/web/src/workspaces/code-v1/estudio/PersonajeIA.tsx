@@ -8,6 +8,8 @@ import { Accion, Campo, Elegir, Mini, Opciones, Regla, type Mesa } from "./pieza
 export const dolares = (usd: number) => `${usd.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $`;
 const PASOS: Record<string, string> = { idle: "Quieto", walk: "Andar", run: "Correr", dive: "Tirarse", climb: "Trepar", jump: "Saltar", slash: "Espada", shoot: "Disparar", hurt: "Daño", fall: "Caer", turn: "Girar" };
 const HACE = [["huesos", "Poner huesos"], ["aligerar", "Aligerar"], ["pintar", "Pintar"], ["mover", "Movimientos"], ["partir", "En piezas"]] as const;
+/** Cada causa se arregla en un sitio distinto. */
+const APAGADO = { lista: "La llave está puesta. Se enciende en unos segundos.", sin_llave: "La app no ve la llave de NanoGPT. Tiene que llamarse NANOGPT_API_KEY, estar en el servidor de la app y reiniciar allí la app. Reiniciar el móvil no basta.", juego: "En el espacio de juegos los muñecos con IA están apagados. Hazlos desde tu empresa y luego se llevan al juego.", motor: "La llave está bien. Lo que falta es poner al día el motor del Estudio en el servidor: es anterior a los muñecos con IA." } as const;
 type IA = Pick<Mesa<"personaje">, "p" | "d" | "e" | "puede">;
 /** Se dice el precio y se pide el sí antes de gastar. */
 const paga = (que: string, usd: number) => window.confirm(`${que}\n\nCuesta unos ${dolares(usd)}. ¿Lo hago?`);
@@ -27,7 +29,7 @@ export function MunecoIA({ p, d, e, puede }: IA) {
     <div className="agest-botones">{varios ? <Accion main si={puede.nanoIa} onClick={() => { if (!d.referencia) e.falla(new Error("No puedo usar esto sin el dibujo del paso 1.")); else if (varios.length > 1 && paga(`El mismo muñeco con ${varios.length} modelos.`, suma)) void e.mando("comparar", { modelos: varios }).then((r) => { if (r) setVarios(null); }); }}><Sparkles size={16}/>Comparar · {dolares(suma)}</Accion>
       : <Accion main si={puede.nanoIa} va={va("modelar")} onClick={() => { if (!d.referencia) e.falla(new Error("No puedo usar esto sin el dibujo del paso 1.")); else if (paga(`Hacer el muñeco con ${m.nombre}.`, m.precio)) void e.mando("crear", { modelo: con }); }}>{va("modelar") ? <LoaderCircle size={16} className="agvid-spin"/> : <Sparkles size={16}/>}Hacer el muñeco · {dolares(m.precio)}</Accion>}
       <button type="button" aria-pressed={Boolean(varios)} onClick={() => setVarios(varios ? null : ["idol", "hyper", "trellis", "tripo"])}>Comparar varios</button></div>
-    {!puede.nanoIa && <p className="agest-nota">Falta la llave de NanoGPT. En cuanto esté puesta, esto se enciende solo.</p>}</div>
+    {!puede.nanoIa && <p className="agest-nota">{APAGADO[e.nano ?? "sin_llave"]}</p>}</div>
   <Arreglos d={d} e={e} puede={puede} va={va("modelar")}/><Preparar p={p} d={d} e={e} puede={puede} va={va("adaptar")}/>
   <div className="agest-caja"><b>¿Cuánto cuesta un pueblo?</b><Regla que="Habitantes" valor={cuantos} min={1} max={200} previo={setCuantos} guarda={setCuantos}/><p className="agest-nota">Con {m.nombre}: unos {dolares(pueblo.uno)} cada uno y <b>{dolares(pueblo.todos)}</b> los {cuantos}, si salen a la primera. Cuenta con repetir alguno. Con el tope de 5 $ al día son {Math.ceil(pueblo.todos / 5)} {pueblo.todos > 5 ? "días" : "día"}.</p></div>
   {pide && <Elegir tipo="imagen" e={e} cierra={() => setPide(false)} elige={(x) => { setPide(false); void e.mando("referencia", { medio: x.id }); }}/>}</>;

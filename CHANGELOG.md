@@ -15,6 +15,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El chat de cada uno tiene llamada y videollamada. Su retrato habla: mueve la boca con la voz, parpadea y se mueve.
 - No usa voces ni caras de pago, y la voz de quien llama no sale de nuestro servidor. Lo hablado queda en el mismo chat, con los mismos límites.
 
+### Estudio: por qué están apagados los muñecos con IA
+
+- La pantalla distingue tres casos: la app no ve la llave, es el espacio de juegos, o el motor del Estudio está sin poner al día. Antes siempre decía que faltaba la llave.
+- La llave vale como `NANOGPT_API_KEY` o `NANO_GPT_API_KEY`.
+
 ### Agntia Code: terminal «Servidor» y navegador del Estudio
 
 - El terminal «Servidor» corre en su propio proceso, con su usuario, su carpeta y su llave. En la app se ve igual. Hace falta reconstruir la imagen del puente y crear la llave nueva.
