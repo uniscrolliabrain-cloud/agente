@@ -28,12 +28,21 @@ type Voice = z.infer<typeof voicePick>;
 /** Sin decir quién la pone, la cara es de Anam: así siguen valiendo las ya elegidas. */
 const facePick = pick.extend({ provider: z.enum(["anam", "simli"]).optional() });
 type Face = z.infer<typeof facePick>;
-interface Look { id: string; voice?: { id: string; name: string; provider?: string | undefined } | null; face?: Face | null }
+interface Look { id: string; voice?: { id: string; name: string; provider?: string | undefined } | null; face?: CallAgent["face"] }
 const lookInput = z.strictObject({ voice: voicePick.nullable().optional(), face: facePick.nullable().optional() });
 const speechInput = z.strictObject({ agent: z.string().min(1).max(200), text: z.string().trim().min(1).max(1500), rate: z.union([z.literal(16000), z.literal(24000)]) });
 
-export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: Voice | null; face: Face | null }
+export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: Voice | null; face: Face | { id: string; name: string; provider: typeof VIVA } | null }
+/** CARA_VIVA_V1 - la cara la mueve el propio aparato con un retrato: ni pase, ni servicio de fuera, ni coste. */
+export const VIVA = "viva";
+/** Quien llama desde el espacio de juegos: solo sus agentes, solo voz y dictado de este servidor, y nada de pago. */
+export const JUEGO_SPEAKERS: readonly CallAgent[] = [
+  { key: "maya", name: "Maya", role: "Cole y dibujos", portrait: null, voice: { id: "eve", name: "Eve", provider: "own" }, face: { id: "maya", name: "Maya", provider: VIVA } },
+  { key: "gonzo", name: "Gonzo", role: "Crear juegos", portrait: null, voice: { id: "marius", name: "Marius", provider: "own" }, face: { id: "gonzo", name: "Gonzo", provider: VIVA } },
+];
 export interface CallsDeps {
+  /** LLAMADA_JUEGO_V1 - la empresa es el espacio de juegos: con un menor, su voz no sale de este servidor. */
+  casa?: (tenantId: string) => Promise<boolean>;
   db: Pick<Store, "get" | "put">;
   registry: PersonaRegistry;
   elevenLabsApiKey?: string;
@@ -113,7 +122,13 @@ export function callsRoutes(deps: CallsDeps) {
     const look = await deps.db.get<Look>(owner, KIND, key);
     return { key, name, role, portrait: null, voice: chosen(look, voice), face: null };
   }));
+  const enCasa = async (c: { get(key: "ctx"): { tenantId: string } | undefined }) => await deps.casa?.(c.get("ctx")!.tenantId) ?? false;
   const agent = async (owner: string, tenantId: string, key: string): Promise<CallAgent> => {
+    if (await deps.casa?.(tenantId)) {
+      const suyo = JUEGO_SPEAKERS.find((a) => a.key === key);
+      if (!suyo) throw new AppError("Aquí solo contestan Maya y Gonzo.", 404);
+      return suyo;
+    }
     const tool = (await tools(owner)).find((a) => a.key === key);
     if (tool) return tool;
     const all = await agents(owner, tenantId);
@@ -122,7 +137,7 @@ export function callsRoutes(deps: CallsDeps) {
     return found;
   };
 
-  app.get("/", async (c) => c.json({ voice: Boolean(deps.ownVoice && (deps.ownEar || deps.elevenLabsApiKey)), video: Boolean(deps.anamApiKey || deps.simliApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId),
+  app.get("/", async (c) => await enCasa(c) ? c.json({ voice: Boolean(deps.ownVoice && deps.ownEar), video: true, agents: JUEGO_SPEAKERS, tools: [] }) : c.json({ voice: Boolean(deps.ownVoice && (deps.ownEar || deps.elevenLabsApiKey)), video: Boolean(deps.anamApiKey || deps.simliApiKey), agents: await agents(c.get("owner"), c.get("ctx")!.tenantId),
     tools: await deps.canUseCode?.(c.get("ctx")!) ? await tools(c.get("owner")) : [] }));
 
   app.get("/options", async (c) => {
@@ -231,6 +246,7 @@ export function callsRoutes(deps: CallsDeps) {
     const { agent: key } = z.strictObject({ agent: z.string().min(1).max(200) }).parse(await c.req.json());
     const who = await agent(c.get("owner"), c.get("ctx")!.tenantId, key);
     if (!who.face) throw new AppError(`${who.name} todavía no tiene cara. Elígesela en Ajustes.`, 409);
+    if (who.face.provider === VIVA) throw new AppError("Esa cara no necesita pase.", 409);
     if (who.face.provider === "simli") {
       // En vertical, como un teléfono. Los límites cortan una sesión olvidada, algo por encima de los de la llamada.
       const response = await ask("Simli", "https://api.simli.ai/compose/token", {
@@ -255,8 +271,9 @@ export function callsRoutes(deps: CallsDeps) {
   /** ESCUCHA_EN_VIVO_V1 - el navegador escucha mientras se habla con un pase de un solo uso, no con la llave. */
   app.post("/ear", async (c) => {
     // VOZ_PROPIA_V1 - si la escucha propia acaba de fallar, el navegador pide la de repuesto con `spare`.
-    const spare = c.req.query("spare") === "1" && Boolean(deps.elevenLabsApiKey);
+    const casa = await enCasa(c), spare = !casa && c.req.query("spare") === "1" && Boolean(deps.elevenLabsApiKey);
     if (deps.ownEar && !spare && await own(http, deps.ownEar, "/salud", {}, 600, c.req.raw.signal)) return c.json({ token: earPasses.issue(), provider: "own" }, 200, { "Cache-Control": "no-store" });
+    if (casa) throw new AppError("No puedo oírte ahora mismo. Prueba en un rato.", 502);
     const response = await ask("ElevenLabs", "https://api.elevenlabs.io/v1/single-use-token/realtime_scribe", { method: "POST" }, c.req.raw.signal);
     const { token } = await response.json() as { token?: unknown };
     if (typeof token !== "string" || !token) throw new AppError("ElevenLabs no abrió la escucha.", 502);
@@ -264,7 +281,7 @@ export function callsRoutes(deps: CallsDeps) {
   });
   app.post("/hearing", async (c) => {
     const { threadId, text, agent: key } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().max(4000), agent: z.string().min(1).max(200).optional() }).parse(await c.req.json());
-    await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text, key);
+    if (!await enCasa(c)) await deps.hearing?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, threadId, text, key);
     return c.body(null, 204);
   });
 
@@ -272,6 +289,8 @@ export function callsRoutes(deps: CallsDeps) {
   app.post("/ahead", async (c) => {
     const { threadId, text, agent: key, state = {} } = z.strictObject({ threadId: z.string().min(1).max(200), text: z.string().trim().max(4000), agent: z.string().min(1).max(200).optional(),
       state: z.strictObject({ timeZone: z.string().max(64).optional(), navigationContext: z.record(z.string(), z.unknown()).optional(), cut: z.string().max(400).optional() }).optional() }).parse(await c.req.json());
+    // Lo adelantado no pasaría por el cuidado del menor: aquí se contesta siempre por el chat.
+    if (await enCasa(c)) return c.body(null, 204);
     const signal = c.req.raw.signal, reply = await deps.ahead?.({ tenantId: c.get("ctx")!.tenantId, owner: c.get("owner") }, { threadId, words: text, ...(key ? { agent: key } : {}), state });
     if (!reply) return c.body(null, 204);
     signal.addEventListener("abort", () => reply.cancel(), { once: true });
@@ -291,17 +310,18 @@ export function callsRoutes(deps: CallsDeps) {
   /** Lo que acaba de decir la persona, en texto. El audio no se guarda. */
   app.post("/hear", async (c) => {
     const from = performance.now();
-    const audio = await c.req.arrayBuffer();
+    const audio = await c.req.arrayBuffer(), repuesto = !await enCasa(c) && Boolean(deps.elevenLabsApiKey);
     const uploaded = performance.now();
     if (audio.byteLength < 100 || audio.byteLength > MAX_AUDIO) throw new AppError("Ese audio no se puede escuchar.", 422);
     const say = (text: unknown, by = "proveedor") => c.json({ text: typeof text === "string" ? text.trim().slice(0, 4000) : "" }, 200, { "Server-Timing": took({ subir: uploaded - from, [by]: performance.now() - uploaded }) });
     if (deps.ownEar) {
-      const heard = await own(http, deps.ownEar, "/oir", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: audio }, deps.elevenLabsApiKey ? 5_000 : 30_000, c.req.raw.signal);
+      const heard = await own(http, deps.ownEar, "/oir", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: audio }, repuesto ? 5_000 : 30_000, c.req.raw.signal);
       const { text } = await heard?.json().catch(() => ({})) as { text?: unknown } ?? {};
       // Vacío puede ser un ruido o un «sí» muy corto: lo decide Scribe, si está.
-      if (typeof text === "string" && (text.trim() || !deps.elevenLabsApiKey)) return say(text, "propio");
+      if (typeof text === "string" && (text.trim() || !repuesto)) return say(text, "propio");
       c.req.raw.signal.throwIfAborted();
     }
+    if (await enCasa(c)) throw new AppError("No te he podido oír. Dímelo otra vez.", 502);
     const form = new FormData();
     form.set("file", new Blob([audio], { type: "audio/wav" }), "voz.wav");
     form.set("model_id", "scribe_v2");

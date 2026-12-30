@@ -21,7 +21,7 @@ Sin estas variables el Estudio no aparece en el menú.
 | `ESTUDIO_NAVEGADOR_URL` | Puente | Dirección interna del navegador aislado |
 | `ESTUDIO_NAVEGADOR_TOKEN` | Puente y navegador | La llave entre los dos. Al menos 32 letras |
 | `ESTUDIO_IA=1` | App | Dibujos, vídeos y canciones (mesa de DJ) con IA por OpenRouter. Cuesta dinero: sin ella salen «En preparación» |
-| `NANOGPT_API_KEY` | App | Muñecos 3D, arreglos y vídeos que hablan, por NanoGPT. Con la llave puesta se enciende solo |
+| `NANOGPT_API_KEY` | App | Muñecos 3D, arreglos y vídeos que hablan, por NanoGPT. También vale `NANO_GPT_API_KEY`. Se lee al arrancar la app: hay que reiniciarla en el servidor. El puente tiene que estar construido con el Estudio del 29-12-2026 o posterior |
 
 1. Construir la imagen del puente con `apps/computer/Dockerfile.code-service`. Ya trae FFmpeg y el pintor.
 2. Arrancar `apps/worker` en su contenedor, sin claves y sin puertos hacia fuera.

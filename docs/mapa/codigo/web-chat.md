@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.256 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.272 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -58,7 +58,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 55 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
-- [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 302 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
+- [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 311 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
 - [MessageBubble.tsx](../../../apps/web/src/components/MessageBubble.tsx) · 96 líneas · lo usa MessageList.tsx — Un mensaje del chat clásico.
 - [MessageList.tsx](../../../apps/web/src/components/MessageList.tsx) · 57 líneas · lo usa ChatPanel.tsx — Lista de mensajes del chat clásico. Dentro: `MessageList`.
 - [MobileAudioNote.tsx](../../../apps/web/src/components/MobileAudioNote.tsx) · 42 líneas · lo usa SidebarChat.tsx — Nota de voz en el móvil. Dentro: `MobileAudioNote`, `AudioNote`.
@@ -95,7 +95,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [fila-agentes.css](../../../apps/web/src/components/fila-agentes.css) · 14 líneas · lo usa FilaAgentes.tsx — Sin resumen.
 - [floating-dictation.css](../../../apps/web/src/components/floating-dictation.css) · 23 líneas · lo usa FloatingDictation.tsx — Estilos del dictado flotante.
 - [knowledge-camera.css](../../../apps/web/src/components/knowledge-camera.css) · 58 líneas · lo usa KnowledgeCamera.tsx — Conocimiento: mismo lenguaje visual de Ajustes, sin una paleta paralela.
-- [live-call.css](../../../apps/web/src/components/live-call.css) · 50 líneas · lo usa LiveCall.tsx — La llamada ocupa la pantalla; cambia de persona con un fundido.
+- [live-call.css](../../../apps/web/src/components/live-call.css) · 57 líneas · lo usa LiveCall.tsx — La llamada ocupa la pantalla; cambia de persona con un fundido.
 - [mi-empresa.ts](../../../apps/web/src/components/mi-empresa.ts) · 7 líneas · lo usa SidebarV2.tsx · 2 pruebas — Lo de la empresa que está siempre en el menú. Lo demás se abre desde Aplicaciones. Dentro: `MI_EMPRESA`.
 - [mi-espacio.ts](../../../apps/web/src/components/mi-espacio.ts) · 12 líneas · lo usa SidebarV2.tsx · 2 pruebas — Lo de cada persona, siempre a la vista y en el mismo sitio: menú, Apps y buscador. Dentro: `MI_ESPACIO`.
 

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-829 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+831 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -20,7 +20,7 @@
 - [attachment-vision.test.ts](../../../apps/server/src/code/attachment-vision.test.ts) · 3 — recognizes supported raster signatures
 - [chat-history-attachments.test.ts](../../../apps/server/src/code/chat-history-attachments.test.ts) · 1 — attachment history preserves legacy rows and binds metadata to receipts
 - [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 8 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
-- [estudio-nano.test.ts](../../../apps/server/src/code/estudio-nano.test.ts) · 10 — en el espacio de juegos NanoGPT está cerrado aunque haya llave
+- [estudio-nano.test.ts](../../../apps/server/src/code/estudio-nano.test.ts) · 11 — en el espacio de juegos NanoGPT está cerrado aunque haya llave
 - [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 11 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
 - [ethical-hacker.test.ts](../../../apps/server/src/code/ethical-hacker.test.ts) · 2 — solo aparece con su llave y trabaja con un modelo que si usa herramientas y ve fotos
 - [modelos-abiertos.test.ts](../../../apps/server/src/code/modelos-abiertos.test.ts) · 2 — deja fuera lo que Codex no puede usar
@@ -345,6 +345,7 @@
 - [hojas.test.ts](../../../tests/hojas.test.ts) · 1 — hojas: privadas hasta compartirlas, con control de versión
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
+- [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
 - [juego.test.ts](../../../tests/juego.test.ts) · 3 — el puente del juego nunca es el del fundador
 - [juntos.test.ts](../../../tests/juntos.test.ts) · 3 — una ficha y su aviso quedan juntos, o ninguno
@@ -896,6 +897,7 @@
 - [asistente-servidor.test.ts](../../../tests/llamadas/asistente-servidor.test.ts) · 2 — Claude y Codex hablan con voces distintas y su resumen no lleva claves
 - [asistente.test.ts](../../../tests/llamadas/asistente.test.ts) · 13 — solo se llama con «hey» delante y al principio
 - [escucha.test.ts](../../../tests/llamadas/escucha.test.ts) · 5 — guarda el principio mientras conecta, enseña las palabras y cierra cada frase en orden
+- [juego.test.ts](../../../tests/llamadas/juego.test.ts) · 5 — solo están Maya y Gonzo, cada uno con su voz de casa y su retrato
 - [preparacion.test.ts](../../../tests/llamadas/preparacion.test.ts) · 1 — preparar una respuesta: pocas lecturas, el mismo contexto y los permisos al día
 - [reparto.test.ts](../../../tests/llamadas/reparto.test.ts) · 2 — todos menos LAIA tienen voz de partida, y no se repite ninguna
 - [servidor.test.ts](../../../tests/llamadas/servidor.test.ts) · 1 — cada profesional llama con su voz y su cara, y las llaves no salen

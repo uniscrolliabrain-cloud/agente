@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 119 archivos, 14.523 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 119 archivos, 14.525 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -130,7 +130,7 @@ Pantallas y piezas de Agntia Code.
 - [Control.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Control.tsx) · 49 líneas · lo usa EstudioPanel.tsx — El control de la fábrica: qué toca, el plan, las piezas, lo que falta, las recetas y quién hace qué. Dentro: `comoVa`, `Control`.
 - [EstudioPanel.tsx](../../../apps/web/src/workspaces/code-v1/estudio/EstudioPanel.tsx) · 80 líneas · lo usa CodeChatShell.tsx — El panel del Estudio: menú, mesa de trabajo, mediateca y cola. Mismo marco que el terminal y el vídeo. Dentro: `EstudioPanel`.
 - [Ordena.tsx](../../../apps/web/src/workspaces/code-v1/estudio/Ordena.tsx) · 15 líneas · lo usan 3 — Lista que se reordena arrastrando el asa con el dedo, o con las flechas del teclado. Dentro: `Ordena`.
-- [PersonajeIA.tsx](../../../apps/web/src/workspaces/code-v1/estudio/PersonajeIA.tsx) · 52 líneas · lo usan 2 — Muñecos con IA: el dibujo del que sale, quién lo hace y cuánto cuesta, y los arreglos de después. Dentro: `dolares`, `MunecoIA`.
+- [PersonajeIA.tsx](../../../apps/web/src/workspaces/code-v1/estudio/PersonajeIA.tsx) · 54 líneas · lo usan 2 — Muñecos con IA: el dibujo del que sale, quién lo hace y cuánto cuesta, y los arreglos de después. Dentro: `dolares`, `MunecoIA`.
 - [api.ts](../../../apps/web/src/workspaces/code-v1/estudio/api.ts) · 42 líneas · lo usan 10 — La pantalla habla con el motor del Estudio. Los archivos se bajan con la sesión y quedan en memoria. Dentro: `vista`, `control`, `buscaControl`, `latido`, `crea`.
 - [piezas.tsx](../../../apps/web/src/workspaces/code-v1/estudio/piezas.tsx) · 87 líneas · lo usan 16 — Piezas que comparten las doce mesas: campos, reglas, colores, lienzo y elegir archivo. Dentro: `Accion`, `useDibujante`, `Dibujante`, `Campo`, `Regla`.
 - [useEstudio.ts](../../../apps/web/src/workspaces/code-v1/estudio/useEstudio.ts) · 76 líneas · lo usan 5 — Qué proyecto se ve, qué hace la IA y qué hay en la cola. Dentro: `dejaAbierto`, `useEstudio`, `EstudioVivo`.

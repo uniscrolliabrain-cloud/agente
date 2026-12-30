@@ -1,4 +1,5 @@
 // Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno.
+import type { Rasgos } from "../lib/cara-viva";
 import type { Creacion } from "./chat-views";
 import { apiFetch } from "./client";
 
@@ -11,12 +12,18 @@ export const nombres = (gente: readonly Pick<Persona, "nombre">[]) => new Intl.L
 export interface Mensaje { id: string; de: string; texto: string; at: string }
 /** Solo le llegan a quien dirige. */
 export interface Aviso { id: string; titulo: string; texto: string; at: string; leido: boolean; persona?: string; chat?: string }
-export interface Casa { yo: string; avisos: Aviso[]; personas: Persona[]; agentes: Record<Quien, string>; mensajes: Mensaje[] }
+export interface Casa { /** LLAMADA_GRUPO_V1 - quién está ahora en la llamada, y si hay una cara de regalo sin conectar. */ enLlamada: string[]; regalo: boolean; yo: string; avisos: Aviso[]; personas: Persona[]; agentes: Record<Quien, string>; mensajes: Mensaje[] }
 export interface Agente { frase: string; como: string; recuerdos: string[] }
 export interface ChatDe { id: string; title: string; updatedAt: string; messageCount: number }
 export interface ChatsDe { id: string; nombre: string; yo: boolean; chats: ChatDe[] }
 
-export const leeCasa = () => apiFetch<Casa>("/api/juego/casa");
+/** Con `llamada` se dice de paso si se está o no en la llamada de la familia. */
+export const leeCasa = (llamada?: boolean) => apiFetch<Casa>(`/api/juego/casa${llamada === undefined ? "" : `?llamada=${llamada ? 1 : 0}`}`);
+export interface Retrato { id: string; foto: string; rasgos: Rasgos; regalo?: string }
+export const leeRetratos = async () => (await apiFetch<{ retratos: Retrato[] }>("/api/juego/casa/retratos")).retratos;
+export const guardaRetrato = (id: string, foto: string, rasgos: Rasgos) => apiFetch(`/api/juego/casa/retratos/${encodeURIComponent(id)}`, { method: "PUT", body: { foto, rasgos } });
+export const conectaRetrato = () => apiFetch("/api/juego/casa/retratos/conectar", { method: "POST", body: {} });
+export const contestaEnGrupo = (quien: Quien, dicho: string, antes: { de: string; texto: string }[], signal: AbortSignal) => apiFetch<{ decir: string }>("/api/juego/casa/grupo", { method: "POST", body: { quien, dicho, antes }, signal });
 export const enviaMensaje = (id: string, texto: string) => apiFetch<Mensaje>("/api/juego/casa/mensajes", { method: "POST", body: { id, texto } });
 export const avisoLeido = (id: string) => apiFetch(`/api/juego/casa/avisos/${encodeURIComponent(id)}/leido`, { method: "POST", body: {} });
 export const leeDibujos = (hilo: string) => apiFetch<{ dibujos: Creacion[] }>(`/api/juego/casa/dibujos/${encodeURIComponent(hilo)}`);

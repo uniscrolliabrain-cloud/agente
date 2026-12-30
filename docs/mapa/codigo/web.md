@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 249 archivos, 24.387 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 257 archivos, 24.861 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -37,7 +37,7 @@ Entrada de la web comercial.
 
 Armazón de la aplicación y arranque.
 
-- [App.tsx](../../../apps/web/src/App.tsx) · 876 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
+- [App.tsx](../../../apps/web/src/App.tsx) · 881 líneas · lo usa main.tsx — Armazón de la aplicación: menú, pantallas, chat lateral y qué se abre en cada momento. Es el centro de la web. Dentro: `WORKSPACE_VIEW_BY_ROLE`, `App`.
 - [index.css](../../../apps/web/src/index.css) · 4432 líneas · lo usan 2 · 1 prueba — Hoja de estilos principal de la app.
 - [main.tsx](../../../apps/web/src/main.tsx) · 49 líneas · se arranca aparte — Arranque: decide si se abre la app, el portal, el Observer o una página pública.
 
@@ -51,12 +51,12 @@ Peticiones al servidor, una por tema.
 - [analytics.ts](../../../apps/web/src/api/analytics.ts) · 96 líneas · lo usan 4 · 2 pruebas — Panel del tenant activo desde el backend. Dentro: `fetchAnalyticsOverview`, `AnalyticsRange`, `AnalyticsTask`, `AnalyticsProject`, `AnalyticsBusiness`.
 - [archivos.ts](../../../apps/web/src/api/archivos.ts) · 25 líneas · lo usan 6 · 1 prueba — Permisos de los agentes sobre los archivos, fichas y preguntas a Neo. Guía: docs/manual/PATRIMONIO.md. Dentro: `leePermisos`, `ponPermiso`, `contestaPedido`, `leeFichas`, `leeFicha`.
 - [auth.ts](../../../apps/web/src/api/auth.ts) · 218 líneas · lo usan 6 — Entrar, invitaciones y sesión personal. Dentro: `loginWithCredentials`, `loginWithAgntia`, `rememberFirstTime`, `takeFirstTime`, `inviteToken`.
-- [calls.ts](../../../apps/web/src/api/calls.ts) · 84 líneas · lo usan 7 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
+- [calls.ts](../../../apps/web/src/api/calls.ts) · 84 líneas · lo usan 8 — Llamadas con los profesionales. Las llaves viven en el servidor. Dentro: `callsStatus`, `callOptions`, `saveCallAgent`, `openFaceToken`, `openEar`.
 - [chat-navigation.ts](../../../apps/web/src/api/chat-navigation.ts) · 24 líneas · lo usa chat.ts · 1 prueba — Dice al servidor en qué pantalla está el usuario, como referencia sin autoridad. Dentro: `snapshotChatNavigation`, `ChatNavigationContext`.
 - [chat-stream.ts](../../../apps/web/src/api/chat-stream.ts) · 72 líneas · lo usan 3 · 2 pruebas — Lector puro del stream SSE del chat (AG-UI). Sin imports: lo usan la web (api/chat.ts) y los tests del servidor. Dentro: `readChatEventStream`, `AgUiEvent`.
 - [chat-views.ts](../../../apps/web/src/api/chat-views.ts) · 16 líneas · lo usan 6 — Cliente de lo que los profesionales han enseñado en una conversación. Dentro: `readChatViews`, `checkWaiting`, `openWaiting`, `ChatView`, `WaitingItem`.
 - [chat.ts](../../../apps/web/src/api/chat.ts) · 134 líneas · lo usan 3 · 1 prueba — Envía mensajes al agente y recibe su respuesta en directo. Dentro: `streamChat`, `WorkspaceReferenceHint`, `RunInput`.
-- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 142 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
+- [client.ts](../../../apps/web/src/api/client.ts) · 254 líneas · lo usan 143 · 4 pruebas — Base de todas las peticiones: sesión, empresa activa y errores. Dentro: `demoEnabled`, `isPersonalBrowser`, `subscribeToSessionChanges`, `getSessionRevision`, `captureSession`.
 - [codeWork.ts](../../../apps/web/src/api/codeWork.ts) · 36 líneas · lo usan 4 — Trabajos de codigo encargados desde el chat. Dentro: `listCodeWork`, `delegateCodeWork`, `decideCodeWork`, `CodeWorkItem`, `CodeWorkView`.
 - [cognitive-knowledge.ts](../../../apps/web/src/api/cognitive-knowledge.ts) · 7 líneas · lo usan 2 — Pide recuerdos, fuentes y su grafo. Dentro: `recallKnowledge`, `readKnowledge`, `readStudyGraph`.
 - [company-notebook.ts](../../../apps/web/src/api/company-notebook.ts) · 43 líneas · lo usan 2 · 1 prueba — Lee y guarda el cuaderno de Mi Empresa. Dentro: `canUseCompanyNotebook`, `loadNotebookPage`, `saveNotebookPage`, `readTeamKnowledge`, `initializeAgntiaNotebook`.
@@ -70,7 +70,7 @@ Peticiones al servidor, una por tema.
 - [github.ts](../../../apps/web/src/api/github.ts) · 18 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta GitHub. Dentro: `githubStatus`, `connectGitHub`, `disconnectGitHub`, `GitHubStatus`.
 - [google.ts](../../../apps/web/src/api/google.ts) · 38 líneas · lo usa SettingsMenu.tsx — Conecta y desconecta Google. Dentro: `googleStatus`, `connectGoogle`, `disconnectGoogle`, `GoogleStatus`, `GoogleConnectResult`.
 - [hojas.ts](../../../apps/web/src/api/hojas.ts) · 15 líneas · lo usan 2 — Cliente de las hojas de cálculo. Dentro: `listSheets`, `readSheet`, `createSheet`, `saveSheet`, `removeSheet`.
-- [juego.ts](../../../apps/web/src/api/juego.ts) · 27 líneas · lo usan 3 · 1 prueba — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `rotulo`, `nombres`, `leeCasa`, `enviaMensaje`, `avisoLeido`.
+- [juego.ts](../../../apps/web/src/api/juego.ts) · 34 líneas · lo usan 6 · 1 prueba — Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno. Dentro: `rotulo`, `nombres`, `leeCasa`, `leeRetratos`, `guardaRetrato`.
 - [leads.ts](../../../apps/web/src/api/leads.ts) · 18 líneas · lo usan 3 · 1 prueba — Oportunidades aceptadas por la empresa. Solo lectura: buscar en Google cuesta dinero y se pide aparte. Dentro: `listLeads`, `webLink`, `findLeads`, `Lead`.
 - [libro.ts](../../../apps/web/src/api/libro.ts) · 18 líneas · lo usa Libro.tsx — Cliente del libro de Agntia. Leer y buscar no llama a ningún modelo. Dentro: `abreIndice`, `abreParte`, `buscaLibro`, `abrePagina`, `abreCodigo`.
 - [mediateca.ts](../../../apps/web/src/api/mediateca.ts) · 97 líneas · lo usan 10 — Cliente de la mediateca y del buscador del patrimonio. Dentro: `COLLECTIONS`, `listMedia`, `readMedia`, `readCapture`, `setCapture`.
@@ -211,10 +211,15 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/juego
 
-- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 148 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 159 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 59 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
 - [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 142 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
-- [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 2 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
-- [juego.css](../../../apps/web/src/juego/juego.css) · 71 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 5 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
+- [Retratos.tsx](../../../apps/web/src/juego/Retratos.tsx) · 55 líneas · lo usa Casa.tsx — Poner la cara que habla: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo. Dentro: `deMuestra`, `Retratos`.
+- [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 2 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
+- [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
+- [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 114 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
+- [juego.css](../../../apps/web/src/juego/juego.css) · 88 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 
 ## apps/web/src/landing
 
@@ -235,20 +240,23 @@ Utilidades: llamadas, voz, fotos, nombres y formato.
 - [atras.ts](../../../apps/web/src/lib/atras.ts) · 41 líneas · lo usa useAtras.ts · 1 prueba — El botón Atrás del móvil: cierra lo que esté delante, vuelve dentro de la pantalla o va a la anterior. Dentro: `salida`, `sal`, `anda`, `Paso`.
 - [attachment-mark.ts](../../../apps/web/src/lib/attachment-mark.ts) · 7 líneas · lo usa useChat.ts · 1 prueba — Dice al agente qué archivo acompaña a un mensaje; el servidor busca esta misma marca para enseñarle la foto. Dentro: `toldToAgent`.
 - [call-ahead.ts](../../../apps/web/src/lib/call-ahead.ts) · 52 líneas · lo usa LiveCall.tsx · 1 prueba — La respuesta empieza a pensarse en la primera pausa, sin que suene nada. Dentro: `PAUSE_MS`, `CallAhead`, `AheadVerdict`, `AheadPorts`.
-- [call-audio.ts](../../../apps/web/src/lib/call-audio.ts) · 135 líneas · lo usan 6 · 3 pruebas — Altavoz y micrófono de una llamada. Dentro: `loudspeaker`, `SpeechGate`, `wav`, `TAP`, `openMic`.
+- [call-audio.ts](../../../apps/web/src/lib/call-audio.ts) · 135 líneas · lo usan 7 · 3 pruebas — Altavoz y micrófono de una llamada. Dentro: `loudspeaker`, `SpeechGate`, `wav`, `TAP`, `openMic`.
 - [call-face-rate.ts](../../../apps/web/src/lib/call-face-rate.ts) · 3 líneas · lo usan 2 — Muestras por segundo de la voz que reciben el altavoz y las caras. Dentro: `FACE_RATE`.
 - [call-face-simli.ts](../../../apps/web/src/lib/call-face-simli.ts) · 95 líneas · lo usa LiveCall.tsx · 1 prueba — La cara de quien habla, con Simli. Igual que la de Anam: recibe la voz ya hecha y mueve los labios. Dentro: `slower`, `openSimliFace`, `SimliConnection`.
+- [call-face-viva.ts](../../../apps/web/src/lib/call-face-viva.ts) · 26 líneas · lo usa LiveCall.tsx — Una llamada con un retrato que habla, dibujado en este aparato. La voz suena por el altavoz de siempre. Dentro: `openLivingFace`.
 - [call-face.ts](../../../apps/web/src/lib/call-face.ts) · 49 líneas · lo usa LiveCall.tsx — La cara de quien habla, con Anam. Recibe la voz ya hecha y mueve los labios con ella. Dentro: `openFace`.
 - [call-listen.ts](../../../apps/web/src/lib/call-listen.ts) · 132 líneas · lo usan 3 · 3 pruebas — Pasa la voz a texto mientras la persona habla, con el dictado propio o con ElevenLabs Scribe en tiempo real, que hablan el mismo protocolo. Dentro: `base64`, `LiveEar`, `patience`, `ahead`.
 - [call-timing.ts](../../../apps/web/src/lib/call-timing.ts) · 145 líneas · lo usan 4 · 2 pruebas — Cuánto pasa desde que la persona se calla hasta que oye la respuesta. Dentro: `CallClock`, `seconds`, `stages`, `middle`, `reportText`.
-- [call-voice.ts](../../../apps/web/src/lib/call-voice.ts) · 382 líneas · lo usan 7 · 2 pruebas — Quién habla en una llamada, con qué voz y con qué cara, en orden. Dentro: `FILLERS`, `speakable`, `phrases`, `isEcho`, `isNod`.
-- [call.ts](../../../apps/web/src/lib/call.ts) · 15 líneas · lo usan 7 — Una sola llamada en toda la app: la abre cualquier tecla del chat, la pinta App. Dentro: `startCall`, `openedAlone`, `takeOpening`, `endCall`, `useCall`.
+- [call-voice.ts](../../../apps/web/src/lib/call-voice.ts) · 382 líneas · lo usan 8 · 2 pruebas — Quién habla en una llamada, con qué voz y con qué cara, en orden. Dentro: `FILLERS`, `speakable`, `phrases`, `isEcho`, `isNod`.
+- [call.ts](../../../apps/web/src/lib/call.ts) · 15 líneas · lo usan 8 — Una sola llamada en toda la app: la abre cualquier tecla del chat, la pinta App. Dentro: `startCall`, `openedAlone`, `takeOpening`, `endCall`, `useCall`.
+- [cara-viva.ts](../../../apps/web/src/lib/cara-viva.ts) · 149 líneas · lo usan 5 · 2 pruebas — Hace hablar a un retrato en el propio aparato: abre la boca con la voz, parpadea y mueve la cabeza. Dentro: `QUIETO`, `formaDe`, `Vida`, `lienzo`, `anima`.
 - [chat-errors.ts](../../../apps/web/src/lib/chat-errors.ts) · 21 líneas · lo usan 2 · 1 prueba — Avisos del chat en lenguaje claro, sin perder el motivo. Dentro: `HISTORY_NOT_SAVED`, `CANCELLED_BY_USER`, `describeChatError`, `ChatErrorView`.
 - [chat-photo.ts](../../../apps/web/src/lib/chat-photo.ts) · 31 líneas · lo usan 5 — Prepara el archivo que se adjunta en el chat: una foto grande se reduce para que los agentes puedan verla. Dentro: `photoForChat`, `uploadForChat`.
 - [company-brand.css](../../../apps/web/src/lib/company-brand.css) · 63 líneas · lo usa company-brand.tsx — Aplica la marca a los tokens existentes solo cuando hay una ficha activa.
 - [company-brand.tsx](../../../apps/web/src/lib/company-brand.tsx) · 106 líneas · lo usan 6 — Lee y aplica la identidad visual de la empresa activa. Dentro: `CompanyBrandContext`, `useBrand`, `brandImage`, `accentFor`, `useCompanyBrand`.
 - [connected-spaces.ts](../../../apps/web/src/lib/connected-spaces.ts) · 94 líneas · lo usan 4 · 5 pruebas — Que espacios tienen ya capa de datos real. Dentro: `isMetaappConnected`, `isSpaceConnected`, `SPACE_LABELS`, `isPilotSpace`.
 - [consent.ts](../../../apps/web/src/lib/consent.ts) · 74 líneas · lo usan 3 — Una sola fuente para la elección de cookies del navegador. Guarda la decisión y avisa a quien la necesite. Dentro: `CONSENT_KEY`, `CONSENT_EVENT`, `OPEN_COOKIE_PREFERENCES_EVENT`, `readConsent`, `applyConsent`.
+- [en-grupo.ts](../../../apps/web/src/lib/en-grupo.ts) · 3 líneas · lo usan 2 — Si la llamada de la familia está abierta en este aparato. Lo mira la partida para no mandar la voz dos veces. Dentro: `enGrupo`.
 - [format.ts](../../../apps/web/src/lib/format.ts) · 17 líneas · lo usan 9 — Formato compartido por el panel lateral, la vista de tareas, documentos y usuarios. Dentro: `formatBytes`, `relativeTime`.
 - [foto-ligera.ts](../../../apps/web/src/lib/foto-ligera.ts) · 13 líneas · lo usan 2 — Una foto del móvil, encogida en el propio navegador. Siempre JPEG: es lo que admite el PDF. Dentro: `lightPhoto`.
 - [fresh-version.ts](../../../apps/web/src/lib/fresh-version.ts) · 22 líneas · lo usa main.tsx · 1 prueba — Una pestaña abierta desde antes de publicar sigue con la app antigua: el servidor ya enseña cosas que ella no sabe pintar. Dentro: `entryOf`, `keepFresh`.

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.517 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.519 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -141,7 +141,7 @@ Contratos de los encargos.
 - [nano.ts](../../../packages/domain/src/estudio/nano.ts) · 62 líneas · lo usan 5 · 1 prueba — Los modelos de NanoGPT que hacen muñecos en 3D, los arreglan y ponen a hablar a alguien, con su precio. Dentro: `MUNECOS_IA`, `ANIMACIONES_TRIPO`, `ARREGLOS_IA`, `CINE_IA`, `DIBUJOS_NANO`.
 - [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
-- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 102 líneas · lo usan 27 · 2 pruebas — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
+- [tipos.ts](../../../packages/domain/src/estudio/tipos.ts) · 104 líneas · lo usan 28 · 2 pruebas — Lo que guarda cada herramienta del Estudio. Lo comparten el motor, los botones y el chat. Dentro: `HERRAMIENTAS`, `LETRAS`, `PELOS`, `BARBAS`, `ARRIBAS`.
 
 ## packages/domain/src/patrimonio
 

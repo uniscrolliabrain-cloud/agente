@@ -1471,12 +1471,14 @@ export async function createApp(
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
+  // Vale con guion bajo en medio o sin él: es fácil escribirla de las dos formas.
+  const llaveNano = process.env.NANOGPT_API_KEY?.trim() || process.env.NANO_GPT_API_KEY?.trim();
   const estudioIa = creaConIa = montaEstudio(app as never, {
     lleva: async (c, que, donde, nombre) => { const scope = c.get("ctx") as { tenantId: string }, n = await lleva({ db: tdb, files, drive }, { tenantId: scope.tenantId, actorId: c.get("owner") as string }, que, donde, { nombre }); return `Guardado en ${donde === "drive" ? "Drive" : "la mediateca"}: ${n.nombre}`; },
     puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
     ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined,
-    nano: process.env.NANOGPT_API_KEY?.trim() ? { llave: process.env.NANOGPT_API_KEY.trim() } : undefined });
+    nano: llaveNano ? { llave: llaveNano } : undefined });
   // MUSICA_IA_V1 - canciones con IA para la mesa de DJ. Cuestan dinero: solo el fundador, y con el tope del día del Estudio.
   montaMusica(app as never, { ...(estudioIa ? { compone: estudioIa.compone } : {}), puede: (c) => isFounder(c.get("ctx") as AppCtx), quien: (c) => c.get("owner") as string });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
@@ -1723,6 +1725,7 @@ app.post("/api/billing/customer", async (c) => {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
       if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
+        completa, avisa: (owner, que, quien) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: owner }, () => avisaDeCuidado(JUEGO_TENANT, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:llamada:${quien}:${que.aviso}:${new Date().toISOString().slice(0, 13)}` })),
         dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
         foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; } }));
     }
@@ -2259,7 +2262,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   });
   // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
   const paidVoice = modelVoice();
-  app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
+  app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry, casa: (tenantId) => esJuego(db, tenantId),
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}), ...(config.ownEar ? { ownEar: config.ownEar } : {}),
     ...(paidVoice ? { modelVoice: paidVoice } : {}),
