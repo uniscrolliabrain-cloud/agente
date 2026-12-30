@@ -206,7 +206,49 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const deCasa = await habla(founder.id, "agntia");
   assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
 
-  // Pararlo corta a los dos.
+  // FAMILIA_V1 - se suma otra persona al cargo, con su enlace, sin tocar lo que ya había. Mayúsculas y punto en la dirección dan igual.
+  const madreNueva = { nombre: "Madre", direccion: "Madre.Prueba", familia: { dirige: true, rotulo: "Mamá" } };
+  assert.equal((await pide("/api/cuenta", padre.token)).json.familia, true);
+  assert.equal((await pide("/api/cuenta", fundador)).json.familia, false);
+  assert.equal((await pide("/api/cuenta/personas", hijo.token, "POST", madreNueva)).status, 403);
+  assert.equal((await pide("/api/cuenta/personas", padre.token, "POST", { nombre: "Madre", direccion: "madre" })).status, 422, "hay que decir quién es");
+  assert.equal((await pide("/api/cuenta/personas", fundador, "POST", madreNueva)).status, 422, "en una empresa normal nadie entra dirigiendo");
+  const invitada = await pide("/api/cuenta/personas", padre.token, "POST", madreNueva);
+  assert.equal(invitada.status, 201, JSON.stringify(invitada.json)); assert.match(invitada.json.direccion, /^madre\.prueba@/);
+  const enlaceDe = (de: string, quien: { token: string }) => pide(`/api/cuenta/personas/${encodeURIComponent(de)}/enlace`, quien.token, "POST", {});
+  const otro = await enlaceDe(invitada.json.direccion, padre); assert.equal(otro.status, 200, "si pierde el enlace antes de entrar, se le da otro");
+  assert.equal((await pide("/api/auth/agntia/estrenar", undefined, "POST", { token: otro.json.enlace.split("#estrenar=")[1], clave: "clave-de-la-madre-1" })).status, 200);
+  const madre = await entraCon(` ${invitada.json.direccion.replace("madre.prueba", "MADRE.Prueba")} `, "clave-de-la-madre-1");
+  assert.equal((await tenants.findMembership(madre.id, "juego"))?.role, "owner");
+  const tres = (await pide("/api/juego/casa", madre.token)).json;
+  assert.deepEqual(tres.personas.map((p: any) => [p.nombre, p.dirige, p.rotulo]).sort(), [["Hijo", false, undefined], ["Madre", true, "Mamá"], ["Padre", true, undefined]]);
+  assert.deepEqual(tres.mensajes.map((m: any) => m.texto), ["¿Jugamos?"], "el chat de antes sigue ahí");
+  assert.deepEqual(tres.avisos, []);
+  // Los dos cuidan del menor; ninguno ve ni toca lo del otro.
+  assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, madre.token)).status, 200);
+  assert.equal((await pide("/api/juego/casa/agentes/maya", madre.token)).status, 200);
+  const deMadre = await pide("/api/threads", madre.token, "POST", { title: "Cosas de mayores", agent: "lucas" });
+  assert.deepEqual((await pide("/api/juego/chats", padre.token)).json.personas.map((p: any) => p.nombre).sort(), ["Hijo", "Padre"]);
+  assert.equal((await pide(`/api/juego/chats/${madre.id}/${deMadre.json.id}`, padre.token)).status, 404);
+  assert.equal((await pide(`/api/juego/chats/${madre.id}/${deMadre.json.id}`, hijo.token)).status, 403);
+  const delaMadre = await doc(madre, "Notas de la madre");
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", madre.token)).json.items.map((i: any) => i.name), ["Mi plan"]);
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", padre.token)).json.items.map((i: any) => i.name), ["Mi plan"]);
+  assert.equal((await pide(`/api/drive/${delaMadre}/documento?de=${madre.id}`, padre.token)).status, 404);
+  assert.equal((await pide(`/api/hojas/${miHoja}`, madre.token)).status, 404); assert.equal((await pide(`/api/hojas/${suHoja}`, madre.token)).status, 200);
+  for (const [de, quien] of [[invitada.json.direccion, padre], [alta.json.dueno, madre]] as const) {
+    assert.equal((await enlaceDe(de, quien)).status, 403);
+    assert.equal((await pide(`/api/cuenta/personas/${encodeURIComponent(de)}`, quien.token, "PATCH", { activa: false })).status, 409);
+  }
+  assert.equal((await enlaceDe(alta.json.colaborador, madre)).status, 200, "la contraseña del menor la ayudan los dos");
+  // Lo delicado del menor avisa a los dos; lo que escribe quien dirige, a nadie.
+  const antes = (await campana(padre)).length;
+  await habla(hijo.id, "juego", "me quiero morir", "m9");
+  assert.equal((await campana(padre)).length, antes + 1); assert.equal((await campana(madre)).length, 1);
+  await pide("/api/mundos/personaje", madre.token, "POST", { nombre: "Luna", mensaje: "quiero morirme" });
+  assert.equal((await campana(padre)).length, antes + 1);
+
+  // Pararlo corta a todos.
   await db.put("system", "tenant-state", { id: "juego", suspended: true });
-  for (const quien of [padre, hijo]) assert.equal((await pide("/api/threads", quien.token)).status, 403);
+  for (const quien of [padre, hijo, madre]) assert.equal((await pide("/api/threads", quien.token)).status, 403);
 });

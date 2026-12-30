@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Más de dos en el espacio de juegos (la voz con tres móviles reales, sin probar)
+
+- Quien dirige puede añadir a mamá, papá, una hija o un hijo desde **Mi cuenta**, con un enlace para que cada persona elija su contraseña. No se pierde nada de lo que había.
+- Quienes dirigen ven los dos lo del menor y reciben los avisos. Entre ellos no se ven los chats ni los archivos, ni se cambian la contraseña.
+- La portada, el chat y la sala del juego valen para tres o más.
+
 ### Mesa de DJ dentro del juego (sin probar en un móvil real)
 
 - Botón «Mesa de DJ» en Gaming y en su menú: dos platos con scratch, tres bandas, filtro, efectos, SYNC, puntos, bucles, cascos y grabación de la sesión.

@@ -1,4 +1,4 @@
-// El espacio de juegos: una empresa aparte, con un dueño y un colaborador, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio.
+// El espacio de juegos: una empresa aparte, de una familia, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio.
 //
 // JUEGO_V1 - vive en la misma instalación y en la misma base que las demás, con sus datos separados por empresa.
 // Lo cerrado se cierra aquí, en el servidor: esconder botones no basta. Los nombres y las direcciones de las personas
@@ -85,10 +85,10 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
     return c.json({ empresa: JUEGO_TENANT, dueno: primero, colaborador: segundo }, 201);
   });
 
-  // JUEGO_CASA_V1 - lo que ven los dos: su chat, quién está y cómo son Maya y Gonzo.
+  // JUEGO_CASA_V1 - lo que ven todos: su chat, quién está y cómo son Maya y Gonzo.
   app.route("/casa", casaRoutes({ db: records, dibujos, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
-    const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role;
-    return papel ? [{ id: a.userId, nombre: (await users.getById(a.userId))?.name ?? a.id, dirige: papel === "owner", foto: await foto(viewer, a.userId) }] : [];
+    const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId);
+    return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}), foto: await foto(viewer, a.userId) }] : [];
   }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));
 
   // Desde aquí, solo quien dirige el espacio de juegos y dentro de él.
@@ -96,8 +96,10 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
     const { tenantId, actor } = c.get("ctx");
     if (!await esJuego(db, tenantId) || actor.kind !== "human" || (await tenants.findMembership(c.get("owner"), tenantId))?.role !== "owner") throw new AppError("Solo quien dirige este espacio puede verlo", 403);
   };
-  const deCasa = async (userId: string) => {
-    if (!await tenants.findMembership(userId, JUEGO_TENANT)) throw new AppError("Esa persona no está en este espacio", 404);
+  /** FAMILIA_V1 - cada cual lee lo suyo y lo de quien no dirige; lo de otra persona que dirige es privado. */
+  const deCasa = async (userId: string, yo: string) => {
+    const papel = (await tenants.findMembership(userId, JUEGO_TENANT))?.role;
+    if (!papel || (papel !== "member" && userId !== yo)) throw new AppError("Esa persona no está en este espacio", 404);
     return <T>(lee: () => Promise<T>) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: userId }, lee);
   };
 
@@ -105,7 +107,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
     await dirige(c);
     const personas = [];
     for (const a of await accounts.all(JUEGO_TENANT)) {
-      const dentro = await deCasa(a.userId).catch(() => null);
+      const dentro = await deCasa(a.userId, c.get("owner")).catch(() => null);
       if (!dentro) continue;
       const hilos = await dentro(() => records.list<Hilo>(a.userId, "threads"));
       personas.push({ id: a.userId, nombre: (await users.getById(a.userId))?.name ?? a.id, yo: a.userId === c.get("owner"),
@@ -115,7 +117,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
   });
   app.get("/chats/:persona/:chat", async (c) => {
     await dirige(c);
-    const de = c.req.param("persona"), id = c.req.param("chat"), dentro = await deCasa(de);
+    const de = c.req.param("persona"), id = c.req.param("chat"), dentro = await deCasa(de, c.get("owner"));
     const [hilo, charla] = await dentro(() => Promise.all([records.get<Hilo>(de, "threads", id), records.get<{ messages: unknown[] }>(de, "conversations", id)]));
     if (!hilo || !charla) throw new AppError("Ese chat no existe", 404);
     return c.json({ id, title: hilo.title, updatedAt: hilo.updatedAt, messages: charla.messages, dibujos: await dentro(() => dibujos(de, id)) });

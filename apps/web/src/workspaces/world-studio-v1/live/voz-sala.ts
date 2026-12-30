@@ -1,5 +1,5 @@
-// VOZ_SALA_V1 - la voz de la sala por el servidor, para cuando los dos móviles no consiguen hablarse directos.
-// Solo sale cuando hablas. El servidor la pasa al otro y no la guarda.
+// VOZ_SALA_V1 - la voz de la sala por el servidor, para cuando los dos móviles no consiguen hablarse directos o hay más de dos.
+// Solo sale cuando hablas. El servidor la pasa a los demás y no la guarda.
 import { captureSession } from "../../../api/client";
 import { loudspeaker, openMic, type Mic } from "../../../lib/call-audio";
 import { muestras } from "../../../lib/pcm";
@@ -16,7 +16,7 @@ export function pcm16(chunks: readonly Float32Array[]): Uint8Array {
 export class VozSala {
   private readonly ctrl = new AbortController(); private mic: Mic | null = null; private context: AudioContext | null = null;
   private held: Float32Array[] = []; private size = 0; private line: Promise<unknown> = Promise.resolve(); private queued = 0; private muted = false;
-  private readonly speakers = new Map<number, ReturnType<typeof loudspeaker>>();
+  private readonly speakers = new Map<string, ReturnType<typeof loudspeaker>>();
   constructor(private readonly code: string, private readonly me: string, private readonly voz?: VozFxGuardado) {}
   async start(muted: boolean): Promise<void> {
     this.muted = muted; this.context = new AudioContext(); void this.context.resume().catch(() => undefined); void this.listen();
@@ -42,8 +42,9 @@ export class VozSala {
     }
   }
   private play(data: string): void {
-    const context = this.context; if (!context) return; const [hz, audio = ""] = data.split(" "), rate = Number(hz); if (![8000, 16000, 22050, 24000, 44100, 48000].includes(rate)) return;
-    let out = this.speakers.get(rate); if (!out) this.speakers.set(rate, out = loudspeaker(context, rate));
+    const context = this.context; if (!context) return; const [hz, audio = "", de = ""] = data.split(" "), rate = Number(hz), boca = `${de} ${hz}`; if (![8000, 16000, 22050, 24000, 44100, 48000].includes(rate)) return;
+    // Cada persona tiene su altavoz: si hablan dos a la vez se oyen juntas, no una detrás de otra.
+    let out = this.speakers.get(boca); if (!out) this.speakers.set(boca, out = loudspeaker(context, rate));
     const pcm = muestras()(Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))); if (pcm) out.push(pcm);
   }
   mute(muted: boolean): void { this.muted = muted; this.mic?.mute(muted); }
