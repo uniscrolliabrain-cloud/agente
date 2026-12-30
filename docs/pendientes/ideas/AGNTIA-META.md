@@ -99,9 +99,14 @@ Se tiran después. Son para no construir sobre algo que no funciona.
 
 Lo primero que usará el fundador.
 
-- Un botón, **Espacio**, abre tu mesa dentro del juego: tres cristales transparentes en arco, a la altura de los ojos.
-- Giras y miras de uno a otro. El que tienes enfrente crece y se puede tocar; los demás se quedan pequeños y quietos.
-- Puedes acercar, alejar, cambiar de lado, cerrar y dejar uno clavado en un sitio del mundo.
+Diseño elegido el 30 de diciembre de 2026, con la guía «Spatial Agent UX · VR» del fundador. Sustituye a los tres cristales en arco.
+
+- El juego va en un **marco fijo** en el centro. A los lados, dos **cortinas** de cristal curvo que se abren al porcentaje que se quiera (paradas en 0, 12, 45, 70 y 100). Si no caben, cede la que no se está tocando.
+- En el borde curvo, los botones giran como una **rueda**: arriba y abajo gira, tocar usa, mantener o deslizar de lado cambia de herramienta. `gestures.ts` hoy anula el gesto vertical: hay que añadirlo, sin cambiar los otros.
+- Dentro de cada cortina, una ventana a toda altura: apps, mapa, construir, misiones, chat con teclado, navegador. Las piezas se arrastran desde la cortina hasta el suelo del juego.
+- En oscuro se oscurecen el cristal y los detalles; las ventanas siguen claras.
+- El cristal borroso es una copia pequeña del juego, no un desenfoque en vivo: gasta poco y vale también para las gafas.
+- Hay una **prueba suelta** fuera del repositorio, «Cortinas espaciales», privada del fundador. Probada en navegador con gráficos por programa; **sin medir en un móvil real ni en gafas**. Al juego no se pasa nada sin su «sí» con capturas.
 - **De lejos** es una imagen dibujada en el 3D; **de cerca**, la pantalla web de verdad. La versión dibujada es la que luego usarán las gafas.
 - El móvil de tu personaje enseña el aviso o la aprobación que te espera.
 
@@ -189,7 +194,7 @@ Dos agentes no tocan `open-engine.ts` a la vez.
 | La web no va bien dentro de una ventana de Meta | Lo dice la fase 0. Alternativa: rehacer solo cinco pantallas con React Native |
 | Meta cambia sus herramientas antes de primavera | La mesa y las ventanas sueltas no dependen de Meta. Solo se tocarían las fases 4 a 6 |
 | El escritorio y el mundo acaban siendo dos aplicaciones | Se acepta. Las une la mesa espacial |
-| El móvil no puede con tres cristales | Uno vivo y dos dibujados |
+| El móvil no puede con las dos cortinas | Uno vivo y dos dibujados |
 
 ## Por decidir
 
