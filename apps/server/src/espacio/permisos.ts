@@ -25,10 +25,12 @@ export const cadenaEn = (id: string | null, padre: (id: string) => string | null
   return [...out, "todo"];
 };
 export const cadenaEmpresa = (id: string, coleccion: string | undefined): Clave[] => [`empresa:${id}`, ...(coleccion ? [`coleccion:${coleccion}`] : []), "empresa", "todo"];
-export const reglasDe = async (db: Db, owner: string): Promise<Regla[]> => (await db.get<Guardadas>(partition(owner), REGLAS, "reglas"))?.reglas ?? [];
+export const reglasDe = async (db: Db, owner: string): Promise<Regla[]> => (await db.get<Guardadas>(partition(owner), REGLAS, "reglas"))?.reglas.filter((r) => !r.hasta || Date.parse(r.hasta) > Date.now()) ?? [];
 
 /** ¿Está cerrada a la memoria esta fuente del buscador? Lo que se adjunta en un chat no lleva reglas: se le acaba de dar en mano. */
 export async function memoriaCerrada(db: Db, owner: string, sourceId: string): Promise<boolean> {
+  // Una idea se recuerda si se puede recordar todo de lo que sale.
+  if (sourceId.startsWith("pieza:")) { for (const p of (await db.get<{ pruebas: { activo: string }[] }>("patrimonio", "patrimonio-piezas", sourceId.slice(6)))?.pruebas ?? []) { const m = /^archivo:(drive|empresa):(.+)$/.exec(p.activo); if (m && await memoriaCerrada(db, owner, `${m[1] === "drive" ? "propio:" : ""}${m[2]}`)) return true; } return false; }
   const propio = /^propio:(.+)$/.exec(sourceId)?.[1], empresa = /^(?:ficha:)?([A-Za-z0-9_-]{1,80})$/.exec(sourceId)?.[1];
   if (!propio && !empresa) return false;
   const reglas = await reglasDe(db, owner);
@@ -43,16 +45,16 @@ export async function memoriaCerrada(db: Db, owner: string, sourceId: string): P
 }
 
 const PESO: Record<Valor, number> = { no: 0, preguntar: 1, si: 2 };
-const HACE: Record<Operacion, string> = { ver: "ver", leer: "leer", memoria: "recordar", ficha: "proponer la ficha de", crear: "crear nada en", editar: "cambiar", organizar: "mover ni renombrar", papelera: "tirar a la papelera" };
+const HACE: Record<Operacion, string> = { ver: "ver", leer: "leer", memoria: "recordar", ficha: "proponer la ficha de", crear: "crear nada en", editar: "cambiar", organizar: "mover ni renombrar", papelera: "tirar a la papelera", relacionar: "proponer conocimiento sobre", borradores: "trabajar en un borrador de", evaluar: "repasar ni puntuar", publicar: "publicar" };
 
 export class Permisos {
   constructor(private readonly db: Db, private readonly now: () => number = Date.now) {}
   reglas(owner: string) { return reglasDe(this.db, owner); }
   async version(owner: string) { return (await this.db.get<Guardadas>(partition(owner), REGLAS, "reglas"))?.version ?? 0; }
   /** La persona cambia una regla. Dos pantallas a la vez no se pisan: cada una cambia solo lo suyo. */
-  async pone(owner: string, en: Clave, quien: Quien, permisos: Partial<Record<Operacion, Valor | null>>): Promise<Regla[]> {
+  async pone(owner: string, en: Clave, quien: Quien, permisos: Partial<Record<Operacion, Valor | null>>, hasta?: string | null): Promise<Regla[]> {
     for (let i = 0; i < 6; i++) {
-      const old = await this.db.get<Guardadas>(partition(owner), REGLAS, "reglas"), reglas = cambia(old?.reglas ?? [], en, quien, permisos);
+      const old = await this.db.get<Guardadas>(partition(owner), REGLAS, "reglas"), reglas = cambia(old?.reglas ?? [], en, quien, permisos, hasta);
       if (reglas.length > MAX_REGLAS) throw new AppError("Tienes demasiadas reglas. Usa carpetas en vez de ir archivo por archivo.", 409);
       const saved = old ? await this.db.compareAndSwap<Guardadas>(partition(owner), REGLAS, "reglas", { version: old.version }, { version: old.version + 1, reglas })
         : await this.db.insertIfAbsent<Guardadas>(partition(owner), REGLAS, { id: "reglas", version: 1, reglas });

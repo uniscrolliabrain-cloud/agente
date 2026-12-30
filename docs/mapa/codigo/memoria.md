@@ -9,7 +9,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 
 - [learning.ts](../../../apps/server/src/engine/learning.ts) · 36 líneas · lo usa service.ts — Guarda hechos aprendidos sin repetirlos. Dentro: `LearningService`.
 - [memory.ts](../../../apps/server/src/engine/memory.ts) · 494 líneas · lo usan 8 · 7 pruebas — Memoria clásica: guardar, recordar por significado y olvidar. Dentro: `PROFILE_FACTS_COLLECTION`, `PRIVATE_MEMORIES_COLLECTION`, `publishProfileFact`, `currentProfileFacts`, `MemoryService`.
-- [rag.ts](../../../apps/server/src/engine/rag.ts) · 691 líneas · lo usan 16 · 17 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
+- [rag.ts](../../../apps/server/src/engine/rag.ts) · 691 líneas · lo usan 18 · 17 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
 
 ## apps/server/src/engine/cognition/chromatic
 
@@ -57,7 +57,7 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [professional-rag-scope.ts](../../../apps/server/src/engine/cognition/v2/professional-rag-scope.ts) · 39 líneas · lo usan 5 · 1 prueba — Limita qué documentos puede consultar un profesional. Dentro: `professionalRagScopeSchema`, `professionalRagScopeDigest`, `allowsProfessionalRagReference`, `scopedProfessionalRagReferenceId`, `ProfessionalRagScope`.
 - [projector.ts](../../../apps/server/src/engine/cognition/v2/projector.ts) · 54 líneas · lo usa runtime.ts · 11 pruebas — Pasa los avisos del bus a la memoria y al grafo. Dentro: `CognitiveProjector`.
 - [prompts.ts](../../../apps/server/src/engine/cognition/v2/prompts.ts) · 359 líneas · lo usan 4 · 5 pruebas — Guarda qué contexto recibió el modelo en cada turno, para poder revisarlo. Dentro: `turnContextEvidenceSchema`, `promptMessageV2Schema`, `promptEnvelopeV2Schema`, `PROMPT_TTL_MS`, `FAST_GLOBAL_INPUT_BYTES`.
-- [provider.ts](../../../apps/server/src/engine/cognition/v2/provider.ts) · 264 líneas · lo usan 8 · 7 pruebas — Llama al modelo para Fast y Slow, con modelos de reserva y consumo. Dentro: `CopilotInferenceProvider`, `parseModelJson`, `withoutMalformedDimensions`, `ProviderUsage`, `UsageObserver`.
+- [provider.ts](../../../apps/server/src/engine/cognition/v2/provider.ts) · 264 líneas · lo usan 9 · 7 pruebas — Llama al modelo para Fast y Slow, con modelos de reserva y consumo. Dentro: `CopilotInferenceProvider`, `parseModelJson`, `withoutMalformedDimensions`, `ProviderUsage`, `UsageObserver`.
 - [public-text-event.ts](../../../apps/server/src/engine/cognition/v2/public-text-event.ts) · 71 líneas · lo usan 2 · 3 pruebas — Deja pasar al chat solo el texto visible, nunca el razonamiento interno. Dentro: `publicTextEvent`, `publicToolEvent`, `TOOL_OK`, `publicProviderEvent`, `PublicTextStream`.
 - [rag.ts](../../../apps/server/src/engine/cognition/v2/rag.ts) · 192 líneas · lo usan 5 · 3 pruebas — Prepara documentos por significado antes de que hagan falta. Dentro: `matchesProfessionalRagPin`, `PreparedRagContext`, `PreparedRagPort`, `ProfessionalRagPin`.
 - [recall-tools.ts](../../../apps/server/src/engine/cognition/v2/recall-tools.ts) · 85 líneas · lo usa app.ts · 3 pruebas — Buscar en los chats y guardar un recuerdo, igual para LAIA y para cualquier profesional. Dentro: `searchChats`, `recallToolset`.

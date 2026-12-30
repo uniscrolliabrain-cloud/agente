@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 155 archivos, 27.951 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 171 archivos, 29.442 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2389 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2400 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -49,8 +49,8 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [config.ts](../../../apps/server/src/config.ts) · 337 líneas · lo usan 41 · 23 pruebas — Lee y comprueba todas las variables de configuración del servidor. Dentro: `required`, `readConfig`, `Config`.
 - [crear-tools.ts](../../../apps/server/src/crear-tools.ts) · 111 líneas · lo usan 5 · 2 pruebas — Pedir una imagen o un vídeo en el chat, y llevar un archivo del chat al Drive o a la mediateca. Dentro: `CREACIONES`, `lleva`, `crearToolset`, `creacionesDe`, `CreacionServida`.
 - [db-rls.ts](../../../apps/server/src/db-rls.ts) · 148 líneas · lo usan 13 · 2 pruebas — Reglas de la base de datos que impiden leer filas de otra empresa. Dentro: `enableRls`, `assertRecordsRls`, `withTenantRls`.
-- [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 415 líneas · lo usan 100 · 67 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
-- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 212 · 306 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
+- [db-tenant.ts](../../../apps/server/src/db-tenant.ts) · 415 líneas · lo usan 101 · 67 pruebas — Envuelve la base de datos para que cada empresa solo vea lo suyo. Dentro: `TenantScopedStore`.
+- [db.ts](../../../apps/server/src/db.ts) · 875 líneas · lo usan 213 · 307 pruebas — Base de datos: guarda y lee los registros por tipo, con control de versiones. Todo lo demás pasa por aquí. Dentro: `transactionOutcome`, `Store`, `createPool`, `createStore`, `createProvisioningStore`.
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 175 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `enAlarma`, `despiertoAhora`, `enSuReloj`, `zonaValida`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
@@ -61,13 +61,13 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [elia-motor.ts](../../../apps/server/src/elia-motor.ts) · 52 líneas · lo usan 2 · 1 prueba — Con qué piensa Elia: un modelo de esta máquina (Ollama) o uno de fuera. Cambia el motor, no ella. Dentro: `DE_FUERA`, `createMotor`, `MotorOptions`.
 - [elia-voz.ts](../../../apps/server/src/elia-voz.ts) · 45 líneas · lo usan 2 · 1 prueba — Cómo suena Elia en cada momento: ejemplos cortos, elegidos según lo que está pasando en la charla. Dentro: `CON_RECUERDO`, `PRESENTA`, `EJEMPLOS`, `VOZ`, `SIEMPRE`.
 - [elia.ts](../../../apps/server/src/elia.ts) · 248 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
-- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 129 · 17 pruebas — Reexporta los errores comunes de `packages/domain`.
+- [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 143 · 17 pruebas — Reexporta los errores comunes de `packages/domain`.
 - [estudio-app.ts](../../../apps/server/src/estudio-app.ts) · 107 líneas · lo usan 3 · 3 pruebas — El lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave. Dentro: `wavDe`, `montaEstudio`, `PideImagen`, `PideVideo`, `CreaConIa`.
 - [estudio-nano.ts](../../../apps/server/src/estudio-nano.ts) · 76 líneas · lo usa estudio-app.ts · 1 prueba — Habla con NanoGPT desde la app: pide muñecos, arreglos, dibujos y vídeos, espera y trae el archivo. Dentro: `NoSale`, `pedidoNano`, `salidaNano`, `nano`, `EncargoNano`.
 - [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
 - [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.
 - [fichas-contexto.ts](../../../apps/server/src/fichas-contexto.ts) · 107 líneas · lo usa app.ts · 3 pruebas — Lo que dicen hoy las fichas de aquello que se pregunta, para que el agente ya lo tenga delante. Dentro: `fichasDe`, `pintaFichas`, `todoDeToolset`, `mencionadas`, `Encontrado`.
-- [fichas.ts](../../../apps/server/src/fichas.ts) · 244 líneas · lo usan 4 · 5 pruebas — Las fichas de la empresa: clientes, dinero, producción, personas y lo demás de `MODULOS`. Dentro: `Fichas`, `fichasRoutes`, `portalRoutes`, `fichasToolset`, `Quien`.
+- [fichas.ts](../../../apps/server/src/fichas.ts) · 244 líneas · lo usan 6 · 5 pruebas — Las fichas de la empresa: clientes, dinero, producción, personas y lo demás de `MODULOS`. Dentro: `Fichas`, `fichasRoutes`, `portalRoutes`, `fichasToolset`, `Quien`.
 - [file-text.ts](../../../apps/server/src/file-text.ts) · 56 líneas · lo usan 3 · 1 prueba — Texto de los documentos subidos (texto, Word y PDF) para que la empresa pueda consultarlos. Dentro: `MAX_TEXT`, `wordText`, `readableText`.
 - [files.ts](../../../apps/server/src/files.ts) · 359 líneas · lo usan 15 · 9 pruebas — Archivos de la empresa: subir, clasificar, leer y borrar, con su límite de tamaño. Dentro: `MEDIA_MAX_BYTES`, `categoryFromMime`, `isDocument`, `Files`.
 - [form-routes.ts](../../../apps/server/src/form-routes.ts) · 56 líneas · lo usa app.ts — Endpoints para construir y confirmar formularios. Dentro: `formRoutes`.
@@ -93,8 +93,8 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [libro-tools.ts](../../../apps/server/src/libro-tools.ts) · 36 líneas · lo usa app.ts · 1 prueba — Lo que un agente usa para contestar cualquier duda sobre el programa: busca en el libro, abre páginas y, con quien fundó Agntia, lee el código de verdad. Dentro: `libroToolset`.
 - [libro.ts](../../../apps/server/src/libro.ts) · 34 líneas · lo usan 3 · 1 prueba — Abre el libro que se hizo al publicar, decide qué páginas ve cada persona y lee el código que el libro nombra. Dentro: `LibroDeAgntia`, `visible`, `Abierto`.
 - [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 13 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
-- [lo-hizo.ts](../../../apps/server/src/lo-hizo.ts) · 14 líneas · lo usan 5 · 2 pruebas — Lo que un agente hace en cualquier app queda en el diario, con su nombre, y de ahí pasa a su memoria. Dentro: `loHizo`, `LoHizo`.
-- [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 58 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
+- [lo-hizo.ts](../../../apps/server/src/lo-hizo.ts) · 14 líneas · lo usan 6 · 2 pruebas — Lo que un agente hace en cualquier app queda en el diario, con su nombre, y de ahí pasa a su memoria. Dentro: `loHizo`, `LoHizo`.
+- [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 62 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
 - [media-routes.ts](../../../apps/server/src/media-routes.ts) · 206 líneas · lo usan 3 · 1 prueba — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `fichaDeMedio`, `MEDIA_KIND`, `mediaRoutes`.
 - [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
 - [modelos-chat.ts](../../../apps/server/src/modelos-chat.ts) · 194 líneas · lo usa app.ts · 1 prueba — Hablar directamente con cada modelo, tal como sale de fábrica: sin herramientas, sin conectores y sin datos de la empresa. Dentro: `deFabrica`, `loQueCabe`, `peticion`, `lee`, `modelosChatRoutes`.
@@ -119,7 +119,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [semanal.ts](../../../apps/server/src/semanal.ts) · 81 líneas · lo usa app.ts · 1 prueba — Cada lunes, a cada persona, un correo con el enlace privado a sus chats de la semana. Dentro: `Semanal`, `Persona`, `SemanalPuertos`.
 - [social-routes.ts](../../../apps/server/src/social-routes.ts) · 41 líneas · lo usa app.ts — Conexión con redes sociales. Es una maqueta: ver el tema 14 del mapa. Dentro: `socialRoutes`.
 - [tenant-principal.ts](../../../apps/server/src/tenant-principal.ts) · 201 líneas · lo usan 2 · 5 pruebas — Averigua en qué empresa trabaja la persona de esta petición. Dentro: `syntheticHumanActor`, `resolveTenantPrincipal`, `PrincipalFailureCode`, `TenantPrincipal`, `PrincipalFailure`.
-- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 110 · 129 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
+- [tenant-scope.ts](../../../apps/server/src/tenant-scope.ts) · 31 líneas · lo usan 112 · 129 pruebas — Recuerda en qué empresa está la petición en curso. Dentro: `runInTenantScope`, `currentTenantScope`, `TenantScope`.
 - [threads-routes.ts](../../../apps/server/src/threads-routes.ts) · 423 líneas · lo usa app.ts — Rutas de las conversaciones: lista, mensajes, nombre, proyecto y borrado. Dentro: `threadRoutes`.
 - [transversal-routes.ts](../../../apps/server/src/transversal-routes.ts) · 44 líneas · lo usa app.ts — Lo que le llega a una persona aunque haya cambiado de interlocutor: resultados de encargos y mensajes de su equipo. Dentro: `transversalRoutes`.
 - [users.ts](../../../apps/server/src/users.ts) · 204 líneas · lo usan 37 · 52 pruebas — Usuarios: alta, contraseña, rol y datos de cada persona. Dentro: `userRoleSchema`, `userSetupSchema`, `userSchema`, `hashPassword`, `verifyPassword`.
@@ -144,35 +144,56 @@ Demostración sin llaves reales.
 
 Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 
-- [archivos.ts](../../../apps/server/src/espacio/archivos.ts) · 74 líneas · lo usan 4 — Junta lo de Drive, lo que comparten con la persona y lo de Conocimiento, para abrirlo todo por el mismo sitio. Dentro: `Archivos`, `contiene`, `Archivo`, `Conocimiento`.
+- [archivos.ts](../../../apps/server/src/espacio/archivos.ts) · 74 líneas · lo usan 12 — Junta lo de Drive, lo que comparten con la persona y lo de Conocimiento, para abrirlo todo por el mismo sitio. Dentro: `Archivos`, `contiene`, `Archivo`, `Conocimiento`.
 - [cuenta.ts](../../../apps/server/src/espacio/cuenta.ts) · 202 líneas · lo usan 2 · 1 prueba — La cuenta propia de cada persona: su dirección de la empresa y una contraseña. Dentro: `FRESH_MS`, `personal`, `password`, `accountDomain`, `Accounts`.
 - [damask-drive.ts](../../../apps/server/src/espacio/damask-drive.ts) · 152 líneas · lo usan 2 — Une Drive con Damask: solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos y bytes siguen en Drive; Damask va detrás. Dentro: `DAMASK_DRIVE_LINKS`, `DAMASK_DRIVE_MAX_BYTES`, `DamaskDrive`, `DamaskDriveLink`, `DamaskDriveVersion`.
-- [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 5 · 4 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
-- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 383 líneas · lo usan 8 · 5 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
-- [ficha-archivo.ts](../../../apps/server/src/espacio/ficha-archivo.ts) · 70 líneas · lo usan 4 — La ficha de cada archivo: la escribe la persona o la propone la IA, y al guardarla pasa a la memoria en tarjetas. Dentro: `FICHAS`, `fichaSchema`, `deModelo`, `FichasArchivo`, `Propuesta`.
-- [herramientas.ts](../../../apps/server/src/espacio/herramientas.ts) · 110 líneas · lo usa app.ts · 2 pruebas — Lo que un agente puede hacer con los archivos desde el chat, siempre dentro de los permisos que le da la persona. Dentro: `driveToolset`.
-- [ia.ts](../../../apps/server/src/espacio/ia.ts) · 129 líneas · lo usan 3 — Lo que la IA puede hacer con archivos, documentos, PDF y perfil. Dentro: `fence`, `writeDoc`, `stepSchema`, `stepsSchema`, `runSteps`.
+- [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 8 · 4 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
+- [drive.ts](../../../apps/server/src/espacio/drive.ts) · 383 líneas · lo usan 14 · 5 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.
+- [ficha-archivo.ts](../../../apps/server/src/espacio/ficha-archivo.ts) · 70 líneas · lo usan 5 — La ficha de cada archivo: la escribe la persona o la propone la IA, y al guardarla pasa a la memoria en tarjetas. Dentro: `FICHAS`, `fichaSchema`, `deModelo`, `FichasArchivo`, `Propuesta`.
+- [herramientas.ts](../../../apps/server/src/espacio/herramientas.ts) · 110 líneas · lo usan 2 · 2 pruebas — Lo que un agente puede hacer con los archivos desde el chat, siempre dentro de los permisos que le da la persona. Dentro: `driveToolset`.
+- [ia.ts](../../../apps/server/src/espacio/ia.ts) · 129 líneas · lo usan 7 — Lo que la IA puede hacer con archivos, documentos, PDF y perfil. Dentro: `fence`, `writeDoc`, `stepSchema`, `stepsSchema`, `runSteps`.
 - [pdf.ts](../../../apps/server/src/espacio/pdf.ts) · 30 líneas · lo usa rutas.ts · 1 prueba — Juntar, separar y rellenar. Leer y firmar se hace en la pantalla. Dentro: `pagesOf`, `joinPdfs`, `takePages`, `lookPdf`, `fillForm`.
 - [perfil.ts](../../../apps/server/src/espacio/perfil.ts) · 58 líneas · lo usan 2 — La página de cada persona y lo que publica para su equipo. Solo se ve dentro de la empresa. Dentro: `profileEdit`, `postInput`, `Profiles`, `Profile`, `Post`.
-- [permisos.ts](../../../apps/server/src/espacio/permisos.ts) · 102 líneas · lo usan 7 — Guarda y hace cumplir lo que la persona deja hacer a cada agente con sus archivos. Dentro: `partition`, `NODES`, `cadenaEn`, `cadenaEmpresa`, `reglasDe`.
+- [permisos.ts](../../../apps/server/src/espacio/permisos.ts) · 104 líneas · lo usan 10 — Guarda y hace cumplir lo que la persona deja hacer a cada agente con sus archivos. Dentro: `partition`, `NODES`, `cadenaEn`, `cadenaEmpresa`, `reglasDe`.
 - [rutas-archivos.ts](../../../apps/server/src/espacio/rutas-archivos.ts) · 79 líneas · lo usa app.ts — Rutas de los permisos de los agentes, las fichas de los archivos y las preguntas a Neo. Dentro: `archivosRoutes`, `ArchivosDeps`.
-- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 158 líneas · lo usan 2 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
+- [rutas.ts](../../../apps/server/src/espacio/rutas.ts) · 158 líneas · lo usan 3 — Rutas de Drive, documentos, PDF y perfil. Siempre hay una persona con sesión detrás. Dentro: `SIGNED_SPACE_PATHS`, `read`, `human`, `driveRoutes`, `profileRoutes`.
 
 ## apps/server/src/mail
 
 Correo propio: buzones, conversaciones, borradores y envío.
 
-- [agent.ts](../../../apps/server/src/mail/agent.ts) · 106 líneas · lo usan 6 · 1 prueba — La parte de los agentes: leer, resumir y dejar borradores. No existe ninguna función de envío aquí, a propósito. Dentro: `askSchema`, `completeWithModel`, `helperFor`, `ask`, `mailToolset`.
+- [agent.ts](../../../apps/server/src/mail/agent.ts) · 106 líneas · lo usan 10 · 1 prueba — La parte de los agentes: leer, resumir y dejar borradores. No existe ninguna función de envío aquí, a propósito. Dentro: `askSchema`, `completeWithModel`, `helperFor`, `ask`, `mailToolset`.
 - [parse.ts](../../../apps/server/src/mail/parse.ts) · 50 líneas · lo usan 2 · 1 prueba — De correo en bruto a mensaje. El contenido es siempre texto ajeno: aquí no se ejecuta ni se obedece nada. Dentro: `plain`, `fresh`, `parseMail`, `splitOf`, `Incoming`.
 - [routes.ts](../../../apps/server/src/mail/routes.ts) · 84 líneas · lo usa app.ts — Rutas del correo. La entrada la llama Cloudflare; el resto, personas con sesión. Dentro: `MAIL_ENTRY`, `mailEntryRoutes`, `mailRoutes`.
 - [service.ts](../../../apps/server/src/mail/service.ts) · 427 líneas · lo usan 4 — Buzones, conversaciones, borradores y envío. Todo pasa por aquí: rutas, agentes y entrada. Dentro: `UNDO_MS`, `MailService`, `MailOptions`, `MailNews`, `ThreadItem`.
-- [types.ts](../../../apps/server/src/mail/types.ts) · 74 líneas · lo usan 8 — Buzones de la empresa con dominio propio. Formas guardadas y reglas de acceso. Regla central: un agente solo puede dejar borradores «por aprobar». Dentro: `KINDS`, `COMPANY`, `partition`, `address`, `localPart`.
+- [types.ts](../../../apps/server/src/mail/types.ts) · 74 líneas · lo usan 14 — Buzones de la empresa con dominio propio. Formas guardadas y reglas de acceso. Regla central: un agente solo puede dejar borradores «por aprobar». Dentro: `KINDS`, `COMPANY`, `partition`, `address`, `localPart`.
 
 ## apps/server/src/middleware
 
 Lo que pasa antes de cada petición.
 
 - [request-logger.ts](../../../apps/server/src/middleware/request-logger.ts) · 137 líneas · lo usa app.ts · 1 prueba — Apunta cada petición con su número de seguimiento. Dentro: `requestLogger`, `RequestLoggerOptions`.
+
+## apps/server/src/patrimonio
+
+Patrimonio: ideas, uniones, pruebas, ramas, búsqueda, notas, equipos, lectura de carpetas y repasos.
+
+- [busca.ts](../../../apps/server/src/patrimonio/busca.ts) · 45 líneas · lo usan 4 — Busca en todo a la vez por palabras y por significado, entiende «qué decidimos», «quién trabajó» o «qué lo contradice», y contesta diciendo de dónde sale. Dentro: `intencion`, `Busca`, `Hallado`, `Intencion`.
+- [conocimiento.ts](../../../apps/server/src/patrimonio/conocimiento.ts) · 58 líneas · lo usan 3 — Saca ideas, decisiones, conceptos y tareas de una conversación o de un archivo, cada una con la frase exacta de la que sale. Dentro: `Conocimiento`.
+- [equipo.ts](../../../apps/server/src/patrimonio/equipo.ts) · 120 líneas · lo usan 3 — Una frase lanza el encargo: varios agentes investigan, escriben, revisan y juntan, cada uno en su rama; JEV puntúa y la persona elige. Dentro: `ENFOQUES`, `Equipo`, `Papeles`, `Encargo`, `Version`.
+- [evidencia.ts](../../../apps/server/src/patrimonio/evidencia.ts) · 98 líneas · lo usan 8 — Parte cada archivo en trozos con su sitio (página, minuto o apartado) y abre el punto exacto del que sale una afirmación. Dentro: `sha`, `Evidencia`, `apartados`, `PerfilLector`, `EvidenciaDeps`.
+- [expedientes.ts](../../../apps/server/src/patrimonio/expedientes.ts) · 47 líneas · lo usan 2 — Junta lo que tiene que ver con algo en apartados que se guardan: por temas, por personas, por tiempo o como mesa de trabajo. Dentro: `FORMAS`, `Expedientes`, `esquemaMapa`, `Forma`.
+- [index.ts](../../../apps/server/src/patrimonio/index.ts) · 114 líneas · lo usa app.ts — Monta el patrimonio y lo conecta por sus cuatro entradas: la pantalla, el chat de los agentes, los procedimientos y las alarmas. Dentro: `hazPatrimonio`, `patrimonioRoutes`, `patrimonioToolset`, `capacidadesDePatrimonio`, `listaDeOperaciones`.
+- [ingesta.ts](../../../apps/server/src/patrimonio/ingesta.ts) · 61 líneas · lo usan 2 — Mete cientos de archivos poco a poco: los lee, busca repetidos y conflictos, y propone su ficha y su conocimiento. Dentro: `Ingesta`.
+- [juez.ts](../../../apps/server/src/patrimonio/juez.ts) · 53 líneas · lo usan 5 — JEV pone nota del 0 al 10 en doce criterios; otro modelo explica por qué. Sin JEV no hay nota: se dice, no se inventa. Dentro: `JEV`, `resume`, `Juez`, `Evaluacion`.
+- [neo4j.ts](../../../apps/server/src/patrimonio/neo4j.ts) · 39 líneas · lo usan 4 — Copia del grafo del patrimonio en un Neo4j propio, para buscar caminos largos. PostgreSQL manda: esta copia se puede borrar y rehacer cuando se quiera. Dentro: `neo4jDelEntorno`, `Neo4j`, `Neo4jConfig`, `NudoNeo4j`.
+- [nucleo.ts](../../../apps/server/src/patrimonio/nucleo.ts) · 165 líneas · lo usan 14 · 1 prueba — Guarda las piezas del patrimonio y sus uniones, con su ámbito, sus versiones y quién las ve. Dentro: `autorDe`, `soloPersona`, `CASA`, `TOPE`, `TODO`.
+- [operaciones.ts](../../../apps/server/src/patrimonio/operaciones.ts) · 128 líneas · lo usa index.ts — La lista única de lo que se puede hacer con el patrimonio. Dentro: `operaciones`, `sinCitasAjenas`, `firma`, `Piezas`, `Operacion`.
+- [pensar.ts](../../../apps/server/src/patrimonio/pensar.ts) · 50 líneas · lo usan 8 · 1 prueba — La única forma en que el patrimonio pregunta a un modelo, y cómo se lleva un trabajo largo sin perderlo si se corta. Dentro: `Pensar`, `conAgente`, `Faenas`, `porTandas`, `porQue`.
+- [ramas.ts](../../../apps/server/src/patrimonio/ramas.ts) · 227 líneas · lo usan 6 · 1 prueba — Ramas, cambios, propuestas, uniones y fotos con nombre para cualquier conjunto de documentos, ideas, uniones, procedimientos y permisos. Dentro: `huellaContenido`, `lineas`, `idPropuesta`, `parteId`, `Ramas`.
+- [red.ts](../../../apps/server/src/patrimonio/red.ts) · 123 líneas · lo usan 7 — Une todo lo que hay (archivos, chats, procedimientos, tareas, fichas, personas, ideas y decisiones) en una sola red, y lo enseña como árbol, grafo o línea del tiempo. Dentro: `Red`, `Mensaje`, `Conversacion`, `RedDeps`, `Panorama`.
+- [repasos.ts](../../../apps/server/src/patrimonio/repasos.ts) · 86 líneas · lo usan 3 — Mira el patrimonio y dice qué falta, qué se repite, qué se contradice y qué se ha quedado viejo. Dentro: `PROCESOS`, `Repasos`, `ClaseHallazgo`, `Hallazgo`, `Proceso`.
+- [tandas.ts](../../../apps/server/src/patrimonio/tandas.ts) · 64 líneas · lo usan 2 — Varias versiones de un mismo documento, una por agente y cada una en su rama, para quedarse con lo mejor de cada una. Dentro: `Tandas`.
 
 ## apps/server/src/routes
 

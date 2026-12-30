@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 323 archivos, 35.592 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 330 archivos, 35.944 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -208,12 +208,13 @@ Explorador de documentos.
 Drive propio.
 
 - [Documento.tsx](../../../apps/web/src/workspaces/drive-v1/Documento.tsx) · 121 líneas · lo usa Drive.tsx — Escribir como en un procesador de textos, con la IA dentro. Se guarda solo. Dentro: `Documento`.
-- [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 144 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
+- [Drive.tsx](../../../apps/web/src/workspaces/drive-v1/Drive.tsx) · 147 líneas · lo usan 3 — Los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA. Dentro: `download`, `Drive`, `Nombre`, `Seguro`, `Only`.
 - [Firma.tsx](../../../apps/web/src/workspaces/drive-v1/Firma.tsx) · 31 líneas · lo usa LectorPdf.tsx — La firma se hace con el dedo. Vive solo en la memoria de esta pestaña: ni se guarda aparte ni la usa la IA. Dentro: `trim`, `Firma`, `Trazo`.
 - [LectorPdf.tsx](../../../apps/web/src/workspaces/drive-v1/LectorPdf.tsx) · 75 líneas · lo usa Drive.tsx — Leer, subrayar, escribir encima, rellenar y firmar a mano (EmbedPDF, MIT). Todo pasa en el navegador: nada sale a otras webs. Dentro: `viewerConfig`, `LectorPdf`.
+- [Versiones.tsx](../../../apps/web/src/workspaces/drive-v1/Versiones.tsx) · 21 líneas · lo usa Drive.tsx — Las versiones guardadas de un archivo: encenderlas, verlas y volver a una. Dentro: `Versiones`.
 - [editor.ts](../../../apps/web/src/workspaces/drive-v1/editor.ts) · 21 líneas · lo usa Documento.tsx · 1 prueba — Qué sabe hacer el editor (Tiptap, MIT). Es lo mismo que el servidor acepta guardar. Dentro: `extensions`, `tidy`, `webLink`.
 - [hojas.tsx](../../../apps/web/src/workspaces/drive-v1/hojas.tsx) · 56 líneas · lo usan 3 — Hojas de compartir, elegir y mover. Dentro: `Icono`, `Compartir`, `Mover`, `Elegir`.
-- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 16 líneas · lo usan 9 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
+- [modelo.ts](../../../apps/web/src/workspaces/drive-v1/modelo.ts) · 16 líneas · lo usan 10 · 1 prueba — Lo que no depende de la pantalla. Dentro: `lookOf`, `sizeOf`, `dayOf`, `lineOf`, `sorted`.
 
 ## apps/web/src/workspaces/elia-v1
 
@@ -320,7 +321,7 @@ Observabilidad.
 
 ## apps/web/src/workspaces/patrimonio-v1
 
-Patrimonio: archivos juntos, grafo, Neo, fichas, historial, siete versiones de un documento y propuestas de cambio.
+Patrimonio: archivos juntos, grafo, Neo, Sala, fichas, historial, siete versiones de un documento y propuestas de cambio.
 
 - [Archivos.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Archivos.tsx) · 70 líneas · lo usa Patrimonio.tsx — Todos los archivos: por tipo, en lista o en cuadrícula, ordenados y con buscador a pantalla completa. Dentro: `Archivos`.
 - [Cara.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Cara.tsx) · 9 líneas · lo usan 3 — La cara de un agente en el taller: su foto o su inicial, con su color. Dentro: `Cara`.
@@ -328,17 +329,23 @@ Patrimonio: archivos juntos, grafo, Neo, fichas, historial, siete versiones de u
 - [Grafo.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Grafo.tsx) · 23 líneas · lo usa Patrimonio.tsx — El grafo del patrimonio: el emblema en el centro y alrededor lo que hay. Tocar un nudo abre sus archivos. Dentro: `Grafo`.
 - [Montar.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Montar.tsx) · 28 líneas · lo usa Taller.tsx — Montar una versión con lo mejor de cada agente: se toca un párrafo y se elige de quién es. Dentro: `Montar`.
 - [Neo.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Neo.tsx) · 65 líneas · lo usa Patrimonio.tsx — Viajar por lo que sabe la empresa: algo en el centro, lo que está unido a ello alrededor. Dentro: `Neo`.
-- [Patrimonio.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Patrimonio.tsx) · 90 líneas · lo usa visual-composition.tsx — La portada del patrimonio: grafo, colecciones, historial, lo reciente y las propuestas de cambio. Dentro: `Patrimonio`.
-- [Propuesta.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Propuesta.tsx) · 55 líneas · lo usa Patrimonio.tsx — Una propuesta de cambio: qué cambia, qué comprueba el kernel y la decisión de la persona. Dentro: `DICHO`, `Propuesta`.
+- [Patrimonio.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Patrimonio.tsx) · 93 líneas · lo usa visual-composition.tsx — La portada del patrimonio: grafo, colecciones, historial, lo reciente y las propuestas de cambio. Dentro: `Patrimonio`.
+- [Propuesta.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Propuesta.tsx) · 60 líneas · lo usa Patrimonio.tsx — Una propuesta de cambio: qué cambia, qué comprueba el kernel y la decisión de la persona. Dentro: `DICHO`, `Propuesta`.
 - [Recorrido.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Recorrido.tsx) · 46 líneas · lo usa Taller.tsx — El flujo como un plano de metro: siete líneas salen del original, pasan por sus SOP y por JEV, y solo llegan las que dan la nota. Dentro: `Recorrido`.
+- [Sala.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Sala.tsx) · 117 líneas · lo usa Patrimonio.tsx — La sala del patrimonio: explorar todo lo que sabe la empresa, decidir lo propuesto, hacer mapas y expedientes, y poner al equipo a trabajar con una frase. Dentro: `Sala`.
+- [SalaEquipo.tsx](../../../apps/web/src/workspaces/patrimonio-v1/SalaEquipo.tsx) · 33 líneas · lo usa Sala.tsx — Encargar algo al equipo con una frase, ver cómo va cada agente, su nota y elegir entre las mejores. Dentro: `Encargar`, `SalaEquipo`.
+- [SalaMapa.tsx](../../../apps/web/src/workspaces/patrimonio-v1/SalaMapa.tsx) · 31 líneas · lo usa Sala.tsx — Un mapa que se toca: mover, añadir, unir, borrar y guardar. Cada guardado es una versión. Dentro: `SalaMapa`.
+- [SalaTaller.tsx](../../../apps/web/src/workspaces/patrimonio-v1/SalaTaller.tsx) · 43 líneas · lo usa Sala.tsx — Repasos, archivos de golpe y versiones guardadas del patrimonio. Dentro: `Repasar`, `Golpe`, `Versiones`.
 - [Taller.tsx](../../../apps/web/src/workspaces/patrimonio-v1/Taller.tsx) · 88 líneas · lo usa Patrimonio.tsx — El taller de un archivo: siete versiones, una por agente. Notas, comparar, montar y flujo. Dentro: `Taller`.
 - [ficha.css](../../../apps/web/src/workspaces/patrimonio-v1/ficha.css) · 10 líneas · lo usa EditarFicha.tsx — El editor de la ficha y sus tarjetas.
-- [modelo.ts](../../../apps/web/src/workspaces/patrimonio-v1/modelo.ts) · 62 líneas · lo usan 8 · 1 prueba — Junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Dentro: `TIPOS`, `nombreTipo`, `ORDENES`, `extension`, `tipoDe`.
+- [modelo.ts](../../../apps/web/src/workspaces/patrimonio-v1/modelo.ts) · 62 líneas · lo usan 11 · 1 prueba — Junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Dentro: `TIPOS`, `nombreTipo`, `ORDENES`, `extension`, `tipoDe`.
 - [neo.css](../../../apps/web/src/workspaces/patrimonio-v1/neo.css) · 28 líneas · lo usan 2 — Siempre de noche: un cielo, lo que miras en el centro y lo unido en órbita.
 - [patrimonio.css](../../../apps/web/src/workspaces/patrimonio-v1/patrimonio.css) · 80 líneas · lo usa Patrimonio.tsx — Archivos, grafo y propuestas. Usa los colores de piel.css; el dorado, uno por pantalla.
-- [piezas.tsx](../../../apps/web/src/workspaces/patrimonio-v1/piezas.tsx) · 84 líneas · lo usan 4 — Lo que se repite: cabecera, dibujo de cada archivo, su tarjeta, sus opciones y las pestañas. Dentro: `Cabeza`, `Pestanas`, `Dibujo`, `medida`, `Tarjeta`.
+- [piezas.tsx](../../../apps/web/src/workspaces/patrimonio-v1/piezas.tsx) · 84 líneas · lo usan 6 — Lo que se repite: cabecera, dibujo de cada archivo, su tarjeta, sus opciones y las pestañas. Dentro: `Cabeza`, `Pestanas`, `Dibujo`, `medida`, `Tarjeta`.
+- [sala-piezas.tsx](../../../apps/web/src/workspaces/patrimonio-v1/sala-piezas.tsx) · 77 líneas · lo usan 4 — Lo que se repite en la sala del patrimonio: filas, notas, pruebas y el detalle de una idea. Dentro: `UNE`, `EST`, `Fila`, `usePide`, `Mal`.
+- [sala.css](../../../apps/web/src/workspaces/patrimonio-v1/sala.css) · 18 líneas · lo usa Sala.tsx — La sala del patrimonio. Usa los colores y las piezas de patrimonio.css.
 - [taller.css](../../../apps/web/src/workspaces/patrimonio-v1/taller.css) · 57 líneas · lo usa Taller.tsx — El taller de siete versiones: una escena ciruela arriba y papel debajo.
-- [taller.ts](../../../apps/web/src/workspaces/patrimonio-v1/taller.ts) · 28 líneas · lo usan 6 · 1 prueba — Las cuentas del taller: quién pasa, los pétalos, qué palabras cambian y el montaje. Dentro: `AGENTES`, `quien`, `pasa`, `enNota`, `radio`.
+- [taller.ts](../../../apps/web/src/workspaces/patrimonio-v1/taller.ts) · 28 líneas · lo usan 7 · 1 prueba — Las cuentas del taller: quién pasa, los pétalos, qué palabras cambian y el montaje. Dentro: `AGENTES`, `quien`, `pasa`, `enNota`, `radio`.
 - [viaje.ts](../../../apps/web/src/workspaces/patrimonio-v1/viaje.ts) · 24 líneas · lo usa Neo.tsx · 1 prueba — Cuentas de la pantalla de Neo: la red a partir de las fichas, dónde cae cada cosa alrededor del centro y qué hay en el tiempo. Dentro: `redDeFichas`, `EN_ORBITA`, `orbita`, `enElTiempo`, `Astro`.
 
 ## apps/web/src/workspaces/perfil-v1
@@ -353,15 +360,15 @@ Perfil y cuenta.
 
 La ventana de permisos: qué puede hacer cada agente con cada archivo.
 
-- [Permisos.tsx](../../../apps/web/src/workspaces/permisos-v1/Permisos.tsx) · 53 líneas · lo usan 3 — La ventana de permisos: qué puede hacer cada agente con un archivo, una carpeta o con todo. Dentro: `operacionesEn`, `Pedidos`, `Permisos`.
+- [Permisos.tsx](../../../apps/web/src/workspaces/permisos-v1/Permisos.tsx) · 54 líneas · lo usan 3 — La ventana de permisos: qué puede hacer cada agente con un archivo, una carpeta o con todo. Dentro: `operacionesEn`, `Pedidos`, `Permisos`.
 - [permisos.css](../../../apps/web/src/workspaces/permisos-v1/permisos.css) · 20 líneas · lo usa Permisos.tsx — La ventana de permisos. Usa los colores de piel.css.
 
 ## apps/web/src/workspaces/piel-v1
 
 Aspecto común de los espacios propios.
 
-- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 23 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
-- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 37 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 47 líneas · lo usan 29 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
+- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 55 líneas · lo usan 43 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
 - [cuadros.css](../../../apps/web/src/workspaces/piel-v1/cuadros.css) · 31 líneas · lo usan 7 — Grupos, tarjetas y etiquetas de Tareas, Proyectos, Equipo, Analítica, Archivos, Conocimiento y Estudio.
 - [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 69 líneas · lo usan 14 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
 - [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 68 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.

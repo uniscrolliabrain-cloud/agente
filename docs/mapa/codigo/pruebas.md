@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-812 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+814 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -69,6 +69,7 @@
 ## apps/web/tests
 
 - [agenda-model.test.ts](../../../apps/web/tests/agenda-model.test.ts) · 4 — semana de lunes a domingo, con cambio de año y de hora
+- [ajustes-scroll.test.ts](../../../apps/web/tests/ajustes-scroll.test.ts) · 2 — las tres vistas de Espacio de juegos van en el contenedor que se desliza
 - [analytics-read-model.test.ts](../../../apps/web/tests/analytics-read-model.test.ts) · 3 — scope and range must match
 - [app-bridge.test.ts](../../../apps/web/tests/app-bridge.test.ts) · 2 — el borrador avisa, se recoge una sola vez y uno vacío no molesta
 - [archivos.test.ts](../../../apps/web/tests/archivos.test.ts) · 4 — Neo une por lo que dicen las fichas y marca lo que nadie ha aprobado
@@ -372,6 +373,7 @@
 - [openbot.test.ts](../../../tests/openbot.test.ts) · 13 — OpenBot is disabled by default and cannot call a supplied transport
 - [operational-facts.test.ts](../../../tests/operational-facts.test.ts) · 1 — operational facts group persisted events in an explicit tenant and half-open period
 - [oyentes-recuperan.test.ts](../../../tests/oyentes-recuperan.test.ts) · 2 — una reacción perdida se propone al volver, una sola vez y sin avisar dos veces
+- [patrimonio-sala.test.ts](../../../tests/patrimonio-sala.test.ts) · 5 — quién ve cada cosa: lo personal no sale, el departamento llega a quien está y la…
 - [pdf.test.ts](../../../tests/pdf.test.ts) · 7 — sample is an actual two-page PDF with blank fillable fields
 - [permisos-archivos.test.ts](../../../tests/permisos-archivos.test.ts) · 11 — reglas: manda lo más cercano, y en el mismo sitio, lo dicho para ese agente
 - [permissions.test.ts](../../../tests/permissions.test.ts) · 3 — agentRoleSchema acepta rol con permissions
@@ -676,7 +678,7 @@
 - [sops-calidad.test.ts](../../../tests/capacidades/sops-calidad.test.ts) · 3 — N3: las 12 recetas históricas cumplen la estructura de receta buena
 - [sops-captar.test.ts](../../../tests/capacidades/sops-captar.test.ts) · 1 — N5: las 13 recetas de captar corren enteras con datos de ejemplo
 - [sops-carga-plan.test.ts](../../../tests/capacidades/sops-carga-plan.test.ts) · 1 — N9: la carga en una empresa existente solo crea lo que falta y no pisa nada
-- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 99 recetas con estructura, relevo, referencias y herramientas válidas
+- [sops-catalogo.test.ts](../../../tests/capacidades/sops-catalogo.test.ts) · 4 — N10: catálogo de 109 recetas con estructura, relevo, referencias y herramientas válidas
 - [sops-dirigir.test.ts](../../../tests/capacidades/sops-dirigir.test.ts) · 1 — N8: cuidar y dirigir corre entero con datos de ejemplo
 - [sops-entregar-dinero.test.ts](../../../tests/capacidades/sops-entregar-dinero.test.ts) · 1 — N7: entregar y dinero corren enteras con datos de ejemplo
 - [sops-runtime.test.ts](../../../tests/capacidades/sops-runtime.test.ts) · 3 — sop.ejecutar.api + runtime: admisión idempotente, worker, evidencia y artefacto persistido

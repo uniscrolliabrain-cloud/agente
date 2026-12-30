@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 207 archivos, 23.402 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 208 archivos, 23.488 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -116,13 +116,13 @@ Empresa de ejemplo tipo academia, solo para pruebas.
 
 Procedimientos de la empresa Agntia.
 
-- [sops.ts](../../../clientes/agntia/sops.ts) · 36 líneas · lo usan 3 · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
+- [sops.ts](../../../clientes/agntia/sops.ts) · 38 líneas · lo usan 3 · 9 pruebas — Recetas de la empresa (tenant `agntia`). Dentro: `agencySops`, `sops`.
 
 ## clientes/agntia/sops
 
 Recetas de la empresa por área.
 
-- [base.ts](../../../clientes/agntia/sops/base.ts) · 108 líneas · lo usan 9 — Piezas comunes de las recetas de la empresa (tenant `agntia`). Dentro: `REGLAS`, `instruccion`, `revision`, `guardar`, `receta`.
+- [base.ts](../../../clientes/agntia/sops/base.ts) · 108 líneas · lo usan 10 — Piezas comunes de las recetas de la empresa (tenant `agntia`). Dentro: `REGLAS`, `instruccion`, `revision`, `guardar`, `receta`.
 - [captar.ts](../../../clientes/agntia/sops/captar.ts) · 866 líneas · lo usa sops.ts · 1 prueba — Recetas del área: captar. Se reexportan desde clientes/agntia/sops.ts. Dentro: `captarSops`.
 - [dinero.ts](../../../clientes/agntia/sops/dinero.ts) · 598 líneas · lo usa sops.ts · 1 prueba — Recetas del área: dinero. Se reexportan desde clientes/agntia/sops.ts. Dentro: `dineroSops`.
 - [dirigir.ts](../../../clientes/agntia/sops/dirigir.ts) · 498 líneas · lo usa sops.ts · 1 prueba — Recetas del área: dirigir. Se reexportan desde clientes/agntia/sops.ts. Dentro: `dirigirSops`.
@@ -131,6 +131,7 @@ Recetas de la empresa por área.
 - [gestoria.ts](../../../clientes/agntia/sops/gestoria.ts) · 255 líneas · lo usa sops.ts — Recetas deterministas de gestoria para autonomos y pymes. Dentro: `gestoriaSops`.
 - [jugar.ts](../../../clientes/agntia/sops/jugar.ts) · 119 líneas · lo usa sops.ts — Recetas del área: jugar (Gonzo, creación de videojuegos). Se reexportan desde clientes/agntia/sops.ts. Dentro: `jugarSops`.
 - [legal.ts](../../../clientes/agntia/sops/legal.ts) · 363 líneas · lo usa sops.ts · 1 prueba — Recetas del área: legal. Se reexportan desde clientes/agntia/sops.ts. Dentro: `legalSops`.
+- [patrimonio.ts](../../../clientes/agntia/sops/patrimonio.ts) · 84 líneas · lo usa sops.ts — Recetas del patrimonio: leer carpetas, guardar lo hablado, repasar, juntar expedientes, guardar versiones y encargar trabajo al equipo. Dentro: `patrimonioSops`.
 - [vender.ts](../../../clientes/agntia/sops/vender.ts) · 467 líneas · lo usa sops.ts · 1 prueba — Recetas del área: vender. Se reexportan desde clientes/agntia/sops.ts. Dentro: `venderSops`.
 
 ## infra/correo

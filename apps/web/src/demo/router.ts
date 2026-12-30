@@ -10,6 +10,7 @@ import { demoMail } from "./correo";
 import { demoSheets } from "./hojas";
 import { demoLibro } from "./libro";
 import { demoMedios, demoPatrimonio } from "./patrimonio";
+import { demoSala } from "./sala";
 import { demoTandas } from "./tandas";
 import { demoModelos } from "./modelos";
 import { demoElia } from "./elia";
@@ -108,9 +109,11 @@ export async function demoRequest<T>(
   if (p === "/api/libro" || p.startsWith("/api/libro/")) return clone(await demoLibro(url)) as T;
   if (p === "/api/mediateca" && method === "GET") return clone(demoMedios()) as T;
   if (p.startsWith("/api/archivos/")) return clone(demoArchivos(method, url, body)) as T;
+  if (p.startsWith("/api/patrimonio/hacer/")) return clone(demoSala(p.slice(22), body)) as T;
   if (p.startsWith("/api/patrimonio/tandas")) return clone(demoTandas(method, url, body)) as T;
   if (p === "/api/patrimonio" || p.startsWith("/api/patrimonio/")) return clone(demoPatrimonio(method, p, body)) as T;
   if (p === "/api/hojas" || p.startsWith("/api/hojas/")) return clone(demoSheets(method, p, body)) as T;
+  if (/^\/api\/drive\/[^/]+\/damask/.test(p)) { if (method !== "GET") throw new Error("Las versiones no se guardan en la demo"); return { activo: false, archivoId: "demo", archivo: "", versiones: [] } as T; }
   if (/^\/api\/(?:drive|perfil|cuenta)(?:\/|$)/.test(p)) return clone(demoSpace(method, url, body)) as T;
   if (p === "/api/agenda" || p.startsWith("/api/agenda/")) return clone(demoAgenda(method, p, body)) as T;
 

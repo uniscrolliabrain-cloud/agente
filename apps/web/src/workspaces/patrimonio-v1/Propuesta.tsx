@@ -1,7 +1,7 @@
 // PATRIMONIO_V1 - una propuesta de cambio: qué cambia, qué comprueba el kernel y la decisión de la persona.
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, BarChart3, Braces, Check, Clock, FileText, Files, GitBranch, Hourglass, House, Image as ImageIcon, Quote, Share2, ShieldCheck, SlidersHorizontal, Sparkles, UserRound, X } from "lucide-react";
-import { decidirPropuesta, leerPropuesta, type Comprobacion, type EstadoPropuesta, type Propuesta as Datos } from "../../api/patrimonio";
+import { decidirPropuesta, elegirEnChoque, leerPropuesta, rechazarPropuesta, type Comprobacion, type EstadoPropuesta, type Propuesta as Datos } from "../../api/patrimonio";
 import { dayOf } from "../drive-v1/modelo";
 import { Foto, Hoja, Pantalla } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
@@ -18,6 +18,7 @@ export default function Propuesta({ id, onBack }: { id: string; onBack: () => vo
   useEffect(() => { const c = new AbortController(); void lee(c.signal); return () => c.abort(); }, [lee]);
   // Si falla el envío no se sabe si llegó: se vuelve a leer, nunca se repite solo.
   const decide = async (que: "aprobar" | "pedir_cambios") => { if (!p || enviando) return; setEnviando(true); setBad(""); try { setP(await decidirPropuesta(p, que, motivo.trim())); } catch (e) { const porque = said(e); await lee(); setBad(`${porque} Mira cómo ha quedado antes de repetir.`); } finally { setEnviando(false); setPide(false); setMotivo(""); } };
+  const haz = async (job: () => Promise<Datos>) => { if (enviando) return; setEnviando(true); setBad(""); try { setP(await job()); } catch (e) { const porque = said(e); await lee(); setBad(porque); } finally { setEnviando(false); } };
   const mas = p?.archivos.reduce((s, a) => s + a.mas, 0) ?? 0, menos = p?.archivos.reduce((s, a) => s + a.menos, 0) ?? 0;
   return (
     <Pantalla className="es-root pt-root">
@@ -36,6 +37,9 @@ export default function Propuesta({ id, onBack }: { id: string; onBack: () => vo
           <section className="pt-caja"><h2><i><Files size={18} /></i>Cambios por archivo<span className="pt-suma"><ins>+{mas}</ins><del>−{menos}</del></span></h2>
             <ul>{p.archivos.map((a) => { const corte = a.ruta.lastIndexOf("/"), nombre = a.ruta.slice(corte + 1), I = extension(nombre) === "json" ? Braces : tipoDe("", nombre) === "documentos" ? FileText : /\.(?:jpe?g|png|webp|gif|avif)$/i.test(nombre) ? ImageIcon : FileText; return <li key={a.ruta}><i data-oro={I === Braces || undefined}><I size={19} /></i><span><b>{nombre}</b><small>{a.ruta.slice(0, Math.max(0, corte))}</small></span>{a.mas + a.menos ? <><ins>+{a.mas}</ins><del>−{a.menos}</del></> : <small>sin líneas</small>}</li>; })}</ul></section>
 
+          {Boolean(p.choques?.length) && <section className="pt-caja"><h2><i><GitBranch size={18} /></i>Elige qué queda</h2><ul>{p.choques!.map((c) => <li key={c.clave} style={{ flexWrap: "wrap" }}><span><b>{c.nombre}</b><small>Ha cambiado aquí y también en su sitio.</small></span><button type="button" className="pz-second" aria-pressed={c.elegida === "nuestra"} disabled={enviando || !p.puede.pedirCambios} onClick={() => void haz(() => elegirEnChoque(p.id, c.clave, "nuestra"))}>{c.elegida === "nuestra" && <Check size={16} />}Lo de ahora</button><button type="button" className="pz-second" aria-pressed={c.elegida === "suya"} disabled={enviando || !p.puede.pedirCambios} onClick={() => void haz(() => elegirEnChoque(p.id, c.clave, "suya"))}>{c.elegida === "suya" && <Check size={16} />}Lo propuesto</button></li>)}</ul></section>}
+          {Boolean(p.fallos?.length) && <p className="pz-error" role="alert">Hay {p.fallos!.length === 1 ? "una cosa que no se ha podido guardar" : `${p.fallos!.length} cosas que no se han podido guardar`} en su sitio. Pulsa aprobar para seguir.</p>}
+
           {p.revisada && <section className="pt-caja pt-voz"><header><Foto agent={p.revisada.quien.toLowerCase()} name={p.revisada.quien} size={46} /><span><b>{p.revisada.quien}</b><small>Lo revisó {dayOf(p.revisada.at)}</small></span></header><blockquote><Quote size={17} aria-hidden="true" />{p.revisada.texto}</blockquote>{p.revisada.aprobada && <span className="pt-chip"><Check size={15} />Le parece bien</span>}</section>}
 
           <section className="pt-caja pt-kernel"><h2><ShieldCheck size={24} />Autorización del kernel</h2>
@@ -44,6 +48,7 @@ export default function Propuesta({ id, onBack }: { id: string; onBack: () => vo
           {(p.puede.aprobar || p.puede.pedirCambios) && <div className="pt-decide">
             {p.puede.aprobar && <button type="button" className="pt-oro" disabled={enviando} onClick={() => void decide("aprobar")}>{enviando ? "Enviando…" : "Aprobar y fusionar"}<ArrowRight size={20} aria-hidden="true" /></button>}
             {p.puede.pedirCambios && <button type="button" className="pt-lila" disabled={enviando} onClick={() => setPide(true)}><SlidersHorizontal size={19} aria-hidden="true" />Pedir cambios</button>}
+            {p.puede.pedirCambios && <button type="button" className="pz-second" disabled={enviando} onClick={() => { if (window.confirm("¿Rechazar esta propuesta? No se cambia nada.")) void haz(() => rechazarPropuesta(p.id)); }}><X size={18} aria-hidden="true" />Rechazar</button>}
             <small>Tu sí llega al kernel. Se une cuando él lo firma.</small>
           </div>}
         </>}
