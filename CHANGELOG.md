@@ -4,6 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Seguridad del espacio de juegos, también en francés
+
+- Si alguien le dice en francés a Maya, a Gonzo o a un personaje que está en peligro, sale la misma respuesta fija que en español y a quien dirige le llega el aviso. En español todo sigue igual.
+
 ### Gaming: vida, dinero de juego y una ciudad
 
 - Cada jugador tiene su ficha: siete necesidades que bajan solo mientras juega, forma física, créditos del juego, corazón (se gana ayudando y no se compra), mochila, clubs y un sueño por pasos. Nadie muere: si no te cuidas, vas más lento.
