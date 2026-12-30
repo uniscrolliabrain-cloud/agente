@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, Lightbulb, SendHorizontal, Square } from "lucide-react";
 import { apiFetch } from "../api/client";
-import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, type Agente, type Aviso, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, type Agente, type Aviso, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
-import { CARAS, Globo, hora } from "./Piezas";
+import { CARAS, Dibujo, Globo, hora } from "./Piezas";
 
 export interface Charla { messages: ChatMessage[]; streaming: boolean; streamBuf: string; sendDisabled?: boolean; error: string | null; send: (texto: string) => boolean | void; cancel: () => void }
 const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
@@ -39,15 +40,33 @@ const EMPEZAR: Record<Quien, string[]> = {
   maya: ["Explícame las fracciones", "Hazme preguntas para un examen", "Ayúdame a organizar la semana"],
   gonzo: ["Haz un script que dé una moneda al tocar una pieza", "¿Qué es un RemoteEvent?", "Ponme un reto para hoy"],
 };
-export function Hablar({ quien, charla, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
-  const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], fin = useFinal(`${mensajes.length}${charla.streamBuf.length}`);
+/** Los dibujos del chat abierto. Mientras se hace uno, se mira cada poco. */
+function useDibujos(hilo: string | null, hablando: boolean): Creacion[] {
+  const [todos, setTodos] = useState<{ hilo: string; lista: Creacion[] } | null>(null), lista = hilo && todos?.hilo === hilo ? todos.lista : [], espera = lista.some((d) => d.estado === "marcha");
+  useEffect(() => {
+    if (!hilo || hablando) return;
+    let vivo = true; const mira = () => { if (document.visibilityState === "visible") void leeDibujos(hilo).then((r) => { if (vivo) setTodos({ hilo, lista: r.dibujos }); }, () => undefined); };
+    mira(); const t = espera ? setInterval(mira, 3000) : undefined;
+    return () => { vivo = false; clearInterval(t); };
+  }, [hilo, hablando, espera]);
+  return lista;
+}
+/** Cada dibujo va detrás de la respuesta al mensaje que lo pidió. */
+export function conDibujos<M extends { id?: string | undefined; role?: string | undefined }>(mensajes: readonly M[], dibujos: readonly Creacion[]): (M | { dibujo: Creacion })[] {
+  const sale: (M | { dibujo: Creacion })[] = []; let suyos: Creacion[] = [];
+  const suelta = () => { for (const dibujo of suyos) sale.push({ dibujo }); suyos = []; };
+  for (const m of mensajes) { if (m.role === "user") { suelta(); suyos = dibujos.filter((d) => d.messageId === m.id); } sale.push(m); }
+  suelta(); return sale;
+}
+export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { quien: Quien; charla: Charla; hilo: string | null; listo: boolean; idea: string; gastada: () => void; frase?: string }) {
+  const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
   useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
   const suyo = (id: string, contenido: string) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} /></div></div>;
   return <>
     <div className="jg-hilo" role="log" aria-label={`Charla con ${nombre}`} aria-busy={charla.streaming}>
       {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}</div>}
-      {mensajes.map((m) => m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
+      {conDibujos(mensajes, dibujos).map((m) => "dibujo" in m ? <Dibujo key={m.dibujo.id} d={m.dibujo} /> : m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
       {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf) : <p className="jg-suave" role="status">{nombre} está pensando…</p>)}
       <div ref={fin} />
     </div>
@@ -84,12 +103,12 @@ export function SinCode({ code, cerrar, hablar }: { code: (cerrar: () => void) =
 
 /** Solo quien dirige: los chats de cada persona con Maya y con Gonzo, para leer. */
 export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string) => void }) {
-  const [personas, setPersonas] = useState<ChatsDe[] | null>(null), [abierto, setAbierto] = useState<{ title: string; de: string; mensajes: { mio: boolean; texto: string }[] } | null>(null), [mal, setMal] = useState("");
+  const [personas, setPersonas] = useState<ChatsDe[] | null>(null), [abierto, setAbierto] = useState<{ title: string; de: string; mensajes: ({ id?: string; role?: string; texto: string } | { dibujo: Creacion })[] } | null>(null), [mal, setMal] = useState("");
   useEffect(() => { leeChats().then((r) => setPersonas(r.personas), (e) => setMal(dicho(e))); }, []);
   // El aviso se da por leído cuando su chat se abre de verdad.
   const atiende = async (a: Aviso) => { const p = personas?.find((x) => x.id === a.persona); if (a.chat && !(p && await abre(p, a.chat))) return; visto(a.id); };
-  const abre = async (p: ChatsDe, id: string): Promise<boolean> => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, mensajes: c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ mio: m.role === "user", texto: m.content }] : []) }); return true; } catch (e) { setMal(dicho(e)); return false; } };
-  if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => <div key={i} className="jg-globo" data-mio={m.mio || undefined}><div className={m.mio ? undefined : "jg-dice"}>{m.mio ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}</div>;
+  const abre = async (p: ChatsDe, id: string): Promise<boolean> => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, mensajes: conDibujos(c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ ...(m.id ? { id: m.id } : {}), role: m.role, texto: m.content }] : []), c.dibujos ?? []) }); return true; } catch (e) { setMal(dicho(e)); return false; } };
+  if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => "dibujo" in m ? <Dibujo key={i} d={m.dibujo} /> : <div key={i} className="jg-globo" data-mio={m.role === "user" || undefined}><div className={m.role === "user" ? undefined : "jg-dice"}>{m.role === "user" ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}</div>;
   return (
     <div className="jg-hoja">
       <p>Solo lo ves tú. Sus archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.</p>

@@ -635,7 +635,7 @@ function Application() {
   if (enJuego) return (
     <CompanyBrandContext.Provider value={brand}>
       <Suspense fallback={<div className="boot-screen" role="status" aria-label="Preparando tu espacio" />}>
-        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} chatDe={activeChat.agent} abrirChat={(quien, nuevo) => chats.open(quien, nuevo)}
+        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={(quien, nuevo) => chats.open(quien, nuevo)}
           pantalla={(vista) => { const entrada = demoViews[vista as keyof typeof demoViews]; return typeof entrada === "function" ? entrada(selectView) : entrada; }}
           code={(cerrar) => codeArea({ onClose: cerrar, live: true, recoveryScope: { tenantId: auth.user!.tenantId!, actorId: auth.user!.id } })}
           ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />

@@ -6,6 +6,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import type { AgentNotification } from "../../../packages/domain/src/agent.ts";
+import type { CreacionServida } from "./crear-tools.ts";
+import type { ChatToolset } from "./engine/chat-tool.ts";
 import { AppError } from "./errors.ts";
 import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
@@ -25,9 +27,11 @@ export async function leeAgente(db: Db, id: Quien): Promise<Agente> {
   return { frase, como, recuerdos };
 }
 /** El chat de LAIA es aquí el de Maya; cualquier otro, el de Gonzo. */
-export async function agenteDelChat(db: Db, owner: string, threadId?: string, avisa?: (que: Cuidado, quien: Quien, mensaje: string) => Promise<void>) {
+export async function agenteDelChat(db: Db, owner: string, threadId?: string, avisa?: (que: Cuidado, quien: Quien, mensaje: string) => Promise<void>, dibuja?: (hilo: string, mensaje: string, signal: AbortSignal) => Promise<ChatToolset | null>) {
   const hilo = threadId ? await db.get<{ id: string; agent?: string }>(owner, "threads", threadId) : null, id: Quien = hilo?.agent === "laia" ? "maya" : "gonzo";
-  return { prompt: promptDe(await leeAgente(db, id), id), tools: ["remember_fact"],
+  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja)), tools: ["remember_fact"],
+    // MAYA_IMAGEN_V1 - dibujar, solo Maya.
+    ...(dibuja && threadId && id === "maya" ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
     /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */
     antes: async (texto: string, mensaje: string): Promise<string | null> => {
       const que = cuida(texto); if (!que) return null;
@@ -47,7 +51,7 @@ async function avisosDe(db: Db, owner: string): Promise<AvisoCasa[]> {
 
 export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
-export function casaRoutes({ db, dentro, personas, ahora = Date.now }: { db: Db; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
+export function casaRoutes({ db, dentro, personas, dibujos, ahora = Date.now }: { db: Db; dibujos: (owner: string, hilo: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => {
     const { tenantId, actor } = c.get("ctx");
@@ -74,6 +78,8 @@ export function casaRoutes({ db, dentro, personas, ahora = Date.now }: { db: Db;
     if (guardado?.de !== nuevo.de) throw new AppError("No se ha podido enviar", 409);
     return c.json(guardado, 201);
   });
+  /** MAYA_IMAGEN_V1 - los dibujos de un chat propio. */
+  app.get("/dibujos/:hilo", async (c) => c.json({ dibujos: await dibujos(c.get("owner"), c.req.param("hilo")) }));
   app.post("/avisos/:id/leido", async (c) => {
     const yo = c.get("owner"), id = c.req.param("id"); await manda(yo);
     if (!(await avisosDe(db, yo)).some((a) => a.id === id)) throw new AppError("Ese aviso no existe", 404);

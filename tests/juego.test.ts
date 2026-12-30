@@ -36,12 +36,12 @@ test("solo se abre lo de la lista", () => {
 test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "juego-")), config = testConfig({ dataDir, mode: "live", accessKey: "clave-de-prueba" });
   const before = { ...process.env };
-  Object.assign(process.env, FOUNDER, { CODE_PROXY_ENABLED: "1", FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "meta/otro", FAST_LLM_API_KEY: "prueba" });
+  Object.assign(process.env, FOUNDER, { CODE_PROXY_ENABLED: "1", FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: "meta/otro", FAST_LLM_API_KEY: "prueba", ESTUDIO_IA: "1", OPENROUTER_API_KEY: "prueba" });
   delete process.env.CODE_BRIDGE_URL_JUEGO; delete process.env.CODE_BRIDGE_TOKEN_JUEGO;
   const db = await createStore({ dataDir });
   let server: Awaited<ReturnType<typeof createApp>> | undefined;
   t.after(async () => {
-    for (const k of [...Object.keys(FOUNDER), ...Object.keys(SUYO), "CODE_PROXY_ENABLED", "FAST_LLM_PROVIDER", "FAST_LLM_MODEL", "FAST_LLM_API_KEY"]) if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k];
+    for (const k of [...Object.keys(FOUNDER), ...Object.keys(SUYO), "CODE_PROXY_ENABLED", "FAST_LLM_PROVIDER", "FAST_LLM_MODEL", "FAST_LLM_API_KEY", "ESTUDIO_IA", "OPENROUTER_API_KEY"]) if (before[k] === undefined) delete process.env[k]; else process.env[k] = before[k];
     await server?.agent.stop(); await db.close(); await rm(dataDir, { recursive: true, force: true });
   });
   const users = new UserService(db), tenants = new TenantService(db, config);
@@ -162,10 +162,10 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.match(suyo!.prompt, /Eres Gonzo[\s\S]*Luau/); assert.deepEqual(suyo!.tools, ["remember_fact"]);
   assert.equal(await server.agent.ownAgent!("agntia"), null);
 
-  const habla = async (owner: string, tenantId: string, texto = "Investiga y prepara un obby completo con lava", id = "m1") => {
+  const habla = async (owner: string, tenantId: string, texto = "Investiga y prepara un obby completo con lava", id = "m1", threadId: string = hilo.json.id) => {
     alModelo.length = 0;
     const agente = new ConversationAgent({ ...config, agentBackend: "model", model: "openrouter/meta/otro" }, server!.agent, owner), eventos: any[] = [];
-    await runInTenantScope({ tenantId, actorId: owner }, () => new Promise<void>((listo, mal) => agente.run({ threadId: hilo.json.id, runId: "r1", state: {}, messages: [{ id, role: "user", content: texto }], tools: [], context: [], forwardedProps: {} })
+    await runInTenantScope({ tenantId, actorId: owner }, () => new Promise<void>((listo, mal) => agente.run({ threadId, runId: "r1", state: {}, messages: [{ id, role: "user", content: texto }], tools: [], context: [], forwardedProps: {} })
       .subscribe({ next: (e) => eventos.push(e), error: mal, complete: listo })));
     return { dicho: eventos.map((e) => e.delta ?? "").join(""), pedido: alModelo[0], fallo: eventos.find((e) => e.type === "RUN_ERROR")?.message };
   };
@@ -196,6 +196,13 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const delMundo = (await campana(padre)).filter((a) => !a.chat);
   assert.equal(delMundo.length, 1); assert.match(delMundo[0].texto, /Hijo[\s\S]*Luna/); assert.doesNotMatch(JSON.stringify(delMundo), /morirme/);
   assert.match((await habla(hijo.id, "juego", "Explícame la reproducción sexual de las plantas", "m4")).dicho, /obby/);
+  // Maya puede dibujar; Gonzo no. Los dibujos de un chat los ve su dueño y, al leer ese chat, quien dirige.
+  const deMaya = await habla(hijo.id, "juego", "Dibújame un dragón", "m5", conMaya.json.id);
+  assert.deepEqual((deMaya.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")).sort(), ["crear_imagen", "remember_fact"]);
+  await runInTenantScope({ tenantId: "juego", actorId: hijo.id }, () => server!.agent.db.put(hijo.id, "chat-creaciones", { id: "d1", threadId: hilo.json.id, messageId: "m1", person: "laia", tipo: "imagen", que: "Un dragón", estado: "fallo", error: "No ha salido.", createdAt: new Date().toISOString() }));
+  assert.equal((await pide(`/api/juego/casa/dibujos/${hilo.json.id}`, hijo.token)).json.dibujos.length, 1);
+  assert.equal((await pide(`/api/juego/casa/dibujos/${hilo.json.id}`, padre.token)).json.dibujos.length, 0);
+  assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, padre.token)).json.dibujos[0].que, "Un dragón");
   const deCasa = await habla(founder.id, "agntia");
   assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
 
