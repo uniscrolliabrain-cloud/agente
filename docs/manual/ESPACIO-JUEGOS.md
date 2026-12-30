@@ -28,7 +28,9 @@ Maya ayuda con el cole y acompaña; Gonzo enseña a programar. Quien dirige camb
 
 Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`). Si habla de un peligro o de algo sexual, la respuesta es fija, el modelo no interviene y a quien dirige le llega un aviso sin copiar el mensaje. Los personajes del juego contestan igual y también avisan, una vez por hora como mucho; su charla no se guarda, así que el aviso pide hablar con la persona. Lo que contesta el modelo de los personajes pasa por la misma revisión; lo de Maya y Gonzo, todavía no. Es una lista de palabras: puede saltar jugando o no ver algo escrito de otra forma.
 
-Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. No tienen herramientas de correo, archivos de empresa ni tareas.
+Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. Aparte de dibujar, no tienen herramientas de correo, archivos de empresa ni tareas.
+
+Maya hace dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, Maya no tiene la herramienta.
 
 Los avisos salen en la campana de la portada y en «Los chats de todos», solo a quien dirige. Tocar uno abre su chat y lo da por leído (`POST /api/juego/casa/avisos/:id/leido`).
 

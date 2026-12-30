@@ -26,6 +26,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - La campana de Sol World se enciende también con los avisos de Maya, Gonzo y los personajes del juego, y lleva a ellos. Al tocar uno se abre su chat y se da por leído. Solo los ve quien dirige.
 - Lo delicado dicho a un personaje del juego también avisa, sin copiar lo dicho. Lo que contesta el modelo de los personajes se revisa antes de enseñarlo.
+- Maya dibuja cuando se lo piden, con filtro para menores y ocho dibujos por persona y día. Quien dirige los ve al leer el chat.
 - Coche volador: se conduce como los demás, se eleva al coger velocidad y se posa al parar. No se queda en el agua ni en un tejado.
 - El robot se puede elegir como personaje, en Cuerpo › Figura.
 - En la moto, las manos del muñeco normal llegan al manillar.

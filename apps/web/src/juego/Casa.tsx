@@ -24,8 +24,8 @@ const DIRIGE: Entrada[] = [{ id: "vigilar", label: "Los chats de todos", icon: E
 const PANTALLAS: readonly Sitio[] = ["gaming", "drive", "docs", "hojas", "pdf", "perfil"];
 const LEIDO = "agntia.juego.leido";
 
-export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code, ajustes, salir }: {
-  nombre: string; charla: Charla; abrirChat: (quien: ChatAgent, nuevo?: boolean) => Promise<unknown>; chatDe: ChatAgent | null;
+export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, pantalla, code, ajustes, salir }: {
+  nombre: string; charla: Charla; /** El chat abierto, para buscar sus dibujos. */ hilo: string | null; abrirChat: (quien: ChatAgent, nuevo?: boolean) => Promise<unknown>; chatDe: ChatAgent | null;
   pantalla: (vista: AppView) => ReactNode; code: (cerrar: () => void) => ReactNode; ajustes: () => void; salir: () => void;
 }) {
   const [sitio, setSitio] = useState<Sitio>("mundo"), [menu, setMenu] = useState(false), [casa, setCasa] = useState<Datos | null>(null), [fallo, setFallo] = useState(""), [idea, setIdea] = useState("");
@@ -92,7 +92,7 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
                 {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? "Crear juego" : sitio === "vigilar" ? "Los chats de todos" : sitio === "agentes" ? "Cómo son Maya y Gonzo" : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
                 {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label="Chat nuevo" title="Chat nuevo" disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
-              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
+              {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={sitio === "maya" ? hilo : null} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
               {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("gonzo")} />}
               {sitio === "vigilar" && <Vigilar avisos={casa?.avisos ?? []} visto={visto} />}
