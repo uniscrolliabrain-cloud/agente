@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "raya-de-gigantes",
+      "courseId": null,
+      "path": "assets/generated/sol-world/raya-de-gigantes.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Portada de Raya de Gigantes: un tablero enorme junto a un lago de noche y un zorro animando a quienes empujan una pieza de madera",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/sol-world-prueba.json",
+      "status": "review-required"
+    }
+  ]
+}
