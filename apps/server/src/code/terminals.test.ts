@@ -14,7 +14,7 @@ import { createAdaptorServer } from "@hono/node-server";
 import { createCodeBridge } from "./bridge.ts";
 import { writeControls } from "./control.ts";
 import { NOTICE_PREFIX, redactSecrets, TerminalControl } from "./terminal-control.ts";
-import { socketTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
+import { socketTerminalRequest, splitTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
 import { createTerminalHost } from "./terminal-host.ts";
 import { MAX_TERMINALS, pasteable, TerminalManager, type StreamMessage, type TerminalInfo } from "./terminals.ts";
 import { ToolGateway } from "./tool-gateway.ts";
@@ -343,4 +343,60 @@ it("never lets the model type in the administrator terminal, only read it", asyn
   const run = { sessionId: "s", runId: "r", startedAt: Date.now(), origin: "founder" as const, revoked: false, sentSeq: new Map<string, number>() };
   const answer = JSON.stringify(await control.mcp(run, { id: 1, method: "tools/call", params: { name: "send", arguments: { terminal: id, text: "whoami" } } }));
   assert.match(answer, /solo escribe el fundador/); assert.ok(!asked.some((path) => /paste|key/.test(path)));
+});
+
+describe("the server terminal lives in its own process", () => {
+  const item = (id: string, target: "computer" | "server", name: string): TerminalInfo => ({ id, name, target, cwd: "/", repo: null, branch: null, program: "bash", busy: false, agent: null, used: false, cols: 80, rows: 24, createdAt: new Date(0).toISOString() });
+  function host(items: TerminalInfo[], hasServer: boolean) {
+    const calls: string[] = [], state = { down: false };
+    const request: TerminalRequest = async (path, init) => {
+      if (state.down) throw Error("down");
+      calls.push((init?.method ?? "GET") + " " + path);
+      if (path === "/terminals") return init?.method === "POST" ? Response.json(items[0], { status: 201 }) : Response.json({ max: 8, server: hasServer, terminals: items });
+      const found = items.find((one) => path.startsWith("/terminals/" + one.id));
+      return found ? Response.json(found) : Response.json({ error: "terminal_closed" }, { status: 404 });
+    };
+    return { calls, state, request };
+  }
+  const normal = "t-0000000a", admin = "t-0000000b";
+
+  it("shows one list and sends every order to its own process", async () => {
+    const a = host([item(normal, "computer", "Terminal 1")], false), b = host([item(admin, "server", "Servidor 1")], true), both = splitTerminalRequest(a.request, b.request);
+    const list = await (await both("/terminals")).json() as { server: boolean; terminals: TerminalInfo[] };
+    assert.equal(list.server, true); assert.deepEqual(list.terminals.map((one) => [one.id, one.target]), [[normal, "computer"], [admin, "server"]]);
+    await both(`/terminals/${admin}/input`, { method: "POST", body: { data: "x" } }); await both(`/terminals/${normal}/input`, { method: "POST", body: { data: "y" } });
+    assert.ok(b.calls.includes(`POST /terminals/${admin}/input`) && !a.calls.some((call) => call.includes(admin)));
+    assert.ok(a.calls.includes(`POST /terminals/${normal}/input`) && !b.calls.some((call) => call.includes(normal)));
+    await both("/terminals", { method: "POST", body: { target: "server" } }); await both("/terminals", { method: "POST", body: { target: "computer" } });
+    assert.equal(b.calls.at(-1), "POST /terminals"); assert.equal(a.calls.at(-1), "POST /terminals");
+  });
+  it("finds the process of a terminal it has not listed yet", async () => {
+    const a = host([item(normal, "computer", "Terminal 1")], false), b = host([item(admin, "server", "Servidor 1")], true), both = splitTerminalRequest(a.request, b.request);
+    assert.equal((await (await both("/terminals/" + admin)).json() as TerminalInfo).target, "server");
+    assert.equal((await (await both("/terminals/" + normal)).json() as TerminalInfo).target, "computer");
+    assert.equal((await both("/terminals/t-0000000c")).status, 404);
+  });
+  it("never shows as the server one that is not, nor two with the same id", async () => {
+    const a = host([item(normal, "server", "Servidor 1"), item(admin, "computer", "Terminal 2")], true), b = host([item(admin, "server", "Servidor 1")], true);
+    const list = await (await splitTerminalRequest(a.request, b.request)("/terminals")).json() as { terminals: TerminalInfo[] };
+    assert.deepEqual(list.terminals.map((one) => [one.id, one.target, one.name]), [[normal, "computer", "Terminal"], [admin, "server", "Servidor 1"]]);
+    const alone = await (await splitTerminalRequest(a.request)("/terminals")).json() as { server: boolean; terminals: TerminalInfo[] };
+    assert.equal(alone.server, false); assert.ok(alone.terminals.every((one) => one.target === "computer"));
+  });
+  it("keeps the others working while the server one is down, without guessing where a key goes", async () => {
+    const a = host([item(normal, "computer", "Terminal 1")], false), b = host([item(admin, "server", "Servidor 1")], true), both = splitTerminalRequest(a.request, b.request);
+    await both("/terminals"); b.state.down = true;
+    const list = await (await both("/terminals")).json() as { server: boolean; terminals: TerminalInfo[] };
+    assert.equal(list.server, false); assert.deepEqual(list.terminals.map((one) => one.id), [normal]);
+    assert.equal((await both(`/terminals/${normal}/input`, { method: "POST", body: { data: "x" } })).status, 200);
+    await assert.rejects(both(`/terminals/${admin}/input`, { method: "POST", body: { data: "x" } }));
+    await assert.rejects(both("/terminals/t-0000000d/input", { method: "POST", body: { data: "x" } }), /terminal_server_unknown|down/);
+    assert.ok(!a.calls.some((call) => call.includes(admin) || call.includes("t-0000000d")));
+  });
+  it("a process with the server connection opens nothing else", { skip }, async (t) => {
+    const terminals = new TerminalManager({ tmuxSocket: "code-test-" + randomUUID().slice(0, 8), cwd: tmpdir(), env: { PATH: process.env.PATH, HOME: tmpdir(), TERM: "xterm-256color" }, serverCommand: ["sh"] });
+    t.after(() => terminals.shutdown());
+    await assert.rejects(terminals.create(size), /terminal_server_only/);
+    assert.equal((await terminals.create({ ...size, target: "server" })).target, "server");
+  });
 });

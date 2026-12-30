@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Agntia Code: terminal «Servidor» y navegador del Estudio
+
+- El terminal «Servidor» corre en su propio proceso, con su usuario, su carpeta y su llave. En la app se ve igual. Hace falta reconstruir la imagen del puente y crear la llave nueva.
+- En el Estudio, si conduces tú el navegador, la IA no puede leer la página, guardarle una foto ni recuperar el mando deshaciendo.
+
 ### Agntia Code: cualquier modelo, y el servidor entero en el terminal
 
 - En la rueda de Agntia Code se elige entre todos los modelos de OpenRouter que saben usar herramientas, con buscador, filtros (gratis, baratos, ven fotos) y lo que cuesta cada uno.
