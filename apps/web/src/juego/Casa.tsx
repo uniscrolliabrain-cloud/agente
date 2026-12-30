@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, ChevronRight, CodeXml, Eye, FileText, FileType2, Gamepad2, HardDrive, Hammer, Infinity as Siempre, LogOut, MapPin, Menu, MessageCircleMore, Mountain, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
-import { avisoLeido, leeCasa, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
+import { avisoLeido, leeCasa, rotulo, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
 import { BrandMark } from "../components/BrandMark";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
@@ -124,7 +124,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, ir, hablar, menu }: { n
       {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
       <section className="jg-gente" aria-label="Quién está">
         <UsersRound size={24} aria-hidden="true" /><div><b>Solo vosotros {gente.length || ""}</b><small><i />{gente.filter((p) => p.enLinea).length} en línea ahora</small></div>
-        <ul>{gente.map((p, i) => <li key={p.id}>{i > 0 && <Siempre className="jg-lazo" size={26} aria-hidden="true" />}<Cara persona={p} size={58} /><b>{p.nombre.split(" ")[0]}</b><small>{p.dirige ? "Papá 👑" : "Hijo 🎮"}</small></li>)}</ul>
+        <ul>{gente.map((p, i) => <li key={p.id}>{i > 0 && <Siempre className="jg-lazo" size={26} aria-hidden="true" />}<Cara persona={p} size={58} /><b>{p.nombre.split(" ")[0]}</b><small>{rotulo(p)}</small></li>)}</ul>
       </section>
       <section className="jg-lago" style={{ backgroundImage: `url(${lago})` }}>
         <em><Star size={13} fill="currentColor" aria-hidden="true" />NUESTRO MUNDO</em><h2>Lago del Bosque</h2><p>{gente.map((p) => p.nombre.split(" ")[0]).join(" y ")}{gente.length > 0 && ` • ${gente.length} jugadores`}</p>
