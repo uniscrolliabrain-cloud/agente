@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "assets": [
     {
-      "id": "raya-de-gigantes",
+      "id": "caza-el-bug",
       "courseId": null,
-      "path": "assets/generated/sol-world/raya-de-gigantes.webp",
+      "path": "assets/generated/sol-world/caza-el-bug.webp",
       "width": 1536,
       "height": 1024,
-      "alt": "Portada de Raya de Gigantes: un tablero enorme junto a un lago de noche y un zorro animando a quienes empujan una pieza de madera",
+      "alt": "Gonzo con lupa sigue un rastro de monedas repetidas por un callejón mojado hasta una baldosa levantada por la que asoma un bicho de seis patas con sombrero.",
       "model": "openai/gpt-image-2",
-      "sourceJob": "tools/image-pipeline/jobs/sol-world-prueba.json",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
       "status": "review-required"
     }
   ]
