@@ -481,6 +481,8 @@ export function useChat(
     send,
     aheadState,
     cancel,
+    /** Vuelve a leer la conversación desde el principio: lo que no se guardó desaparece. */
+    restart: reopen,
     ...(historyBlocked && !streaming ? { reopen } : {}),
     ...(error && retryable && !streaming && messages.at(-1)?.role === "user" ? { retry } : {}),
     listen,
