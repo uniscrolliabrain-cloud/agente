@@ -63,6 +63,7 @@ export class Ramas {
       if (clave.startsWith("archivo:")) { const a = await this.archivos.abre(q.owner, clave.slice(8)); if (q.agente) await this.drive.permisos.exige(q.owner, q.agente, [{ op: "leer", sitio: a.sitio }]); return a.carpeta ? { nombre: a.nombre, contenido: { que: "carpeta" } } : a.access?.node.kind === "documento" ? { nombre: a.nombre, contenido: { que: "documento", texto: toMarkdown((await this.drive.doc(a.access)).doc) } } : { nombre: a.nombre, contenido: { que: "archivo", huella: `v:${a.access?.node.blob ?? a.item?.fileId ?? a.id}` } }; }
       if (clave.startsWith("pieza:")) { const p = await this.nucleo.pieza(q.agente ? q : persona, clave.slice(6)); return p.papelera ? null : { nombre: p.nombre, contenido: { que: "pieza", clase: p.clase, texto: p.texto, datos: p.datos, estado: p.estado, pruebas: p.pruebas } }; }
       if (clave.startsWith("relacion:")) { const r = (await this.nucleo.relaciones(q)).find((x) => x.id === clave.slice(9)); return r && r.estado !== "rechazada" ? { nombre: r.por.slice(0, 80), contenido: { que: "relacion", de: r.de, clase: r.clase, a: r.a, por: r.por, confianza: r.confianza, pruebas: r.pruebas } } : null; }
+      if (clave.startsWith("sop:")) { const s = await this.db.get<SOP>(q.owner, "sops", clave.slice(4)); return s ? { nombre: s.name, contenido: { que: "pieza", clase: "sop", texto: s.description, estado: s.active ? "aceptada" : "borrador", pruebas: [], datos: { pasos: s.steps.map((p) => p.title) } } } : null; }
     } catch (e) { if (e instanceof AppError && e.status === 404) return null; throw e; }
     return null;
   }
@@ -81,7 +82,7 @@ export class Ramas {
     return this.cambia(q, id, async (r, g) => {
       const c = r.cambios[r.ramas[PRINCIPAL]!]!, foto: Foto = { ...c.foto }; let toco = false;
       for (const k of new Set([...Object.keys(c.foto), ...extra])) {
-        const real = g.alias[k] ?? k; if (real.startsWith("nuevo:") || !/^(?:archivo|pieza|relacion):/.test(real)) continue;
+        const real = g.alias[k] ?? k; if (real.startsWith("nuevo:") || !/^(?:archivo|pieza|relacion|sop):/.test(real)) continue;
         const v = await this.vivo(q.agente ? sinAgente(q) : q, real); if (!v) { if (foto[k]) { delete foto[k]; toco = true; } continue; }
         const huella = await this.mete(v.contenido), nombre = foto[k] && k.startsWith("nuevo:") ? foto[k]!.nombre : v.nombre; if (foto[k]?.huella !== huella || foto[k]?.nombre !== nombre) { foto[k] = { nombre, huella }; toco = true; }
       }
@@ -208,7 +209,10 @@ export class Ramas {
   }
 
   // ---- fotos con nombre
-  /** La foto de todo junto. No cambia nunca más. */
+  /** La foto de todo junto. No cambia nunca más. Un agente la guarda; ponerle nombre oficial es de la persona. */
+  async foto(q: Quien, id: string, nombre: string, nudos: readonly string[]) {
+    await this.nucleo.exige(q, "borradores"); await this.crea(q, { id, nombre, nudos }); if (!q.agente) return { repo: id, ...await this.publica(q, id, nombre, nudos) }; const g = await this.sincroniza(q, id, nudos); return { repo: id, version: null, cambio: g.ramas[PRINCIPAL]!, quien: autorDe(q), at: g.cambiado };
+  }
   async publica(q: Quien, id: string, nombre: string, extra: readonly string[] = []) { soloPersona(q, "Poner nombre a una versión"); await this.sincroniza(q, id, extra); const g = await this.cambia(q, id, async (r) => publica(r, nombre, autorDe(q), this.nucleo.iso())); return { version: nombre, ...g.publicadas[nombre]! }; }
   async borraRama(q: Quien, id: string, rama: string) { if (rama === PRINCIPAL) throw new AppError("La principal no se borra", 422); await this.nucleo.exige(q, "papelera"); await this.cambia(q, id, async (r) => { if (Object.values(r.propuestas).some((p) => p.de === rama && p.estado === "abierta")) throw new AppError("Tiene una propuesta abierta. Decídela antes.", 409); const { [rama]: _, ...resto } = r.ramas; return { ...r, ramas: resto }; }); return { quitada: rama, di: "Sus cambios siguen guardados en el historial." }; }
   async portada(q: Quien) {

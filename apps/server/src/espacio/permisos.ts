@@ -29,6 +29,8 @@ export const reglasDe = async (db: Db, owner: string): Promise<Regla[]> => (awai
 
 /** ¿Está cerrada a la memoria esta fuente del buscador? Lo que se adjunta en un chat no lleva reglas: se le acaba de dar en mano. */
 export async function memoriaCerrada(db: Db, owner: string, sourceId: string): Promise<boolean> {
+  // Una idea se recuerda si se puede recordar todo de lo que sale.
+  if (sourceId.startsWith("pieza:")) { for (const p of (await db.get<{ pruebas: { activo: string }[] }>("patrimonio", "patrimonio-piezas", sourceId.slice(6)))?.pruebas ?? []) { const m = /^archivo:(drive|empresa):(.+)$/.exec(p.activo); if (m && await memoriaCerrada(db, owner, `${m[1] === "drive" ? "propio:" : ""}${m[2]}`)) return true; } return false; }
   const propio = /^propio:(.+)$/.exec(sourceId)?.[1], empresa = /^(?:ficha:)?([A-Za-z0-9_-]{1,80})$/.exec(sourceId)?.[1];
   if (!propio && !empresa) return false;
   const reglas = await reglasDe(db, owner);

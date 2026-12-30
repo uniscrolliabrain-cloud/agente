@@ -19,6 +19,7 @@ import { dirigirSops } from "./sops/dirigir.ts";
 import { jugarSops } from "./sops/jugar.ts";
 import { gestoriaSops } from "./sops/gestoria.ts";
 import { formacionSops } from "./sops/formacion.ts";
+import { patrimonioSops } from "./sops/patrimonio.ts";
 
 export const agencySops: SOP[] = [
   ...captarSops,
@@ -30,6 +31,7 @@ export const agencySops: SOP[] = [
   ...jugarSops,
   ...gestoriaSops,
   ...formacionSops,
+  ...patrimonioSops,
 ];
 
 export const sops = agencySops;

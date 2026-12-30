@@ -3,7 +3,7 @@
 //   DATABASE_URL=… pnpm exec tsx scripts/cargar-recetas.ts --tenant <empresa> --email <dueño>              (solo enseña el plan)
 //   … --confirmo                                                                                           (lo hace)
 //
-// Repetirlo no cambia nada. No borra ni reescribe una receta que ya exista. Volver atrás: --quitar --confirmo las desactiva y las desasigna.
+// Con --ids una,otra se cargan solo esas del catálogo. Repetirlo no cambia nada. No borra ni reescribe una receta que ya exista. Volver atrás: --quitar --confirmo las desactiva y las desasigna.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -77,8 +77,8 @@ export async function cargarRecetas(db: Store, tenantId: string, email: string, 
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const value = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
-  const tenant = value("--tenant"), email = value("--email"), url = process.env.DATABASE_URL?.trim();
+  const ids = value("--ids")?.split(",").map((x) => x.trim()).filter(Boolean), tenant = value("--tenant"), email = value("--email"), url = process.env.DATABASE_URL?.trim();
   if (!tenant || !email || !url) throw Error("Falta --tenant, --email o DATABASE_URL");
   const db = await createStore({ databaseUrl: url });
-  try { await cargarRecetas(db, tenant, email, { confirmo: process.argv.includes("--confirmo"), quitar: process.argv.includes("--quitar") }); } finally { await db.close(); }
+  try { await cargarRecetas(db, tenant, email, { confirmo: process.argv.includes("--confirmo"), quitar: process.argv.includes("--quitar"), ...(ids?.length ? { ids } : {}) }); } finally { await db.close(); }
 }

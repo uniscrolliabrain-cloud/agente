@@ -1,4 +1,4 @@
-// SOP_CATALOGO_N10_V1 - prueba general de las 99 recetas de la empresa.
+// SOP_CATALOGO_N10_V1 - prueba general de las 109 recetas de la empresa.
 // Estática: ids únicos, estructura de receta buena, relevo real, referencias
 // {{...}} que existen, pasos en allowedTools, herramientas del motor v1,
 // cuentas con calculate y salidas al exterior solo como propuesta.
@@ -139,6 +139,17 @@ const MUESTRAS: Record<string, Record<string, unknown>> = {
   "revisar-licencias-reel": { datos: { "medios": [{ "archivo": "stock/a.mp4", "tipo": "stock", "licencia": "CC0" }] } },
   "preparar-plan-editor-reel": { datos: { "guion": { "schema": "reel-guion/1", "ficha": "G-001", "titulo": "Ficha resumida de cliente", "escenas": [] } } },
   "preparar-temario-reel": { datos: { "incluir_odoo": false } },
+  // Patrimonio
+  "repasar-proyecto": { proyecto: "tema:reformas" },
+  "guardar-lo-hablado": { origen: "chat:conversacion-de-ejemplo" },
+  "guardar-idea": { clase: "decision", nombre: "Trabajamos solo con presupuesto firmado" },
+  "leer-carpeta-entera": { carpeta: "drive:carpeta-de-ejemplo", nombre: "Archivos de ejemplo" },
+  "expediente-de-cliente": { cliente: "Cliente Prueba", nombre: "Expediente de Cliente Prueba" },
+  "guardar-version-patrimonio": { nombre: "Enero 2027" },
+  "descubrir-en-patrimonio": {},
+  "ordenar-archivos": { pasos: "[]" },
+  "cinco-enfoques": { pedido: "Diseña una empresa de ejemplo" },
+  "encargo-en-equipo": { pedido: "Prepara un plan de ejemplo" },
 
 };
 
@@ -150,10 +161,10 @@ const refsDe = (value: unknown, out: string[] = []): string[] => {
   return out;
 };
 
-test("N10: catálogo de 99 recetas con estructura, relevo, referencias y herramientas válidas", () => {
-  assert.equal(agencySops.length, 99, "el catálogo tiene 99 recetas");
+test("N10: catálogo de 109 recetas con estructura, relevo, referencias y herramientas válidas", () => {
+  assert.equal(agencySops.length, 109, "el catálogo tiene 109 recetas");
   const ids = new Set(agencySops.map((sop) => sop.id));
-  assert.equal(ids.size, 99, "los identificadores son únicos");
+  assert.equal(ids.size, 109, "los identificadores son únicos");
   for (const sop of agencySops) {
     comprobarEstructura(sop, ids, true);
     const inputs = new Set(sop.inputs.map((input) => input.name));
@@ -198,10 +209,10 @@ test("N10: catálogo de 99 recetas con estructura, relevo, referencias y herrami
       assert.ok(input.name in muestra!, `la muestra de ${sop.id} incluye el input obligatorio ${input.name}`);
     }
   }
-  assert.equal(Object.keys(MUESTRAS).length, 99);
+  assert.equal(Object.keys(MUESTRAS).length, 109);
 });
 
-test("N10: las 99 recetas corren enteras con datos de ejemplo y modelo simulado", async (t) => {
+test("N10: las 109 recetas corren enteras con datos de ejemplo y modelo simulado", async (t) => {
   // Worker de navegador simulado en el borde para read_web (no hay navegador real en tests).
   const worker = createServer(async (req, res) => {
     let body = "";

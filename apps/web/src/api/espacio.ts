@@ -27,6 +27,11 @@ export const shareItem = (id: string, share: DriveShare) => apiFetch<DriveItem>(
 export const eraseItem = (id: string) => apiFetch<{ borrados: number }>(`${root}/${id}`, { method: "DELETE" });
 export const emptyTrash = () => apiFetch<{ borrados: number }>(`${root}/papelera`, { method: "DELETE" });
 /** Entiende lo que se pide y propone; no cambia nada. */
+export interface VersionArchivo { id: string; version_num: number; mime_type: string; size: number; comment?: string; created_at: string; is_current: boolean; thumbnail_available: boolean }
+export interface VersionesArchivo { activo: boolean; archivoId: string; archivo: string; versiones: VersionArchivo[] }
+export const versionesDe = (id: string, signal?: AbortSignal) => apiFetch<VersionesArchivo>(`${root}/${id}/damask`, { signal });
+export const guardaVersiones = (id: string, activo: boolean) => post<unknown>(`${root}/${id}/damask`, { activo });
+export const vuelveAVersion = (id: string, versionId: string) => post<unknown>(`${root}/${id}/damask/restaurar`, { versionId });
 export const askDrive = (pedido: string, carpeta: string | null, signal?: AbortSignal) => post<DrivePlan>(`${root}/pedir`, { pedido, carpeta }, signal);
 export const runDrive = (pasos: DriveStep[]) => post<{ hechos: number; deshacer: DriveUndo }>(`${root}/ordenar`, { pasos: pasos.map(({ dice: _dice, ...p }) => p) });
 export const undoDrive = (pasos: DriveUndo) => post<{ ok: boolean; fallos: number }>(`${root}/deshacer`, { pasos });

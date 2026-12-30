@@ -4,6 +4,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Patrimonio: la Sala (escrito, sin probar)
+
+- Nueva «Sala» en Patrimonio: preguntar, explorar lo unido, aceptar ideas y decisiones con su prueba, hacer mapas, mesas y expedientes, leer carpetas enteras, repasar y guardar versiones de todo.
+- Una frase pone a trabajar a varios agentes, cada uno en su rama y con nota, y la persona elige.
+- Los agentes y diez SOP nuevos pueden hacer lo mismo, con los mismos permisos. Aceptar y borrar para siempre es de la persona.
+- Drive enseña las versiones guardadas de un archivo cuando Damask está conectado.
+
 - Slow ya no se para cuando no hay nadie: acaba las notas pendientes con sus topes de siempre. Los agentes siguen dormidos hasta que alguien les hable o suene una alarma.
 - Lo que Slow propone llega solo al Kernel y espera el «sí» de la persona. Hace falta configurar qué rol lo ejecuta.
 

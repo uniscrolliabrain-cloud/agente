@@ -1,7 +1,7 @@
 // Mapas conceptuales: ideas y archivos colocados por alguien. Se guardan en JSON Canvas, un formato abierto que abren otros programas.
 import type { Relacion } from "./relaciones.ts";
 
-export interface NodoMapa { id: string; clase: "nota" | "activo" | "enlace" | "grupo"; /** Texto, id del archivo o dirección. */ dice: string; x: number; y: number; ancho: number; alto: number; color?: string }
+export interface NodoMapa { id: string; clase: "nota" | "activo" | "enlace" | "grupo"; /** Texto, dirección de lo que enseña (su nudo) o enlace. */ dice: string; x: number; y: number; ancho: number; alto: number; color?: string }
 export interface LineaMapa { id: string; de: string; a: string; dice?: string }
 export interface Mapa { nodos: NodoMapa[]; lineas: LineaMapa[] }
 export const TOPE_MAPA = 2000;
@@ -36,6 +36,6 @@ export function deCanvas(texto: string): { mapa: Mapa; saltado: number } {
 }
 /** Líneas entre archivos que aún no son relaciones. Dibujar no afirma nada: se ofrecen para que alguien las proponga. */
 export function porProponer(m: Mapa, rs: readonly Relacion[]): { de: string; a: string; dice: string }[] {
-  const por = new Map(m.nodos.filter((n) => n.clase === "activo").map((n) => [n.id, `activo:${n.dice}`]));
+  const por = new Map(m.nodos.filter((n) => n.clase === "activo").map((n) => [n.id, n.dice]));
   return m.lineas.flatMap((l) => { const de = por.get(l.de), a = por.get(l.a); return de && a && de !== a && !rs.some((r) => (r.de === de && r.a === a) || (r.de === a && r.a === de)) ? [{ de, a, dice: l.dice ?? "" }] : []; });
 }
