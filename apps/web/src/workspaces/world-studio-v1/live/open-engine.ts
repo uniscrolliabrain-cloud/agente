@@ -298,6 +298,8 @@ interface Reparto { c: WorldCharacter; doll: Doll; home: { x: number; z: number 
 interface Encargo { modo: "sigue" | "espera" | "lleva" | "vuelve"; x: number; z: number; y: number; atasco: number; rodeo: number; lado: number; /** A cuánto del punto ya ha llegado. */ margen: number }
 /** MOTO_V1 - las motos y su tamaño; el asiento y los puños, medidos en el modelo de la grande, en metros. */
 const MOTOS: Record<string, number> = { "agntia/moto": 1, "agntia/moto-peque": 0.6 }, ASIENTO = { y: 0.84, z: -0.3 }, PUNO = { x: 0.42, y: 1.38, z: 0.03 };
+/** VOLADOR_V1 - el coche que vuela: se eleva solo al coger velocidad y se posa al parar. */
+const VOLADOR = "agntia/coche-volador", VUELO = 7;
 const WALK = 8.4, RUN = 13, SWIM = 4.6, GRAVITY = 23, EYES = 1.66;
 const CUTTABLE: Record<string, string> = { arbol: "Cortar árbol", pino: "Cortar árbol", seta: "Coger seta", flor: "Coger flor", concha: "Coger concha" };
 
@@ -352,7 +354,7 @@ export class BigEngine {
   private build: { x: number; z: number; y: number; dist: number; pitch: number; to: { x: number; z: number; dist: number; pitch: number }; view: CameraView } | null = null;
   private readonly ring: pc.Entity;
   private chosen: string | null = null;
-  private car: { id: string; speed: number; top: number; /** En una moto se te ve montado. */ moto: boolean } | null = null;
+  private car: { id: string; speed: number; top: number; /** En una moto se te ve montado. */ moto: boolean; /** Solo el que vuela: el último sitio en que se puede dejar. */ posado?: { x: number; z: number } } | null = null;
   private settings: SceneSettings | null = null;
   private stride = 0;
   private rush = 0;
@@ -977,7 +979,7 @@ export class BigEngine {
     const criatura = this.campus?.criaturas.cerca(pl.x - ORIGEN.x, pl.y, pl.z - ORIGEN.z);
     if (criatura && !this.held && this.campus!.criaturas.montar(criatura.d.id)) { this.lejosCriatura = criatura.p.camara * criatura.k; this.camYaw = criatura.ry + 180; this.bump(12); this.updatePrompt(); return; }
     const coche = pl.grounded && !this.held ? this.puestas.coche(pl.x, pl.y, pl.z) : null;
-    if (coche) { this.car = { id: coche.id, speed: 0, top: [12, 20, 30][coche.speed ?? 1]!, moto: coche.asset in MOTOS }; this.puestas.arranca(coche.id); pl.x = coche.x; pl.z = coche.z; pl.ry = coche.ry; pl.walk = 0; this.camYaw = coche.ry + 180; this.bump(12); this.updatePrompt(); return; }
+    if (coche) { this.car = { id: coche.id, speed: 0, top: [12, 20, 30][coche.speed ?? 1]!, moto: coche.asset in MOTOS, ...(coche.asset === VOLADOR ? { posado: { x: coche.x, z: coche.z } } : {}) }; this.puestas.arranca(coche.id); pl.x = coche.x; pl.z = coche.z; pl.ry = coche.ry; pl.walk = 0; this.camYaw = coche.ry + 180; this.bump(12); this.updatePrompt(); return; }
     if (this.nearZip()) { this.ride = { t: 0, speed: 3 }; this.sound({ type: "tirolina" }); this.bump(10); this.updatePrompt(); return; }
     const tree = this.nearTree();
     if (tree) { this.startClimb(tree.p, tree.fromTop); return; }
@@ -986,9 +988,14 @@ export class BigEngine {
     if (near) { this.cut.add(near.p.id); this.sound({ type: "coger", kind: near.p.kind }); this.hooks.onCut(near.p.id, near.p.kind); this.rebuildChunkAt(near.cx, near.cz); this.updatePrompt(); return; }
     if (pl.grounded) { pl.vy = 7.8; pl.grounded = false; this.sound({ type: "salto" }); this.bump(8); }
   }
+  /** Tierra firme, sin agua ni un edificio debajo. */
+  private suelo(x: number, z: number, y: number): boolean { const t = this.alto(x, z); return t > WATER_Y + 0.1 && Math.abs(this.walkY(x, z, y) - t) < 0.6; }
   /** CONDUCIR_V1 - el coche se queda donde lo dejas, también en lo guardado. */
   private leaveCar() {
-    const c = this.car; if (!c) return; this.car = null; const pl = this.player, at3 = { x: pl.x, z: pl.z, ry: pl.ry }, a = pl.ry * rad;
+    const c = this.car; if (!c) return; this.car = null; const pl = this.player;
+    // El volador no se deja en el agua ni en un tejado: vuelve al último suelo por el que pasó.
+    if (c.posado && !this.suelo(pl.x, pl.z, pl.y)) { pl.x = c.posado.x; pl.z = c.posado.z; pl.y = this.alto(pl.x, pl.z); }
+    const at3 = { x: pl.x, z: pl.z, ry: pl.ry }, a = pl.ry * rad;
     this.hooks.onParked?.(c.id, at3); this.built = this.built.map((p) => (p.id === c.id ? { ...p, ...at3, y: undefined } : p)); this.rebuildBuilt();
     pl.x += Math.cos(a) * 2.2; pl.z -= Math.sin(a) * 2.2; pl.y = this.walkY(pl.x, pl.z, pl.y + 0.5); pl.vy = 0; pl.grounded = true; this.bump(8);
   }
@@ -1450,7 +1457,10 @@ export class BigEngine {
       pl.ry -= jx * dt * 95 * clamp(c.speed / 8, -1, 1); const a = pl.ry * rad, nx = clamp(pl.x + Math.sin(a) * c.speed * dt, -BIG_HALF + 4, BIG_HALF - 4), nz = clamp(pl.z + Math.cos(a) * c.speed * dt, -BIG_HALF + 4, BIG_HALF - 4);
       const own = this.bodies.empuja(nx, nz, pl.y, 1.3), here = own.tocado ? own : { x: nx, z: nz }, wall = this.campus?.empuja(here.x, here.z, pl.y, 1.3) ?? here, y = this.walkY(wall.x, wall.z, pl.y);
       if (own.tocado || wall !== here) c.speed *= 0.9;
-      if (y < WATER_Y || y - pl.y > 1.6) c.speed *= -0.25; else { pl.x = wall.x; pl.z = wall.z; pl.y += (y - pl.y) * Math.min(1, dt * 14); }
+      if (c.posado) {
+        const base = Math.max(y, WATER_Y + 0.3), alza = VUELO * clamp(Math.abs(c.speed) / 9, 0, 1);
+        if (base - pl.y > 5) c.speed *= -0.25; else { pl.x = wall.x; pl.z = wall.z; pl.y = Math.max(base, pl.y + (base + alza - pl.y) * Math.min(1, dt * 1.8)); if (this.suelo(pl.x, pl.z, pl.y)) c.posado = { x: pl.x, z: pl.z }; }
+      } else if (y < WATER_Y || y - pl.y > 1.6) c.speed *= -0.25; else { pl.x = wall.x; pl.z = wall.z; pl.y += (y - pl.y) * Math.min(1, dt * 14); }
       pl.vy = 0; pl.walk = 0; pl.grounded = true; pl.swim = false; this.puestas.lleva(c.id, pl.x, pl.y, pl.z, pl.ry);
       this.camYaw += ((((pl.ry + 180 - this.camYaw) % 360) + 540) % 360 - 180) * Math.min(1, dt * 2.6);
     } else if (this.ride) {

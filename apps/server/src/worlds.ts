@@ -8,6 +8,7 @@ import { type StoredWorld, type WorldSummary, storedWorldDocSchema } from "../..
 import type { Store } from "./db.ts";
 import { withTenantRls } from "./db-rls.ts";
 import { AppError } from "./errors.ts";
+import { backgroundFailure } from "./log.ts";
 import { GameRooms } from "./game-room.ts";
 import { cuida } from "./juego-cuidado.ts";
 import { ownSpeech, ownVoices, type OwnService } from "./own-speech.ts";
@@ -30,11 +31,13 @@ export interface WorldVoiceDeps {
   ownVoice?: OwnService;
   /** MASTERMIND_V1 - el modelo que piensa por los personajes (mismo del correo y el asistente). */
   complete?: (input: { tenantId: string; system: string; user: string; signal?: AbortSignal }) => Promise<string>;
+  /** AVISOS_JUEGO_V1 - alguien ha dicho a un personaje algo que pide cuidado. */
+  avisa?: (de: { tenantId: string; owner: string }, peligro: boolean, personaje: string) => Promise<void>;
   /** GRAN_MUNDO_V2 - salas de dos jugadores; se inyectan en las pruebas. */
   rooms?: GameRooms;
 }
 
-export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim() || "http://127.0.0.1:8810", fetch: transport = fetch, ownVoice, complete, rooms = new GameRooms() }: { db: Store; assetsUrl?: string; fetch?: typeof fetch } & WorldVoiceDeps) {
+export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim() || "http://127.0.0.1:8810", fetch: transport = fetch, ownVoice, complete, avisa, rooms = new GameRooms() }: { db: Store; assetsUrl?: string; fetch?: typeof fetch } & WorldVoiceDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>();
   const key = (tenantId: string) => `${tenantId}:${tenantId}`;
   const inCompany = <T,>(tenantId: string, work: () => Promise<T>) => withTenantRls(db, tenantId, work);
@@ -107,7 +110,11 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
       capacidades: z.array(z.string().regex(/^[a-z_]{1,20}$/)).max(14).default([]),
     }).parse(await c.req.json());
     // CUIDADO_JUEGO_V1 - con los personajes hablan menores: esto se contesta igual con modelo o sin él.
-    const cuidado = cuida(input.mensaje); if (cuidado) return c.json({ decir: cuidado.respuesta, accion: null }, 200, { "Cache-Control": "no-store" });
+    const cuidado = cuida(input.mensaje);
+    if (cuidado) {
+      await avisa?.({ tenantId: c.get("ctx").tenantId, owner: c.get("owner") }, cuidado.aviso === "peligro", input.nombre).catch((e: unknown) => backgroundFailure("aviso de lo dicho a un personaje", e, { owner: c.get("owner") }));
+      return c.json({ decir: cuidado.respuesta, accion: null }, 200, { "Cache-Control": "no-store" });
+    }
     if (!complete) throw new AppError("El cerebro de los personajes no tiene modelo configurado.", 503);
     const caps = input.capacidades.filter((x) => (CHARACTER_CAPABILITIES as readonly string[]).includes(x));
     const fence = (label: string, text: string) => `<<<${label}\n${text.replaceAll("<<<", "< <<").replaceAll(">>>", "> >>")}\n>>>`;
@@ -124,6 +131,8 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
         if (typeof value.accion === "string" && caps.includes(value.accion)) accion = value.accion;
       } catch { /* si no es JSON vale el texto tal cual */ }
     }
+    // Lo que contesta el modelo también se mira: si se sale, no llega a la pantalla.
+    const seSale = cuida(decir); if (seSale) { decir = seSale.respuesta; accion = null; }
     return c.json({ decir, accion }, 200, { "Cache-Control": "no-store" });
   });
   /** GRAN_MUNDO_V2 - sala de dos jugadores: recados de voz (WebRTC), estado y lo que dicen los personajes. */

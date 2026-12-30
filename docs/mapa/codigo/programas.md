@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 205 archivos, 23.288 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 205 archivos, 23.289 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -275,7 +275,7 @@ Comprobaciones de la CI.
 Preparar los modelos 3D del juego y sacar capturas.
 
 - [abre.mjs](../../../scripts/juego/abre.mjs) · 7 líneas — Saca un modelo guardado en un GLB normal que Blender abre, con texturas PNG. Uso: node abre.mjs robot-companero.glb /tmp/robot.glb.
-- [aligera.mjs](../../../scripts/juego/aligera.mjs) · 19 líneas — Aligera un modelo sin tocar su forma.
+- [aligera.mjs](../../../scripts/juego/aligera.mjs) · 20 líneas — Aligera un modelo sin tocar su forma.
 - [banco.mjs](../../../scripts/juego/banco.mjs) · 22 líneas — Abre el juego de verdad en un navegador, sin servidor ni cuentas, y saca capturas.
 - [figura.mjs](../../../scripts/juego/figura.mjs) · 33 líneas — Aligera un personaje con esqueleto y le pega la cara entera a la cabeza.
 - [guarda.mjs](../../../scripts/juego/guarda.mjs) · 7 líneas — Guarda un modelo original entero en por-mejorar, comprimido sin perder forma ni movimientos.

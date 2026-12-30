@@ -15,6 +15,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Con varios mundos se entra en el último que abriste. Antes ese dato ya no se apuntaba.
 - Maya, Gonzo y los personajes contestan con un texto fijo ante un peligro o algo sexual, sin llamar al modelo. Si es a Maya o a Gonzo, a quien dirige le llega un aviso.
 
+### Avisos en Sol World, coche volador y robot
+
+- La campana de Sol World se enciende también con los avisos de Maya, Gonzo y los personajes del juego, y lleva a ellos. Al tocar uno se abre su chat y se da por leído. Solo los ve quien dirige.
+- Lo delicado dicho a un personaje del juego también avisa, sin copiar lo dicho. Lo que contesta el modelo de los personajes se revisa antes de enseñarlo.
+- Coche volador: se conduce como los demás, se eleva al coger velocidad y se posa al parar. No se queda en el agua ni en un tejado.
+- El robot se puede elegir como personaje, en Cuerpo › Figura.
+- En la moto, las manos del muñeco normal llegan al manillar.
+
 ### Espacio de juegos
 
 - Una empresa aparte, en la misma instalación, con un dueño y un colaborador. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio, con su propia portada oscura y su menú; lo demás está cerrado en el servidor.

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 154 archivos, 27.866 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 154 archivos, 27.898 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2379 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2385 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -81,7 +81,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [hojas-tools.ts](../../../apps/server/src/hojas-tools.ts) · 68 líneas · lo usa app.ts · 1 prueba — Pedirle a un agente que mire, haga o cambie una hoja de cálculo. Los números los saca el cálculo de siempre, no el modelo. Dentro: `hojasToolset`.
 - [index.ts](../../../apps/server/src/index.ts) · 321 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
 - [installation-web.ts](../../../apps/server/src/installation-web.ts) · 57 líneas · lo usa app.ts · 1 prueba — Sirve el manifiesto instalable y los iconos públicos de la instalación. Dentro: `installationWebRoutes`, `androidAssetLinks`.
-- [juego-casa.ts](../../../apps/server/src/juego-casa.ts) · 77 líneas · lo usan 2 — La casa del espacio de juegos: el chat de la familia, quién está conectado y cómo son Maya y Gonzo. Dentro: `leeAgente`, `agenteDelChat`, `casaRoutes`, `Persona`.
+- [juego-casa.ts](../../../apps/server/src/juego-casa.ts) · 94 líneas · lo usan 2 — La casa del espacio de juegos: el chat de la familia, quién está conectado y cómo son Maya y Gonzo. Dentro: `leeAgente`, `agenteDelChat`, `casaRoutes`, `AvisoCasa`, `Persona`.
 - [juego-cuidado.ts](../../../apps/server/src/juego-cuidado.ts) · 17 líneas · lo usan 2 — Cuida a quien escribe en el juego: ante un peligro o algo sexual contesta con un texto fijo, sin preguntar al modelo. Dentro: `cuida`, `Cuidado`.
 - [juego-gonzo.ts](../../../apps/server/src/juego-gonzo.ts) · 51 líneas · lo usa juego-casa.ts — Quiénes son Maya y Gonzo en el espacio de juegos, cómo se escribe un juego de Roblox en Luau y los límites con un menor. Dentro: `DE_SERIE`, `promptDe`, `Quien`, `Agente`.
 - [juego.ts](../../../apps/server/src/juego.ts) · 122 líneas · lo usan 2 · 1 prueba — El espacio de juegos: una empresa aparte, con un dueño y un colaborador, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio. Dentro: `JUEGO_TENANT`, `esJuego`, `abiertoEnJuego`, `puertaDelJuego`, `juegoRoutes`.
@@ -93,7 +93,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [libro.ts](../../../apps/server/src/libro.ts) · 34 líneas · lo usan 3 · 1 prueba — Abre el libro que se hizo al publicar, decide qué páginas ve cada persona y lee el código que el libro nombra. Dentro: `LibroDeAgntia`, `visible`, `Abierto`.
 - [llm-config.ts](../../../apps/server/src/llm-config.ts) · 55 líneas · lo usan 13 · 1 prueba — Lee qué modelo y qué llave usa cada carril (rápido, lento, código…). Dentro: `OPENROUTER_BASE_URL`, `META_BASE_URL`, `DEFAULT_FAST_MODEL`, `DEFAULT_SLOW_MODEL`, `laneEnvironment`.
 - [lo-hizo.ts](../../../apps/server/src/lo-hizo.ts) · 14 líneas · lo usan 5 · 2 pruebas — Lo que un agente hace en cualquier app queda en el diario, con su nombre, y de ahí pasa a su memoria. Dentro: `loHizo`, `LoHizo`.
-- [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 57 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
+- [log.ts](../../../apps/server/src/log.ts) · 202 líneas · lo usan 58 · 1 prueba — Registro técnico con su hilo de seguimiento y los secretos tapados. Dentro: `logContext`, `withLogContext`, `redact`, `logInfo`, `logWarn`.
 - [media-routes.ts](../../../apps/server/src/media-routes.ts) · 206 líneas · lo usan 3 · 1 prueba — Biblioteca de medios de Conocimiento: vídeos, reels, fotos, marca (brand guide, logos), audio y documentos. Dentro: `MEDIA_COLLECTIONS`, `defaultCollection`, `fichaDeMedio`, `MEDIA_KIND`, `mediaRoutes`.
 - [metrics-exporter.ts](../../../apps/server/src/metrics-exporter.ts) · 56 líneas · lo usa app.ts · 2 pruebas — Publica las métricas en formato Prometheus. Dentro: `metricsRoutes`.
 - [modelos-chat.ts](../../../apps/server/src/modelos-chat.ts) · 194 líneas · lo usa app.ts · 1 prueba — Hablar directamente con cada modelo, tal como sale de fábrica: sin herramientas, sin conectores y sin datos de la empresa. Dentro: `deFabrica`, `loQueCabe`, `peticion`, `lee`, `modelosChatRoutes`.
@@ -129,7 +129,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [whatsapp-routes.ts](../../../apps/server/src/whatsapp-routes.ts) · 179 líneas · lo usa app.ts · 3 pruebas — Aprobacion y envio de WhatsApp. Dentro: `extractIncomingMessage`, `whatsappWebhookRoutes`, `whatsappRoutes`, `IncomingWhatsApp`.
 - [worker-entry.ts](../../../apps/server/src/worker-entry.ts) · 50 líneas · se arranca aparte — Arranque del proceso que ejecuta las tareas en segundo plano.
 - [workspace.ts](../../../apps/server/src/workspace.ts) · 993 líneas · lo usan 2 · 4 pruebas — Correo, calendario y archivos de Google como espacio de trabajo del agente. Dentro: `WorkspaceService`, `WorkspaceEffect`.
-- [worlds.ts](../../../apps/server/src/worlds.ts) · 195 líneas · lo usa app.ts · 1 prueba — Guarda los mundos de Gaming y trae las piezas del World Computer. Dentro: `CHARACTER_CAPABILITIES`, `MASTERMIND_GUIDE`, `worldRoutes`, `WorldVoiceDeps`.
+- [worlds.ts](../../../apps/server/src/worlds.ts) · 204 líneas · lo usa app.ts · 1 prueba — Guarda los mundos de Gaming y trae las piezas del World Computer. Dentro: `CHARACTER_CAPABILITIES`, `MASTERMIND_GUIDE`, `worldRoutes`, `WorldVoiceDeps`.
 - [zona.ts](../../../apps/server/src/zona.ts) · 39 líneas · lo usan 9 · 2 pruebas — La hora de cada persona: recuerda la zona de su navegador para que lo programado «a las 9» sea a sus 9. Dentro: `ZONA_CASA`, `enSuHora`, `zonaOk`, `zonaDe`, `recuerdaZona`.
 
 ## apps/server/src/demo

@@ -209,6 +209,8 @@ export interface AgentNotification {
   body: string;
   createdAt: string;
   read: boolean;
+  /** AVISOS_JUEGO_V1 - en el espacio de juegos, de quién es el aviso y qué chat suyo hay que leer. */
+  cuidado?: { persona: string; chat?: string };
 }
 // AGENT_ROLE_V2 Ã¢â‚¬â€ un rol es un personaje del equipo: nombre, tono, avatar y
 // memoria propia. Los 4 tipos de memoria son semanticamente distintos:
