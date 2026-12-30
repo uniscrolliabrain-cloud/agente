@@ -137,6 +137,7 @@ Esto no forma parte de la lista validada: es el estado, y cambia.
 | 54, 60–62, 66–70, y memoria de empresa (pedida después de validar la lista) | [Memoria de empresa](ideas/MEMORIA-EMPRESA.md) | Plan con fallos reproducidos; sin empezar |
 | 63–69 | [Presenter de interfaz](ideas/PRESENTER-INTERFAZ.md) | Concepto |
 | Habitantes de Gaming (pedido después de validar la lista) | [La vida en el mundo](ideas/VIDA-EN-EL-MUNDO.md) | Plan; sin empezar |
+| AgntiaPro para Meta: escritorio espacial y mundo en realidad virtual, practicado antes en el juego (pedido el 30 de diciembre) | [AgntiaPro para Meta](ideas/AGNTIA-META.md) | Campaña escrita; sin empezar |
 | 27 | Rama `feat/video-en-directo` | Lo hace FreeBuff |
 | 28–30, 33 | `antesala` | Primera versión; correo real sin probar |
 | 8–12 | [Operaciones](../manual/14-OPERACIONES.md#antesala) | Funcionando. La antesala usa claves reales sobre una **copia** de los datos |

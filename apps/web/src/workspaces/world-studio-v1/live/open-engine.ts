@@ -1116,6 +1116,14 @@ export class BigEngine {
     canvas.style.position = s ? "absolute" : ""; canvas.style.left = s ? `${(w - fw) / 2}px` : ""; canvas.style.top = s ? `${(h - fh) / 2}px` : "";
   }
   get canvas(): HTMLCanvasElement { return this.app.graphicsDevice.canvas as HTMLCanvasElement; }
+  /** CORTINAS_V1 - mueve el centro de lo que se ve a un lado (-1 a 1) sin girar la cámara: el protagonista queda en medio del hueco que dejan las cortinas. */
+  ponLente(centro: number): void {
+    const cam = this.eye.camera; if (!cam) return;
+    const c = clamp(centro, -1, 1);
+    cam.calculateProjection = (Math.abs(c) < 0.002 ? null : (m: pc.Mat4) => { m.setPerspective(cam.fov, cam.aspectRatio, cam.nearClip, cam.farClip, cam.horizontalFov); m.data[8] = -c; }) as never;
+  }
+  /** Avisa justo después de dibujar cada cuadro. Devuelve cómo dejar de avisar. */
+  alPintar(fn: () => void): () => void { this.app.on("frameend", fn); return () => { if (!this.dead) this.app.off("frameend", fn); }; }
   /** Una foto de lo que se ve: hay que cogerla justo después de dibujar. */
   photo(): Promise<Blob | null> { return new Promise((resolve) => { if (this.dead) { resolve(null); return; } this.app.once("frameend", () => this.canvas.toBlob((b) => resolve(b), "image/jpeg", 0.94)); }); }
   /** Quién hay en escena. Los nombres de los jugadores no salen: van a parar a textos para otras IA. */

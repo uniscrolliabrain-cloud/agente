@@ -9,7 +9,7 @@ import { VozSala } from "./voz-sala";
 export interface Montura { id: string; x: number; y: number; z: number; ry: number; anda: number; vuela: boolean }
 export interface PeerState { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; name: string; who: CharacterDraft; /** La criatura que monta, para que el otro también la vea. */ cria?: Montura }
 export interface IaMessage { charId: string; name: string; decir: string; accion: string | null }
-/** BOCADILLO_V1 - lo que ha dicho en voz alta un jugador humano, para que el otro lo vea sobre su muñeco. */
+/** BOCADILLO_V1 - lo que ha dicho en voz alta un jugador humano, para que al otro le salga en la charla. */
 export interface SpeechMessage { name: string; text: string }
 export type RoomStatus = "off" | "joining" | "waiting" | "connected" | "error";
 export interface CoopHandlers { onPeer(id: string, state: PeerState | null): void; onIa(msg: IaMessage): void; onHabla?(msg: SpeechMessage, from: string): void; onStage?(id: string, data: unknown): void; onStatus(text: string, status: RoomStatus): void }
@@ -202,7 +202,7 @@ export class CoopRoom {
   state(state: PeerState): void { this.pendingState = state; }
   /** Lo que ha dicho un personaje con IA: lo oyen todos. */
   sendIa(msg: IaMessage): void { void this.post("ia", msg); }
-  /** Lo que dice un jugador humano: sale en un bocadillo sobre su muñeco en el otro aparato. */
+  /** Lo que dice un jugador humano: sale en un globo de la charla del otro aparato. */
   sendHabla(msg: SpeechMessage): void { void this.post("habla", msg); }
   /** Las cámaras del plató: quién lleva cada una y cuál está en el aire. */
   sendStage(data: unknown): void { void this.post("rodaje", data); }
