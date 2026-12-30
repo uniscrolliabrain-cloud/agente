@@ -11,6 +11,72 @@
       "model": "openai/gpt-image-2",
       "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
       "status": "review-required"
+    },
+    {
+      "id": "el-cofre-que-ronca",
+      "courseId": null,
+      "path": "assets/generated/sol-world/el-cofre-que-ronca.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una exploradora de bloques sale de puntillas de una cueva de cristales con un cofre de madera a la espalda, dormido, que ronca con la tapa entreabierta y la lengua fuera; dos guardianes de roca roncan también, apoyados uno en otro.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "roblox-studio-por-dentro",
+      "courseId": null,
+      "path": "assets/generated/sol-world/roblox-studio-por-dentro.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una mesa de arquitecto con un mundo de juguete abierto en capas, como una casa sin techo: engranajes, cajones y dentro un botón, un dragón dormido y una ciudad; una mano de bloques encaja una pieza.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "datos-que-se-guardan",
+      "courseId": null,
+      "path": "assets/generated/sol-world/datos-que-se-guardan.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Maya cierra una mochila abierta donde cada bolsillo guarda una criatura dormida; detrás, una puerta redonda de caja fuerte con forma de luna está llena de camitas encendidas.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "dos-pantallas-una-verdad",
+      "courseId": null,
+      "path": "assets/generated/sol-world/dos-pantallas-una-verdad.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "La misma cueva partida en diagonal: en un lado Gonzo ilumina un tesoro con la linterna y en el otro Maya está a oscuras tocando la pared; en la unión, un búho de piedra sostiene una balanza.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "de-tu-mundo-a-roblox",
+      "courseId": null,
+      "path": "assets/generated/sol-world/de-tu-mundo-a-roblox.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un puente de luz une una isla de juguete con una ciudad violeta y dorada de torres recién construidas; Gonzo y Maya lo cruzan llevando entre los dos una caja que brilla y mucha gente de bloques los espera.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "quien-es-el-tragon",
+      "courseId": null,
+      "path": "assets/generated/sol-world/quien-es-el-tragon.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un dirigible panadería visto justo desde arriba, sin techo: seis panaderos de bloques con gorros de colores trabajan en salas distintas junto a una tarta gigante mordida; uno disimula con migas en la boca y Gonzo, en el centro, los mira a todos con sospecha.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
     }
   ]
 }
