@@ -100,7 +100,7 @@ Rutas dentro de `apps/web/src`. El tamaño son los textos que contó el inventar
 
 | Nº | Qué | Dónde | Tamaño | Estado |
 |---|---|---|---|---|
-| 1 | **Encender la base.** Que `main.tsx` cargue el idioma antes que la app | `main.tsx` | — | Pendiente |
+| 1 | **Encender la base.** Que `main.tsx` cargue el idioma antes que la app | `main.tsx` | — | Hecha |
 | 2 | **Piloto: el menú y la Agenda** enteros en inglés | `components/SidebarV2.tsx`, `MobileNav.tsx`, `TopBarV2.tsx`, `AppShell.tsx`, `CommandPalette.tsx` y `workspaces/agenda-v1` | 177 la Agenda | Pendiente |
 | 3 | Ajustes, avisos, aprobaciones y lo demás de uso común | Archivos sueltos de `components/`, menos los del chat; `components/command-center`, `components/team`, `lib` | Unos 500 | Pendiente |
 | 4 | Chat, llamadas y asistente (solo los textos) | `components/Chat*`, `MobileChat*`, `Message*`, `LiveCall.tsx`, `components/chat`, `components/chat-ux-v2`, `asistente` | Unos 350 | Pendiente |
