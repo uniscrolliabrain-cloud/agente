@@ -1,7 +1,7 @@
 // CALLS_V1 - quién habla, con qué voz y con qué cara, cambiando de persona varias veces.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CallVoice, isEcho, isNod, phrases, speakable, type Speaker, type VoicePorts } from "../../apps/web/src/lib/call-voice.ts";
+import { CallVoice, isEcho, isNod, phrases, speakable, trimStart, type Speaker, type VoicePorts } from "../../apps/web/src/lib/call-voice.ts";
 import { loudspeaker, SpeechGate, wav } from "../../apps/web/src/lib/call-audio.ts";
 
 const tick = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
@@ -218,4 +218,44 @@ test("el altavoz empieza con poco margen y lo sube solo si la red va justa", () 
   const out = loudspeaker(context as unknown as AudioContext, 1000, context.destination as AudioNode, 0.1), push = () => out.push(new Uint8Array(200));
   push(); context.currentTime = 1.3; push(); context.currentTime = 1.7; push(); context.currentTime = 2.2; push(); out.end(); context.currentTime = 6; push();
   assert.deepEqual(starts, [100, 200, 300, 300, 300]);
+});
+
+/** Un tono de esos milisegundos, a 24 kHz y 16 bits. */
+const tone = (ms: number, level: number) => { const out = new Int16Array(ms * 24); for (let i = 0; i < out.length; i += 1) out[i] = Math.round(level * Math.sin(i / 4)); return new Uint8Array(out.buffer); };
+const cut = (whole: Uint8Array, size: number) => { const trim = trimStart(), out: number[] = []; for (let at = 0; at < whole.length; at += size) out.push(...trim.pass(whole.slice(at, at + size))); return [...out, ...trim.rest()]; };
+const joined = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));
+
+test("SIN_SILENCIO_V1: quita el silencio del principio, deja margen y no toca lo demás", () => {
+  const whole = joined(tone(600, 20), tone(300, 4000), tone(400, 0), tone(200, 4000));
+  // Trozos impares: una muestra puede llegar partida.
+  for (const size of [whole.length, 2880, 1377]) assert.deepEqual(cut(whole, size), [...whole.slice((600 - 80) * 48)]);
+  // Quien ya empieza hablando, o habla muy corto, sale entero.
+  const now = tone(300, 4000); assert.deepEqual(cut(now, 999), [...now]);
+  const short = tone(8, 4000); assert.deepEqual(cut(short, 100), [...short]);
+  // Un chasquido no es voz, y una voz bajísima se oye igual: a los 1,5 s se deja de buscar.
+  const click = joined(tone(300, 0), tone(10, 9000), tone(300, 0), tone(200, 4000)); assert.deepEqual(cut(click, 2880), [...click.slice((610 - 80) * 48)]);
+  const quiet = tone(1700, 40); assert.deepEqual(cut(quiet, 2880), [...quiet]);
+});
+
+test("si la respuesta llega antes de que suene «Un momento», no se dice; si ya suena, la respuesta se prepara a la vez", async () => {
+  const say = (text: string) => { const bytes = [...new TextEncoder().encode(`a>${text}`)]; return stream(bytes.length % 2 ? [...bytes, 32] : bytes); };
+  const cutOff: string[] = [];
+  const first = room({ speech: (_key, text, signal) => text === "Un momento." ? new Promise((_, no) => signal.addEventListener("abort", () => { cutOff.push(text); no(signal.reason); }, { once: true })) : Promise.resolve(say(text)) });
+  first.voice.speaker("a"); await settle(); first.voice.filler(); await tick(5);
+  first.voice.text("Ya está. "); await settle();
+  assert.deepEqual(cutOff, ["Un momento."]);
+  assert.deepEqual(spoken(first.log), ["altavoz:a>Ya está."]);
+  assert.ok(!first.log.some((line) => line.startsWith("!")));
+  first.voice.close();
+
+  const asked: string[] = []; let end!: () => void;
+  const second = room({ speech: async (_key, text) => { asked.push(text); return text === "Un momento." ? new ReadableStream<Uint8Array>({ start(c) { c.enqueue(tone(300, 4000)); end = () => c.close(); } }) : say(text); } });
+  second.voice.speaker("a"); await settle(); second.voice.filler(); await tick(10);
+  second.voice.text("Ya está. "); await tick(5);
+  assert.deepEqual(asked, ["Un momento.", "Ya está."]);
+  assert.deepEqual(spoken(second.log).filter((line) => line.includes("Ya está")), []);
+  end(); await settle();
+  assert.equal(spoken(second.log).at(-1), "altavoz:a>Ya está.");
+  assert.equal(second.voice.interrupt(true), "Ya está.");
+  second.voice.close();
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openStream } from "../apps/server/src/engine/cognition/v2/open-stream.ts";
+import { CALL_SECOND_TRY_MS, openStream, SECOND_TRY_MS } from "../apps/server/src/engine/cognition/v2/open-stream.ts";
 
 type Reply = { stream: ReadableStream<unknown>; name: string };
 const reply = (name: string, cancelled: string[] = []): Reply => ({ name, stream: new ReadableStream({ cancel: () => { cancelled.push(name); } }) });
@@ -42,3 +42,5 @@ test("si la persona interrumpe, se cortan las dos", async () => {
   await assert.rejects(pending, /INTERRUMPIDA/);
   assert.ok(signals.every((s) => s.aborted));
 });
+
+test("en una llamada se insiste antes que por escrito", () => { assert.ok(CALL_SECOND_TRY_MS >= 1000 && CALL_SECOND_TRY_MS <= SECOND_TRY_MS / 2); });
