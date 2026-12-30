@@ -275,3 +275,23 @@ Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
 - **Rodaje**: `RodajePanel.tsx` usa los mismos botones; `live/girar.ts` tumba la pantalla donde el móvil lo permite.
 - El suelo no se esculpe ni se pinta: esas herramientas están en `WITHOUT` y no se enseñan.
+
+## Vida, economía y ciudad (VIDA_V1 y CIUDAD_V1, 30 dic 2026)
+
+| Archivo | Qué hace |
+|---|---|
+| `packages/domain/src/vida-datos.ts` | Todo lo que se puede cambiar sin tocar reglas: cosas y precios, actividades, trabajos, sueños, vecinos, clubs y sueldos de los habitantes |
+| `packages/domain/src/vida.ts` | Las reglas. `aplica(vida, accion, ahora)` devuelve la vida nueva, los apuntes y lo que hay que decir. Sin red ni IA |
+| `apps/server/src/vida.ts` | `/api/mundos/vida`: leer, hacer, `/cuentas` y `/habitantes`. Guarda ficha y libro en la misma transacción |
+| `live/useVida.ts`, `live/vida-api.ts` | La vida en la pantalla. En la demo, las mismas reglas en el navegador |
+| `live/VidaPanel.tsx` | El panel «Mi vida» y el juego de pulso de las actividades |
+| `live/campus/ciudad-datos.ts` | Dónde está cada local, parada y vecino, y en qué sitio estás (`sitioVida`) |
+| `live/campus/ciudad.ts` | Calles, locales, pisos, parque, autobús y lo que cambia (`Ciudad.pon`) |
+
+- **Dinero**: la petición lleva una clave; repetirla no cobra dos veces. El servidor no comprueba dónde está el muñeco ni la puntería del pulso: lo dice el móvil. El pulso solo mueve el resultado entre un 80 % y un 120 %.
+- **Tiempo**: el juego avisa cada 20 s y nunca cuentan más de 45 s de golpe.
+- **Habitantes**: `alDiaIa` pone al día los que falten al mirarlos. Los sueldos y ahorros son de partida; se cambian en `ECONOMIA_IA`. Al hablar con ellos saben lo que tienen, salvo cuando contesta el agente de trabajo.
+- **Ciudad**: sale si el mundo tiene campus y no hay nada construido en su sitio; queda apuntado en `settings.ciudad`. Con `false` no sale.
+- **Falta**: probar en móviles reales, tirar basura no se ve en el lago (sí en la ciudad), y la barca y el puesto comprados no tienen todavía modelo propio.
+
+Pruebas: `npx tsx --test apps/web/tests/ciudad.test.ts` y `npx tsx --import ./tests/setup.ts --test tests/mundos-vida.test.ts`

@@ -1,5 +1,6 @@
 // TELETRANSPORTE_V1 - a dónde se puede saltar desde el mapa del mundo. Solo datos y matemáticas, sin motor.
 import { BOCA, CLAROS_BOSQUE, LLEGADA_BOSQUE, RAICES } from "./bosque";
+import { CIUDAD } from "./campus/ciudad-datos";
 import { dentroCampus, ORIGEN, ZONAS } from "./campus/plano";
 import { chunkIndexAt, chunkProps, dockOf, heightAt, islandLanding, SPAWN, surfaceAt, zipLineOf, type Prop, type Surface } from "./worldgen";
 
@@ -9,11 +10,12 @@ export interface Destino { nombre: string; x: number; z: number; ry: number }
 export const VISTA = { x0: -1300, z0: -1350, lado: 2400 } as const;
 
 /** Los sitios con nombre del mundo. El campus es uno más: por dentro tiene su propio mapa. */
-export function sitiosDelMundo(seed: number, conCampus: boolean): Sitio[] {
+export function sitiosDelMundo(seed: number, conCampus: boolean, conCiudad = false): Sitio[] {
   const muelle = dockOf(seed), playa = islandLanding(seed), zip = zipLineOf(seed), entrada = ZONAS[0]!.llegada;
   return [
     { id: "prado", nombre: "Prado", ...SPAWN, color: "#4c9a3f" },
     ...(conCampus ? [{ id: "campus", nombre: "Campus", x: entrada.x + ORIGEN.x, z: entrada.z + ORIGEN.z, ry: entrada.ry, color: "#7a3fd0" }] : []),
+    ...(conCiudad ? [{ id: "ciudad", nombre: "Ciudad", x: CIUDAD.x + 66, z: CIUDAD.z + 1, ry: -90, color: "#2fa38f" }] : []),
     { id: "tirolina", nombre: "Tirolina", x: zip.a.x - 4, z: zip.a.z, ry: 90, color: "#e0803c" },
     { id: "muelle", nombre: "Muelle", x: muelle.x - 4, z: muelle.z, ry: 90, color: "#1f6f8f" },
     { id: "isla", nombre: "Isla", ...playa, ry: 90, color: "#b8862a" },
@@ -25,8 +27,8 @@ export function sitiosDelMundo(seed: number, conCampus: boolean): Sitio[] {
 }
 const llano = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
 /** ACOMPAÑAR_V1 - a dónde puede llevarte un personaje: los sitios del mundo, las zonas del campus y lo que has construido con nombre. */
-export function destinos(seed: number, conCampus: boolean, built: readonly { id: string; name: string; kind: string; x: number; z: number }[] = []): Destino[] {
-  return [...sitiosDelMundo(seed, conCampus).map((s) => ({ nombre: s.nombre, x: s.x, z: s.z, ry: s.ry ?? 0 })),
+export function destinos(seed: number, conCampus: boolean, built: readonly { id: string; name: string; kind: string; x: number; z: number }[] = [], conCiudad = false): Destino[] {
+  return [...sitiosDelMundo(seed, conCampus, conCiudad).map((s) => ({ nombre: s.nombre, x: s.x, z: s.z, ry: s.ry ?? 0 })),
     ...(conCampus ? ZONAS.map((z) => ({ nombre: z.nombre, x: z.llegada.x + ORIGEN.x, z: z.llegada.z + ORIGEN.z, ry: z.llegada.ry })) : []),
     ...built.filter((p) => p.kind === "edificio").map((p) => ({ nombre: p.name, x: p.x, z: p.z, ry: 0 }))].filter((d, i, all) => all.findIndex((q) => llano(q.nombre) === llano(d.nombre)) === i);
 }

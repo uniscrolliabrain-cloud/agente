@@ -2,6 +2,11 @@
 // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
 import { tellElia, wakeElia } from "../../../api/elia"; // ORILLA_V1
 import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
+import { ACTIVIDADES, type AccionVida, acompanados, brio, consejos, NOMBRE_NECESIDAD, PARADAS, SITIOS_VIDA, SUENOS, VECINOS_CIUDAD, type Vida } from "../../../../../../packages/domain/src/vida"; // VIDA_V1
+import { CIUDAD, EN_PARQUE, paradaCerca, paradas, sitioVida, yaBien } from "./campus/ciudad-datos";
+import { useVida } from "./useVida";
+import type { Respuesta } from "./vida-api";
+import VidaPanel, { cifra, Haciendo, type PestanaVida } from "./VidaPanel";
 import { despejado, destinoDicho, destinos, tierraFirme, type Destino } from "./viaje";
 import type { Pagina, Persona } from "./FichaPersonaje";
 import { pistaQueToca, toca, type Hace, type Suceso } from "../../../../../../packages/domain/src/guion";
@@ -9,7 +14,7 @@ import { prepara } from "../../../voz-fx/cadena";
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
-import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
+import { BrainCircuit, Clapperboard, Coins, Eye, Feather, Gauge, Heart, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import personThumb from "../assets/personaje.webp";
 import type { ActionResult, CharacterDraft, SceneSettings, World, WorldAction, WorldEntity } from "../contracts";
@@ -40,7 +45,7 @@ import { advance, allQuests, currentStep, customQuest, emptyProgress, startQuest
 import { GameAudio, TrackLibrary, type SoundSettings, type TrackInfo } from "./sound";
 import { ambientFor, AMBIENT_THEMES, libraryByCategory, type AmbientId } from "./sound-rules";
 import { LETRA_MS, SpeechBubble } from "./SpeechBubble";
-import { ELIA, GRUPOS, habitanteRamal, LEJOS, nombreBosque, quienContesta, reparto, seresDelCampus, sinMarcas, soloOrden, vaEnMentes } from "./seres";
+import { ELIA, GRUPOS, habitanteRamal, LEJOS, nombreBosque, quienContesta, reparto, seresDelCampus, sinMarcas, soloOrden, vaEnMentes, vecinosCiudad } from "./seres";
 import { useAppBridge } from "../../../lib/app-bridge";
 import { personOf } from "../../agenda-v1/model";
 import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices, type GameVoiceInfo } from "./voices";
@@ -58,7 +63,7 @@ interface Props {
   /** El catálogo de piezas con su miniatura: el mismo de siempre. */
   catalog: ReturnType<typeof group>;
 }
-type Panel = "menu" | "bosque" | "mapa" | "criaturas" | "misiones" | "sonido" | "sala" | "mastermind";
+type Panel = "menu" | "bosque" | "mapa" | "criaturas" | "misiones" | "sonido" | "sala" | "mastermind" | "vida";
 /** Este mundo tiene su propio terreno: el suelo no se esculpe ni se pinta. */
 const WITHOUT = ["terreno", "agua", "caminos", "relieve", "agua-suelo", "caminos-suelo", "material-suelo"] as const;
 /** Lo primero que se ve en el carrusel: con esto ya se hace un pueblo. */
@@ -132,9 +137,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   /** VOZ_FX_V1 - los efectos con los que habla cada uno. */
   const fxDe = (id: string) => (id === "elia" ? dataRef.current.settings.voces?.de.elia?.fx : todosRef.current.find((c) => c.id === id)?.who.voz);
   const capabilityRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
-  const historyRef = useRef<BigPiece[][]>([]);
+  const historyRef = useRef<BigPiece[][]>([]), cobraRef = useRef<(mision: string) => void>(() => {});
   const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA), ramalActivo = useRef<LaberintoRamal | null>(null);
-  const characters = useMemo(() => reparto(doc.seed, dataRef.current.built, habitanteRamal(doc.seed, sectorBosque, ramalActivo.current, dataRef.current.settings.mentes)), [doc.seed, dataN, sectorBosque]); // eslint-disable-line react-hooks/exhaustive-deps
+  // VIDA_V1 y CIUDAD_V1 - la vida del jugador, y los vecinos de la ciudad según a quién haya ayudado.
+  const showNotice = useCallback((text: string) => setNotice({ text, n: Date.now() }), []);
+  const juego = useVida(mode === "jugar", showNotice), vida = juego.vida, vaAyuda = JSON.stringify(Object.entries(vida?.ayuda ?? {}).map(([id, q]) => [id, q.paso])), conCiudad = Boolean(engine?.conCiudad);
+  const vecinos = useMemo(() => (conCiudad ? vecinosCiudad(vida, dataRef.current.settings.mentes) : []), [conCiudad, vaAyuda, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
+  const characters = useMemo(() => { const l = reparto(doc.seed, dataRef.current.built, habitanteRamal(doc.seed, sectorBosque, ramalActivo.current, dataRef.current.settings.mentes)); return [...l, ...vecinos.filter((c) => !l.some((q) => q.id === c.id))]; }, [doc.seed, dataN, sectorBosque, vecinos]); // eslint-disable-line react-hooks/exhaustive-deps
   // MENTES_V1 - la gente del campus, las criaturas y los animales: el motor los mueve y aquí tienen su mente.
   const conCampus = Boolean(engine?.campus), seres = useMemo(() => (conCampus ? seresDelCampus(dataRef.current.settings.mentes) : []), [conCampus, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
   const todos = useMemo(() => [...characters, ...seres], [characters, seres]); todosRef.current = todos;
@@ -144,7 +153,6 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   ]), [doc.seed, dataN, cartaEntregada]); // eslint-disable-line react-hooks/exhaustive-deps
   charactersRef.current = characters; questsRef.current = quests; progressRef.current = progress; headingRef.current = stats?.heading ?? headingRef.current; lastStatsRef.current = stats;
 
-  const showNotice = useCallback((text: string) => setNotice({ text, n: Date.now() }), []);
   const applyAmbient = useCallback((choice: "auto" | AmbientId, heading: string) => {
     const audio = audioRef.current; if (!audio || audio.playingMusic) return;
     audio.startAmbient(choice === "auto" ? ambientFor(heading, doc.settings.hour) : choice);
@@ -209,7 +217,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     let made: BigEngine | null = null;
     try {
       made = new BigEngine(el, {
-        seed: doc.seed, who: meRef.current, settings: dataRef.current.settings, cut: dataRef.current.cut, built: dataRef.current.built, quality, ...(dataRef.current.campus ? { campus: dataRef.current.campus } : {}),
+        seed: doc.seed, who: meRef.current, settings: dataRef.current.settings, cut: dataRef.current.cut, built: dataRef.current.built, quality, ...(dataRef.current.campus ? { campus: dataRef.current.campus } : {}), ...(dataRef.current.settings.ciudad === undefined ? {} : { ciudad: dataRef.current.settings.ciudad }),
         hooks: {
           onStats: (s) => {
             const p = made?.playerAt(), excursion = excursionActiva.current;
@@ -238,6 +246,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     engineRef.current = made; made.setInside(insideRef.current); if (modeRef.current === "construir") made.setBuilding(true); setEngine(made);
     // Desde ahora el mundo recuerda que tiene campus: construir dentro ya no lo quita.
     if (made.campus && !dataRef.current.campus) dataRef.current.campus = { on: true, sin: [] };
+    if (made.conCiudad && dataRef.current.settings.ciudad === undefined) dataRef.current.settings = { ...dataRef.current.settings, ciudad: true };
     if (backTo.current) { made.goTo(backTo.current.x, backTo.current.z, backTo.current.ry, alturaExcursion.current); backTo.current = null; }
     made.syncCharacters(charactersRef.current);
     const lost = (ev: Event) => { ev.preventDefault(); setProblem("El móvil ha cerrado el 3D. Sal de Gaming y vuelve a entrar."); };
@@ -390,7 +399,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     if (!res.changed) return false;
     progressRef.current = res.progress; setProgress(res.progress);
     if (res.completed) {
-      dataRef.current.done = [...new Set([...dataRef.current.done, res.completed.id])]; soonRef.current();
+      dataRef.current.done = [...new Set([...dataRef.current.done, res.completed.id])]; soonRef.current(); cobraRef.current(res.completed.id);
       showNotice(res.message ?? `¡${res.completed.title} completada!`); audioRef.current?.play("logro");
       if (res.completed.id === CARTA_DEL_ALAMO.id) setEstacionBosque(ESTACION_CARTA);
       else if (res.completed.id === MISION_ARCHIVO.id) {
@@ -402,7 +411,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   eventsRef.current = applyQuestEvent;
 
   // ───────── ACOMPAÑAR_V1 y GUION_V1: el cuerpo hace caso, y cada uno sigue su guion ─────────
-  const sitios = () => destinos(doc.seed, Boolean(engineRef.current?.campus), dataRef.current.built);
+  const sitios = () => destinos(doc.seed, Boolean(engineRef.current?.campus), dataRef.current.built, Boolean(engineRef.current?.conCiudad));
   /** Mover el cuerpo de quien sea: el de un muñeco lo lleva el motor; el de la gente del campus y las criaturas, el campus. Dice si puede. */
   const mueve = (char: WorldCharacter, modo: "sigue" | "espera" | "vuelve"): boolean => {
     const eng = engineRef.current, c = char.cuerpo, campus = eng?.campus; if (!eng) return false; if (!c) return eng.encarga(char.id, modo); if (!campus) return false;
@@ -540,7 +549,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     if (paso === "dicho") { eventsRef.current({ type: "talk", target: deBosque ?? char.name.toLowerCase() }); return; }
     const hecho = paso === "nada" ? obedece(char, clean) : ""; mandado.current = hecho || paso === "mudo" ? char.id : ""; pedido.current = clean;
     const p = engineRef.current?.playerAt(), hace = char.cuerpo?.tipo === "vecino" ? engineRef.current?.campus?.hace(char.cuerpo.id) : null, otros = p ? mm.near(p).filter((x) => x.char !== char).slice(0, 4).map((x) => x.char.name) : [];
-    const ahora = [hace ? `Ahora mismo estás: ${hace}.` : "", otros.length ? `Cerca también andan ${otros.join(", ")}.` : "", char.agente ? "Aquí solo puedes charlar: no tienes acceso al trabajo ni a los datos de la empresa. Si te piden trabajo, dilo con claridad." : ""].filter(Boolean).join(" ");
+    const bolsillo = char.cuerpo?.tipo === "vecino" ? juego.habitantes.find((h) => h.quien === char.cuerpo!.id)?.dicho ?? "" : "", suSueno = vida?.sueno ? `El jugador sueña con ${SUENOS[vida.sueno.id]?.nombre.toLowerCase()}${vida.sueno.meta ? `: «${vida.sueno.meta}»` : ""}.` : "";
+    const ahora = [bolsillo, suSueno, hace ? `Ahora mismo estás: ${hace}.` : "", otros.length ? `Cerca también andan ${otros.join(", ")}.` : "", char.agente ? "Aquí solo puedes charlar: no tienes acceso al trabajo ni a los datos de la empresa. Si te piden trabajo, dilo con claridad." : ""].filter(Boolean).join(" ");
     setThinking(true);
     try {
       const reply = await mm.say(char.id, clean, [ctx, ahora, hecho].filter(Boolean).join(" "), vaPor(char.id));
@@ -615,7 +625,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const stop = full(), at = engineRef.current?.center ?? { x: 0, z: 0 }; if (stop) return stop;
     add({ id: draft.id, asset: PERSON, name, kind: "personaje", ...clearSpot(taken(), at.x, at.z, 2.4), ry: 0, s: 1, who: next }); return done(`${name} ya está en el mundo`, draft.id);
   };
-  const setSettings = (scene: SceneSettings) => { const { voces, avance, mentes } = dataRef.current.settings, next: SceneSettings = { ...scene, ...(mentes ? { mentes } : {}), ...(voces ? { voces } : {}), ...(avance ? { avance } : {}) }; dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
+  const setSettings = (scene: SceneSettings) => { const { voces, avance, mentes, ciudad } = dataRef.current.settings, next: SceneSettings = { ...scene, ...(ciudad === undefined ? {} : { ciudad }), ...(mentes ? { mentes } : {}), ...(voces ? { voces } : {}), ...(avance ? { avance } : {}) }; dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
   const act = async (a: WorldAction): Promise<ActionResult | void> => {
     switch (a.type) {
       case "entity.transform": return done({ mover: "Arrastra la pieza para moverla", rotar: "Arrastra a los lados para girarla", escalar: "Arrastra arriba o abajo para cambiar su tamaño" }[a.tool]);
@@ -935,9 +945,39 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     setPanel(null);
     showNotice("Mira el cielo sobre el mirador. La bandada está a punto de cruzar.");
   };
+  // ───────── VIDA_V1: dónde estás, qué haces, el autobús y el asistente de salud ─────────
+  const [pestana, setPestana] = useState<PestanaVida>("yo"), [sitioAqui, setSitioAqui] = useState<{ sitio: string | null; parada: string | null }>({ sitio: null, parada: null }), [haciendo, setHaciendo] = useState<{ que: string; x: number; z: number } | null>(null), [bus, setBus] = useState<string | null>(null), avisados = useRef(new Map<string, number>());
+  useEffect(() => {
+    const t = window.setInterval(() => { const eng = engineRef.current, p = eng?.playerAt(); if (!eng || !p) return; const sitio = eng.campus ? sitioVida(doc.seed, p.x, p.z, eng.conCiudad) : null, parada = eng.conCiudad ? paradaCerca(doc.seed, p.x, p.z) : null; setSitioAqui((a) => (a.sitio === sitio && a.parada === parada ? a : { sitio, parada })); }, 400);
+    return () => window.clearInterval(t);
+  }, [doc.seed]);
+  const cuenta = (r: Respuesta | null) => { if (!r || !alive.current) return; const t = [r.logro, r.mensaje, r.aprende].filter(Boolean).join(". ").replace(/([!?])\./g, "$1"); if (t) showNotice(t); if (r.logro) audioRef.current?.play("logro"); else if (r.mensaje) audioRef.current?.play("cofre", 0.4); };
+  const haz = (a: AccionVida) => void juego.hace(a).then(cuenta);
+  cobraRef.current = (id) => { void juego.hace({ tipo: "mision", que: id.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 60) }); };
+  const empieza = async (que: string, sitio: string) => {
+    const r = await juego.hace({ tipo: "empezar", que, sitio }), eng = engineRef.current; if (!r || !eng) return; setPanel(null); clearBubbles(); const p = eng.playerAt(), c = ACTIVIDADES[que]!.clase;
+    eng.gestoMio = c === "deporte" ? "Bailar" : ["siesta", "estudiar", "estrellas", "respirar"].includes(que) ? "Sentarse" : "Hablar"; setHaciendo({ que, x: p.x, z: p.z });
+  };
+  const suelta = () => { if (engineRef.current) engineRef.current.gestoMio = "Quieto"; setHaciendo(null); };
+  useEffect(() => { // Si te vas, lo dejas a medias.
+    if (!haciendo) return; const t = window.setInterval(() => { const p = engineRef.current?.playerAt(); if (p && Math.hypot(p.x - haciendo.x, p.z - haciendo.z) > 6) { suelta(); haz({ tipo: "dejar" }); } }, 500); return () => window.clearInterval(t);
+  }, [haciendo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const viaja = async (a: string) => {
+    const r = await juego.hace({ tipo: "autobus", a }), p = paradas(doc.seed)[a as keyof ReturnType<typeof paradas>]; if (!r || !p) return; setPanel(null); clearBubbles(); setBus(a);
+    window.setTimeout(() => { if (!alive.current) return; const eng = engineRef.current, g = (p.ry * Math.PI) / 180; eng?.goTo(p.x + Math.sin(g) * 1.8, p.z + Math.cos(g) * 1.8, p.ry); setBus(null); cuenta(r); }, 2800);
+  };
+  const alSitio = (id: string) => { const q = EN_PARQUE[id as keyof typeof EN_PARQUE]; if (q) viajarMapa({ nombre: SITIOS_VIDA[id]!, x: CIUDAD.x + q.x, z: CIUDAD.z + q.z + 3, ry: 180 }); };
+  useEffect(() => { if (engine && vida) engine.brio = brio(vida as Vida); }, [engine, vida]);
+  useEffect(() => { engine?.campus?.ciudad?.pon({ limpieza: juego.limpieza, bien: vida ? acompanados(vida) : [] }); }, [engine, juego.limpieza, vaAyuda]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // El asistente avisa una vez de cada cosa, sin repetirse a cada paso.
+    if (!vida || mode !== "jugar" || haciendo) return; const c = consejos(vida).find((q) => vida.necesidades[q.de] < 25 && Date.now() - (avisados.current.get(q.de) ?? 0) > 240_000); if (c) { avisados.current.set(c.de, Date.now()); showNotice(`${c.aviso}. ${c.haz}`); }
+  }, [vida, mode, haciendo, showNotice]);
+  const abreVida = (p: PestanaVida) => { ensureAudio(); setPlan(null); setPestana(p); setPanel("vida"); };
+  const peorNecesidad = vida ? consejos(vida)[0]?.de : undefined, cercaId = near?.id.startsWith("ciudad-") ? near.id.slice(7) : "", pasoCerca = cercaId && vida && !yaBien(vida, cercaId) ? VECINOS_CIUDAD[cercaId]?.pasos[vida.ayuda[cercaId]?.paso ?? 0] : undefined;
   const campusHere = Boolean(engine?.campus);
   const DOORS: { id: Panel | "elia"; label: string; hint: string; icon: LucideIcon }[] = [
     ...(campusHere ? [{ id: "elia" as const, label: "Elia", hint: "Te enseña la isla", icon: Feather }, { id: "mapa" as const, label: "Mapa", hint: "Dónde está todo", icon: MapIcon }, { id: "criaturas" as const, label: "Criaturas", hint: "Montar y llamar", icon: PawPrint }] : []),
+    { id: "vida", label: "Mi vida", hint: "Salud, dinero y sueños", icon: Heart },
     { id: "bosque", label: "Bosque", hint: "La isla y lo que crece debajo", icon: Feather },
     { id: "misiones", label: "Misiones", hint: "Tesoros y escapes", icon: Trophy }, { id: "sala", label: "Jugar juntos", hint: "Dos móviles", icon: Users }, { id: "mastermind", label: "Mastermind", hint: "La IA del mundo", icon: BrainCircuit }, { id: "sonido", label: "Sonido", hint: "Música y voces", icon: Music },
   ];
@@ -966,6 +1006,10 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <button type="button" className="ws-tool" aria-label={limpio ? "Mostrar los botones" : "Esconder los botones"} aria-pressed={limpio} onClick={() => setLimpio((v) => !v)}>{limpio ? <PanelRightOpen size={22} /> : <PanelRightClose size={22} />}</button>
           </div>
           <Charla open={charla} dichos={dichos} viva={viva} onSay={(t) => void sendText(t)} onClose={() => setCharla(false)} />
+          {vida && !haciendo && <button type="button" className="gv-marcador" data-aviso={peorNecesidad || undefined} aria-label={`Mi vida: ${cifra(vida.dinero)} créditos, ${vida.corazon} de corazón${peorNecesidad ? `. Cuida: ${NOMBRE_NECESIDAD[peorNecesidad]}` : ""}`} onClick={() => (panel === "vida" ? setPanel(null) : abreVida("yo"))}><span><Coins size={17} />{cifra(vida.dinero)}</span><span><Heart size={16} />{vida.corazon}</span>{peorNecesidad && <span className="gv-que">{NOMBRE_NECESIDAD[peorNecesidad]}</span>}</button>}
+          {!panel && !haciendo && !bus && (pasoCerca || sitioAqui.sitio || sitioAqui.parada) && <div className="gv-cerca">{pasoCerca && <button type="button" onClick={() => haz({ tipo: "ayudar", a: cercaId })}>{pasoCerca.boton}</button>}{(sitioAqui.sitio || sitioAqui.parada) && <button type="button" onClick={() => abreVida("aqui")}>{sitioAqui.sitio ? SITIOS_VIDA[sitioAqui.sitio] : `Parada: ${PARADAS[sitioAqui.parada!]}`}</button>}</div>}
+          {haciendo && <Haciendo key={haciendo.que} que={haciendo.que} segundos={ACTIVIDADES[haciendo.que]!.segundos} onAcaba={(pulso) => { suelta(); haz({ tipo: "acabar", pulso }); }} onDeja={() => { suelta(); haz({ tipo: "dejar" }); }} />}
+          {bus && <div className="gv-bus" role="status"><i aria-hidden="true" />Próxima parada: {PARADAS[bus]}</div>}
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{excursion?.nombre ?? orilla?.nombre ?? stats.heading}</b><span>{excursion ? parada?.nombre : stats.at}</span></div>}
         </>}
         {mode !== "construir" && saving === "error" && <div className="gm-save" data-state="error" role="status">No se ha podido guardar</div>}
@@ -977,6 +1021,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         {plan && mode === "jugar" && !panel && !ayuda && <div className="gm-plan" role="group" aria-label="Plan de Elia"><button type="button" onClick={() => vamos(plan)}>Vamos: {plan.nombre}</button><button type="button" onClick={() => setPlan(null)} aria-label="Ahora no">✕</button></div>}
         {mode === "jugar" && prompt !== "Saltar" && <span className="gm-prompt" aria-hidden="true">{prompt}</span>}
 
+        {panel === "vida" && mode === "jugar" && <VidaPanel juego={juego} pestana={pestana} onPestana={setPestana} sitio={sitioAqui.sitio} parada={sitioAqui.parada} hace={haz} empieza={(q, si) => void empieza(q, si)} viaja={(a) => void viaja(a)} onVe={conCiudad ? alSitio : undefined} cerrar={() => setPanel(null)} />}
         {panel === "menu" && (
           <section className="gm-panel" aria-label="Menú del juego">
             <header><h2>{dataRef.current.name}</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar"><X size={20} /></button></header>
