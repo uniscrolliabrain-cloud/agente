@@ -2,6 +2,7 @@
 import * as pc from "playcanvas";
 import { MeshoptDecoder } from "meshoptimizer/decoder";
 import laia from "../assets/persona-laia.glb?url";
+import robot from "../assets/persona-robot.glb?url";
 import sol from "../assets/persona-sol.glb?url";
 import sol1 from "../assets/persona-sol-1.glb?url";
 import traje from "../assets/persona-traje.glb?url";
@@ -9,7 +10,7 @@ import { figuraDe } from "../personas";
 import type { Doll } from "./doll";
 import { coge } from "./agarre";
 
-const ARCHIVO: Record<string, string> = { traje, sol, "sol-1": sol1, laia };
+const ARCHIVO: Record<string, string> = { traje, sol, "sol-1": sol1, laia, robot };
 const guardados = new WeakMap<pc.AppBase, Map<string, Promise<pc.Asset>>>();
 let descifra: Promise<unknown> | null = null;
 /** Se baja una vez por mundo, aunque lo lleven varios. */
