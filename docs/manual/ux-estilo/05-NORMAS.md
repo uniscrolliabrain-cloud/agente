@@ -16,6 +16,8 @@ Las aprobó el responsable el 27 de diciembre de 2026, después de que un arregl
 |---|---|---|
 | Botón blanco cuadrado (`ws-tool`, `MorphingToolButton`) | 52 px, esquinas de 16 px, icono ciruela y rayitas debajo si cambia | Herramientas. Tocar usa; mantener o deslizar cambia |
 | Botón blanco redondo (`ws-tool` en una esquina) | 48 px | Acciones sueltas |
+| Botón de acciones (`piel-v1/Acciones`) | Redondo blanco de 60 px (50 tumbado) que flota abajo a la derecha, con puntos debajo | Crear, editar, borrar y enviar. Uno por pantalla; sustituye al «+» de la cabecera. [Captura](referencias/35-boton-de-acciones.jpg) |
+| Ventana de enviar (`piel-v1/Enviar`) | Hoja con tres pestañas: agentes, redes y mediateca | Todo lo que se comparte. Nunca manda ni publica sola |
 | Botón morado (`gm-violet`) | Degradado `#8d4fe6` → `#5b25b5`, icono blanco | Abrir o cerrar el menú. Uno por pantalla |
 | Botón dorado (`ws-pad-main`, jugar) | Degradado oro, icono oscuro | La acción principal. Uno por pantalla |
 | Píldora oscura (`ws-exit`) | Ciruela con transparencia, texto blanco | Cambiar de modo |
@@ -24,6 +26,12 @@ Las aprobó el responsable el 27 de diciembre de 2026, después de que un arregl
 | Emblema (`BrandMark`) | El dibujo de AgntiaPro | Siempre en el centro de la barra de abajo, aunque la empresa tenga su logo |
 
 Los colores y las letras están en [01-SISTEMA](01-SISTEMA.md) y mandan sobre cualquier otro.
+
+## Siempre hay salida
+
+- Toda ventana tiene a la vista un botón «Cerrar», «Volver» o «Cancelar» con ese nombre, y sigue a la vista al bajar.
+- El «Atrás» del móvil (`lib/atras.ts`) pulsa ese botón. Una ventana nueva no tiene que hacer nada más.
+- No se pregunta «¿Salir sin guardar?» si no se ha escrito nada.
 
 ## El juego
 

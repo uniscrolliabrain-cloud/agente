@@ -15,6 +15,10 @@ export interface Propuesta extends ResumenPropuesta {
   revisada: { quien: string; at: string; texto: string; aprobada: boolean } | null;
   comprobaciones: Comprobacion[];
   puede: { aprobar: boolean; pedirCambios: boolean };
+  /** Lo que ha cambiado aquí y también en su sitio: la persona elige qué queda. */
+  choques?: { clave: string; nombre: string; elegida: "nuestra" | "suya" | null }[];
+  /** Lo que no se ha podido guardar en su sitio. */
+  fallos?: unknown[];
 }
 
 const esObjeto = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -37,5 +41,8 @@ export async function leerPatrimonio(signal?: AbortSignal): Promise<EstadoPatrim
 }
 const ruta = (id: string) => `/api/patrimonio/propuestas/${encodeURIComponent(id)}`;
 export const leerPropuesta = async (id: string, signal?: AbortSignal) => segura(await apiFetch<unknown>(ruta(id), { signal }));
+const hace = async (que: string, datos: object) => segura(await apiFetch<unknown>(`/api/patrimonio/hacer/${que}`, { method: "POST", body: datos }));
+export const elegirEnChoque = (id: string, clave: string, queda: "nuestra" | "suya") => hace("resolver", { id, elige: { [clave]: queda } });
+export const rechazarPropuesta = (id: string) => hace("descartar", { id });
 /** Manda la decisión de la persona. Quien autoriza y une es el kernel: vale el estado que devuelva. */
 export const decidirPropuesta = async (p: Propuesta, decision: "aprobar" | "pedir_cambios", motivo = "") => segura(await apiFetch<unknown>(`${ruta(p.id)}/decision`, { method: "POST", body: { decision, revision: p.revision, ...(motivo ? { motivo } : {}) } }));

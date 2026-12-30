@@ -1,4 +1,5 @@
 // AGENDA_V1 - la semana del equipo, uno a uno, y el tablero de quien dirige la empresa.
+import Acciones from "../piel-v1/Acciones";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, MessageCircle, Plus } from "lucide-react";
@@ -237,6 +238,11 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
         </div>
       </div>
 
+      {data && <Acciones nombre="tu agenda" crear={{ dice: tab === "tablero" ? "Añadir ficha" : "Añadir tarea", haz: () => add() }}
+        cosas={[...new Map((tab === "tablero" ? COLUMNS.flatMap(([id]) => board[id]) : shown).flatMap((e) => e.item ? [[e.item.id, e] as const] : [])).values()].map((e) => ({ id: e.item!.id, nombre: e.title, detalle: [personOf(e.person).name, e.date && label(e.date, { weekday: "short", day: "numeric" }), e.date && e.time].filter(Boolean).join(" · ") }))}
+        editar={(id) => { const e = [...shown, ...COLUMNS.flatMap(([c]) => board[c])].find((x) => x.item?.id === id); if (e) open(e); }}
+        borrar={{ aviso: () => "Se quita de la agenda, también si se repite. No se puede recuperar.", haz: async (id) => { await removeAgendaItem(id); edits.current++; setData((d) => d && { ...d, items: d.items.filter((i) => i.id !== id) }); } }}
+        enviar={(id) => { const i = data.items.find((x) => x.id === id)!; return { titulo: i.title, texto: [i.date && `${label(i.date, { weekday: "long", day: "numeric", month: "long" })}${i.time ? `, ${i.time}` : ""}.`, `La lleva ${personOf(i.person).name}.`, i.notes ?? i.about].filter(Boolean).join("\n") }; }} />}
       {file && current && !mine && <ProfessionalSheet person={current} onClose={() => setFile(false)} />}
       {sheet && <AgendaSheet key={sheet.draft.id} draft={sheet.draft} editing={Boolean(sheet.item)} done={sheet.item?.done.includes(sheet.date) ?? false}
         onClose={() => setSheet(null)} onSave={save}

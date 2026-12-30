@@ -4,7 +4,7 @@
 // no el principio. Durante el gesto solo se escribe style.height (sin setState),
 // y el estado de la hoja no vive en App: arrastrarla no re-renderiza la app.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Maximize2, Settings, X } from "lucide-react";
+import { Maximize2, Settings, SquarePen, X } from "lucide-react";
 import SidebarChat, { type DockChat } from "./SidebarChat";
 import "./MobileChatSheet.css";
 
@@ -53,6 +53,7 @@ interface Props {
   onClose: () => void;
   onOpenFullChat: () => void;
   onOpenSettings: () => void;
+  onNewChat: () => void;
 }
 
 export default function MobileChatSheet({
@@ -61,6 +62,7 @@ export default function MobileChatSheet({
   onClose,
   onOpenFullChat,
   onOpenSettings,
+  onNewChat,
 }: Props) {
   const [percent, setPercent] = useState(SNAP_PERCENTS[0]);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -232,6 +234,9 @@ export default function MobileChatSheet({
           onKeyDown={onKeyDown}
         />
         <div className="mobile-sheet-actions">
+          <button type="button" className="side-chat-icon" onClick={onNewChat} aria-label="Nuevo chat" title="Nuevo chat">
+            <SquarePen size={16} aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="side-chat-icon"

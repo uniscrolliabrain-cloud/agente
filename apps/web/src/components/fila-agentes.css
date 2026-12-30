@@ -1,0 +1,13 @@
+/* MENU_AGENTES_V1 */
+.v2-nav-item[data-agentes] { touch-action: pan-y; overflow: hidden; }
+.v2-nav-item[data-agentes] .fa-pista { flex: none; color: var(--v2-text-3); opacity: .55; }
+.v2-nav-item[data-quien] { background: var(--v2-bg-soft); font-weight: 700; }
+.v2-nav-item[data-agentes] .pz-face { margin: -4px 0 -4px -4px; }
+.fa-cara[data-dir="1"] { animation: fa-llega .26s cubic-bezier(.22, 1, .36, 1); } .fa-cara[data-dir="-1"] { animation: fa-vuelve .26s cubic-bezier(.22, 1, .36, 1); }
+@keyframes fa-llega { from { opacity: 0; translate: 34px 0; } } @keyframes fa-vuelve { from { opacity: 0; translate: -34px 0; } }
+@media (prefers-reduced-motion: reduce) { .fa-cara { animation: none !important; } }
+/* AVISOS_V1 - lo que la app dice sin tapar la pantalla. */
+.app-aviso { position: fixed; z-index: 1300; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 32px); min-height: 48px; padding: 2px 6px 2px 18px; box-sizing: border-box; border-radius: 18px; background: #1e1329; color: #fff; font: 600 15px/1.35 Manrope, var(--font), sans-serif; box-shadow: 0 16px 34px -12px rgba(20, 10, 34, .6); animation: app-aviso .24s cubic-bezier(.22, 1, .36, 1); }
+.app-aviso button { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #d8c8f5; font: inherit; font-weight: 700; cursor: pointer; }
+@keyframes app-aviso { from { opacity: 0; translate: -50% 14px; } }
+@media (prefers-reduced-motion: reduce) { .app-aviso { animation: none; } }

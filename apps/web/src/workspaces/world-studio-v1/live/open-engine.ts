@@ -16,7 +16,6 @@ import { FENOMENOS, momentoFenomeno, type Fenomeno } from "./bosque-fenomenos";
 import { ARBOLEDA, ESTACIONES_BOSQUE, pasoBandada, type EstacionBosque } from "./bosque-estaciones";
 import { dentroExcursion, suelosDeLasCopas, type ExcursionBosque } from "./bosque-excursiones";
 import { TALLAS_ARCHIVO, type GlifoArchivo } from "./bosque-archivo";
-import { LEO } from "../defaults";
 import type { Montura } from "./coop";
 import { Gear, type GearView } from "./gear";
 import { fovOf, lookOf, type ActorNow, type Ground, type Pose } from "./rodaje";
@@ -408,6 +407,7 @@ export class BigEngine {
   /** Altura con la que se dibuja el prado: bajo el campus va hundido, porque el campus pinta su propio suelo. */
   private altoPrado(x: number, z: number): number { return this.alto(x, z) - (this.conCampus ? hundido(x, z) : 0); }
   /** Hora del día, de 0 a 24 (solo con campus). */
+  get hora(): number { return this.settings?.hour ?? 11; }
   setHour(h: number) { this.adjust({ ...(this.settings ?? { hour: h, weather: "Sol", light: 70, gravity: 50, players: 2, snap: true, names: false }), hour: h }); }
   /** Hora, clima, luz y gravedad del panel. Se nota en el momento. */
   adjust(s: SceneSettings) {
@@ -1086,9 +1086,10 @@ export class BigEngine {
     return this.campus ? this.campus.suelo(x, z, yNow, y) : y;
   }
   playerAt() { return { x: this.player.x, y: this.player.y, z: this.player.z, aboard: this.boat.aboard, ry: this.player.ry, walking: this.player.walk > 0.3 }; }
-  /** ORILLA_V1 - el vecino del campus que tienes a mano para hablar. */
-  neighbourNear(x: number, z: number, r = 9): { id: string; nombre: string; distancia: number } | null {
-    let m: { id: string; nombre: string; distancia: number } | null = null; for (const q of this.campus?.gente.donde() ?? []) { const d = Math.hypot(q.x + ORIGEN.x - x, q.z + ORIGEN.z - z); if (q.visible && d < (m?.distancia ?? r) && Math.abs(q.y - this.player.y) < 4) m = { id: q.id, nombre: q.nombre, distancia: d }; } return m;
+  /** MENTES_V1 - dónde está ahora cada habitante del campus con quien se puede hablar: a tu altura y a la vista. */
+  habitantes(): { tipo: "vecino" | "criatura" | "animal"; id: string; x: number; z: number }[] {
+    const c = this.campus; if (!c) return []; const y = this.player.y, a = <T extends "vecino" | "criatura" | "animal">(tipo: T, q: { id: string; x: number; z: number }) => ({ tipo, id: q.id, x: q.x + ORIGEN.x, z: q.z + ORIGEN.z });
+    return [...c.gente.donde().filter((q) => q.visible && Math.abs(q.y - y) < 4).map((q) => a("vecino", q)), ...c.criaturas.lista().filter((q) => q.jinete === "yo" || Math.abs(q.y - y) < 8).map((q) => a("criatura", q)), ...c.animales.donde().filter((q) => q.visible && Math.abs(q.y - y) < 3).map((q) => a("animal", q))];
   }
   get clock() { return this.time; }
   /** La criatura que montas, en coordenadas del mundo: el compañero la ve en su pantalla. */
@@ -1271,19 +1272,9 @@ export class BigEngine {
   }
   /** Los personajes con IA y los vecinos: el mastermind manda la lista y el motor les pone su muñeco en el mundo. */
   syncCharacters(list: readonly WorldCharacter[]): void {
-    const reparto: WorldCharacter[] = CLAROS_BOSQUE.flatMap((claro) => claro.vecinos.map<WorldCharacter>((v, i) => {
-      const id = `bosque-${claro.id}-${i}`, x = claro.x + 2.5 + i * 2.8, z = claro.z - 1.8;
-      return { id, name: v.nombre, role: v.oficio, x, z, brain: "script", who: person({
-        id, name: v.nombre, role: v.oficio, topColor: v.color,
-        bottomColor: claro.capa === "raices" ? "#39324d" : "#495a48",
-        hairColor: i % 2 ? "#463128" : "#775745",
-        brain: { ...LEO.brain, kind: "script", routine: "Atiende un local" },
-      }) };
-    }));
-    const cast = [...list, ...reparto.filter(c => !list.some(persona => persona.id === c.id))];
-    const keep = new Set(cast.map((c) => c.id));
+    const keep = new Set(list.map((c) => c.id));
     for (const [id, item] of [...this.characters]) if (!keep.has(id)) { item.doll.destroy(); this.characters.delete(id); this.encargos.delete(id); }
-    for (const c of cast) {
+    for (const c of list) {
       const have = this.characters.get(c.id);
       const same = have && have.home.x === c.x && have.home.z === c.z, home = { x: c.x, z: c.z }, go = same ? have.go : { x: c.x, z: c.z, wait: 1, walk: 0, ry: 180 };
       if (same && !this.build) { c.x = have.c.x; c.z = have.c.z; } // quien paseaba sigue por donde iba
@@ -1379,7 +1370,7 @@ export class BigEngine {
     this.peers.set(id, { p: state, doll });
   }
   /** BOCADILLO_V1 - dónde cae en la pantalla la cabeza de alguien: el jugador, un personaje o el otro jugador. */
-  above(kind: "player" | "char" | "peer" | "vecino", id?: string): { x: number; y: number; behind: boolean } | null {
+  above(kind: "player" | "char" | "peer" | "vecino" | "criatura" | "animal", id?: string): { x: number; y: number; behind: boolean } | null {
     const cam = this.eye.camera; if (!cam) return null;
     let x: number, y: number, z: number;
     if (kind === "player") { x = this.player.x; y = this.player.y + (this.boat.aboard ? 0.62 : 0) + 2.15; z = this.player.z; }
@@ -1389,6 +1380,12 @@ export class BigEngine {
     } else if (kind === "vecino") {
       const q = this.campus?.gente.donde().find((v) => v.id === id); if (!q?.visible) return null;
       x = q.x + ORIGEN.x; y = q.y + 2.05; z = q.z + ORIGEN.z;
+    } else if (kind === "criatura") {
+      const q = this.campus?.criaturas.lista().find((v) => v.id === id); if (!q) return null;
+      x = q.x + ORIGEN.x; y = q.y + q.alto; z = q.z + ORIGEN.z;
+    } else if (kind === "animal") {
+      const q = this.campus?.animales.donde().find((v) => v.id === id); if (!q?.visible) return null;
+      x = q.x + ORIGEN.x; y = q.y + (q.especie === "vaca" || q.especie === "caballo" ? 2.2 : q.especie === "oveja" || q.especie === "cabra" ? 1.4 : 0.9); z = q.z + ORIGEN.z;
     } else {
       const p = this.peers.get(id ?? ""); if (!p) return null;
       x = p.p.x; y = p.p.y + (p.p.aboard ? 0.62 : 0) + 2.15; z = p.p.z;

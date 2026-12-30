@@ -7,6 +7,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { Hoja, Pantalla } from "../piel-v1/Piel";
 import Permisos from "../permisos-v1/Permisos";
 import { busca, cuantos, cumple, ordena, ORDENES, TIPOS, type Filtro, type Orden, type Pieza, type Tipo } from "./modelo";
+import AccionesPiezas from "./AccionesPiezas";
 import { Cabeza, Dibujo, Ficha, medida, Pestanas, Tarjeta } from "./piezas";
 
 const PARTES: readonly (readonly [Tipo | "total", string])[] = [["total", "Total"], ...TIPOS];
@@ -42,6 +43,7 @@ export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRe
         {lista.length > tope && <button type="button" className="pz-second pt-mas" onClick={() => setTope(tope + TROZO)}>Ver más</button>}
         {!cargando && !lista.length && !aviso && <div className="pz-empty"><BrandMark size={64} casa /><p>{piezas.length ? "No hay nada de este tipo." : "Aún no hay archivos. Lo que subas a Drive o a Conocimiento saldrá aquí."}</p></div>}
       </div>
+      <AccionesPiezas piezas={lista} crear={{ dice: "Subir a Drive", haz: () => bridge?.go("drive") }} onEditar={setAbierta} onCambio={onRefrescar} />
       {hoja === "orden" && <Hoja title="Ordenar por" onClose={() => setHoja(null)}><div className="es-menu">{ORDENES.map(([id, t]) => <button key={id} type="button" aria-pressed={orden === id} onClick={() => { setOrden(id); setBaja(id !== "nombre"); setHoja(null); }}><span className="pt-marca">{orden === id && <Check size={20} />}</span>{t}</button>)}</div></Hoja>}
       {hoja === "mas" && <Hoja title="Archivos" onClose={() => setHoja(null)}><div className="es-menu">
         <button type="button" onClick={() => { setHoja(null); bridge?.go("drive"); }}><Upload size={20} />Subir archivos en Drive</button>

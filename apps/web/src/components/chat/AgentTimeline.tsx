@@ -1,7 +1,9 @@
 // Lo hablado antes con este agente, cosido en orden: cada trozo con su título, su fecha y dos líneas; al tocarlo se lee entero.
 //
+// CHAT_NUEVO_V1 - sale plegado: un chat nuevo está limpio y lo anterior se abre con un toque.
 // UN_CHAT_POR_AGENTE_V1 - solo lee. Renombrar, mover o borrar actúa sobre la conversación entera, como siempre.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, History } from "lucide-react";
 import { piecesOf, type ChatAgent, type Piece } from "../../../../../packages/domain/src/agent-timeline";
 import { captureSession } from "../../api/client";
 import { getThread, readAgentLine, type Thread } from "../../api/threads";
@@ -43,9 +45,9 @@ function Reading({ piece }: { piece: Piece }) {
 
 export function AgentTimeline({ agent, threadId, actions }: { agent: ChatAgent | null; threadId: string | null; actions?: TimelineActions }) {
   const [line, setLine] = useState<{ agent: ChatAgent; pieces: Piece[] } | null>(null);
-  const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false), [vista, setVista] = useState(false);
   const version = actions?.threads.map((t) => t.id + t.title).join() ?? "";
-  useEffect(() => { setOpen(null); setAll(false); }, [agent, threadId]);
+  useEffect(() => { setOpen(null); setAll(false); setVista(false); }, [agent, threadId]);
   useEffect(() => {
     if (!agent) return;
     const session = captureSession(), stop = new AbortController();
@@ -56,11 +58,14 @@ export function AgentTimeline({ agent, threadId, actions }: { agent: ChatAgent |
   const before = useMemo(() => (line?.agent === agent ? line?.pieces ?? [] : []).filter((p) => p.threadId !== threadId), [line, agent, threadId]);
   const own = useRef<HTMLElement>(null), count = before.length;
   // En la portada tiene su propio hueco: se ve primero lo último que hablasteis.
-  useLayoutEffect(() => { if (own.current && !all) own.current.scrollTop = own.current.scrollHeight; }, [count, all]);
+  useLayoutEffect(() => { if (own.current && !all) own.current.scrollTop = own.current.scrollHeight; }, [count, all, vista]);
   if (!count) return null;
+  const puerta = <button type="button" className="at-puerta" aria-expanded={vista} onClick={() => setVista(!vista)}><History size={16} aria-hidden="true" /> Lo que habéis hablado <ChevronDown size={16} aria-hidden="true" /></button>;
+  if (!vista) return <div className="at-cerrada">{puerta}</div>;
   const shown = all ? before : before.slice(-SHOWN), find = (id: string) => before.find((p) => p.id === id)!, thread = (id: string) => actions?.threads.find((t) => t.id === find(id).threadId);
   const row = (p: Piece): Thread => ({ createdAt: p.at, messageCount: p.to - p.from, ...thread(p.id), id: p.id, title: p.title, updatedAt: p.until });
   return <section ref={own} className="agent-timeline" data-open={open ? "true" : undefined} aria-label="Lo que habéis hablado antes">
+    {puerta}
     {before.length > shown.length && <button type="button" className="v2-pill" onClick={() => setAll(true)}>Ver {before.length - shown.length} anteriores</button>}
     <SidebarThreads threads={shown.map(row)} activeThreadId={open} onSelect={(id) => setOpen((now) => (now === id ? null : id))}
       onRename={(id, title) => actions?.rename(find(id).threadId, title)} onPatch={(id, patch) => actions?.patch(find(id).threadId, patch)}

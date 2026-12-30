@@ -32,9 +32,9 @@ export function archivosRoutes({ drive, conocimiento, rag, complete, nombre }: A
   };
   app.get("/permisos", async (c) => { const en = c.req.query("en"); return c.json({ reglas: await drive.permisos.reglas(me(c)), pedidos: await drive.permisos.pedidos(me(c)), ...(en ? await camino(me(c), clave.parse(en)) : {}) }); });
   app.put("/permisos", async (c) => {
-    const who = me(c), i = await read(c, z.strictObject({ en: clave, quien: z.enum(["todos", ...AGENTES]), permisos }));
+    const who = me(c), i = await read(c, z.strictObject({ en: clave, quien: z.enum(["todos", ...AGENTES]), permisos, hasta: z.iso.datetime({ offset: true }).nullable().optional() }));
     await camino(who, i.en);
-    const reglas = await drive.permisos.pone(who, i.en, i.quien, i.permisos as Partial<Record<Operacion, Valor | null>>);
+    const reglas = await drive.permisos.pone(who, i.en, i.quien, i.permisos as Partial<Record<Operacion, Valor | null>>, i.hasta);
     // La memoria se pone al día antes de contestar: cuando la pantalla dice «no», ya es que no.
     await drive.retire(who); await rag.revisaCierres(who);
     return c.json({ reglas });
@@ -69,7 +69,7 @@ export function archivosRoutes({ drive, conocimiento, rag, complete, nombre }: A
   // ---- Neo
   app.post("/preguntar", async (c) => {
     const who = me(c), { pregunta } = await read(c, z.strictObject({ pregunta: z.string().trim().min(2, "¿Qué quieres saber?").max(1000) }));
-    const { hits } = await rag.searchReport(who, pregunta, 10), trozos = hits.map((h, i) => ({ n: i + 1, de: h.sourceName, texto: h.text.slice(0, 1800), clave: /^propio:(.+)$/.exec(h.sourceId) ? `drive:${h.sourceId.slice(7)}` : `empresa:${h.sourceId.replace(/^ficha:/, "")}` }));
+    const { hits } = await rag.searchReport(who, pregunta, 10), trozos = hits.map((h, i) => ({ n: i + 1, de: h.sourceName, texto: h.text.slice(0, 1800), clave: /^propio:(.+)$/.exec(h.sourceId) ? `drive:${h.sourceId.slice(7)}` : h.sourceId.startsWith("pieza:") ? h.sourceId : `empresa:${h.sourceId.replace(/^ficha:/, "")}` }));
     if (!trozos.length) return c.json({ respuesta: "No encuentro nada sobre eso en lo que tus agentes pueden recordar.", fuentes: [] });
     const { respuesta, usados } = await answerFrom(ask(c), pregunta, trozos);
     return c.json({ respuesta, fuentes: trozos.filter((t) => usados.includes(t.n)).map(({ de, texto, clave: k }) => ({ clave: k, nombre: de, dice: texto.replace(/^#+ .*\n+/, "").slice(0, 400) })) });

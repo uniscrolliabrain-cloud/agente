@@ -4,8 +4,55 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Mesa de DJ dentro del juego (sin probar en un móvil real)
+
+- Botón «Mesa de DJ» en Gaming y en su menú: dos platos con scratch, tres bandas, filtro, efectos, SYNC, puntos, bucles, cascos y grabación de la sesión.
+- Al subir una canción, la mesa le saca velocidad, tono, energía, partes y ondas. Todo se puede corregir a mano y se guarda en ese aparato, no en el servidor.
+- El Coach enseña siete ejercicios midiendo lo que haces, y el DJ de código mezcla solo con los mismos mandos.
+- La música sigue sonando al cerrar la mesa y baja cuando habla un personaje o hablas tú.
+- Los pasos y el aterrizaje suenan menos de la mitad.
+
+### Banda sonora, fiesta y canciones con IA (primera versión)
+
+- **Banda sonora**: el DJ de la casa pone música todo el rato según el sitio, la hora, la misión, si vuelas y de qué se habla, y mezcla al cambiar. Se apaga en **Sonido**. Trae nueve canciones propias; las que subas van por delante.
+- **Fiesta** en el Anfiteatro del campus: Marea pincha, la gente baila al golpe de la canción que suena y hay un chill out. Junto a ella, «Pinchar con Marea» abre la mesa.
+- **Crear con IA** en la música de la mesa: canciones de 1 a 4 minutos con Lyria 4, a 10 céntimos de dólar. Solo el fundador, con `ESTUDIO_IA=1` y dentro del tope diario del Estudio. Sin probar con la IA real.
+
+### Biblioteca y filmoteca (primera versión)
+
+- Cinco libros enteros de dominio público, con marca de por dónde vas, y tres películas mudas servidas por Wikimedia Commons. Se entra por el menú o en la puerta de la Biblioteca y del Auditorio. Las películas, sin probar con conexión.
+
+### Un botón para todo, chats limpios y siempre una salida
+
+- Un solo botón redondo flota en cada pantalla: al deslizarlo pasa por crear, editar, borrar y enviar.
+- «Enviar» abre una ventana para mandarlo a un agente (queda escrito en su chat, sin mandar), a una red social o a una zona de la mediateca.
+- «Nuevo chat» abre siempre uno limpio y vuelve a verse en el móvil. Lo hablado antes queda plegado. Si no se puede abrir, se dice y se puede probar otra vez.
+- El botón «Atrás» del móvil cierra lo que haya delante o vuelve a la pantalla anterior, en vez de salir de la app.
+- El buscador se cierra con su cruz o tocando fuera, y las hojas largas no pierden la suya al bajar. Una ficha sin tocar se cierra sin preguntar.
+- En el menú, «Chat» y «Equipo» se deslizan por los nombres de tus agentes: tocar abre su chat.
+- «Mi perfil» se abre en tu perfil, con tu muro debajo.
+
+### Ajustes: Espacio de juegos se desliza
+
+- En el móvil ya se llega a todos los campos y al botón. Antes la ventana cortaba lo que no cabía.
+
+### Patrimonio: la Sala (sin probar con IA real)
+
+- Nueva «Sala» en Patrimonio: preguntar, explorar lo unido, aceptar ideas y decisiones con su prueba, hacer mapas, mesas y expedientes, leer carpetas enteras, repasar y guardar versiones de todo.
+- Una frase pone a trabajar a varios agentes, cada uno en su rama y con nota, y la persona elige.
+- Los agentes y diez SOP nuevos pueden hacer lo mismo, con los mismos permisos. Aceptar y borrar para siempre es de la persona.
+- Drive enseña las versiones guardadas de un archivo cuando Damask está conectado.
+
 - Slow ya no se para cuando no hay nadie: acaba las notas pendientes con sus topes de siempre. Los agentes siguen dormidos hasta que alguien les hable o suene una alarma.
 - Lo que Slow propone llega solo al Kernel y espera el «sí» de la persona. Hace falta configurar qué rol lo ejecuta.
+
+### Todos los personajes del juego están vivos
+
+- La gente del campus, los de la orilla, los vecinos del bosque y de las raíces, las criaturas y los animales contestan con IA cuando les hablas. Acercarse no gasta: saludan con una frase escrita.
+- Cada uno tiene su historia, su conflicto, lo que quiere y su voz. Se cambia todo, también su prompt, en **Personajes**, y se guarda con el mundo.
+- Todos hablan con las voces propias del servidor, que no cuestan. Se reparten las 22 y cada animal tiene la suya, también al saludar.
+- Tus agentes trabajan contigo sin salir del juego: contestan con su chat de siempre y queda en su historial. Si uno te pasa con otro, viene hacia ti.
+- Contesta quien nombras, con quien venías hablando o quien tienes más cerca. La gente del campus también te sigue, te espera y te lleva.
 
 ### Traducción
 

@@ -174,12 +174,12 @@ test("el mastermind reparte la IA: solo los de cerca hablan con su memoria y su 
   failing.setCharacters(chars);
   const fallback = await failing.say("mcp-nico", "¿dónde está el muelle?", "Estás en el prado.");
   assert.equal(fallback!.accion, "faro"); assert.ok(fallback!.decir.length > 5);
-  // Un personaje sencillo (script) ni siquiera llama al modelo.
-  const simple = new Mastermind({ playerName: "Leo", onLine: () => {}, onAction: () => {}, model: async () => { throw new Error("no debería llamarse"); } });
+  // Uno de rutina sencilla (script) también piensa: la rutina es solo su cuerpo.
+  const simple = new Mastermind({ playerName: "Leo", onLine: () => {}, onAction: () => {}, model: async () => '{"decir":"Pienso","accion":null}' });
   const built = pieceFor("vecino", { x: SPAWN.x + 2, z: SPAWN.z, ry: 0 }, 0, "v-red")!;
   const vecino = charactersFromBuilt([built])[0]!; vecino.brain = "script";
   simple.setCharacters([vecino]);
-  assert.equal((await simple.say("v-red", "hola", "prado"))!.accion, null);
+  assert.equal((await simple.say("v-red", "hola", "prado"))!.decir, "Pienso");
   // Y una línea de otro jugador se recuerda.
   const ctx = contextForPlayer({ heading: "Prado", at: "Punto de partida", playerName: "Leo", quest: "El tesoro del lago: Coge una concha" });
   assert.ok(ctx.includes("Leo") && ctx.includes("tesoro"));

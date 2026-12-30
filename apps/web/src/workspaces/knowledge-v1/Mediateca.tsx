@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { FileText, Film, Image as ImageIcon, Music, Play, Search, Upload, X } from "lucide-react";
 import { COLLECTIONS, READING, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
+import Acciones from "../piel-v1/Acciones";
+import { deDireccion } from "../piel-v1/envio";
 import "./mediateca.css";
 
 type Filter = Collection | "todo";
@@ -152,6 +154,9 @@ export default function Mediateca() {
       </div>
 
       {dragging && <div className="mt-drop"><Upload size={28} /> Suelta para subir{filter !== "todo" ? ` a ${labelOf(filter)}` : ""}</div>}
+      {!loading && !error && <Acciones nombre="la mediateca" crear={{ dice: "Subir", haz: () => input.current?.click() }} cosas={visible.map(m => ({ id: m.id, nombre: m.title, detalle: `${labelOf(m.collection)} · ${size(m.size)}` }))}
+        editar={id => setOpen(items.find(m => m.id === id) ?? null)}
+        enviar={id => { const m = items.find(x => x.id === id)!; return { titulo: m.title, texto: [m.description, `Está en la mediateca, en ${labelOf(m.collection)}.`].filter(Boolean).join("\n"), mime: m.mimeType, archivo: deDireccion(m.url, m.name, m.mimeType) }; }} />}
       {open && <Viewer item={open} onClose={() => setOpen(null)} onSaved={next => { setItems(xs => xs.map(x => x.id === next.id ? next : x)); setOpen(next); }} />}
     </section>
   );

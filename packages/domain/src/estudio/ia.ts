@@ -12,10 +12,12 @@ export const VIDEOS_IA: readonly { id: ModeloVideo; nombre: string; modelo: stri
   { id: "grok", nombre: "Grok Imagine", modelo: "x-ai/grok-imagine-video-1.5-lite", precio: 0.03, calidad: "720p", min: 2, max: 15 },
   { id: "muse", nombre: "Muse Video 2", modelo: "meta/muse-video-2", precio: 0.08, calidad: "720p", min: 4, max: 15 },
 ];
+/** MUSICA_IA_V1 - canciones enteras. Se cobra por canción, dure lo que dure; precio mirado el 30-12-2026. */
+export const CANCION_IA = { nombre: "Lyria 4", modelo: "google/lyria-4", precio: 0.1 } as const;
 export type Forma = "1:1" | "16:9" | "9:16";
 export const formaDe = (ancho: number, alto: number): Forma => ancho / alto > 1.2 ? "16:9" : ancho / alto < 0.84 ? "9:16" : "1:1";
 export const centimos = (usd: number) => `${(usd * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} cént. de dólar`;
-/** Lo más que se gasta en un día entre dibujos y vídeos. */
+/** Lo más que se gasta en un día entre dibujos, vídeos y canciones. */
 export const TOPE_DIA = 5;
 /** Lo que el chat puede pedir por su cuenta: el dibujo más barato y clips cortos. */
 export const SEGUNDOS_CHAT = 6;

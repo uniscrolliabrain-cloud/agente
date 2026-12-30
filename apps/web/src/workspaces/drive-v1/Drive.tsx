@@ -1,12 +1,15 @@
 // DRIVE_V1 - los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, Download, FilePlus2, FileText, FolderInput, FolderPlus, Layers, MoreVertical, Pencil, Plus, RotateCcw, Search, Share2, Sheet, Star, Trash2, Upload, X } from "lucide-react";
+import { ChevronRight, Download, FilePlus2, FileText, FolderInput, FolderPlus, History, Layers, MoreVertical, Pencil, RotateCcw, Search, Share2, Sheet, Star, Trash2, Upload, X } from "lucide-react";
 import { askDrive, askItem, changeItem, createDoc, createFolder, emptyTrash, eraseItem, joinPdf, listDrive, openItem, runDrive, undoDrive, uploadToDrive, type DriveItem, type DriveList, type DrivePlan, type DriveUndo, type DriveView } from "../../api/espacio";
 import { useAppBridge } from "../../lib/app-bridge";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
 import { Compartir, Elegir, Icono, Mover } from "./hojas";
 import { freshName, lineOf, lookOf, sizeOf, sorted } from "./modelo";
+import Versiones from "./Versiones";
+import Acciones from "../piel-v1/Acciones";
+import { envioDe } from "./enviar";
 import "../piel-v1/espacio.css";
 
 const Documento = lazy(() => import("./Documento")), LectorPdf = lazy(() => import("./LectorPdf"));
@@ -15,7 +18,7 @@ const VIEWS: [DriveView, string][] = [["carpeta", "Mi Drive"], ["recientes", "Re
 export type Only = "documentos" | "pdf";
 type Up = { key: string; name: string; part: number; bad?: string; stop: () => void };
 type Told = { text: string; items?: DriveItem[]; plan?: DrivePlan; undo?: DriveUndo };
-type Sheet_ = { do: "nuevo" } | { do: "menu" | "compartir" | "mover" | "borrar"; item: DriveItem } | { do: "nombre"; item?: DriveItem; doc?: boolean } | { do: "unir" } | { do: "vaciar" };
+type Sheet_ = { do: "nuevo" } | { do: "menu" | "compartir" | "mover" | "borrar" | "versiones"; item: DriveItem } | { do: "nombre"; item?: DriveItem; doc?: boolean } | { do: "unir" } | { do: "vaciar" };
 
 export async function download(item: DriveItem) { const { enlace } = await openItem(item); if (!enlace) throw new Error("No se puede descargar aquí"); const a = document.createElement("a"); a.href = `${enlace}&descargar=1`; a.download = item.name; document.body.append(a); a.click(); a.remove(); }
 
@@ -67,7 +70,7 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
   );
   return (
     <Pantalla className="es-root">
-      <Cabecera title={only === "pdf" ? "PDF" : only ? "Documentos" : "Drive"} star onBack={() => folder && data?.camino.length ? go("carpeta", data.camino.length > 1 ? { id: data.camino.at(-2)!.id, de: folder.de } : null) : bridge?.go("today")} action={canAdd ? <button type="button" className="pz-round" aria-label="Añadir" onClick={() => setSheet(only === "documentos" ? { do: "nombre", doc: true } : { do: "nuevo" })}><Plus size={22} /></button> : null} />
+      <Cabecera title={only === "pdf" ? "PDF" : only ? "Documentos" : "Drive"} star onBack={() => folder && data?.camino.length ? go("carpeta", data.camino.length > 1 ? { id: data.camino.at(-2)!.id, de: folder.de } : null) : bridge?.go("today")} action={null} />
       {!only && <nav className="es-tabs" aria-label="Partes de Drive">{VIEWS.map(([k, label]) => <button key={k} type="button" aria-current={view === k && !text.trim() ? "page" : undefined} onClick={() => go(k)}>{label}</button>)}</nav>}
       <div className="es-body">
         <label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={only === "pdf" ? "Buscar en tus PDF" : only ? "Buscar en tus documentos" : "Buscar en tus archivos"} aria-label={only === "pdf" ? "Buscar PDF" : only ? "Buscar documentos" : "Buscar en Drive"} enterKeyHint="search" />{text && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setText("")}><X size={18} /></button>}</label>
@@ -87,6 +90,11 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
         </Hecho>}
       </Pedir>}
 
+      {data && !ai.busy && <Acciones nombre={only === "pdf" ? "tus PDF" : only ? "tus documentos" : "Drive"} {...(canAdd ? { crear: { dice: only === "documentos" ? "Documento nuevo" : "Añadir", haz: () => setSheet(only === "documentos" ? { do: "nombre", doc: true } : { do: "nuevo" }) } } : {})}
+        cosas={items.map((n) => ({ id: n.id, nombre: n.name, detalle: lineOf(n) }))}
+        {...(mine ? { editar: (id: string) => { const n = items.find((x) => x.id === id); if (n) { if (n.kind === "documento" && !n.trashedAt) onOpen(n); else setSheet({ do: n.trashedAt ? "menu" : "nombre", item: n }); } },
+          borrar: { aviso: () => view === "papelera" ? "Se borra para siempre y no se podrá recuperar." : "Va a la papelera. Desde ahí puedes recuperarlo.", haz: async (id: string) => { if (view === "papelera") await eraseItem(id); else await changeItem(id, { papelera: true }); await load(); } } } : {})}
+        enviar={(id) => envioDe(items.find((x) => x.id === id)!)} />}
       {sheet?.do === "nuevo" && <Hoja title="Añadir" onClose={() => setSheet(null)}><div className="es-menu">
         <button type="button" onClick={() => pick.current?.click()}><Upload size={20} />{only === "pdf" ? "Subir un PDF" : "Subir archivos"}</button>
         {!only && <><button type="button" onClick={() => setSheet({ do: "nombre", doc: true })}><FilePlus2 size={20} />Documento nuevo</button>
@@ -100,6 +108,7 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
       {sheet?.do === "unir" && <Elegir title="Unir PDF" action="Unir en este orden" many accept={(n) => n.mime === "application/pdf"} onClose={() => setSheet(null)} onPick={(all) => void act(async () => { onOpen(await joinPdf(all.map((n) => n.id), freshName("PDF unido", data?.items.map((n) => n.name.replace(/\.pdf$/i, "")) ?? []), here)); })} />}
       {sheet?.do === "borrar" && <Seguro title="¿Borrar para siempre?" text={`«${sheet.item.name}»${sheet.item.kind === "carpeta" ? " y todo lo de dentro" : ""} no se podrá recuperar.`} action="Borrar para siempre" busy={busy} onClose={() => setSheet(null)} onYes={() => void act(() => eraseItem(sheet.item.id))} />}
       {sheet?.do === "vaciar" && <Seguro title="¿Vaciar la papelera?" text="Todo lo que hay en ella se borra y no se podrá recuperar." action="Vaciar" busy={busy} onClose={() => setSheet(null)} onYes={() => void act(emptyTrash)} />}
+      {sheet?.do === "versiones" && <Versiones item={sheet.item} onClose={() => setSheet(null)} onCambio={() => void load()} />}
       {sheet?.do === "menu" && (() => { const n = sheet.item; return <Hoja title={n.name} onClose={() => setSheet(null)}><div className="es-menu">
         {n.trashedAt ? <>
           <button type="button" onClick={() => void act(() => changeItem(n.id, { papelera: false }))}><RotateCcw size={20} />Recuperar</button>
@@ -107,6 +116,7 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
         </> : <>
           {n.kind !== "carpeta" && <button type="button" onClick={() => { setSheet(null); setTold(null); void ai.run(async (signal) => setTold({ text: (await askItem(n, "", signal)).respuesta }), setBad); }}><FileText size={20} />Resumir con la IA</button>}
           {n.kind === "archivo" && <button type="button" onClick={() => void act(() => download(n))}><Download size={20} />Descargar</button>}
+          {n.kind === "archivo" && n.mio && <button type="button" onClick={() => setSheet({ do: "versiones", item: n })}><History size={20} />Versiones guardadas</button>}
           {n.mio && <>
             <button type="button" onClick={() => setSheet({ do: "compartir", item: n })}><Share2 size={20} />Compartir</button>
             <button type="button" onClick={() => setSheet({ do: "nombre", item: n })}><Pencil size={20} />Cambiar el nombre</button>
@@ -137,6 +147,7 @@ function Visor({ item, onBack }: { item: DriveItem; onBack: () => void }) {
       <Cabecera title={item.name} eyebrow={lineOf(item)} onBack={onBack} action={<button type="button" className="pz-round" aria-label="Descargar" onClick={() => void download(item).catch((e: unknown) => setBad(said(e)))}><Download size={20} /></button>} />
       {bad && <div className="es-body"><p className="pz-error" role="alert">{bad}</p></div>}
       <div className="es-view">{url && (look === "foto" ? <img src={url} alt={item.name} /> : look === "video" ? <video src={url} controls playsInline /> : look === "audio" ? <audio src={url} controls /> : look === "texto" ? <iframe src={url} title={item.name} sandbox="" /> : <div className="pz-empty"><Icono item={item} /><p>Este tipo de archivo no se puede ver aquí.</p><button type="button" className="pz-main" onClick={() => void download(item).catch((e: unknown) => setBad(said(e)))}><Download size={19} /> Descargar</button></div>)}</div>
+      <Acciones nombre={item.name} sola cosas={[{ id: item.id, nombre: item.name }]} {...(item.mio ? { borrar: { aviso: () => "Va a la papelera de tu Drive. Desde ahí puedes recuperarlo.", haz: async (id: string) => { await changeItem(id, { papelera: true }); onBack(); } } } : {})} enviar={() => envioDe(item)} />
       {readable && <Pedir hint="Pregunta sobre este archivo" busy={ai.busy} onStop={ai.stop} chips={["Resúmelo", "¿Qué es lo importante?"]} onAsk={(q) => { setAnswer(""); setBad(""); void ai.run(async (signal) => setAnswer((await askItem(item, q, signal)).respuesta), setBad); }}>{answer && <Hecho actions={<button type="button" className="pz-second" onClick={() => setAnswer("")}>Vale</button>}>{answer}</Hecho>}</Pedir>}
     </Pantalla>
   );

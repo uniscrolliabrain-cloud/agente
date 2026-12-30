@@ -16,7 +16,7 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `live/characters.ts` | Personajes con IA y MCP: guías del mundo, perfil, RAG diminuto, respuesta local sin modelo, cerebro y `Mastermind` (reparte la IA entre los que tienes cerca, con memoria y capacidades) |
 | `live/quests.ts` | Misiones, escapes y búsquedas del tesoro: pasos, respuestas sin distinguir tildes, avance con lo que pasa en el mundo y misiones puestas por la familia |
 | `live/sound-rules.ts` | Librería de 26 efectos (receta de ondas, sin archivos de otros), tabla de inteligencia sonora (paso por superficie, coger, rebote, cofre, pájaro, grillo…) y temas de ambiente |
-| `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 12 pistas (60 MB) en IndexedDB |
+| `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 80 pistas (60 MB) en IndexedDB |
 | `live/voices.ts` | Voces propias del servidor para los personajes (PCM 24 kHz) con voz del navegador de repuesto; micrófono por frase con `ConversationEar`; `characterModel` llama a `/api/mundos/personaje` |
 | `live/coop.ts` | Sala de dos jugadores: código de 4 a 8 letras, estado del muñeco, voz WebRTC P2P y lo que dice un personaje IA para los dos |
 | `live/SpeechBubble.tsx` | Bocadillo sobre la cabeza de quien habla, escrito con el mismo `useTypewriter` y `.stream-cursor` del chat |
@@ -109,7 +109,7 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 ### Sonido: música subida, ambiente e inteligencia sonora
 - [x] Panel **Sonido**: volúmenes de general, ambiente/música, efectos y voces; interruptor de inteligencia sonora; selector de música de ambiente (automática según sitio y hora, o prado, lago, bosque, isla, montaña, noche).
 - [x] Temas de ambiente procedurales (escala, notas suaves y sonidos naturales de la propia librería: pájaro, grillo, viento, lago, bosque).
-- [x] **Subir música**: hasta 12 pistas de 60 MB guardadas en este navegador (IndexedDB, `TrackLibrary`); se ponen en bucle al volumen de ambiente y se pueden borrar. Si el navegador no deja guardar, viven en memoria.
+- [x] **Subir música**: hasta 80 pistas de 60 MB guardadas en este navegador (IndexedDB, `TrackLibrary`); se ponen en bucle al volumen de ambiente y se pueden borrar. Si el navegador no deja guardar, viven en memoria.
 - [x] **Librería de efectos** con 26 sonidos sintetizados con WebAudio desde recetas puras (`SOUND_LIBRARY`), ordenados por categoría y tocables a mano.
 - [x] **Inteligencia sonora**: el motor manda eventos semánticos (`onSound`) y `soundFor`/`stepSound`/`pickSound` eligen el sonido: paso por hierba, madera, arena, piedra o agua; salto, aterrizaje, salpicadura, remo, tala, coger seta/flor/concha, rebote, tirolina, trepar, planta de luz, burbuja; y sonidos naturales de fondo (pájaros de día, grillos de noche, lago junto al agua).
 - Parcial: los efectos usan ondas y ruido filtrado; no hay archivos de audio de terceros ni música grabada propia. La música subida se guarda por navegador, no se sincroniza entre aparatos.
@@ -205,7 +205,6 @@ El Campus AgntiaPro vive en `live/campus/`: edificios con interior, vecinos, ani
 - **Cambiar una zona:** en **Construir**, «Quitar…» despeja la zona donde estás para poner la tuya, y «Devolver…» la recupera. Lo construido no se toca.
 - **Las piezas tienen cuerpo** (`bodyOf`): no se atraviesan, y a las de techo plano se sube de un salto. Dentro de un edificio guardan su piso en `y`.
 - **Suelo:** en el motor se usa siempre `this.alto(x, z)` o `walkY`, nunca `heightAt`, o el jugador se hunde en el campus. `worldgen.ts` no se toca: cambiaría los mundos guardados.
-- `MENTES_ENCENDIDAS` sigue en `false`: vecinos y criaturas no llaman a ningún modelo.
 
 **Falta:** medir la fluidez en un móvil real. Al despejar una zona, su gente y sus animales siguen ahí.
 
@@ -215,7 +214,7 @@ Muse, Bruma, Umbral, Vértice y Elia viven en la orilla oeste del lago, al norte
 
 - **Datos:** `live/campus/orilla-datos.ts` (casas y dónde caben) y `gente-datos.ts` (aspecto). Los identificadores internos `claude`, `gemini` y `gpt` son Bruma, Vértice y Umbral; no se cambian porque los usan los despachos.
 - **Sitio:** cada mundo busca el trozo llano más cercano a la orilla. No se guarda nada: el mismo mundo da siempre el mismo sitio, también si se construye al lado.
-- **Elia habla** con su chat de siempre (`/api/elia`), por texto o por micro, a menos de 9 m. Es privado: no se manda a la sala de dos. Si avisa de un peligro, el texto se queda en pantalla hasta cerrarlo. Los demás todavía no hablan y el juego lo dice.
+- **Elia habla** con su chat de siempre (`/api/elia`), por texto o por micro, a menos de 9 m. Es privado: no se manda a la sala de dos. Si avisa de un peligro, el texto se queda en pantalla hasta cerrarlo. Los demás contestan como cualquier personaje (abajo, MENTES_V1).
 - **Rodaje:** vecinos y criaturas entran en la toma y vuelven a su sitio al acabar; las cámaras no atraviesan paredes. El compañero de sala ve la criatura que montas.
 
 Pruebas: `npx tsx --test apps/web/tests/orilla.test.ts`
@@ -234,6 +233,18 @@ Cada habitante escribe su semana una vez, con IA, y el juego solo la lee: no gas
 Pruebas: `npx tsx --test apps/web/tests/semana.test.ts`
 
 Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
+
+## Todos piensan (MENTES_V1) y tus agentes trabajan aquí (EQUIPO_EN_JUEGO_V1)
+
+- **Quién es cada uno:** `live/mentes.ts` (historia, conflicto, motivos, carácter, prompt, saludo y voz). `live/seres.ts` los junta. Es el punto de partida; lo de Muse, Bruma, Vértice y Umbral es provisional hasta que lo escriban ellos.
+- **Dónde se guarda lo cambiado:** los muñecos pasan a ser piezas del mundo; la gente del campus, las raíces, las criaturas y los animales van en `settings.mentes`. El conflicto es `brain.conflict`, opcional: los mundos de antes siguen valiendo.
+- **Gasto:** acercarse no llama a ningún modelo. Solo se pregunta cuando la persona habla (`/api/mundos/personaje`, con el filtro de cuidado).
+- **Voces:** las 22 propias del servidor (Pocket TTS, sin coste). Las de la gente y las criaturas, en su ficha de `mentes.ts`; las de los animales, en `VOCES_ANIMALES`.
+- **Quién contesta:** `quienContesta`. A quien nombras al empezar o al final; si no, con quien hablabas hace menos de 40 s; si no, el más cercano. Alcance: 16 m los guías, 8 la gente, 9 las criaturas y 3,5 los animales.
+- **Tus agentes:** `hooks/useAgenteJuego.ts` abre su chat de siempre y manda por él; el juego lo recibe en `useAppBridge().equipo`. No hay otro chat ni otro historial. Solo con quien el servidor deje hablar; los demás, y todos en el espacio de los niños, son personajes que charlan y no ven nada de la empresa.
+- Un «sígueme» corto mueve al agente y no gasta un turno. Lo hablado con ellos y con Elia no se manda a la sala de dos.
+
+Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 
 ## Personajes que hacen caso y su ficha (ACOMPAÑAR_V1, GUION_V1, VOZ_FX_V1)
 
@@ -264,3 +275,21 @@ Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
 Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
 - **Rodaje**: `RodajePanel.tsx` usa los mismos botones; `live/girar.ts` tumba la pantalla donde el móvil lo permite.
 - El suelo no se esculpe ni se pinta: esas herramientas están en `WITHOUT` y no se enseñan.
+
+## Mesa de DJ (30 dic 2026)
+
+- **Dónde**: el código está en `apps/web/src/dj/` y el análisis de canciones en `packages/domain/src/dj/`. `GranMundo.tsx` solo la abre (`abreDj`) y la cierra (`cierraDj`).
+- **Motor** (`motor.ts` + `plato.js`): cada plato es un AudioWorklet. Abierta, sale por `mainOut`; cerrada y sonando, por `musicOut`, para que obedezca al volumen de música y baje con las voces.
+- **Canciones** (`canciones.ts`): usa la misma `TrackLibrary` del panel Sonido; la ficha va junto a la pista. Nunca se suben al repo ni al servidor.
+- **DJ de código** (`pincha.ts`): mueve los mismos mandos que la persona. Si alguien toca algo, le deja la mesa.
+- **Coach** (`coach.ts`): siete retos que miran números de verdad (desfase, velocidad, graves).
+- **Banda sonora** (`banda.ts`): `gustoDe` traduce el momento (sitio, hora, misión, vuelo, fiesta, lo que dices) en qué música pega y `cuantoPega` puntúa cada canción. Cambia solo si el momento dura 6 s y la canción no pega, y descansa 25 s. De lejos, la fiesta suena apagada.
+- **Fiesta** (`live/campus/fiesta.ts`): `cabina` son las formas fijas del anfiteatro; `Fiesta`, el público, los focos y la pantalla, solo a menos de 90 m. Marea es una vecina con `fijo` en `gente-datos.ts`. El público va según la calidad: 13, 9 o 5.
+- **Canciones con IA**: `apps/server/src/musica-ia.ts` (`/api/musica`) y `compone` en `estudio-app.ts`; en la app, `dj/crea.ts` y `dj/Crear.tsx`. Lo hecho espera una hora en memoria hasta que el móvil lo recoge.
+- **Falta**: separar voz, batería y bajo; mesa pro.
+
+## Biblioteca y filmoteca (30 dic 2026)
+
+`apps/web/src/cultura/`. Los textos están en `apps/web/public/biblioteca/`, con su origen en `LICENCIAS.md`; las películas se ven con el reproductor de Wikimedia Commons. Solo entra lo que es de dominio público en España: autor muerto hace más de 80 años, y también quien tradujo o anotó.
+
+Pruebas: `npx tsx --test apps/web/tests/mesa-dj.test.ts`

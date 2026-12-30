@@ -7,6 +7,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { useTalkTo } from "../../hooks/useTalkTo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
 import { Pedir, said } from "../piel-v1/Pedir";
+import Acciones from "../piel-v1/Acciones";
 import { borrador, busca, cambios, csv, escrito, euros, impuestos, MODULOS, puede, total } from "./modelo";
 import { Avance, Extras, type Contacto } from "./Extras";
 import { nombreVista, Vista } from "./Vistas";
@@ -46,7 +47,7 @@ export default function Fichas({ modulo }: { modulo: ModuloId }) {
   const line = (f: Ficha) => m.resumen.map((id) => { const s = escrito(m.campos.find((c) => c.id === id)!, f.datos[id], names); return s && id === m.cuenta ? `Hay ${s}` : s; }).concat(modulo === "facturas" ? [euros(impuestos(f.datos).total)] : []).filter(Boolean).join(" · ");
   return (
     <Pantalla className="es-root">
-      <Cabecera title={m.nombre} star onBack={() => bridge?.go("apps")} action={data && <button type="button" className="pz-round" aria-label={`Añadir ${m.uno}`} onClick={() => setOpen("nueva")}><Plus size={22} /></button>} />
+      <Cabecera title={m.nombre} star onBack={() => bridge?.go("apps")} action={null} />
       <nav className="es-tabs" aria-label={`Partes de ${m.nombre}`}>{PARTES.map(([k, label]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => { setParte(k); setEstado(""); }}>{label}</button>)}</nav>
       <div className="es-body">
         <div className="vi-busca"><label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Buscar en ${m.nombre.toLowerCase()}`} aria-label={`Buscar en ${m.nombre}`} enterKeyHint="search" />{text && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setText("")}><X size={18} /></button>}</label>{parte === "abiertas" && <button type="button" className="vi-cambia" aria-pressed={!lista} aria-label={lista ? `Ver ${nombreVista(modulo)}` : "Ver como lista"} onClick={() => eligeLista(!lista)}>{lista ? <LayoutGrid size={19} /> : <List size={19} />}</button>}</div>
@@ -68,6 +69,11 @@ export default function Fichas({ modulo }: { modulo: ModuloId }) {
         {data && !shown.length && <div className="pz-empty"><p>{text.trim() ? "No encuentro nada con eso." : parte === "archivadas" ? "No hay nada archivado." : parte === "cerradas" ? "Aún no hay nada terminado." : m.vacio}</p>{parte === "abiertas" && !text.trim() && <button type="button" className="pz-main" onClick={() => setOpen("nueva")}><Plus size={18} /> Añadir {m.uno}</button>}</div>}
       </div>
       {talk && data && <Pedir hint={`Pídeselo a LAIA`} busy={false} chips={HINTS[modulo]} onAsk={(q) => talk(`En ${m.nombre}: ${q}`)} />}
+      {data && <Acciones nombre={m.nombre} crear={{ dice: `Añadir ${m.uno}`, haz: () => setOpen("nueva") }} cosas={inside.map((f) => ({ id: f.id, nombre: f.nombre, detalle: [f.estado, line(f)].filter(Boolean).join(" · ") }))}
+        editar={(id) => { const f = all.find((x) => x.id === id); if (f) setOpen(f); }}
+        borrar={{ aviso: (c) => all.find((f) => f.id === c.id)?.archivada ? "Se borra para siempre y no se podrá recuperar." : "Se guarda en «Archivado». Desde ahí puedes recuperarlo o borrarlo para siempre.",
+          haz: async (id) => { const f = all.find((x) => x.id === id); if (!f) return; if (f.archivada) { await eraseFicha(modulo, id); await load(); } else put(await changeFicha(modulo, f, { archivada: true })); } }}
+        enviar={(id) => { const f = all.find((x) => x.id === id)!; return { titulo: f.nombre, texto: [`${m.nombre}. ${f.estado}.`, ...m.campos.flatMap((c) => { const s = escrito(c, f.datos[c.id], names); return s ? [`${c.nombre}: ${s}`] : []; })].join("\n") }; }} />}
       {open && data && <Editor key={open === "nueva" ? "nueva" : open.id} modulo={modulo} ficha={open === "nueva" ? undefined : open} dirige={data.dirige} clientes={clientes} onClose={() => setOpen(null)} onSaved={(f, stay) => { put(f); setOk(null); setOpen(stay ? f : null); }} onGone={() => { setOpen(null); void load(); }} onNext={(p) => { setOpen(null); setNext(p); }} />}
       {next && data && <Editor key={`sigue-${next.a}`} modulo={next.a} inicio={next} dirige={data.dirige} clientes={clientes} onClose={() => setNext(null)} onSaved={(f) => { if (next.a === modulo) put(f); else setOk(next.a); setNext(null); }} onGone={() => setNext(null)} />}
     </Pantalla>
@@ -85,7 +91,9 @@ function Editor({ modulo, ficha, inicio, dirige, clientes, onClose, onSaved, onG
     if (!ficha) { onSaved(await createFicha(modulo, { id, nombre: name.trim(), estado: state, datos: r.datos })); return; }
     onSaved(await changeFicha(modulo, ficha, { ...(name.trim() !== ficha.nombre ? { nombre: name.trim() } : {}), ...(state !== from ? { estado: state } : {}), ...(Object.keys(r.datos).length ? { datos: r.datos } : {}) }));
   });
-  const leave = () => dirty && !busy ? setAsk("salir") : onClose();
+  // Una ficha nueva puede venir ya empezada (columna, cliente…): si no se ha escrito nada, se sale sin preguntar.
+  const [abre] = useState(() => JSON.stringify([name, state, draft])), tocada = dirty && JSON.stringify([name, state, draft]) !== abre;
+  const leave = () => tocada && !busy ? setAsk("salir") : onClose();
   if (ask) return <Hoja title={ask === "salir" ? "¿Salir sin guardar?" : "¿Borrar para siempre?"} onClose={() => setAsk(null)}><p className="pz-quiet">{ask === "salir" ? "Se perderá lo que has cambiado." : `«${ficha?.nombre}» no se podrá recuperar.`}</p>{bad && <p className="pz-error" role="alert">{bad}</p>}<div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => ask === "salir" ? onClose() : void run(async () => { await eraseFicha(modulo, ficha!.id); onGone(); })}>{ask === "salir" ? "Salir sin guardar" : "Borrar para siempre"}</button><button type="button" className="pz-second" onClick={() => setAsk(null)}>No, seguir aquí</button></div></Hoja>;
   const own = clientes.find((c) => c.id === ficha?.datos.cliente), tel = String(ficha?.datos.telefono ?? own?.telefono ?? ""), mail = String(ficha?.datos.correo ?? own?.correo ?? ""), after = ficha && !dirty ? sigue(modulo, ficha) : null, tax = modulo === "facturas" ? cambios(m, {}, draft) : null;
   return (

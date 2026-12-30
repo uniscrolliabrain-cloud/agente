@@ -9,7 +9,7 @@ import { prepara } from "../../../voz-fx/cadena";
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
-import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
+import { BookOpen, BrainCircuit, Clapperboard, Disc3, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PartyPopper, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import personThumb from "../assets/personaje.webp";
 import type { ActionResult, CharacterDraft, SceneSettings, World, WorldAction, WorldEntity } from "../contracts";
@@ -29,7 +29,7 @@ import { EXCURSIONES_BOSQUE, dentroExcursion, paradaCercana, type ExcursionBosqu
 import { CARTA_DEL_ALAMO, COLORES_CARTA, PISTAS_CARTA } from "./bosque-cartas";
 import { EXCURSION_ARCHIVO, GLIFOS_ARCHIVO, MISION_ARCHIVO, TALLAS_ARCHIVO, type GlifoArchivo } from "./bosque-archivo";
 import { ESTACION_CARTA, ESTACIONES_BOSQUE, siguienteEstacion, type EstacionBosque } from "./bosque-estaciones";
-import { capability, contextForPlayer, esDelCuerpo, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, mergeCharacters, profileOf, type WorldCharacter } from "./characters";
+import { capability, contextForPlayer, esDelCuerpo, MASTERMIND_TRAINING, Mastermind, MCP_CAPABILITIES, profileOf, type WorldCharacter } from "./characters";
 import { CoopRoom, normalizeRoomCode, type RoomStatus } from "./coop";
 import { newId, PERSON, person } from "./doc";
 import { girar, soltarGiro, tumbado } from "./girar";
@@ -40,11 +40,23 @@ import { advance, allQuests, currentStep, customQuest, emptyProgress, startQuest
 import { GameAudio, TrackLibrary, type SoundSettings, type TrackInfo } from "./sound";
 import { ambientFor, AMBIENT_THEMES, libraryByCategory, type AmbientId } from "./sound-rules";
 import { LETRA_MS, SpeechBubble } from "./SpeechBubble";
+import { ELIA, GRUPOS, habitanteRamal, LEJOS, nombreBosque, quienContesta, reparto, seresDelCampus, sinMarcas, soloOrden, vaEnMentes } from "./seres";
+import { useAppBridge } from "../../../lib/app-bridge";
+import { personOf } from "../../agenda-v1/model";
 import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices, type GameVoiceInfo } from "./voices";
 import { worldsFor } from "./worlds";
 import type { StageHandle } from "./RodajePanel";
+import type { Banda, Momento } from "../../../dj/banda";
+import type { SesionDJ } from "../../../dj/sesion";
+import { PISTA } from "./campus/fiesta";
+import { ORIGEN } from "./campus/plano";
 
+const ProfessionalSheet = lazy(() => import("../../agenda-v1/ProfessionalSheet").then((m) => ({ default: m.ProfessionalSheet })));
+/** Si el jugador quiere banda sonora, en este aparato. */
+const BANDA = "agntia.juego.banda";
+const Cultura = lazy(() => import("../../../cultura/Cultura"));
 const RodajePanel = lazy(() => import("./RodajePanel"));
+const MesaDJ = lazy(() => import("../../../dj/MesaDJ"));
 const FichaPersonaje = lazy(() => import("./FichaPersonaje"));
 const ORDER: ("auto" | Quality)[] = ["auto", "alta", "media", "baja"];
 const NAMES: Record<string, string> = { auto: "Calidad: sola", alta: "Calidad: alta", media: "Calidad: media", baja: "Calidad: baja" };
@@ -63,9 +75,13 @@ const FIRST = ["Casa", "Árbol", "Coche", "Vecino", "Cabaña", "Castillo", "Bosq
 const OWN_ASSETS = [{ id: "gran-mundo/mcp", name: "Personaje con poderes", category: "Personajes" as const, thumb: personThumb, variants: [], status: "disponible" as const }, { id: "gran-mundo/cofre", name: "Cofre", category: "Objetos" as const, variants: [], status: "disponible" as const }];
 const done = (message?: string, select?: string | null): ActionResult => ({ status: "hecha", ...(message ? { message } : {}), ...(select === undefined ? {} : { select }) });
 /** BOCADILLO_V1 - lo que dice alguien en el mundo: el jugador, un personaje o el otro jugador. */
-interface Bubble { key: string; kind: "player" | "char" | "peer" | "vecino"; id: string; name: string; text: string; live?: boolean; spoken?: boolean }
+interface Bubble { key: string; kind: "player" | "char" | "peer" | "vecino" | "criatura" | "animal"; id: string; name: string; text: string; live?: boolean; spoken?: boolean }
 /** La voz de Elia mientras no se elija otra de oído. */
 const VOZ_ELIA = "alba";
+/** Un bocadillo aguanta esto; lo más largo se lee entero en su hoja. */
+const LARGO = 420;
+/** El bocadillo de cada uno: los del campus no llevan muñeco del mundo. */
+const hueco = (c: WorldCharacter): { kind: "char" | "vecino" | "criatura" | "animal"; id: string } => (c.cuerpo ? { kind: c.cuerpo.tipo, id: c.cuerpo.id } : { kind: "char", id: c.id });
 const DEFAULT_SOUND: SoundSettings & { ambient: "auto" | AmbientId; intelligence: boolean } = { master: 0.8, ambiente: 0.5, efectos: 0.85, voz: 0.9, ambient: "auto", intelligence: true };
 
 export default function GranMundo({ summary, doc, who, worlds = [], catalog, onOpen, onCreate, onDelete }: Props) {
@@ -78,7 +94,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const [mmMode, setMmMode] = useState<"autonomo" | "humano">(doc.settings.mastermind ?? "humano"), [mmTarget, setMmTarget] = useState<string | null>(null), [mmOrder, setMmOrder] = useState("");
   const [progress, setProgress] = useState<QuestProgress>(() => emptyProgress(doc.done ?? [])), [answer, setAnswer] = useState("");
   const [estacionBosque, setEstacionBosque] = useState<EstacionBosque>(() => doc.done?.includes(CARTA_DEL_ALAMO.id) ? ESTACION_CARTA : 0);
-  const [near, setNear] = useState<{ id: string; name: string; distance: number } | null>(null), [nearList, setNearList] = useState<{ id: string; name: string; distance: number; caps: string[] }[]>([]), [thinking, setThinking] = useState(false);
+  const [near, setNear] = useState<{ id: string; name: string; distance: number; hace: string | null } | null>(null), [nearList, setNearList] = useState<{ id: string; name: string; distance: number; caps: string[] }[]>([]), [thinking, setThinking] = useState(false);
   const [listening, setListening] = useState(false), [heard, setHeard] = useState("");
   const [charla, setCharla] = useState(false), [limpio, setLimpio] = useState(false), [dichos, setDichos] = useState<Dicho[]>([]), [viva, setViva] = useState(""), dichoN = useRef(0);
   const [soundUi, setSoundUi] = useState({ ...DEFAULT_SOUND }), [tracks, setTracks] = useState<TrackInfo[]>([]), [playingTrack, setPlayingTrack] = useState<string | null>(null);
@@ -118,14 +134,18 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   // ───────── Audio, voces, personajes IA, micrófono y sala ─────────
   const audioRef = useRef<GameAudio | null>(null), voiceRef = useRef<GameVoice | null>(null), mastermindRef = useRef<Mastermind | null>(null);
   const earRef = useRef<ConversationEar | null>(null), coopRef = useRef<CoopRoom | null>(null), tracksRef = useRef<TrackLibrary | null>(null);
-  const headingRef = useRef("Prado"), lastStatsRef = useRef<BigStats | null>(null), charactersRef = useRef<WorldCharacter[]>([]);
+  const headingRef = useRef("Prado"), lastStatsRef = useRef<BigStats | null>(null), charactersRef = useRef<WorldCharacter[]>([]), todosRef = useRef<WorldCharacter[]>([]);
   const soundChoiceRef = useRef<"auto" | AmbientId>(DEFAULT_SOUND.ambient), progressRef = useRef(progress), questsRef = useRef<ReturnType<typeof allQuests>>([]);
   const mmModeRef = useRef<"autonomo" | "humano">(mmMode); mmModeRef.current = mmMode;
   /** VOZ_FX_V1 - los efectos con los que habla cada uno. */
-  const fxDe = (id: string) => (id === "elia" ? dataRef.current.settings.voces?.de.elia?.fx : charactersRef.current.find((c) => c.id === id)?.who.voz);
+  const fxDe = (id: string) => (id === "elia" ? dataRef.current.settings.voces?.de.elia?.fx : todosRef.current.find((c) => c.id === id)?.who.voz);
   const capabilityRef = useRef<(char: WorldCharacter, cap: string) => void>(() => {});
   const historyRef = useRef<BigPiece[][]>([]);
-  const characters = useMemo(() => mergeCharacters(doc.seed, dataRef.current.built), [doc.seed, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA), ramalActivo = useRef<LaberintoRamal | null>(null);
+  const characters = useMemo(() => reparto(doc.seed, dataRef.current.built, habitanteRamal(doc.seed, sectorBosque, ramalActivo.current, dataRef.current.settings.mentes)), [doc.seed, dataN, sectorBosque]); // eslint-disable-line react-hooks/exhaustive-deps
+  // MENTES_V1 - la gente del campus, las criaturas y los animales: el motor los mueve y aquí tienen su mente.
+  const conCampus = Boolean(engine?.campus), seres = useMemo(() => (conCampus ? seresDelCampus(dataRef.current.settings.mentes) : []), [conCampus, dataN]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todos = useMemo(() => [...characters, ...seres], [characters, seres]); todosRef.current = todos;
   const cartaEntregada = progress.done.includes(CARTA_DEL_ALAMO.id);
   const quests = useMemo(() => allQuests(doc.seed, [
     ...dataRef.current.custom, CARTA_DEL_ALAMO, ...(cartaEntregada ? [MISION_ARCHIVO] : []),
@@ -133,14 +153,16 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   charactersRef.current = characters; questsRef.current = quests; progressRef.current = progress; headingRef.current = stats?.heading ?? headingRef.current; lastStatsRef.current = stats;
 
   const showNotice = useCallback((text: string) => setNotice({ text, n: Date.now() }), []);
+  /** La mesa y la banda sonora se montan con el primer toque. `mesaAbierta`, porque lo miran funciones que no se rehacen. */
+  const djRef = useRef<{ s: SesionDJ; b: Banda } | null>(null), mesaAbierta = useRef(false), bandaRef = useRef<{ arranca: () => void }>({ arranca: () => undefined }), dichoRef = useRef({ texto: "", hasta: 0 });
   const applyAmbient = useCallback((choice: "auto" | AmbientId, heading: string) => {
-    const audio = audioRef.current; if (!audio || audio.playingMusic) return;
+    const audio = audioRef.current; if (!audio || audio.playingMusic || mesaAbierta.current) return;
     audio.startAmbient(choice === "auto" ? ambientFor(heading, doc.settings.hour) : choice);
   }, [doc.settings.hour]);
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) { audioRef.current = new GameAudio(); voiceRef.current = new GameVoice(audioRef.current); }
     const audio = audioRef.current;
-    void audio.unlock().then(() => { if (audio.ctx) void prepara(audio.ctx); if (!audio.ambient && !audio.playingMusic) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); });
+    void audio.unlock().then(() => { if (audio.ctx) void prepara(audio.ctx); if (!audio.ambient && !audio.playingMusic && !mesaAbierta.current) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); bandaRef.current.arranca(); });
   }, [doc.settings.hour]);
 
   // BOCADILLOS_V1: lo que dicen humanos y personajes sale sobre su cabeza y se escribe con el typewriter del chat.
@@ -148,13 +170,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const bubblesRef = useRef<Bubble[]>([]); bubblesRef.current = bubbles;
   const charlaRef = useRef(charla); charlaRef.current = charla;
   const liveKey = useRef(""), waitRef = useRef(new Map<string, number>());
-  const say = useCallback((kind: Bubble["kind"], id: string, name: string, text: string, how: { spoken?: boolean; log?: boolean } = {}) => {
+  const say = useCallback((kind: Bubble["kind"], id: string, name: string, text: string, how: { spoken?: boolean; log?: boolean; /** Lo dicho entero, para la charla, si el bocadillo lleva solo el principio. */ entero?: string } = {}) => {
     const slot = `${kind}:${id}`, body = text.trim(); if (!body) return;
     // Lo que ibas diciendo se queda en su bocadillo: no se borra para escribirlo otra vez.
-    const mine = kind === "player" && liveKey.current ? liveKey.current : "", key = mine || `${slot}:${++bubbleN.current}`; if (kind === "player") { liveKey.current = ""; setViva(""); }
+    const mine = kind === "player" && liveKey.current ? liveKey.current : "", key = mine || `${slot}:${++bubbleN.current}`; if (kind === "player") { liveKey.current = ""; setViva(""); dichoRef.current = { texto: body, hasta: Date.now() + 45_000 }; }
     window.clearTimeout(waitRef.current.get(slot)); waitRef.current.delete(slot);
     setBubbles((list) => [...list.filter((b) => `${b.kind}:${b.id}` !== slot), { key, kind, id, name, text: body, ...(how.spoken ? { spoken: true } : {}) }]);
-    if (how.log !== false) setDichos((l) => [...l.slice(-59), { n: ++dichoN.current, quien: kind === "player" ? "Tú" : name, texto: body, mio: kind === "player" }]);
+    if (how.log !== false) setDichos((l) => [...l.slice(-59), { n: ++dichoN.current, quien: kind === "player" ? "Tú" : name, texto: how.entero ?? body, mio: kind === "player" }]);
     const old = bubbleTimers.current.get(slot); if (old) window.clearTimeout(old);
     const timer = window.setTimeout(() => { bubbleTimers.current.delete(slot); setBubbles((list) => list.filter((b) => b.key !== key)); }, how.spoken ? 3600 + body.length * LETRA_MS : 4200 + body.length * 45);
     bubbleTimers.current.set(slot, timer);
@@ -168,12 +190,14 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     setBubbles((list) => [...list.filter((b) => b.kind !== "player"), { key, kind: "player", id: "me", name, text, live: true }]);
   }, []);
   /** Lo dice en voz alta y se escribe a la vez. Si la voz tarda o no sale, se escribe igual. */
-  const sayAloud = useCallback((kind: Bubble["kind"], id: string, name: string, text: string, voice: string) => {
+  const sayAloud = useCallback((kind: Bubble["kind"], id: string, name: string, text: string, voice: string, how: { entero?: string; fx?: CharacterDraft["voz"] } = {}) => {
     const slot = `${kind}:${id}`, v = voiceRef.current; let shown = false;
-    const show = (spoken: boolean) => { if (shown || !alive.current) return; shown = true; say(kind, id, name, text, { spoken }); };
+    const show = (spoken: boolean) => { if (shown || !alive.current) return; shown = true; say(kind, id, name, text, { spoken, ...(how.entero ? { entero: how.entero } : {}) }); };
     window.clearTimeout(waitRef.current.get(slot)); if (!v || !v.audible) { show(false); return; }
     waitRef.current.set(slot, window.setTimeout(() => show(false), 2500));
-    void v.speak(text, voice, { onSound: () => show(true), onEnd: () => show(false) }, fxDe(id)).catch(() => show(false));
+    // Mientras habla, la música baja. Se suelta una sola vez, acabe bien, mal o a medias.
+    let baja = false; const calla = () => { if (baja) { baja = false; audioRef.current?.speaking(false); } };
+    void v.speak(text, voice, { onSound: () => { show(true); if (!baja) { baja = true; audioRef.current?.speaking(true); window.setTimeout(calla, 4000 + text.length * 130); } }, onEnd: () => { show(false); calla(); } }, how.fx ?? fxDe(id)).catch(() => show(false)).finally(calla);
   }, [say]);
   const clearBubbles = () => { for (const t of bubbleTimers.current.values()) window.clearTimeout(t); bubbleTimers.current.clear(); setBubbles([]); };
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4600); return () => clearTimeout(t); }, [notice]);
@@ -188,7 +212,6 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const llegaRef = useRef<(id: string) => void>(() => {}), sucesoRef = useRef<(char: WorldCharacter, s: Suceso) => "nada" | "dicho" | "mudo">(() => "nada");
   /** GUION_V1 - lo que llevas cogido, hasta cuándo calla cada uno tras hablar, y las pistas que ya ha dado. */
   const fichaRef = useRef(false), cogidas = useRef(new Set<string>()), pausa = useRef(new Map<string, number>()), pistasDadas = useRef(new Map<string, number>());
-  const ramalActivo = useRef<LaberintoRamal | null>(null);
   const excursionActiva = useRef<ExcursionBosque | null>(null);
   const alturaExcursion = useRef<number | undefined>(undefined);
 
@@ -249,7 +272,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       onLine: (char, text) => onLineRef.current(char, text),
       onAction: (char, cap) => onActionRef.current(char, cap),
     });
-    mastermindRef.current.setCharacters(charactersRef.current);
+    mastermindRef.current.setCharacters(todosRef.current);
     void listVoices().then((list) => { if (alive.current && list.length) setVoices(list); });
     void (async () => { const lib = tracksRef.current = new TrackLibrary(); setTracks(await lib.list()); })();
     return () => {
@@ -261,7 +284,17 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
 
   useEffect(() => { engineRef.current?.retryModels(); }, [catalog]);
   useEffect(() => { engineRef.current?.setWho(me); }, [me]);
-  useEffect(() => { engineRef.current?.syncCharacters(characters); mastermindRef.current?.setCharacters(characters); }, [characters]);
+  useEffect(() => { engineRef.current?.syncCharacters(characters); }, [characters]);
+  useEffect(() => { mastermindRef.current?.setCharacters(todos); }, [todos]);
+
+  // MENTES_V1 - con quién vienes hablando (dura un rato), cuándo puede saludar el siguiente y dónde anda cada uno.
+  const eliaEspera = useRef<AbortController | null>(null), eliaLista = useRef(false), saludoAt = useRef(0), charlando = useRef<{ id: string; hasta: number } | null>(null);
+  const conQuienRef = useRef(() => (charlando.current && charlando.current.hasta > Date.now() ? charlando.current.id : null)), haciendoRef = useRef<(c: WorldCharacter) => string | null>(() => null);
+  const conversa = (id: string) => { charlando.current = { id, hasta: Date.now() + 40_000 }; };
+  const colocaRef = useRef(() => {
+    const sitio = new Map((engineRef.current?.habitantes() ?? []).map((q) => [`${q.tipo}:${q.id}`, q]));
+    for (const c of todosRef.current) if (c.cuerpo) { const q = sitio.get(`${c.cuerpo.tipo}:${c.cuerpo.id}`); c.x = q?.x ?? LEJOS; c.z = q?.z ?? LEJOS; }
+  });
 
   // Cada pocos instantes: eventos de misión por dónde estás, saludo de los que se acercan y a quién tienes cerca.
   useEffect(() => {
@@ -269,17 +302,22 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       const eng = engineRef.current, p = eng?.playerAt(); if (!eng || !p) return;
       if (modeRef.current === "construir" || fichaRef.current) return;
       eventsRef.current({ type: "move", x: p.x, z: p.z });
-      const mm = mastermindRef.current; if (!mm) return;
+      const mm = mastermindRef.current; if (!mm) return; colocaRef.current();
       for (const c of mm.approach(p)) {
+        // Entre mucha gente no saludan todos a la vez.
+        if (c.cuerpo && Date.now() < saludoAt.current) continue;
         // Quien ya va contigo, o tiene algo que decirte de su guion, no te saluda como si nada.
-        if (eng.encargoDe(c.id) || toca(c.who.etapas?.[vaPor(c.id)], { tipo: "cerca" })) continue;
-        const line = mm.greeting(c);
-        sayAloud("char", c.id, c.name, line, profileOf(c).voice);
+        if (haciendoRef.current(c) || toca(c.who.etapas?.[vaPor(c.id)], { tipo: "cerca" })) continue;
+        const line = mm.greeting(c), h = hueco(c); if (!line) continue; saludoAt.current = Date.now() + 6000;
+        sayAloud(h.kind, h.id, c.name, line, profileOf(c).voice, { fx: c.who.voz });
       }
       const list = mm.near(p);
       for (const { char, distance } of list) if (distance < 9 && Date.now() > (pausa.current.get(char.id) ?? 0) && (sucesoRef.current(char, { tipo: "cerca" }) !== "nada" || sucesoRef.current(char, { tipo: "recoger", cosas: cogidas.current }) !== "nada")) break;
-      setNear(list[0] ? { id: list[0].char.id, name: list[0].char.name, distance: Math.round(list[0].distance) } : null);
-      setNearList(list.map((x) => ({ id: x.char.id, name: x.char.name, distance: Math.round(x.distance), caps: profileOf(x.char).capabilities })));
+      const quien = quienContesta("", list, conQuienRef.current()), va = list.find((x) => x.char === quien);
+      setNear((old) => (va ? { id: va.char.id, name: va.char.name, distance: Math.round(va.distance), hace: va.char.cuerpo?.tipo === "vecino" ? eng.campus?.hace(va.char.cuerpo.id) ?? null : null } : old && null));
+      if (va?.char.id === ELIA && !eliaLista.current) { eliaLista.current = true; void wakeElia().catch(() => { eliaLista.current = false; }); }
+      const campus = eng.campus; if (campus && !campus.alHablar) campus.alHablar = (q) => hablarRef.current(q);
+      setNearList(list.filter((x) => x.char.id !== ELIA).map((x) => ({ id: x.char.id, name: x.char.name, distance: Math.round(x.distance), caps: profileOf(x.char).capabilities })));
       if (mmModeRef.current === "autonomo") {
         const cur = currentStep(progressRef.current, questsRef.current);
         const act = mm.autonomous(p, Date.now(), cur ? cur.quest.title : null);
@@ -287,18 +325,11 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       }
     }, 320);
     return () => window.clearInterval(tick);
-  }, [sayAloud]);
+  }, [say, sayAloud]);
 
-  // ORILLA_V1: Elia y los vecinos. Elia contesta con su propio chat; los demás aún no tienen la voz conectada, y se dice.
-  const [vecino, setVecino] = useState<{ id: string; nombre: string; hace: string | null } | null>(null), [ayuda, setAyuda] = useState<string | null>(null), eliaEspera = useRef<AbortController | null>(null), eliaLista = useRef(false);
-  const vecinoCerca = () => { const eng = engineRef.current; if (!eng?.campus) return null; const p = eng.playerAt(); return eng.neighbourNear(p.x, p.z); };
-  useEffect(() => {
-    const tick = window.setInterval(() => {
-      const v = vecinoCerca(), hace = v ? engineRef.current?.campus?.hace(v.id) ?? null : null; setVecino((old) => (old?.id === v?.id && (old?.hace ?? null) === hace ? old : v ? { id: v.id, nombre: v.nombre, hace } : null)); const c = engineRef.current?.campus; if (c && !c.alHablar) c.alHablar = (q) => hablarRef.current(q);
-      if (v?.id === "elia" && !eliaLista.current) { eliaLista.current = true; void wakeElia().catch(() => { eliaLista.current = false; }); }
-    }, 400);
-    return () => { window.clearInterval(tick); eliaEspera.current?.abort(); };
-  }, []);
+  // ORILLA_V1: Elia contesta con su propio chat.
+  const [ayuda, setAyuda] = useState<{ quien: string; texto: string } | null>(null);
+  useEffect(() => () => { eliaEspera.current?.abort(); }, []);
   // CICERONE_V1: Elia propone un plan de verdad y, si se quiere, lleva hasta él.
   const [plan, setPlan] = useState<Plan | null>(null);
   const vamos = (p: Plan) => {
@@ -321,13 +352,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       // Le has pedido ir: vais los dos, sin tocar nada más.
       if (orden === "lleva" && propone) window.setTimeout(() => { if (!alive.current || modeRef.current !== "jugar") return; engineRef.current?.campus?.gente.acompana("elia", "sigue"); vamos(propone); }, 1600);
       // Lo importante no se va solo de la pantalla: se queda hasta que la persona lo cierra.
-      if (serio || dice.length > 420) setAyuda(dice); sayAloud("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > 420 ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.", dataRef.current.settings.voces?.de.elia?.voz ?? VOZ_ELIA);
+      if (serio || dice.length > LARGO) setAyuda({ quien: "Elia", texto: dice }); sayAloud("vecino", "elia", "Elia", serio ? "Estoy aquí. Lee esto, por favor." : dice.length > LARGO ? `${dice.slice(0, 160).trimEnd()}…` : dice || "No me ha salido la respuesta.", dataRef.current.settings.voces?.de.elia?.voz ?? VOZ_ELIA, dice ? { entero: dice } : {});
       engineRef.current?.campus?.gente.gesto("elia", "Hablar", Math.min(9, 2 + dice.length * 0.03), engineRef.current.clock);
     } catch (e) { if (!alive.current) return; setBubbles((l) => l.filter((b) => !(b.kind === "vecino" && b.id === "elia"))); showNotice(turno.signal.aborted ? "Elia ha tardado demasiado. Prueba otra vez." : e instanceof Error && /sesi[oó]n/i.test(e.message) ? "Para hablar con Elia hay que entrar con tu cuenta." : "Elia no ha podido contestar ahora. Prueba otra vez."); }
     finally { window.clearTimeout(corta); eliaEspera.current = null; if (alive.current) { setThinking(false); const queda = eliaLuego.current; eliaLuego.current = ""; if (queda) void sayElia(queda, true); } }
   };
   const hablarRef = useRef<(q: { id: string; nombre: string }) => boolean>(() => false);
-  hablarRef.current = (q) => { showNotice(q.id === "elia" ? "Elia te escucha. Escríbele o usa el micro." : `${q.nombre} te saluda. Todavía no puede hablar aquí.`); return true; };
+  hablarRef.current = (q) => { conversa(`campus-${q.id}`); showNotice(`${q.nombre} te escucha. Escríbele o usa el micro.`); return true; };
 
   // Cada cuadro, el motor dice dónde cae la cabeza de quien habla y el bocadillo se pega ahí.
   useEffect(() => {
@@ -384,17 +415,26 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
 
   // ───────── ACOMPAÑAR_V1 y GUION_V1: el cuerpo hace caso, y cada uno sigue su guion ─────────
   const sitios = () => destinos(doc.seed, Boolean(engineRef.current?.campus), dataRef.current.built);
+  /** Mover el cuerpo de quien sea: el de un muñeco lo lleva el motor; el de la gente del campus y las criaturas, el campus. Dice si puede. */
+  const mueve = (char: WorldCharacter, modo: "sigue" | "espera" | "vuelve"): boolean => {
+    const eng = engineRef.current, c = char.cuerpo, campus = eng?.campus; if (!eng) return false; if (!c) return eng.encarga(char.id, modo); if (!campus) return false;
+    if (c.tipo === "vecino") return campus.gente.acompana(c.id, modo === "espera" ? "quieta" : modo);
+    if (c.tipo === "criatura") return modo === "sigue" ? campus.criaturas.llamar(c.id).ok : modo === "espera" ? campus.criaturas.espera(c.id) !== null : campus.criaturas.aSuSitio(c.id);
+    return false;
+  };
+  const gesto = (char: WorldCharacter, g: string, s: number) => { const eng = engineRef.current, c = char.cuerpo; if (!eng) return; if (!c) eng.characterGesture(char.id, g, s); else if (c.tipo === "vecino") eng.campus?.gente.gesto(c.id, g, s, eng.clock); else if (c.tipo === "criatura") eng.campus?.criaturas.gestoDe(c.id); else eng.campus?.animales.acaricia(c.id); };
+  haciendoRef.current = (c) => (c.cuerpo ? c.cuerpo.tipo === "vecino" ? engineRef.current?.campus?.gente.viene(c.cuerpo.id) ?? null : null : engineRef.current?.encargoDe(c.id) ?? null);
   /** Te lleva: andando si está a mano; si no, saltáis los dos. */
   const lleva = (char: WorldCharacter, d: Destino) => {
     const eng = engineRef.current; if (!eng) return;
     if (eng.sePuedeAndar(char.id, d)) { eng.encarga(char.id, "lleva", d); return; }
-    eng.encarga(char.id, "sigue");
+    mueve(char, "sigue");
     window.setTimeout(() => {
       if (!alive.current || modeRef.current === "construir" || engineRef.current !== eng) return; showNotice(`${d.nombre} está lejos: ${char.name} y tú vais de un salto`);
       // A un edificio se llega por fuera, mirándolo.
       const b = dataRef.current.built.find((p) => p.kind === "edificio" && p.x === d.x && p.z === d.z), t = b && tierraFirme((x, z) => heightAt(doc.seed, x, z), d.x, d.z, despejado(doc.seed, dataRef.current.built));
       viajarMapa(t ? { nombre: d.nombre, ...t, ry: (Math.atan2(d.x - t.x, d.z - t.z) * 180) / Math.PI } : d);
-      window.setTimeout(() => { if (alive.current && engineRef.current === eng && eng.encargoDe(char.id) === "sigue") llegaRef.current(char.id); }, 5200);
+      window.setTimeout(() => { if (alive.current && engineRef.current === eng && haciendoRef.current(char) === "sigue") llegaRef.current(char.id); }, 5200);
     }, 1800);
   };
   const vaPor = (id: string) => dataRef.current.settings.avance?.[id] ?? 0;
@@ -402,9 +442,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const hazlo = (char: WorldCharacter, hace: Hace, sitio?: string) => {
     const eng = engineRef.current; if (!eng) return;
     if (hace === "lleva") { const d = sitios().find((x) => x.nombre === sitio); if (d) lleva(char, d); else showNotice(`${char.name} no encuentra «${sitio ?? "ese sitio"}»`); }
-    else if (hace === "sigue" || hace === "espera" || hace === "vuelve") eng.encarga(char.id, hace);
-    else if (hace === "baila") eng.characterGesture(char.id, "Bailar", 7); else if (hace === "saluda") eng.characterGesture(char.id, "Saludar", 4);
-    else if (hace === "brilla") { audioRef.current?.play("brillo"); eng.characterGesture(char.id, "Saludar", 3); }
+    else if (hace === "sigue" || hace === "espera" || hace === "vuelve") mueve(char, hace);
+    else if (hace === "baila") gesto(char, "Bailar", 7); else if (hace === "saluda") gesto(char, "Saludar", 4);
+    else if (hace === "brilla") { audioRef.current?.play("brillo"); gesto(char, "Saludar", 3); }
   };
   sucesoRef.current = (char, s) => {
     const n = vaPor(char.id), e = char.who.etapas?.[n]; if (!e || !toca(e, s)) return "nada"; const dice = e.dice.trim();
@@ -412,18 +452,19 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     if (dice) { mastermindRef.current?.remember(char.id, { dice: "personaje", texto: dice }); onLineRef.current(char, dice); } hazlo(char, e.hace, e.sitio); return dice ? "dicho" : "mudo";
   };
   llegaRef.current = (id) => {
-    const char = charactersRef.current.find((c) => c.id === id); if (!char) return; engineRef.current?.encarga(id, "espera");
+    const char = todosRef.current.find((c) => c.id === id); if (!char) return; mueve(char, "espera");
     if (sucesoRef.current(char, { tipo: "llegar" }) === "nada") onLineRef.current(char, "Ya hemos llegado.");
   };
   /** Cumple lo que le pides y devuelve lo que tiene que saber al contestar, para que no diga una cosa y haga otra. */
   const obedece = (char: WorldCharacter, text: string): string => {
     const eng = engineRef.current, orden = ordenCuerpo(text); if (!eng || !orden) return "";
+    if (orden === "lleva" && char.cuerpo && char.cuerpo.tipo !== "vecino") return char.cuerpo.tipo === "criatura" ? "Te pide que le lleves. Dile que se suba a tu lomo y te lleve él a ti con los mandos." : "Te pide que le lleves y tú no puedes salir de tu sitio. Dilo con gracia.";
     if (orden === "lleva") {
       const lista = sitios(), d = destinoDicho(text, lista); if (!d) return `Te pide ir a un sitio que no conoces, y no os movéis. Dilo y ofrece uno de estos: ${lista.slice(0, 5).map((x) => x.nombre).join(", ")}.`;
       lleva(char, d); return `Te pide ir a ${d.nombre} y ya le estás llevando. Dilo en una frase corta.`;
     }
-    if (!eng.encarga(char.id, orden === "quieta" ? "espera" : orden)) return "Ahora mismo no puedes moverte. Dilo.";
-    return orden === "sigue" ? "Te pide que vayas con él y ya vas andando a su lado. Dilo en una frase corta." : orden === "quieta" ? "Te pide que te quedes aquí y te has quedado esperándole. Dilo en una frase corta." : "Te pide que te vuelvas a tu sitio y ya vas de camino. Despídete en una frase corta.";
+    if (!mueve(char, orden === "quieta" ? "espera" : orden)) return "Ahora mismo no puedes moverte. Dilo.";
+    return orden === "sigue" ? "Te pide que vayas con él y ya vas andando a su lado. Dilo en una frase corta." : orden === "quieta" ? "Te pide que te quedes aquí y te has quedado esperándole. Dilo en una frase corta." : char.cuerpo?.tipo === "vecino" ? "Te pide que te vuelvas a tu sitio y lo harás en cuanto se aleje un poco. Despídete en una frase corta." : "Te pide que te vuelvas a tu sitio y ya vas de camino. Despídete en una frase corta.";
   };
   const mandado = useRef(""), pedido = useRef("");
   // ───────── Capacidades de los personajes MCP ─────────
@@ -431,9 +472,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const audio = audioRef.current;
     if (esDelCuerpo(cap)) {
       // La orden clara ya se cumplió al oírla: la respuesta no la cambia.
-      if (mandado.current === char.id) return; const eng = engineRef.current;
+      if (mandado.current === char.id) return; 
       if (cap === "llevar") { const d = destinoDicho(pedido.current, sitios()); if (d) lleva(char, d); else showNotice(`Dile a ${char.name} a qué sitio quieres ir`); }
-      else eng?.encarga(char.id, ({ seguir: "sigue", esperar: "espera", volver: "vuelve" } as const)[cap]);
+      else mueve(char, ({ seguir: "sigue", esperar: "espera", volver: "vuelve" } as const)[cap]);
       return;
     }
     const suya = cap === "pista" ? pistaQueToca(char.who.pistas, vaPor(char.id), pistasDadas.current.get(char.id) ?? 0) : null;
@@ -448,46 +489,75 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       setSoundUi((s) => ({ ...s, ambient: next }));
       showNotice(`Música de ambiente: ${AMBIENT_THEMES.find((t) => t.id === next)?.nombre ?? next}`);
     } else if (cap === "baile") {
-      engineRef.current?.characterGesture(char.id, "Bailar", 6); audio?.play("logro", 0.5); showNotice(`${char.name} se ha puesto a bailar`);
+      gesto(char, "Bailar", 6); audio?.play("logro", 0.5); showNotice(`${char.name} se ha puesto a bailar`);
     } else if (cap === "faro") {
       const st = lastStatsRef.current;
       showNotice(st ? `Estás en ${st.heading} (${st.at}).` : "El muelle está al este del prado y la isla en medio del lago.");
     } else if (cap === "brillar") {
-      audio?.play("brillo"); engineRef.current?.characterGesture(char.id, "Saludar", 3); showNotice(`✨ ${char.name} hace brillar el aire`);
+      audio?.play("brillo"); gesto(char, "Saludar", 3); showNotice(`✨ ${char.name} hace brillar el aire`);
     }
   };
   capabilityRef.current = runCapability;
   onActionRef.current = (char, cap) => capabilityRef.current(char, cap);
   onLineRef.current = (char, text) => {
-    sayAloud("char", char.id, char.name, text, profileOf(char).voice);
+    const h = hueco(char); sayAloud(h.kind, h.id, char.name, text, profileOf(char).voice, { fx: char.who.voz }); if (char.cuerpo) gesto(char, "Hablar", Math.min(9, 2 + text.length * 0.03));
   };
 
   // ───────── Hablar con los personajes: escrito o por micrófono ─────────
-  const nearestChar = (): WorldCharacter | null => {
-    const eng = engineRef.current, mm = mastermindRef.current; if (!eng || !mm) return null;
-    const p = eng.playerAt(); return mm.nearest(p, 20);
+  /** Quien te contesta: a quien nombras, con quien venías hablando o quien tengas más cerca. */
+  const quienOye = (text: string): WorldCharacter | null => {
+    const eng = engineRef.current, mm = mastermindRef.current; if (!eng || !mm) return null; colocaRef.current();
+    const p = eng.playerAt(), cerca = mm.near(p); return quienContesta(text, cerca, conQuienRef.current()) ?? mm.nearest(p, 20);
+  };
+  // ───────── EQUIPO_EN_JUEGO_V1: tus agentes de verdad, con su chat de siempre ─────────
+  const equipo = useAppBridge()?.equipo ?? null, agenteEspera = useRef<string | null>(null), agenteLuego = useRef("");
+  const deVerdad = (c: WorldCharacter) => (c.agente && equipo?.puede(c.agente) ? c.agente : null);
+  const sayAgente = async (char: WorldCharacter, agente: NonNullable<WorldCharacter["agente"]>, text: string, luego = false): Promise<void> => {
+    const h = hueco(char), voz = profileOf(char).voice, fx = char.who.voz; if (!luego) say("player", "me", me.name, text);
+    const hecho = obedece(char, text), orden = ordenCuerpo(text);
+    if (hecho && soloOrden(text)) { sayAloud(h.kind, h.id, char.name, orden === "sigue" ? "Voy contigo." : orden === "quieta" ? "Aquí te espero." : orden === "vuelve" ? "Me vuelvo a lo mío. Llámame cuando quieras." : destinoDicho(text, sitios()) ? "Vamos allá." : "Ese sitio no lo conozco.", voz, { fx }); return; }
+    if (agenteEspera.current) { if (agenteEspera.current === char.id) { agenteLuego.current = agenteLuego.current ? `${agenteLuego.current} ${text}` : text; showNotice(`${char.name} te contesta en cuanto acabe con lo anterior`); } else showNotice("Espera a que acabe el otro agente y díselo otra vez"); return; }
+    agenteEspera.current = char.id; setThinking(true); say(h.kind, h.id, char.name, "…", { log: false }); gesto(char, "Hablar", 3);
+    // Un trabajo puede tardar: se dice que sigue en ello en vez de dejar el bocadillo vacío.
+    const sigue = window.setInterval(() => { if (alive.current) say(h.kind, h.id, char.name, "Estoy con ello…", { log: false }); }, 9000);
+    try {
+      const { texto, pasaA } = await equipo!.manda(agente, text); if (!alive.current) return; const dice = sinMarcas(texto);
+      // Con la charla abierta ya se lee entero allí.
+      if (dice.length > LARGO && !charlaRef.current) setAyuda({ quien: char.name, texto: dice });
+      sayAloud(h.kind, h.id, char.name, dice.length > LARGO ? `${dice.slice(0, 160).trimEnd()}…` : dice, voz, { fx, entero: dice }); gesto(char, "Hablar", Math.min(9, 2 + dice.length * 0.03));
+      const otro = pasaA && todosRef.current.find((c) => c.agente === pasaA.agente);
+      if (otro && otro !== char) { mueve(otro, "sigue"); conversa(otro.id); showNotice(`${char.name} te pasa con ${otro.name}, que viene hacia ti.${pasaA.pide ? ` Dile: «${pasaA.pide.slice(0, 120)}»` : ""}`); }
+    } catch (e) { if (!alive.current) return; setBubbles((l) => l.filter((b) => !(b.kind === h.kind && b.id === h.id))); showNotice(`${char.name}: ${e instanceof Error ? e.message : "no ha podido contestar"}`); }
+    finally { window.clearInterval(sigue); agenteEspera.current = null; if (alive.current) { setThinking(false); const queda = agenteLuego.current; agenteLuego.current = ""; if (queda) void sayAgente(char, agente, queda, true); } }
   };
   const sendText = async (text: string, target?: WorldCharacter | null) => {
     ensureAudio();
     const clean = text.trim(); if (!clean) return;
     if (!target && stageRef.current?.say(clean)) return;
-    // Quien está más cerca es quien contesta. Lo que se habla con Elia es privado: no se manda a la sala.
-    if (!target) { const v = vecinoCerca(), eng = engineRef.current, p = eng?.playerAt(), otro = nearestChar(); if (v && p && (!otro || Math.hypot(otro.x - p.x, otro.z - p.z) > v.distancia)) { if (v.id === "elia") { await sayElia(clean); return; } showNotice(`${v.nombre} todavía no puede hablar aquí. Elia sí: vive en la orilla del lago.`); return; } }
-    const char = target ?? nearestChar();
-    if (!char) { showNotice("Acércate a alguien para hablar. Luna está junto al punto de partida y Elia, en la orilla del lago."); return; }
+    const char = target ?? quienOye(clean);
+    if (!char) { showNotice("Acércate a alguien para hablar: la gente, las criaturas y los animales te contestan."); return; }
+    conversa(char.id);
+    // Lo que se habla con Elia y con tus agentes es privado: no se manda a la sala.
+    if (char.id === ELIA) { await sayElia(clean); return; }
+    const agente = deVerdad(char); if (agente) { await sayAgente(char, agente, clean); return; }
     const mm = mastermindRef.current; if (!mm) return;
     say("player", "me", me.name, clean);
     coopRef.current?.sendHabla({ name: me.name, text: clean });
     const st = lastStatsRef.current, cur = currentStep(progressRef.current, questsRef.current);
     const ctx = contextForPlayer({ heading: st?.heading ?? "Prado", at: st?.at ?? "", playerName: me.name, quest: cur ? `${cur.quest.title}: ${cur.step.text}` : null, near: char.name });
+    // Si una misión del bosque espera a este vecino, dice lo suyo tal cual: ahí va la pista.
+    const deBosque = nombreBosque(char.id), carta = pasoCarta ? PISTAS_CARTA[pasoCarta.id] : undefined;
+    if (deBosque && carta?.vecino === deBosque) { onLineRef.current(char, carta.frase); eventsRef.current({ type: "talk", target: deBosque }); return; }
     const paso = sucesoRef.current(char, { tipo: "hablar", texto: clean });
-    if (paso === "dicho") { eventsRef.current({ type: "talk", target: char.name.toLowerCase() }); return; }
+    if (paso === "dicho") { eventsRef.current({ type: "talk", target: deBosque ?? char.name.toLowerCase() }); return; }
     const hecho = paso === "nada" ? obedece(char, clean) : ""; mandado.current = hecho || paso === "mudo" ? char.id : ""; pedido.current = clean;
+    const p = engineRef.current?.playerAt(), hace = char.cuerpo?.tipo === "vecino" ? engineRef.current?.campus?.hace(char.cuerpo.id) : null, otros = p ? mm.near(p).filter((x) => x.char !== char).slice(0, 4).map((x) => x.char.name) : [];
+    const ahora = [hace ? `Ahora mismo estás: ${hace}.` : "", otros.length ? `Cerca también andan ${otros.join(", ")}.` : "", char.agente ? "Aquí solo puedes charlar: no tienes acceso al trabajo ni a los datos de la empresa. Si te piden trabajo, dilo con claridad." : ""].filter(Boolean).join(" ");
     setThinking(true);
     try {
-      const reply = await mm.say(char.id, clean, [ctx, hecho].filter(Boolean).join(" "), vaPor(char.id));
+      const reply = await mm.say(char.id, clean, [ctx, ahora, hecho].filter(Boolean).join(" "), vaPor(char.id));
       if (reply) coopRef.current?.sendIa({ charId: char.id, name: char.name, decir: reply.decir, accion: reply.accion });
-      eventsRef.current({ type: "talk", target: char.name.toLowerCase() });
+      eventsRef.current({ type: "talk", target: deBosque ?? char.name.toLowerCase() });
     } finally { setThinking(false); mandado.current = ""; }
   };
   sendTextRef.current = sendText;
@@ -518,7 +588,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const pieceById = (id: string) => dataRef.current.built.find((p) => p.id === id && p.who?.brain.kind !== "jugador") ?? null;
   /** Luna, Nico y Vera vienen con el mundo: al cambiarlos pasan a ser piezas tuyas. */
   const ownPiece = (id: string): BigPiece | null => {
-    const have = pieceById(id); if (have) return have; const c = charById(id); if (!c) return null;
+    const have = pieceById(id); if (have) return have; const c = charById(id); if (!c || vaEnMentes(id)) return null;
     const made: BigPiece = { id: c.id, asset: PERSON, name: c.name, kind: "personaje", x: c.x, z: c.z, ry: 180, s: 1, who: c.who }; dataRef.current.built = [...dataRef.current.built, made]; return made;
   };
   const change = (id: string, next: Parameters<typeof editBuilt>[2]) => { rememberBuilt(); ownPiece(id); dataRef.current.built = editBuilt(dataRef.current.built, id, next); commitBuilt(); };
@@ -540,9 +610,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     if (id === "yo") return { status: "cancelada", message: "Sin ti no se puede jugar" }; const p = pieceById(id); if (!p) return { status: "cancelada", message: `${charById(id)?.name ?? "Eso"} viene con el mundo y se queda` };
     rememberBuilt(); dataRef.current.built = dataRef.current.built.filter((x) => x.id !== id); commitBuilt(); return done(`${p.name} eliminado. Puedes deshacerlo`, null);
   };
-  const saveWho = (draft: CharacterDraft): ActionResult => {
+  const dentroDeMedida = (draft: CharacterDraft): CharacterDraft => {
     const b = draft.brain, name = draft.name.trim().slice(0, 40) || "Sin nombre";
-    const next = person({ ...draft, name, role: draft.role.slice(0, 60), brain: { ...b, personality: b.personality.slice(0, 600), goals: b.goals.slice(0, 600), story: b.story.slice(0, 2000), prompt: b.prompt.slice(0, 2000), knowledge: b.knowledge.slice(0, 2000), model: b.model.slice(0, 60) } });
+    return person({ ...draft, name, role: draft.role.slice(0, 60), brain: { ...b, personality: b.personality.slice(0, 600), goals: b.goals.slice(0, 600), story: b.story.slice(0, 2000), prompt: b.prompt.slice(0, 2000), knowledge: b.knowledge.slice(0, 2000), model: b.model.slice(0, 60), ...(b.conflict === undefined ? {} : { conflict: b.conflict.slice(0, 600) }) } });
+  };
+  const saveWho = (draft: CharacterDraft): ActionResult => {
+    const next = dentroDeMedida(draft), name = next.name;
+    if (vaEnMentes(draft.id)) { const s = dataRef.current.settings; dataRef.current.settings = { ...s, mentes: { ...s.mentes, [draft.id]: next } }; refresh(); soonRef.current(); return done(`${name} ya está cambiado`, draft.id); }
     if (draft.id === "yo" || next.brain.kind === "jugador") {
       const mine: CharacterDraft = { ...next, id: "yo", brain: { ...next.brain, kind: "jugador" } }, p = engineRef.current?.playerAt() ?? { x: 0, y: 0, z: 0 }; rememberBuilt();
       dataRef.current.built = [...dataRef.current.built.filter((x) => x.who?.brain.kind !== "jugador" && x.id !== "yo"), { id: "yo", asset: PERSON, name, kind: "personaje", x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, ry: 180, s: 1, who: mine }];
@@ -553,7 +627,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const stop = full(), at = engineRef.current?.center ?? { x: 0, z: 0 }; if (stop) return stop;
     add({ id: draft.id, asset: PERSON, name, kind: "personaje", ...clearSpot(taken(), at.x, at.z, 2.4), ry: 0, s: 1, who: next }); return done(`${name} ya está en el mundo`, draft.id);
   };
-  const setSettings = (scene: SceneSettings) => { const { voces, avance } = dataRef.current.settings, next: SceneSettings = { ...scene, ...(voces ? { voces } : {}), ...(avance ? { avance } : {}) }; dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
+  const setSettings = (scene: SceneSettings) => { const { voces, avance, mentes } = dataRef.current.settings, next: SceneSettings = { ...scene, ...(mentes ? { mentes } : {}), ...(voces ? { voces } : {}), ...(avance ? { avance } : {}) }; dataRef.current.settings = next; engineRef.current?.adjust(next); refresh(); soonRef.current(); };
   const act = async (a: WorldAction): Promise<ActionResult | void> => {
     switch (a.type) {
       case "entity.transform": return done({ mover: "Arrastra la pieza para moverla", rotar: "Arrastra a los lados para girarla", escalar: "Arrastra arriba o abajo para cambiar su tamaño" }[a.tool]);
@@ -600,7 +674,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const p = engine?.playerAt() ?? { x: 0, z: 0 }, built = dataRef.current.built.filter((x) => x.who?.brain.kind !== "jugador"), ids = new Set(built.map((x) => x.id));
     return [{ id: "yo", name: me.name, kind: "personaje", box: spotOf(p.x, p.z), thumb: personThumb, role: "Eres tú", who: { ...me, id: "yo" } },
       ...built.map((x): WorldEntity => { const thumb = x.kind === "personaje" ? personThumb : partOf(x.asset)?.thumb; return { id: x.id, name: x.who?.name || x.name, kind: x.kind, box: spotOf(x.x, x.z), ...(thumb ? { thumb } : {}), ...(x.look ? { look: x.look } : {}), ...(x.who ? { who: { ...x.who, id: x.id }, role: x.who.role } : {}) }; }),
-      ...characters.filter((c) => !ids.has(c.id)).map((c): WorldEntity => ({ id: c.id, name: c.name, kind: "personaje", box: spotOf(c.x, c.z), thumb: personThumb, role: c.role, who: { ...c.who, id: c.id } }))];
+      ...characters.filter((c) => !ids.has(c.id) && !vaEnMentes(c.id)).map((c): WorldEntity => ({ id: c.id, name: c.name, kind: "personaje", box: spotOf(c.x, c.z), thumb: personThumb, role: c.role, who: { ...c.who, id: c.id } }))];
   }, [engine, me, characters, dataN, catalog, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const assets = useMemo(() => [...catalog.assets, ...OWN_ASSETS], [catalog]), carousel = useMemo(() => FIRST.flatMap((name) => catalog.assets.find((a) => a.name === name) ?? []), [catalog]);
   const start = useMemo(() => { const p = engine?.playerAt() ?? { x: 0, z: 0 }; return cameraAt(p.x, p.z); }, [engine, mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -621,7 +695,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const chooseAmbient = (choice: "auto" | AmbientId) => {
     ensureAudio(); soundChoiceRef.current = choice; setSoundUi((s) => ({ ...s, ambient: choice }));
     const audio = audioRef.current; if (!audio) return;
-    if (audio.playingMusic) { audio.stopTrack(); setPlayingTrack(null); }
+    if (audio.playingMusic) { audio.stopTrack(); setPlayingTrack(null); bandaRef.current.arranca(); }
     audio.startAmbient(choice === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : choice);
   };
   const toggleIntelligence = (on: boolean) => { setSoundUi((s) => ({ ...s, intelligence: on })); if (audioRef.current) audioRef.current.soundIntelligence = on; };
@@ -634,9 +708,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const playTrack = async (track: TrackInfo) => {
     ensureAudio();
     const blob = await tracksRef.current?.blob(track.id); if (!blob) { showNotice("No se encuentra esa música"); return; }
-    audioRef.current?.playTrack(blob); setPlayingTrack(track.id); showNotice(`Suena: ${track.nombre}`);
+    djRef.current?.b.para(); audioRef.current?.playTrack(blob); setPlayingTrack(track.id); showNotice(`Suena: ${track.nombre}`);
   };
-  const stopTrack = () => { audioRef.current?.stopTrack(); setPlayingTrack(null); applyAmbient(soundUi.ambient, headingRef.current); showNotice("Música quitada"); };
+  const stopTrack = () => { audioRef.current?.stopTrack(); setPlayingTrack(null); bandaRef.current.arranca(); applyAmbient(soundUi.ambient, headingRef.current); showNotice("Música quitada"); };
   const removeTrack = async (track: TrackInfo) => {
     await tracksRef.current?.remove(track.id);
     if (playingTrack === track.id) stopTrack();
@@ -654,8 +728,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
           setPeerHere(Boolean(state));
         },
         onIa: (msg) => {
-          const char = charactersRef.current.find((c) => c.id === msg.charId);
-          say("char", msg.charId, msg.name, msg.decir);
+          const char = todosRef.current.find((c) => c.id === msg.charId), h = char ? hueco(char) : { kind: "char" as const, id: msg.charId };
+          say(h.kind, h.id, msg.name, msg.decir);
           mastermindRef.current?.remember(msg.charId, { dice: "personaje", texto: msg.decir });
           if (msg.accion === "brillar") audioRef.current?.play("brillo");
           void voiceRef.current?.speak(msg.decir, char ? profileOf(char).voice : "lola", {}, char?.who.voz);
@@ -696,6 +770,46 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const tumba = async () => { if (giroRef.current !== "falta" || !matchMedia("(pointer: coarse)").matches) return; if (tumbado()) { giroRef.current = "hecho"; return; } giroRef.current = "va"; const touched = navigator.userActivation?.isActive ?? true; giroRef.current = await girar("landscape") || touched ? "hecho" : "falta"; };
   useEffect(() => { void tumba(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (next: Panel) => { ensureAudio(); setPlan(null); setPanel((now) => (now === next ? null : next)); };
+  // ───────── MESA_DJ_V1 y BANDA_SONORA_V1: la mesa abierta sale entera; cerrada, el DJ de la casa sigue con ella como música del juego ─────────
+  const montaDj = async (): Promise<{ s: SesionDJ; b: Banda } | null> => {
+    const a = audioRef.current; if (!a?.ctx || !a.musicOut) return null;
+    if (!djRef.current) { const [{ SesionDJ: S }, { Banda: B }] = await Promise.all([import("../../../dj/sesion"), import("../../../dj/banda")]); if (!alive.current) return null; if (!djRef.current) { const s = new S(a.ctx, tracksRef.current ?? (tracksRef.current = new TrackLibrary())); djRef.current = { s, b: new B(s) }; } }
+    return djRef.current;
+  };
+  const sonarBanda = async () => {
+    const a = audioRef.current, d = await montaDj(); if (!a?.musicOut || !d || mesaAbierta.current || a.playingMusic) return; await d.b.enchufa(a.musicOut); if (mesaAbierta.current) return; await d.s.refresca();
+    d.b.siente(momentoRef.current()); d.b.empieza(); a.soloNatural = true;
+  };
+  const momentoRef = useRef<() => Momento>(() => ({ sitio: "Prado", detalle: "", hora: 12, mision: null, vuela: false, fiesta: Infinity, charla: "" }));
+  momentoRef.current = () => { const eng = engineRef.current, p = eng?.playerAt(), q = currentStep(progressRef.current, questsRef.current); return { sitio: lastStatsRef.current?.heading ?? "Prado", detalle: lastStatsRef.current?.at ?? "", hora: eng?.hora ?? doc.settings.hour, mision: q?.quest.title ?? null, vuela: eng?.mounted()?.vuela ?? false, fiesta: p ? eng?.campus?.aLaFiesta(p.x, p.z) ?? Infinity : Infinity, charla: dichoRef.current.hasta > Date.now() ? dichoRef.current.texto : "" }; };
+  const [bandaOn, setBandaOn] = useState(() => { try { return localStorage.getItem(BANDA) !== "0"; } catch { return true; } }), bandaOnRef = useRef(bandaOn), arrancando = useRef(false), [sonando, setSonando] = useState("");
+  bandaRef.current.arranca = () => { if (!bandaOnRef.current || arrancando.current || djRef.current?.b.encendida) return; arrancando.current = true; void sonarBanda().catch(() => undefined).finally(() => { arrancando.current = false; }); };
+  const cambiaBanda = (on: boolean) => { ensureAudio(); bandaOnRef.current = on; setBandaOn(on); try { localStorage.setItem(BANDA, on ? "1" : "0"); } catch { /* solo se olvida al salir */ } if (on) { audioRef.current?.stopTrack(); setPlayingTrack(null); bandaRef.current.arranca(); } else { djRef.current?.b.para(); if (audioRef.current) audioRef.current.soloNatural = false; setSonando(""); } };
+  useEffect(() => { const t = window.setInterval(() => {
+    const d = djRef.current, f = engineRef.current?.campus; if (f?.fiesta && d && !f.fiesta.golpe) { f.gente.golpe = f.fiesta.golpe = () => djRef.current?.s.golpe() ?? null; f.fiesta.titulo = () => djRef.current?.s.sonando?.nombre ?? ""; } if (f && !f.alPinchar) { f.alPinchar = () => void abreDjRef.current(); f.alCulturizarse = (q) => setSala(q); }
+    if (!d) return; d.b.siente(momentoRef.current()); const n = d.s.sonando; setSonando(d.b.encendida && n ? `${n.nombre}, porque ${d.b.gusto?.porque ?? "pega"}` : "");
+  }, 500); return () => window.clearInterval(t); }, []);
+  const [mesaDj, setMesaDj] = useState(false), abreDjRef = useRef<() => Promise<void>>(async () => {});
+  const abreDj = async () => {
+    ensureAudio(); setPanel(null); clearBubbles(); if (listening) closeEar(); engineRef.current?.move(0, 0); const a = audioRef.current; if (!a) return; await a.unlock(); if (!a.ctx || !a.mainOut) { showNotice("Este móvil no deja abrir la mesa"); return; }
+    try { const d = await montaDj(); if (!d) return; await d.s.mesa.enchufa(a.mainOut); } catch { djRef.current = null; showNotice("No se ha podido abrir la mesa. Prueba otra vez"); return; }
+    if (!alive.current) return; mesaAbierta.current = true; a.stopTrack(); setPlayingTrack(null); a.stopAmbient(); setMesaDj(true); if (!tumbado()) void girar("landscape");
+  };
+  abreDjRef.current = abreDj;
+  const cierraDj = () => {
+    setMesaDj(false); mesaAbierta.current = false; const a = audioRef.current, d = djRef.current; if (!a || !d) return; const { s, b } = d; if (s.mesa.estado.cascos) s.mesa.cascos(false);
+    if (bandaOnRef.current || s.suena) { a.soloNatural = true; void b.enchufa(a.musicOut!).then(() => { if (mesaAbierta.current) return; b.siente(momentoRef.current()); if (bandaOnRef.current) b.empieza(); }); }
+    a.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); void tracksRef.current?.list().then((t) => { if (alive.current) setTracks(t); });
+  };
+  useEffect(() => () => { djRef.current?.s.cierra(); djRef.current = null; }, []);
+  /** FIESTA_V1 - te lleva a la pista del anfiteatro, delante de la cabina. */
+  const irALaFiesta = () => { const eng = engineRef.current; setPanel(null); if (!eng?.campus?.fiesta) { showNotice("Aquí no hay anfiteatro: en este mundo se ha quitado o no cabe el campus"); return; } ensureAudio(); eng.teletransporta(ORIGEN.x + PISTA.x - 6.5, ORIGEN.z + PISTA.z, 90); showNotice("Fiesta en el anfiteatro. Sube al escenario y Marea te deja la mesa"); };
+  /** CULTURA_V1 - la Biblioteca y la Filmoteca. Con una película la música se calla; leyendo, sigue bajita. */
+  const soundUiRef = useRef(0.5); soundUiRef.current = soundUi.ambiente;
+  const [sala, setSala] = useState<"libros" | "cine" | null>(null), irASala = (q: "libros" | "cine") => { const eng = engineRef.current, l = eng?.campus?.llegar(q === "libros" ? "biblioteca" : "auditorio"); if (!eng || !l) return; setSala(null); setPanel(null); eng.teletransporta(l.x, l.z, l.ry); };
+  useEffect(() => { if (!sala) return; const e = engineRef.current, a = audioRef.current; e?.move(0, 0); e?.sleep(true); a?.setVolume("ambiente", sala === "cine" ? 0 : soundUiRef.current * 0.5); return () => { e?.sleep(false); a?.setVolume("ambiente", soundUiRef.current); }; }, [sala]);
+  // La mesa tapa el mundo entero: mientras está abierta no se dibuja, y el móvil se dedica al sonido.
+  useEffect(() => { if (!mesaDj) return; const e = engineRef.current; e?.sleep(true); return () => e?.sleep(false); }, [mesaDj]);
   const film = () => { setPanel(null); clearBubbles(); setMode("rodaje"); };
   const onPage = useCallback((world: boolean) => engineRef.current?.sleep(!world), []);
   /** Lo que solo tiene este mundo: las zonas del campus y las misiones que pones tú. */
@@ -717,13 +831,15 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   };
   // ───────── FICHA_V1: diseñar la voz, la historia y el guion a pantalla completa ─────────
   const [ficha, setFicha] = useState<{ id: string; pagina?: Pagina; borrador?: { who: CharacterDraft; pon: (w: CharacterDraft) => void } } | null>(null);
+  /** La ficha de verdad de un agente, la misma del resto de la app. */
+  const [fichaTrabajo, setFichaTrabajo] = useState<NonNullable<WorldCharacter["agente"]> | null>(null);
   fichaRef.current = ficha !== null;
   const abreFicha = (f: NonNullable<typeof ficha>) => { ensureAudio(); if (listening) closeEar(); voiceRef.current?.stop(); clearBubbles(); setPanel(null); engineRef.current?.move(0, 0); setFicha(f); };
   const vozElia = dataRef.current.settings.voces?.de.elia;
   const gente = (): Persona[] => {
-    const b = ficha?.borrador, cast = charactersRef.current.map((c): Persona => ({ id: c.id, nombre: c.name, who: b && c.id === b.who.id ? b.who : { ...c.who, id: c.id } }));
-    if (b && !cast.some((c) => c.id === b.who.id)) cast.unshift({ id: b.who.id, nombre: b.who.name || "Sin nombre", who: b.who });
-    const todos: Persona[] = [{ id: "yo", nombre: "Tú", who: { ...me, id: "yo" }, soloVoz: true }, ...cast, ...(engine?.campus ? [{ id: "elia", nombre: "Elia", soloVoz: true, who: person({ id: "elia", name: "Elia", mcp: { server: "gran-mundo", capabilities: [], voice: vozElia?.voz ?? VOZ_ELIA }, voz: vozElia?.fx ?? {} }) }] : [])];
+    const b = ficha?.borrador, cast = todosRef.current.filter((c) => c.id !== ELIA).map((c): Persona => ({ id: c.id, nombre: c.name, grupo: c.grupo ?? GRUPOS[0], ...(deVerdad(c) ? { trabaja: true } : {}), who: b && c.id === b.who.id ? b.who : { ...c.who, id: c.id } }));
+    if (b && !cast.some((c) => c.id === b.who.id)) cast.unshift({ id: b.who.id, nombre: b.who.name || "Sin nombre", grupo: GRUPOS[0], who: b.who });
+    const todos: Persona[] = [{ id: "yo", nombre: "Tú", grupo: GRUPOS[0], who: { ...me, id: "yo" }, soloVoz: true }, ...cast, ...(engine?.campus ? [{ id: "elia", nombre: "Elia", grupo: "Orilla", soloVoz: true, who: person({ id: "elia", name: "Elia", mcp: { server: "gran-mundo", capabilities: [], voice: vozElia?.voz ?? VOZ_ELIA }, voz: vozElia?.fx ?? {} }) }] : [])];
     // Dos con el mismo nombre se distinguen por su número.
     return todos.map((g, i) => { const n = todos.slice(0, i).filter((x) => x.nombre === g.nombre).length; return n ? { ...g, nombre: `${g.nombre} ${n + 1}` } : g; });
   };
@@ -741,7 +857,6 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       <div className="ws-field"><span>Su voz</span><Chips label="Su voz" options={voices.map((v) => v.nombre)} value={voice?.nombre ?? null} onChange={(n) => { const v = voices.find((x) => x.nombre === n); if (v) set({ ...c, mcp: { ...mcp, voice: v.id } }); }} /></div>
       <button type="button" className="ws-soft-btn" onClick={() => abreFicha({ id: c.id, borrador: { who: c, pon: set } })}><SlidersHorizontal size={18} />Diseñar su voz y su guion</button></>;
   };
-  const [sectorBosque, setSectorBosque] = useState(PRIMERA_ORILLA);
   const [recuerdosBosque, setRecuerdosBosque] = useState<ReadonlySet<string>>(() => new Set());
   const [dialogoBosque, setDialogoBosque] = useState<{ nombre: string; frase: string } | null>(null);
   const [glifosPuestos, setGlifosPuestos] = useState<GlifoArchivo[]>([]);
@@ -901,6 +1016,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <button type="button" className="gm-violet" aria-label={panel ? "Cerrar el panel" : "Abrir el menú del juego"} aria-expanded={panel !== null} onClick={() => (panel ? setPanel(null) : toggle("menu"))}>{panel ? <X size={24} /> : <LayoutGrid size={24} />}</button>
             {!limpio && <button type="button" className="ws-tool" aria-label="Rodaje de cine" onClick={film}><Clapperboard size={22} /></button>}
             <button type="button" className="ws-tool" aria-label={limpio ? "Mostrar los botones" : "Esconder los botones"} aria-pressed={limpio} onClick={() => setLimpio((v) => !v)}>{limpio ? <PanelRightOpen size={22} /> : <PanelRightClose size={22} />}</button>
+            {!limpio && <button type="button" className="ws-tool" aria-label="Mesa de DJ" onClick={() => void abreDj()}><Disc3 size={22} /></button>}
           </div>
           <Charla open={charla} dichos={dichos} viva={viva} onSay={(t) => void sendText(t)} onClose={() => setCharla(false)} />
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{excursion?.nombre ?? orilla?.nombre ?? stats.heading}</b><span>{excursion ? parada?.nombre : stats.at}</span></div>}
@@ -909,9 +1025,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         {problem && <div className="ws-state" role="status">{problem}</div>}
         {bubbles.map((b) => <SpeechBubble key={b.key} name={b.name} text={b.text} live={b.live} spoken={b.spoken} elRef={(el) => { if (el) bubbleEls.current.set(b.key, el); else bubbleEls.current.delete(b.key); }} />)}
         {notice && <div className="gm-notice" role="status" key={notice.n}>{notice.text}</div>}
-        {ayuda && <section className="gm-panel" role="alertdialog" aria-label="Lo que dice Elia"><header><h2>Elia</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar">✕</button></header><p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.5 }}>{ayuda}</p></section>}
-        {vecino && !near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{vecino.nombre}</b>{vecino.hace && !thinking ? ` · ${vecino.hace}` : ""}{vecino.id === "elia" ? ` · ${thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}` : ""}</div>}
-        {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b> · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
+        {ayuda && <section className="gm-panel" role="alertdialog" aria-label={`Lo que dice ${ayuda.quien}`}><header><h2>{ayuda.quien}</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar">✕</button></header><p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.5 }}>{ayuda.texto}</p></section>}
+        {near && mode === "jugar" && !bubbles.length && !notice && <div className="gm-near">Cerca: <b>{near.name}</b>{near.hace && !thinking ? ` · ${near.hace}` : ""} · {thinking ? "pensando…" : listening ? "te escucho…" : "micro o texto para hablar"}{heard ? ` · «${heard}»` : ""}</div>}
         {plan && mode === "jugar" && !panel && !ayuda && <div className="gm-plan" role="group" aria-label="Plan de Elia"><button type="button" onClick={() => vamos(plan)}>Vamos: {plan.nombre}</button><button type="button" onClick={() => setPlan(null)} aria-label="Ahora no">✕</button></div>}
         {mode === "jugar" && prompt !== "Saltar" && <span className="gm-prompt" aria-hidden="true">{prompt}</span>}
 
@@ -920,13 +1035,16 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <header><h2>{dataRef.current.name}</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar"><X size={20} /></button></header>
             <div className="gm-doors">
               {DOORS.map((d) => <button key={d.id} type="button" onClick={() => open(d.id)}><d.icon size={24} /><b>{d.label}</b><small>{d.hint}</small></button>)}
-              <button type="button" onClick={() => abreFicha({ id: near?.id ?? charactersRef.current[0]?.id ?? "yo" })}><SlidersHorizontal size={24} /><b>Personajes</b><small>Su voz y su guion</small></button>
+              <button type="button" onClick={() => abreFicha({ id: near ? near.id === ELIA ? "elia" : near.id : charactersRef.current[0]?.id ?? "yo", pagina: "Historia" })}><SlidersHorizontal size={24} /><b>Personajes</b><small>Su historia y su prompt</small></button>
               <button type="button" onClick={film}><Clapperboard size={24} /><b>Rodaje</b><small>Haz tu película</small></button>
               <button type="button" onClick={() => { look(!inside); setPanel(null); }}><Eye size={24} /><b>{inside ? "Ver desde fuera" : "Ver desde dentro"}</b><small>Cambia la cámara</small></button>
               <button type="button" onClick={() => void turnPhone()}><Smartphone size={24} /><b>Girar el móvil</b><small>De pie o tumbado</small></button>
               <button type="button" onClick={cycle}><Gauge size={24} /><b>{NAMES[quality]}</b><small>{stats ? `${stats.fps} imágenes por segundo` : "Toca para cambiar"}</small></button>
               <button type="button" onClick={enterBuild}><Globe size={24} /><b>Mundos</b><small>En Construir, pestaña Juego</small></button>
               <button type="button" onClick={() => { window.location.assign("/nacar/"); }}><Globe size={24} /><b>Nácar y Aérea</b><small>El mar y las islas del cielo</small></button>
+              <button type="button" onClick={() => void abreDj()}><Disc3 size={24} /><b>Mesa de DJ</b><small>Mezcla tu música</small></button>
+              <button type="button" onClick={irALaFiesta}><PartyPopper size={24} /><b>Fiesta</b><small>Baila con Marea</small></button>
+              <button type="button" onClick={() => { setPanel(null); setSala("libros"); }}><BookOpen size={24} /><b>Biblioteca</b><small>Libros y películas</small></button>
             </div>
           </section>
         )}
@@ -1039,6 +1157,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
               ))}
             </div>
             <label className="gm-check"><input type="checkbox" checked={soundUi.intelligence} onChange={(ev) => toggleIntelligence(ev.target.checked)} /><span>Inteligencia sonora: cada objeto y cada bicho suena con lo que pasa</span></label>
+            <label className="gm-check"><input type="checkbox" checked={bandaOn} onChange={(ev) => cambiaBanda(ev.target.checked)} /><span>Banda sonora: el DJ pone música según dónde estás y lo que pasa</span></label>
+            {sonando && <p className="gm-hint" role="status">Suena «{sonando.split(", porque ")[0]}», porque {sonando.split(", porque ")[1]}.</p>}
             <label className="gm-field"><span>Música de ambiente</span>
               <select value={soundUi.ambient} aria-label="Música de ambiente" onChange={(ev) => chooseAmbient(ev.target.value as "auto" | AmbientId)}>
                 <option value="auto">Según el sitio (prado, lago, bosque…)</option>
@@ -1075,7 +1195,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
               {roomUi.joined && <button type="button" className="gm-soft" onClick={toggleMute}>{roomUi.muted ? "Micrófono apagado · activar" : "Silenciar mi micro"}</button>}
             </div>
             <p className="gm-status" data-state={roomUi.status}>{roomUi.text}{roomUi.joined ? peerHere ? " · Tu compañero está en la sala." : " · Esperando a tu compañero…" : ""}</p>
-            <p className="gm-hint">Para hablar con un personaje, pulsa el micrófono del juego y acércate a Luna, Nico o Vera.</p>
+            <p className="gm-hint">Para hablar con un personaje, pulsa el micrófono del juego y acércate a quien quieras.</p>
           </section>
         )}
 
@@ -1090,7 +1210,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
               <button type="button" className={mmMode === "humano" ? "gm-main" : "gm-soft"} aria-pressed={mmMode === "humano"} onClick={() => chooseMode("humano")}>Lo manejo yo</button>
             </div>
             <p className="gm-hint">{mmMode === "autonomo" ? "Los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo." : "Elige un personaje cercano y dale una orden escrita o pulsa una de sus capacidades."}</p>
-            {nearList.length === 0 ? <p className="gm-hint">Acércate a Luna (prado), Nico (muelle) o Vera (isla).</p> : (
+            {nearList.length === 0 ? <p className="gm-hint">Acércate a alguien: Luna está en el prado, Nico en el muelle y Vera en la isla.</p> : (
               <ul className="gm-quests gm-mm-list">
                 {nearList.map((x) => (
                   <li key={x.id}>
@@ -1102,7 +1222,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             )}
             {mmMode === "humano" && (() => {
               const chosen = nearList.some((n) => n.id === mmTarget) ? mmTarget : nearList[0]?.id;
-              const target = charactersRef.current.find((c) => c.id === chosen) ?? null;
+              const target = todosRef.current.find((c) => c.id === chosen) ?? null;
               if (!target) return null;
               const caps = profileOf(target).capabilities;
               return (
@@ -1120,6 +1240,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         )}
 
       </div>
+      {sala && <Suspense fallback={null}><Cultura sala={sala} onSala={setSala} onCierra={() => setSala(null)} onIr={engineRef.current?.campus ? irASala : null} /></Suspense>}
+      {mesaDj && djRef.current && <Suspense fallback={null}><MesaDJ sesion={djRef.current.s} onCierra={cierraDj} onAviso={() => undefined} /></Suspense>}
       {!problem && mode === "rodaje" && engine && <Suspense fallback={null}><RodajePanel engine={engine} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => setMode("jugar")} /></Suspense>}
       {!problem && mode === "jugar" && <PlayControls talk chat={{ open: charla, toggle: () => setCharla((v) => !v) }} listening={listening} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />}
       {!problem && mode === "construir" && obra && <div className="gm-studio"><ObraContext.Provider value={obra}>
@@ -1129,7 +1251,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       {ficha && <Suspense fallback={null}><FichaPersonaje gente={gente()} elegido={ficha.id} {...(ficha.pagina ? { pagina: ficha.pagina } : {})} voces={voices} mias={dataRef.current.settings.voces?.mias ?? []} sitios={sitios().map((d) => d.nombre)} avance={dataRef.current.settings.avance ?? {}}
         onMias={(mias) => { const s = dataRef.current.settings; dataRef.current.settings = { ...s, voces: { de: s.voces?.de ?? {}, mias: mias.map((m) => ({ nombre: m.nombre, fx: m.fx, ...(m.voz ? { voz: m.voz } : {}) })) } }; refresh(); soonRef.current(); }}
         sonido={async () => { ensureAudio(); const a = audioRef.current; if (!a) return null; await a.unlock(); a.listening(true); return a.ctx ? { ctx: a.ctx, sale: a.voiceOut ?? a.ctx.destination } : null; }}
-        hablador={() => voiceRef.current} onGuarda={guardaFicha} onEmpieza={(id) => ponAvance(id, 0)} onCierra={() => { audioRef.current?.listening(false); setFicha(null); }} /></Suspense>}
+        onTrabajo={(id) => { const a = todosRef.current.find((c) => c.id === id)?.agente; if (a) setFichaTrabajo(a); }} hablador={() => voiceRef.current} onGuarda={guardaFicha} onEmpieza={(id) => ponAvance(id, 0)} onCierra={() => { audioRef.current?.listening(false); setFicha(null); }} /></Suspense>}
+      {fichaTrabajo && <Suspense fallback={null}><ProfessionalSheet person={personOf(fichaTrabajo)} onClose={() => setFichaTrabajo(null)} /></Suspense>}
     </div>
   );
 }

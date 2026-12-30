@@ -2,6 +2,8 @@
 import { configuredBrowserPush } from "./browser-push.ts";
 import { androidAssetLinks, installationWebRoutes } from "./installation-web.ts";
 import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
+import { capacidadesDePatrimonio, hazPatrimonio, listaDeOperaciones, patrimonioRoutes, patrimonioToolset } from "./patrimonio/index.ts";
+import { Neo4j, neo4jDelEntorno } from "./patrimonio/neo4j.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -62,6 +64,7 @@ import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { openRouterLaneKey } from "./modelos.ts";
 import { type CreaConIa, montaEstudio } from "./estudio-app.ts";
+import { montaMusica } from "./musica-ia.ts";
 import { creacionesDe, crearToolset, lleva } from "./crear-tools.ts";
 import { creaGasto } from "./motores-gasto.ts";
 import { apuntaCoste } from "./engine/observation/provider-usage.ts";
@@ -119,7 +122,7 @@ import { Fichas, fichasRoutes, fichasToolset, portalRoutes, type QuienEs } from 
 import { accountDomain, accountEntryRoutes, accountRoutes, Accounts, PUBLIC_ACCOUNT_PATHS } from "./espacio/cuenta.ts";
 import { Drive } from "./espacio/drive.ts";
 import { DamaskDrive } from "./espacio/damask-drive.ts";
-import { resolveDamaskHostPortsFromEnv } from "./engine/capabilities/damask-package.ts";
+import { redPrivada, resolveDamaskHostPortsFromEnv } from "./engine/capabilities/damask-package.ts";
 import { readScanText } from "./engine/scan-reading.ts";
 import { driveToolset } from "./espacio/herramientas.ts";
 import { archivosRoutes } from "./espacio/rutas-archivos.ts";
@@ -651,6 +654,8 @@ export async function createApp(
     agent.capabilities.register({ ...cap, ...real });
     agent.toolExecutors.set(cap.id, run);
   }
+  // PATRIMONIO_V1 - lo que un procedimiento puede hacer con los archivos y el patrimonio, con los permisos del agente que lo lleva.
+  for (const { contrato, ejecuta } of capacidadesDePatrimonio(() => patrimonio, (owner) => loHizo(bus, owner), listaDeOperaciones())) { agent.capabilities.register(contrato); agent.toolExecutors.set(contrato.id, ejecuta); }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   // MT4 LEE_ESCANEOS_V1 - el paquete Damask lee escaneos con el perfil de lectura que ya tenga la empresa.
   const damaskBase = options.childCapabilityPorts?.damask ?? (() => { try { return resolveDamaskHostPortsFromEnv(process.env); } catch { return undefined; } })();
@@ -1327,10 +1332,16 @@ export async function createApp(
     const [membership, user] = await Promise.all([tenantService.findMembership(userId, tenantId), users.getById(userId).catch(() => null)]);
     return membership && user?.active ? { id: userId, nombre: user.name, dirige: membership.role === "owner" } : null;
   };
+  // PATRIMONIO_V1 - archivos, ideas, decisiones y sus uniones. PostgreSQL manda; Neo4j, si está puesto, es una copia.
+  const conNeo4j = neo4jDelEntorno(process.env, redPrivada);
+  const patrimonio = hazPatrimonio({ db: tdb, drive, conocimiento: { files }, rag, fichas: () => fichas, quienEs: () => quienEs, complete: completa, neo4j: conNeo4j ? new Neo4j(conNeo4j) : undefined,
+    lector: async (tenantId) => { const x = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording; return x?.apiKey && x.provider === "google" && (!x.baseUrl || x.baseUrl.replace(/\/+$/, "") === "https://generativelanguage.googleapis.com/v1beta") ? { model: x.model, apiKey: x.apiKey } : null; },
+    lleno: (tenantId) => enElTope(db, tenantId), coste: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: null, model, usd }), capacidades: () => agent.capabilities.list(), chats: (owner, texto) => searchChats(tdb, owner, { texto }),
+    avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave) });
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([
-    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
+    teamToolset(tdb, personaRegistry, scope, owner, signal, personaId), fichasToolset(fichas, quienEs, scope, owner, signal, personaId), driveToolset(drive, scope, owner, signal, personaId, loHizo(bus, owner), { files }), patrimonioToolset(patrimonio, scope, owner, signal, personaId, loHizo(bus, owner)), agendaToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), hojasToolset(tdb, scope, owner, signal, loHizo(bus, owner), personaId), libroToolset(libro, signal, async () => scope.actorId === owner && isFounderIdentity(owner, scope.tenantId)),
     todoDeToolset(fichas, quienEs, {
       notas: async (texto) => cognitionV2?.tenants.has(scope.tenantId) ? (await cognitionV2.context.nearest(await cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat"), texto, 8))
         .map((r) => ({ titulo: r.title, dice: r.body.slice(0, 500), cuando: r.createdAt.slice(0, 10) })) : [],
@@ -1456,12 +1467,14 @@ export async function createApp(
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   });
   // ESTUDIO_V1 - el Estudio Creativo, antes del paso general: aquí entran archivos grandes.
-  creaConIa = montaEstudio(app as never, {
+  const estudioIa = creaConIa = montaEstudio(app as never, {
     lleva: async (c, que, donde, nombre) => { const scope = c.get("ctx") as { tenantId: string }, n = await lleva({ db: tdb, files, drive }, { tenantId: scope.tenantId, actorId: c.get("owner") as string }, que, donde, { nombre }); return `Guardado en ${donde === "drive" ? "Drive" : "la mediateca"}: ${n.nombre}`; },
     puerta: (c) => codeDoor(c.get("ctx")), ...(config.ownVoice ? { voz: config.ownVoice } : {}),
     gasto: { lee: async () => { const g = await db.get<{ id: string; dia: string; usd: number }>("system", "estudio-gasto", "hoy"); return g ? { dia: g.dia, usd: g.usd } : null; }, guarda: (g) => db.put("system", "estudio-gasto", { id: "hoy", ...g }) },
     ia: process.env.ESTUDIO_IA === "1" && openRouterLaneKey() ? { llave: openRouterLaneKey()! } : undefined,
     nano: process.env.NANOGPT_API_KEY?.trim() ? { llave: process.env.NANOGPT_API_KEY.trim() } : undefined });
+  // MUSICA_IA_V1 - canciones con IA para la mesa de DJ. Cuestan dinero: solo el fundador, y con el tope del día del Estudio.
+  montaMusica(app as never, { ...(estudioIa ? { compone: estudioIa.compone } : {}), puede: (c) => isFounder(c.get("ctx") as AppCtx), quien: (c) => c.get("owner") as string });
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -1700,6 +1713,7 @@ app.post("/api/billing/customer", async (c) => {
     const space = { drive, profiles, auth, users, complete: completa, isMember: memberOf, address: async (id: string, tenantId: string) => (await accounts.byUser(id, tenantId))?.id ?? null, damask: damaskDrive };
     app.route("/api/drive", driveRoutes(space));
     app.route("/api/archivos", archivosRoutes({ drive, conocimiento: { files }, rag, complete: completa, nombre: async (id) => (await users.getById(id))?.name ?? "Alguien" })); // ARCHIVOS_V1
+    app.route("/api/patrimonio", patrimonioRoutes(patrimonio)); // PATRIMONIO_V1
     app.route("/api/perfil", profileRoutes(space));
     if (config.personalSession === undefined) {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));

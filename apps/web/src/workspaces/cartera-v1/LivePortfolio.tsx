@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FolderKanban, Plus, Search } from "lucide-react";
 import { ApiError, apiFetch, captureSession } from "../../api/client";
-import { createProject } from "../../api/projects";
+import { createProject, deleteProject } from "../../api/projects";
+import Acciones from "../piel-v1/Acciones";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useAppBridge } from "../../lib/app-bridge";
 import { matchingProjects, projectPortfolio, projectStatus, searchDirectory } from "../../product/company/directory";
@@ -50,7 +51,7 @@ export default function LivePortfolio() {
   );
   return (
     <Pantalla className="es-root">
-      <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={<button type="button" className="pz-round" aria-label="Nuevo proyecto" onClick={() => setAdding(true)}><Plus size={22} /></button>} />
+      <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={null} />
       <nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav>
       <div className="es-body">
         {(parte === "oportunidades" || rows.length > 0) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar oportunidades" : "Buscar proyectos"} aria-label="Buscar" /></label>}
@@ -63,6 +64,9 @@ export default function LivePortfolio() {
             {cursor && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? "Un momento…" : "Ver más antiguos"}</button></div>}
           </>}
       </div>
+      {parte !== "oportunidades" && state !== "error" && <Acciones nombre="tus proyectos" crear={{ dice: "Nuevo proyecto", haz: () => setAdding(true) }} cosas={shown.map((p) => ({ id: p.id, nombre: p.name, detalle: projectStatus(p.status) ?? "" }))}
+        editar={(id) => setSelected(id)} borrar={{ aviso: () => "Se borra el proyecto con sus notas. No se puede recuperar.", haz: async (id) => { await deleteProject(id); setRows((l) => l.filter((p) => p.id !== id)); } }}
+        enviar={(id) => { const p = rows.find((x) => x.id === id)!; return { titulo: p.name, texto: `Proyecto «${p.name}». ${projectStatus(p.status) ?? ""}. Último cambio, ${when(p.updatedAt)}.` }; }} />}
       {adding && <Nuevo onClose={() => setAdding(false)} onDone={() => { setAdding(false); setParte("marcha"); setQuery(""); refresh(true); }} />}
       {detail && <Hoja title={detail.name} onClose={() => setSelected(null)}>
         <ProjectContent key={detail.id} id={detail.id} name={detail.name} revision={detail.updatedAt} onChanged={() => refresh(true)} onLeave={() => setSelected(null)} />

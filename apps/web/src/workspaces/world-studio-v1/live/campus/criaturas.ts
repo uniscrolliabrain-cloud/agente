@@ -90,6 +90,9 @@ export class Criaturas {
     if (c.vuela) { [c.x, c.z] = this.punto(c); c.y = this.mundo?.piso(c.x, c.z, nivel(c.x)) ?? c.y; c.vuela = false; c.vy = 0; }
     c.plan = null; c.modo = "suelta"; c.para = 40; c.v = 0; return { x: c.x, z: c.z, radio };
   }
+  /** Un gesto suyo, o que se vuelva a su terreno. Dice si puede. */
+  gestoDe(id: string) { const c = this.una(id); if (c) this.hazGesto(c); }
+  aSuSitio(id: string): boolean { const c = this.una(id); if (!c || c.jinete) return false; this.aCasa(c); return true; }
   private enCampus(x: number, z: number) { return x > LIMITE.x0 && x < LIMITE.x1 && z > LIMITE.z0 && z < LIMITE.z1; }
   private ve(c: Cria, x: number, z: number, modo: Cria["modo"]): boolean {
     if (c.p.medio === "agua") { if (this.mundo!.alto(x, z) > -c.p.vado * c.k) { let ok = false; for (let r = 10; r < 260 && !ok; r += 10) for (let i = 0; i < 16; i++) { const px = x + Math.cos(i * 0.3927) * r, pz = z + Math.sin(i * 0.3927) * r; if (this.mundo!.alto(px, pz) < -c.p.vado * c.k - 1) { x = px; z = pz; ok = true; break; } } if (!ok) return false; } c.plan = { ruta: [[x, z]], alto: 0, posar: true }; }
@@ -193,7 +196,7 @@ export class Criaturas {
     }
   }
   /** Para el panel y para los agentes: qué criaturas hay, dónde están y quién las lleva. */
-  lista() { return this.todas.map((c) => ({ id: c.d.id, nombre: c.d.nombre, clase: c.d.clase, medio: c.p.medio, x: c.x, y: c.y, z: c.z, jinete: c.jinete, vuela: c.vuela, modo: c.modo, gesto: c.p.gesto })); }
+  lista() { return this.todas.map((c) => ({ id: c.d.id, nombre: c.d.nombre, clase: c.d.clase, medio: c.p.medio, x: c.x, y: c.y, z: c.z, jinete: c.jinete, vuela: c.vuela, modo: c.modo, gesto: c.p.gesto, alto: c.p.asiento[1] * c.k + 1.4 })); }
   get cuentas() { let d = 0, t = 0; for (const c of this.todas) for (const e of c.fina ? c.fina.h.keys() : c.tosca?.enabled ? ["lejos"] : []) for (const f of this.mallas.get(`${c.d.id}|${e}`) ?? []) { d++; t += f.malla.primitive[0]!.count / 3; } return { dibujos: d, triangulos: t }; }
   destroy() { for (const c of this.todas) { c.fina?.e.destroy(); c.tosca?.destroy(); } for (const l of this.mallas.values()) for (const f of l) { f.malla.decRefCount(); f.malla.destroy(); } }
 }

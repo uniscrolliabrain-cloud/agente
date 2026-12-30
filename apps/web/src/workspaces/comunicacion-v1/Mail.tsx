@@ -1,6 +1,6 @@
 // COMUNICACION_V1 - la bandeja de correo. Todo sale de api/correo.ts: aquí solo se enseña y se elige.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as Ptr, type ReactNode } from "react";
-import { Archive, Clock3, Inbox, Paperclip, PenLine, Search, Star, Undo2, X } from "lucide-react";
+import { Archive, Clock3, Inbox, Paperclip, Search, Star, Undo2, X } from "lucide-react";
 import { changeThreads, chooseAssistant, listDrafts, listThreads, mailHome, prepareBoxes, sendDraft, undoSend, type AgentId, type MailDraft, type MailHome, type MailThread, type ThreadChange } from "../../api/correo";
 import { ApiError } from "../../api/client";
 import { useAppBridge } from "../../lib/app-bridge";
@@ -8,6 +8,7 @@ import { grouped, moments, MORE, nameOf, peopleOf, placeOf, shortTime, TABS } fr
 import { Avatar, BoxFace, Empty, message, Sheet } from "./parts";
 import { DraftCard } from "./DraftCard";
 import MailThreadView from "./MailThread";
+import Acciones from "../piel-v1/Acciones";
 
 interface Toast { text: string; undo?: () => void; n: number; ms: number }
 // Escribir es otra pantalla (correo-v1): al volver, todo sigue donde estaba.
@@ -99,7 +100,10 @@ export default function Mail({ channels }: { channels: ReactNode }) {
             : <>{sorted.map((g) => <section key={g.name} className="co-group"><h2>{g.name}</h2>{g.items.map((t) => <Row key={t.id} t={t} home={home} sent={view.kind === "threads" && view.folder === "enviados"} many={!box && all.length > 1} on={t.id === open?.id} onOpen={() => { setOpen({ box: t.box, id: t.id }); if (t.unread) void change(t, { unread: false }, false); }}
                 {...(t.place === "recibidos" && !looking ? { onArchive: () => leave(t, { place: "archivo" }, "Archivado"), onSnooze: () => setSheet({ snooze: t }) } : {})} />)}</section>)}
               {next && <button type="button" className="co-soft co-more" onClick={() => void more()}>Ver más</button>}</>}
-          {home && place !== "aprobar" && <button type="button" className="co-write" aria-label="Escribir un correo" onClick={() => write()}><PenLine size={24} /><span>Escribir</span></button>}
+          {home && !detail && <Acciones nombre="tu correo" crear={{ dice: "Escribir un correo", haz: () => write() }}
+            cosas={drafts ? drafts.map((d) => ({ id: d.id, nombre: d.subject || "Sin asunto", detalle: d.to.join(", ") })) : (threads ?? []).map((t) => ({ id: t.id, nombre: t.subject || "Sin asunto", detalle: peopleOf(t) }))}
+            {...(drafts ? { editar: (id: string) => write(id) } : { borrar: { aviso: () => "Va a la papelera del correo. Desde ahí puedes recuperarlo.", haz: async (id: string) => { const t = threads?.find((x) => x.id === id); if (t) { await changeThreads(t.box, [t.id], { place: "papelera" }); setThreads((l) => l?.filter((x) => x.id !== id) ?? l); void refreshHome(); } } } })}
+            enviar={(id) => { const d = drafts?.find((x) => x.id === id), t = threads?.find((x) => x.id === id); return d ? { titulo: d.subject || "Un borrador", texto: d.text } : { titulo: t?.subject || "Un correo", texto: t ? `De ${peopleOf(t)}:\n${t.snippet}` : "" }; }} />}
         </>}
       </div>
 

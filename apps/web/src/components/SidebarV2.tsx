@@ -36,6 +36,7 @@ import {QuickAccess} from "../product/navigation/QuickAccess";
 import type {PreferenceOwner} from "../product/navigation/preferences";
 import NavGroup from "./NavGroup";
 import { MI_ESPACIO } from "./mi-espacio";
+import FilaAgentes from "./FilaAgentes";
 import { MI_EMPRESA } from "./mi-empresa";
 import type { ModuloId } from "@agente/domain/fichas";
 import type { ModeloAppId } from "@agente/domain/modelos-chat";
@@ -378,7 +379,12 @@ export default function SidebarV2({
                 {navDrag && navDrop === item.id && (
                   <span className="v2-nav-slot" style={{ height: navDrag.height }} aria-hidden="true" />
                 )}
-                <button
+                {!collapsed && (item.id === "chat" || item.id === "team") ? (() => {
+                  const { ref: fila, ...gestos } = navOrder.bindRow(item.id, item.label);
+                  return <FilaAgentes {...gestos} fila={fila} data-nav-id={item.id} className={`v2-nav-item ${active ? "active" : ""}`} quieto={Boolean(navDrag)}
+                    propio={<><Icon className="v2-nav-icon" /><span className="v2-nav-label">{item.label}</span></>}
+                    agentes={threads} onAgente={onSelectThread} onClick={() => { if (!navOrder.onRowClick(item.id)) onSelectView(item.id); }} />;
+                })() : <button
                   type="button"
                   data-nav-id={item.id}
                   className={`v2-nav-item ${active ? "active" : ""}`}
@@ -411,7 +417,7 @@ export default function SidebarV2({
                     {!collapsed && <span className="v2-nav-label">{item.label}</span>}
                   </span>
                   {!collapsed && item.id === "tasks" && hasPendingTasks && <span className="v2-nav-dot" />}
-                </button>
+                </button>}
               </Fragment>
             );
           })}
