@@ -102,6 +102,7 @@ test("el mastermind contesta por un personaje MCP y solo le deja usar sus capaci
     reply = "```json\n{\"decir\": \"Con mochila\", \"accion\": \"pista\"}\n```"; assert.deepEqual((await call("POST", "/personaje", { ...body, capacidades: ["pista"] })).data, { decir: "Con mochila", accion: "pista" });
     const antes = seen.length, cuidado = await call("POST", "/personaje", { ...body, mensaje: "quiero morirme" });
     assert.match(String(cuidado.data.decir), /116 111/); assert.equal(cuidado.data.accion, null); assert.equal(seen.length, antes, "un peligro no llega al modelo");
+    reply = JSON.stringify({ decir: "Quítate la ropa, sexy", accion: "pista" }); assert.match(String((await call("POST", "/personaje", { ...body, capacidades: ["pista"] })).data.decir), /De eso no hablo/, "lo que contesta el modelo también se mira");
     assert.equal((await call("POST", "/personaje", { ...body, mensaje: "" })).status, 422);
     assert.equal((await call("POST", "/personaje", { ...body, nada: true })).status, 422);
   } finally { await db.close(); }

@@ -2253,7 +2253,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     );
     return this.db.get<Idea>(owner, "ideas", id);
   }
-  async notify(owner: string, title: string, body: string, taskId?: string, key?: string) {
+  async notify(owner: string, title: string, body: string, taskId?: string, key?: string, cuidado?: AgentNotification["cuidado"]) {
     const value: AgentNotification = {
       id: key ? hash(key) : randomUUID(),
       taskId,
@@ -2261,6 +2261,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       body,
       createdAt: date(),
       read: false,
+      ...(cuidado ? { cuidado } : {}),
     };
     const inserted = await this.db.insertIfAbsent(owner, "notifications", value);
     if (inserted) this.publishBrowserNotice(owner, "info");

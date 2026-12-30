@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, ChevronRight, CodeXml, Eye, FileText, FileType2, Gamepad2, HardDrive, Hammer, Infinity as Siempre, LogOut, MapPin, Menu, MessageCircleMore, Mountain, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
-import { leeCasa, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
+import { avisoLeido, leeCasa, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
 import { BrandMark } from "../components/BrandMark";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
@@ -49,6 +49,10 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
   const ultimo = casa?.mensajes.at(-1), nuevo = Boolean(ultimo && ultimo.de !== casa?.yo && ultimo.at > leido);
   useEffect(() => { if (sitio !== "familia" || !ultimo) return; setLeido(ultimo.at); try { localStorage.setItem(LEIDO, ultimo.at); } catch { /* sin almacenamiento solo se olvida lo leído */ } }, [sitio, ultimo]);
 
+  // AVISOS_JUEGO_V1 - la campana lleva a los avisos si queda alguno sin leer; si no, al chat, como siempre.
+  const pendientes = casa?.avisos?.some((a) => !a.leido) ?? false;
+  const visto = useCallback((id: string) => { setCasa((c) => c && { ...c, avisos: c.avisos.map((a) => a.id === id ? { ...a, leido: true } : a) }); avisoLeido(id).catch(() => void refresca()); }, [refresca]);
+
   const ir = useCallback((a: Sitio) => { setMenu(false); setTarget(null); setSitio(a); }, []);
   const hablar = (quien: Quien, texto = "") => { setIdea(texto); ir(quien); };
   // Entrar en Maya o en Gonzo abre su chat.
@@ -63,7 +67,7 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
   }), [target, ir, ajustes]);
 
   const yo = casa?.personas.find((p) => p.id === casa.yo), dirige = yo?.dirige ?? false;
-  const fila = ({ id, label, icon: Icon }: Entrada) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "maya" || id === "gonzo" ? <img src={CARAS[id]} alt="" /> : <Icon size={20} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}</button>;
+  const fila = ({ id, label, icon: Icon }: Entrada) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "maya" || id === "gonzo" ? <img src={CARAS[id]} alt="" /> : <Icon size={20} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}{id === "vigilar" && pendientes && <i role="img" aria-label="Avisos sin leer" />}</button>;
   const abajo: Entrada[] = [JUGAR[0]!, ...HABLAR, { id: "codigo", label: "Código", icon: CodeXml }];
 
   return (
@@ -81,7 +85,7 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
           <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? "Dirige el espacio" : "En línea"}</small></span><button type="button" className="jg-icono" aria-label="Ajustes" onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label="Cerrar sesión" onClick={salir}><LogOut size={19} /></button></footer>
         </nav>
         <main className="jg-centro">
-          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} ir={ir} hablar={hablar} menu={() => setMenu(true)} />
+          {sitio === "mundo" ? <Mundo nombre={nombre} casa={casa} fallo={fallo} nuevo={nuevo} pendientes={pendientes} ir={ir} hablar={hablar} menu={() => setMenu(true)} />
             : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
             : <div className="jg-vista">
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={21} /></button>
@@ -91,7 +95,7 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
               {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
               {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("gonzo")} />}
-              {sitio === "vigilar" && <Vigilar />}
+              {sitio === "vigilar" && <Vigilar avisos={casa?.avisos ?? []} visto={visto} />}
               {sitio === "agentes" && <ComoSon />}
             </div>}
         </main>
@@ -101,7 +105,7 @@ export default function Casa({ nombre, charla, abrirChat, chatDe, pantalla, code
   );
 }
 
-function Mundo({ nombre, casa, fallo, nuevo, ir, hablar, menu }: { nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; ir: (a: Sitio) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void }) {
+function Mundo({ nombre, casa, fallo, nuevo, pendientes, ir, hablar, menu }: { nombre: string; casa: Datos | null; fallo: string; nuevo: boolean; pendientes: boolean; ir: (a: Sitio) => void; hablar: (q: Quien, texto?: string) => void; menu: () => void }) {
   const gente = casa?.personas ?? [], yo = gente.find((p) => p.id === casa?.yo), otros = gente.filter((p) => p.id !== casa?.yo), [primera, ...resto] = nombre.split(" ");
   const agente = (quien: Quien, etiqueta: string, Icon: LucideIcon, accion: string, hacer: () => void, AccionIcon: LucideIcon) => (
     <article className="jg-agente" data-quien={quien}>
@@ -114,7 +118,7 @@ function Mundo({ nombre, casa, fallo, nuevo, ir, hablar, menu }: { nombre: strin
       <header className="jg-marca">
         <button type="button" className="jg-logo" aria-label="Abrir menú" onClick={menu}><BrandMark size={44} /></button>
         <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>Nuestro mundo, tú y yo</p></div>
-        <button type="button" className="jg-icono" aria-label={nuevo ? "Mensajes nuevos" : "Mensajes"} onClick={() => ir("familia")}><Bell size={21} />{nuevo && <i />}</button>
+        <button type="button" className="jg-icono" aria-label={pendientes ? "Avisos sin leer" : nuevo ? "Mensajes nuevos" : "Mensajes"} onClick={() => ir(pendientes ? "vigilar" : "familia")}><Bell size={21} />{(nuevo || pendientes) && <i />}</button>
         <button type="button" className="jg-yo" aria-label="Mi perfil" onClick={() => ir("perfil")}><Cara persona={yo} size={44} /></button>
       </header>
       {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
