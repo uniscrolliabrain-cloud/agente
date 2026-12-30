@@ -1,4 +1,5 @@
 // CAMPUS_V1 - todo lo que está al aire libre: jardines, mirador, anfiteatro, deporte, pícnic, huerto, granja y caballos.
+import { cabina } from "./fiesta";
 import { agua } from "./aguas";
 import { arcada, banco, chorro, estanque, farola, FLORES, fuente, hilera, macizo, seto } from "./partes";
 import { CAMINOS, nivel, zona, ZONAS } from "./plano";
@@ -52,6 +53,7 @@ export function anfiteatro(o: Obra) {
     // Escenario y concha en forma de A.
     o.caja("piedra", C.blanco, 17, 0, 0, 13, 1.1, 24, { solido: true }); o.suelo(17, 0, 13, 24, 1.1); if (!o.lejos) { for (const s of [-1, 1]) o.escalera("piedra", C.blanco, 7.6, s * 9.5, 3, 2.95, 0, 1.12, { ry: 90, baranda: false, maciza: true }); o.cara("madera", [10.6, 1.12, 11.9], [23.4, 1.12, 11.9], [23.4, 1.12, -11.9], [10.6, 1.12, -11.9], C.roble); } for (const [x, a, b] of [[20, 15, 12.6], [16.5, 13, 11]] as const) o.en(x, 1.1, 0, 90, () => letraA(o, a, b, 1, 1, C.blanco)); for (const s of [-1, 1]) { o.doble("liso", [20, 16, 0], [16.5, 14, 0], [16.5, 1.4, s * 11], [20, 1.4, s * 12.6], s > 0 ? C.lavanda : "#efe6fa"); o.solido(18.5, 1, s * 11.6, 4.5, 4, 1.6, 0, true); }
     o.hueco("pantalla", "pantalla", "Pantalla del anfiteatro", 21.4, 5.2, 0, -90, 9.6, 4.6); o.hueco("escenario", "escenario", "Escenario al aire libre", 17, 1.1, 0, -90); if (!o.lejos) for (const s of [-1, 1]) { o.copia("altavoz", 13, 1.1, s * 9.6, -90, 1.7); o.caja("liso", C.grafito, 21.7, 1.1, s * 3.6, 0.2, 2, 0.2); }
+    cabina(o);
   }); for (const s of [-1, 1]) { arbol(o, "platano", 199, Z + s * 40, 1.15); arbol(o, "jacaranda", 266, Z + s * 36, 1.2); arbol(o, "platano", 270, Z + s * 25, 1); arbol(o, "cipres", 190, Z + s * 9, 1); }
 }
 

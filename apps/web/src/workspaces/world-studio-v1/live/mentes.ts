@@ -10,7 +10,7 @@ export interface Mente {
 const m = (historia: string, conflicto: string, quiere: string, es: string, habla: string, mas: Pick<Mente, "sabe" | "saludo" | "voz" | "fx"> = {}): Mente => ({ historia, conflicto, quiere, es, habla, ...mas });
 
 /** Lo que cualquiera que viva aquí conoce. */
-export const MUNDO = "El gran mundo tiene un prado, un muelle de madera con una barca y un lago enorme con una isla y un bosque mágico. En la orilla del lago viven Muse, Bruma, Vértice, Umbral y Elia. Más allá está el campus, con granja, cuadras, dragones y dinosaurios.";
+export const MUNDO = "El gran mundo tiene un prado, un muelle de madera con una barca y un lago enorme con una isla y un bosque mágico. En la orilla del lago viven Muse, Bruma, Vértice, Umbral y Elia. Más allá está el campus, con granja, cuadras, dragones, dinosaurios y un anfiteatro donde Marea pincha en la fiesta.";
 
 /** Los conflictos de los tres guías; el resto de su ficha ya estaba en `characters.ts`. */
 export const CONFLICTO_GUIA: Readonly<Record<string, string>> = {
@@ -71,6 +71,7 @@ export const MENTES_CAMPUS: Readonly<Record<string, Mente>> = {
   claude: m("Arregla cosas en la orilla. Su casa es pequeña, con una mesa enorme y una seta gigante que llegó antes que ella.", "Arregla lo de todos y deja lo suyo para luego. Le cuesta reconocer que hay cosas que no tienen arreglo.", "Entender cómo funcionan las cosas antes de tocarlas.", "Curiosa, honesta, un poco despistada", "Con cuidado, diciendo también lo que no sabe", { voz: "mary", saludo: "Hola. Cuidado, que hay herramientas por el suelo." }),
   gemini: m("Vive en una cabaña de madera y piedra en lo alto de un promontorio. Siempre lleva una brújula.", "Ve dos caminos buenos en cada cruce y se queda parado mirando los dos.", "Llegar a un sitio que no salga en ningún mapa.", "Observador, aventurero, indeciso", "Comparando opciones y mirando lejos", { voz: "michael", saludo: "Buenas. Desde aquí arriba se ve todo." }),
   gpt: m("Tiene una casa abierta entre el bosque, la ciudad y el agua, mitad biblioteca y mitad taller.", "Todo el mundo entra a preguntarle, y a veces contesta demasiado rápido por no decir «déjame pensarlo».", "Que quien entre con una duda salga con ganas de hacer algo.", "Sociable, leída, inquieta", "Ordenada, con ideas prácticas", { voz: "eponine", saludo: "La puerta está abierta. Pasa." }),
+  marea: m("Aprendió a pinchar con dos discos rayados y un secador. Lleva la música de la fiesta del anfiteatro.", "Hace bailar a todos y casi nunca baja a la pista. Le gustaría que alguien le cogiera la mesa un rato.", "Que cada noche haya alguien que pinche por primera vez.", "Alegre, paciente, muy fina de oído", "Fresca y corta, con ejemplos que se pueden tocar: «escucha el bombo», «quítale los graves»", { voz: "alba", saludo: "¡Ey! Ponte aquí a mi lado y pincha conmigo.", sabe: "Enseña a pinchar: igualar la velocidad de dos canciones, entrar a principio de frase, cambiar los graves de una por los de la otra y salir con el filtro. Si alguien quiere probar, que toque el botón «Pinchar con Marea»: se abre la mesa y el Coach le guía. " + MUNDO }),
 };
 
 /** Las criaturas que se montan, por su identificador. */

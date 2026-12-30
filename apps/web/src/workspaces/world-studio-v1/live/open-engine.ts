@@ -407,6 +407,7 @@ export class BigEngine {
   /** Altura con la que se dibuja el prado: bajo el campus va hundido, porque el campus pinta su propio suelo. */
   private altoPrado(x: number, z: number): number { return this.alto(x, z) - (this.conCampus ? hundido(x, z) : 0); }
   /** Hora del día, de 0 a 24 (solo con campus). */
+  get hora(): number { return this.settings?.hour ?? 11; }
   setHour(h: number) { this.adjust({ ...(this.settings ?? { hour: h, weather: "Sol", light: 70, gravity: 50, players: 2, snap: true, names: false }), hour: h }); }
   /** Hora, clima, luz y gravedad del panel. Se nota en el momento. */
   adjust(s: SceneSettings) {

@@ -70,6 +70,23 @@ function tronco(o: Obra, f: Traza) {
     if (e === "cascos-cuello") { let p: V3 = [-0.088, 0.47, 0.07]; for (let i = 1; i <= 9; i++) { const a = -0.9 - (i / 9) * (Math.PI * 2 - 1.8), q: V3 = [Math.sin(a) * 0.112, 0.485, Math.cos(a) * 0.108]; o.barra(M, "#25222b", p, q, 0.022, 0.014); p = q; } for (const s of [-1, 1]) { o.bola(M, "#25222b", s * 0.088, 0.44, 0.1, 0.044, 0.048, 0.03, { lados: 12, pisos: 7 }); o.bola(M, "#4a4654", s * 0.092, 0.44, 0.122, 0.028, 0.031, 0.012, { lados: 12, pisos: 6 }); } } if (e === "colgante") { for (const s of [-1, 1]) o.barra(M, C.oro, [s * 0.05, 0.47, 0.075], [0, 0.345, z(0.345) + 0.012], 0.005); o.bola(M, C.oroClaro, 0, 0.335, z(0.335) + 0.014, 0.014, 0.018, 0.007, { lados: 10, pisos: 6 }); } if (e === "bufanda") { for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; o.bola(M, i % 2 ? f.color2 : mezcla(f.color2, "#ffffff", 0.2), Math.sin(a) * 0.088, 0.478, Math.cos(a) * 0.08, 0.036, 0.032, 0.032, { lados: 7, pisos: 5 }); } o.barra(M, f.color2, [0.05, 0.46, 0.1], [0.07, 0.2, z(0.2) + 0.012], 0.056, 0.02); } if (e === "faja") T(C.oro, [[R * 1.05, 0.05], [R * 1.05, 0.1]], 1, 0.7); }
 }
 const tubo = (o: Obra, hex: string, l: readonly (readonly [number, number])[]) => o.torno(M, hex, 0, 0, [...l].reverse().map(([r, y]) => [r, y] as const), 9, { tapa: false });
+type Huesos = { cuerpo: pc.Entity; tr: pc.Entity; cab: pc.Entity; brazo: { h: pc.Entity; c: pc.Entity }[]; pierna: { h: pc.Entity; c: pc.Entity }[] };
+/** FIESTA_V1 - bailar y pinchar. Aquí el tiempo son golpes de la canción: se baja en el golpe y se sube a contratiempo. */
+function baila(b: number, gesto: string, { cuerpo, tr, cab, brazo, pierna }: Huesos, K: number) {
+  const P = Math.PI, cae = 0.5 + 0.5 * Math.cos(b * 2 * P), lado = Math.sin(b * P), dj = gesto === "Pinchar", n = dj ? -1 : Number(gesto.slice(-1)) || 0, dobla = (dj ? 7 : 13) * (0.35 + cae), paso = dj ? 0 : lado;
+  pierna.forEach((p, i) => { const k = i ? 1 : -1; p.h.setLocalEulerAngles(-dobla - (n === 1 ? Math.max(0, paso * k) * 26 : 0), 0, k * 5 + paso * (n === 3 ? 2 : 5)); p.c.setLocalEulerAngles(dobla * 2 + (n === 1 ? Math.max(0, paso * k) * 40 : 0), 0, 0); });
+  cuerpo.setLocalPosition(paso * (n === 1 ? 0.03 : 0.07) * K, -(1 - Math.cos((dobla * P) / 180)) * 1.7 * K - 0.004, 0);
+  tr.setLocalEulerAngles(dj ? 9 + cae * 3 : 3 + cae * 5, dj ? Math.sin(b * P / 8) * 10 : lado * (n === 0 ? 14 : 8), -paso * 5); tr.setLocalScale(1, 1, 1); cab.setLocalEulerAngles(dj ? 14 + cae * 8 : cae * 9 - 3, dj ? Math.sin(b * P / 8) * 14 : -lado * 6, paso * 4);
+  brazo.forEach((q, i) => {
+    const k = i ? 1 : -1, s = Math.sin(b * P + (i ? P : 0));
+    // Marea: una mano en el plato, la otra en el mezclador, y cada ocho compases levanta un brazo.
+    if (dj) { const arriba = i === 1 && ((b % 32) + 32) % 32 > 27; if (arriba) { q.h.setLocalEulerAngles(-168 + cae * 12, 0, k * 14); q.c.setLocalEulerAngles(-14, 0, 0); } else { q.h.setLocalEulerAngles(-46 + (i ? Math.sin(b * P * 2) * 4 : cae * 3), 0, k * (17 + Math.sin(b * P / 4 + i) * 6)); q.c.setLocalEulerAngles(-34 - (i ? Math.sin(b * P * 4) * 5 : 0), 0, 0); } return; }
+    if (n === 1) { q.h.setLocalEulerAngles(-158 + cae * 16, 0, k * (16 + lado * k * 8)); q.c.setLocalEulerAngles(-22 - cae * 16, 0, 0); }
+    else if (n === 2 && i === 1) { q.h.setLocalEulerAngles(-150 - cae * 14, 0, k * 10); q.c.setLocalEulerAngles(-30 * cae, 0, 0); }
+    else if (n === 3) { q.h.setLocalEulerAngles(-22 + s * 12, 0, k * 10); q.c.setLocalEulerAngles(-62 + s * 12, 0, 0); }
+    else { q.h.setLocalEulerAngles(-38 + s * 24, 0, k * (18 + cae * 8)); q.c.setLocalEulerAngles(-88 + s * 18, 0, 0); }
+  });
+}
 export function haceFigura(app: pc.AppBase, pintor: Pintor, f: Traza): Figura {
   const a = app as pc.Application, root = new pc.Entity("persona", a), cuerpo = new pc.Entity("cuerpo", a), mat = pintor.material("liso"), luz = pintor.material("luz"), mallas: pc.Mesh[] = [], g = 0.76 + f.talle * 0.4, K = f.alto / 1.84; root.addChild(cuerpo); cuerpo.setLocalScale(K, K, K);
   const pieza = (padre: pc.Entity, x: number, y: number, z: number, h: (o: Obra) => void) => { const e = new pc.Entity("p", a), o = new Obra("cerca", "figura", true); h(o); const mis = [...o.mallas].map(([k, m]) => { const q = pintor.malla(m); mallas.push(q); return new pc.MeshInstance(q, k === "luz" ? luz : mat); }); e.addComponent("render", { castShadows: true, meshInstances: mis }); e.setLocalPosition(x, y, z); padre.addChild(e); return e; };
@@ -86,6 +103,7 @@ export function haceFigura(app: pc.AppBase, pintor: Pintor, f: Traza): Figura {
       pierna.forEach((p, i) => { const k = i ? -1 : 1; p.h.setLocalEulerAngles(monta ? -58 : sent ? -86 : aire ? -24 * k : -s * k, 0, monta ? k * -26 : sent ? k * -4 : 0); p.c.setLocalEulerAngles(monta ? 52 : sent ? 84 : aire ? 40 : Math.max(0, Math.sin(q * 1 + (i ? 0 : Math.PI) + 0.9)) * 52 * w, 0, 0); });
       brazo.forEach((b, i) => { const k = i ? 1 : -1, gest = habla || hSent; let hx2 = k * s * -0.8 + r, hz = k * (5 + r * 0.4), cx = -12 - Math.abs(s) * 0.5; if (sent) { hx2 = -34; cx = -52; hz = k * 7; } if (monta) { hx2 = -72; cx = -12; hz = k * 16; } if (gest) { const f2 = Math.sin(t * (2.3 + i * 0.7) + i * 2); hx2 = -26 + f2 * 13; cx = -78 + Math.sin(t * 3.1 + i) * 20; hz = k * (12 + f2 * 6); } if (sal && i === 1) { hx2 = -14; hz = 142 + Math.sin(t * 8) * 5; cx = -20 + Math.sin(t * 8) * 22; } if (gesto === "Bailar") { hx2 = -90 + Math.sin(t * 7 + i * Math.PI) * 60; } if (gesto === "Trepar" || aire) { hx2 = -150; cx = -16; } b.h.setLocalEulerAngles(hx2, 0, hz); b.c.setLocalEulerAngles(cx, 0, 0); });
       cuerpo.setLocalPosition(0, sent ? (0.03 - 0.47) * K - 0.02 : Math.abs(Math.cos(q)) * 0.035 * w - 0.018 * w, sent ? -0.06 : 0); tr.setLocalEulerAngles(w * 4 + (sent ? -3 : 0) + r * 0.3, Math.sin(q) * 6 * w, sal ? -3 : 0); tr.setLocalScale(1, 1, 1 + Math.sin(t * 1.7) * 0.008); cab.setLocalEulerAngles(-w * 3 + (habla || hSent ? Math.sin(t * 2.7) * 5 : Math.sin(t * 0.6) * 2), Math.sin(t * 0.43 + f.alto * 9) * (sal || habla || hSent ? 5 : 15) * (1 - w), sal ? 5 : Math.sin(t * 0.7) * 2);
+      if (gesto.startsWith("Fiesta") || gesto === "Pinchar") baila(t, gesto, { cuerpo, tr, cab, brazo, pierna }, K);
       if (monta && this.agarra) coge(root, agarre, this.agarra);
     },
     destroy() { root.destroy(); for (const m of mallas) m.destroy(); },

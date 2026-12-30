@@ -1,0 +1,25 @@
+// MESA_DJ_V1 - junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego.
+import { golpeEn, siguiente, type Ondas } from "../../../../packages/domain/src/dj/analiza";
+import type { TrackLibrary } from "../workspaces/world-studio-v1/live/sound";
+import { cuantoPega, type Gusto } from "./banda";
+import { Canciones, type Ficha, type Tema } from "./canciones";
+import { Mesa, OTRO, type Lado } from "./motor";
+import { Pinchadiscos } from "./pincha";
+
+export class SesionDJ {
+  readonly mesa: Mesa; readonly canciones: Canciones; readonly dj: Pinchadiscos; ondas: Record<Lado, Ondas | null> = { a: null, b: null }; temas: Tema[] = []; frase = ""; /** Lo que pide el momento del juego. Sin esto, el DJ solo mira qué pega con lo que suena. */ gusto: Gusto | null = null; private sonadas: string[] = []; private oyentes = new Set<() => void>(); private v = 0;
+  constructor(ctx: AudioContext, lib: TrackLibrary) { this.mesa = new Mesa(ctx); this.canciones = new Canciones(lib, ctx); this.dj = new Pinchadiscos(this.mesa, { cuenta: (t) => { this.frase = t; this.avisa(); }, trae: (l) => this.busca(l), fin: () => this.avisa() }); }
+  suscribe = (f: () => void) => { this.oyentes.add(f); return () => { this.oyentes.delete(f); }; }; version = () => this.v; private avisa() { this.v++; for (const f of this.oyentes) f(); }
+  async refresca() { this.temas = await this.canciones.lista(); this.avisa(); }
+  /** La persona ha tocado un mando: el DJ se aparta. */
+  toque() { if (this.dj.activo) this.dj.deja("Toda tuya."); }
+  async pon(l: Lado, id: string): Promise<void> { if (this.mesa.estado[l].toca) throw new Error(`El plato ${l.toUpperCase()} está sonando. Páralo o usa el otro.`); this.mesa.cargando(l, true); try { const x = await this.canciones.abre(id); this.ondas[l] = x.ficha.ondas; this.mesa.carga(l, x.cancion, x.l, x.r); this.sonadas = [...this.sonadas.filter((y) => y !== id), id].slice(-40); await this.refresca(); } catch (e) { this.mesa.cargando(l, false); throw e; } }
+  /** La que mejor sigue a la que suena, sin repetir las últimas. */
+  private async busca(l: Lado): Promise<boolean> { await this.refresca(); const otra = this.mesa.estado[OTRO[l]].cancion, van = this.temas.filter((t) => t.id !== otra?.id); if (!van.length) return false; const nota = (t: Tema) => (otra && t.ficha ? siguiente(otra.analisis, t.ficha.analisis) : 50) * (this.gusto ? 0.35 : 1) + (this.gusto ? cuantoPega(t, this.gusto) : 0) - (this.sonadas.includes(t.id) ? 200 - (this.sonadas.length - this.sonadas.indexOf(t.id)) : 0); const mejor = van.sort((a, b) => nota(b) - nota(a))[0]!; try { await this.pon(l, mejor.id); return true; } catch { return false; } }
+  async ficha(id: string, x: Partial<Ficha>): Promise<void> { const t = this.temas.find((y) => y.id === id); if (!t?.ficha) return; await this.canciones.guarda(id, { ...t.ficha, ...x }); const { nombre, artista, analisis, puntos } = x; for (const l of ["a", "b"] as const) if (this.mesa.estado[l].cancion?.id === id) this.mesa.cambia(l, { ...(nombre === undefined ? {} : { nombre }), ...(artista === undefined ? {} : { artista }), ...(analisis ? { analisis } : {}), ...(puntos ? { puntos } : {}) }); await this.refresca(); }
+  /** El golpe por el que va lo que más se oye, para bailar con ello. */
+  golpe(): number | null { const { a, b, cruce } = this.mesa.estado, l: Lado | null = a.toca && b.toca ? (cruce <= 0 ? "a" : "b") : a.toca ? "a" : b.toca ? "b" : null, c = l && this.mesa.estado[l].cancion; return l && c ? golpeEn(this.mesa.donde(l), c.analisis) : null; }
+  get sonando() { const { a, b, cruce } = this.mesa.estado, c = a.toca && b.toca ? (cruce <= 0 ? a : b) : a.toca ? a : b.toca ? b : null; return c?.cancion ?? null; }
+  get suena() { return this.mesa.estado.a.toca || this.mesa.estado.b.toca; }
+  cierra() { if (this.dj.activo) this.dj.deja(""); this.mesa.apaga(); this.canciones.cierra(); this.oyentes.clear(); }
+}

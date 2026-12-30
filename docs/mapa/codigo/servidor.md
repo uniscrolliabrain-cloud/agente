@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 171 archivos, 29.442 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 172 archivos, 29.497 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2400 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2403 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -62,7 +62,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [elia-voz.ts](../../../apps/server/src/elia-voz.ts) · 45 líneas · lo usan 2 · 1 prueba — Cómo suena Elia en cada momento: ejemplos cortos, elegidos según lo que está pasando en la charla. Dentro: `CON_RECUERDO`, `PRESENTA`, `EJEMPLOS`, `VOZ`, `SIEMPRE`.
 - [elia.ts](../../../apps/server/src/elia.ts) · 248 líneas · lo usan 3 · 2 pruebas — La charla con Elia, un personaje de Agntia World. El motor con el que piensa se elige en elia-motor.ts. Dentro: `busca`, `loQueCuenta`, `eligeRecuerdos`, `seLee`, `FIJO`.
 - [errors.ts](../../../apps/server/src/errors.ts) · 1 línea · lo usan 143 · 17 pruebas — Reexporta los errores comunes de `packages/domain`.
-- [estudio-app.ts](../../../apps/server/src/estudio-app.ts) · 107 líneas · lo usan 3 · 3 pruebas — El lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave. Dentro: `wavDe`, `montaEstudio`, `PideImagen`, `PideVideo`, `CreaConIa`.
+- [estudio-app.ts](../../../apps/server/src/estudio-app.ts) · 124 líneas · lo usan 4 · 4 pruebas — El lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave. Dentro: `wavDe`, `montaEstudio`, `PideImagen`, `PideVideo`, `CreaConIa`.
 - [estudio-nano.ts](../../../apps/server/src/estudio-nano.ts) · 76 líneas · lo usa estudio-app.ts · 1 prueba — Habla con NanoGPT desde la app: pide muñecos, arreglos, dibujos y vídeos, espera y trae el archivo. Dentro: `NoSale`, `pedidoNano`, `salidaNano`, `nano`, `EncargoNano`.
 - [events-routes.ts](../../../apps/server/src/events-routes.ts) · 169 líneas · lo usa app.ts · 1 prueba — Rutas del bus: consultar avisos, sus formatos y seguirlos en directo. Dentro: `eventsRoutes`.
 - [fichas-capacidades.ts](../../../apps/server/src/fichas-capacidades.ts) · 73 líneas · lo usa app.ts · 1 prueba — Las capacidades de los espacios que tienen detrás una pieza real: las fichas de la empresa. Dentro: `EN_FICHAS`, `contratoEnFichas`, `ejecutoresDeFichas`.
@@ -101,6 +101,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [modelos.ts](../../../apps/server/src/modelos.ts) · 101 líneas · lo usan 5 · 1 prueba — El único sitio donde se decide qué modelo usa cada agente. Dentro: `MODELOS`, `modelosSchema`, `PRINCIPAL`, `openRouterLaneKey`, `modelosDeAgente`.
 - [motores-gasto.ts](../../../apps/server/src/motores-gasto.ts) · 64 líneas · lo usan 2 · 1 prueba — Lo gastado hoy, esta semana y este mes, por agente y por modelo, para Ajustes › Modelos. Dentro: `desde`, `costeDe`, `creaGasto`, `Periodo`, `LineaGasto`.
 - [motores.ts](../../../apps/server/src/motores.ts) · 126 líneas · lo usan 7 · 4 pruebas — Con qué modelo piensa cada agente y si está encendido, elegido desde Ajustes › Modelos por quien dirige. Dentro: `MOTOR_ID`, `esDeCasa`, `MOTORES`, `perfilDe`, `esGratis`.
+- [musica-ia.ts](../../../apps/server/src/musica-ia.ts) · 35 líneas · lo usa app.ts · 1 prueba — Encargar canciones a la IA y recogerlas. Tardan casi un minuto, así que se encargan y se pregunta después. Dentro: `montaMusica`, `MusicaDeps`.
 - [notification-preferences-store.ts](../../../apps/server/src/notification-preferences-store.ts) · 22 líneas · lo usan 4 — Lee las preferencias canónicas por actor y conserva la lectura de registros antiguos. Dentro: `NOTIFICATION_PREFS`, `readNotificationPrefs`.
 - [notification-prefs.ts](../../../apps/server/src/notification-prefs.ts) · 63 líneas · lo usa app.ts · 1 prueba — Qué avisos quiere recibir cada usuario. Dentro: `notificationPrefsRoutes`.
 - [notifications-stream.ts](../../../apps/server/src/notifications-stream.ts) · 144 líneas · lo usa app.ts · 2 pruebas — Avisos en directo a la pantalla. Dentro: `notificationVisible`, `notificationsStreamRoutes`, `NotificationRow`, `NotificationViewer`.

@@ -31,6 +31,8 @@ export class Gente {
   private vuelve(q: Vivo) { const p = q.parada; if (p && !p.dormir) { [q.x, q.z] = p.ronda[0]! as [number, number]; q.y = p.y ?? this.piso(q.x, q.z, p.alto); q.i = 0; return; } [q.x, q.z] = q.ronda[0]! as [number, number]; q.y = q.casa ? this.piso(q.x, q.z, q.casa.noche.y) : nivel(q.x) + 0.1; q.i = 0; }
   /** Rodaje: mientras se repite una toma, cada uno está donde la toma dice. `null` los suelta. */
   pon(id: string, p: { x: number; y: number; z: number; ry: number; anda: number } | null) { if (p) this.puestos.set(id, p); else { if (id) this.puestos.delete(id); else this.puestos.clear(); } }
+  /** El golpe de la música que suena, para quien pincha. */
+  golpe: (() => number | null) | null = null;
   private readonly puestos = new Map<string, { x: number; y: number; z: number; ry: number; anda: number }>();
   /** Sentar a alguien en una criatura. `null` lo devuelve a su sitio. */
   monta(id: string, p: { x: number; y: number; z: number; ry: number } | null) { if (p) { this.jinetes.set(id, p); return; } if (!this.jinetes.delete(id)) return; const q = this.vivos.find((v) => v.q.id === id); if (q) { this.vuelve(q); q.para = 2; } }
@@ -40,7 +42,7 @@ export class Gente {
   /** Las paredes: el campus dice hasta dónde se puede pasar. */
   choca: ((x: number, z: number, y: number) => { x: number; z: number }) | null = null;
   /** `vuelve`: se queda donde está y, en cuanto te alejas un poco, se va a su sitio. */
-  acompana(id: string, modo: "sigue" | "quieta" | "vuelve"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q) return false; if (this.conmigo.get(id)?.modo !== modo) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
+  acompana(id: string, modo: "sigue" | "quieta" | "vuelve"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q || q.q.fijo) return false; if (this.conmigo.get(id)?.modo !== modo) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
   viene(id: string) { return this.conmigo.get(id)?.modo ?? null; }
   private contigo(q: Vivo, c: { modo: "sigue" | "quieta" | "vuelve"; atasco: number }, dt: number, x: number, y: number, z: number): number {
     let k = Math.hypot(x - q.x, z - q.z), anda = 0;
@@ -59,6 +61,10 @@ export class Gente {
     const h = this.hora(), noche = h >= 22 || h < 7, R = this.alcance();
     if (this.agenda && (this.agendaAt < 0 || t - this.agendaAt > 2)) { this.agendaAt = t; this.vivos.forEach((q, i) => this.mueve(q, this.agenda!(q.q.id, i), x, z)); }
     for (const q of this.vivos) {
+      const fijo = q.q.fijo; if (fijo && !this.puestos.has(q.q.id)) {
+        [q.x, q.z] = q.q.ronda[0]! as [number, number]; q.y = nivel(q.x) + fijo.y; q.anda = 0; const d = Math.hypot(q.x - x, q.z - z); if (d > R + 12) { q.f?.destroy(); q.f = null; continue; } if (!q.f) { if (d > R) continue; q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); }
+        const ge = this.gestos.get(q.q.id), habla = ge && ge.hasta > t; q.ry = fijo.ry; if (habla) q.ry = (Math.atan2(x - q.x, z - q.z) * 180) / Math.PI; q.f.root.setLocalPosition(q.x, q.y, q.z); q.f.root.setLocalEulerAngles(0, q.ry, 0); q.f.pose(habla ? t : this.golpe?.() ?? t * 1.1, 0, habla ? ge.g : fijo.gesto); continue;
+      }
       const e = this.puestos.get(q.q.id); if (e) { if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(e.x, e.y, e.z); q.f.root.setLocalEulerAngles(0, e.ry, 0); q.f.pose(t, e.anda, "Quieto"); continue; }
       const j = this.jinetes.get(q.q.id); if (j) { q.x = j.x; q.y = j.y; q.z = j.z; q.ry = j.ry; q.sentado = false; }
       const c = this.conmigo.get(q.q.id);

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 141 archivos, 12.957 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 143 archivos, 13.124 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -125,12 +125,17 @@ Contratos de los encargos.
 - [sop.ts](../../../packages/domain/src/assignments/sop.ts) · 24 líneas · lo usa sop-adapter.ts — Encargo de tipo procedimiento. Sin conectar. Dentro: `sopStepAssignmentSchema`, `sopAssignmentSchema`, `SopAssignment`.
 - [task.ts](../../../packages/domain/src/assignments/task.ts) · 50 líneas · lo usa task-adapter.ts — Encargo de tipo tarea. Sin conectar. Dentro: `agentTaskAssignmentSchema`, `AgentTaskAssignment`.
 
+## packages/domain/src/dj
+
+- [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 112 líneas · lo usan 10 · 1 prueba — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `analiza`, `ondas`, `golpe`.
+- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 53 líneas · lo usan 2 · 1 prueba — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
+
 ## packages/domain/src/estudio
 
 - [audio.ts](../../../packages/domain/src/estudio/audio.ts) · 75 líneas · lo usan 5 · 1 prueba — Música y mezcla hechas con cuentas: suena igual en el móvil que en el archivo final. Dentro: `HZ`, `segundosPaso`, `segundosMusica`, `creaMusica`, `segundosSonido`.
 - [boca.ts](../../../packages/domain/src/estudio/boca.ts) · 18 líneas · lo usa voz.ts · 1 prueba — De una voz a las formas de la boca. Va por el sonido, no por las letras: queda creíble, no exacto. Dentro: `CADA`, `bocasDe`.
 - [gestos.ts](../../../packages/domain/src/estudio/gestos.ts) · 42 líneas · lo usa visor.ts · 1 prueba — Los movimientos y las caras de los muñecos, por cuentas. Valen para cualquiera con nuestro esqueleto, también el que venga de una IA. Dentro: `postura`, `MIRADAS`, `formasCara`, `actoEn`, `Giro`.
-- [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 22 líneas · lo usan 8 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `formaDe`, `centimos`, `TOPE_DIA`.
+- [ia.ts](../../../packages/domain/src/estudio/ia.ts) · 24 líneas · lo usan 9 — Los modelos que dibujan y hacen vídeo, con lo que cuestan. El primero es el que sale puesto: el más barato. Dentro: `IMAGENES_IA`, `VIDEOS_IA`, `CANCION_IA`, `formaDe`, `centimos`.
 - [nano.ts](../../../packages/domain/src/estudio/nano.ts) · 62 líneas · lo usan 5 · 1 prueba — Los modelos de NanoGPT que hacen muñecos en 3D, los arreglan y ponen a hablar a alguien, con su precio. Dentro: `MUNECOS_IA`, `ANIMACIONES_TRIPO`, `ARREGLOS_IA`, `CINE_IA`, `DIBUJOS_NANO`.
 - [paginas.ts](../../../packages/domain/src/estudio/paginas.ts) · 48 líneas · lo usan 3 · 1 prueba — De los bloques a una página entera, y de un guion escrito a sus planos. Dentro: `enlaceBueno`, `paginaWeb`, `planosDe`.
 - [pinta.ts](../../../packages/domain/src/estudio/pinta.ts) · 124 líneas · lo usan 6 — Un solo pintor: lo que se ve en el móvil es lo que sale en el archivo. Dentro: `parteLineas`, `redondo`, `cubre`, `pintaMotion`, `pintaImagen`.
