@@ -292,4 +292,4 @@ Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
 
 `apps/web/src/cultura/`. Los textos están en `apps/web/public/biblioteca/`, con su origen en `LICENCIAS.md`; las películas se ven con el reproductor de Wikimedia Commons. Solo entra lo que es de dominio público en España: autor muerto hace más de 80 años, y también quien tradujo o anotó.
 
-Pruebas: `npx tsx --test apps/web/tests/mesa-dj*.test.ts`
+Pruebas: `npx tsx --test apps/web/tests/mesa-dj.test.ts`
