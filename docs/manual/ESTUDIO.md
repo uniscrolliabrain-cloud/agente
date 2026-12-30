@@ -20,7 +20,7 @@ Sin estas variables el Estudio no aparece en el menú.
 | `ESTUDIO_ENABLED=1` | Puente de Agntia Code | Enciende el Estudio |
 | `ESTUDIO_NAVEGADOR_URL` | Puente | Dirección interna del navegador aislado |
 | `ESTUDIO_NAVEGADOR_TOKEN` | Puente y navegador | La llave entre los dos. Al menos 32 letras |
-| `ESTUDIO_IA=1` | App | Dibujos y vídeos con IA por OpenRouter. Cuesta dinero: sin ella salen «En preparación» |
+| `ESTUDIO_IA=1` | App | Dibujos, vídeos y canciones (mesa de DJ) con IA por OpenRouter. Cuesta dinero: sin ella salen «En preparación» |
 | `NANOGPT_API_KEY` | App | Muñecos 3D, arreglos y vídeos que hablan, por NanoGPT. Con la llave puesta se enciende solo |
 
 1. Construir la imagen del puente con `apps/computer/Dockerfile.code-service`. Ya trae FFmpeg y el pintor.

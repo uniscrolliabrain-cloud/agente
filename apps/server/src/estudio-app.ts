@@ -1,6 +1,6 @@
 // ESTUDIO_V1 - el lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave.
 import type { Hono, MiddlewareHandler } from "hono";
-import { type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
+import { CANCION_IA, type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
 import type { PuertaCode } from "./juego.ts";
 import { AppError } from "./errors.ts";
 import { nano, NoSale, type EncargoNano } from "./estudio-nano.ts";
@@ -13,6 +13,9 @@ export type PideImagen = Pick<Encargo, "descripcion" | "modelo" | "forma">;
 export type PideVideo = PideImagen & Pick<Encargo, "segundos" | "foto">;
 /** Lo mismo que usa el Estudio, con su mismo tope del día, para el chat de los agentes. */
 export interface CreaConIa { dibuja: (e: PideImagen) => Promise<Uint8Array>; filma: (e: PideVideo) => Promise<Uint8Array> }
+/** MUSICA_IA_V1 - lo que hace falta para pedir una canción. */
+export interface PideCancion { descripcion: string; /** Sin nadie cantando. */ instrumental: boolean; letra?: string; minutos: number }
+export interface ComponeConIa { compone: (e: PideCancion) => Promise<Uint8Array> }
 const ROUTER = "https://openrouter.ai/api/v1";
 export { NoSale };
 export interface EstudioApp {
@@ -27,7 +30,7 @@ export function wavDe(pcm: Uint8Array, hz: number): Uint8Array {
   pon(0, "RIFF"); v.setUint32(4, 36 + n, true); pon(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, hz, true); v.setUint32(28, hz * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); pon(36, "data"); v.setUint32(40, n, true); y.set(pcm.subarray(0, n), 44); return y;
 }
 
-export function montaEstudio(app: Hono<never>, o: EstudioApp): CreaConIa | undefined {
+export function montaEstudio(app: Hono<never>, o: EstudioApp): (CreaConIa & ComponeConIa) | undefined {
   const http = o.http ?? fetch; let voces: { id: string; nombre: string }[] = [], miradas = 0;
   type Puente = (ruta: string, init?: RequestInit) => Promise<Response>;
   const puenteDe = ({ base, llave }: Exclude<PuertaCode, string>): Puente => (ruta, init = {}) => http(base + "/estudio" + ruta, { ...init, redirect: "error", headers: { ...init.headers as Record<string, string>, authorization: "Bearer " + llave } });
@@ -46,6 +49,20 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp): CreaConIa | undef
     const r = await router("/images", llave, { model: m.modelo, prompt: e.descripcion, aspect_ratio: e.forma ?? "1:1", provider: { data_collection: "deny" }, ...(m.id === "gpt" ? { quality: "medium" } : { resolution: "1K" }) }, 170_000);
     if (!r.ok) { await devuelve(m.precio); throw porQue(r.status); }
     const b = Buffer.from((await r.json() as { data?: { b64_json?: string }[] }).data?.[0]?.b64_json ?? "", "base64"); if (!b.length) throw new NoSale("La IA no ha dado ninguna imagen."); return b;
+  }
+  /** La canción llega a trozos, cada uno con su propio base64. El modelo da MP3 aunque se le pida otra cosa. */
+  async function compone(e: PideCancion, llave: string): Promise<Uint8Array> {
+    const usd = CANCION_IA.precio, texto = [e.descripcion, e.instrumental ? "Instrumental only, no vocals." : e.letra ? `Sing exactly these lyrics:\n${e.letra}` : "Vocals in Spanish.", `Create a ${e.minutos}-minute song with a steady tempo. Start and end with 8 bars of rhythm only, so a DJ can mix it.`].join("\n");
+    await cobra(usd); const r = await router("/chat/completions", llave, { model: CANCION_IA.modelo, modalities: ["audio", "text"], stream: true, messages: [{ role: "user", content: texto }], provider: { data_collection: "deny" } }, 280_000);
+    if (!r.ok || !r.body) { await devuelve(usd); throw porQue(r.status); }
+    const trozos: Buffer[] = []; let peso = 0, resto = ""; const lee = new TextDecoder();
+    const mira = async (linea: string) => {
+      if (!linea.startsWith("data:")) return; let v: { error?: { code?: number }; choices?: { delta?: { audio?: { data?: string } } }[] }; try { v = JSON.parse(linea.slice(5)) as typeof v; } catch { return; }
+      if (v.error) { if (!peso) await devuelve(usd); throw porQue(Number(v.error.code) || 502); }
+      const d = v.choices?.[0]?.delta?.audio?.data; if (!d) return; const b = Buffer.from(d, "base64"); peso += b.length; if (peso > SUBE) throw new NoSale("La canción pesa demasiado."); trozos.push(b);
+    };
+    for await (const b of r.body as unknown as AsyncIterable<Uint8Array>) { resto += lee.decode(b, { stream: true }); const v = resto.split("\n"); resto = v.pop() ?? ""; for (const l of v) await mira(l.trim()); }
+    await mira(resto.trim()); if (!peso) throw new NoSale("La IA no ha dado ninguna canción. Prueba con otras palabras."); return Buffer.concat(trozos);
   }
   async function filma(e: PideVideo, llave: string): Promise<Uint8Array> {
     const m = VIDEOS_IA.find((x) => x.id === e.modelo), s = Math.round(e.segundos ?? 0); if (!m || s < m.min || s > m.max) throw new NoSale("Ese vídeo no se puede pedir así."); const usd = m.precio * s; await cobra(usd);
@@ -102,5 +119,5 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp): CreaConIa | undef
     } catch { return c.json({ error: "code_unavailable" }, 503); }
   };
   app.all("/api/code/estudio", pasa as never); app.all("/api/code/estudio/*", pasa as never);
-  const llave = o.ia?.llave; return llave ? { dibuja: (e) => dibuja(e, llave), filma: (e) => filma(e, llave) } : undefined;
+  const llave = o.ia?.llave; return llave ? { dibuja: (e) => dibuja(e, llave), filma: (e) => filma(e, llave), compone: (e) => compone(e, llave) } : undefined;
 }

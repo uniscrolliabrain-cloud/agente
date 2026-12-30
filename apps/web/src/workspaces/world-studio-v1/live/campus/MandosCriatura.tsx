@@ -23,7 +23,7 @@ export function PanelCriaturas({ motor, cerrar }: { motor: MotorCriaturas; cerra
           <button type="button" aria-expanded={abierta === c.id} disabled={c.jinete === "yo"} onClick={() => setAbierta(abierta === c.id ? null : c.id)}>Agente</button>
         </div>
         {abierta === c.id && <div className="gm-row">{c.jinete ? <button type="button" onClick={() => setAviso(f.agente(c.jinete!, { accion: "bajar" }).texto)}>Que se baje</button> : <>
-          <select aria-label="Quién la lleva" value={quien} style={{ width: "auto", flex: "1 1 110px" }} onChange={(e) => setQuien(e.target.value)}>{VECINOS.map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}</select>
+          <select aria-label="Quién la lleva" value={quien} style={{ width: "auto", flex: "1 1 110px" }} onChange={(e) => setQuien(e.target.value)}>{VECINOS.filter((v) => !v.fijo).map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}</select>
           <select aria-label="Qué hace" value={sitio} style={{ width: "auto", flex: "1 1 130px" }} onChange={(e) => setSitio(e.target.value)}><option value="pasear">Dar un paseo</option><option value="seguir">Seguirme</option>{ZONAS.map((z) => <option key={z.id} value={z.id}>Ir a {z.corto}</option>)}</select>
           <button type="button" className="gm-main" onClick={() => manda(c.id)}>Que la lleve</button></>}</div>}
       </div>)}</div>)}
