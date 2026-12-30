@@ -44,5 +44,7 @@ export function useAgentChats(threads: ReturnType<typeof useThreads>, scope: str
     return { id, title: AGENT_NAMES[id], createdAt: "", updatedAt: line?.updatedAt ?? "", messageCount: line?.pieces ?? 0, agent: id };
   }).filter((row) => row.id === "laia" || row.id === agent || row.messageCount > 0 || (able?.scope === scope && able?.agents.includes(row.id as ChatAgent)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [lines, able, scope, agent]);
-  return { rows, agent, loaded, open, last };
+  /** Con quién deja hablar el servidor a esta persona. */
+  const disponibles = useMemo<readonly ChatAgent[]>(() => (able?.scope === scope ? able?.agents : undefined) ?? [], [able, scope]);
+  return { rows, agent, loaded, open, last, disponibles };
 }

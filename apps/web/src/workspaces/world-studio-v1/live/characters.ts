@@ -4,7 +4,9 @@ import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CharacterDraft, CharacterMcp } from "../contracts";
 import { person } from "./doc";
 import { guionEnContexto } from "../../../../../../packages/domain/src/guion";
+import type { ChatAgent } from "../../../../../../packages/domain/src/agent-timeline";
 import { ordenCuerpo } from "../../../../../../packages/domain/src/planes";
+import { CONFLICTO_GUIA, MENTES_NUEVOS } from "./mentes";
 import { dockOf, islandLanding, SPAWN } from "./worldgen";
 
 /** Lo que un personaje con IA puede hacer además de hablar. */
@@ -24,7 +26,8 @@ export const capability = (id: string): Capability | undefined => MCP_CAPABILITI
 
 /** MASTERMIND_V1 - el entrenamiento de Gonzo: cómo se usa el mastermind del gran mundo. */
 export const MASTERMIND_TRAINING: readonly string[] = [
-  "Habla con Luna (prado), Nico (muelle) o Vera (isla). A menos de 16 m se despiertan y contestan con su IA; si estás lejos no gastan modelo.",
+  "Habla con quien quieras: la gente, las criaturas y los animales contestan con su IA cuando te acercas y les dices algo. Si estás lejos, o no les hablas, no gastan nada.",
+  "Tus agentes también están: LAIA, Marcos, Carla, Ana, Pedro, Antonio, Juan y Gonzo trabajan contigo con su chat de siempre, sin salir del juego.",
   "Cada personaje tiene su memoria de las últimas frases, su conocimiento (RAG) y solo las capacidades MCP que lleva: pista, música, bailar, orientar y brillar.",
   "Pídeles que te sigan, que te esperen, que te lleven a un sitio o que se vuelvan: lo hacen con el cuerpo. «Sígueme», «espérame aquí», «llévame al muelle», «vuelve a tu sitio».",
   "Modo autónomo: los personajes que tienes cerca deciden y usan una de sus capacidades cada poco tiempo, sin que se lo pidas.",
@@ -35,9 +38,12 @@ export const MASTERMIND_TRAINING: readonly string[] = [
 export interface WorldCharacter {
   id: string; name: string; role: string; x: number; /** Piso donde está, si no es el terreno. */ y?: number; z: number; who: CharacterDraft;
   brain: "ia" | "script"; mcp?: CharacterMcp; default?: boolean;
+  /** MENTES_V1 - quien no es un muñeco del mundo: de quién es el cuerpo. */ cuerpo?: { tipo: "vecino" | "criatura" | "animal"; id: string };
+  /** Desde cuántos metros te oye. */ radio?: number; /** Lo que dice al verte. Vacío: no saluda. */ saludo?: string;
+  /** Es también un agente de la empresa. */ agente?: ChatAgent; /** Con quién sale en la pantalla «Personajes». */ grupo?: string;
 }
 export interface CharacterProfile {
-  id: string; name: string; role: string; personality: string; story: string; goals: string; prompt: string; knowledge: string;
+  id: string; name: string; role: string; personality: string; story: string; goals: string; conflict: string; prompt: string; knowledge: string;
   routine: string; model: string; voice: string; capabilities: string[];
 }
 
@@ -50,7 +56,7 @@ export function voiceFor(name: string): string {
 export function profileOf(c: Pick<WorldCharacter, "id" | "name" | "role" | "who" | "brain" | "mcp">): CharacterProfile {
   const b = c.who.brain, listed = c.mcp?.capabilities ?? c.who.mcp?.capabilities ?? [];
   return {
-    id: c.id, name: c.name || c.who.name, role: c.role || c.who.role, personality: b.personality, story: b.story, goals: b.goals,
+    id: c.id, name: c.name || c.who.name, role: c.role || c.who.role, personality: b.personality, story: b.story, goals: b.goals, conflict: b.conflict ?? "",
     prompt: b.prompt, knowledge: b.knowledge, routine: b.routine, model: b.model,
     voice: c.mcp?.voice ?? c.who.mcp?.voice ?? voiceFor(c.name || c.who.name),
     capabilities: c.brain === "ia" ? listed.filter((id) => capability(id)) : [],
@@ -60,7 +66,7 @@ export function profileOf(c: Pick<WorldCharacter, "id" | "name" | "role" | "who"
 const guide = (id: string, name: string, role: string, x: number, z: number, look: Partial<CharacterDraft>, brain: { personality: string; story: string; goals: string; knowledge: string }, capabilities: string[], voice: string): WorldCharacter => {
   const who = person({
     id, name, role, ...look,
-    brain: { kind: "ia", routine: "Saluda a quien se acerca y le enseña el mundo", personality: brain.personality, story: brain.story, goals: brain.goals, prompt: "", knowledge: brain.knowledge, memory: true, model: "El del mastermind" },
+    brain: { kind: "ia", routine: "Saluda a quien se acerca y le enseña el mundo", personality: brain.personality, story: brain.story, goals: brain.goals, conflict: CONFLICTO_GUIA[id] ?? "", prompt: "", knowledge: brain.knowledge, memory: true, model: "El del mastermind" },
     mcp: { server: "gran-mundo", capabilities, voice },
   });
   return { id, name, role, x, z, who, brain: "ia", mcp: { server: "gran-mundo", capabilities, voice }, default: true };
@@ -88,13 +94,23 @@ export function defaultCharacters(seed: number): WorldCharacter[] {
   ];
 }
 
+/** La historia con la que salen los del catálogo: no la ha escrito nadie. */
+export const HISTORIA_DE_CATALOGO = "Llegó al lago para ayudar a quien pasea por el mundo.";
+/** MENTES_V1 - a quien no tiene historia se le da una, siempre la misma. Lo que haya escrito una persona no se toca. */
+export function conHistoria(who: CharacterDraft): CharacterDraft {
+  const b = who.brain; if (b.conflict !== undefined) return who;
+  if (CONFLICTO_GUIA[who.id]) return { ...who, brain: { ...b, conflict: CONFLICTO_GUIA[who.id]! } };
+  const vacia = !b.story.trim() && !b.personality.trim() && !b.goals.trim(); if (!vacia && b.story !== HISTORIA_DE_CATALOGO) return who;
+  let h = 0; for (const ch of who.id + who.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const m = MENTES_NUEVOS[h % MENTES_NUEVOS.length]!;
+  return { ...who, brain: { ...b, story: m.historia, conflict: m.conflicto, goals: m.quiere, personality: vacia ? m.es : b.personality, prompt: b.prompt || m.habla } };
+}
 /** Personajes puestos con el catálogo de construir: los que no son el jugador. Los guardados pisan a los guías si repiten id. */
 export function charactersFromBuilt(built: readonly BigPiece[]): WorldCharacter[] {
   const out: WorldCharacter[] = [];
   for (const p of built) {
     if (p.kind !== "personaje" || !p.who || p.who.brain.kind === "jugador") continue;
     const brain: "ia" | "script" = p.who.mcp || p.who.brain.kind === "ia" ? "ia" : "script";
-    out.push({ id: p.id, name: p.who.name, role: p.who.role, x: p.x, z: p.z, ...(p.y === undefined ? {} : { y: p.y }), who: p.who, brain, ...(p.who.mcp ? { mcp: p.who.mcp } : {}) });
+    out.push({ id: p.id, name: p.who.name, role: p.who.role, x: p.x, z: p.z, ...(p.y === undefined ? {} : { y: p.y }), who: conHistoria({ ...p.who, id: p.id }), brain, ...(p.who.mcp ? { mcp: p.who.mcp } : {}) });
   }
   return out;
 }
@@ -126,7 +142,7 @@ export function retrieve(query: string, docs: readonly RagDoc[], k = 3): RagHit[
   return scored.slice(0, k);
 }
 export function knowledgeDocs(c: Pick<WorldCharacter, "who" | "name" | "role">): RagDoc[] {
-  const raw = `${c.who.brain.knowledge}\n${c.who.brain.story}\n${c.who.brain.goals}`;
+  const raw = `${c.who.brain.knowledge}\n${c.who.brain.story}\n${c.who.brain.goals}\n${c.who.brain.conflict ?? ""}`;
   return raw.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 8).map((text, i) => ({ id: `${c.name}-${i}`, text }));
 }
 
@@ -234,11 +250,11 @@ export class Mastermind {
   /** Los que están lo bastante cerca como para contestar con todo su cerebro. */
   near(player: { x: number; z: number }): { char: WorldCharacter; distance: number }[] {
     return [...this.chars.values()].map((char) => ({ char, distance: Math.hypot(char.x - player.x, char.z - player.z) }))
-      .filter((x) => x.distance <= this.radius).sort((a, b) => a.distance - b.distance);
+      .filter((x) => x.distance <= (x.char.radio ?? this.radius)).sort((a, b) => a.distance - b.distance);
   }
   nearest(player: { x: number; z: number }, radius = 20): WorldCharacter | null {
     let best: { char: WorldCharacter; d: number } | null = null;
-    for (const char of this.chars.values()) { const d = Math.hypot(char.x - player.x, char.z - player.z); if (d <= radius && (!best || d < best.d)) best = { char, d }; }
+    for (const char of this.chars.values()) { const d = Math.hypot(char.x - player.x, char.z - player.z); if (d <= Math.min(radius, char.radio ?? radius) && (!best || d < best.d)) best = { char, d }; }
     return best?.char ?? null;
   }
   /** Se llama a menudo: devuelve los que acaban de entrar en tu radio (para saludar) y olvida a los que se fueron. */
@@ -248,11 +264,12 @@ export class Mastermind {
     for (const { char } of near) if (!this.nearIds.has(char.id)) { this.nearIds.add(char.id); fresh.push(char); }
     for (const id of [...this.nearIds]) {
       const char = this.chars.get(id); if (!char) { this.nearIds.delete(id); continue; }
-      if (!ids.has(id) && Math.hypot(char.x - player.x, char.z - player.z) > this.radius * 1.7) this.nearIds.delete(id);
+      if (!ids.has(id) && Math.hypot(char.x - player.x, char.z - player.z) > (char.radio ?? this.radius) * 1.7) this.nearIds.delete(id);
     }
     return fresh;
   }
   greeting(char: WorldCharacter): string {
+    if (char.saludo !== undefined) return char.saludo;
     const caps = profileOf(char).capabilities.map((c) => capability(c)?.name.toLowerCase()).filter(Boolean);
     const extra = caps.length ? ` Puedo ${caps.slice(0, 2).join(" o ")}.` : "";
     return `¡Hola, ${this.opts.playerName}! Soy ${char.name}, ${char.role.toLowerCase()}.${extra} Habla conmigo cuando quieras.`;
@@ -285,7 +302,8 @@ export class Mastermind {
     const clean = text.trim().slice(0, 600); if (!clean) return null;
     const req = this.prepare(id, clean, context, va); if (!req) return null;
     let reply: BrainReply;
-    if (char.brain === "script" || !this.opts.model) reply = localAnswer(req.profile, clean, req.context);
+    // Todos piensan, también los de rutina sencilla: la rutina es solo lo que hace su cuerpo.
+    if (!this.opts.model) reply = localAnswer(req.profile, clean, req.context);
     else {
       try { reply = parseBrainReply(await this.opts.model(req), req.capabilities); }
       catch { reply = localAnswer(req.profile, clean, req.context); }

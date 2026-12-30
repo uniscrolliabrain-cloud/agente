@@ -17,7 +17,7 @@ const far = z.number().min(-BIG_HALF).max(BIG_HALF);
 export const worldLookSchema = z.strictObject({ color: color.optional(), material: short.optional(), texture: short.optional() });
 export const worldPersonSchema = z.strictObject({
   id: short, name: short, role: short, skin: color, hair: short, hairColor: color, top: short, topColor: color, bottomColor: color, shoeColor: color, accessory: short, face: short, animation: short, beard: short.optional(), eyes: color.optional(),
-  brain: z.strictObject({ kind: z.enum(["jugador", "script", "ia"]), routine: short, personality: z.string().max(600), story: z.string().max(2000), goals: z.string().max(600), prompt: z.string().max(2000), knowledge: z.string().max(2000), memory: z.boolean(), model: short }),
+  brain: z.strictObject({ kind: z.enum(["jugador", "script", "ia"]), routine: short, personality: z.string().max(600), story: z.string().max(2000), goals: z.string().max(600), /** MENTES_V1 - lo que le pesa. Los mundos de antes no lo traen. */ conflict: z.string().max(600).optional(), prompt: z.string().max(2000), knowledge: z.string().max(2000), memory: z.boolean(), model: short }),
   /** MASTERMIND_V1 - el personaje viene de un MCP: qué capacidades puede usar y con qué voz habla. */
   mcp: z.strictObject({ server: short, capabilities: z.array(short).max(12), voice: short.optional() }).optional(),
   /** VOZ_FX_V1 - los efectos de su voz. */ voz: vozFxSchema.optional(),
@@ -40,7 +40,9 @@ export const worldSettingsSchema = z.strictObject({ hour: z.number().min(0).max(
   campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional(),
   /** VOZ_FX_V1 - la voz de quien no es una pieza del mundo (Elia) y las recetas propias. */
   voces: vocesMundoSchema.optional(),
-  /** GUION_V1 - por qué etapa va cada personaje. */ avance: avanceSchema.optional() });
+  /** GUION_V1 - por qué etapa va cada personaje. */ avance: avanceSchema.optional(),
+  /** MENTES_V1 - la ficha cambiada de quien no es una pieza: gente del campus, criaturas y animales. */
+  mentes: z.record(z.string().min(1).max(60), worldPersonSchema).refine((m) => Object.keys(m).length <= 200, { message: "Hay demasiadas fichas" }).optional() });
 export const worldDocSchema = z.strictObject({
   v: z.literal(1), name: z.string().trim().min(1, "Ponle nombre").max(40),
   settings: worldSettingsSchema,

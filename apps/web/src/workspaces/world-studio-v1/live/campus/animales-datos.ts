@@ -1,6 +1,6 @@
 // CAMPUS_V1 - qué animales hay, cómo se llaman y por dónde se mueven. Solo datos.
 export type Especie = "vaca" | "oveja" | "cabra" | "caballo" | "conejo" | "gallina" | "pato";
-/** Un corral o un prado: por dónde se mueven y dónde duermen. `mente` es el hueco para que hablen algún día; ahora, vacío y apagado. */
+/** Un corral o un prado: por dónde se mueven y dónde duermen. Lo que piensa cada uno está en `mentes.ts`. */
 export interface Rebano { id: string; especie: Especie; colores: readonly (readonly [string, string])[]; n: number; x0: number; z0: number; x1: number; z1: number; cama: readonly [number, number, number, number]; nombres: readonly string[]; agua?: boolean; rueda?: boolean }
 export const REBANOS: readonly Rebano[] = [
   { id: "ovejas", especie: "oveja", n: 7, colores: [["#f4ecdf", "#3b3236"], ["#f7f1e6", "#d9bfa3"], ["#7a6658", "#3b3236"]], x0: -62, z0: 244, x1: -40, z1: 256, cama: [-54, 258.8, -48, 262.4], nombres: ["Nube", "Lana", "Copo", "Mota", "Nata", "Algodón", "Brisa"] },

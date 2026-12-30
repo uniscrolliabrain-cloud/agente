@@ -2,8 +2,6 @@
 import type { CharacterDraft } from "../../contracts";
 import type { Traza } from "./figura";
 
-/** Interruptor de las voces y la IA del campus. Apagado: nadie habla ni se gasta en modelos. */
-export const MENTES_ENCENDIDAS = false;
 type Punto = readonly [x: number, z: number];
 export interface Vecino { id: string; nombre: string; papel: string; traza: Traza; ropa: Partial<CharacterDraft>; /** Paseo por su sitio: puntos despejados. Quien vive en la orilla lo tiene en su casa. */ ronda: readonly Punto[]; sitio: string; /** Para que no se muevan todos a la vez. */ alto0: number }
 const v = (id: string, nombre: string, papel: string, sitio: string, ronda: readonly Punto[], traza: Traza, ropa: Partial<CharacterDraft>): Vecino => ({ id, nombre, papel, sitio, ronda, traza, ropa, alto0: (id.length * 1.7 + id.charCodeAt(0) * 0.31) % 9 });

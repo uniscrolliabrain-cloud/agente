@@ -16,7 +16,7 @@ export function Charla({ open, dichos, viva, onSay, onClose }: { open: boolean; 
         {viva && <div data-mio="true" data-viva="true"><b>Tú</b>{viva}<span className="stream-cursor" aria-hidden="true" /></div>}
       </div>
       <form onSubmit={(ev) => { ev.preventDefault(); const t = text.trim(); if (!t) return; onSay(t); setText(""); }}>
-        <input value={text} maxLength={300} aria-label="Escribe a quien tienes cerca" placeholder="Escribe aquí…" enterKeyHint="send" onChange={(ev) => setText(ev.target.value)} />
+        <input value={text} maxLength={1500} aria-label="Escribe a quien tienes cerca" placeholder="Escribe aquí…" enterKeyHint="send" onChange={(ev) => setText(ev.target.value)} />
         <button type="submit" aria-label="Enviar" disabled={!text.trim()}><SendHorizontal size={18} /></button>
       </form>
     </section>

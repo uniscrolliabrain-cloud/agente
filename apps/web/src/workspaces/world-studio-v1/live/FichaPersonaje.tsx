@@ -17,20 +17,23 @@ const CUANDO: Record<Cuando, string> = { cerca: "Cuando estás a su lado", habla
 const HACE: Record<Hace, string> = { nada: "Solo habla", sigue: "Te sigue", espera: "Te espera", lleva: "Te lleva a un sitio", vuelve: "Vuelve a su sitio", baila: "Baila", saluda: "Saluda", brilla: "Hace magia" };
 /** Lo que se puede coger en el mundo. */
 const COSAS = { flor: "Una flor", concha: "Una concha", seta: "Una seta", junco: "Un junco" } as const;
-export interface Persona { id: string; nombre: string; who: CharacterDraft; /** Solo se le cambia la voz: tú y Elia. */ soloVoz?: boolean }
+export interface Persona { id: string; nombre: string; who: CharacterDraft; /** Solo se le cambia la voz: tú y Elia. */ soloVoz?: boolean; /** Con quién sale en la lista. */ grupo?: string; /** Es un agente de verdad: su forma de trabajar está en su ficha de la app. */ trabaja?: boolean }
+type Campo = "personality" | "story" | "conflict" | "goals" | "knowledge" | "prompt";
 interface Props {
+  /** Abre la ficha de trabajo de un agente. */ onTrabajo?(id: string): void;
   gente: readonly Persona[]; elegido: string; pagina?: Pagina; voces: readonly GameVoiceInfo[]; mias: readonly Receta[]; onMias(m: Receta[]): void; sitios: readonly string[]; avance: Readonly<Record<string, number>>;
   sonido(): Promise<{ ctx: AudioContext; sale: AudioNode } | null>; hablador(): GameVoice | null; onGuarda(id: string, who: CharacterDraft): string; onEmpieza(id: string): void; onCierra(): void;
 }
 const nombreDe = (mapa: Record<string, string>, valor: string) => Object.keys(mapa).find((k) => mapa[k] === valor)!;
 
-export default function FichaPersonaje({ gente, elegido, pagina: primera = "Voz", voces, mias, onMias, sitios, avance, sonido, hablador, onGuarda, onEmpieza, onCierra }: Props) {
+export default function FichaPersonaje({ gente, elegido, pagina: primera = "Voz", voces, mias, onMias, sitios, avance, sonido, hablador, onGuarda, onEmpieza, onCierra, onTrabajo }: Props) {
   const [id, setId] = useState(elegido), [pagina, setPagina] = useState<Pagina>(primera), [copias, setCopias] = useState<Record<string, CharacterDraft>>({}), [aviso, setAviso] = useState(""), [salir, setSalir] = useState(false);
   const p = gente.find((g) => g.id === id) ?? gente[0]!, who = copias[p.id] ?? p.who, sucias = Object.keys(copias), caja = useRef<HTMLDivElement>(null);
   /** Sobre lo último: una receta cambia la voz y los efectos en el mismo toque. */
   const cambia = (n: Partial<CharacterDraft>) => { setCopias((c) => ({ ...c, [p.id]: { ...(c[p.id] ?? p.who), ...n } })); setAviso(""); };
-  const mente = (k: "personality" | "story" | "goals" | "knowledge" | "prompt", v: string) => cambia({ brain: { ...who.brain, [k]: v } });
-  const paginas = p.soloVoz ? (["Voz"] as const) : PAGINAS, ahora: Pagina = p.soloVoz ? "Voz" : pagina;
+  const mente = (k: Campo, v: string) => cambia({ brain: { ...who.brain, [k]: v } });
+  const paginas: readonly Pagina[] = p.soloVoz ? ["Voz"] : p.trabaja ? ["Voz", "Historia"] : PAGINAS, ahora: Pagina = paginas.includes(pagina) ? pagina : "Voz";
+  const grupos = [...new Set(gente.map((g) => g.grupo).filter((g): g is string => Boolean(g)))], suyos = grupos.length > 1 ? gente.filter((g) => g.grupo === p.grupo) : gente;
   const cierra = () => { if (sucias.length && !salir) setSalir(true); else onCierra(); };
   const cierraRef = useRef(cierra); cierraRef.current = cierra;
   useEffect(() => { caja.current?.focus(); const t = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); cierraRef.current(); } }; const el = caja.current; el?.addEventListener("keydown", t); return () => el?.removeEventListener("keydown", t); }, []);
@@ -38,20 +41,21 @@ export default function FichaPersonaje({ gente, elegido, pagina: primera = "Voz"
   const etapas = who.etapas ?? [], pistas = who.pistas ?? [], ponE = (l: Etapa[]) => cambia({ etapas: l }), ponP = (l: Pista[]) => cambia({ pistas: l });
   const etapa = (i: number, c: Partial<Etapa>) => ponE(etapas.map((e, k) => (k === i ? { ...e, ...c } : e)));
   const mueve = (i: number, d: -1 | 1) => { const l = etapas.slice(), [e] = l.splice(i, 1); l.splice(i + d, 0, e!); ponE(l); };
-  const area = (k: "personality" | "story" | "goals" | "knowledge" | "prompt", label: string, max: number, filas: number, hueco: string) => <label className="ws-field"><span>{label}</span><textarea rows={filas} maxLength={max} value={who.brain[k]} placeholder={hueco} onChange={(ev) => mente(k, ev.target.value)} /></label>;
+  const area = (k: Campo, label: string, max: number, filas: number, hueco: string) => <label className="ws-field"><span>{label}</span><textarea rows={filas} maxLength={max} value={who.brain[k] ?? ""} placeholder={hueco} onChange={(ev) => mente(k, ev.target.value)} /></label>;
   return (
     <div ref={caja} className="fp" role="dialog" aria-modal="true" aria-label="Diseñar personajes" tabIndex={-1} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onKeyUp={(e) => e.stopPropagation()}>
       <header className="fp-cabeza"><div><h2>{p.id === "yo" ? "Tu voz" : who.name || p.nombre}</h2><p>{p.id === "yo" ? "Así te oye tu compañero en la sala" : p.soloVoz ? "Su voz en el juego" : who.role}</p></div><button type="button" className="ws-round" aria-label="Cerrar" onClick={cierra}><X size={22} /></button></header>
-      <div className="fp-gente"><Chips label="A quién diseñas" options={gente.map((g) => g.nombre)} value={p.nombre} onChange={(n) => { const g = gente.find((x) => x.nombre === n); if (g) { setId(g.id); setSalir(false); } }} /></div>
-      {paginas.length > 1 && <div className="fp-paginas"><Segments label="Qué diseñas" options={PAGINAS} value={ahora} onChange={setPagina} /></div>}
+      <div className="fp-gente">{grupos.length > 1 && <select className="fp-grupo" aria-label="De qué grupo" value={p.grupo} onChange={(ev) => { const g = gente.find((x) => x.grupo === ev.target.value); if (g) { setId(g.id); setSalir(false); } }}>{grupos.map((g) => <option key={g}>{g}</option>)}</select>}<Chips label="A quién diseñas" options={suyos.map((g) => g.nombre)} value={p.nombre} onChange={(n) => { const g = gente.find((x) => x.nombre === n); if (g) { setId(g.id); setSalir(false); } }} /></div>
+      {paginas.length > 1 && <div className="fp-paginas"><Segments label="Qué diseñas" options={paginas} value={ahora} onChange={setPagina} /></div>}
       <div className="fp-cuerpo" key={`${p.id}/${ahora}`}>
         {ahora === "Voz" && <MandosVoz fx={who.voz ?? {}} onFx={(voz) => cambia({ voz })} voces={voces} mias={mias} onMias={onMias} sonido={sonido} habla={requestSpeech}
           {...(p.id === "yo" ? {} : { voz: who.mcp?.voice ?? profileOf({ id: p.id, name: who.name, role: who.role, who, brain: "ia" }).voice, onVoz: (voice: string) => cambia({ mcp: { ...(who.mcp ?? { server: "gran-mundo", capabilities: [] }), voice } }) })}
           frase={p.id === "yo" ? "" : `Hola, soy ${who.name}. ¿Te vienes conmigo a dar una vuelta por el lago?`} />}
-        {ahora === "Historia" && <div className="fp-dos">
+        {ahora === "Historia" && p.trabaja && <div className="fp-lista"><p className="fp-nota">Es tu {who.name} de siempre: en el juego contesta y trabaja con el mismo chat que en la app, y todo queda en su historial. Quién es y cómo se comporta se escribe en su ficha.</p><button type="button" className="ws-main-btn" onClick={() => onTrabajo?.(p.id)}>Abrir la ficha de {who.name}</button></div>}
+        {ahora === "Historia" && !p.trabaja && <div className="fp-dos">
           <label className="ws-field"><span>Nombre</span><input value={who.name} maxLength={40} onChange={(ev) => cambia({ name: ev.target.value })} /></label>
           <label className="ws-field"><span>Papel en el juego</span><input value={who.role} maxLength={40} placeholder="Camarero, vecina, guardián…" onChange={(ev) => cambia({ role: ev.target.value })} /></label>
-          {area("story", "Su historia", 2000, 6, "De dónde viene, a quién conoce y qué le ha pasado")}{area("personality", "Cómo es", 600, 3, "Curioso, despistado, muy amable…")}{area("goals", "Qué quiere", 600, 3, "Que encuentres el tesoro antes de la noche")}{area("knowledge", "Qué sabe", 2000, 5, "Los sitios, la gente y los secretos que conoce")}{area("prompt", "Cómo habla", 2000, 3, "Frases cortas, con refranes, siempre de usted…")}</div>}
+          {area("story", "Su historia", 2000, 6, "De dónde viene, a quién conoce y qué le ha pasado")}{area("conflict", "Su conflicto", 600, 4, "Lo que le pesa, le da miedo o no se atreve a contar")}{area("goals", "Qué quiere y por qué", 600, 4, "Que encuentres el tesoro antes de la noche")}{area("personality", "Cómo es", 600, 3, "Curioso, despistado, muy amable…")}{area("knowledge", "Qué sabe", 2000, 5, "Los sitios, la gente y los secretos que conoce")}{area("prompt", "Su prompt: cómo habla y cómo se comporta", 2000, 5, "Frases cortas, con refranes, siempre de usted…")}</div>}
         {ahora === "Pistas" && <div className="fp-lista">
           <p className="fp-nota">Las cuenta de una en una cuando le pides ayuda. Las que pongas para más adelante se las guarda hasta entonces.</p>
           {pistas.map((x, i) => <div key={i} className="fp-ficha"><div className="fp-num"><b>Pista {i + 1}</b><button type="button" className="ws-round" aria-label={`Borrar la pista ${i + 1}`} onClick={() => ponP(pistas.filter((_, k) => k !== i))}><Trash2 size={18} /></button></div>
