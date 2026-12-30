@@ -11,7 +11,7 @@ import { useThreads } from "./hooks/useThreads";
 import { agentOf, useAgentChats } from "./hooks/useAgentChats";
 import { useAgenteJuego } from "./hooks/useAgenteJuego";
 import { createThread } from "./api/threads";
-import { AGENT_NAMES, CHAT_AGENTS } from "../../../packages/domain/src/agent-timeline";
+import { AGENT_NAMES, CHAT_AGENTS, type ChatAgent } from "../../../packages/domain/src/agent-timeline";
 import type { InterlocutorRef } from "../../../packages/domain/src/transversal";
 import { useViewResolver } from "./hooks/useViewResolver";
 import { usePanel } from "./hooks/usePanel";
@@ -23,6 +23,7 @@ import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { useReturnHome } from "./lib/return-home";
+import { useAtras } from "./hooks/useAtras";
 import { AppBridgeContext, leaveDraft, rememberScreen } from "./lib/app-bridge";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
@@ -228,6 +229,8 @@ function Application() {
   const [codeOpen, setCodeOpen] = useState(false);
   // OBSERVABILITY_METAAPP_V1 - la meta-app de observabilidad tapa el shell.
   const [observabilityOpen, setObservabilityOpen] = useState(false);
+  const [aviso, setAviso] = useState<{ texto: string; otra?: () => void } | null>(null);
+  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), aviso.otra ? 9000 : 2600); return () => clearTimeout(t); }, [aviso]);
   // SPLIT_PANE_V1 - arrastrar una entrada de la barra lateral al contenido abre
   // esa vista al lado de la actual: a la derecha en escritorio y arriba en móvil.
   // Solo el clon de demostración lo usa.
@@ -250,6 +253,7 @@ function Application() {
     sessionStorage.setItem("agntia_direccion", wanted); sessionStorage.setItem("agntia_perfil", "cuenta");
     setView("perfil");
   }, [auth.isAuthenticated, setView]);
+  useAtras({ activo: auth.isAuthenticated, vista: view, inicio: "today" as AppView, ir: (v) => { setSplit(null); setView(v); }, avisa: (texto) => setAviso({ texto }) });
   const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
   const chats = useAgentChats(threads, threadSessionKey);
   useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
@@ -301,11 +305,24 @@ function Application() {
   const { keep: keepThread } = studio;
   // EQUIPO_EN_JUEGO_V1 - en el juego se habla con los agentes en su chat de siempre, sin salir de él.
   const enElJuego = useAgenteJuego({ chat: activeChat, disponibles: chats.disponibles, abre: (who) => { keepThread(); return chats.open(who); } });
-  const talkTo = (id: string | null, draft = "", fresh = false) => {
-    if (isGonzo(id) && !fresh) { leaveDraft(draft); openStudio(); return Promise.resolve(null); }
-    keepThread(); setView("chat"); setMobileNav(false);
-    return chats.open(agentOf(id), fresh).then((thread) => { if (thread) leaveDraft(draft); return thread; });
+  // CHAT_NUEVO_V1 - abre el chat de un agente. Si el servidor devuelve el que ya estaba (seguía vacío para él porque el último
+  // mensaje no llegó a guardarse), se vuelve a leer: en pantalla queda limpio. Si no se puede, se dice.
+  const abreChat = (who: ChatAgent, fresh = false) => {
+    const was = threads.activeId;
+    return chats.open(who, fresh).then((thread) => {
+      if (!thread) setAviso({ texto: fresh ? "No he podido empezar el chat nuevo." : "No he podido abrir el chat.", otra: () => { void abreChat(who, fresh); } });
+      else { setAviso(null); if (fresh && thread.id === was) activeChat.restart(); }
+      return thread;
+    });
   };
+  const talkTo = (id: string | null, draft = "", fresh = false) => {
+    setCompanyOpen(false); setSettingsOpen(false); setPaletteOpen(false); setMobileNav(false);
+    if (isGonzo(id) && !fresh) { leaveDraft(draft); openStudio(); return Promise.resolve(null); }
+    keepThread(); if (split === "chat") setSplit(null); setView("chat");
+    return abreChat(agentOf(id), fresh).then((thread) => { if (thread) leaveDraft(draft); return thread; });
+  };
+  /** Chat nuevo sin moverse de donde está: hoja del móvil, barra lateral, Agntia Code y Mi Empresa. */
+  const nuevoAqui = () => { void abreChat(chats.agent ?? "laia", true); };
   handoff.current = (to, draft) => {
     if (to.kind === "human") return;
     if (enElJuego.pasa(agentOf(to.kind === "persona" ? to.personaId : null), draft)) return;
@@ -460,7 +477,7 @@ function Application() {
     setMobileNav(false);
     if (target.kind === "thread") {
       keepThread();
-      void chats.open(agentOf(target.id));
+      void abreChat(agentOf(target.id));
       // Con el chat ya en pantalla, la conversación se abre ahí: el mismo hilo no va dos veces.
       if (view !== "chat") setSplit("chat");
       return;
@@ -496,6 +513,7 @@ function Application() {
       chat={chat}
       tenantLabel={contextLabel}
       onClose={() => setChatDock(false)}
+      onNewChat={nuevoAqui}
       onOpenFullChat={() => { keepThread(); setChatDock(false); setView("chat"); }}
       onOpenSettings={() => setSettingsOpen(true)}
     />
@@ -640,7 +658,7 @@ function Application() {
   if (enJuego) return (
     <CompanyBrandContext.Provider value={brand}>
       <Suspense fallback={<div className="boot-screen" role="status" aria-label="Preparando tu espacio" />}>
-        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={(quien, nuevo) => chats.open(quien, nuevo)}
+        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat}
           pantalla={(vista) => { const entrada = demoViews[vista as keyof typeof demoViews]; return typeof entrada === "function" ? entrada(selectView) : entrada; }}
           code={(cerrar) => codeArea({ onClose: cerrar, live: true, recoveryScope: { tenantId: auth.user!.tenantId!, actorId: auth.user!.id } })}
           ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />
@@ -761,6 +779,7 @@ function Application() {
             requestAnimationFrame(() => chatFabRef.current?.focus({ preventScroll: true }));
           }}
           onOpenFullChat={() => { keepThread(); setMobileChat(false); setView("chat"); }}
+          onNewChat={nuevoAqui}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
@@ -783,6 +802,8 @@ function Application() {
       {trying.open && !demoSession && auth.user && <Suspense fallback={null}><Voces key={auth.user.id} chat={activeChat} /></Suspense>}
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
+
+      {aviso && <div className="app-aviso" role={aviso.otra ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>Probar otra vez</button>}<button type="button" aria-label="Quitar el aviso" onClick={() => setAviso(null)}><X size={17} /></button></div>}
 
       <SettingsMenu
         open={settingsOpen}
@@ -837,14 +858,14 @@ function Application() {
           actorId: auth.user?.id,
           threads: chats.rows,
           activeThreadId: chats.agent,
-          onSelectThread: (id: string) => { void chats.open(agentOf(id)); },
-          onNewThread: () => { void chats.open(chats.agent ?? "laia", true); },
+          onSelectThread: (id: string) => { void abreChat(agentOf(id)); },
+          onNewThread: nuevoAqui,
           onOpenWorkspaces: () => { setCompanyOpen(false); setView("apps"); },
           onOpenFullChat: () => { setCompanyOpen(false); setView("chat"); },
           onOpenSettings: () => { setCompanyOpen(false); setSettingsOpen(true); },
         })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
-      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:chats.rows,activeId:chats.agent,onSelect:(id:string)=>{void chats.open(agentOf(id));},onNew:()=>{void chats.open(chats.agent??"laia",true);}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
+      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:chats.rows,activeId:chats.agent,onSelect:(id:string)=>{void abreChat(agentOf(id));},onNew:nuevoAqui}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
       {observabilityOpen && (auth.personal || demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("observability"))
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}

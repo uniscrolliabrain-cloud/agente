@@ -34,7 +34,7 @@ test("DEEP-002: el archivo enviado se ve en el mensaje, sin repetir su nombre", 
 });
 
 test("DEEP-010: soltar una conversación con el chat abierto no lo duplica", () => {
-  assert.match(read("App.tsx"), /chats\.open\(agentOf\(target\.id\)\);[^}]*if \(view !== "chat"\) setSplit\("chat"\);/);
+  assert.match(read("App.tsx"), /abreChat\(agentOf\(target\.id\)\);[^}]*if \(view !== "chat"\) setSplit\("chat"\);/);
 });
 
 test("DEEP-007: encargar al agente de código corta el dictado antes de enviar", () => {

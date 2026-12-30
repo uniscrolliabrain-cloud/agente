@@ -10,6 +10,7 @@ import {filterDocuments,formatName,formatSize,previewKind,type DocumentContent} 
 import {projectDocument} from "../../product/documents/projection";
 import {DocumentReader} from "../../product/documents/DocumentReader";
 import {Cabecera,Hoja,Pantalla} from "../piel-v1/Piel";
+import Acciones from "../piel-v1/Acciones";
 import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 export default function LiveDocumentsExplorer(){
@@ -71,5 +72,7 @@ function ScopedDocuments(){
  :visible.map(d=><div className="es-row" key={d.ref.id}><button type="button" onClick={()=>setSelected(d.ref.id)}><span className="es-icon" data-kind={previewKind(d.mimeType)}>{previewKind(d.mimeType)==="image"?<ImageIcon size={20}/>:<FileText size={20}/>}</span><span><b>{d.name}</b><small>{formatName(d.mimeType)} · {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</small></span></button></div>)}
  {cursor&&state!=="error"&&<div className="cu-more"><button type="button" className="pz-second" disabled={state==="loading"} onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>{state==="loading"?"Un momento…":"Ver más antiguos"}</button></div>}
  </div>
+ {state==="ready"&&<Acciones nombre="los archivos" {...(bridge?{crear:{dice:"Subir a Drive",haz:()=>bridge.go("drive")}}:{})} cosas={visible.map(d=>({id:d.ref.id,nombre:d.name,detalle:`${formatName(d.mimeType)} · ${formatSize(d.size)}`}))}
+  enviar={id=>{const r=rows.find(x=>x.id===id)!;return{titulo:r.name,texto:`Está en los archivos de la empresa: «${r.name}».`,mime:r.mimeType,...(r.contentSha256?{archivo:async()=>new File([await apiFetch<Blob>("/api/documents/"+encodeURIComponent(r.id)+"/content?revision="+r.contentSha256,{documentRevision:r.contentSha256!})],r.name,{type:r.mimeType})}:{})};}}/>}
  {state==="ready"&&detail&&<Hoja title={detail.name} onClose={()=>setSelected(null)}><div className="cu-part"><DocumentReader item={detail} content={loaded&&loaded.key===contentKey?loaded.content:{state:"unavailable"}}/></div></Hoja>}</Pantalla>;
 }

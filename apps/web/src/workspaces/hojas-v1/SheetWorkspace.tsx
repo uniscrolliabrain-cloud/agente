@@ -5,6 +5,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { createSheet, listSheets, readSheet, removeSheet, saveSheet, type Sheet, type SheetInfo, type Tab } from "../../api/hojas";
 import { Cabecera, Hoja, Pantalla, type Saving } from "../piel-v1/Piel";
+import Acciones from "../piel-v1/Acciones";
 import { at, calculate, colName, MAX_COLS, MAX_ROWS, nameOf, put, range, series, shift, show, size, toCsv, type Cells } from "../../lib/hoja-calculo";
 import "./hojas.css";
 
@@ -84,6 +85,7 @@ export default function SheetWorkspace() {
   const visible = (r: number) => r === 0 || !only || /^total\b/i.test(show(value(nameOf(0, r)))) || !Object.keys(cells).some((n) => at(n).r === r && cells[n]!.v) || only.values.has(show(value(nameOf(only.col, r))));
   const download = (name: string, text: string, type: string) => { const url = URL.createObjectURL(new Blob([text], { type })), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000); };
   const back = () => bridge?.go("apps");
+  const quita = async (id: string) => { dirty.current = false; await removeSheet(id); remember(null); setSheet(null); const left = await refresh(); if (left[0]) enter(await readSheet(left[0].id)); };
 
   if (!sheet || !tab) return (
     <Pantalla className="hc-root"><Cabecera title="Hojas de cálculo" star onBack={back} action={null} />
@@ -119,6 +121,9 @@ export default function SheetWorkspace() {
       <div className="hc-tabs"><div role="tablist" aria-label="Pestañas">{tabs.map((t) => <button type="button" role="tab" key={t.id} aria-selected={t.id === tab.id} onClick={() => { if (t.id === tab.id) { setPanel("pestana"); return; } commit(); setTabId(t.id); setSel("A1"); setOnly(null); grid.current?.scrollTo(0, 0); }}>{t.name}</button>)}</div>
         <button type="button" className="pz-round" aria-label="Nueva pestaña" disabled={tabs.length >= 20} onClick={() => { commit(); let n = tabs.length + 1; while (tabs.some((t) => t.name === `Hoja ${n}`)) n++; const made = fresh(`Hoja ${n}`); apply([...live.current.tabs, made]); setTabId(made.id); setSel("A1"); setOnly(null); }}><Plus size={20} /></button></div>
 
+      {edit === null && <Acciones nombre={sheet.title} sola cosas={[{ id: sheet.id, nombre: sheet.title }]} crear={{ dice: "Nueva hoja", haz: () => void make() }} editarYa={() => { setPanel("hojas"); void refresh().catch(() => undefined); }}
+        {...(sheet.mine ? { borrar: { aviso: () => "Se borra para siempre, con todas sus pestañas.", haz: quita } } : {})}
+        enviar={() => { const csv = toCsv(cells), name = `${sheet.title} - ${tab.name}.csv`.replace(/[\\/:*?"<>|]/g, " "); return { titulo: sheet.title, texto: csv.slice(0, 6000), mime: "text/csv", archivo: async () => new File([csv], name, { type: "text/csv" }) }; }} />}
       {panel === "hojas" && <Hoja title="Hojas de cálculo" onClose={() => setPanel(null)}>
         <Rename label="Nombre de esta hoja" value={sheet.title} max={80} onSave={(title) => { setPanel(null); save({ title }).catch((e) => setError(said(e))); }} />
         <div className="pz-list">{(all ?? []).filter((s) => s.id !== sheet.id).map((s) => <button type="button" key={s.id} onClick={() => void goTo(s.id)}><span><b>{s.title}</b><small>{s.mine ? s.shared ? "Compartida con la empresa" : "Solo tú" : "De otra persona"}</small></span></button>)}</div>
@@ -126,7 +131,7 @@ export default function SheetWorkspace() {
       {panel === "compartir" && <Hoja title="Compartir" onClose={() => setPanel(null)}>
         {sheet.mine ? <div className="pz-field"><span>Quién puede verla y cambiarla</span><div className="pz-wrap">{([[false, "Solo yo"], [true, "Toda la empresa"]] as const).map(([v, name]) => <button type="button" className="pz-second" key={name} aria-pressed={sheet.shared === v} onClick={() => { if (sheet.shared !== v) save({ shared: v }).catch((e) => setError(said(e))); }}>{name}</button>)}</div></div> : <p className="pz-quiet">Otra persona de la empresa la ha compartido contigo.</p>}
         <button type="button" className="pz-second" onClick={() => download(`${sheet.title} - ${tab.name}.csv`.replace(/[\\/:*?"<>|]/g, " "), toCsv(cells), "text/csv;charset=utf-8")}><Download size={18} />Descargar «{tab.name}»</button>
-        {sheet.mine && <Erase onErase={() => { setPanel(null); dirty.current = false; removeSheet(sheet.id).then(async () => { remember(null); setSheet(null); const left = await refresh(); if (left[0]) enter(await readSheet(left[0].id)); }).catch((e) => setError(said(e))); }} />}</Hoja>}
+        {sheet.mine && <Erase onErase={() => { setPanel(null); quita(sheet.id).catch((e) => setError(said(e))); }} />}</Hoja>}
       {panel === "grafica" && <Hoja title="Gráfica" onClose={() => setPanel(null)}><Chart cells={cells} prefer={pos.c} cols={cols} /></Hoja>}
       {panel === "filtro" && <Hoja title="Filtrar" onClose={() => setPanel(null)}><FilterPanel cells={cells} rows={rows} cols={cols} start={only?.col ?? Math.max(0, heads.indexOf("estado"))} only={only} onChange={setOnly} /></Hoja>}
       {panel === "pestana" && <Hoja title="Pestaña" onClose={() => setPanel(null)}><Rename label="Nombre" value={tab.name} max={40} onSave={(name) => { setPanel(null); apply(live.current.tabs.map((t) => t.id === tab.id ? { ...t, name } : t)); }} />

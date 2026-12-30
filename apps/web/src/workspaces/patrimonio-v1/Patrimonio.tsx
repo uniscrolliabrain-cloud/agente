@@ -10,6 +10,7 @@ import { dayOf } from "../drive-v1/modelo";
 import { Hoja, Pantalla } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
 import { Pedidos } from "../permisos-v1/Permisos";
+import AccionesPiezas from "./AccionesPiezas";
 import Archivos from "./Archivos";
 import Grafo from "./Grafo";
 import { cuantos, deDrive, deEmpresa, historial, ordena, type Filtro, type Pieza } from "./modelo";
@@ -79,6 +80,7 @@ export default function Patrimonio() {
         </>}
         {parte !== "historial" && <button type="button" className="pt-oro" onClick={() => setNueva(true)}><CirclePlus size={21} aria-hidden="true" />Nueva colección</button>}
       </div>
+      <AccionesPiezas piezas={ordena(piezas, "fecha", true)} crear={{ dice: "Nueva colección", haz: () => setNueva(true) }} onEditar={setAbierta} onCambio={() => void carga()} />
       {nueva && <Nueva onClose={() => setNueva(false)} onHecha={() => { setNueva(false); setParte("colecciones"); void carga(); }} />}
       {elige && <Hoja title="¿De qué documento?" onClose={() => setElige(false)}><div className="pt-lista">{documentos.map((p) => <Tarjeta key={p.clave} pieza={p} onAbrir={(x) => { setElige(false); setTaller(x); }} />)}</div>{!documentos.length && <p className="pz-quiet">Aún no hay documentos.</p>}</Hoja>}
       {abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} onTaller={setTaller} />}

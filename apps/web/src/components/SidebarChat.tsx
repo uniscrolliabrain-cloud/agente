@@ -7,7 +7,7 @@ import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // el mismo hook que la vista Chat, asi que la conversacion continua estes en la
 // pantalla que estes. En movil se monta como hoja a pantalla completa.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, PanelLeftClose, Settings } from "lucide-react";
+import { Maximize2, PanelLeftClose, Settings, SquarePen } from "lucide-react";
 import MessageListUX from "./chat-ux-v2/MessageListUX";
 import ChatErrorNotice from "./ChatErrorNotice";
 import ChatInput from "./ChatInput";
@@ -54,6 +54,7 @@ interface Props {
   onOpenFullChat: () => void;
   onOpenSettings: () => void;
   onRevealMobileBody?: () => void;
+  onNewChat?: () => void;
 }
 
 export default function SidebarChat({
@@ -63,6 +64,7 @@ export default function SidebarChat({
   onOpenFullChat,
   onOpenSettings,
   onRevealMobileBody,
+  onNewChat,
 }: Props) {
   const [selectedCall, setCall] = useState<{ thread: string | null; mode: MobileCallMode; report?: MobileCallReport } | null>(null);
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
@@ -147,6 +149,9 @@ export default function SidebarChat({
           <div><b>{chat.who ?? chat.interlocutor?.name ?? "Chat"}</b></div>
         </div>
         <div className="side-chat-actions">
+          {onNewChat && <button type="button" className="side-chat-icon" onClick={onNewChat} title="Nuevo chat" aria-label="Nuevo chat">
+            <SquarePen size={15} />
+          </button>}
           <button type="button" className="side-chat-icon" onClick={onOpenSettings} title="Ajustes" aria-label="Ajustes">
             <Settings size={15} />
           </button>
