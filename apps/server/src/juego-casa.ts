@@ -5,6 +5,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { TenantScopedStore } from "./db-tenant.ts";
+import type { AgentNotification } from "../../../packages/domain/src/agent.ts";
 import { AppError } from "./errors.ts";
 import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
@@ -12,7 +13,7 @@ import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 
 const CASA = "juego-casa", AGENTES = "agentes", MENSAJES = "mensajes", PRESENCIA = "presencia";
 const EN_LINEA_MS = 60_000, APUNTA_MS = 20_000, VISIBLES = 100;
-type Db = Pick<TenantScopedStore, "get" | "put" | "list" | "insertIfAbsent">;
+type Db = Pick<TenantScopedStore, "get" | "put" | "list" | "insertIfAbsent" | "compareAndSwap">;
 
 const agente = z.strictObject({ frase: z.string().trim().max(80), como: z.string().trim().min(1, "Escribe cómo es").max(8000), recuerdos: z.array(z.string().trim().min(1).max(400)).max(80) });
 const quien = z.enum(["maya", "gonzo"]);
@@ -35,6 +36,15 @@ export async function agenteDelChat(db: Db, owner: string, threadId?: string, av
     } };
 }
 
+/** AVISOS_JUEGO_V1 - lo que le llega a quien dirige cuando alguien escribe algo delicado. */
+export interface AvisoCasa { id: string; titulo: string; texto: string; at: string; leido: boolean; persona?: string; chat?: string }
+async function avisosDe(db: Db, owner: string): Promise<AvisoCasa[]> {
+  const todos = await db.list<AgentNotification>(owner, "notifications", { limit: 200 });
+  // Los primeros se guardaron sin decir de qué chat eran.
+  return todos.filter((n) => n.cuidado || /^Mira este chat/.test(n.title)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 30)
+    .map((n) => ({ id: n.id, titulo: n.title, texto: n.body, at: n.createdAt, leido: n.read, ...n.cuidado }));
+}
+
 export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
 export function casaRoutes({ db, dentro, personas, ahora = Date.now }: { db: Db; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
@@ -51,7 +61,8 @@ export function casaRoutes({ db, dentro, personas, ahora = Date.now }: { db: Db;
     if (!visto || now - Date.parse(visto.at) > APUNTA_MS) await db.put(CASA, PRESENCIA, { id: yo, at: new Date(now).toISOString() });
     const [gente, presentes, todos, maya, gonzo] = await Promise.all([personas(yo), db.list<{ id: string; at: string }>(CASA, PRESENCIA, { limit: 50 }), db.list<Mensaje>(CASA, MENSAJES, { limit: 5000 }), leeAgente(db, "maya"), leeAgente(db, "gonzo")]);
     const cerca = new Set(presentes.filter((p) => now - Date.parse(p.at) < EN_LINEA_MS).map((p) => p.id)); cerca.add(yo);
-    return c.json({ yo, personas: gente.map((p) => ({ ...p, enLinea: cerca.has(p.id) })), agentes: { maya: maya.frase, gonzo: gonzo.frase },
+    const avisos = gente.find((p) => p.id === yo)?.dirige ? await avisosDe(db, yo) : [];
+    return c.json({ yo, avisos, personas: gente.map((p) => ({ ...p, enLinea: cerca.has(p.id) })), agentes: { maya: maya.frase, gonzo: gonzo.frase },
       mensajes: todos.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-VISIBLES) });
   });
   app.post("/mensajes", async (c) => {
@@ -62,6 +73,12 @@ export function casaRoutes({ db, dentro, personas, ahora = Date.now }: { db: Db;
     const guardado = await db.insertIfAbsent<Mensaje>(CASA, MENSAJES, nuevo) ?? await db.get<Mensaje>(CASA, MENSAJES, nuevo.id);
     if (guardado?.de !== nuevo.de) throw new AppError("No se ha podido enviar", 409);
     return c.json(guardado, 201);
+  });
+  app.post("/avisos/:id/leido", async (c) => {
+    const yo = c.get("owner"), id = c.req.param("id"); await manda(yo);
+    if (!(await avisosDe(db, yo)).some((a) => a.id === id)) throw new AppError("Ese aviso no existe", 404);
+    await db.compareAndSwap<AgentNotification>(yo, "notifications", id, { read: false }, { read: true });
+    return c.json({ id, leido: true });
   });
   app.get("/agentes/:quien", async (c) => { await manda(c.get("owner")); return c.json(await leeAgente(db, de(c.req.param("quien")))); });
   app.put("/agentes/:quien", async (c) => {

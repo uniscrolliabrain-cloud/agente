@@ -39,8 +39,9 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 - **Pantalla «Personajes»** (menú del juego): Voz con mandos en directo, Historia, Pistas, Etapas y Probar.
 - **Tu voz con efectos** en la sala de dos.
 - **Oficina y sala de la academia** por dentro.
-- **Figuras:** Barba y traje, Sol, Sol (versión 1) y Laia. Se eligen en Cuerpo › Figura.
-- **Motos:** una violeta y otra al 60 % turquesa. Se conducen y las figuras van agarradas al manillar.
+- **Figuras:** Barba y traje, Sol, Sol (versión 1), Laia y Robot. Se eligen en Cuerpo › Figura.
+- **Motos:** una violeta y otra al 60 % turquesa. Se conducen y todos van agarrados al manillar.
+- **Coche volador** (`VOLADOR` en `open-engine.ts`): se eleva unos 7 m al coger velocidad y se posa al parar. Si te bajas sobre el agua o un tejado, vuelve al último suelo por el que pasó.
 
 ## Dónde está cada cosa
 
@@ -58,7 +59,8 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 | Pantalla «Personajes» | `W/live/FichaPersonaje.tsx`, `apps/web/src/voz-fx/MandosVoz.tsx` |
 | Motor de voz | `apps/web/src/voz-fx/` y `packages/domain/src/voz-fx.ts` |
 | Lista de figuras | `W/personas.ts` (nombre, foto, altura) |
-| Animar figuras y poner las manos en el manillar | `W/live/figura-hecha.ts` (`CLIPS`, `coge`) |
+| Animar figuras | `W/live/figura-hecha.ts` (`CLIPS`) |
+| Poner las manos en el manillar | `W/live/agarre.ts` |
 | Muñeco normal | `W/live/campus/figura.ts` (mundos con campus) y `W/live/doll.ts` (sin campus) |
 | Piezas para construir | `W/starter/catalogo.json`, `W/starter/*.glb`, fotos en `W/starter/mini/` |
 | Paredes y suelos de los edificios | `W/starter/interiores.json` y `W/live/construido.ts` |
@@ -72,41 +74,23 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 
 De más fácil a más difícil. Una tarea cada vez.
 
-### 1. Las manos del muñeco normal en la moto
-
-Ya va sentado, visto en el juego. Las manos se quedan un poco cortas y no llegan al manillar; las figuras (Sol, Laia, traje) sí. La postura está en `W/live/campus/figura.ts` (busca `monta`). Míralo con `node scripts/juego/banco.mjs muneco`.
-
-### 2. El robot como personaje
-
-`por-mejorar/robot-companero.glb` tiene el mismo esqueleto que Sol y Laia. Antes de meterlo, enséñale una captura: dijo que hay que mejorarlo.
-
-1. `cd scripts/juego && node aligera.mjs robot-companero.glb /tmp/robot .1 .01 1024 Idle,Walk,Run,Jump,Wave,Disco,Cheer`
-2. Copia `/tmp/robot.glb` a `W/assets/persona-robot.glb`. Que pese menos de 500 KB.
-3. Haz su foto, `W/assets/persona-robot.webp`, de 360 × 520 y con el fondo transparente.
-4. Añádelo a `FIGURAS` en `W/personas.ts` y a `ARCHIVO` en `W/live/figura-hecha.ts`.
-5. Si al andar se le estira la cara, usa `figura.mjs` en lugar de `aligera.mjs` (ver «Trampas»).
-
-### 3. El coche volador
-
-`por-mejorar/coche-volador.glb` mide 1 de largo y no tiene movimientos. Aligéralo, dale unos 4,5 m de largo y ponlo mirando a **+z** (`moto.mjs` es el ejemplo). Va en `catalogo.json` con `"kind":"vehiculo"`, su archivo en `starter/` y su foto de 224 × 224 en `starter/mini/`. Con eso ya se conduce como un coche. Que vuele es otra tarea: en `open-engine.ts`, el bloque `else if (this.car)`; pregunta antes cómo lo quiere.
-
-### 4. Que giren las ruedas de las motos
+### 1. Que giren las ruedas de las motos
 
 La moto es una sola malla. En Blender: separa cada rueda, pon su origen en el eje y llámalas `RuedaDelante` y `RuedaDetras`. `moto.mjs` trata el modelo como una sola pieza, así que habrá que adaptarlo. Después, gira esas piezas en `Construido.lleva` según lo que avance.
 
-### 5. La sala de la academia
+### 2. La sala de la academia
 
 El original solo tiene 4.818 caras y se ve basto. Hace falta un modelo mejor o rehacerlo en Blender con `fotos/academia-charlas.webp` delante. Si cambia la forma, hay que volver a sacar las paredes con `muros.mjs`.
 
-### 6. El jardín
+### 3. El jardín
 
 Solo hay foto: `fotos/jardin.webp`. Hace falta el GLB.
 
-### 7. Los despachos de la oficina
+### 4. Los despachos de la oficina
 
 Están cerrados con cristal. Hay que abrir una puerta en el modelo y en `interiores.json`.
 
-### 8. Entre dos móviles
+### 5. Entre dos móviles
 
 Cada jugador ve a los acompañantes del suyo, no a los del otro. Las posiciones de la sala van por `W/live/coop.ts`.
 

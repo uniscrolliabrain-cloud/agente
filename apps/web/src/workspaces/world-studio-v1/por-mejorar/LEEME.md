@@ -10,8 +10,8 @@ Aquí están enteros los modelos que hizo el fundador, con todas sus caras, text
 | `moto.glb` | Moto violeta | `starter/moto.glb`, `starter/moto-peque.glb` |
 | `loft-oficina.glb` | Oficinas | `starter/loft-oficina.glb` |
 | `sala-academia.glb` | Sala de charlas, muy tosca | `starter/sala-academia.glb` |
-| `robot-companero.glb` | Robot blanco y morado, con esqueleto y 20 movimientos | **Ninguna: por hacer** |
-| `coche-volador.glb` | Coche volador morado y dorado | **Ninguna: por hacer** |
+| `robot-companero.glb` | Robot blanco y morado, con esqueleto y 20 movimientos | `assets/persona-robot.glb` |
+| `coche-volador.glb` | Coche volador morado y dorado | `starter/coche-volador.glb` |
 | `fotos/` | Cómo tienen que quedar oficina, academia y jardín. Del jardín solo hay foto | |
 | `capturas/` | El juego mientras se hacía, incluidos fallos ya arreglados. Orientan; no son el diseño final | |
 | `descartados/cuatro-figuras-pegadas.glb` | Cuatro figuras en una sola pieza: no se pueden mover | No se usa |

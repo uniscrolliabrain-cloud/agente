@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, Lightbulb, SendHorizontal, Square } from "lucide-react";
 import { apiFetch } from "../api/client";
-import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, type Agente, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, type Agente, type Aviso, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
 import { CARAS, Globo, hora } from "./Piezas";
@@ -83,15 +83,18 @@ export function SinCode({ code, cerrar, hablar }: { code: (cerrar: () => void) =
 }
 
 /** Solo quien dirige: los chats de cada persona con Maya y con Gonzo, para leer. */
-export function Vigilar() {
+export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string) => void }) {
   const [personas, setPersonas] = useState<ChatsDe[] | null>(null), [abierto, setAbierto] = useState<{ title: string; de: string; mensajes: { mio: boolean; texto: string }[] } | null>(null), [mal, setMal] = useState("");
   useEffect(() => { leeChats().then((r) => setPersonas(r.personas), (e) => setMal(dicho(e))); }, []);
-  const abre = async (p: ChatsDe, id: string) => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, mensajes: c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ mio: m.role === "user", texto: m.content }] : []) }); } catch (e) { setMal(dicho(e)); } };
+  // El aviso se da por leído cuando su chat se abre de verdad.
+  const atiende = async (a: Aviso) => { const p = personas?.find((x) => x.id === a.persona); if (a.chat && !(p && await abre(p, a.chat))) return; visto(a.id); };
+  const abre = async (p: ChatsDe, id: string): Promise<boolean> => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, mensajes: c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ mio: m.role === "user", texto: m.content }] : []) }); return true; } catch (e) { setMal(dicho(e)); return false; } };
   if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => <div key={i} className="jg-globo" data-mio={m.mio || undefined}><div className={m.mio ? undefined : "jg-dice"}>{m.mio ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}</div>;
   return (
     <div className="jg-hoja">
       <p>Solo lo ves tú. Sus archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.</p>
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}{!personas && !mal && <p className="jg-suave" role="status">Un momento…</p>}
+      {avisos.some((a) => !a.leido) && <section><h2>Avisos</h2>{avisos.filter((a) => !a.leido).map((a) => <button key={a.id} type="button" className="jg-fila" disabled={!personas} onClick={() => void atiende(a)}><span><b>{a.titulo}</b><small>{a.texto}</small><small>{hora(a.at)}{a.chat ? "" : " · Toca para darlo por leído"}</small></span>{a.chat && <ChevronRight size={18} aria-hidden="true" />}</button>)}</section>}
       {personas?.filter((p) => !p.yo).map((p) => <section key={p.id}><h2>{p.nombre}</h2>{!p.chats.some((c) => c.messageCount) && <p className="jg-suave">Todavía no ha hablado con nadie.</p>}
         {p.chats.filter((c) => c.messageCount).map((c) => <button key={c.id} type="button" className="jg-fila" onClick={() => void abre(p, c.id)}><span><b>{c.title}</b><small>{hora(c.updatedAt)} · {c.messageCount} mensajes</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</section>)}
     </div>

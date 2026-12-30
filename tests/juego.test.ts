@@ -182,6 +182,19 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const suyos = (await avisos(padre)).filter((n) => /chat/.test(n.title));
   assert.equal(suyos.length, 2); assert.match(suyos.map((n) => n.body).join(" "), /Hijo ha escrito a Gonzo/); assert.doesNotMatch(JSON.stringify(suyos), /morir|desnuda/);
   assert.equal((await avisos(hijo)).filter((n) => /chat/.test(n.title)).length, 0);
+  // Los avisos salen en la campana de quien dirige, llevan a su chat y se dan por leídos; quien colabora ni los ve ni los toca.
+  const campana = async (quien: { token: string }) => (await pide("/api/juego/casa", quien.token)).json.avisos as any[];
+  assert.deepEqual((await campana(padre)).map((a) => [a.persona, a.chat, a.leido]), [[hijo.id, hilo.json.id, false], [hijo.id, hilo.json.id, false]]);
+  assert.deepEqual(await campana(hijo), []);
+  const primero = (await campana(padre))[0].id;
+  assert.equal((await pide(`/api/juego/casa/avisos/${primero}/leido`, hijo.token, "POST", {})).status, 403);
+  assert.equal((await pide("/api/juego/casa/avisos/otro/leido", padre.token, "POST", {})).status, 404);
+  for (let i = 0; i < 2; i++) assert.equal((await pide(`/api/juego/casa/avisos/${primero}/leido`, padre.token, "POST", {})).status, 200);
+  assert.deepEqual((await campana(padre)).map((a) => a.leido).sort(), [false, true]);
+  // A un personaje del juego: un solo aviso aunque insista, sin copiar lo dicho. Lo que dice quien dirige no le avisa a él mismo.
+  for (const quien of [hijo, hijo, padre]) assert.match((await pide("/api/mundos/personaje", quien.token, "POST", { nombre: "Luna", mensaje: "quiero morirme" })).json.decir, /116 111/);
+  const delMundo = (await campana(padre)).filter((a) => !a.chat);
+  assert.equal(delMundo.length, 1); assert.match(delMundo[0].texto, /Hijo[\s\S]*Luna/); assert.doesNotMatch(JSON.stringify(delMundo), /morirme/);
   assert.match((await habla(hijo.id, "juego", "Explícame la reproducción sexual de las plantas", "m4")).dicho, /obby/);
   const deCasa = await habla(founder.id, "agntia");
   assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
