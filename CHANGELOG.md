@@ -4,7 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
-### Patrimonio: la Sala (escrito, sin probar)
+### Ajustes: Espacio de juegos se desliza
+
+- En el móvil ya se llega a todos los campos y al botón. Antes la ventana cortaba lo que no cabía.
+
+### Patrimonio: la Sala (sin probar con IA real)
 
 - Nueva «Sala» en Patrimonio: preguntar, explorar lo unido, aceptar ideas y decisiones con su prueba, hacer mapas, mesas y expedientes, leer carpetas enteras, repasar y guardar versiones de todo.
 - Una frase pone a trabajar a varios agentes, cada uno en su rama y con nota, y la persona elige.
