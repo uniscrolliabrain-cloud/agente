@@ -38,6 +38,8 @@ export const worldSettingsSchema = z.strictObject({ hour: z.number().min(0).max(
   mastermind: z.enum(["autonomo", "humano"]).optional(),
   /** CAMPUS_V1 - si este mundo tiene el campus, y qué zonas se han despejado para construir otra cosa. */
   campus: z.strictObject({ on: z.boolean(), sin: z.array(short).max(40) }).optional(),
+  /** CIUDAD_V1 - si este mundo tiene la ciudad. Sin decirlo, sale si no hay nada construido en su sitio. */
+  ciudad: z.boolean().optional(),
   /** VOZ_FX_V1 - la voz de quien no es una pieza del mundo (Elia) y las recetas propias. */
   voces: vocesMundoSchema.optional(),
   /** GUION_V1 - por qué etapa va cada personaje. */ avance: avanceSchema.optional(),
