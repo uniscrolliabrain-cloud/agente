@@ -1,0 +1,28 @@
+# Alertas del observatorio · 2026-12-30
+
+- **biopsia** · BIO-26: 3 catch vacío(s) nuevo(s)
+- **arquitectura** · 2 ciclo(s) de imports nuevo(s)
+- **dependencias** · 1 críticas y 13 altas
+- **configuración** · variable nueva sin documentar: NANOGPT_API_KEY
+- **configuración** · variable nueva sin documentar: DEEPSEEK_CIBERSAFE
+- **configuración** · variable nueva sin documentar: CODE_ETHICAL
+- **api** · 44 endpoint(s) nuevos, 0 retirados
+- **repos hijos** · cobertura incompleta
+- **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
+- **repos hijos** · agntia-iamotion: TOKEN_MISSING
+- **repos hijos** · agntia-webstudio: TOKEN_MISSING
+- **repos hijos** · agntia-clientes: TOKEN_MISSING
+- **repos hijos** · agntia-branding: TOKEN_MISSING
+- **repos hijos** · agntia-video: TOKEN_MISSING
+- **repos hijos** · agntia-marketing: TOKEN_MISSING
+- **repos hijos** · agntia-redes: TOKEN_MISSING
+- **repos hijos** · agntia-ventas: TOKEN_MISSING
+- **repos hijos** · agntia-coder: TOKEN_MISSING
+- **empresa** · evolución del cuaderno y métodos sin cobertura completa
+- **consumo y recibos** · cobertura incompleta
+- **instalaciones** · evidencia del API incompleta
+- **circuito determinista** · cobertura incompleta
+- **infraestructura** · API metrics: NO_DATA (CONFIG_MISSING)
+- **infraestructura** · agente_otel_estado no observado
+- **infraestructura** · agente_sentry_estado no observado
+- **runtime** · sin conexión acreditada al API desplegado; revisar credenciales y conectividad

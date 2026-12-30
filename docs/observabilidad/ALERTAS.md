@@ -1,21 +1,12 @@
-# Alertas del observatorio · 2026-12-29
+# Alertas del observatorio · 2026-12-30
 
-- **biopsia** · BIO-03: 1 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-06: 3 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-25: 2 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-26: 6 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-28: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-26: 3 catch vacío(s) nuevo(s)
+- **arquitectura** · 2 ciclo(s) de imports nuevo(s)
 - **dependencias** · 1 críticas y 13 altas
-- **configuración** · variable nueva sin documentar: ESTUDIO_IA
-- **configuración** · variable nueva sin documentar: ESTUDIO_ENABLED
-- **configuración** · variable nueva sin documentar: ESTUDIO_NAVEGADOR_URL
-- **configuración** · variable nueva sin documentar: ESTUDIO_NAVEGADOR_TOKEN
-- **configuración** · variable nueva sin documentar: TOPE_TOKENS_DIA
-- **configuración** · variable nueva sin documentar: CHATS_SEMANALES
-- **configuración** · variable nueva sin documentar: LIBRO_ARCHIVO
-- **configuración** · variable nueva sin documentar: TENANT_CAPABILITY_BUNDLES
-- **configuración** · variable nueva sin documentar: AGENTE_REVISION
-- **api** · 47 endpoint(s) nuevos, 0 retirados
+- **configuración** · variable nueva sin documentar: NANOGPT_API_KEY
+- **configuración** · variable nueva sin documentar: DEEPSEEK_CIBERSAFE
+- **configuración** · variable nueva sin documentar: CODE_ETHICAL
+- **api** · 44 endpoint(s) nuevos, 0 retirados
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
 - **repos hijos** · agntia-iamotion: TOKEN_MISSING

@@ -1,0 +1,54 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-30T11:17:22.457Z",
+  "since": "2026-12-29T11:17:22.344Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "feat/mesa-dj",
+      "label": "#312",
+      "filesChanged": 19
+    },
+    {
+      "ref": "uniscrolliabrain-cloud-patch-3",
+      "label": "#292",
+      "filesChanged": 2
+    }
+  ],
+  "collisions": [],
+  "mainDrift": [],
+  "stale": [],
+  "agents": [],
+  "convergences": [],
+  "docs": {
+    "areas": {
+      "README.md": 1,
+      "coherencia": 25,
+      "legacy": 5097,
+      "manual": 133,
+      "mapa": 30,
+      "pendientes": 94
+    },
+    "activity": {
+      "(estructura antigua)": {
+        "added": 27,
+        "modified": 36,
+        "deleted": 0,
+        "renamed": 33
+      },
+      "manual": {
+        "added": 3,
+        "modified": 16,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "legacy": {
+        "added": 1,
+        "modified": 0,
+        "deleted": 0,
+        "renamed": 9
+      }
+    },
+    "catalogs": []
+  }
+}
