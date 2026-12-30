@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.225 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.229 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -183,8 +183,8 @@ Página legal.
 
 Pantalla de acceso.
 
-- [AgntiaAccess.tsx](../../../apps/web/src/components/login-v3/AgntiaAccess.tsx) · 44 líneas · lo usa LoginV3.tsx — «Continuar con Agntia»: dirección y contraseña propias, encima de Google y GitHub. Dentro: `AgntiaAccess`, `Estrenar`.
-- [LoginV3.tsx](../../../apps/web/src/components/login-v3/LoginV3.tsx) · 669 líneas · lo usa App.tsx — Pantalla de acceso. Dentro: `LoginV3`, `LoginV3Props`.
+- [AgntiaAccess.tsx](../../../apps/web/src/components/login-v3/AgntiaAccess.tsx) · 45 líneas · lo usa LoginV3.tsx — «Continuar con Agntia»: dirección y contraseña propias, encima de Google y GitHub. Dentro: `AgntiaAccess`, `Estrenar`.
+- [LoginV3.tsx](../../../apps/web/src/components/login-v3/LoginV3.tsx) · 672 líneas · lo usa App.tsx — Pantalla de acceso. Dentro: `LoginV3`, `LoginV3Props`.
 - [agntia-tokens.css](../../../apps/web/src/components/login-v3/agntia-tokens.css) · 19 líneas · lo usan 2 — Colores y medidas de la pantalla de acceso.
 - [login-v3.css](../../../apps/web/src/components/login-v3/login-v3.css) · 1209 líneas · lo usa LoginV3.tsx — Estilos del acceso.
 

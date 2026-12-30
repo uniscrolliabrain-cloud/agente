@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-823 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+824 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -88,6 +88,7 @@
 - [chat-ink.test.ts](../../../apps/web/tests/chat-ink.test.ts) · 5 — lo que ya se ha leído no cambia mientras llega el resto
 - [chat-sop-catalog-model.test.ts](../../../apps/web/tests/chat-sop-catalog-model.test.ts) · 2 — catalog rejects wrong tenant and duplicate IDs
 - [chat-views.test.ts](../../../apps/web/tests/chat-views.test.ts) · 5 — la vista va al final del turno que la pidió, una sola vez
+- [clave-a-la-vista.test.ts](../../../apps/web/tests/clave-a-la-vista.test.ts) · 1 — …: la contraseña a la vista no se corrige
 - [code-terminals.test.ts](../../../apps/web/tests/code-terminals.test.ts) · 9 — los gestos no se pisan: horizontal cambia, vertical desplaza, bordes y selección no…
 - [code-video-edit.test.ts](../../../apps/web/tests/code-video-edit.test.ts) · 9 — partir conserva todo el material y no crea trozos minúsculos
 - [code-video.test.ts](../../../apps/web/tests/code-video.test.ts) · 13 — la subida va por trozos y, si se corta la red, sigue donde el servidor dice
