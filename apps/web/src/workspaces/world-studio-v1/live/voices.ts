@@ -17,6 +17,9 @@ export const FALLBACK_VOICES: readonly GameVoiceInfo[] = [
   { id: "lola", nombre: "Lola", tipo: "mujer" }, { id: "vera", nombre: "Vera", tipo: "mujer" }, { id: "alba", nombre: "Alba", tipo: "mujer" },
   { id: "estelle", nombre: "Estelle", tipo: "mujer" }, { id: "eve", nombre: "Eve", tipo: "mujer" }, { id: "marius", nombre: "Marius", tipo: "hombre" },
   { id: "paul", nombre: "Paul", tipo: "hombre" }, { id: "george", nombre: "George", tipo: "hombre" }, { id: "charles", nombre: "Charles", tipo: "hombre" },
+  { id: "anna", nombre: "Anna", tipo: "mujer" }, { id: "azelma", nombre: "Azelma", tipo: "mujer" }, { id: "caro_davy", nombre: "Caro", tipo: "mujer" }, { id: "eponine", nombre: "Eponine", tipo: "mujer" },
+  { id: "fantine", nombre: "Fantine", tipo: "mujer" }, { id: "jane", nombre: "Jane", tipo: "mujer" }, { id: "mary", nombre: "Mary", tipo: "mujer" }, { id: "giovanni", nombre: "Giovanni", tipo: "hombre" },
+  { id: "bill_boerst", nombre: "Bill", tipo: "hombre" }, { id: "javert", nombre: "Javert", tipo: "hombre" }, { id: "michael", nombre: "Michael", tipo: "hombre" }, { id: "peter_yearsley", nombre: "Peter", tipo: "hombre" }, { id: "stuart_bell", nombre: "Stuart", tipo: "hombre" },
 ];
 export async function listVoices(): Promise<GameVoiceInfo[]> {
   if (isDemoSession()) return [...FALLBACK_VOICES];
