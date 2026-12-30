@@ -1,5 +1,7 @@
 # Handoff general
 
+Ramas por integrar y ciberseguridad: [handoff aparte](HANDOFF-RAMAS-Y-PENTEST.md).
+
 30 de diciembre de 2026. Para quien siga, persona o agente. Dice qué se ha hecho, qué falta y dónde está cada cosa. Manda sobre los demás relevos en lo que se contradigan. Lo del servidor (rutas, copias, variables) no está aquí porque este repositorio es público: está en un archivo privado del propio servidor, `RELEVO.md`, en la carpeta de inicio del administrador.
 
 ## Por dónde empezar
