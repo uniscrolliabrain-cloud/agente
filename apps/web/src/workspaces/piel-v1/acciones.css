@@ -29,3 +29,5 @@ html[data-keyboard] .ac-lugar { display: none; }
 @keyframes ac-llega { from { opacity: 0; translate: 16px 0; scale: .6; rotate: 40deg; } } @keyframes ac-vuelve { from { opacity: 0; translate: -16px 0; scale: .6; rotate: -40deg; } }
 @keyframes ac-pulsa { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } } @keyframes ac-rotulo { from { opacity: 0; translate: 8px 0; } }
 @media (prefers-reduced-motion: reduce) { .ac-lugar, .ac-lugar *, .ac-boton::after { animation: none !important; transition: none !important; } }
+.pa-lista > div { display: flex; align-items: center; gap: 8px; min-height: 64px; border-bottom: 1px solid var(--pz-line); } .pa-lista span { flex: 1; min-width: 0; display: grid; gap: 2px; } .pa-lista b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa-lista small { color: var(--pz-muted); font-size: 14px; }
+.pa-lista [data-danger] { color: #b3261e; } [data-theme="dark"] .pa-lista [data-danger] { color: #ff9d94; }

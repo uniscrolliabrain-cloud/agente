@@ -269,7 +269,9 @@ export class BrowserService {
         download.id,
       );
       if (existing) {
-        saved.push(this.files.signed(owner, await this.files.get(owner, existing.fileId)));
+        // Si la persona lo borró, no se vuelve a guardar ni se rompe la lista.
+        const file = await this.files.get(owner, existing.fileId).catch(() => null);
+        if (file) saved.push(this.files.signed(owner, file));
         continue;
       }
       const response = await this.request(

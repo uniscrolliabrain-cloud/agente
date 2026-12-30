@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Borrar en la mediateca y en los archivos
+
+- Ya se puede borrar en la mediateca, en los archivos de la empresa y, desde Patrimonio, lo que viene de la mediateca.
+- Lo borrado va a una papelera: se recupera o se borra para siempre. Mientras está ahí, tus agentes no lo leen.
+
 ### Mesa de DJ dentro del juego (sin probar en un móvil real)
 
 - Botón «Mesa de DJ» en Gaming y en su menú: dos platos con scratch, tres bandas, filtro, efectos, SYNC, puntos, bucles, cascos y grabación de la sesión.
