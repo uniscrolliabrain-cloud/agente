@@ -5,6 +5,6 @@ import maya from "./img/maya.webp";
 
 /** Para cambiar un retrato: otra foto cuadrada, de frente, y sus medidas de 0 a 1 desde arriba a la izquierda. */
 export const RETRATOS: Readonly<Record<string, { foto: string; rasgos: Rasgos }>> = {
-  maya: { foto: maya, rasgos: {boca: [[0.515, 0.615], [0.5975, 0.64], [0.681, 0.6125]], barbilla: 0.735, abre: 0.045, vaiven: 0.5, ojos: [[0.425, 0.419, 0.546, 0.506], [0.656, 0.419, 0.746, 0.5]], piel: [[0.5, 0.53], [0.66, 0.53]]} },
-  gonzo: { foto: gonzo, rasgos: {boca: [[0.39, 0.675], [0.569, 0.715], [0.706, 0.675]], abierta: 0.82, barbilla: 0.88, abre: 0.95, vaiven: 0.5, ojos: [[0.335, 0.465, 0.478, 0.612], [0.63, 0.46, 0.75, 0.602]], piel: [[0.49, 0.46], [0.6, 0.46]]} },
+  maya: { foto: maya, rasgos: {boca: [[0.5129, 0.6], [0.5771, 0.6086], [0.6314, 0.6329]], abierta: 0.6443, barbilla: 0.7464, abre: 1.0, vaiven: 0.8, ojos: [[0.4321, 0.4, 0.5536, 0.4657], [0.6486, 0.4486, 0.7643, 0.5107]], piel: [[0.5286, 0.3943], [0.5286, 0.3943]]} },
+  gonzo: { foto: gonzo, rasgos: {boca: [[0.25, 0.7697], [0.3447, 0.7724], [0.4816, 0.7039]], barbilla: 0.825, abre: 0.05, vaiven: 0.8, ojos: [[0.2184, 0.5066, 0.2895, 0.5855], [0.4211, 0.4987, 0.5368, 0.5855]], piel: [[0.3684, 0.5197], [0.3684, 0.5197]]} },
 };

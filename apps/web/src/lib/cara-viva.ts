@@ -71,14 +71,14 @@ void main(){
   if(s.y<l-sube||(abs(u)>=1.&&s.y<l)){ float k=1.-smoothstep(0.,alto*.42,l-s.y); y=s.y+sube*k; if(y>l&&abs(u)<1.) y=l; }
   else if(!yaAbierta&&s.y<bajaBorde&&abs(u)<1.) dentro=true;
   else if(yaAbierta&&s.y<bajaBorde&&abs(u)<1.){ float d=max(.0001,bajaBorde-l), k=(s.y-l)/d; y=l+tam*arco*k; }
-  else { float f=s.y; for(int i=0;i<5;i++){ float h=clamp((f-l-tam*arco)/alto,0.,2.), w=1.+h*1.15, r=clamp(1.-(s.x-cx)*(s.x-cx)/(ancho*ancho*w*w),0.,1.), m=mix(pow(r,.62),r*r*(3.-2.*r),smoothstep(0.,.45,h+max(0.,abs(s.x-cx)/ancho-.75)*2.))*(1.-smoothstep(.75,1.75,h)); f=s.y-(cae*(yaAbierta?1.:.84))*m; } y=max(f,l+tam*arco); }
+  else { float f=s.y; for(int i=0;i<5;i++){ float h=clamp((f-l-tam*arco)/alto,0.,2.), w=1.+h*1.15, r=clamp(1.-(s.x-cx)*(s.x-cx)/(ancho*ancho*w*w),0.,1.), m=mix(pow(r,.62),r*r*(3.-2.*r),smoothstep(0.,.45,h+max(0.,abs(s.x-cx)/ancho-.75)*2.))*(1.-smoothstep(.75,1.75,h))*(cae<0.?1.-.8*smoothstep(.15,.8,h):1.); f=s.y-(cae*(yaAbierta?1.:.84))*m; } y=max(f,l+tam*arco); }
   vec2 o=vec2(s.x,y);
   vec3 color=texture2D(foto,o).rgb;
   // El párpado de arriba baja: piel de justo encima del ojo y la pestaña en el borde.
   if(parpado>.01) for(int i=0;i<2;i++){ vec4 e=ojo[i]; float ax=(e.z-e.x)*.5, ex=(o.x-(e.x+e.z)*.5)/(ax*1.16), alt=e.w-e.y; if(abs(ex)<1.){
     float c=sqrt(1.-ex*ex), my=mix(e.y,e.w,.6), t=my-(my-e.y+alt*.10)*c, f=my+(e.w-my+alt*.07)*c, lid=mix(t,f,parpado), k=clamp((o.y-t)/max(.0001,f-t),0.,1.), fino=alt*.035;
     vec2 de=vec2((e.x+e.z)*.5+ex*ax*.8,t-alt*(.36-.10*k)); vec3 piel=(texture2D(foto,de).rgb*2.+texture2D(foto,de+vec2(ax*.18,-alt*.05)).rgb+texture2D(foto,de-vec2(ax*.18,alt*.05)).rgb)*.25; if(tono[i].x>0.) piel=mix(piel,texture2D(foto,tono[i]).rgb,.85); piel*=1.02-.16*abs(k-.45);
-    float tapa=smoothstep(t-fino*2.,t+fino,o.y)*(1.-smoothstep(lid-fino,lid,o.y)); color=mix(color,piel,tapa);
+    float tapa=smoothstep(t-fino*2.,t+alt*.16,o.y)*(1.-smoothstep(lid-fino,lid,o.y)); color=mix(color,piel,tapa);
     float raya=exp(-pow((o.y-lid)/(alt*.055),2.))*smoothstep(0.,.35,c)*min(1.,parpado*3.); color=mix(color,piel*.22,raya*.9);
   } }
   if(dentro){
