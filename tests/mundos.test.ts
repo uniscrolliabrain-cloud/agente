@@ -160,6 +160,7 @@ test("la voz de la sala pasa al otro jugador, no vuelve a quien habla y no sale 
   const rooms = new GameRooms(), oido: string[] = [];
   const fuera = rooms.oye("t:SALA", "padre1", (hz, a) => oido.push(`padre ${hz} ${a.length}`)); rooms.oye("t:SALA", "hijo22", (hz, a) => oido.push(`hijo ${hz} ${a.length}`)); rooms.oye("otra:SALA", "ajeno1", () => oido.push("ajeno"));
   rooms.habla("t:SALA", "padre1", 16000, new Uint8Array(4)); assert.deepEqual(oido, ["hijo 16000 4"]);
+  const quien: string[] = []; rooms.oye("t:SALA", "madre3", (_hz, _a, de) => quien.push(de)); rooms.habla("t:SALA", "padre1", 16000, new Uint8Array(4)); rooms.habla("t:SALA", "hijo22", 16000, new Uint8Array(4)); assert.deepEqual(quien, ["padre1", "hijo22"], "con tres, cada voz dice de quién es"); oido.length = 1;
   fuera(); rooms.habla("t:SALA", "hijo22", 16000, new Uint8Array(2)); assert.equal(oido.length, 1, "quien se va deja de oír");
 });
 test("la voz de la sala viaja por la web y rechaza lo que no es voz", async () => {

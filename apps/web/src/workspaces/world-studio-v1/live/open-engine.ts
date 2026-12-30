@@ -1129,7 +1129,7 @@ export class BigEngine {
   /** Quién hay en escena. Los nombres de los jugadores no salen: van a parar a textos para otras IA. */
   private actors(): ActorNow[] {
     const pl = this.player, me = this.who, out: ActorNow[] = [{ id: "yo", name: "Protagonista", look: lookOf(me), who: me, x: pl.x, y: pl.y + (this.boat.aboard ? 0.62 : 0), z: pl.z, ry: pl.ry, walk: pl.walk, air: !pl.grounded && !pl.swim && !this.climb && !this.boat.aboard }];
-    for (const [id, { p }] of this.peers) out.push({ id, name: "Compañero", look: lookOf(p.who), who: p.who, x: p.x, y: p.y + (p.aboard ? 0.62 : 0), z: p.z, ry: p.ry, walk: p.walking ? 1 : 0, air: false });
+    for (const [id, { p }] of this.peers) out.push({ id, name: p.who.name || "Compañero", look: lookOf(p.who), who: p.who, x: p.x, y: p.y + (p.aboard ? 0.62 : 0), z: p.z, ry: p.ry, walk: p.walking ? 1 : 0, air: false });
     for (const [id, { c, doll }] of this.characters) { const at3 = doll.root.getPosition(); if (Math.hypot(at3.x - pl.x, at3.z - pl.z) < 90) out.push({ id, name: c.name, look: lookOf(c.who), who: c.who, x: at3.x, y: at3.y, z: at3.z, ry: doll.root.getEulerAngles().y, walk: 0, air: false }); }
     // Los vecinos del campus y las criaturas que haya cerca también salen en la toma: primero los más próximos.
     const cp = this.campus; if (cp) { const lx = pl.x - ORIGEN.x, lz = pl.z - ORIGEN.z, near: { d: number; a: ActorNow }[] = [];

@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Más de dos en el espacio de juegos (la voz con tres móviles reales, sin probar)
+
+- Quien dirige puede añadir a mamá, papá, una hija o un hijo desde **Mi cuenta**, con un enlace para que cada persona elija su contraseña. No se pierde nada de lo que había.
+- Quienes dirigen ven los dos lo del menor y reciben los avisos. Entre ellos no se ven los chats ni los archivos, ni se cambian la contraseña.
+- La portada, el chat y la sala del juego valen para tres o más.
+
 ### El juego con cortinas de cristal (sin probar en un móvil real)
 
 - El mundo va en un marco y a cada lado hay una cortina curva de cristal. Se abre lo que quieras, del 0 al 100 %, y se queda donde la sueltas.

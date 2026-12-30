@@ -24,7 +24,7 @@ export const personal = localPart.refine((v) => !RESERVED.has(v), "Esa direcció
 export const password = z.string().min(10, "Usa al menos 10 caracteres").max(200);
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/, "El enlace no es válido");
 
-export interface Account { id: string; userId: string; tenantId: string; ready: boolean; invite: { digest: string; expiresAt: number } | null; createdAt: string }
+export interface Account { id: string; userId: string; tenantId: string; ready: boolean; invite: { digest: string; expiresAt: number } | null; createdAt: string; /** Solo en un espacio de familia: qué es de los demás («Mamá», «Hijo»…). */ rotulo?: string }
 interface Session { id: string; owner: string; expiresAt: number; tenantId?: string; renewed?: boolean }
 
 /** El dominio de las direcciones: el del correo si está encendido; si no, el de la propia web. */
@@ -38,6 +38,7 @@ export function accountDomain(publicUrl: string, env: NodeJS.ProcessEnv = proces
 export interface AccountDeps {
   db: Store; users: UserService; tenants: TenantService; config: Config; domain: string;
   /** Prepara el espacio de quien entra. Nunca impide entrar. */ afterLogin?: (owner: string) => Promise<void>;
+  /** FAMILIA_V1 - si ese espacio es de una familia: puede haber varias personas al cargo y ninguna toca la cuenta de otra. */ familia?: (tenantId: string) => Promise<boolean>;
   /** Crea su buzón si el correo está encendido. */ mailbox?: (ownerId: string, tenantId: string, local: string, user: User) => Promise<void>;
 }
 
@@ -94,25 +95,25 @@ export class Accounts {
     return email;
   }
   /** Crea a la persona, su dirección y su sitio en la empresa. Sin `clave`, queda pendiente de que la elija con su enlace. */
-  private async alta(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave?: string): Promise<{ account: Account; user: User }> {
+  private async alta(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave?: string, rotulo?: string): Promise<{ account: Account; user: User }> {
     const email = await this.libre(local), { users, tenants } = this.deps;
     // Sin clave, la inicial es aleatoria y nadie la conoce: la suya la elige con el enlace.
     const user = await users.create({ email, name: nombre, password: clave ?? randomBytes(32).toString("base64url"), role: "user" });
     let account: Account;
-    try { account = await this.create(email, user.id, tenantId, clave !== undefined); await tenants.addMembership(user.id, tenantId, role); await tenants.setMembership(user.id, tenantId); }
+    try { account = await this.create(email, user.id, tenantId, clave !== undefined, rotulo); await tenants.addMembership(user.id, tenantId, role); await tenants.setMembership(user.id, tenantId); }
     catch (error) { await users.remove(user.id).catch(() => undefined); throw error; }
     return { account, user };
   }
-  async incorpora(nombre: string, local: string, tenantId: string): Promise<{ direccion: string; enlace: string; user: User }> {
-    const { account, user } = await this.alta(nombre, local, tenantId, "member");
+  async incorpora(nombre: string, local: string, tenantId: string, role: "owner" | "member" = "member", rotulo?: string): Promise<{ direccion: string; enlace: string; user: User }> {
+    const { account, user } = await this.alta(nombre, local, tenantId, role, undefined, rotulo);
     return { direccion: account.id, enlace: await this.invite(account), user };
   }
   /** Solo para el espacio de juegos: el fundador pone la primera contraseña de las dos cuentas de su familia. */
   async incorporaConClave(nombre: string, local: string, tenantId: string, role: "owner" | "member", clave: string): Promise<string> {
     return (await this.alta(nombre, local, tenantId, role, clave)).account.id;
   }
-  async create(address: string, userId: string, tenantId: string, ready: boolean): Promise<Account> {
-    const made = await this.db.insertIfAbsent<Account>("system", KIND, { id: address, userId, tenantId, ready, invite: null, createdAt: new Date().toISOString() });
+  async create(address: string, userId: string, tenantId: string, ready: boolean, rotulo?: string): Promise<Account> {
+    const made = await this.db.insertIfAbsent<Account>("system", KIND, { id: address, userId, tenantId, ready, invite: null, createdAt: new Date().toISOString(), ...(rotulo ? { rotulo } : {}) });
     if (!made) throw new AppError("Esa dirección ya está ocupada", 409);
     return made;
   }
@@ -149,11 +150,12 @@ export function accountRoutes(accounts: Accounts) {
   const role = async (c: Context<Env>, userId = c.get("owner")) => (await tenants.findMembership(userId, c.get("ctx").tenantId))?.role;
   const boss = async (c: Context<Env>) => { if (await role(c) !== "owner") throw new AppError("Solo quien dirige la empresa puede gestionar las cuentas", 403); };
   const person = async (c: Context<Env>) => { const a = await db.get<Account>("system", KIND, decodeURIComponent(c.req.param("direccion")!)); if (!a || a.tenantId !== c.get("ctx").tenantId) throw new AppError("Esa cuenta no existe", 404); return a; };
+  const familia = async (tenantId: string) => await accounts.deps.familia?.(tenantId) ?? false;
 
   app.get("/", async (c) => {
     const me = c.get("owner"), a = await accounts.byUser(me, c.get("ctx").tenantId), user = await users.getById(me);
     const open = (await db.list<Session>("system", "sessions", { limit: 50_000 })).filter((s) => s.owner === me && s.expiresAt > Date.now()).length;
-    return c.json({ dominio: accounts.deps.domain, direccion: a?.id ?? null, nombre: user?.name ?? "", lista: a?.ready ?? false, reciente: fresh(await session(c)), sesiones: open, dirige: await role(c) === "owner" });
+    return c.json({ dominio: accounts.deps.domain, direccion: a?.id ?? null, nombre: user?.name ?? "", lista: a?.ready ?? false, reciente: fresh(await session(c)), sesiones: open, dirige: await role(c) === "owner", familia: await familia(c.get("ctx").tenantId) });
   });
   /** Quien dirige elige su dirección; a los demás se la da quien dirige. */
   app.post("/direccion", async (c) => {
@@ -177,18 +179,23 @@ export function accountRoutes(accounts: Accounts) {
   app.get("/personas", async (c) => {
     await boss(c);
     const items = [];
-    for (const a of await accounts.all(c.get("ctx").tenantId)) { const u = await users.getById(a.userId); if (u) items.push({ direccion: a.id, nombre: u.name, activa: u.active, lista: a.ready, pendiente: Boolean(a.invite && a.invite.expiresAt > Date.now()), yo: u.id === c.get("owner") }); }
+    for (const a of await accounts.all(c.get("ctx").tenantId)) { const u = await users.getById(a.userId); if (u) items.push({ direccion: a.id, nombre: u.name, activa: u.active, lista: a.ready, pendiente: Boolean(a.invite && a.invite.expiresAt > Date.now()), yo: u.id === c.get("owner"), dirige: await role(c, a.userId) === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}) }); }
     return c.json({ items: items.sort((a, b) => a.nombre.localeCompare(b.nombre, "es")) });
   });
   app.post("/personas", async (c) => {
     await boss(c);
-    const input = await read(c, z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal })), tenantId = c.get("ctx").tenantId;
-    const { user, direccion, enlace } = await accounts.incorpora(input.nombre, input.direccion, tenantId);
+    const input = await read(c, z.strictObject({ nombre: z.string().trim().min(1, "Escribe su nombre").max(80), direccion: personal, familia: z.strictObject({ dirige: z.boolean(), rotulo: z.string().trim().min(1, "Di qué es de la familia").max(20) }).optional() })), tenantId = c.get("ctx").tenantId;
+    // Fuera de un espacio de familia nadie entra dirigiendo; dentro hay que decir siempre quién es.
+    if (await familia(tenantId) !== Boolean(input.familia)) throw new AppError(input.familia ? "Eso solo se elige en un espacio de familia" : "Di qué es de la familia", 422);
+    const { user, direccion, enlace } = await accounts.incorpora(input.nombre, input.direccion, tenantId, input.familia?.dirige ? "owner" : "member", input.familia?.rotulo);
     await accounts.deps.mailbox?.(c.get("owner"), tenantId, input.direccion, user).catch((error: unknown) => backgroundFailure("agntia account mailbox", error));
     return c.json({ direccion, enlace }, 201);
   });
   /** Otro enlace para quien lo perdió u olvidó su contraseña. */
-  app.post("/personas/:direccion/enlace", async (c) => { await boss(c); const a = await person(c); if (a.userId === c.get("owner")) throw new AppError("Tu contraseña se cambia desde tu cuenta", 409); return c.json({ direccion: a.id, enlace: await accounts.invite(a) }); });
+  app.post("/personas/:direccion/enlace", async (c) => { await boss(c); const a = await person(c); if (a.userId === c.get("owner")) throw new AppError("Tu contraseña se cambia desde tu cuenta", 409);
+    // Antes de estrenarla se le puede dar otro enlace; después, su contraseña es solo suya.
+    if (a.ready && await familia(a.tenantId) && await role(c, a.userId) === "owner") throw new AppError("Su contraseña solo la cambia esa persona", 403);
+    return c.json({ direccion: a.id, enlace: await accounts.invite(a) }); });
   app.patch("/personas/:direccion", async (c) => {
     await boss(c);
     const a = await person(c), { activa } = await read(c, z.strictObject({ activa: z.boolean() }));

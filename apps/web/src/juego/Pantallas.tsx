@@ -111,7 +111,7 @@ export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string
   if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => "dibujo" in m ? <Dibujo key={i} d={m.dibujo} /> : <div key={i} className="jg-globo" data-mio={m.role === "user" || undefined}><div className={m.role === "user" ? undefined : "jg-dice"}>{m.role === "user" ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}</div>;
   return (
     <div className="jg-hoja">
-      <p>Solo lo ves tú. Sus archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.</p>
+      <p>Solo lo ve quien dirige. Lo de otra persona que también dirige no sale aquí. Los archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.</p>
       {mal && <p className="jg-fallo" role="alert">{mal}</p>}{!personas && !mal && <p className="jg-suave" role="status">Un momento…</p>}
       {avisos.some((a) => !a.leido) && <section><h2>Avisos</h2>{avisos.filter((a) => !a.leido).map((a) => <button key={a.id} type="button" className="jg-fila" disabled={!personas} onClick={() => void atiende(a)}><span><b>{a.titulo}</b><small>{a.texto}</small><small>{hora(a.at)}{a.chat ? "" : " · Toca para darlo por leído"}</small></span>{a.chat && <ChevronRight size={18} aria-hidden="true" />}</button>)}</section>}
       {personas?.filter((p) => !p.yo).map((p) => <section key={p.id}><h2>{p.nombre}</h2>{!p.chats.some((c) => c.messageCount) && <p className="jg-suave">Todavía no ha hablado con nadie.</p>}
