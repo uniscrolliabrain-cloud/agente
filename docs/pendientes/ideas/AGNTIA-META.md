@@ -55,7 +55,7 @@ Sacado de sus páginas oficiales con el buscador; desde aquí no se pueden abrir
 | Dibujar esas vistas | `apps/web/src/view/ViewRenderer.tsx` | Las siete plantillas del cristal | Una versión dibujada en 3D |
 | 12 despachos con mesa y pantalla en la pared | `J/campus/zonas-centro.ts` | Primer escenario inmersivo | Las pantallas están vacías |
 | Poner una imagen en una pantalla del mundo | `J/campus/campus.ts` (`ponContenido`) | Pintar las pantallas en 3D | Nadie lo usa todavía |
-| Pegar algo de la app sobre un punto del mundo | `J/open-engine.ts` (`worldToScreen`) | Los cristales del móvil | Solo se usa con los bocadillos |
+| Pegar algo de la app sobre un punto del mundo | `J/open-engine.ts` (`worldToScreen`) | Los cristales del móvil | Ya no lo usa la charla |
 | PlayCanvas 2.25 | `apps/web/package.json` | [Funciona con las gafas de Meta](https://developer.playcanvas.com/user-manual/xr/platforms/) | La cámara la coloca el juego en cada imagen, y con gafas manda la cabeza |
 
 ### En `agntia-world`
@@ -101,12 +101,13 @@ Lo primero que usará el fundador.
 
 Diseño elegido el 30 de diciembre de 2026, con la guía «Spatial Agent UX · VR» del fundador. Sustituye a los tres cristales en arco.
 
-- El juego va en un **marco fijo** en el centro. A los lados, dos **cortinas** de cristal curvo que se abren al porcentaje que se quiera (paradas en 0, 12, 45, 70 y 100). Si no caben, cede la que no se está tocando.
+- El juego va en un **marco fijo** en el centro. A los lados, dos **cortinas** de cristal curvo que se abren al porcentaje que se quiera, sin paradas: se quedan donde se sueltan. **Hecho en el juego el 30 de diciembre** (`W/live/Cortinas.tsx`). Si no caben, cede la que no se está tocando.
 - En el borde curvo, los botones giran como una **rueda**: arriba y abajo gira, tocar usa, mantener o deslizar de lado cambia de herramienta. `gestures.ts` hoy anula el gesto vertical: hay que añadirlo, sin cambiar los otros.
 - Dentro de cada cortina, una ventana a toda altura: apps, mapa, construir, misiones, chat con teclado, navegador. Las piezas se arrastran desde la cortina hasta el suelo del juego.
 - En oscuro se oscurecen el cristal y los detalles; las ventanas siguen claras.
 - El cristal borroso es una copia pequeña del juego, no un desenfoque en vivo: gasta poco y vale también para las gafas.
-- Hay una **prueba suelta** fuera del repositorio, «Cortinas espaciales», privada del fundador. Probada en navegador con gráficos por programa; **sin medir en un móvil real ni en gafas**. Al juego no se pasa nada sin su «sí» con capturas.
+- Hay una **prueba suelta** fuera del repositorio, «Cortinas espaciales», privada del fundador. Probada en navegador con gráficos por programa; **sin medir en un móvil real ni en gafas**. El 30 de diciembre el fundador pidió pasarla al juego.
+- **Siguiente bloque pedido por el fundador:** su aplicación de trabajo de verdad, dentro de una cortina, para jugar y trabajar a la vez. El micro morado ya habla con sus agentes.
 - **De lejos** es una imagen dibujada en el 3D; **de cerca**, la pantalla web de verdad. La versión dibujada es la que luego usarán las gafas.
 - El móvil de tu personaje enseña el aviso o la aprobación que te espera.
 
