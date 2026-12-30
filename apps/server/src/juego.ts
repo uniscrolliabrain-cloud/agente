@@ -26,7 +26,10 @@ export async function esJuego(db: Pick<Store, "get">, tenantId: string): Promise
 
 /** Lo que se abre. Todo lo demás está cerrado, también lo que se añada mañana. */
 const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|mundos|code|files|notifications|drive|hojas)(?:\/|$)/;
+/** LLAMADA_JUEGO_V1 - de las llamadas, solo lo justo para hablar con Maya y Gonzo: ni elegir voces ni abrir caras de fuera. */
+const LLAMAR = /^(?:GET \/api\/calls|POST \/api\/calls\/(?:speech|ear|hear|hearing|ahead|times))$/;
 export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): boolean {
+  if (LLAMAR.test(`${metodo} ${ruta}`)) return true;
   if (!ABIERTO.test(ruta)) return false;
   // El dueño lo ve todo: quien colabora no puede hacer desaparecer una conversación.
   return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));

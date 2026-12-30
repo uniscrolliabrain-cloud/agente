@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Llamar a Maya y a Gonzo en el espacio de juegos (sin probar con un móvil ni con la voz real)
+
+- El chat de cada uno tiene llamada y videollamada. Su retrato habla: mueve la boca con la voz, parpadea y se mueve.
+- No usa voces ni caras de pago, y la voz de quien llama no sale de nuestro servidor. Lo hablado queda en el mismo chat, con los mismos límites.
+
 ### Agntia Code: terminal «Servidor» y navegador del Estudio
 
 - El terminal «Servidor» corre en su propio proceso, con su usuario, su carpeta y su llave. En la app se ve igual. Hace falta reconstruir la imagen del puente y crear la llave nueva.

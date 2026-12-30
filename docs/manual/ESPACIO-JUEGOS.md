@@ -44,6 +44,14 @@ Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITIO
 
 Maya hace dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, Maya no tiene la herramienta.
 
+### Llamarles (`LLAMADA_JUEGO_V1`)
+
+En el chat de cada uno hay un botón de llamada y otro de videollamada. Es la misma llamada de Agntia (`apps/web/src/components/LiveCall.tsx`) sobre el mismo hilo: lo hablado queda escrito, quien dirige lo puede leer y pasa por el mismo cuidado que lo tecleado.
+
+No cuesta dinero de voz ni de cara; el modelo que contesta es el del chat. En este espacio solo hay voces de este servidor (Eve para Maya, Marius para Gonzo), el dictado es el propio y, si falla, la llamada lo dice: la voz de un menor no va a ElevenLabs, Anam ni Simli. Tampoco se piensa por adelantado, porque se saltaría el cuidado. De `/api/calls` solo se abre lo justo (`LLAMAR` en `apps/server/src/juego.ts`).
+
+La cara es un retrato que dibuja el propio aparato (`CARA_VIVA_V1`, `apps/web/src/lib/cara-viva.ts`): abre la boca con el sonido, parpadea y se mueve un poco. Para cambiarlo, otra foto cuadrada en `apps/web/src/juego/img/` y sus medidas en `apps/web/src/juego/caras.ts`. Los retratos de la familia no se guardan aquí: el repositorio es público.
+
 Los avisos salen en la campana de la portada y en «Los chats de todos», solo a quien dirige. Tocar uno abre su chat y lo da por leído (`POST /api/juego/casa/avisos/:id/leido`).
 
 ## Agntia Code

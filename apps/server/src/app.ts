@@ -2259,7 +2259,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   });
   // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
   const paidVoice = modelVoice();
-  app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
+  app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry, casa: (tenantId) => esJuego(db, tenantId),
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}), ...(config.ownEar ? { ownEar: config.ownEar } : {}),
     ...(paidVoice ? { modelVoice: paidVoice } : {}),

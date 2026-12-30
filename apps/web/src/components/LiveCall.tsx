@@ -35,7 +35,7 @@ const VIDEO_ID = "live-call-face";
 export const agentFor = (agents: CallAgent[], key: string): CallAgent | undefined =>
   agents.find((agent) => agent.key === key) ?? (key === "home" ? agents.find((agent) => /^laia$/i.test(agent.name.trim())) : undefined);
 
-export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat: CallChat; onClose: () => void }) {
+export default function LiveCall({ mode, chat, onClose, portraits }: { mode: CallMode; chat: CallChat; onClose: () => void; /** Retratos de la app, por quien habla. */ portraits?: Record<string, string> }) {
   const [phase, setPhase] = useState<"opening" | "live" | "failed">("opening");
   const [status, setStatus] = useState<CallsStatus | null>(null);
   const [speaker, setSpeaker] = useState<{ key: string; face: "none" | "opening" | "ready" }>({ key: chat.personaId ?? "home", face: "none" });
@@ -104,6 +104,15 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
             if (!agentFor(now.agents, key)?.face) throw new Error(alone ? "" : `${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
             const from = performance.now();
             const lost = () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); };
+            const mine = agentFor(now.agents, key)!.face!;
+            // CARA_VIVA_V1 - la dibuja este aparato: sin pase, sin servicio de fuera y sin esperar.
+            if (mine.provider === "viva") {
+              const { openLivingFace } = await import("../lib/call-face-viva");
+              video.current!.dataset.provider = "viva";
+              const face = await openLivingFace(mine.id, video.current!, context!, rate, signal);
+              times.face(performance.now() - from);
+              return heardBy(face, rate);
+            }
             const simli = agentFor(now.agents, key)?.face?.provider === "simli";
             const [open, { token, provider }] = await Promise.all([simli ? import("../lib/call-face-simli") : import("../lib/call-face"), openFaceToken(key, signal)]);
             if ((provider === "simli") !== simli) throw new Error("Su cara acaba de cambiar. Cuelga y vuelve a llamar.");
@@ -258,7 +267,7 @@ export default function LiveCall({ mode, chat, onClose }: { mode: CallMode; chat
 
   const who = useMemo(() => status ? agentFor(status.agents, speaker.key) : undefined, [status, speaker.key]);
   const name = who?.name ?? "LAIA";
-  const picture = who?.portrait ?? null;
+  const picture = who?.portrait ?? portraits?.[speaker.key] ?? null;
   const state = phase === "failed" ? "" : phase === "opening" ? "Llamando…"
     : speaker.face === "opening" && !talking && hearing === "no" && !waiting && !chat.streaming ? `${name} se está conectando…`
     : hearing === "listening" ? "Te escucho" : hearing === "writing" || waiting || (chat.streaming && !talking) ? "Un momento…"

@@ -95,6 +95,14 @@ Solo hay foto: `fotos/jardin.webp`. Hace falta el GLB.
 
 Están cerrados con cristal. Hay que abrir una puerta en el modelo y en `interiores.json`.
 
+### Cuerpos de Maya y de Gonzo
+
+Ya se les puede llamar (ver [ESPACIO-JUEGOS](../manual/ESPACIO-JUEGOS.md)). En el mundo, Gonzo sigue siendo una persona con gorra y Maya no está: falta su GLB, con esqueleto de persona y los movimientos de las demás figuras.
+
+1. El responsable los hace en Agntia Code › + › Estudio › Personajes › Con IA, desde una imagen de cuerpo entero, de frente, de pie, brazos algo separados y fondo liso. Cuesta dinero: no lo lances tú.
+2. Se guardan en `W/por-mejorar`, se aligeran con `scripts/juego/figura.mjs` y se conservan los 17 huesos y los 7 movimientos.
+3. Se añaden a `FIGURAS` (`W/personas.ts`) y `ARCHIVO` (`W/live/figura-hecha.ts`). El vecino `lucas` pasa a llevar la suya y Maya entra como vecina, solo en el espacio de juegos. Ya obedecen «sígueme» como los demás.
+
 ### 5. Entre dos móviles
 
 Cada jugador ve a los acompañantes del suyo, no a los del otro. Las posiciones de la sala van por `W/live/coop.ts`.
