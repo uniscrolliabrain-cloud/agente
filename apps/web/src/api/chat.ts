@@ -30,6 +30,8 @@ export interface RunInput {
   interlocutorChoice?: InterlocutorRef;
   /** CALLS_V1 - la respuesta se va a escuchar. */
   call?: boolean;
+  /** CORTE_V1 - lo que llegó a oír de la respuesta que interrumpió. */
+  cut?: string;
 }
 
 
@@ -103,6 +105,7 @@ async function streamForSession(
         ...(input.personaId ? { personaId: input.personaId } : {}),
         ...(input.interlocutorChoice ? { interlocutorChoice: input.interlocutorChoice } : {}),
         ...(input.call ? { call: true } : {}),
+        ...(input.call && input.cut !== undefined ? { cut: input.cut } : {}),
         ...(input.workspaceReference ? {workspaceReference: input.workspaceReference} : {}),
         ...(input.navigationContext ? { navigationContext: input.navigationContext } : {}),
       },

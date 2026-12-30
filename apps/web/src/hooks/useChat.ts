@@ -90,10 +90,13 @@ export function useChat(
   const onInterlocutorEvent = interlocutor.onAgUiEvent;
   const speaker = useRef<string | null>(null);
   const call = useRef<((event: SpokenEvent) => void) | null>(null);
+  /** CORTE_V1 - hasta dónde oyó la persona la respuesta que ha interrumpido. Va con lo siguiente que diga, una vez. */
+  const cut = useRef<string | null>(null);
+  const interrupted = useCallback((heard: string) => { cut.current = heard.slice(-300); }, []);
   /** Durante una llamada, las respuestas se piden habladas y se entregan según llegan. */
   const listen = useCallback((listener: (event: SpokenEvent) => void) => {
     call.current = listener;
-    return () => { if (call.current === listener) call.current = null; };
+    return () => { if (call.current === listener) { call.current = null; cut.current = null; } };
   }, []);
 
   useEffect(() => {
@@ -168,6 +171,7 @@ export function useChat(
   // RESPUESTA_ADELANTADA_V1 - lo que llevará el turno. null: hay algo elegido o abierto que solo entiende el turno de verdad.
   const aheadState = useCallback((): AheadState | null => roleId || choice || workspaceReference ? null : {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(navigationContext ? { navigationContext: snapshotChatNavigation(navigationContext) } : {}),
+    ...(cut.current !== null ? { cut: cut.current } : {}),
   }, [roleId, choice, workspaceReference, navigationContext]);
 
   // Lo que de verdad se pidió en el último envío: el texto visible puede ser solo el nombre elegido.
@@ -201,7 +205,8 @@ export function useChat(
 
       const llmContent = toldToAgent(trimmed, attachment);
 
-      const runId = uid();
+      const runId = uid(), heardUntil = cut.current;
+      cut.current = null;
       let assistantText = "";
       let author = speaker.current ?? line?.display?.displayName;
       let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
@@ -245,7 +250,7 @@ export function useChat(
             threadId,
             runId,
             ...(roleId ? { roleId } : {}),
-            ...(call.current ? { call: true } : {}),
+            ...(call.current ? { call: true, ...(heardUntil !== null ? { cut: heardUntil } : {}) } : {}),
             ...(line ? (selection ? { interlocutorChoice: selection } : {}) : personaId ? { personaId } : {}),
             ...(workspaceReference ? { workspaceReference } : {}),
             ...(turnNavigation ? { navigationContext: turnNavigation } : {}),
@@ -480,6 +485,7 @@ export function useChat(
     editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
     aheadState,
+    interrupted,
     cancel,
     /** Vuelve a leer la conversación desde el principio: lo que no se guardó desaparece. */
     restart: reopen,

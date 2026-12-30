@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { request, type IncomingMessage, type Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { AppError } from "./errors.ts";
+import { Turnos } from "./voz-turnos.ts";
 
 export interface OwnService { url: string; key: string }
 /** Encendido si hay dirección y llave. Con `0` se apaga sin borrar nada. Solo vale una dirección de esta máquina. */
@@ -35,25 +36,46 @@ export async function ownVoices(http: typeof fetch, service: OwnService, signal:
   return data.voces.map((v) => ({ id: v.id, name: `${v.nombre} · propia, ${v.tipo}`, preview: null, provider: "own" as const }));
 }
 
+/** VOZ_TURNOS_V1 - los motores de cada servicio, con las llamadas delante. */
+const turnos = new Map<string, Turnos>();
+function turnosOf(service: OwnService): Turnos {
+  let found = turnos.get(service.url);
+  if (!found) {
+    const places = Number(process.env.AGNTIA_VOZ_A_LA_VEZ);
+    turnos.set(service.url, found = new Turnos(Number.isInteger(places) && places > 0 ? places : 2));
+  }
+  return found;
+}
+/** Lo que se espera un motor: en una llamada, un poco más, porque va delante. */
+const TURN_MS = { call: 2_500, other: 1_500 };
+/** Hace algo con un motor de la voz, esperando turno detrás de las llamadas. Null: no ha quedado ninguno libre. */
+export async function withVoiceTurn<T>(service: OwnService, ms: number, signal: AbortSignal, work: () => Promise<T>): Promise<T | null> {
+  const free = await turnosOf(service).enter(false, ms, signal);
+  if (!free) return null;
+  try { return await work(); } finally { free(); }
+}
+
 /** Lo que se espera el primer sonido y, después, cada trozo. */
 const FIRST_MS = 3_000, NEXT_MS = 3_000;
-/** PCM según se genera, o null si no empieza a tiempo. Si se para a medias, la frase termina ahí y la llamada sigue. */
-export async function ownSpeech(http: typeof fetch, service: OwnService, phrase: { voz: string; texto: string; hz: number }, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
+/** PCM según se genera, o null si no empieza a tiempo. `call`: es de una llamada y pasa delante. Si se para a medias, la frase termina ahí y la llamada sigue. */
+export async function ownSpeech(http: typeof fetch, service: OwnService, phrase: { voz: string; texto: string; hz: number }, signal: AbortSignal, call = false): Promise<ReadableStream<Uint8Array> | null> {
+  const free = await turnosOf(service).enter(call, call ? TURN_MS.call : TURN_MS.other, signal);
+  if (!free) return null;
   const from = performance.now(), stop = new AbortController();
   const response = await own(http, service, "/habla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(phrase) }, FIRST_MS, AbortSignal.any([signal, stop.signal]));
   const reader = response?.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined;
-  if (!reader) return null;
+  if (!reader) { free(); return null; }
   const read = async (ms: number) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try { return await Promise.race([reader.read(), new Promise<null>((done) => { timer = setTimeout(() => done(null), Math.max(1, ms)); })]); }
     catch { return null; } finally { clearTimeout(timer); }
   };
   const first = await read(FIRST_MS - (performance.now() - from));
-  if (!first?.value?.length) { stop.abort(); return null; }
+  if (!first?.value?.length) { stop.abort(); free(); return null; }
   return new ReadableStream<Uint8Array>({
     start: (out) => out.enqueue(first.value!),
-    async pull(out) { const next = await read(NEXT_MS); if (next?.value) out.enqueue(next.value); else { if (!next) stop.abort(); out.close(); } },
-    cancel: () => stop.abort(),
+    async pull(out) { const next = await read(NEXT_MS); if (next?.value) out.enqueue(next.value); else { if (!next) stop.abort(); free(); out.close(); } },
+    cancel: () => { stop.abort(); free(); },
   });
 }
 

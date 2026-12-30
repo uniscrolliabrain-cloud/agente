@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { CopyTimes } from "./CallTimes";
 import { lastTimes, setShowTimes, showTimes } from "../lib/call-timing";
-import { callOptions, callsStatus, sampleVoice, saveCallAgent, type CallAgent, type CallOptions, type CallsStatus } from "../api/calls";
+import { callHistory, callOptions, callsStatus, sampleVoice, saveCallAgent, type CallAgent, type CallOptions, type CallsStatus, type VoiceProvider } from "../api/calls";
 
 export default function CallFacesPage() {
   const [status, setStatus] = useState<CallsStatus | null>(null);
@@ -11,7 +11,10 @@ export default function CallFacesPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [times, setTimes] = useState(showTimes);
-  const last = lastTimes();
+  // TIEMPOS_HISTORICO_V1 - lo que se copia lleva la última llamada y el resumen de las anteriores.
+  const [history, setHistory] = useState("");
+  useEffect(() => { let off = false; callHistory().then((text) => { if (!off) setHistory(text); }, () => {}); return () => { off = true; }; }, []);
+  const last = [history, lastTimes()].filter(Boolean).join("\n\n");
   const [attempt, setAttempt] = useState(0);
   const sample = useRef<HTMLAudioElement | null>(null);
 
@@ -41,10 +44,10 @@ export default function CallFacesPage() {
     finally { setSaving(null); }
   };
   const [sounding, setSounding] = useState(false);
-  /** Las propias no tienen muestra grabada: se dice una frase en el momento. */
-  const listenOwn = async (id: string) => {
+  /** No hay muestra grabada: se dice una frase en el momento. */
+  const listenOwn = async (id: string, provider: VoiceProvider) => {
     setSounding(true); setError(null);
-    try { const url = URL.createObjectURL(await sampleVoice(id)); listen(url); sample.current!.onended = () => URL.revokeObjectURL(url); }
+    try { const url = URL.createObjectURL(await sampleVoice(id, provider)); listen(url); sample.current!.onended = () => URL.revokeObjectURL(url); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo oír la muestra."); }
     finally { setSounding(false); }
   };
@@ -70,7 +73,7 @@ export default function CallFacesPage() {
             <header>
               <span className="aj-face-picture" aria-hidden="true">{picture ? <img src={picture} alt="" loading="lazy" /> : agent.name.slice(0, 1).toUpperCase()}</span>
               <div><b>{agent.name}</b><small>{agent.role}</small></div>
-              {agent.voice?.provider === "own" ? <button type="button" className="aj-icon" disabled={sounding} aria-busy={sounding} aria-label={`Oír la voz de ${agent.name}`} onClick={() => void listenOwn(agent.voice!.id)}><Volume2 size={20} aria-hidden="true" /></button> : preview && <button type="button" className="aj-icon" aria-label={`Oír la voz de ${agent.name}`} onClick={() => listen(preview)}><Volume2 size={20} aria-hidden="true" /></button>}
+              {agent.voice?.provider ? <button type="button" className="aj-icon" disabled={sounding} aria-busy={sounding} aria-label={`Oír la voz de ${agent.name}`} onClick={() => void listenOwn(agent.voice!.id, agent.voice!.provider!)}><Volume2 size={20} aria-hidden="true" /></button> : preview && <button type="button" className="aj-icon" aria-label={`Oír la voz de ${agent.name}`} onClick={() => listen(preview)}><Volume2 size={20} aria-hidden="true" /></button>}
             </header>
             <label><span>Voz</span>
               <select value={agent.voice?.id ?? ""} disabled={saving !== null || !options?.voices.items.length} onChange={(event) => {
@@ -78,7 +81,10 @@ export default function CallFacesPage() {
                 void save(agent, { voice: voice ? { id: voice.id, name: voice.name.slice(0, 120), ...(voice.provider ? { provider: voice.provider } : {}) } : null });
               }}>
                 <option value="">Sin elegir</option>
-                {choices(options?.voices.items, agent.voice).map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
+                {([["Gratis, de este servidor", false], ["De modelos, de pago", true]] as const).map(([label, paid]) => {
+                  const items = choices(options?.voices.items, agent.voice).filter((voice) => ("provider" in voice && voice.provider === "model") === paid);
+                  return items.length > 0 && <optgroup key={label} label={label}>{items.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}</optgroup>;
+                })}
               </select>
             </label>
             {!status.tools?.includes(agent) && <label><span>Cara</span>
