@@ -2166,6 +2166,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   });
   const { documentReadRoutes } = await import("./document-read-routes.ts");
   app.route("/api/documents", documentReadRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, files));
+  const { PapeleraArchivos, papeleraRoutes } = await import("./papelera-archivos.ts");
+  app.route("/api/papelera", papeleraRoutes(new PapeleraArchivos({ db: tdb, files, rag })));
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;

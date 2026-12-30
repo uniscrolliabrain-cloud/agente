@@ -56,6 +56,7 @@ export const RECORD_KINDS: Readonly<Record<string, RecordScope>> = {
   "browser-push-subscription": "actor",
   memories: "actor",
   files: "actor",
+  "files-trash": "actor",
   "user-tenants": "actor",
   "meta-hints": "actor",
   "agenda-items": "actor",
