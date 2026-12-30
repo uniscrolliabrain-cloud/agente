@@ -1,6 +1,6 @@
 // DRIVE_V1 - los archivos de cada persona: subir, ordenar, buscar, compartir. Lo que hace un dedo, lo hace la IA.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, Download, FilePlus2, FileText, FolderInput, FolderPlus, History, Layers, MoreVertical, Pencil, Plus, RotateCcw, Search, Share2, Sheet, Star, Trash2, Upload, X } from "lucide-react";
+import { ChevronRight, Download, FilePlus2, FileText, FolderInput, FolderPlus, History, Layers, MoreVertical, Pencil, RotateCcw, Search, Share2, Sheet, Star, Trash2, Upload, X } from "lucide-react";
 import { askDrive, askItem, changeItem, createDoc, createFolder, emptyTrash, eraseItem, joinPdf, listDrive, openItem, runDrive, undoDrive, uploadToDrive, type DriveItem, type DriveList, type DrivePlan, type DriveUndo, type DriveView } from "../../api/espacio";
 import { useAppBridge } from "../../lib/app-bridge";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
