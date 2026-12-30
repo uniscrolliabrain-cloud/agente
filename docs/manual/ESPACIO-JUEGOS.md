@@ -12,6 +12,8 @@ En **Ajustes › Espacio de juegos**, solo el fundador y desde Agntia. Por dentr
 
 `direccion` es lo que va antes de la arroba. El fundador pone la primera contraseña de las dos cuentas, de 10 caracteres o más; es la única alta en que no la elige cada persona con su enlace. Después cada una puede cambiar la suya. La dirección sirve para entrar; no crea un buzón de correo. Solo puede haber un espacio de juegos. Los nombres y las direcciones viven en la base, nunca en el repositorio.
 
+Si una contraseña no entra, el fundador no puede verla ni volver a ponerla desde Ajustes. Quien dirige el espacio entra en él y, en **Mi perfil › Mi cuenta › Tu equipo**, toca a la otra persona y «Ha olvidado su contraseña»: sale un enlace de un solo uso para elegir otra. Si ahí pone «sin acceso», antes hay que devolvérselo.
+
 ## Qué se abre
 
 La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que no está en ella devuelve 403, también para el dueño. Quien colabora no puede borrar conversaciones.
