@@ -1,4 +1,4 @@
-// Ajustes › Espacio de juegos: el fundador crea las dos cuentas del espacio de Gonzo, el juego y Agntia Code.
+// Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code.
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "../api/client";
 
@@ -18,6 +18,7 @@ export default function JuegoSettings() {
     <div className="aj-body">
       <p className="aj-text" role="status">El espacio de juegos está creado. Se entra con estas direcciones y su contraseña:</p>
       <div className="aj-field"><span>Cuentas</span>{estado.direcciones.map((d) => <p key={d} style={{ userSelect: "all", overflowWrap: "anywhere" }}>{d}</p>)}</div>
+      <p className="aj-text">Para añadir a alguien más, entra en ese espacio y abre Mi perfil › Cuenta.</p>
       <p className="aj-text">Para entrar con otra cuenta, cierra antes tu sesión de aquí.</p>
     </div>
   );

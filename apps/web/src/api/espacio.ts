@@ -100,14 +100,14 @@ export const removeComment = (id: string, comment: string) => apiFetch<WallPost>
 export const removePost = (id: string) => apiFetch<{ ok: boolean }>(`${who}/muro/${id}`, { method: "DELETE" });
 
 // ---------------------------------------------------------------- cuenta
-export interface Account { dominio: string; direccion: string | null; nombre: string; lista: boolean; reciente: boolean; sesiones: number; dirige: boolean }
-export interface Member { direccion: string; nombre: string; activa: boolean; lista: boolean; pendiente: boolean; yo: boolean }
+export interface Account { dominio: string; direccion: string | null; nombre: string; lista: boolean; reciente: boolean; sesiones: number; dirige: boolean; /** Un espacio de familia: se dice quién es cada persona y puede dirigir más de una. */ familia?: boolean }
+export interface Member { direccion: string; nombre: string; activa: boolean; lista: boolean; pendiente: boolean; yo: boolean; dirige?: boolean; rotulo?: string }
 const me = "/api/cuenta";
 export const myAccount = (signal?: AbortSignal) => apiFetch<Account>(me, { signal });
 export const chooseAddress = (direccion: string) => post<{ direccion: string }>(`${me}/direccion`, { direccion });
 export const changePassword = (nueva: string, actual?: string) => post<{ ok: true; cerradas: number }>(`${me}/clave`, { nueva, ...(actual ? { actual } : {}) });
 export const closeOtherSessions = () => post<{ cerradas: number }>(`${me}/cerrar-sesiones`);
 export const members = (signal?: AbortSignal) => apiFetch<{ items: Member[] }>(`${me}/personas`, { signal });
-export const addMember = (nombre: string, direccion: string) => post<{ direccion: string; enlace: string }>(`${me}/personas`, { nombre, direccion });
+export const addMember = (nombre: string, direccion: string, familia?: { dirige: boolean; rotulo: string }) => post<{ direccion: string; enlace: string }>(`${me}/personas`, { nombre, direccion, ...(familia ? { familia } : {}) });
 export const memberLink = (direccion: string) => post<{ direccion: string; enlace: string }>(`${me}/personas/${encodeURIComponent(direccion)}/enlace`);
 export const setMember = (direccion: string, activa: boolean) => apiFetch<{ ok: boolean }>(`${me}/personas/${encodeURIComponent(direccion)}`, { method: "PATCH", body: { activa } });

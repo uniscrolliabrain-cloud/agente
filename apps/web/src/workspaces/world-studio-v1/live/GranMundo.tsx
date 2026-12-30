@@ -100,7 +100,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const [soundUi, setSoundUi] = useState({ ...DEFAULT_SOUND }), [tracks, setTracks] = useState<TrackInfo[]>([]), [playingTrack, setPlayingTrack] = useState<string | null>(null);
   const [voices, setVoices] = useState<GameVoiceInfo[]>([...FALLBACK_VOICES]);
   const [roomUi, setRoomUi] = useState<{ code: string; status: RoomStatus; text: string; joined: boolean; muted: boolean }>({ code: "FAMILIA", status: "off", text: "Fuera de la sala.", joined: false, muted: false });
-  const [peerHere, setPeerHere] = useState(false);
+  const [peersHere, setPeersHere] = useState(0);
   const [shared, setShared] = useState(summary.shared), [dataN, setDataN] = useState(0);
   const [questTitle, setQuestTitle] = useState(""), [questKind, setQuestKind] = useState<"tesoro" | "escape" | "mision">("tesoro"), [questCode, setQuestCode] = useState("");
   const stageRef = useRef<StageHandle | null>(null);
@@ -717,7 +717,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     setTracks((await tracksRef.current?.list()) ?? []);
   };
 
-  // ───────── Sala de dos jugadores ─────────
+  // ───────── Sala para jugar juntos ─────────
   const joinRoom = async () => {
     ensureAudio();
     const code = normalizeRoomCode(roomUi.code); setRoomUi((r) => ({ ...r, code }));
@@ -725,7 +725,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       coopRef.current = new CoopRoom({
         onPeer: (id, state) => {
           engineRef.current?.setPeer(id, state);
-          setPeerHere(Boolean(state));
+          setPeersHere(coopRef.current?.others ?? 0);
         },
         onIa: (msg) => {
           const char = todosRef.current.find((c) => c.id === msg.charId), h = char ? hueco(char) : { kind: "char" as const, id: msg.charId };
@@ -743,7 +743,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     try { await coopRef.current.join(code); setRoomUi((r) => ({ ...r, joined: true })); }
     catch (e) { setRoomUi((r) => ({ ...r, status: "error", text: e instanceof Error ? e.message : "No se pudo entrar en la sala." })); }
   };
-  const leaveRoom = () => { coopRef.current?.leave(); setRoomUi((r) => ({ ...r, joined: false, status: "off", muted: false })); setPeerHere(false); };
+  const leaveRoom = () => { coopRef.current?.leave(); setRoomUi((r) => ({ ...r, joined: false, status: "off", muted: false })); setPeersHere(0); };
   const toggleMute = () => { const next = !roomUi.muted; coopRef.current?.setMuted(next); setRoomUi((r) => ({ ...r, muted: next })); };
 
   const chooseMode = (mode: "autonomo" | "humano") => {
@@ -991,7 +991,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const DOORS: { id: Panel | "elia"; label: string; hint: string; icon: LucideIcon }[] = [
     ...(campusHere ? [{ id: "elia" as const, label: "Elia", hint: "Te enseña la isla", icon: Feather }, { id: "mapa" as const, label: "Mapa", hint: "Dónde está todo", icon: MapIcon }, { id: "criaturas" as const, label: "Criaturas", hint: "Montar y llamar", icon: PawPrint }] : []),
     { id: "bosque", label: "Bosque", hint: "La isla y lo que crece debajo", icon: Feather },
-    { id: "misiones", label: "Misiones", hint: "Tesoros y escapes", icon: Trophy }, { id: "sala", label: "Jugar juntos", hint: "Dos móviles", icon: Users }, { id: "mastermind", label: "Mastermind", hint: "La IA del mundo", icon: BrainCircuit }, { id: "sonido", label: "Sonido", hint: "Música y voces", icon: Music },
+    { id: "misiones", label: "Misiones", hint: "Tesoros y escapes", icon: Trophy }, { id: "sala", label: "Jugar juntos", hint: "Varios móviles", icon: Users }, { id: "mastermind", label: "Mastermind", hint: "La IA del mundo", icon: BrainCircuit }, { id: "sonido", label: "Sonido", hint: "Música y voces", icon: Music },
   ];
   const open = (id: string) => {
     if (id === "elia") conElia();
@@ -1183,9 +1183,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         )}
 
         {panel === "sala" && (
-          <section className="gm-panel" aria-label="Sala de dos jugadores">
-            <header><h2>Jugar con tu compañero</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar"><X size={20} /></button></header>
-            <p className="gm-hint">Pon el mismo código en los dos aparatos. Veréis al otro moverse y os oiréis por los cascos. Los personajes con IA oyen al que habla con ellos y su respuesta la oís los dos.</p>
+          <section className="gm-panel" aria-label="Sala para jugar juntos">
+            <header><h2>Jugar juntos</h2><button type="button" onClick={() => setPanel(null)} aria-label="Cerrar"><X size={20} /></button></header>
+            <p className="gm-hint">Poned el mismo código en todos los aparatos. Os veréis moveros y os oiréis por los cascos. Los personajes con IA oyen a quien habla con ellos y su respuesta la oís todos.</p>
             <label className="gm-field"><span>Código de sala</span>
               <input value={roomUi.code} maxLength={8} aria-label="Código de sala" onChange={(ev) => setRoomUi((r) => ({ ...r, code: normalizeRoomCode(ev.target.value) }))} />
             </label>
@@ -1194,7 +1194,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
                 : <button type="button" className="gm-soft" onClick={leaveRoom}>Salir de la sala</button>}
               {roomUi.joined && <button type="button" className="gm-soft" onClick={toggleMute}>{roomUi.muted ? "Micrófono apagado · activar" : "Silenciar mi micro"}</button>}
             </div>
-            <p className="gm-status" data-state={roomUi.status}>{roomUi.text}{roomUi.joined ? peerHere ? " · Tu compañero está en la sala." : " · Esperando a tu compañero…" : ""}</p>
+            <p className="gm-status" data-state={roomUi.status}>{roomUi.text}{roomUi.joined ? peersHere > 1 ? ` · Sois ${peersHere + 1} en la sala.` : peersHere ? " · Tu compañero está en la sala." : " · Esperando a tu compañero…" : ""}</p>
             <p className="gm-hint">Para hablar con un personaje, pulsa el micrófono del juego y acércate a quien quieras.</p>
           </section>
         )}
