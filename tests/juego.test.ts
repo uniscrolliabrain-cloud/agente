@@ -82,11 +82,23 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
     const entra = await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion, clave });
     assert.equal(entra.status, 200); return { token: entra.json.token as string, id: entra.json.user.id as string };
   };
-  const padre = await entraCon(alta.json.dueno, "clave-del-padre-1"), hijo = await entraCon(alta.json.colaborador, "clave-del-hijo-1");
+  const padre = await entraCon(alta.json.dueno, "clave-del-padre-1");
+  let hijo = await entraCon(alta.json.colaborador, "clave-del-hijo-1");
   assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: alta.json.colaborador, clave: "clave-del-padre-1" })).status, 401);
   assert.equal((await tenants.findMembership(padre.id, "juego"))?.role, "owner");
   assert.equal((await tenants.findMembership(hijo.id, "juego"))?.role, "member");
   assert.equal(await tenants.findMembership(hijo.id, "agntia"), null);
+
+  // Si la contraseña de quien colabora no entra, quien dirige le da un enlace desde Mi perfil › Mi cuenta y elige otra.
+  assert.equal((await pide(`/api/cuenta/personas/${alta.json.dueno}/enlace`, hijo.token, "POST", {})).status, 403);
+  const enlace = await pide(`/api/cuenta/personas/${alta.json.colaborador}/enlace`, padre.token, "POST", {});
+  assert.equal(enlace.status, 200);
+  const estrena = await pide("/api/auth/agntia/estrenar", undefined, "POST", { token: enlace.json.enlace.split("#estrenar=")[1], clave: "otra-clave-del-hijo" });
+  assert.equal(estrena.status, 200);
+  assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: alta.json.colaborador, clave: "clave-del-hijo-1" })).status, 401);
+  assert.equal((await pide("/api/juego/casa", hijo.token)).status, 401, "el enlace cierra las sesiones de antes");
+  hijo = await entraCon(alta.json.colaborador, "otra-clave-del-hijo");
+  assert.equal((await pide("/api/juego/casa", hijo.token)).status, 200);
 
   // Cerrado en el servidor, también para quien dirige. Y no se puede saltar a Agntia.
   for (const quien of [padre, hijo]) {

@@ -18,6 +18,10 @@ Quien dirige, dentro del espacio, en **Mi perfil › Mi cuenta › Añadir a alg
 
 Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, reciben los avisos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
 
+## Si una contraseña no entra
+
+El fundador no puede verla ni volver a ponerla desde Ajustes. Para la de quien colabora, quien dirige entra en el espacio y, en **Mi perfil › Mi cuenta**, toca a esa persona y «Ha olvidado su contraseña»: sale un enlace de un solo uso para elegir otra. Si ahí pone «sin acceso», antes hay que devolvérselo.
+
 ## Qué se abre
 
 La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que no está en ella devuelve 403, también para el dueño. Quien colabora no puede borrar conversaciones.
