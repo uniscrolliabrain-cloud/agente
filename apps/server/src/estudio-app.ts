@@ -1,4 +1,5 @@
 // ESTUDIO_V1 - el lado de la app: deja pasar solo al dueño y pone la voz y el dibujo por IA, que son los que tienen llave.
+import type { EstadoNano } from "../../../packages/domain/src/estudio/tipos.ts";
 import type { Hono, MiddlewareHandler } from "hono";
 import { CANCION_IA, type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../../packages/domain/src/estudio/ia.ts";
 import type { PuertaCode } from "./juego.ts";
@@ -109,7 +110,7 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp): (CreaConIa & Comp
         // La pantalla está abierta: se miran las voces y se recoge lo que el motor no puede hacer sin llave.
         if (o.voz && !voces.length && Date.now() - miradas > 60_000) { miradas = Date.now(); voces = (await ownVoices(http, o.voz, AbortSignal.timeout(4000)).catch(() => [])).map((v) => ({ id: v.id, nombre: v.name.split(" · ")[0]! })); }
         const r = await puente("/latido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ voces, imagenIa: Boolean(ia), videoIa: Boolean(ia), nanoIa: Boolean(haz) }), signal: AbortSignal.timeout(10_000) });
-        if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e, c, puente, ia, haz); return c.json({ vale: r.ok });
+        if (r.ok) for (const e of (await r.json() as { encargos: Encargo[] }).encargos) void atiende(e, c, puente, ia, haz); return c.json({ vale: r.ok, nano: (puerta.sinIa ? "juego" : !haz ? "sin_llave" : r.ok ? "lista" : "motor") satisfies EstadoNano });
       }
       const cabeceras: Record<string, string> = {}; for (const n of ["content-type", "range", "x-nombre", "x-licencia", "x-origen"]) { const v = c.req.header(n); if (v) cabeceras[n] = v; }
       const cuerpo = metodo === "POST" && ruta === "/medios" ? c.req.raw.body : metodo === "POST" ? await c.req.text() : null;

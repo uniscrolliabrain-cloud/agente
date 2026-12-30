@@ -14,6 +14,7 @@ import { password, personal, type Accounts } from "./espacio/cuenta.ts";
 import { runInTenantScope } from "./tenant-scope.ts";
 import type { UserService } from "./users.ts";
 import { casaRoutes } from "./juego-casa.ts";
+import type { GrupoDeps } from "./juego-grupo.ts";
 
 export const JUEGO_TENANT = "juego";
 const TIPO = "juego";
@@ -26,7 +27,10 @@ export async function esJuego(db: Pick<Store, "get">, tenantId: string): Promise
 
 /** Lo que se abre. Todo lo demás está cerrado, también lo que se añada mañana. */
 const ABIERTO = /^\/api\/(?:auth|cuenta|app-brand|perfil|juego|threads|copilotkit|agent-personas|mundos|code|files|notifications|drive|hojas)(?:\/|$)/;
+/** LLAMADA_JUEGO_V1 - de las llamadas, solo lo justo para hablar con Maya y Gonzo: ni elegir voces ni abrir caras de fuera. */
+const LLAMAR = /^(?:GET \/api\/calls|POST \/api\/calls\/(?:speech|ear|hear|hearing|ahead|times))$/;
 export function abiertoEnJuego(metodo: string, ruta: string, dirige: boolean): boolean {
+  if (LLAMAR.test(`${metodo} ${ruta}`)) return true;
   if (!ABIERTO.test(ruta)) return false;
   // El dueño lo ve todo: quien colabora no puede hacer desaparecer una conversación.
   return dirige || !(metodo === "DELETE" && /^\/api\/threads(?:\/|$)/.test(ruta));
@@ -50,6 +54,8 @@ export interface JuegoDeps {
   isFounder(ctx: Env["Variables"]["ctx"]): Promise<boolean>;
   /** La foto de perfil de esa persona, con una dirección temporal para quien la mira. */
   foto(viewer: string, userId: string): Promise<string | null>;
+  /** LLAMADA_GRUPO_V1 - para que Maya y Gonzo contesten en la llamada de la familia, y el aviso si algo pide cuidado. */
+  completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"];
   /** Los dibujos que Maya ha hecho en un chat de esa persona. */
   dibujos(userId: string, hilo: string): Promise<CreacionServida[]>;
 }
@@ -57,7 +63,7 @@ const persona = z.strictObject({ nombre: z.string().trim().min(1, "Escribe su no
 const alta = z.strictObject({ nombre: z.string().trim().min(1, "Escribe el nombre del espacio").max(80), dueno: persona, colaborador: persona });
 interface Hilo { id: string; title: string; updatedAt: string; messageCount: number }
 
-export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos }: JuegoDeps) {
+export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, foto, dibujos, completa, avisa }: JuegoDeps) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => { c.header("Cache-Control", "no-store"); await next(); });
 
@@ -86,7 +92,7 @@ export function juegoRoutes({ db, records, users, tenants, accounts, isFounder, 
   });
 
   // JUEGO_CASA_V1 - lo que ven todos: su chat, quién está y cómo son Maya y Gonzo.
-  app.route("/casa", casaRoutes({ db: records, dibujos, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
+  app.route("/casa", casaRoutes({ db: records, dibujos, completa, avisa, dentro: (tenantId) => esJuego(db, tenantId), personas: async (viewer) => (await Promise.all((await accounts.all(JUEGO_TENANT)).map(async (a) => {
     const papel = (await tenants.findMembership(a.userId, JUEGO_TENANT))?.role, user = await users.getById(a.userId);
     return papel && user?.active !== false ? [{ id: a.userId, nombre: user?.name ?? a.id, dirige: papel === "owner", ...(a.rotulo ? { rotulo: a.rotulo } : {}), foto: await foto(viewer, a.userId) }] : [];
   }))).flat().sort((x, y) => Number(y.dirige) - Number(x.dirige)) }));

@@ -77,6 +77,7 @@ import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 const Asistente = lazy(() => import("./asistente/Asistente"));
 const LiveCall = lazy(() => import("./components/LiveCall"));
 // JUEGO_CASA_V1 - el espacio de juegos tiene su propia portada y su propio menú.
+import { CARAS as CARAS_JUEGO } from "./juego/Piezas";
 const CasaJuego = lazy(() => import("./juego/Casa"));
 const Voces = lazy(() => import("./voces/Voces"));
 const GiftEntry = lazy(() => import("./gift/GiftEntry"));
@@ -281,6 +282,7 @@ function Application() {
     [resolveView],
   );
 
+  const [enLlamada, setEnLlamada] = useState<"maya" | "gonzo">("gonzo");
   const call = useCall(), trying = useVoces();
   const assistantOn = useChoices().on;
   // Nadie entra en el chat de otro: «pásame con Marcos» abre el de Marcos, con lo pedido escrito y sin enviar. En llamada, sigue la llamada.
@@ -658,11 +660,14 @@ function Application() {
   if (enJuego) return (
     <CompanyBrandContext.Provider value={brand}>
       <Suspense fallback={<div className="boot-screen" role="status" aria-label="Preparando tu espacio" />}>
-        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat}
+        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat} llamar={(quien, modo) => { setEnLlamada(quien); startCall(modo); }}
           pantalla={(vista) => { const entrada = demoViews[vista as keyof typeof demoViews]; return typeof entrada === "function" ? entrada(selectView) : entrada; }}
           code={(cerrar) => codeArea({ onClose: cerrar, live: true, recoveryScope: { tenantId: auth.user!.tenantId!, actorId: auth.user!.id } })}
           ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />
       </Suspense>
+      {/* LLAMADA_JUEGO_V1 - el mismo hilo de Maya o de Gonzo, hablado: pasa por el mismo cuidado que lo escrito. */}
+      {call && <Suspense fallback={null}><LiveCall key={enLlamada} mode={call} portraits={CARAS_JUEGO} onClose={hangUp}
+        chat={{ ...activeChat, personaId: enLlamada, listen: (oye) => activeChat.listen((e) => oye("key" in e ? { ...e, key: enLlamada } : e)) }} /></Suspense>}
       <SettingsMenu open={settingsOpen} onClose={() => setSettingsOpen(false)} user={auth.user ?? null} tenantLabel={companyName ?? "Juegos"} demo={false}
         onSaved={(u) => { if (u.id === auth.user?.id) localStorage.setItem("agente_user", JSON.stringify(u)); }} onExitDemo={() => undefined} onLogout={() => { void auth.logout(); }} />
     </CompanyBrandContext.Provider>

@@ -11,6 +11,7 @@ import type { ChatToolset } from "./engine/chat-tool.ts";
 import { AppError } from "./errors.ts";
 import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
+import { grupo, type GrupoDeps } from "./juego-grupo.ts";
 import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 
 const CASA = "juego-casa", AGENTES = "agentes", MENSAJES = "mensajes", PRESENCIA = "presencia";
@@ -51,13 +52,14 @@ async function avisosDe(db: Db, owner: string): Promise<AvisoCasa[]> {
 
 export interface Persona { id: string; nombre: string; dirige: boolean; /** «Mamá», «Hijo»…, si se dijo al darle de alta. */ rotulo?: string; foto: string | null }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
-export function casaRoutes({ db, dentro, personas, dibujos, ahora = Date.now }: { db: Db; dibujos: (owner: string, hilo: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
+export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, ahora = Date.now }: { db: Db; completa?: GrupoDeps["completa"]; avisa?: GrupoDeps["avisa"]; dibujos: (owner: string, hilo: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => {
     const { tenantId, actor } = c.get("ctx");
     if (actor.kind !== "human" || !await dentro(tenantId)) throw new AppError("Esto solo está en el espacio de juegos", 403);
     c.header("Cache-Control", "no-store"); await next();
   });
+  const llamada = grupo({ db, personas, agente: (id) => leeAgente(db, id), completa, avisa, ahora });
   const manda = async (yo: string) => { if (!(await personas(yo)).find((p) => p.id === yo)?.dirige) throw new AppError("Esto solo lo cambia quien dirige", 403); };
 
   app.get("/", async (c) => {
@@ -66,7 +68,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, ahora = Date.now }: 
     const [gente, presentes, todos, maya, gonzo] = await Promise.all([personas(yo), db.list<{ id: string; at: string }>(CASA, PRESENCIA, { limit: 50 }), db.list<Mensaje>(CASA, MENSAJES, { limit: 5000 }), leeAgente(db, "maya"), leeAgente(db, "gonzo")]);
     const cerca = new Set(presentes.filter((p) => now - Date.parse(p.at) < EN_LINEA_MS).map((p) => p.id)); cerca.add(yo);
     const avisos = gente.find((p) => p.id === yo)?.dirige ? await avisosDe(db, yo) : [];
-    return c.json({ yo, avisos, personas: gente.map((p) => ({ ...p, enLinea: cerca.has(p.id) })), agentes: { maya: maya.frase, gonzo: gonzo.frase },
+    return c.json({ yo, avisos, enLlamada: llamada.enLlamada(yo, c.req.query("llamada")), regalo: await llamada.regalo(yo), personas: gente.map((p) => ({ ...p, enLinea: cerca.has(p.id) })), agentes: { maya: maya.frase, gonzo: gonzo.frase },
       mensajes: todos.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-VISIBLES) });
   });
   app.post("/mensajes", async (c) => {
@@ -94,6 +96,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, ahora = Date.now }: 
     await db.put(CASA, AGENTES, { id, ...leido.data });
     return c.json(leido.data);
   });
+  app.route("/", llamada.app);
   return app;
 }
 function de(valor: string): Quien { const r = quien.safeParse(valor); if (!r.success) throw new AppError("Ese agente no existe", 404); return r.data; }

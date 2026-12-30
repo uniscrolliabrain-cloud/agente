@@ -11,6 +11,8 @@ html[data-theme="dark"] .live-call { --lc-bg: linear-gradient(180deg, #1c1922, #
 .live-call-face { position: absolute; top: 0; left: 50%; height: min(100%, 150vw); aspect-ratio: 2 / 3; transform: translateX(-50%); object-fit: contain; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); opacity: 0; pointer-events: none; transition: opacity 520ms ease; }
 /* Simli la manda en 9:16. */
 .live-call-face[data-provider="simli"] { height: min(100%, 177.78vw); aspect-ratio: 9 / 16; }
+/* CARA_VIVA_V1 - un retrato cuadrado: a lo ancho y centrado, con los bordes fundidos. */
+.live-call-face[data-provider="viva"] { top: 45%; width: min(100vw, 66vh); height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 99%); mask-image: radial-gradient(closest-side, #000 74%, transparent 99%); }
 .live-call[data-face] { --lc-ink: #fff; --lc-soft: rgba(255, 255, 255, .84); --lc-key: rgba(30, 24, 38, .62); background: #17131c; }
 .live-call[data-face] .live-call-face { opacity: 1; }
 .live-call[data-face]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 12, 26, .58), transparent 24%, transparent 52%, rgba(20, 12, 26, .82)); }
@@ -46,4 +48,9 @@ details.live-call-times { padding: 0 14px; border-radius: 16px; background: var(
 .live-call footer .live-call-end { width: 72px; height: 72px; background: #c8322b; color: #fff; }
 @keyframes lc-in { from { opacity: 0; } }
 @media (max-height: 520px) { .live-call { padding-block: 12px; } .live-call-words { min-height: 60px; margin-bottom: 12px; } }
+/* CARA_VIVA_V1 - con el móvil tumbado, el retrato a la izquierda y lo que se dice a la derecha. */
+@media (max-height: 520px) and (min-aspect-ratio: 13 / 10) {
+  .live-call[data-face]:has(.live-call-face[data-provider="viva"]) { padding-left: 50vw; }
+  .live-call-face[data-provider="viva"] { top: 50%; left: 25vw; width: min(48vw, 96vh); }
+}
 @media (prefers-reduced-motion: reduce) { .live-call, .live-call * { animation: none !important; transition: none !important; } }

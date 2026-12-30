@@ -4,6 +4,7 @@ import { microConEfectos } from "../../../voz-fx/cadena";
 import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
 import { apiFetch, isDemoSession } from "../../../api/client";
 import type { CharacterDraft } from "../contracts";
+import { enGrupo } from "../../../lib/en-grupo";
 import { VozSala } from "./voz-sala";
 
 export interface Montura { id: string; x: number; y: number; z: number; ry: number; anda: number; vuela: boolean }
@@ -28,6 +29,8 @@ export class CoopRoom {
   private pc: RTCPeerConnection | null = null; private local: MediaStream | null = null;
   private remote = new Map<string, HTMLAudioElement>();
   private peerId: string | null = null; private connected = false; private offerAt = 0;
+  /** LLAMADA_GRUPO_V1 - si ya se habla por la llamada de la familia, la voz no sale otra vez por la partida. */
+  private callada = false;
   private muted = false; private stopped = true; private lastSent = 0; private pendingState: PeerState | null = null;
   private pendingIce: RTCIceCandidateInit[] = [];
   /** SALA_VARIOS_V1 - a quién se ha oído y cuándo. Con más de uno, la voz de todos va por el servidor. */
@@ -70,6 +73,7 @@ export class CoopRoom {
   private async poll(): Promise<void> {
     if (this.stopped || this.polling || !this.code) return;
     this.polling = true;
+    if (enGrupo.activo !== this.callada) { this.callada = enGrupo.activo; this.aplicaMicro(); }
     try {
       const res = await apiFetch<{ mensajes: Signal[]; presentes: string[] }>(`/api/mundos/sala/${this.code}?de=${this.me}&desde=${this.desde}`);
       if (this.stopped || this.code === "") return;
@@ -85,7 +89,7 @@ export class CoopRoom {
       } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > (this.relay ? 60_000 : 5500)) void this.call(this.peerId);
       if (this.connected || !this.peerId) { this.dropRelay(); if (!this.peerId) this.metAt = 0; }
       else if (!this.metAt) this.metAt = Date.now();
-      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
+      else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted || this.callada).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
       this.flush();
     } catch (error) {
       if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
@@ -105,7 +109,7 @@ export class CoopRoom {
     if (!this.grupo) { this.cuelga(); this.dropRelay(); this.metAt = 0; }
     if (this.grupo !== n) this.handlers.onStatus(`Conectados: os oís los ${n + 1}.`, "connected");
     this.grupo = n;
-    if (!this.relay) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); void relay.start(this.muted).catch(() => { if (this.relay === relay) this.handlers.onStatus("Oyes a los demás, pero ellos a ti no: falta permiso del micrófono.", "error"); }); }
+    if (!this.relay) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); void relay.start(this.muted || this.callada).catch(() => { if (this.relay === relay) this.handlers.onStatus("Oyes a los demás, pero ellos a ti no: falta permiso del micrófono.", "error"); }); }
     return true;
   }
   /** Corta la voz directa sin quitar a nadie de la vista. */
@@ -141,7 +145,7 @@ export class CoopRoom {
     if (this.local) return;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este aparato no tiene micrófono.");
     this.local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
-    for (const track of this.local.getAudioTracks()) track.enabled = !this.muted;
+    for (const track of this.local.getAudioTracks()) track.enabled = !(this.muted || this.callada);
     this.salida = await microConEfectos(this.local, this.voz);
   }
   private dropRelay(): void { this.relay?.close(); this.relay = null; }
@@ -206,7 +210,8 @@ export class CoopRoom {
   sendHabla(msg: SpeechMessage): void { void this.post("habla", msg); }
   /** Las cámaras del plató: quién lleva cada una y cuál está en el aire. */
   sendStage(data: unknown): void { void this.post("rodaje", data); }
-  setMuted(muted: boolean): void { this.muted = muted; this.relay?.mute(muted); for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !muted; }
+  setMuted(muted: boolean): void { this.muted = muted; this.aplicaMicro(); }
+  private aplicaMicro(): void { const calla = this.muted || this.callada; this.relay?.mute(calla); for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !calla; }
   leave(): void {
     const was = new Set(this.vistos.keys()); if (this.peerId) was.add(this.peerId); this.vistos.clear(); this.grupo = 0; this.stopped = true; this.code = ""; this.desde = 0;
     if (this.pollTimer) { window.clearInterval(this.pollTimer); this.pollTimer = 0; }

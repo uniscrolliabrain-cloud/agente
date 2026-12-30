@@ -43,6 +43,12 @@ it("sin la llave de NanoGPT todo sale en preparación y no se pide nada", async 
   const { e, m, late } = await monta(t, false); await late(); assert.equal((await e.vista()).puede.nanoIa, false); const p = await e.crea("personaje", "Uno", "persona"), foto = await e.sube(PNG, { nombre: "f", mime: "image/png", quien: "persona" });
   await e.hacer(p.id, "referencia", { medio: foto.id }, "persona"); await assert.rejects(e.hacer(p.id, "crear", {}, "persona"), /preparación/); assert.equal(m.fuera.length, 0);
 });
+it("dice por qué está apagado: sin llave, en el juego o con el motor sin poner al día", async (t) => {
+  const que = async (m: Awaited<ReturnType<typeof monta>>) => (await (await m.late()).json() as { nano: string }).nano;
+  assert.equal(await que(await monta(t)), "lista"); assert.equal(await que(await monta(t, false)), "sin_llave"); assert.equal(await que(await monta(t, true, true)), "juego");
+  const app = new Hono(); montaEstudio(app as never, { puerta: async () => ({ base: "http://puente.example", llave: "x" }), nano: { llave: "clave-nano" }, http: (async () => Response.json({ error: "no conozco nanoIa" }, { status: 400 })) as unknown as typeof fetch });
+  assert.deepEqual(await (await app.request("/api/code/estudio/latido", { method: "POST" })).json(), { vale: false, nano: "motor" });
+});
 it("del dibujo al muñeco: el modelo elegido, lo que cuesta de verdad y la llave solo a NanoGPT", async (t) => {
   const { e, m, late, acaba, datos } = await monta(t); await late(); const p = await e.crea("personaje", "Marinero", "persona");
   await assert.rejects(e.hacer(p.id, "crear", {}, "persona"), /Falta la foto/);

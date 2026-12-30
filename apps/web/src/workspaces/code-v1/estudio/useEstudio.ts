@@ -1,6 +1,6 @@
 // ESTUDIO_V1 - qué proyecto se ve, qué hace la IA y qué hay en la cola.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HerramientaId, Proyecto, VistaEstudio } from "../../../../../../packages/domain/src/estudio/tipos";
+import type { EstadoNano, HerramientaId, Proyecto, VistaEstudio } from "../../../../../../packages/domain/src/estudio/tipos";
 import { ApiError } from "../../../api/client";
 import * as api from "./api";
 
@@ -13,7 +13,7 @@ function lee(): Guardado {
 /** Deja el Estudio abierto, con ese proyecto o en su menú, para cuando se entre en Agntia Code. */
 export function dejaAbierto(proyecto: string | null) { try { localStorage.setItem(CLAVE, JSON.stringify({ ...lee(), proyecto, abierto: true })); } catch { /* se abre desde dentro */ } }
 export function useEstudio(enabled: boolean, tapado: boolean) {
-  const [vista, setVista] = useState<VistaEstudio | null>(null), [proyecto, setProyecto] = useState<Proyecto | null>(null), [g, setG] = useState(lee), [error, setError] = useState(""), [encargo, setEncargo] = useState<string | null>(null), [ocupado, setOcupado] = useState(0);
+  const [vista, setVista] = useState<VistaEstudio | null>(null), [proyecto, setProyecto] = useState<Proyecto | null>(null), [g, setG] = useState(lee), [error, setError] = useState(""), [encargo, setEncargo] = useState<string | null>(null), [ocupado, setOcupado] = useState(0), [nano, setNano] = useState<EstadoNano | undefined>();
   const guarda = useCallback((c: Partial<Guardado>) => setG((v) => { const n = { ...v, ...c }; try { localStorage.setItem(CLAVE, JSON.stringify(n)); } catch { /* solo esta vez */ } return n; }), []);
   const ahora = useRef({ g, proyecto, tapado }); ahora.current = { g, proyecto, tapado };
   const foco = useRef<number | null>(null), fila = useRef<Promise<unknown>>(Promise.resolve()), pendientes = useRef(0);
@@ -35,7 +35,7 @@ export function useEstudio(enabled: boolean, tapado: boolean) {
     if (!enabled) return; let fin = false, reloj: number | undefined;
     const late = async () => {
       let hay = false;
-      if (document.visibilityState === "visible") { try { hay = await mira(); if (hay) await api.latido(); } catch { /* se prueba en el siguiente */ hay = true; } }
+      if (document.visibilityState === "visible") { try { hay = await mira(); if (hay) setNano((await api.latido()).nano); } catch { /* se prueba en el siguiente */ hay = true; } }
       if (!fin) reloj = window.setTimeout(late, !hay ? 60_000 : abierto ? (viva ? 1000 : 1800) : 5000);
     };
     void late(); return () => { fin = true; window.clearTimeout(reloj); };
@@ -60,7 +60,7 @@ export function useEstudio(enabled: boolean, tapado: boolean) {
   const trabajo = vista?.trabajos.find((t) => t.id === encargo), acabado = trabajo?.estado === "hecho";
   useEffect(() => { if (!acabado) return; const t = window.setTimeout(() => setEncargo(null), 7000); return () => window.clearTimeout(t); }, [acabado, encargo]);
   const aviso = trabajo ? trabajo.estado === "fallido" ? `${trabajo.titulo}: ${trabajo.error ?? "ha fallado"}` : `${trabajo.titulo}: ${{ espera: "en espera", marcha: "en marcha", hecho: trabajo.medio ? "hecho. Está en la mediateca" : "hecho" }[trabajo.estado]}` : "";
-  return {
+  return { nano,
     hay: enabled && vista !== null, abierto, vista, proyecto: proyecto?.id === g.proyecto ? proyecto : null, id: g.proyecto, ratio: g.ratio, error, aviso, ocupado: ocupado > 0,
     tapado, mando, abreHerramienta, mira, falla,
     muestra: () => guarda({ abierto: true }), esconde: () => guarda({ abierto: false }), estira: (ratio: number) => guarda({ ratio: Math.min(0.92, Math.max(0.12, ratio)) }),

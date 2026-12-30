@@ -7,7 +7,7 @@ export interface CallPick { id: string; name: string }
 export type VoiceProvider = "own" | "model";
 export interface VoicePick extends CallPick { provider?: VoiceProvider }
 /** Quién pone la cara. Sin decirlo, Anam. */
-export type FaceProvider = "anam" | "simli";
+export type FaceProvider = "anam" | "simli" | "viva";
 export interface FacePick extends CallPick { provider?: FaceProvider }
 export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: VoicePick | null; face: FacePick | null }
 export interface CallsStatus { voice: boolean; video: boolean; agents: CallAgent[]; /** ASISTENTE_VOZ_V1 - Claude y Codex, si esta persona puede abrir Agntia Code. */ tools?: CallAgent[] }
