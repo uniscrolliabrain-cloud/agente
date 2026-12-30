@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 143 archivos, 13.124 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.517 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -92,11 +92,13 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [transversal.ts](../../../packages/domain/src/transversal.ts) · 412 líneas · lo usan 30 · 21 pruebas — Contratos del cambio de interlocutor. Dentro: `TRANSVERSAL_CONTRACT_VERSION`, `TRANSVERSAL_FLAGS`, `INTERLOCUTOR_EVENT_NAME`, `TRANSVERSAL_BUS_EVENTS`, `TRANSVERSAL_TABLE_PREFIX`.
 - [truth.ts](../../../packages/domain/src/truth.ts) · 31 líneas · lo usan 4 — De dónde sale un dato y cuál vale. Dentro: `knowledgeKindSchema`, `truthCandidateSchema`, `truthResolutionSchema`, `KnowledgeKind`, `TruthCandidate`.
 - [verification.ts](../../../packages/domain/src/verification.ts) · 17 líneas · lo usan 2 — Resultado de comprobar un trabajo. Dentro: `verificationResultSchema`, `VerificationResult`.
+- [vida-datos.ts](../../../packages/domain/src/vida-datos.ts) · 214 líneas · lo usa vida.ts — Lo que hay en la vida del juego: cosas que se compran, actividades, trabajos, sueños, vecinos y clubs. Dentro: `NECESIDADES`, `FORMAS`, `RESIDUOS`, `BAJA`, `NOMBRE_NECESIDAD`.
+- [vida.ts](../../../packages/domain/src/vida.ts) · 177 líneas · lo usan 8 · 2 pruebas — Las reglas de la vida en el juego: necesidades, dinero, salud, trabajo, sueños y ayudar. Dentro: `DINERO_INICIAL`, `MAX_LATIDO_MS`, `mundoNuevo`, `ReglaError`, `diaDe`.
 - [view-envelope.ts](../../../packages/domain/src/view-envelope.ts) · 61 líneas · lo usan 13 · 5 pruebas — Vista lista para pintar, con sus datos. Dentro: `viewProvenanceSchema`, `viewFreshnessSchema`, `viewPermissionsSchema`, `viewSourceSchema`, `viewEnvelopeSchema`.
 - [views.ts](../../../packages/domain/src/views.ts) · 154 líneas · lo usan 14 · 3 pruebas — Descripción de una vista. Dentro: `runtimeViewSpecSchema`, `parseRuntimeViewSpec`, `RuntimeViewSpec`, `ViewKpi`, `ViewQueueItem`.
 - [voz-fx.ts](../../../packages/domain/src/voz-fx.ts) · 52 líneas · lo usan 9 · 1 prueba — Receta de una voz de personaje: qué voz base lleva y cuánto se le pone de cada efecto. Dentro: `MANDOS`, `ESCALAS`, `SIN_FX`, `vozFxSchema`, `vozDisenoSchema`.
 - [workspace-spec.ts](../../../packages/domain/src/workspace-spec.ts) · 109 líneas · lo usan 3 — Descripción de un espacio según los datos de la empresa. Dentro: `viewKindSchema`, `columnSpecSchema`, `actionSpecSchema`, `dataSourceSpecSchema`, `provenanceChipSchema`.
-- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 91 líneas · lo usan 15 · 14 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
+- [world-doc.ts](../../../packages/domain/src/world-doc.ts) · 93 líneas · lo usan 15 · 15 pruebas — Y lo que se guarda de un mundo de Gaming. Solo datos: ni código ni permisos. Dentro: `GROUND_N`, `BIG_CHUNK`, `BIG_SEED`, `worldLookSchema`, `worldPersonSchema`.
 
 ## packages/domain/src/actors
 
