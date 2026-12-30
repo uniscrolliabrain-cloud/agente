@@ -9,7 +9,7 @@ const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const sourceSchema = z.strictObject({
   fileId: z.string().min(1).max(200),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
-  mimeType: z.enum(["video/mp4", "video/webm", "video/quicktime"]),
+  mimeType: z.enum(["video/mp4", "video/webm", "video/quicktime", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"]),
 });
 const segmentSchema = z.strictObject({
   startMs: z.number().int().nonnegative(),
