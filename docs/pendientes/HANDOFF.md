@@ -9,7 +9,7 @@
 3. Comprueba la antesala: `node scripts/antesala/interruptor.mjs`. El 30-12 estaba **apagada**: rama desde `main`, PR a `main`, comprobaciones en verde y merge commit. La CI adelanta `produccion` y el servidor lo instala solo en unos minutos.
 4. Elige un punto de «Lo que falta», de arriba abajo.
 
-**Dónde se ha dejado:** todo lo terminado está en `main`. La última entrega de esta tanda es el [PR 314](https://github.com/uniscrolliabrain-cloud/agente/pull/314) (`da4d46065`). No queda nada a medias sin subir, salvo lo que diga la sección «En curso».
+**Dónde se ha dejado:** todo lo terminado está en `main`. La última entrega de esta tanda es el [PR 320](https://github.com/uniscrolliabrain-cloud/agente/pull/320). No queda nada a medias sin subir, salvo lo que diga la sección «En curso».
 
 ## Cómo quiere trabajar el fundador
 
@@ -33,19 +33,23 @@
 | **Atrás** del móvil y salidas en todas las ventanas | `apps/web/src/lib/atras.ts`, `hooks/useAtras.ts`, `components/CommandPalette.tsx` | PR 311 |
 | Menú «Chat» y «Equipo» que se deslizan por los agentes | `components/FilaAgentes.tsx`, `SidebarV2.tsx` | PR 311 |
 | «Mi perfil» abre en el propio, con el muro debajo | `workspaces/perfil-v1/Perfil.tsx` | PR 311 |
+| **Elegir cualquier modelo** en Agntia Code y cambiarlo a mitad de chat | `apps/server/src/code/modelos-abiertos.ts`, `apps/web/src/workspaces/code-v1/components/ElegirModelo.tsx`, `code-v1/adapters/modelos.ts` | PR 320 |
+| Terminal «Servidor» con permisos de administrador; el modelo no puede escribir en él | `apps/server/src/code/terminal-control.ts` | PR 320 y servidor |
 | **Borrar** en mediateca y archivos, con papelera | `apps/server/src/papelera-archivos.ts`, `apps/web/src/api/papelera.ts`, `piel-v1/Papelera.tsx` | PR 314 |
 
 Pruebas que lo guardan: `apps/web/tests/acciones-y-salidas.test.ts`, `tests/papelera-archivos.test.ts`. Normas de las piezas nuevas: [05-NORMAS](../manual/ux-estilo/05-NORMAS.md).
 
 ## En curso
 
-- **Cambiar de modelo en Agntia Code**: ver el punto 1.
+Nada a medias.
 
 ## Lo que falta
 
 ### 1. Pedido por el fundador y sin cerrar
 
-- [ ] **Agntia Code: elegir cualquier modelo compatible.** El motor es Codex y habla con OpenRouter por la API Responses. La lista es fija: `CODE_MODELS` en `apps/server/src/code/providers.ts`; el puente la recorta con los permitidos (`createCodeBridge`, `/model-catalog` en `bridge.ts`). Ese puente **no se instala con el publicador**: hay que reconstruir su imagen.
+- [ ] **Agntia Code, modelos con llave propia.** Ya se elige cualquiera de los 284 de OpenRouter. Usar directamente las llaves de otras casas (NVIDIA, Groq, Gemini, Meta) no está: Codex solo habla la API Responses y haría falta un traductor o comprobar cuál la ofrece. Ver [MODELOS](../manual/MODELOS.md#elegir-modelo-en-agntia-code).
+- [ ] Poner un tope de gasto a la llave `AGNTIA_CODE` en OpenRouter: ahora se pueden elegir modelos caros.
+- [ ] Cambios futuros en `apps/server/src/code/` o `apps/computer/`: el puente de Agntia Code **no se instala con el publicador**. Hay que reconstruir su imagen; los pasos están en el relevo privado del servidor.
 - [ ] Enseñarle en su móvil el «Atrás», el botón de acciones y la papelera. Solo se han probado con un móvil simulado.
 - [ ] El botón de acciones no está en: Equipo, Analítica, Elia, El libro, Formación, Estudio, Agntia Code ni el juego. En Conocimiento solo está en «Fotos y vídeos».
 - [ ] La papelera de archivos no se vacía sola ni tiene «vaciar todo». La de Drive sí tiene «vaciar».
@@ -92,7 +96,6 @@ Lo llevan otros hilos: mira sus PR antes de tocar.
 
 - [ ] Relevos: [JUEGO-RELEVO](JUEGO-RELEVO.md), [SOL-WORLD](SOL-WORLD.md), [bosque](agntia-world-bosque.md).
 - [ ] PR 319 (vida, dinero de juego y ciudad), abierto y de otro hilo.
-- [ ] `apps/web/tests/mesa-dj.test.ts` tarda 33 segundos y a veces llega al tope de 60 en GitHub. Si es lo único que falla, repetir esa parte; lo bueno sería aligerarla.
 
 ### 6. Otros frentes con relevo propio
 
@@ -101,7 +104,7 @@ Lo llevan otros hilos: mira sus PR antes de tocar.
 - [ ] Publicidad: [CAMPAÑA-PUBLICIDAD-GROK](CAMPAÑA-PUBLICIDAD-GROK.md).
 - [ ] Piezas hechas que nadie usa: [PIEZAS-SUELTAS](PIEZAS-SUELTAS.md), [MAPA-CAPACIDADES](MAPA-CAPACIDADES.md), [GUARDADO](GUARDADO.md), [RAMAS](RAMAS.md).
 - [ ] Plataforma e ideas, registradas y sin encargar: [PLATAFORMA](PLATAFORMA.md), [IDEAS](IDEAS.md).
-- [ ] PR 315 (el teclado cambiaba la contraseña a la vista), abierto y de otro hilo. PR 292 (dos modelos 3D grandes): su sitio es el repositorio del juego.
+- [ ] PR 292 (dos modelos 3D grandes): su sitio es el repositorio del juego.
 
 ### 7. Limpieza visual que se ha visto y no se ha tocado
 
@@ -139,4 +142,6 @@ En paralelo y con `nice`, porque la app de verdad corre en la misma máquina:
 - En las hojas (`Hoja` de `piel-v1/Piel.tsx`), lo que se cierra deja una copia quieta un momento (`design-system/motion-light.ts`).
 - Un botón que abre una ventana actúa en el `click`, no al levantar el dedo: si no, el toque cae dentro de la ventana.
 - Las respuestas de una empresa llevan la cabecera `X-Tenant-Id`; sin ella la web las rechaza.
+- «Solo desde antesala» falla con la antesala apagada si `main` ha avanzado: une `origin/main` en la rama y vuelve a subirla.
+- Las pruebas de `apps/server/src/code/` fallan si se lanzan como administrador: hay que correrlas con un usuario normal.
 - Los commits hechos en el servidor deben llevar el autor `uniscrolliabrain-cloud` con su dirección noreply.

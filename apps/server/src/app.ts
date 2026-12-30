@@ -1494,7 +1494,7 @@ export async function createApp(
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
     const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
     const videoBrandPut = /^\/video\/brand$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const get = /^(?:\/(?:health|model-catalog|open-models|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
     const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|polish|clean-speech|shorts|see|auto-zoom|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close|photo)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "DELETE" && videoDelete.test(path) || method === "PUT" && videoBrandPut.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {

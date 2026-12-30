@@ -22,6 +22,7 @@ export function createCodeTransport(request:CodeRequest){
  return {
   health:()=>request<CodeHealth>("/health"),
   catalog:()=>request<{models:CodeModel[];checkout:string}>("/model-catalog"),
+  openModels:()=>request<{models:CodeModel[]}>("/open-models"),
   chats:()=>request<CodeSession[]>("/chats"),
   turns:(id:string)=>request<CodeTurn[]>(sessionPath(id)+"/messages"),
   native:(id:string)=>request<{native:NativeBinding|null}>(sessionPath(id)+"/native"),

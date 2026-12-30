@@ -92,7 +92,7 @@ export async function chatSessions(root:string){
  const ids=await readdir(join(root,"chat")).catch(e=>{if(e.code==="ENOENT")return [];throw e});
  const rows=await Promise.all(ids.filter(id=>/^[a-zA-Z0-9_-]{1,80}$/.test(id)).map(async id=>{
  const turns=await readChatTurns(root,id,false);const first=turns[0],last=turns.at(-1);
- return first&&last?{id,title:first.text.slice(0,100),updatedAt:last.createdAt,engine:first.engine,checkout:first.checkout,provider:first.provider,model:first.model}:null;
+ return first&&last?{id,title:first.text.slice(0,100),updatedAt:last.createdAt,engine:first.engine,checkout:first.checkout,provider:first.provider,model:last.model}:null;
  }));
  return rows.filter(r=>r!==null).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
 }
