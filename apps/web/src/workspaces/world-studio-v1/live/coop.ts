@@ -1,5 +1,5 @@
-// COOP_V1 - dos jugadores (padre e hijo) en el mismo gran mundo: se ven, se oyen por voz y los personajes
-// con IA oyen a los dos. La voz va cifrada de un navegador a otro (WebRTC); el servidor solo pasa recados pequeños.
+// COOP_V1 - varios jugadores en el mismo gran mundo: se ven, se oyen por voz y los personajes con IA oyen a todos.
+// Entre dos, la voz va cifrada de un navegador a otro (WebRTC); con más, la pasa el servidor sin guardarla.
 import { microConEfectos } from "../../../voz-fx/cadena";
 import type { VozFxGuardado } from "../../../../../../packages/domain/src/voz-fx";
 import { apiFetch, isDemoSession } from "../../../api/client";
@@ -20,14 +20,18 @@ export const normalizeRoomCode = (raw: string): string => raw.toUpperCase().repl
 
 /** Lo que se espera a la voz directa antes de pasarla por el servidor. */
 const RELEVO_MS = 7000;
+/** Sin noticias de alguien durante este tiempo, se ha ido. */
+const SE_FUE_MS = 6500;
 export class CoopRoom {
   readonly me = Math.random().toString(36).slice(2, 10);
   private code = ""; private desde = 0; private pollTimer = 0; private polling = false;
   private pc: RTCPeerConnection | null = null; private local: MediaStream | null = null;
   private remote = new Map<string, HTMLAudioElement>();
-  private peerId: string | null = null; private connected = false; private lastPeerAt = 0; private offerAt = 0;
+  private peerId: string | null = null; private connected = false; private offerAt = 0;
   private muted = false; private stopped = true; private lastSent = 0; private pendingState: PeerState | null = null;
   private pendingIce: RTCIceCandidateInit[] = [];
+  /** SALA_VARIOS_V1 - a quién se ha oído y cuándo. Con más de uno, la voz de todos va por el servidor. */
+  private readonly vistos = new Map<string, number>(); private grupo = 0;
   /** Muchos móviles no dejan que otro les llame directo: entonces la voz pasa por el servidor. */
   private relay: VozSala | null = null; private metAt = 0;
   /** VOZ_FX_V1 - tu micro con tus efectos: es lo que oye tu compañero. */
@@ -44,13 +48,15 @@ export class CoopRoom {
   get joined(): boolean { return this.code !== ""; }
   get room(): string { return this.code; }
   get peer(): string | null { return this.peerId; }
+  /** Cuántos más hay ahora en la sala. */
+  get others(): number { return this.vistos.size; }
   get voiceConnected(): boolean { return this.connected; }
   get isMuted(): boolean { return this.muted; }
 
   async join(raw: string): Promise<void> {
     const code = normalizeRoomCode(raw);
     if (code.length < 4) throw new Error("El código de sala tiene entre 4 y 8 letras o números.");
-    if (isDemoSession()) throw new Error("La sala de dos jugadores necesita una sesión real.");
+    if (isDemoSession()) throw new Error("Jugar juntos necesita una sesión real.");
     this.leave(); this.stopped = false; this.code = code; this.desde = 0;
     this.handlers.onStatus("Buscando a tu compañero…", "waiting");
     await this.ensureMic().catch(() => undefined); // sin micrófono se ve al otro, pero no se oye
@@ -70,27 +76,53 @@ export class CoopRoom {
       for (const m of res.mensajes) { if (typeof m.n === "number" && m.n > this.desde) this.desde = m.n; await this.receive(m); }
       if (this.stopped || this.code === "") return;
       const others = res.presentes.filter((id) => id !== this.me);
-      if (this.peerId && Date.now() - this.lastPeerAt > 6500) this.dropPeer("waiting");
+      for (const [id, at] of this.vistos) if (Date.now() - at > SE_FUE_MS) this.seFue(id);
+      if (this.peerId && !this.vistos.has(this.peerId) && Date.now() - this.offerAt > SE_FUE_MS) this.dropPeer("waiting");
+      if (this.enGrupo()) { this.flush(); return; }
       if (!this.peerId && others.length) {
-        const other = others[0]!;
+        const other = [...this.vistos.keys()][0] ?? others[0]!;
         if (this.me < other) void this.call(other);
       } else if (this.peerId && !this.connected && this.me < this.peerId && Date.now() - this.offerAt > (this.relay ? 60_000 : 5500)) void this.call(this.peerId);
       if (this.connected || !this.peerId) { this.dropRelay(); if (!this.peerId) this.metAt = 0; }
       else if (!this.metAt) this.metAt = Date.now();
       else if (!this.relay && Date.now() - this.metAt > RELEVO_MS) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); this.handlers.onStatus("Conectados: te oyes con tu compañero.", "connected"); void relay.start(this.muted).catch(() => this.handlers.onStatus("Oyes a tu compañero, pero él a ti no: falta permiso del micrófono.", "error")); }
-      if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); }
+      this.flush();
     } catch (error) {
       if (!this.stopped) this.handlers.onStatus(error instanceof Error && /sesi[oó]n/i.test(error.message) ? "La sala necesita una sesión real." : "No hay conexión con la sala. Reintentando…", "error");
     } finally { this.polling = false; }
   }
+  private flush(): void { if (this.pendingState && Date.now() - this.lastSent > 280) { const s = this.pendingState; this.pendingState = null; this.lastSent = Date.now(); void this.post("estado", s); } }
+  /** Alguien deja de dar señales: se va su muñeco y los demás siguen. */
+  private seFue(id: string): void {
+    this.vistos.delete(id);
+    if (this.peerId === id) this.dropPeer("waiting");
+    else { this.handlers.onPeer(id, null); if (!this.vistos.size && !this.peerId && !this.stopped) this.handlers.onStatus("Buscando a tu compañero…", "waiting"); }
+  }
+  /** Con dos o más compañeros se corta la voz directa y se abre la del servidor; al quedar uno, se vuelve a la directa. */
+  private enGrupo(): boolean {
+    const n = this.vistos.size;
+    if (n < 2) { if (this.grupo) { this.grupo = 0; this.dropRelay(); this.metAt = 0; } return false; }
+    if (!this.grupo) { this.cuelga(); this.dropRelay(); this.metAt = 0; }
+    if (this.grupo !== n) this.handlers.onStatus(`Conectados: os oís los ${n + 1}.`, "connected");
+    this.grupo = n;
+    if (!this.relay) { const relay = this.relay = new VozSala(this.code, this.me, this.voz); void relay.start(this.muted).catch(() => { if (this.relay === relay) this.handlers.onStatus("Oyes a los demás, pero ellos a ti no: falta permiso del micrófono.", "error"); }); }
+    return true;
+  }
+  /** Corta la voz directa sin quitar a nadie de la vista. */
+  private cuelga(): void {
+    this.closePcOnly(); this.pendingIce = []; this.peerId = null;
+    for (const el of this.remote.values()) { el.srcObject = null; }
+    this.remote.clear();
+  }
   private async receive(m: Signal): Promise<void> {
     if (m.de === this.me) return;
-    this.lastPeerAt = Date.now();
+    this.vistos.set(m.de, Date.now());
     if (m.tipo === "estado") { this.handlers.onPeer(m.de, m.datos as PeerState); return; }
     if (m.tipo === "rodaje") { this.handlers.onStage?.(m.de, m.datos); return; }
     if (m.tipo === "ia") { this.handlers.onIa(m.datos as IaMessage); return; }
     if (m.tipo === "habla") { this.handlers.onHabla?.(m.datos as SpeechMessage, m.de); return; }
     if (this.stopped || !this.code) return;
+    if (this.grupo) return; // en grupo no hay llamadas directas
     if (m.tipo === "offer") {
       if (this.peerId && this.peerId !== m.de) return;
       if (this.pc && this.pc.connectionState === "connected") return;
@@ -162,15 +194,13 @@ export class CoopRoom {
     } catch { this.handlers.onStatus("No se pudo abrir la voz. Se sigue jugando.", "error"); }
   }
   private dropPeer(status: RoomStatus): void {
-    const old = this.peerId; this.closePcOnly(); this.dropRelay(); this.metAt = 0; this.pendingIce = [];
-    for (const el of this.remote.values()) { el.srcObject = null; }
-    this.remote.clear(); this.peerId = null;
+    const old = this.peerId; this.cuelga(); this.dropRelay(); this.metAt = 0;
     if (old) this.handlers.onPeer(old, null);
     if (!this.stopped) this.handlers.onStatus("Buscando a tu compañero…", status);
   }
   /** Se llama a menudo con dónde estás: se manda como mucho tres veces por segundo. */
   state(state: PeerState): void { this.pendingState = state; }
-  /** Lo que ha dicho un personaje con IA: lo oyen los dos jugadores. */
+  /** Lo que ha dicho un personaje con IA: lo oyen todos. */
   sendIa(msg: IaMessage): void { void this.post("ia", msg); }
   /** Lo que dice un jugador humano: sale en un bocadillo sobre su muñeco en el otro aparato. */
   sendHabla(msg: SpeechMessage): void { void this.post("habla", msg); }
@@ -178,14 +208,14 @@ export class CoopRoom {
   sendStage(data: unknown): void { void this.post("rodaje", data); }
   setMuted(muted: boolean): void { this.muted = muted; this.relay?.mute(muted); for (const track of this.local?.getAudioTracks() ?? []) track.enabled = !muted; }
   leave(): void {
-    const was = this.peerId; this.stopped = true; this.code = ""; this.desde = 0;
+    const was = new Set(this.vistos.keys()); if (this.peerId) was.add(this.peerId); this.vistos.clear(); this.grupo = 0; this.stopped = true; this.code = ""; this.desde = 0;
     if (this.pollTimer) { window.clearInterval(this.pollTimer); this.pollTimer = 0; }
     this.closePcOnly(); this.dropRelay(); this.metAt = 0; this.pendingIce = [];
     if (this.local) { for (const track of this.local.getTracks()) track.stop(); this.local = null; }
     this.salida?.close(); this.salida = null;
     for (const el of this.remote.values()) { el.srcObject = null; }
     this.remote.clear();
-    if (was) this.handlers.onPeer(was, null);
+    for (const id of was) this.handlers.onPeer(id, null);
     this.peerId = null; this.pendingState = null; this.polling = false;
     this.handlers.onStatus("Fuera de la sala.", "off");
   }

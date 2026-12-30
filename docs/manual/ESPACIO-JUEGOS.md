@@ -1,6 +1,6 @@
 # El espacio de juegos
 
-Una empresa más (`juego`) en la misma instalación y la misma base que Agntia, con sus datos separados. Tiene un dueño y un colaborador, y solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio (Drive, documentos, hojas, PDF y perfil). El correo está cerrado.
+Una empresa más (`juego`) en la misma instalación y la misma base que Agntia, con sus datos separados. Es de una familia: una o más personas que dirigen y una o más que colaboran. Solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio (Drive, documentos, hojas, PDF y perfil). El correo está cerrado.
 
 ## Alta
 
@@ -12,7 +12,15 @@ En **Ajustes › Espacio de juegos**, solo el fundador y desde Agntia. Por dentr
 
 `direccion` es lo que va antes de la arroba. El fundador pone la primera contraseña de las dos cuentas, de 10 caracteres o más; es la única alta en que no la elige cada persona con su enlace. Después cada una puede cambiar la suya. La dirección sirve para entrar; no crea un buzón de correo. Solo puede haber un espacio de juegos. Los nombres y las direcciones viven en la base, nunca en el repositorio.
 
-Si una contraseña no entra, el fundador no puede verla ni volver a ponerla desde Ajustes. Quien dirige el espacio entra en él y, en **Mi perfil › Mi cuenta › Tu equipo**, toca a la otra persona y «Ha olvidado su contraseña»: sale un enlace de un solo uso para elegir otra. Si ahí pone «sin acceso», antes hay que devolvérselo.
+## Añadir a alguien
+
+Quien dirige, dentro del espacio, en **Mi perfil › Mi cuenta › Añadir a alguien**. Se escribe su nombre y su dirección, se dice quién es (mamá, papá, hija o hijo) y sale un enlace de un solo uso, que caduca en 3 días, para que esa persona elija su contraseña. No se recrea nada: el chat, los archivos y los mundos siguen igual. Mayúsculas y minúsculas dan lo mismo en la dirección. Cómo se ve: [captura](ux-estilo/referencias/37-familia-de-tres.jpg).
+
+Mamá y papá dirigen; hija e hijo colaboran. Quienes dirigen cuidan por igual de quien colabora: leen sus chats y archivos, reciben los avisos, cambian a Maya y Gonzo y añaden personas. Entre ellos, cada uno lo suyo: no ven los chats ni los archivos del otro, ni pueden cambiarle la contraseña o quitarle el acceso. Mientras no haya entrado nunca, se le puede dar otro enlace. Si después olvida su contraseña, la app todavía no la recupera.
+
+## Si una contraseña no entra
+
+El fundador no puede verla ni volver a ponerla desde Ajustes. Para la de quien colabora, quien dirige entra en el espacio y, en **Mi perfil › Mi cuenta**, toca a esa persona y «Ha olvidado su contraseña»: sale un enlace de un solo uso para elegir otra. Si ahí pone «sin acceso», antes hay que devolvérselo.
 
 ## Qué se abre
 
@@ -21,6 +29,8 @@ La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que 
 ## Interfaz
 
 Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Gonzo; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
+
+Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
 
@@ -49,13 +59,13 @@ El programa rechaza una dirección o una llave repetidas, pero no puede saber co
 
 ## Lo que ve quien dirige
 
-En Drive, «Compartido conmigo», y en las hojas ve lo del colaborador sin que se lo comparta, y no puede cambiarlo. Al revés, no. Los chats:
+En Drive, «Compartido conmigo», y en las hojas ve lo de quien colabora sin que se lo comparta, y no puede cambiarlo. Al revés, no. Los chats:
 
-Solo el dueño del espacio: `GET /api/juego/chats` y `GET /api/juego/chats/:persona/:chat`. La otra persona debe saber que se leen.
+Solo quien dirige, y nunca los de otra persona que también dirige: `GET /api/juego/chats` y `GET /api/juego/chats/:persona/:chat`. La otra persona debe saber que se leen.
 
 ## Parar
 
-Suspender la empresa `juego` en el panel de empresas corta a las dos personas en la siguiente petición.
+Suspender la empresa `juego` en el panel de empresas corta a todas las personas en la siguiente petición.
 
 Prueba: `tests/juego.test.ts`.
 
