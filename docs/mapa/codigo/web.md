@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 225 archivos, 23.203 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 226 archivos, 23.242 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -176,6 +176,10 @@ Datos y estado que comparten las pantallas.
 - [useViewResolver.ts](../../../apps/web/src/hooks/useViewResolver.ts) · 47 líneas · lo usa App.tsx — Qué vista enseñar según el contexto actual. Dentro: `useViewResolver`, `ResolveViewOptions`.
 - [useWorkspaceData.ts](../../../apps/web/src/hooks/useWorkspaceData.ts) · 18 líneas · lo usa fixtures.ts — Memorias y archivos del espacio. Dentro: `MemoryEntry`, `FileEntry`.
 - [visiblePolling.ts](../../../apps/web/src/hooks/visiblePolling.ts) · 50 líneas · lo usan 3 · 1 prueba — Consulta periódica que se para si la pestaña no se ve. Dentro: `startVisiblePolling`.
+
+## apps/web/src/i18n
+
+- [index.ts](../../../apps/web/src/i18n/index.ts) · 39 líneas · solo lo usan pruebas · 1 prueba — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español. Dentro: `IDIOMAS`, `idiomaElegido`, `cargaIdioma`, `cambiaIdioma`, `idioma`.
 
 ## apps/web/src/juego
 

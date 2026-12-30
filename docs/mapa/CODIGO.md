@@ -23,12 +23,12 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
 | [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 116 | 14.344 | 28 KB |
-| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 225 | 23.203 | 50 KB |
+| [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 226 | 23.242 | 50 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 158 | 21.128 | 36 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 321 | 35.253 | 79 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 133 | 12.537 | 39 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 205 | 23.289 | 38 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 810 | 67.458 | 121 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 207 | 23.402 | 38 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 811 | 67.490 | 121 KB |
 
 ## Las piezas que más se usan
 
@@ -182,6 +182,7 @@ Cambiar una de estas afecta a mucho código.
 - [apps/web/src/design-system](codigo/web.md#appswebsrcdesign-system) · 11 archivos — Colores, letras y movimiento de la marca.
 - [apps/web/src/gift](codigo/web.md#appswebsrcgift) · 6 archivos — Espacio de regalo y familia.
 - [apps/web/src/hooks](codigo/web.md#appswebsrchooks) · 17 archivos — Datos y estado que comparten las pantallas.
+- [apps/web/src/i18n](codigo/web.md#appswebsrci18n) · 1 archivo — Los textos de la app en el idioma de la persona. El español del código es la clave: si falta la traducción, se ve el español.
 - [apps/web/src/juego](codigo/web.md#appswebsrcjuego) · 4 archivos — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro.
 - [apps/web/src/landing](codigo/web.md#appswebsrclanding) · 4 archivos — Portada comercial.
 - [apps/web/src/lib](codigo/web.md#appswebsrclib) · 31 archivos — Utilidades: llamadas, voz, fotos, nombres y formato.
@@ -323,6 +324,7 @@ Cambiar una de estas afecta a mucho código.
 - [scripts/observe](codigo/programas.md#scriptsobserve) · 24 archivos — Informes del observatorio.
 - [scripts/observe/lib](codigo/programas.md#scriptsobservelib) · 5 archivos — Piezas comunes de esos informes.
 - [scripts/search](codigo/programas.md#scriptssearch) · 3 archivos — Índice y prueba del buscador del patrimonio.
+- [scripts/traduccion](codigo/programas.md#scriptstraduccion) · 2 archivos — Comprueba las traducciones: que no falte ni sobre ninguna, que lleven las mismas variables y que tengan sus plurales.
 - [scripts/transversal](codigo/programas.md#scriptstransversal) · 1 archivo — Control de quién toca qué en trabajos en paralelo.
 - [scripts/transversal/ag12](codigo/programas.md#scriptstransversalag12) · 1 archivo — Prueba del cambio de interlocutor.
 - [scripts/voz-medir/pruebas](codigo/programas.md#scriptsvoz-medirpruebas) · 8 archivos — Micrófono simulado - SpeechGate + LiveEar + patience + CallAhead reales - oido.py real, a ritmo real.
@@ -330,7 +332,7 @@ Cambiar una de estas afecta a mucho código.
 
 ## Lo demás del repositorio
 
-- [docs](../../docs) · 5364 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
+- [docs](../../docs) · 5366 archivos — Documentación viva. Lo antiguo está en `docs/legacy`.
 - [vendor](../../vendor) · 27 archivos — Paquetes de los repositorios hijos, con su versión fijada.
 - [clientes](../../clientes) · 328 archivos — Lo que define cada empresa: profesionales, procedimientos y plantillas. Los datos reales viven en la base de datos, no aquí.
 - [.github](../../.github) · 20 archivos — Comprobaciones y publicaciones automáticas de GitHub.

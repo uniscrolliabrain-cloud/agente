@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 205 archivos, 23.289 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 207 archivos, 23.402 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -351,6 +351,11 @@ Piezas comunes de esos informes.
 - [buscar.ts](../../../scripts/search/buscar.ts) · 29 líneas — Consulta del índice desde la terminal. pnpm buscar "misiones locales la laguna" pnpm buscar "peluqueria" --proyecto agntia-s-c-de-tenerife --limite 20 pnpm buscar "presupuesto" --chats dueño incluye los chats de ese dueño.
 - [evaluar.ts](../../../scripts/search/evaluar.ts) · 62 líneas — Prueba de calidad con preguntas reales sobre el patrimonio. Cada pregunta tiene el documento que debe aparecer.
 - [rastrear.ts](../../../scripts/search/rastrear.ts) · 253 líneas — Rastreador del patrimonio de información. Recorre los repositorios configurados (solo lectura) y los chats guardados en PostgreSQL, y escribe el índice del buscador.
+
+## scripts/traduccion
+
+- [comprueba.ts](../../../scripts/traduccion/comprueba.ts) · 74 líneas · 1 prueba — Comprueba las traducciones: que no falte ni sobre ninguna, que lleven las mismas variables y que tengan sus plurales. Dentro: `lee`, `compara`, `pedidosDeLaWeb`, `catalogos`, `catalogo`.
+- [inventario.ts](../../../scripts/traduccion/inventario.ts) · 39 líneas — Cuenta los textos en español que ve la persona, archivo por archivo, leyendo el código de verdad y no líneas sueltas.
 
 ## scripts/transversal
 
