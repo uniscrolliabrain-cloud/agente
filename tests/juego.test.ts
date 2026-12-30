@@ -224,6 +224,12 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.deepEqual(tres.personas.map((p: any) => [p.nombre, p.dirige, p.rotulo]).sort(), [["Hijo", false, undefined], ["Madre", true, "Mamá"], ["Padre", true, undefined]]);
   assert.deepEqual(tres.mensajes.map((m: any) => m.texto), ["¿Jugamos?"], "el chat de antes sigue ahí");
   assert.deepEqual(tres.avisos, []);
+  // Quien la preparó puede haber entrado antes con la primera contraseña: al cambiarla ella, esa sesión se cierra y la vieja no vale.
+  const preparando = await entraCon(invitada.json.direccion, "clave-de-la-madre-1");
+  assert.deepEqual((await pide("/api/cuenta/clave", madre.token, "POST", { actual: "clave-de-la-madre-1", nueva: "solo-la-sabe-ella-2" })).json.ok, true);
+  assert.equal((await pide("/api/juego/casa", preparando.token)).status, 401); assert.equal((await pide("/api/juego/casa", madre.token)).status, 200);
+  assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: invitada.json.direccion, clave: "clave-de-la-madre-1" })).status, 401);
+  await entraCon(invitada.json.direccion, "solo-la-sabe-ella-2");
   // Los dos cuidan del menor; ninguno ve ni toca lo del otro.
   assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, madre.token)).status, 200);
   assert.equal((await pide("/api/juego/casa/agentes/maya", madre.token)).status, 200);
