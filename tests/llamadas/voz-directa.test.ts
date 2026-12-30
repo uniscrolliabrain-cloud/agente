@@ -16,7 +16,7 @@ const until = async (ok: () => boolean, what: string) => { for (let i = 0; i < 2
 const LOUD = Buffer.alloc(320, 0x20);
 
 /** El servidor de verdad con un OpenRouter de mentira. `refuse`: contesta ese código en vez de abrir. */
-async function room(t: TestContext, options: { refuse?: number; notes?: VozDirectaDeps["notes"]; key?: string; ear?: boolean } = {}) {
+async function room(t: TestContext, options: { refuse?: number; notes?: VozDirectaDeps["notes"]; key?: string; ear?: boolean; cap?: number } = {}) {
   const seen: { url: string; key: string; got: Json[]; send: (event: object) => void; closed: boolean }[] = [];
   const far = createServer(), sockets = new WebSocketServer({ noServer: true });
   far.on("upgrade", (req, socket, head) => {
@@ -32,7 +32,7 @@ async function room(t: TestContext, options: { refuse?: number; notes?: VozDirec
       seen.push(one);
     });
   });
-  const sessions = new Sesiones(), asked: Json[] = [], state = { founder: true };
+  const sessions = new Sesiones(options.cap ?? 5), asked: Json[] = [], state = { founder: true };
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
   app.use("*", async (c, next) => { c.set("owner", c.req.header("x-user") ?? "u1"); c.set("ctx", { tenantId: "agntia" }); await next(); });
   app.onError((e, c) => c.json({ error: e.message }, (e instanceof AppError ? e.status : 422) as 422));
@@ -203,4 +203,15 @@ test("a Agntia se le pasan las palabras de la persona; si falla, la voz sabe que
   assert.match(JSON.parse(String(r.plugs[0]!.sent[1])).text, /No consta que se haya hecho nada/);
   assert.equal(r.charla.view.asking, false);
   await until(() => r.state.whispers.length > 0, "apuntes"); assert.equal(r.state.whispers[0], "Sí, ese día");
+});
+
+/** TOPE_DIRECTO_V1 */
+test("lo gastado en una llamada cuenta para el tope del día, y con el tope no se abre otra", async (t) => {
+  const r = await room(t, { cap: 0.5 }), one = await r.call("muse");
+  one.far.send({ type: "openrouter.session.cost", cost_dollars: 0.6 });
+  await until(() => one.events.some((event) => event.type === "cost"), "coste");
+  one.ws.close();
+  await until(() => one.far.closed, "cierre");
+  assert.equal((await r.post("/abrir", { voice: "muse" })).status, 429);
+  assert.equal((await r.post("/abrir", { voice: "muse" }, "u2")).status, 200, "el tope es de cada persona");
 });

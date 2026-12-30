@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.229 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.256 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -38,7 +38,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [AttachmentPreview.tsx](../../../apps/web/src/components/AttachmentPreview.tsx) · 42 líneas · ningún archivo lo importa — Vista de un adjunto. Dentro: `AttachmentPreview`.
 - [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 73 líneas · lo usan 25 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
 - [BrowserPushSetting.tsx](../../../apps/web/src/components/BrowserPushSetting.tsx) · 63 líneas · lo usa SettingsMenu.tsx — Deja elegir si este navegador muestra avisos al cerrar la aplicación. Dentro: `BrowserPushSetting`.
-- [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 104 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
+- [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 110 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
 - [CallTimes.tsx](../../../apps/web/src/components/CallTimes.tsx) · 25 líneas · lo usan 2 — Dónde se van los segundos de cada respuesta. Se enciende en Ajustes Voces y caras. Dentro: `CopyTimes`, `CallTimes`.
 - [ChatErrorNotice.tsx](../../../apps/web/src/components/ChatErrorNotice.tsx) · 15 líneas · lo usan 3 — Aviso único para el chat completo y el panel. Dentro: `ChatErrorNotice`.
 - [ChatInput.tsx](../../../apps/web/src/components/ChatInput.tsx) · 364 líneas · lo usan 2 — Caja donde se escribe o dicta el mensaje. Dentro: `ChatInput`.
@@ -58,7 +58,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 55 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
-- [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 281 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
+- [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 302 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
 - [MessageBubble.tsx](../../../apps/web/src/components/MessageBubble.tsx) · 96 líneas · lo usa MessageList.tsx — Un mensaje del chat clásico.
 - [MessageList.tsx](../../../apps/web/src/components/MessageList.tsx) · 57 líneas · lo usa ChatPanel.tsx — Lista de mensajes del chat clásico. Dentro: `MessageList`.
 - [MobileAudioNote.tsx](../../../apps/web/src/components/MobileAudioNote.tsx) · 42 líneas · lo usa SidebarChat.tsx — Nota de voz en el móvil. Dentro: `MobileAudioNote`, `AudioNote`.

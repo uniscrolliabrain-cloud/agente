@@ -2,6 +2,8 @@
 // tres tarda entre 4 y 15. Si a los cuatro segundos no ha empezado, se pide otra vez y vale la primera que abra.
 // Se decide antes de leer nada: ninguna palabra ni herramienta ha salido todavía, así que no se repite ningún efecto.
 export const SECOND_TRY_MS = 4000;
+/** En una llamada, cuatro segundos callado ya es demasiado: se pide otra vez antes. Cuesta como mucho una petición de más. */
+export const CALL_SECOND_TRY_MS = 1500;
 
 export async function openStream<T extends { stream: ReadableStream<unknown> }>(open: (signal: AbortSignal) => PromiseLike<T>, signal: AbortSignal, afterMs = SECOND_TRY_MS): Promise<T> {
   signal.throwIfAborted();

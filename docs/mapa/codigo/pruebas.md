@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-828 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+829 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -423,7 +423,7 @@
 - [response-format.test.ts](../../../tests/response-format.test.ts) · 4 — inline formatting preserves the surrounding response
 - [retry.test.ts](../../../tests/retry.test.ts) · 7 — retryWithBackoff reintenta y termina con éxito
 - [search-engine.test.ts](../../../tests/search-engine.test.ts) · 12 — las tildes y la ñ son letras, no separadores
-- [segundo-intento.test.ts](../../../tests/segundo-intento.test.ts) · 5 — si empieza a tiempo no se pide dos veces
+- [segundo-intento.test.ts](../../../tests/segundo-intento.test.ts) · 6 — si empieza a tiempo no se pide dos veces
 - [sin-adivinar-empresa.test.ts](../../../tests/sin-adivinar-empresa.test.ts) · 3 — quien no tiene empresa no cae en el cajón común
 - [slow-nota-mal-escrita.test.ts](../../../tests/slow-nota-mal-escrita.test.ts) · 3 — una respuesta cortada se vuelve a pedir y la nota no se pierde
 - [slow-optional-dimensions.test.ts](../../../tests/slow-optional-dimensions.test.ts) · 4 — una estimación opcional mal escrita queda vacía y la nota se conserva
@@ -901,10 +901,11 @@
 - [servidor.test.ts](../../../tests/llamadas/servidor.test.ts) · 1 — cada profesional llama con su voz y su cara, y las llaves no salen
 - [simli.test.ts](../../../tests/llamadas/simli.test.ts) · 3 — pasa de 24 a 16 kHz sin cambiar el tono, sin cortes entre trozos y sin colar lo que no…
 - [tiempos.test.ts](../../../tests/llamadas/tiempos.test.ts) · 3 — los tramos suman el total, desde que se calla hasta que se oye
+- [voces-modelo-y-turnos.test.ts](../../../tests/llamadas/voces-modelo-y-turnos.test.ts) · 8 — solo se usa la voz de pago si se elige; se pide en PCM y la llave no sale
 - [voz-directa-contexto.test.ts](../../../tests/llamadas/voz-directa-contexto.test.ts) · 1 — los apuntes salen de la empresa y de la conversación de verdad
-- [voz-directa.test.ts](../../../tests/llamadas/voz-directa.test.ts) · 10 — solo entra el fundador, la llave nunca sale y se apaga con VOZ_DIRECTA=0
+- [voz-directa.test.ts](../../../tests/llamadas/voz-directa.test.ts) · 11 — solo entra el fundador, la llave nunca sale y se apaga con VOZ_DIRECTA=0
 - [voz-propia.test.ts](../../../tests/llamadas/voz-propia.test.ts) · 10 — solo hay voces propias: ni la lista ni quien no ha elegido usan ElevenLabs
-- [voz.test.ts](../../../tests/llamadas/voz.test.ts) · 14 — cambia de uno a otro varias veces seguidas: cada uno con su voz y su cara
+- [voz.test.ts](../../../tests/llamadas/voz.test.ts) · 23 — cambia de uno a otro varias veces: cada uno con su voz y su cara
 
 ## tests/load
 

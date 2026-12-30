@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Memoria y mente
 
-Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.444 líneas. [Volver al mapa](../CODIGO.md).
+Qué recuerda un agente, qué lleva en la cabeza al responder y cómo analiza después. 78 archivos, 11.447 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -49,7 +49,7 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [memory.ts](../../../apps/server/src/engine/cognition/v2/memory.ts) · 168 líneas · lo usan 2 · 4 pruebas — Memoria: guarda recuerdos con versión y su fuente. Dentro: `FiveMemories`.
 - [meta-receipt.ts](../../../apps/server/src/engine/cognition/v2/meta-receipt.ts) · 12 líneas · lo usa projector.ts · 1 prueba — Convierte un análisis terminado en una pista para la conversación. Dentro: `terminalMetaHint`.
 - [notes.ts](../../../apps/server/src/engine/cognition/v2/notes.ts) · 59 líneas · lo usa cognition-v2-routes.ts · 1 prueba — Lo que los agentes recuerdan de una persona, en sus manos: verlo, corregirlo, tenerlo a mano y olvidarlo. Dentro: `listNotes`, `changeNote`, `forgetNote`, `Note`.
-- [open-stream.ts](../../../apps/server/src/engine/cognition/v2/open-stream.ts) · 28 líneas · lo usa provider.ts · 1 prueba — El proveedor deja a veces una petición en cola: la mitad empieza en un segundo y una de cada tres tarda entre 4 y 15. Dentro: `SECOND_TRY_MS`, `openStream`.
+- [open-stream.ts](../../../apps/server/src/engine/cognition/v2/open-stream.ts) · 30 líneas · lo usa provider.ts · 1 prueba — El proveedor deja a veces una petición en cola: la mitad empieza en un segundo y una de cada tres tarda entre 4 y 15. Dentro: `SECOND_TRY_MS`, `CALL_SECOND_TRY_MS`, `openStream`.
 - [opinions.ts](../../../apps/server/src/engine/cognition/v2/opinions.ts) · 44 líneas · lo usan 2 — La persona dice si una respuesta le sirvió. Dentro: `opinionsOf`, `giveOpinion`, `Opinion`.
 - [presenter.ts](../../../apps/server/src/engine/cognition/v2/presenter.ts) · 15 líneas · lo usa cognition-v2-routes.ts — Cuenta en qué punto va un trabajo de Slow. Dentro: `presentCognitiveJourney`.
 - [professional-prompt.ts](../../../apps/server/src/engine/cognition/v2/professional-prompt.ts) · 214 líneas · lo usan 2 · 4 pruebas — Escribe lo que recibe el modelo: quién es el profesional, con quién habla y dónde. Dentro: `renderAuthenticatedHumanContext`, `renderAuthorizedWorkspaceReference`, `renderPublishedProfessionalContext`, `professionalContextQuery`, `recordProfessionalPrompt`.
@@ -71,7 +71,7 @@ La mente V2: escuchar, preparar contexto, responder, analizar y recordar.
 - [response-edit-source.ts](../../../apps/server/src/engine/cognition/v2/response-edit-source.ts) · 65 líneas · lo usan 2 — Comprueba que el trozo señalado es de esa respuesta. Dentro: `responseReceiptReferenceSchema`, `resolveResponseEditSource`, `ResponseEditIntent`, `ResponseEditSourceReader`.
 - [rls.ts](../../../apps/server/src/engine/cognition/v2/rls.ts) · 92 líneas · lo usan 20 · 2 pruebas — Separa las tablas de memoria por empresa en la base de datos. Dentro: `cognitionTables`, `longitudinalTables`, `voiceTables`, `cyberTables`, `installCognitionRls`.
 - [runtime-outcome.ts](../../../apps/server/src/engine/cognition/v2/runtime-outcome.ts) · 40 líneas · lo usan 5 · 1 prueba — Apunta cómo acabó un trabajo de análisis. Dentro: `RuntimeOutcomeProjector`.
-- [runtime.ts](../../../apps/server/src/engine/cognition/v2/runtime.ts) · 1076 líneas · lo usan 17 · 31 pruebas — La mente V2 de un turno: escucha, prepara contexto, responde y encarga el análisis. Pieza central. Dentro: `CognitionV2Runtime`.
+- [runtime.ts](../../../apps/server/src/engine/cognition/v2/runtime.ts) · 1077 líneas · lo usan 17 · 31 pruebas — La mente V2 de un turno: escucha, prepara contexto, responde y encarga el análisis. Pieza central. Dentro: `CognitionV2Runtime`.
 - [slow-observation.ts](../../../apps/server/src/engine/cognition/v2/slow-observation.ts) · 136 líneas · lo usa runtime.ts · 3 pruebas — Decide qué parte de una conversación merece un análisis de Slow. Dentro: `isCourtesy`, `completedTurnPrompt`, `SlowObservationBridge`, `CompletedTurnContext`.
 - [slow.ts](../../../apps/server/src/engine/cognition/v2/slow.ts) · 518 líneas · lo usan 13 · 20 pruebas — Cola de Slow: analiza sin prisa y saca notas de lo hablado. Dentro: `urgencyOf`, `splitSlowCatalog`, `RulesClassifier`, `SlowCognitionQueue`, `KnownNote`.
 - [sources.ts](../../../apps/server/src/engine/cognition/v2/sources.ts) · 57 líneas · lo usan 2 · 1 prueba — En qué se apoya cada respuesta: los documentos y notas que el agente tenía delante y que ella repite. Dentro: `restsOn`, `answersFrom`, `turnSources`, `TurnSource`, `TurnAnswer`.
