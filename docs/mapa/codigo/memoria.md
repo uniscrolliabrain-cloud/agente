@@ -9,7 +9,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 
 - [learning.ts](../../../apps/server/src/engine/learning.ts) · 36 líneas · lo usa service.ts — Guarda hechos aprendidos sin repetirlos. Dentro: `LearningService`.
 - [memory.ts](../../../apps/server/src/engine/memory.ts) · 494 líneas · lo usan 8 · 7 pruebas — Memoria clásica: guardar, recordar por significado y olvidar. Dentro: `PROFILE_FACTS_COLLECTION`, `PRIVATE_MEMORIES_COLLECTION`, `publishProfileFact`, `currentProfileFacts`, `MemoryService`.
-- [rag.ts](../../../apps/server/src/engine/rag.ts) · 691 líneas · lo usan 18 · 17 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
+- [rag.ts](../../../apps/server/src/engine/rag.ts) · 691 líneas · lo usan 19 · 18 pruebas — Buscador por significado y por palabras en los documentos de la empresa. Dentro: `RAG_INGEST_CONCURRENCY`, `RAG_MAX_CHUNKS_PER_SOURCE`, `chunkText`, `computeIdf`, `bm25WithIdf`.
 
 ## apps/server/src/engine/cognition/chromatic
 

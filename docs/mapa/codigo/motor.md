@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Motor de trabajo
 
-Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 107 archivos, 21.306 líneas. [Volver al mapa](../CODIGO.md).
+Tareas, procedimientos, planificador, permisos, datos de empresa, modelos y WhatsApp. 107 archivos, 21.307 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/engine
 
@@ -45,7 +45,7 @@ Motor: tareas, procedimientos, memoria clásica, modelos y WhatsApp.
 - [state-machines.ts](../../../apps/server/src/engine/state-machines.ts) · 59 líneas · lo usan 5 — Guarda las reglas de estados de cada empresa. Dentro: `StateMachineRegistry`.
 - [task-board-read.ts](../../../apps/server/src/engine/task-board-read.ts) · 56 líneas · lo usa routes.ts · 1 prueba — Lista de tareas para el tablero, por páginas y con permiso. Dentro: `readTaskBoard`.
 - [task-plans.ts](../../../apps/server/src/engine/task-plans.ts) · 52 líneas · lo usa service.ts · 1 prueba — Pasos previstos para cada tipo de tarea. Dentro: `DEFAULT_PLANS`, `planForKind`, `TaskKind`.
-- [tenant-records.ts](../../../apps/server/src/engine/tenant-records.ts) · 301 líneas · lo usa migrate-vertical-slice-records.ts · 1 prueba — Lee y guarda registros comprobando siempre la empresa. Dentro: `RECORD_KINDS`, `scopeOfKind`, `isClassified`, `recordOwner`, `parseRecordOwner`.
+- [tenant-records.ts](../../../apps/server/src/engine/tenant-records.ts) · 302 líneas · lo usa migrate-vertical-slice-records.ts · 1 prueba — Lee y guarda registros comprobando siempre la empresa. Dentro: `RECORD_KINDS`, `scopeOfKind`, `isClassified`, `recordOwner`, `parseRecordOwner`.
 - [tenant.ts](../../../apps/server/src/engine/tenant.ts) · 410 líneas · lo usan 37 · 87 pruebas — El único sitio donde se averigua la empresa. Dentro: `TenantService`, `assertNotHardcodedTenantId`, `TenantMembership`, `TenantResolution`, `TenantState`.
 - [transaction.ts](../../../apps/server/src/engine/transaction.ts) · 76 líneas · lo usa service.ts — Ayudas para guardar varias cosas de una vez. Dentro: `withTransaction`, `upsertIdempotent`, `withIdempotency`.
 - [user-presence.ts](../../../apps/server/src/engine/user-presence.ts) · 61 líneas · lo usan 3 · 1 prueba — Sabe si hay alguien delante: sin nadie, no se gasta. Dentro: `asksForWork`, `pauseAfterMs`, `UserPresence`.
@@ -86,7 +86,7 @@ Permisos de lectura y escritura, dato a dato.
 
 - [field-filter.ts](../../../apps/server/src/engine/authz/field-filter.ts) · 107 líneas · lo usa app.ts · 1 prueba — Quita los campos que esa persona no puede ver. Dentro: `defaultFieldPolicies`, `FieldFilter`.
 - [human-authority.ts](../../../apps/server/src/engine/authz/human-authority.ts) · 36 líneas · lo usa app.ts · 1 prueba — Averigua el rol actual de una persona en la empresa. Dentro: `createHumanRoleResolver`.
-- [pdp.ts](../../../apps/server/src/engine/authz/pdp.ts) · 173 líneas · lo usan 28 · 10 pruebas — Decide si una persona o agente puede hacer algo; ante la duda, no. Dentro: `PolicyDecisionPoint`, `PolicyContext`, `PolicyTarget`, `AuthzDeps`, `PolicyDeps`.
+- [pdp.ts](../../../apps/server/src/engine/authz/pdp.ts) · 173 líneas · lo usan 29 · 11 pruebas — Decide si una persona o agente puede hacer algo; ante la duda, no. Dentro: `PolicyDecisionPoint`, `PolicyContext`, `PolicyTarget`, `AuthzDeps`, `PolicyDeps`.
 - [pep.ts](../../../apps/server/src/engine/authz/pep.ts) · 37 líneas · lo usa app.ts · 1 prueba — Añade a cada petición quién es y qué permisos tiene. Dentro: `authzMiddleware`, `AuthzMiddlewareOptions`.
 - [policies.ts](../../../apps/server/src/engine/authz/policies.ts) · 27 líneas · lo usa app.ts · 3 pruebas — Permisos por defecto de cada rol. Dentro: `buildPoliciesFromAgentRole`, `defaultPolicies`.
 - [tenant-permissions.ts](../../../apps/server/src/engine/authz/tenant-permissions.ts) · 118 líneas · lo usan 5 · 2 pruebas — Permisos por actor dentro de una empresa. Dentro: `TENANT_ROLES`, `TENANT_PERMISSIONS`, `isTenantRole`, `permissionsFor`, `can`.
