@@ -899,13 +899,14 @@ export async function createApp(
   // CUENTA_AGNTIA_V1 y ESPACIO_V1 - la cuenta de cada persona, su Drive y su perfil, dentro de la empresa de la sesión.
   const inTenant = () => { const scope = currentTenantScope(); if (!scope) throw new AppError("Falta la empresa", 403); return scope.tenantId; };
   const memberOf = async (id: string, tenantId: string) => Boolean(await tenantService.findMembership(id, tenantId)) && (await users.getById(id))?.active !== false;
-  const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace,
+  const accounts = new Accounts({ db, users, tenants: tenantService, config, domain: accountDomain(config.publicUrl), afterLogin: ensureOwnerWorkspace, familia: (tenantId) => esJuego(db, tenantId),
     mailbox: async (ownerId, tenantId, local, user) => { if (mail && tenantId === mail.options.tenantId) await mail.createBox(await mail.viewer(ownerId), { direccion: local, name: user.name, kind: "persona", members: [user.id] }); } });
-  // JUEGO_V1 - solo en el espacio de juegos: quien dirige ve, sin poder cambiarlo, lo que guarda la persona menor.
+  // JUEGO_V1 - solo en el espacio de juegos: quien dirige ve, sin poder cambiarlo, lo que guarda quien no dirige. Lo de otra persona que dirige, no.
   const aCargoDe = async (quien: string): Promise<string[]> => {
     const tenantId = inTenant();
     if (!await esJuego(db, tenantId) || (await tenantService.findMembership(quien, tenantId))?.role !== "owner") return [];
-    return (await accounts.all(tenantId)).map((a) => a.userId).filter((id) => id !== quien);
+    const ids = (await accounts.all(tenantId)).map((a) => a.userId), papeles = await Promise.all(ids.map((id) => tenantService.findMembership(id, tenantId)));
+    return ids.filter((id, i) => id !== quien && papeles[i]?.role === "member");
   };
   // MT3 DAMASK_DRIVE_V1 - los archivos elegidos guardan versiones en Damask; Drive sigue mandando.
   const damaskDriveRef: { actual?: DamaskDrive } = {};
@@ -1352,6 +1353,8 @@ export async function createApp(
   agent.companyTools = companyTools;
   // CUIDADO_JUEGO_V1 - se avisa a quien dirige sin copiar lo escrito: lo de Maya y Gonzo lo lee en los chats.
   const avisaDeCuidado = async (tenantId: string, owner: string, peligro: boolean, a: { quien: string; clave: string; chat?: string }) => {
+    // Lo que escribe quien dirige es suyo: no se le cuenta a nadie.
+    if ((await tenantService.findMembership(owner, tenantId))?.role === "owner") return;
     const cuentas = (await accounts.all(tenantId)).filter((a) => a.userId !== owner), nombre = (await users.getById(owner))?.name ?? "Alguien";
     const titulo = a.chat ? peligro ? "Mira este chat cuanto antes" : "Mira este chat" : peligro ? "Habla con esta persona cuanto antes" : "Aviso del juego";
     const texto = a.chat ? `${nombre} ha escrito a ${a.quien} algo que conviene que leas. Está en sus chats.` : `${nombre} le ha dicho algo delicado a ${a.quien}, un personaje del juego. Esas charlas no se guardan: pregúntale cómo está.`;
@@ -1492,7 +1495,7 @@ export async function createApp(
     const videoFile = /^\/video\/projects\/[a-f0-9]{32}\/(?:assets\/[a-f0-9]{32}\/frames\/\d{1,5}(?:\.\d)?|covers\/[0-2]\.png|renders\/[a-f0-9]{32}\/(?:podcast|clip-\d{2})\.(?:mp4|srt|ass))$/;
     const videoDelete = /^\/video\/projects\/[a-f0-9]{32}$/;
     const videoBrandPut = /^\/video\/brand$/;
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const get = /^(?:\/(?:health|model-catalog|open-models|chats|tools|controls|loop|terminals|video)|\/video\/(?:brand|styles)|\/video\/projects\/[a-f0-9]{32}(?:\/uploads\/[a-f0-9]{32}|\/changes|\/texts|\/shorts|\/covers|\/vision)?|\/terminals\/t-[a-f0-9]{8}\/(?:stream|events)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
     const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision|terminals|video\/projects)|\/video\/projects\/[a-f0-9]{32}\/(?:uploads|render|undo|remove-silences|captions|cancel|polish|clean-speech|shorts|see|auto-zoom|changes\/[a-zA-Z0-9_-]{1,80}\/(?:undo|apply))|\/terminals\/t-[a-f0-9]{8}\/(?:input|paste|say|resize|close|photo)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "DELETE" && videoDelete.test(path) || method === "PUT" && videoBrandPut.test(path) || (method === "GET" ? get.test(path) || videoFile.test(path) : method === "POST" && post.test(path)))) {
@@ -2164,6 +2167,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   });
   const { documentReadRoutes } = await import("./document-read-routes.ts");
   app.route("/api/documents", documentReadRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, files));
+  const { PapeleraArchivos, papeleraRoutes } = await import("./papelera-archivos.ts");
+  app.route("/api/papelera", papeleraRoutes(new PapeleraArchivos({ db: tdb, files, rag })));
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;

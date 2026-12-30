@@ -1,15 +1,16 @@
 // CAMPUS_V1 - el panel del mapa: tocas un sitio y apareces allí. Dos vistas, el campus y todo el mundo. También cambia la hora del día.
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { dibujaMapa } from "./mapa";
 import { CASAS } from "./orilla-datos";
 import { dibujaMundo, destinoEn, sitiosDelMundo, type Destino } from "../viaje";
 import { dentroCampus, ORIGEN, zona } from "./plano";
 
 interface Vida { id: string; nombre: string; hace: string; sitio: string; duerme: boolean; desde: number }
-export interface MotorMapa { campus: { llegar(id: string): { x: number; z: number; ry: number }; vidas(): { ahora: Vida[]; hoy: Vida[] }; juntoA(id: string): { x: number; z: number; ry: number } | null } | null; setHour(h: number): void; playerAt(): { x: number; z: number; ry?: number } }
+export interface MotorMapa { campus: { llegar(id: string): { x: number; z: number; ry: number }; vidas(): { ahora: Vida[]; hoy: Vida[] }; juntoA(id: string): { x: number; z: number; ry: number } | null } | null; conCiudad?: boolean; setHour(h: number): void; playerAt(): { x: number; z: number; ry?: number } }
 export const HORAS = [["Mañana", 8.5], ["Día", 11], ["Atardecer", 18.7], ["Noche", 22]] as const;
 export function MapaCampus({ motor, seed, piezas, viajar, cerrar }: { motor: MotorMapa; seed: number; piezas: readonly { x: number; z: number }[]; viajar: (d: Destino) => void; cerrar: () => void }) {
-  const ref = useRef<HTMLCanvasElement>(null), donde = useRef<((px: number, py: number) => Destino | null) | null>(null), [mundo, setMundo] = useState(() => { const p = motor.playerAt(); return !dentroCampus(p.x, p.z); }), [sitios] = useState(() => sitiosDelMundo(seed, true)), [vidas] = useState(() => motor.campus?.vidas() ?? { ahora: [], hoy: [] });
+  const ref = useRef<HTMLCanvasElement>(null), donde = useRef<((px: number, py: number) => Destino | null) | null>(null), [mundo, setMundo] = useState(() => { const p = motor.playerAt(); return !dentroCampus(p.x, p.z); }), [sitios] = useState(() => sitiosDelMundo(seed, true, motor.conCiudad)), [vidas] = useState(() => motor.campus?.vidas() ?? { ahora: [], hoy: [] });
   useEffect(() => { const c = ref.current; if (!c) return; const w = Math.min(1400, Math.round(c.clientWidth * Math.min(2, window.devicePixelRatio || 1))) || 700; c.width = w; c.height = mundo ? w : Math.round(w * 0.8); const q = motor.playerAt(), yo = { x: q.x, z: q.z, ry: q.ry ?? 0 };
     if (mundo) { const en = dibujaMundo(c, seed, sitios, true, yo); donde.current = (px, py) => { const p = en(px, py); return destinoEn(seed, sitios, p.x, p.z, p.radio, piezas); }; }
     else { const en = dibujaMapa(c, { jugador: yo }); donde.current = (px, py) => { const p = en(px, py); return p.zona ? { nombre: zona(p.zona).nombre, ...motor.campus!.llegar(p.zona) } : destinoEn(seed, [], p.x + ORIGEN.x, p.z + ORIGEN.z, 0, piezas); }; }
@@ -18,7 +19,7 @@ export function MapaCampus({ motor, seed, piezas, viajar, cerrar }: { motor: Mot
   const con = (id: string) => { const l = motor.campus?.juntoA(id); if (l) viajar({ nombre: "", ...l }); }, hora = (m: number) => `${Math.floor((m % 1440) / 60)}:${String(m % 60).padStart(2, "0")}`;
   return (
     <section className="gm-panel" aria-label="Mapa">
-      <header><h2>Mapa</h2><button type="button" onClick={cerrar} aria-label="Cerrar">✕</button></header>
+      <header><h2>Mapa</h2><button type="button" onClick={cerrar} aria-label="Cerrar la cortina"><X size={20} /></button></header>
       <div className="gm-row" role="group" aria-label="Qué mapa ver"><button type="button" className={mundo ? "gm-main" : "gm-soft"} aria-pressed={mundo} onClick={() => setMundo(true)}>Todo el mundo</button><button type="button" className={mundo ? "gm-soft" : "gm-main"} aria-pressed={!mundo} onClick={() => setMundo(false)}>Campus</button></div>
       <canvas ref={ref} role="img" aria-label="Mapa. Toca un sitio para teletransportarte." style={{ width: "100%", aspectRatio: mundo ? "1" : "5 / 4", borderRadius: 14, display: "block", touchAction: "manipulation" }}
         onClick={(ev) => { const c = ev.currentTarget, r = c.getBoundingClientRect(), q = donde.current?.(((ev.clientX - r.left) * c.width) / r.width, ((ev.clientY - r.top) * c.height) / r.height); if (q) viajar(q); }} />

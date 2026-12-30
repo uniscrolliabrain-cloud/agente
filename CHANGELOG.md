@@ -4,6 +4,44 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Agntia Code: cualquier modelo, y el servidor entero en el terminal
+
+- En la rueda de Agntia Code se elige entre todos los modelos de OpenRouter que saben usar herramientas, con buscador, filtros (gratis, baratos, ven fotos) y lo que cuesta cada uno.
+- Se puede cambiar de modelo a mitad de un chat: vale desde el siguiente mensaje y no se pierde lo hablado. Ethical Hacker sigue siempre con su experto.
+- En el terminal «Servidor» el modelo puede leer, pero no escribir: ahí solo escribe el fundador.
+
+### Gaming: vida, dinero de juego y una ciudad
+
+- Cada jugador tiene su ficha: siete necesidades que bajan solo mientras juega, forma física, créditos del juego, corazón (se gana ayudando y no se compra), mochila, clubs y un sueño por pasos. Nadie muere: si no te cuidas, vas más lento.
+- Trabajos, deporte, cocina, huerto, reciclaje, arreglar y segunda mano. Al acabar, cada cosa enseña algo.
+- El servidor decide precios, saldos y tiempos y lo apunta todo en un libro de cuentas. Son créditos del juego: no se compran ni se retiran.
+- Los trece habitantes cobran, gastan y ahorran por cálculo, sin modelo de IA y sin trabajar mientras nadie juega.
+- Una ciudad al noroeste del campus: nueve locales, pisos, parque, La Mesa Común, autobús y cinco vecinos a los que acompañar.
+
+### Más de dos en el espacio de juegos (la voz con tres móviles reales, sin probar)
+
+- Quien dirige puede añadir a mamá, papá, una hija o un hijo desde **Mi cuenta**, con un enlace para que cada persona elija su contraseña. No se pierde nada de lo que había.
+- Quienes dirigen ven los dos lo del menor y reciben los avisos. Entre ellos no se ven los chats ni los archivos, ni se cambian la contraseña.
+- La portada, el chat y la sala del juego valen para tres o más.
+
+### El juego con cortinas de cristal (sin probar en un móvil real)
+
+- El mundo va en un marco y a cada lado hay una cortina curva de cristal. Se abre lo que quieras, del 0 al 100 %, y se queda donde la sueltas.
+- Los botones de siempre van en el borde curvo: tocar usa, mantener o deslizar cambia, y de arriba abajo gira la rueda.
+- La pantalla del juego no encoge: las cortinas pasan por encima y los mandos se apartan.
+- Dos micros abajo a la derecha: uno para el juego y otro, morado, para los agentes de tu empresa. Un toque lo deja escuchando; mantenerlo saca el teclado.
+- Pulsa un botón y sube un poco el dedo: sale su nombre. Quédate arriba y sale para qué sirve.
+- A la derecha, todas las aplicaciones del juego con buscador. A la izquierda, la charla.
+- Lo que dicen los personajes ya no sale sobre su cabeza: salen globos a la izquierda, y al tocarlos se abre la conversación.
+- Gonzo está en todos los mundos, contesta con su IA y habla con su voz.
+- Mapa, criaturas, misiones, sonido, juntos, personajes, rodaje, biblioteca y Construir llevan el mismo estilo, en claro y en oscuro.
+- Escribir un espacio o usar las flechas en un cuadro de texto ya no mueve al muñeco.
+
+### Borrar en la mediateca y en los archivos
+
+- Ya se puede borrar en la mediateca, en los archivos de la empresa y, desde Patrimonio, lo que viene de la mediateca.
+- Lo borrado va a una papelera: se recupera o se borra para siempre. Mientras está ahí, tus agentes no lo leen.
+
 ### Mesa de DJ dentro del juego (sin probar en un móvil real)
 
 - Botón «Mesa de DJ» en Gaming y en su menú: dos platos con scratch, tres bandas, filtro, efectos, SYNC, puntos, bucles, cascos y grabación de la sesión.

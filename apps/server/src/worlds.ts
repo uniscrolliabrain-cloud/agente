@@ -12,6 +12,7 @@ import { backgroundFailure } from "./log.ts";
 import { GameRooms } from "./game-room.ts";
 import { cuida } from "./juego-cuidado.ts";
 import { ownSpeech, ownVoices, type OwnService } from "./own-speech.ts";
+import { vidaRoutes } from "./vida.ts";
 
 /** MASTERMIND_V1 - capacidades que un personaje con IA puede usar en el mundo. */
 export const CHARACTER_CAPABILITIES = ["pista", "musica", "baile", "faro", "brillar", "seguir", "esperar", "llevar", "volver"] as const;
@@ -35,9 +36,11 @@ export interface WorldVoiceDeps {
   avisa?: (de: { tenantId: string; owner: string }, peligro: boolean, personaje: string) => Promise<void>;
   /** GRAN_MUNDO_V2 - salas de dos jugadores; se inyectan en las pruebas. */
   rooms?: GameRooms;
+  /** VIDA_V1 - el reloj de la vida del juego; se cambia en las pruebas. */
+  ahora?: () => number;
 }
 
-export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim() || "http://127.0.0.1:8810", fetch: transport = fetch, ownVoice, complete, avisa, rooms = new GameRooms() }: { db: Store; assetsUrl?: string; fetch?: typeof fetch } & WorldVoiceDeps) {
+export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim() || "http://127.0.0.1:8810", fetch: transport = fetch, ownVoice, complete, avisa, rooms = new GameRooms(), ahora }: { db: Store; assetsUrl?: string; fetch?: typeof fetch } & WorldVoiceDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>();
   const key = (tenantId: string) => `${tenantId}:${tenantId}`;
   const inCompany = <T,>(tenantId: string, work: () => Promise<T>) => withTenantRls(db, tenantId, work);
@@ -142,7 +145,7 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     if (JSON.stringify(input.datos ?? null).length > 60_000) throw new AppError("Ese mensaje es demasiado grande", 413);
     return c.json({ n: rooms.post(`${c.get("ctx").tenantId}:${code}`, input.de, input.tipo, input.datos ?? null) });
   });
-  /** VOZ_SALA_V1 - la voz de la sala cuando los dos móviles no se alcanzan. Pasa de largo: no se guarda ni se escribe en ningún sitio. */
+  /** VOZ_SALA_V1 - la voz de la sala cuando dos móviles no se alcanzan o hay más de dos. Pasa de largo: no se guarda ni se escribe en ningún sitio. */
   const HZ = [8000, 16000, 22050, 24000, 44100, 48000], quien = z.object({ de: roomId });
   app.post("/sala/:code/voz", async (c) => {
     const code = roomCode.parse(c.req.param("code")), { de, hz } = quien.extend({ hz: z.coerce.number().refine((n) => HZ.includes(n)) }).parse(c.req.query());
@@ -156,7 +159,7 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     const stream = new ReadableStream<Uint8Array>({
       start(out) {
         const give = (line: string) => { try { if ((out.desiredSize ?? 0) > -40) out.enqueue(text.encode(line)); } catch { fin(); } };
-        const calla = rooms.oye(`${c.get("ctx").tenantId}:${code}`, de, (hz, audio) => give(`data: ${hz} ${Buffer.from(audio).toString("base64")}\n\n`)), late = setInterval(() => give(": sigo\n\n"), 15_000); late.unref?.();
+        const calla = rooms.oye(`${c.get("ctx").tenantId}:${code}`, de, (hz, audio, habla) => give(`data: ${hz} ${Buffer.from(audio).toString("base64")} ${habla}\n\n`)), late = setInterval(() => give(": sigo\n\n"), 15_000); late.unref?.();
         fin = () => { clearInterval(late); calla(); }; give(": hola\n\n"); c.req.raw.signal.addEventListener("abort", () => fin(), { once: true });
       },
       cancel() { fin(); },
@@ -169,6 +172,8 @@ export function worldRoutes({ db, assetsUrl = process.env.WORLD_ASSETS_URL?.trim
     c.header("Cache-Control", "no-store");
     return c.json(rooms.since(`${c.get("ctx").tenantId}:${code}`, query.de, query.desde));
   });
+  // VIDA_V1 - la vida de cada jugador y el dinero del juego. Va antes de «/:id» para que no se tome por un mundo.
+  app.route("/vida", vidaRoutes({ db, ...(ahora ? { ahora } : {}) }));
   app.get("/:id", async (c) => {
     c.header("Cache-Control", "no-store");
     const owner = c.get("owner"), { tenantId } = c.get("ctx"), id = worldId.parse(c.req.param("id"));

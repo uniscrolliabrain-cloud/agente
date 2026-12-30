@@ -19,5 +19,6 @@ test("una muestra partida por la red se junta: la voz no se corta ni se vuelve r
 test("los botones de jugar son los de siempre", () => {
   const de = (f: string) => readFileSync(new URL(`../src/workspaces/world-studio-v1/${f}`, import.meta.url), "utf8"), mandos = de("PlayMode.tsx"), juego = de("live/GranMundo.tsx");
   for (const x of ["ws-exit", "Hablar por el micrófono", "Escribir un mensaje", "Usar o saltar"]) assert.ok(mandos.includes(x), x);
-  for (const x of ['className="gm-rail"', 'className="gm-corner"', 'className="gm-violet"', 'exitLabel="Construir"']) assert.ok(juego.includes(x), x);
+  // CORTINAS_V1: las barras fijas pasan a ser dos ruedas, pero cada botón sigue siendo el que se mantiene y se desliza.
+  for (const x of ["<Cortinas", "MorphingToolButton", 'exitLabel="Construir"']) assert.ok(juego.includes(x), x);
 });

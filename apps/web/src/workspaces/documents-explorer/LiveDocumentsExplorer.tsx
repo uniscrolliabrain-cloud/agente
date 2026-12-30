@@ -1,6 +1,6 @@
 // ARCHIVOS_V2 - los archivos de la empresa: buscar, filtrar por tipo y ver.
 import {useEffect,useRef,useState,useSyncExternalStore} from "react";
-import {FileText,Image as ImageIcon,Search} from "lucide-react";
+import {FileText,Image as ImageIcon,Search,Trash2} from "lucide-react";
 import {useAppBridge} from "../../lib/app-bridge";
 import {useLiveRefresh} from "../../hooks/useLiveRefresh";
 import {apiFetch,captureSession,ApiError,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
@@ -10,7 +10,9 @@ import {filterDocuments,formatName,formatSize,previewKind,type DocumentContent} 
 import {projectDocument} from "../../product/documents/projection";
 import {DocumentReader} from "../../product/documents/DocumentReader";
 import {Cabecera,Hoja,Pantalla} from "../piel-v1/Piel";
+import {AVISO_PAPELERA,tiraArchivo} from "../../api/papelera";
 import Acciones from "../piel-v1/Acciones";
+import Papelera from "../piel-v1/Papelera";
 import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 export default function LiveDocumentsExplorer(){
@@ -35,6 +37,7 @@ function ScopedDocuments(){
   }).catch(e=>{if(controller.signal.aborted||!session.isCurrent())return;if(request.quiet&&!(e instanceof ApiError&&e.status===403))return;setRows([]);setSelected(null);setCursor(null);setState("error");setError(e instanceof ApiError&&e.status===403?"No tienes permiso para ver los archivos.":"Ahora mismo no puedo leer los archivos.");});
   return()=>controller.abort();
  },[request,session]);
+ const [papelera,setPapelera]=useState(false);
  const selectedForRead=rows.find(x=>x.id===selected);
  const contentKey=state==="ready"&&selectedForRead?.contentSha256?JSON.stringify([selectedForRead.id,selectedForRead.contentSha256,selectedForRead.size,selectedForRead.mimeType]):null;
  const [loaded,setLoaded]=useState<{key:string;content:Read<DocumentContent>}|null>(null);
@@ -60,7 +63,7 @@ function ScopedDocuments(){
  const formats=[...new Set(rows.map(x=>formatName(x.mimeType)))].sort((a,b)=>a.localeCompare(b,"es"));
  const visible=filterDocuments(rows.map(projectDocument),{query,format,sort});
  const selectedRow=rows.find(x=>x.id===selected),detail=selectedRow?projectDocument(selectedRow):null;
- return <Pantalla className="es-root"><Cabecera title="Archivos" star onBack={()=>bridge?.go("apps")} action={null}/>
+ return <Pantalla className="es-root"><Cabecera title="Archivos" star onBack={()=>bridge?.go("apps")} action={<button type="button" className="pz-round" aria-label="Papelera" onClick={()=>setPapelera(true)}><Trash2 size={20}/></button>}/>
  {formats.length>1&&<nav className="es-tabs" aria-label="Tipo de archivo">{["",...formats].map(f=><button key={f} type="button" aria-current={format===f?"page":undefined} onClick={()=>setFormat(f)}>{f||"Todo"}</button>)}</nav>}
  <div className="es-body">
  {rows.length>0&&<><label className="es-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Buscar archivos" placeholder="Buscar archivos" value={query} onChange={e=>setQuery(e.target.value)}/></label>
@@ -73,6 +76,8 @@ function ScopedDocuments(){
  {cursor&&state!=="error"&&<div className="cu-more"><button type="button" className="pz-second" disabled={state==="loading"} onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>{state==="loading"?"Un momento…":"Ver más antiguos"}</button></div>}
  </div>
  {state==="ready"&&<Acciones nombre="los archivos" {...(bridge?{crear:{dice:"Subir a Drive",haz:()=>bridge.go("drive")}}:{})} cosas={visible.map(d=>({id:d.ref.id,nombre:d.name,detalle:`${formatName(d.mimeType)} · ${formatSize(d.size)}`}))}
+  borrar={{aviso:()=>AVISO_PAPELERA,haz:async id=>{await tiraArchivo(id);setRows(old=>old.filter(x=>x.id!==id));}}}
   enviar={id=>{const r=rows.find(x=>x.id===id)!;return{titulo:r.name,texto:`Está en los archivos de la empresa: «${r.name}».`,mime:r.mimeType,...(r.contentSha256?{archivo:async()=>new File([await apiFetch<Blob>("/api/documents/"+encodeURIComponent(r.id)+"/content?revision="+r.contentSha256,{documentRevision:r.contentSha256!})],r.name,{type:r.mimeType})}:{})};}}/>}
+ {papelera&&<Papelera onClose={()=>setPapelera(false)} onCambio={refresh}/>}
  {state==="ready"&&detail&&<Hoja title={detail.name} onClose={()=>setSelected(null)}><div className="cu-part"><DocumentReader item={detail} content={loaded&&loaded.key===contentKey?loaded.content:{state:"unavailable"}}/></div></Hoja>}</Pantalla>;
 }

@@ -82,11 +82,23 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
     const entra = await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion, clave });
     assert.equal(entra.status, 200); return { token: entra.json.token as string, id: entra.json.user.id as string };
   };
-  const padre = await entraCon(alta.json.dueno, "clave-del-padre-1"), hijo = await entraCon(alta.json.colaborador, "clave-del-hijo-1");
+  const padre = await entraCon(alta.json.dueno, "clave-del-padre-1");
+  let hijo = await entraCon(alta.json.colaborador, "clave-del-hijo-1");
   assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: alta.json.colaborador, clave: "clave-del-padre-1" })).status, 401);
   assert.equal((await tenants.findMembership(padre.id, "juego"))?.role, "owner");
   assert.equal((await tenants.findMembership(hijo.id, "juego"))?.role, "member");
   assert.equal(await tenants.findMembership(hijo.id, "agntia"), null);
+
+  // Si la contraseña de quien colabora no entra, quien dirige le da un enlace desde Mi perfil › Mi cuenta y elige otra.
+  assert.equal((await pide(`/api/cuenta/personas/${alta.json.dueno}/enlace`, hijo.token, "POST", {})).status, 403);
+  const enlace = await pide(`/api/cuenta/personas/${alta.json.colaborador}/enlace`, padre.token, "POST", {});
+  assert.equal(enlace.status, 200);
+  const estrena = await pide("/api/auth/agntia/estrenar", undefined, "POST", { token: enlace.json.enlace.split("#estrenar=")[1], clave: "otra-clave-del-hijo" });
+  assert.equal(estrena.status, 200);
+  assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: alta.json.colaborador, clave: "clave-del-hijo-1" })).status, 401);
+  assert.equal((await pide("/api/juego/casa", hijo.token)).status, 401, "el enlace cierra las sesiones de antes");
+  hijo = await entraCon(alta.json.colaborador, "otra-clave-del-hijo");
+  assert.equal((await pide("/api/juego/casa", hijo.token)).status, 200);
 
   // Cerrado en el servidor, también para quien dirige. Y no se puede saltar a Agntia.
   for (const quien of [padre, hijo]) {
@@ -206,7 +218,55 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const deCasa = await habla(founder.id, "agntia");
   assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
 
-  // Pararlo corta a los dos.
+  // FAMILIA_V1 - se suma otra persona al cargo, con su enlace, sin tocar lo que ya había. Mayúsculas y punto en la dirección dan igual.
+  const madreNueva = { nombre: "Madre", direccion: "Madre.Prueba", familia: { dirige: true, rotulo: "Mamá" } };
+  assert.equal((await pide("/api/cuenta", padre.token)).json.familia, true);
+  assert.equal((await pide("/api/cuenta", fundador)).json.familia, false);
+  assert.equal((await pide("/api/cuenta/personas", hijo.token, "POST", madreNueva)).status, 403);
+  assert.equal((await pide("/api/cuenta/personas", padre.token, "POST", { nombre: "Madre", direccion: "madre" })).status, 422, "hay que decir quién es");
+  assert.equal((await pide("/api/cuenta/personas", fundador, "POST", madreNueva)).status, 422, "en una empresa normal nadie entra dirigiendo");
+  const invitada = await pide("/api/cuenta/personas", padre.token, "POST", madreNueva);
+  assert.equal(invitada.status, 201, JSON.stringify(invitada.json)); assert.match(invitada.json.direccion, /^madre\.prueba@/);
+  const enlaceDe = (de: string, quien: { token: string }) => pide(`/api/cuenta/personas/${encodeURIComponent(de)}/enlace`, quien.token, "POST", {});
+  const otro = await enlaceDe(invitada.json.direccion, padre); assert.equal(otro.status, 200, "si pierde el enlace antes de entrar, se le da otro");
+  assert.equal((await pide("/api/auth/agntia/estrenar", undefined, "POST", { token: otro.json.enlace.split("#estrenar=")[1], clave: "clave-de-la-madre-1" })).status, 200);
+  const madre = await entraCon(` ${invitada.json.direccion.replace("madre.prueba", "MADRE.Prueba")} `, "clave-de-la-madre-1");
+  assert.equal((await tenants.findMembership(madre.id, "juego"))?.role, "owner");
+  const tres = (await pide("/api/juego/casa", madre.token)).json;
+  assert.deepEqual(tres.personas.map((p: any) => [p.nombre, p.dirige, p.rotulo]).sort(), [["Hijo", false, undefined], ["Madre", true, "Mamá"], ["Padre", true, undefined]]);
+  assert.deepEqual(tres.mensajes.map((m: any) => m.texto), ["¿Jugamos?"], "el chat de antes sigue ahí");
+  assert.deepEqual(tres.avisos, []);
+  // Quien la preparó puede haber entrado antes con la primera contraseña: al cambiarla ella, esa sesión se cierra y la vieja no vale.
+  const preparando = await entraCon(invitada.json.direccion, "clave-de-la-madre-1");
+  assert.deepEqual((await pide("/api/cuenta/clave", madre.token, "POST", { actual: "clave-de-la-madre-1", nueva: "solo-la-sabe-ella-2" })).json.ok, true);
+  assert.equal((await pide("/api/juego/casa", preparando.token)).status, 401); assert.equal((await pide("/api/juego/casa", madre.token)).status, 200);
+  assert.equal((await pide("/api/auth/agntia/entrar", undefined, "POST", { direccion: invitada.json.direccion, clave: "clave-de-la-madre-1" })).status, 401);
+  await entraCon(invitada.json.direccion, "solo-la-sabe-ella-2");
+  // Los dos cuidan del menor; ninguno ve ni toca lo del otro.
+  assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, madre.token)).status, 200);
+  assert.equal((await pide("/api/juego/casa/agentes/maya", madre.token)).status, 200);
+  const deMadre = await pide("/api/threads", madre.token, "POST", { title: "Cosas de mayores", agent: "lucas" });
+  assert.deepEqual((await pide("/api/juego/chats", padre.token)).json.personas.map((p: any) => p.nombre).sort(), ["Hijo", "Padre"]);
+  assert.equal((await pide(`/api/juego/chats/${madre.id}/${deMadre.json.id}`, padre.token)).status, 404);
+  assert.equal((await pide(`/api/juego/chats/${madre.id}/${deMadre.json.id}`, hijo.token)).status, 403);
+  const delaMadre = await doc(madre, "Notas de la madre");
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", madre.token)).json.items.map((i: any) => i.name), ["Mi plan"]);
+  assert.deepEqual((await pide("/api/drive?vista=compartidos", padre.token)).json.items.map((i: any) => i.name), ["Mi plan"]);
+  assert.equal((await pide(`/api/drive/${delaMadre}/documento?de=${madre.id}`, padre.token)).status, 404);
+  assert.equal((await pide(`/api/hojas/${miHoja}`, madre.token)).status, 404); assert.equal((await pide(`/api/hojas/${suHoja}`, madre.token)).status, 200);
+  for (const [de, quien] of [[invitada.json.direccion, padre], [alta.json.dueno, madre]] as const) {
+    assert.equal((await enlaceDe(de, quien)).status, 403);
+    assert.equal((await pide(`/api/cuenta/personas/${encodeURIComponent(de)}`, quien.token, "PATCH", { activa: false })).status, 409);
+  }
+  assert.equal((await enlaceDe(alta.json.colaborador, madre)).status, 200, "la contraseña del menor la ayudan los dos");
+  // Lo delicado del menor avisa a los dos; lo que escribe quien dirige, a nadie.
+  const antes = (await campana(padre)).length;
+  await habla(hijo.id, "juego", "me quiero morir", "m9");
+  assert.equal((await campana(padre)).length, antes + 1); assert.equal((await campana(madre)).length, 1);
+  await pide("/api/mundos/personaje", madre.token, "POST", { nombre: "Luna", mensaje: "quiero morirme" });
+  assert.equal((await campana(padre)).length, antes + 1);
+
+  // Pararlo corta a todos.
   await db.put("system", "tenant-state", { id: "juego", suspended: true });
-  for (const quien of [padre, hijo]) assert.equal((await pide("/api/threads", quien.token)).status, 403);
+  for (const quien of [padre, hijo, madre]) assert.equal((await pide("/api/threads", quien.token)).status, 403);
 });

@@ -4,7 +4,7 @@ import { useAttachments, type AttachmentItem } from "../../../shared/attachments
 import type { ChatAttachment } from "../../../types/api";
 const unavailableUpload = async (_file: File): Promise<ChatAttachment> => { throw new Error("Adjuntos no habilitados"); };
 export type CodeEngine="codex";
-export type CodeModel={id:string;label:string;provider:"openrouter";engines:readonly CodeEngine[];configured:boolean};
+export type CodeModel={id:string;label:string;provider:"openrouter";engines:readonly CodeEngine[];configured:boolean;/** Ve fotos. */ve?:boolean;/** Dólares por millón: lo que lee y lo que escribe. */entra?:number;sale?:number};
 const engines=["codex"] as const;
 export const previewModels:readonly CodeModel[]=[
 {id:"amazon/ergo-1.0",label:"Amazon Ergo",provider:"openrouter",engines,configured:false},
@@ -18,14 +18,6 @@ export const previewModels:readonly CodeModel[]=[
 export const ETHICAL_HACKER="agntia/ethical-hacker";
 export type CodeRunState="idle"|"running"|"continuing"|"approval"|"error";
 export type CodeSelection={model:string;engine:CodeEngine};
-export function CodeModelSelect({models,selection,onSelection,connected,disabled}:{models:readonly CodeModel[];selection:CodeSelection;onSelection:(value:CodeSelection)=>void;connected:boolean;disabled:boolean}) {
- return <select aria-label="Modelo" value={selection.model} disabled={disabled} onChange={event=>{
-  const model=models.find(item=>item.id===event.target.value);
-  if(!model?.engines.length)return;
-  const [firstEngine]=model.engines;
-  onSelection({model:model.id,engine:model.engines.includes(selection.engine)?selection.engine:firstEngine!});
- }}>{models.map(model=><option key={model.id} value={model.id} disabled={connected&&(!model.configured||!model.engines.length)}>{model.label}</option>)}</select>;
-}
 function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;busy:boolean}){
  const [preview,setPreview]=useState<string|null>(null);
  useEffect(()=>{

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, ChevronRight, CodeXml, Eye, FileText, FileType2, Gamepad2, HardDrive, Hammer, Infinity as Siempre, LogOut, MapPin, Menu, MessageCircleMore, Mountain, Play, Plus, Send, Settings2, Sheet, Ship, Sparkles, Star, Trees, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
-import { avisoLeido, leeCasa, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
+import { avisoLeido, leeCasa, nombres, rotulo, type Casa as Datos, type Mensaje, type Quien } from "../api/juego";
 import type { AppView } from "../components/SidebarV2";
 import { BrandMark } from "../components/BrandMark";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
@@ -66,7 +66,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, pantalla
     go: (vista, id) => { const va = vista === "elia" ? "maya" : PANTALLAS.find((p) => p === vista) ?? "mundo"; ir(va); if (id) setTarget({ view: vista, id }); },
   }), [target, ir, ajustes]);
 
-  const yo = casa?.personas.find((p) => p.id === casa.yo), dirige = yo?.dirige ?? false;
+  const yo = casa?.personas.find((p) => p.id === casa.yo), dirige = yo?.dirige ?? false, dirigen = casa?.personas.filter((p) => p.dirige).length ?? 0;
   const fila = ({ id, label, icon: Icon }: Entrada) => <button key={id} type="button" aria-current={sitio === id ? "page" : undefined} onClick={() => ir(id)}>{id === "maya" || id === "gonzo" ? <img src={CARAS[id]} alt="" /> : <Icon size={20} aria-hidden="true" />}<span>{label}</span>{id === "familia" && nuevo && <i role="img" aria-label="Mensajes nuevos" />}{id === "vigilar" && pendientes && <i role="img" aria-label="Avisos sin leer" />}</button>;
   const abajo: Entrada[] = [JUGAR[0]!, ...HABLAR, { id: "codigo", label: "Código", icon: CodeXml }];
 
@@ -80,7 +80,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, pantalla
             {JUGAR.map(fila)}
             <h2>Hablar</h2>{HABLAR.map(fila)}
             <h2>Mi espacio</h2>{ESPACIO.map(fila)}
-            {dirige && <><h2>Solo tú</h2>{DIRIGE.map(fila)}</>}
+            {dirige && <><h2>{dirigen > 1 ? "Solo quien dirige" : "Solo tú"}</h2>{DIRIGE.map(fila)}</>}
           </div>
           <footer><Cara persona={yo} size={38} /><span><b>{yo?.nombre ?? ""}</b><small>{dirige ? "Dirige el espacio" : "En línea"}</small></span><button type="button" className="jg-icono" aria-label="Ajustes" onClick={ajustes}><Settings2 size={19} /></button><button type="button" className="jg-icono" aria-label="Cerrar sesión" onClick={salir}><LogOut size={19} /></button></footer>
         </nav>
@@ -117,17 +117,17 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, ir, hablar, menu }: { n
     <div className="jg-mundo">
       <header className="jg-marca">
         <button type="button" className="jg-logo" aria-label="Abrir menú" onClick={menu}><BrandMark size={44} /></button>
-        <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>Nuestro mundo, tú y yo</p></div>
+        <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>{gente.length > 2 ? "Nuestro mundo, todos juntos" : "Nuestro mundo, tú y yo"}</p></div>
         <button type="button" className="jg-icono" aria-label={pendientes ? "Avisos sin leer" : nuevo ? "Mensajes nuevos" : "Mensajes"} onClick={() => ir(pendientes ? "vigilar" : "familia")}><Bell size={21} />{(nuevo || pendientes) && <i />}</button>
         <button type="button" className="jg-yo" aria-label="Mi perfil" onClick={() => ir("perfil")}><Cara persona={yo} size={44} /></button>
       </header>
       {fallo && <p className="jg-fallo" role="alert">{fallo}</p>}
-      <section className="jg-gente" aria-label="Quién está">
+      <section className="jg-gente" data-varios={gente.length > 2 || undefined} aria-label="Quién está">
         <UsersRound size={24} aria-hidden="true" /><div><b>Solo vosotros {gente.length || ""}</b><small><i />{gente.filter((p) => p.enLinea).length} en línea ahora</small></div>
-        <ul>{gente.map((p, i) => <li key={p.id}>{i > 0 && <Siempre className="jg-lazo" size={26} aria-hidden="true" />}<Cara persona={p} size={58} /><b>{p.nombre.split(" ")[0]}</b><small>{p.dirige ? "Papá 👑" : "Hijo 🎮"}</small></li>)}</ul>
+        <ul>{gente.map((p, i) => <li key={p.id}>{i > 0 && gente.length < 4 && <Siempre className="jg-lazo" size={26} aria-hidden="true" />}<Cara persona={p} size={58} /><b>{p.nombre.split(" ")[0]}</b><small>{rotulo(p)}</small></li>)}</ul>
       </section>
       <section className="jg-lago" style={{ backgroundImage: `url(${lago})` }}>
-        <em><Star size={13} fill="currentColor" aria-hidden="true" />NUESTRO MUNDO</em><h2>Lago del Bosque</h2><p>{gente.map((p) => p.nombre.split(" ")[0]).join(" y ")}{gente.length > 0 && ` • ${gente.length} jugadores`}</p>
+        <em><Star size={13} fill="currentColor" aria-hidden="true" />NUESTRO MUNDO</em><h2>Lago del Bosque</h2><p>{nombres(gente)}{gente.length > 0 && ` • ${gente.length} jugadores`}</p>
         <footer><div><span><MapPin size={14} aria-hidden="true" />Bosque • Lago • Atardecer</span><span aria-hidden="true"><Trees size={18} /><Mountain size={18} /><Ship size={18} /></span></div><button type="button" onClick={() => ir("gaming")}><Play size={22} fill="currentColor" aria-hidden="true" />Jugar</button></footer>
       </section>
       <div className="jg-dos">
@@ -137,7 +137,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, ir, hablar, menu }: { n
       <h2 className="jg-titulo">Tus agentes</h2>
       <div className="jg-dos">{agente("maya", "COLE", Sparkles, "Hablar", () => hablar("maya"), Send)}{agente("gonzo", "CÓDIGO", CodeXml, "Hablar", () => hablar("gonzo"), Send)}</div>
       <section className="jg-hoy">
-        <header><h2>Chat</h2>{otros[0] && <span>Solo tú y {otros[0].nombre.split(" ")[0]}</span>}</header>
+        <header><h2>Chat</h2>{otros.length > 0 && <span>Solo {nombres([{ nombre: "tú" }, ...otros])}</span>}</header>
         {casa && !casa.mensajes.length && <p className="jg-suave">Todavía no hay mensajes.</p>}
         {casa?.mensajes.slice(-2).map((m) => <Globo key={m.id} m={m} casa={casa} />)}
         <button type="button" className="jg-accion" onClick={() => ir("familia")}><MessageCircleMore size={17} aria-hidden="true" />Escribir</button>

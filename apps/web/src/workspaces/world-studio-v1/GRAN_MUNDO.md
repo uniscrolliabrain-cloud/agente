@@ -19,7 +19,9 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 80 pistas (60 MB) en IndexedDB |
 | `live/voices.ts` | Voces propias del servidor para los personajes (PCM 24 kHz) con voz del navegador de repuesto; micrófono por frase con `ConversationEar`; `characterModel` llama a `/api/mundos/personaje` |
 | `live/coop.ts` | Sala de dos jugadores: código de 4 a 8 letras, estado del muñeco, voz WebRTC P2P y lo que dice un personaje IA para los dos |
-| `live/SpeechBubble.tsx` | Bocadillo sobre la cabeza de quien habla, escrito con el mismo `useTypewriter` y `.stream-cursor` del chat |
+| `live/cortinas.ts`, `live/Cortinas.tsx`, `live/cortinas.css` | El marco del mundo y las dos cortinas curvas: cuentas, gestos y piel (claro y oscuro) |
+| `live/Lanzador.tsx` | Lo primero de la cortina derecha: buscador, todas las aplicaciones del juego y barra de abajo |
+| `live/Cajon.tsx` | La charla: globos que salen a la izquierda del marco y la conversación entera, con quién se habla |
 | `apps/server/src/game-room.ts` | Salas en memoria: recados pequeños con número creciente, presentes por TTL de 45 s, sin datos personales |
 
 Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.tsx` (botón en Tus mundos),
@@ -130,6 +132,8 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 - Parcial: las misiones de la familia son llegar y abrir cofre o volver; lo de Nico solo reconoce por nombre dicho al personaje cercano.
 
 ## Fase 4. Bocadillos con typewriter y el entrenamiento del mastermind (26 dic 2026)
+
+> El 30 de diciembre los bocadillos sobre la cabeza se cambiaron por globos a la izquierda ([Mandos](#mandos-construir-jugar-y-rodar)). Lo de debajo queda como historia.
 
 ### Bocadillos que se autoescriben
 - [x] Cuando habla un personaje con IA, un jugador humano o el otro jugador, sale un bocadillo encima de su muñeco (`SpeechBubble.tsx`, `BigEngine.above`). El texto se escribe con el mismo `useTypewriter` del chat (40–600 letras/s adaptativo, con `prefers-reduced-motion` respeta el texto entero) y su cursor parpadeante `.stream-cursor`.
@@ -263,11 +267,19 @@ Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 ## Mandos: construir, jugar y rodar
 
 - **Construir** es `WorldStudioWorkspace` (botones que cambian, panel, personajes, recursos y carrusel) puesto sobre el gran mundo. `live/GranVista.tsx` pasa los dedos al motor y `act` en `GranMundo.tsx` aplica cada `WorldAction`. El personaje se queda donde estaba: la cámara de construir va suelta (`BigEngine.setBuilding`).
-- **Jugar**: `gm-rail` a la izquierda, `gm-corner` a la derecha y la charla (`live/Cajon.tsx`) por la izquierda con el botón de escribir. Se abre tumbado (`girar.ts`). Las normas de los botones están en `docs/manual/ux-estilo/05-NORMAS.md`.
+- **Jugar**: el mundo va en un marco **que no cambia de tamaño** y a cada lado hay una cortina de cristal (`live/Cortinas.tsx`) que pasa por encima, en una capa superior. Los mandos se apartan para no quedar tapados.
+  - Se abren arrastrando el borde, los botones o la píldora del porcentaje, de 0 a 100 %, y **se quedan donde se sueltan**: no hay paradas. La que se toca manda; la otra le deja sitio y vuelve a lo suyo cuando puede. Se recuerda por mundo y aparato. Con el teclado: flechas, Inicio y Fin en la píldora.
+  - Los botones del borde son los de siempre (`MorphingToolButton`): tocar usa; mantener o deslizar de lado cambia. De arriba abajo gira la rueda. Tocar un botón cuya ventana está abierta la cierra.
+  - El cristal enseña una copia pequeña y borrosa del mundo (`alPintar`), que cuesta mucho menos que `backdrop-filter`: al dibujo se le quita con `clip-path` lo que tapa la cortina y ahí asoma la copia.
+  - **Dos micros** abajo a la derecha (`Micro`, en `PlayMode.tsx`). El oscuro habla con la gente del juego; el morado, con los agentes de la empresa, y solo sale si los hay. Un toque lo deja escuchando hasta que se toca otra vez; mantenerlo saca el teclado. Solo escucha uno. Con el de la empresa abierto, tu compañero de sala no te oye, y lo que se dice por el del juego no acaba en un agente por no haber nadie cerca.
+  - **Los botones se explican** (`live/Pistas.tsx`, textos en `live/pistas.ts`): pulsar y subir un poco los levanta y dice su nombre; quedarse arriba enseña qué hacen y cómo, en 15 palabras como mucho (hay una prueba). Mirar no usa el botón. En la rueda, a partir de 46 px hacia arriba gira la rueda. Un botón nuevo necesita su frase.
+  - La charla sale por la izquierda. Lo que se dice aparece un momento en globos y se guarda en la conversación. Nada flota sobre las cabezas.
+  - **Gonzo está siempre**, aunque el mundo no tenga campus, y contesta si no hay nadie cerca. Con sesión de empresa es el agente de verdad, con su chat; sin ella, el mastermind. Habla con la voz de su ficha.
+  - Se abre tumbado (`girar.ts`). Las normas de los botones están en `docs/manual/ux-estilo/05-NORMAS.md`.
 - **Piezas del catálogo**: `live/construido.ts` carga su modelo (`live/modelos.ts`, compartido con `engine.ts`). Mientras llega, o si no hay modelo, se dibuja la forma propia de `build-catalog.ts`.
 - **Pueblo antiguo**: `bringTown` lleva al prado las piezas de un mundo v1, que con sus coordenadas caían en el lago. Lo reconoce por su jugador, que se guardaba sin altura (`y`); el de hoy la lleva.
 - **Sitio libre**: `clearSpot` cuenta también al jugador, y al volver a jugar `salDeLaPieza` lo saca si algo le quedó encima.
-- **Hablar**: `ConversationEar` escribe en tu bocadillo mientras hablas y, al callar, lo da por dicho. `sayAloud` escribe lo que dice un personaje al ritmo de su voz. Las voces llevan un poco de eco (`eco`, en `live/sound.ts`).
+- **Hablar**: `ConversationEar` escribe en tu globo mientras hablas y, al callar, lo da por dicho. `sayAloud` escribe lo que dice un personaje al ritmo de su voz. Las voces llevan un poco de eco (`eco`, en `live/sound.ts`).
 - **Dos jugadores**: la voz va directa entre móviles. Si en 7 segundos no se alcanzan, pasa por el servidor (`live/voz-sala.ts`), que no la guarda.
 - **Elia te sigue**: `Gente.acompana`. No entra en el agua ni cruza paredes; si se queda atrás, aparece a tu lado.
 - **Elia**: en «Compañía» y en el menú del juego. Su plan («Vamos: …») se quita al abrir cualquier panel.
@@ -275,6 +287,26 @@ Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
 - **Rodaje**: `RodajePanel.tsx` usa los mismos botones; `live/girar.ts` tumba la pantalla donde el móvil lo permite.
 - El suelo no se esculpe ni se pinta: esas herramientas están en `WITHOUT` y no se enseñan.
+
+## Vida, economía y ciudad (VIDA_V1 y CIUDAD_V1, 30 dic 2026)
+
+| Archivo | Qué hace |
+|---|---|
+| `packages/domain/src/vida-datos.ts` | Todo lo que se puede cambiar sin tocar reglas: cosas y precios, actividades, trabajos, sueños, vecinos, clubs y sueldos de los habitantes |
+| `packages/domain/src/vida.ts` | Las reglas. `aplica(vida, accion, ahora)` devuelve la vida nueva, los apuntes y lo que hay que decir. Sin red ni IA |
+| `apps/server/src/vida.ts` | `/api/mundos/vida`: leer, hacer, `/cuentas` y `/habitantes`. Guarda ficha y libro en la misma transacción |
+| `live/useVida.ts`, `live/vida-api.ts` | La vida en la pantalla. En la demo, las mismas reglas en el navegador |
+| `live/VidaPanel.tsx` | El panel «Mi vida», dentro de la cortina derecha (también en sus aplicaciones), y el juego de pulso de las actividades |
+| `live/campus/ciudad-datos.ts` | Dónde está cada local, parada y vecino, y en qué sitio estás (`sitioVida`) |
+| `live/campus/ciudad.ts` | Calles, locales, pisos, parque, autobús y lo que cambia (`Ciudad.pon`) |
+
+- **Dinero**: la petición lleva una clave; repetirla no cobra dos veces. El servidor no comprueba dónde está el muñeco ni la puntería del pulso: lo dice el móvil. El pulso solo mueve el resultado entre un 80 % y un 120 %.
+- **Tiempo**: el juego avisa cada 20 s y nunca cuentan más de 45 s de golpe.
+- **Habitantes**: `alDiaIa` pone al día los que falten al mirarlos. Los sueldos y ahorros son de partida; se cambian en `ECONOMIA_IA`. Al hablar con ellos saben lo que tienen, salvo cuando contesta el agente de trabajo.
+- **Ciudad**: sale si el mundo tiene campus y no hay nada construido en su sitio; queda apuntado en `settings.ciudad`. Con `false` no sale.
+- **Falta**: probar en móviles reales, tirar basura no se ve en el lago (sí en la ciudad), y la barca y el puesto comprados no tienen todavía modelo propio.
+
+Pruebas: `npx tsx --test apps/web/tests/ciudad.test.ts` y `npx tsx --import ./tests/setup.ts --test tests/mundos-vida.test.ts`
 
 ## Mesa de DJ (30 dic 2026)
 

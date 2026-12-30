@@ -88,7 +88,7 @@ Mirado en `main` (`d8cc4b723`). Las rutas son relativas a la raíz.
 | Personajes con IA, memoria y Mastermind | Sí | `live/characters.ts`, `apps/server/src/worlds.ts` (`/personaje`), `live/voices.ts` | Voces y perfiles de Nácar; `MENTES_ENCENDIDAS` sigue en `false` |
 | Elia como acompañante | Sí, como patrón | `live/campus/gente.ts` (`acompana`), `apps/server/src/elia.ts`, `live/GranMundo.tsx` | El acompañante de tránsito puede ser un personaje propio con el mismo camino |
 | Misiones, escapes y búsquedas | Sí, como base | `live/quests.ts`, `world-doc.ts` (`worldQuestSchema`) | Pruebas por capacidad, no solo llegar/coger/responder |
-| Bocadillos con typewriter | Sí | `live/SpeechBubble.tsx` | Nada nuevo |
+| Globos de charla con typewriter | Sí | `live/Cajon.tsx` | Nada nuevo |
 | Sonido, ambiente e inteligencia sonora | Sí | `live/sound-rules.ts`, `live/sound.ts` | Sonidos y temas de abismo, arrecife, viento, tormenta y silencio |
 | Voces propias del servidor | Sí | `live/voices.ts`, `/api/mundos/voces` y `/habla` | Nada estructural |
 | Dos jugadores por sala y voz | Sí | `live/coop.ts`, `apps/server/src/game-room.ts` | Probar en dos aparatos reales; recorridos cooperativos |

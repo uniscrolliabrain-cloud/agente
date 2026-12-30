@@ -23,6 +23,7 @@ Las aprobó el responsable el 27 de diciembre de 2026, después de que un arregl
 | Píldora oscura (`ws-exit`) | Ciruela con transparencia, texto blanco | Cambiar de modo |
 | Redondo oscuro (`ws-pads`) | 54 px; en rojo si está grabando | Hablar y escribir |
 | Hoja clara (`gm-panel`, `gm-charla`) | Fondo `--cv3-card`, esquinas de 28 o 30 px | Todo panel. Nada de barras oscuras |
+| Cortina (`Cortinas`, solo en el juego) | Cristal curvo con filo violeta y oro; los botones de 46 px siguen la curva; píldora con el porcentaje | Las aplicaciones del juego, a los lados del mundo. Va en una capa por encima del mundo, que no encoge. Se queda donde se suelta: nunca se cierra ni se ajusta sola. El juego tiene su propio modo claro y oscuro, en `live/cortinas.css` |
 | Emblema (`BrandMark`) | El dibujo de AgntiaPro | Siempre en el centro de la barra de abajo, aunque la empresa tenga su logo |
 
 Los colores y las letras están en [01-SISTEMA](01-SISTEMA.md) y mandan sobre cualquier otro.

@@ -49,7 +49,7 @@ async function avisosDe(db: Db, owner: string): Promise<AvisoCasa[]> {
     .map((n) => ({ id: n.id, titulo: n.title, texto: n.body, at: n.createdAt, leido: n.read, ...n.cuidado }));
 }
 
-export interface Persona { id: string; nombre: string; dirige: boolean; foto: string | null }
+export interface Persona { id: string; nombre: string; dirige: boolean; /** «Mamá», «Hijo»…, si se dijo al darle de alta. */ rotulo?: string; foto: string | null }
 type Env = { Variables: { owner: string; ctx: { tenantId: string; actor: { kind: string } } } };
 export function casaRoutes({ db, dentro, personas, dibujos, ahora = Date.now }: { db: Db; dibujos: (owner: string, hilo: string) => Promise<CreacionServida[]>; dentro: (tenantId: string) => Promise<boolean>; personas: (viewer: string) => Promise<Persona[]>; ahora?: () => number }) {
   const app = new Hono<Env>();

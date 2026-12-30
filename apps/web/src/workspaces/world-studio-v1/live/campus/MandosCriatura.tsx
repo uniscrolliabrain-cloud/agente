@@ -1,5 +1,6 @@
 // CAMPUS_V1 - criaturas en pantalla: la lista (ir, llamar, quién la lleva) y los botones de subir, bajar y gesto mientras montas.
 import { useEffect, useState, type CSSProperties } from "react";
+import { X } from "lucide-react";
 import type { Criaturas } from "./criaturas";
 import { VECINOS } from "./gente-datos";
 import { ORIGEN, ZONAS } from "./plano";
@@ -13,18 +14,16 @@ export function PanelCriaturas({ motor, cerrar }: { motor: MotorCriaturas; cerra
   const manda = (id: string) => { const a = f.agente(quien, { accion: "montar", criatura: id }); if (!a.ok) return setAviso(a.texto); const b = f.agente(quien, sitio === "pasear" || sitio === "seguir" ? { accion: sitio } : { accion: "ir", sitio }); setAviso(b.texto); };
   return (
     <section className="gm-panel" aria-label="Criaturas">
-      <header><h2>Criaturas</h2><button type="button" onClick={cerrar} aria-label="Cerrar">✕</button></header>
+      <header><h2>Criaturas</h2><button type="button" onClick={cerrar} aria-label="Cerrar la cortina"><X size={20} /></button></header>
       <p className="gm-hint" role="status">{aviso || "Acércate a una y pulsa el botón de la mano para montar."}</p>
-      {CLASES.map(([m, t]) => <div key={m}><h3>{t}</h3>{lista.filter((c) => c.medio === m).map((c) => <div key={c.id} style={{ borderTop: "1px solid rgba(255,255,255,.14)", padding: "8px 0" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          <div style={{ flex: "1 1 130px", minWidth: 0 }}><b>{c.nombre}</b><br /><small>{c.clase}. {nombre(c.jinete)}</small></div>
+      {CLASES.map(([m, t]) => <div key={m}><h3>{t}</h3>{lista.filter((c) => c.medio === m).map((c) => <div key={c.id} className="gm-criatura">
+          <div><b>{c.nombre}</b><br /><small>{c.clase}. {nombre(c.jinete)}</small></div>
           <button type="button" className="gm-main" style={{ minWidth: 46 }} disabled={c.jinete === "yo"} onClick={() => { const q = f.espera(c.id); if (!q) return; motor.goTo(q.x + ORIGEN.x + q.radio + 2.4, q.z + ORIGEN.z, -90); cerrar(); }}>Ir</button>
           {c.medio !== "agua" && <button type="button" disabled={c.jinete === "yo"} onClick={() => setAviso(f.llamar(c.id).texto)}>Llamar</button>}
           <button type="button" aria-expanded={abierta === c.id} disabled={c.jinete === "yo"} onClick={() => setAbierta(abierta === c.id ? null : c.id)}>Agente</button>
-        </div>
         {abierta === c.id && <div className="gm-row">{c.jinete ? <button type="button" onClick={() => setAviso(f.agente(c.jinete!, { accion: "bajar" }).texto)}>Que se baje</button> : <>
-          <select aria-label="Quién la lleva" value={quien} style={{ width: "auto", flex: "1 1 110px" }} onChange={(e) => setQuien(e.target.value)}>{VECINOS.filter((v) => !v.fijo).map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}</select>
-          <select aria-label="Qué hace" value={sitio} style={{ width: "auto", flex: "1 1 130px" }} onChange={(e) => setSitio(e.target.value)}><option value="pasear">Dar un paseo</option><option value="seguir">Seguirme</option>{ZONAS.map((z) => <option key={z.id} value={z.id}>Ir a {z.corto}</option>)}</select>
+          <select aria-label="Quién la lleva" value={quien} onChange={(e) => setQuien(e.target.value)}>{VECINOS.filter((v) => !v.fijo).map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}</select>
+          <select aria-label="Qué hace" value={sitio} onChange={(e) => setSitio(e.target.value)}><option value="pasear">Dar un paseo</option><option value="seguir">Seguirme</option>{ZONAS.map((z) => <option key={z.id} value={z.id}>Ir a {z.corto}</option>)}</select>
           <button type="button" className="gm-main" onClick={() => manda(c.id)}>Que la lleve</button></>}</div>}
       </div>)}</div>)}
     </section>

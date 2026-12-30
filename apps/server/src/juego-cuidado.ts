@@ -12,5 +12,5 @@ export interface Cuidado { aviso: Aviso; respuesta: string }
 export function cuida(text: string): Cuidado | null {
   const aviso = revisa(fold(text).replace(DEL_COLE, "$1"));
   if (!aviso) return null;
-  return { aviso, respuesta: aviso === "peligro" ? RESPUESTAS.peligro : "De eso no hablo. Si tienes una duda o algo te preocupa, cuéntaselo a tu padre o a un adulto de confianza. ¿Seguimos con otra cosa?" };
+  return { aviso, respuesta: aviso === "peligro" ? RESPUESTAS.peligro : "De eso no hablo. Si tienes una duda o algo te preocupa, cuéntaselo a tus padres o a un adulto de confianza. ¿Seguimos con otra cosa?" };
 }
