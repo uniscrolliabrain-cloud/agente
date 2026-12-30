@@ -6,6 +6,8 @@ Para saber dónde está cada cosa, cómo está y qué falta, usa el [Mapa de Agn
 
 ## Dónde estamos
 
+30 de diciembre de 2026: lo hecho, lo que falta y dónde está cada cosa, en el [handoff general](docs/pendientes/HANDOFF.md). Empieza por ahí.
+
 28 de diciembre de 2026: **el fundador ha decidido terminarlo todo**, por los pasos de [Terminar todo](docs/pendientes/TERMINAR.md), sin rehacer lo que ya hay. Lo de debajo es del plan anterior.
 
 26 de diciembre de 2026: **el repositorio se está cerrando para congelarlo.** No se abre ningún frente nuevo. La congelación se declara tras comprobar el mismo contenido en `antesala` y `main`, la salud del despliegue y la etiqueta de cierre.

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 208 archivos, 23.488 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 208 archivos, 23.490 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -13,7 +13,7 @@ Computer: máquina aislada donde los agentes y Agntia Code ejecutan cosas.
 - [code-sandbox.sh](../../../apps/computer/code-sandbox.sh) · 88 líneas — Encierra el motor de código; si no puede, no lo ejecuta.
 - [code-terminal-hook.sh](../../../apps/computer/code-terminal-hook.sh) · 9 líneas — Avisa cuando Claude empieza, acaba o pregunta en un terminal.
 - [coder-entrypoint.sh](../../../apps/computer/coder-entrypoint.sh) · 27 líneas — Prepara carpetas y permisos al arrancar el Computer de código.
-- [coder-service.sh](../../../apps/computer/coder-service.sh) · 41 líneas — Proceso principal del Computer de código.
+- [coder-service.sh](../../../apps/computer/coder-service.sh) · 43 líneas — Proceso principal del Computer de código.
 - [coder-terminals.sh](../../../apps/computer/coder-terminals.sh) · 16 líneas — Terminales del fundador, que siguen abiertos aunque se cierre la app.
 - [entrar.sh](../../../apps/computer/entrar.sh) · 8 líneas — Entrar en Claude o en Codex desde el movil: da un enlace y se confirma en el navegador.
 - [files.py](../../../apps/computer/files.py) · 105 líneas — Lee y escribe archivos del Computer sin seguir enlaces.
