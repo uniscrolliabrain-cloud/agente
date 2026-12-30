@@ -5,9 +5,10 @@ import { BrandMark } from "../BrandMark";
 import { acceptInvitation, inviteToken, loginWithAgntia, readInvitation, rememberFirstTime } from "../../api/auth";
 
 const why = (e: unknown) => e instanceof Error && e.message ? e.message : "No se ha podido entrar. Inténtalo de nuevo.";
+/** Con la contraseña a la vista, el teclado del móvil la trataría como texto: mayúscula al empezar y correcciones. */
 function Clave({ id, label, value, onChange, fresh }: { id: string; label: string; value: string; onChange: (v: string) => void; fresh?: boolean }) {
   const [seen, setSeen] = useState(false);
-  return <><label htmlFor={id}>{label}</label><div className="lv3-input-wrap"><input id={id} type={seen ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} value={value} onChange={(e) => onChange(e.target.value)} /><button type="button" className="lv3-reveal" aria-pressed={seen} aria-label={seen ? "Ocultar contraseña" : "Mostrar contraseña"} onClick={() => setSeen(!seen)}>{seen ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></>;
+  return <><label htmlFor={id}>{label}</label><div className="lv3-input-wrap"><input id={id} type={seen ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} /><button type="button" className="lv3-reveal" aria-pressed={seen} aria-label={seen ? "Ocultar contraseña" : "Mostrar contraseña"} onClick={() => setSeen(!seen)}>{seen ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></>;
 }
 export default function AgntiaAccess() {
   const [open, setOpen] = useState(false), [address, setAddress] = useState(""), [password, setPassword] = useState(""), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), first = useRef<HTMLInputElement>(null);

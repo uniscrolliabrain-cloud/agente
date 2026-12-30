@@ -484,6 +484,9 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
                       autoComplete="current-password"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       placeholder="••••••••"
                       disabled={passwordBusy}
                     />
