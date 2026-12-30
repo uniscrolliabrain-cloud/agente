@@ -18,6 +18,9 @@ export interface CallTurn {
   hearServer?: ServerTimes;
   speechServer?: ServerTimes;
   server?: CallServerTiming;
+  /** Cómo acabó la respuesta adelantada y cuántas veces se intentó. */
+  ahead?: "pensando" | "lista" | "sigue" | "mirar" | "nada" | "tirada";
+  tries?: number;
 }
 export interface CallReport { mode: string; faces: number[]; turns: CallTurn[] }
 
@@ -95,7 +98,7 @@ export function stages(turn: CallTurn): Stage[] {
   add("Esperar turno", gap(turn.heard, turn.sent));
   add("Pensar", gap(turn.sent, turn.text), thinking);
   add("Completar la primera frase", gap(turn.text, turn.asked));
-  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs", propio: "voz propia" }));
+  add("Crear la voz", gap(turn.asked, turn.sound), list(turn.speechServer, { quien: "buscar quién habla", proveedor: "ElevenLabs", modelo: "voz de pago", repuesto: "la de pago ha fallado", propio: "voz propia" }));
   add("Empezar a oírse (estimado)", gap(turn.sound, turn.audible));
   return out;
 }
@@ -115,6 +118,13 @@ export function reportText(report: CallReport): string {
     ...report.turns.map((turn, i) => [`\n${i + 1}. ${turn.audible === undefined ? "Sin voz" : `Total ${seconds(turn.audible)}`}`,
       ...stages(turn).map((stage) => `- ${stage.name}: ${seconds(stage.ms)}${stage.detail ? ` (${stage.detail})` : ""}`)].join("\n")),
   ].join("\n");
+}
+
+/** TIEMPOS_HISTORICO_V1 - lo que se guarda al colgar: solo milisegundos. Null si no se contestó nada. */
+export function historyOf(report: CallReport): { mode: string; turns: object[] } | null {
+  const turns = report.turns.filter((turn) => turn.audible !== undefined).map(({ silence, heard, sent, text, asked, audible, server, ahead, tries }) =>
+    ({ silence, heard, sent, text, asked, audible, ...(tries ? { tries, ahead: server?.aheadMs === undefined ? ahead : "usada" } : {}) }));
+  return turns.length ? { mode: report.mode, turns } : null;
 }
 
 const SHOW = "agntia.llamada.tiempos", LAST = "agntia.llamada.ultima";

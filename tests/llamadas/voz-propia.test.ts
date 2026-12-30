@@ -54,10 +54,10 @@ test("quien tenía una voz de ElevenLabs habla con la suya de partida; lo guarda
   assert.deepEqual(r.db.get("home"), saved);
   assert.equal((await (await room(FULL, { home: { id: "home", voice: null } }).ask("/")).json() as any).agents[0].voice, null);
 });
-test("si la voz falla se repite una vez y nunca se llama a otro proveedor", async () => {
+test("si la voz falla deprisa se repite una vez; si no contesta, no se insiste, y nunca se llama a otro proveedor", async () => {
   for (const mode of ["down", "slow", "empty"] as const) {
     const r = room(FULL); r.state.voz = mode;
-    assert.deepEqual([await r.said(), r.urls()], [502, [`${VOZ.url}/habla`, `${VOZ.url}/habla`]], mode);
+    assert.deepEqual([await r.said(), r.urls()], [502, mode === "slow" ? [`${VOZ.url}/habla`] : [`${VOZ.url}/habla`, `${VOZ.url}/habla`]], mode);
   }
   const off = room({ elevenLabsApiKey: "llave-11" }); assert.deepEqual([await off.said(), off.urls()], [503, []], "voz apagada");
   const cut = room(FULL); cut.state.voz = "cut"; assert.deepEqual(await cut.said(), [7, 0], "a medias: la frase acaba ahí y la llamada sigue");

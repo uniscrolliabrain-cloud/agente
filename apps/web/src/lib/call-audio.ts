@@ -3,7 +3,7 @@ import type { Speaker } from "./call-voice.ts";
 
 /** `lead`: margen al empezar, que evita cortes si el siguiente trozo tarda. */
 export function loudspeaker(context: AudioContext, rate: number, out: AudioNode = context.destination, lead = 0.2): Speaker {
-  let next = 0;
+  let next = 0, wait = lead, fed = false;
   const volume = context.createGain();
   volume.connect(out);
   const playing = new Set<AudioBufferSourceNode>();
@@ -15,14 +15,19 @@ export function loudspeaker(context: AudioContext, rate: number, out: AudioNode 
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(volume);
-      if (next < context.currentTime) next = context.currentTime + lead;
+      if (next < context.currentTime) {
+        // Se ha quedado sin sonido a mitad de una respuesta: la red va justa y hace falta algo más de margen.
+        if (fed && context.currentTime - next < 0.5) wait = Math.min(Math.max(lead, 0.3), wait + 0.1);
+        next = context.currentTime + wait;
+      }
+      fed = true;
       source.start(next);
       next += buffer.duration;
       playing.add(source);
       source.onended = () => playing.delete(source);
     },
-    end() {},
-    stop() { for (const source of playing) { source.onended = null; source.stop(); } playing.clear(); next = 0; },
+    end() { fed = false; },
+    stop() { for (const source of playing) { source.onended = null; source.stop(); } playing.clear(); next = 0; fed = false; },
     close() { this.stop(); },
     level(value) { volume.gain.setTargetAtTime(value, context.currentTime, 0.05); },
     remaining: () => Math.max(0, (next - context.currentTime) * 1000),

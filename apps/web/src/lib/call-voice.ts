@@ -30,6 +30,8 @@ export interface VoicePorts {
   onProblem(message: string): void;
   wait?(ms: number): Promise<void>;
 }
+/** Lo que se dice si la respuesta tarda. Sin promesas: aún no se sabe qué va a contestar. */
+export const FILLERS = ["Un momento.", "Déjame pensar.", "Un segundo."];
 type Item = { kind: "switch"; key: string } | { kind: "end" } | { kind: "phrase"; key: string; text: string; audio?: Promise<ReadableStream<Uint8Array> | null> };
 
 /** Lo que se oye: sin marcas de formato, direcciones ni código. */
@@ -91,7 +93,6 @@ export class CallVoice {
   private queue: Item[] = [];
   private epoch = 0;
   private abort = new AbortController();
-  private readonly life = new AbortController();
   private running = false;
   private closed = false;
   private current: string | null = null;
@@ -99,6 +100,13 @@ export class CallVoice {
   private out: Speaker;
   private split = phrases();
   private readonly mute = new Set<string>();
+  /** CARA_APARTE_V1 - la cara que se está abriendo y la que ya está lista, a la espera de un silencio para entrar. */
+  private opening: AbortController | null = null;
+  private face: { key: string; out: Speaker } | null = null;
+  private saying = false;
+  /** Lo que ha empezado a oírse de esta respuesta. */
+  private heard: string[] = [];
+  private filled = 0;
   private expected: { key: string; text: string; abort: AbortController; audio: Promise<ReadableStream<Uint8Array>> } | null = null;
   private readonly wait: (ms: number) => Promise<void>;
   constructor(private readonly ports: VoicePorts) {
@@ -141,8 +149,18 @@ export class CallVoice {
   /** Ya no se va a decir. */
   forget(): void { const { expected } = this; this.expected = null; if (expected) { expected.abort.abort(); void expected.audio.then((voice) => voice.cancel()).catch(() => {}); } }
 
-  /** La persona ha empezado a hablar: callar ya. */
-  interrupt(): void {
+  /** La respuesta tarda: se dice algo corto, solo si no hay nada sonando ni a punto. */
+  filler(): void {
+    const key = this.target;
+    if (this.closed || !key || key !== this.current || this.mute.has(key) || this.running || this.queue.length || this.out.remaining() > 0) return;
+    this.queue.push({ kind: "phrase", key, text: FILLERS[this.filled++ % FILLERS.length]! });
+    void this.run();
+  }
+
+  /** La persona ha empezado a hablar: callar ya. Devuelve lo que llegó a oír si le quedaba algo por decir; `writing`: aún la está escribiendo. */
+  interrupt(writing = false): string | null {
+    const left = writing || this.saying || this.talking, heard = this.heard.join(" ");
+    this.heard = []; this.saying = false;
     this.epoch += 1;
     this.abort.abort();
     this.abort = new AbortController();
@@ -152,7 +170,9 @@ export class CallVoice {
     this.hush(false);
     this.ports.onTalking(false);
     if (this.target && this.target !== this.current) this.queue.push({ kind: "switch", key: this.target });
+    this.settle();
     void this.run();
+    return left ? heard : null;
   }
   /** Parece que la persona habla: baja la voz sin perder el hilo hasta saber si es verdad. */
   hush(low: boolean): void {
@@ -167,7 +187,8 @@ export class CallVoice {
     if (this.closed) return;
     this.forget();
     this.closed = true;
-    this.life.abort();
+    this.opening?.abort();
+    this.face?.out.close(); this.face = null;
     this.epoch += 1;
     this.abort.abort();
     this.queue = [];
@@ -177,8 +198,8 @@ export class CallVoice {
   }
   /** La cara se ha caído: sigue la misma persona, solo con su voz. */
   faceLost(): void {
-    if (this.closed || this.out === this.ports.sound) return;
-    this.use(this.ports.sound);
+    if (this.closed || (this.out === this.ports.sound && !this.face)) return;
+    if (this.face) this.face = null; else this.use(this.ports.sound);
     if (this.current) this.ports.onSpeaker(this.current, "none");
   }
   /** Está hablando o a punto de hacerlo. */
@@ -193,7 +214,7 @@ export class CallVoice {
       const { signal } = this.abort;
       signal.addEventListener("abort", () => expected.abort.abort(), { once: true });
       this.ports.onReadyVoice?.();
-      item.audio = expected.audio.catch(() => signal.aborted ? null : this.ports.speech(item.key, item.text, signal).catch(() => { this.ports.onProblem("No se pudo oír la voz."); return null; }));
+      item.audio = expected.audio.catch((error: unknown) => signal.aborted || (error as { status?: number }).status !== undefined ? null : this.ports.speech(item.key, item.text, signal).catch(() => { this.ports.onProblem("No se pudo oír la voz."); return null; }));
       return;
     }
     // Las frases que ya esperan se piden juntas: menos pausas y mejor entonación.
@@ -205,8 +226,8 @@ export class CallVoice {
     }
     const { key, text } = item, signal = this.abort.signal;
     item.audio = this.ports.speech(key, text, signal).catch(async (error: unknown) => {
-      // Un tropiezo de la red no deja la frase sin decir.
-      if (signal.aborted || (error as { status?: number }).status === 409) throw error;
+      // Un tropiezo de la red no deja la frase sin decir. Si ha contestado el servidor, él ya ha insistido.
+      if (signal.aborted || (error as { status?: number }).status !== undefined) throw error;
       await this.wait(300);
       signal.throwIfAborted();
       return this.ports.speech(key, text, signal);
@@ -231,14 +252,16 @@ export class CallVoice {
         if (item.kind === "phrase") {
           this.prepare(item);
           this.prepare(this.queue.find((next) => next.kind === "phrase"));
-          await this.say(item, epoch);
+          this.settle();
+          this.saying = true;
+          try { await this.say(item, epoch); } finally { this.saying = false; }
         } else {
           if (item.kind === "end") this.out.end();
-          if (await this.drained(epoch)) this.ports.onTalking(false);
+          if (await this.drained(epoch)) { this.ports.onTalking(false); this.heard = []; this.settle(); }
           if (item.kind === "switch" && epoch === this.epoch) {
             // Su primera frase se va preparando mientras aparece.
             this.prepare(this.queue.find((next) => next.kind === "phrase"));
-            await this.change(item.key);
+            this.change(item.key);
           }
         }
       }
@@ -250,7 +273,7 @@ export class CallVoice {
     // El texto acompaña a la voz: aparece cuando empieza a oírse.
     const ahead = this.out.remaining();
     if (!audio) { if (await this.drained(epoch)) this.ports.onCaption(item.text); return; }
-    void this.wait(ahead).then(() => { if (epoch === this.epoch) { this.ports.onCaption(item.text); this.ports.onTalking(true); } });
+    void this.wait(ahead).then(() => { if (epoch === this.epoch) { if (!FILLERS.includes(item.text)) this.heard.push(item.text); this.ports.onCaption(item.text); this.ports.onTalking(true); } });
     this.said = `${this.said} ${item.text}`.slice(-900);
     const reader = audio.getReader();
     let held: Uint8Array[] = [], size = 0;
@@ -274,22 +297,33 @@ export class CallVoice {
       }
     } catch { if (epoch === this.epoch) { give(true); this.ports.onProblem("Se cortó la voz."); } }
   }
-  private async change(key: string): Promise<void> {
+  /** Pasa a hablar otra persona. Su voz empieza ya, por el altavoz; la cara entra cuando esté y haya un silencio. */
+  private change(key: string): void {
+    this.opening?.abort(); this.opening = null;
+    this.face?.out.close(); this.face = null;
     if (this.out !== this.ports.sound) { this.out.close(); this.use(this.ports.sound); }
     this.current = key;
     this.ports.onCaption("");
     if (!this.ports.openFace) { this.ports.onSpeaker(key, "none"); return; }
     this.ports.onSpeaker(key, "opening");
-    // Interrumpir no cambia de persona: su cara se sigue abriendo. Solo colgar la cancela.
-    try {
-      const face = await this.ports.openFace(key, this.life.signal);
-      if (this.closed) { face.close(); return; }
-      this.use(face);
-      this.ports.onSpeaker(key, "ready");
-    } catch (error) {
-      if (this.closed) return;
+    // Interrumpir no cambia de persona: su cara se sigue abriendo. Solo la cancelan colgar o que hable otro.
+    const abort = this.opening = new AbortController();
+    void this.ports.openFace(key, abort.signal).then((out) => {
+      if (this.closed || abort.signal.aborted) { out.close(); return; }
+      this.face = { key, out };
+      this.settle();
+    }, (error: unknown) => {
+      if (this.closed || abort.signal.aborted) return;
       this.ports.onSpeaker(key, "none");
       this.ports.onProblem(error instanceof Error ? error.message : "No se pudo abrir su cara.");
-    }
+    });
+  }
+  /** La cara lista entra solo en silencio: a mitad de frase se oiría un salto. */
+  private settle(): void {
+    const { face } = this;
+    if (this.closed || !face || this.saying || this.out.remaining() > 0) return;
+    this.face = null;
+    this.use(face.out);
+    this.ports.onSpeaker(face.key, "ready");
   }
 }

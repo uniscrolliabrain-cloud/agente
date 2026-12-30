@@ -4,7 +4,7 @@ import { CANCION_IA, type Forma, IMAGENES_IA, TOPE_DIA, VIDEOS_IA } from "../../
 import type { PuertaCode } from "./juego.ts";
 import { AppError } from "./errors.ts";
 import { nano, NoSale, type EncargoNano } from "./estudio-nano.ts";
-import { ownVoices, own, type OwnService } from "./own-speech.ts";
+import { ownVoices, own, withVoiceTurn, type OwnService } from "./own-speech.ts";
 
 const RUTA = /^(?:\/(?:latido|control(?:\/buscar)?|proyectos(?:\/[a-f0-9]{32}(?:\/(?:mando|deshacer|rehacer|nombre|versiones|pantalla))?)?|medios(?:\/[a-f0-9]{32})?|trabajos\/[a-f0-9]{32}\/parar))?$/;
 const SUBE = 60 * 1024 * 1024;
@@ -83,8 +83,8 @@ export function montaEstudio(app: Hono<never>, o: EstudioApp): (CreaConIa & Comp
     const entrega = (cuerpo: Uint8Array | null, fallo?: string, usd?: number) => puente(`/encargos/${e.id}`, { method: "PUT", headers: { "content-type": "application/octet-stream", ...(fallo ? { "x-fallo": encodeURIComponent(fallo) } : {}), ...(usd === undefined ? {} : { "x-coste": usd.toFixed(4) }) }, body: cuerpo ? new Uint8Array(cuerpo) : new Uint8Array(1), signal: AbortSignal.timeout(60_000) }).then(() => undefined, () => undefined);
     try {
       if (e.tipo === "voz" && o.voz) {
-        const r = await own(http, o.voz, "/habla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voz: e.voz, texto: e.texto, hz: 24000 }) }, 10_000, AbortSignal.timeout(170_000));
-        return r?.ok ? entrega(wavDe(new Uint8Array(await r.arrayBuffer()), 24000)) : entrega(null, "La voz está ocupada. Prueba otra vez.");
+        const corte = AbortSignal.timeout(170_000), sonido = await withVoiceTurn(o.voz, 20_000, corte, async () => { const r = await own(http, o.voz!, "/habla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voz: e.voz, texto: e.texto, hz: 24000 }) }, 10_000, corte); return r?.ok ? new Uint8Array(await r.arrayBuffer()) : null; });
+        return sonido ? entrega(wavDe(sonido, 24000)) : entrega(null, "La voz está ocupada. Prueba otra vez.");
       }
       if (e.tipo === "guardar" && o.lleva && e.donde) {
         const r = e.medio ? await puente(`/medios/${e.medio}`, { signal: AbortSignal.timeout(60_000) }) : null; if (r && !r.ok) throw new NoSale("Ese archivo ya no está.");

@@ -3,15 +3,16 @@ import { serverTimes, type ServerTimes } from "../lib/call-timing";
 import { apiFetch, ApiError, captureSession, handleUnauthorized } from "./client";
 
 export interface CallPick { id: string; name: string }
-/** De quién es la voz. Solo quedan las de este servidor (VOZ_PROPIA_V1). */
-export interface VoicePick extends CallPick { provider?: "own" }
+/** De quién es la voz: de este servidor (VOZ_PROPIA_V1) o de un modelo de pago (VOZ_MODELOS_V1). */
+export type VoiceProvider = "own" | "model";
+export interface VoicePick extends CallPick { provider?: VoiceProvider }
 /** Quién pone la cara. Sin decirlo, Anam. */
 export type FaceProvider = "anam" | "simli";
 export interface FacePick extends CallPick { provider?: FaceProvider }
 export interface CallAgent { key: string; name: string; role: string; portrait: string | null; voice: VoicePick | null; face: FacePick | null }
 export interface CallsStatus { voice: boolean; video: boolean; agents: CallAgent[]; /** ASISTENTE_VOZ_V1 - Claude y Codex, si esta persona puede abrir Agntia Code. */ tools?: CallAgent[] }
 export interface CallOptions {
-  voices: { items: { id: string; name: string; preview: string | null; provider?: "own" }[]; error: string | null };
+  voices: { items: { id: string; name: string; preview: string | null; provider?: VoiceProvider }[]; error: string | null };
   faces: { items: { id: string; name: string; image: string | null; provider?: FaceProvider }[]; error: string | null };
 }
 
@@ -28,7 +29,7 @@ export const openEar = async (spare = false): Promise<{ token: string; provider?
 export const tellHearing = (threadId: string, text: string, agent?: string): void => { void apiFetch<void>("/api/calls/hearing", { method: "POST", body: { threadId, text, ...(agent ? { agent } : {}) } }).catch(() => {}); };
 
 /** RESPUESTA_ADELANTADA_V1 - lo que hace falta para que lo adelantado sea lo mismo que contestaría el turno. */
-export type AheadState = { timeZone: string; navigationContext?: object };
+export type AheadState = { timeZone: string; navigationContext?: object; cut?: string };
 /** Sin texto, prepara la conversación. Con texto, empieza a pensar: da la respuesta según llega, o por qué no la hay. */
 export async function thinkAhead(threadId: string, text: string, agent: string | undefined, state: AheadState, signal: AbortSignal, onText: (delta: string) => void): Promise<"speaking" | "sigue" | "mirar" | "nada"> {
   const response = await send("/api/calls/ahead", JSON.stringify({ threadId, text, ...(agent ? { agent } : {}), state }), "application/json", signal);
@@ -64,9 +65,12 @@ export async function speech(agent: string, text: string, rate: 16000 | 24000, s
   onTimes?.(serverTimes(headers.get("Server-Timing")));
   return body;
 }
-/** Cómo suena una voz propia, en un archivo que el navegador sabe tocar. */
-export async function sampleVoice(voice: string): Promise<Blob> {
-  const pcm = await (await send("/api/calls/sample", JSON.stringify({ voice }), "application/json", AbortSignal.timeout(20_000))).arrayBuffer();
+/** Los milisegundos de una llamada, al colgar. Si no llegan, no pasa nada. */
+export const saveCallTimes = (times: object): void => { void apiFetch<void>("/api/calls/times", { method: "POST", body: times }).catch(() => {}); };
+export const callHistory = async (): Promise<string> => (await apiFetch<{ text: string }>("/api/calls/times")).text;
+/** Cómo suena una voz, en un archivo que el navegador sabe tocar. */
+export async function sampleVoice(voice: string, provider: VoiceProvider = "own"): Promise<Blob> {
+  const pcm = await (await send("/api/calls/sample", JSON.stringify({ voice, provider }), "application/json", AbortSignal.timeout(20_000))).arrayBuffer();
   const head = new DataView(new ArrayBuffer(44)), word = (at: number, text: string) => { for (let i = 0; i < 4; i += 1) head.setUint8(at + i, text.charCodeAt(i)); };
   word(0, "RIFF"); head.setUint32(4, 36 + pcm.byteLength, true); word(8, "WAVE"); word(12, "fmt "); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
   head.setUint32(24, 24000, true); head.setUint32(28, 48000, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); word(36, "data"); head.setUint32(40, pcm.byteLength, true);

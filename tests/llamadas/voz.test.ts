@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CallVoice, isEcho, isNod, phrases, speakable, type Speaker, type VoicePorts } from "../../apps/web/src/lib/call-voice.ts";
-import { SpeechGate, wav } from "../../apps/web/src/lib/call-audio.ts";
+import { loudspeaker, SpeechGate, wav } from "../../apps/web/src/lib/call-audio.ts";
 
 const tick = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
 const settle = () => tick(60);
@@ -18,7 +18,7 @@ function room(over: Partial<VoicePorts> = {}, faces = false) {
   const ports: VoicePorts = {
     speech: async (key, text) => stream([...new TextEncoder().encode(`${key}>${text}`.padEnd(Math.ceil((key.length + text.length + 1) / 2) * 2))]),
     sound: speaker("altavoz"),
-    ...(faces ? { openFace: async (key: string) => { await tick(3); assert.equal(open.size, 0, "dos caras a la vez"); open.add(`cara-${key}`); return speaker(`cara-${key}`); } } : {}),
+    ...(faces ? { openFace: async (key: string, signal: AbortSignal) => { await tick(3); signal.throwIfAborted(); assert.equal(open.size, 0, "dos caras a la vez"); open.add(`cara-${key}`); return speaker(`cara-${key}`); } } : {}),
     onSpeaker: (key, face) => log.push(`[${key}:${face}]`), onTalking: () => {}, onCaption: () => {}, onProblem: (m) => log.push(`!${m}`),
     ...over,
   };
@@ -26,13 +26,9 @@ function room(over: Partial<VoicePorts> = {}, faces = false) {
 }
 const spoken = (log: string[]) => log.filter((l) => l.includes(">"));
 
-test("cambia de uno a otro varias veces seguidas: cada uno con su voz y su cara", async () => {
+test("cambia de uno a otro varias veces: cada uno con su voz y su cara", async () => {
   const { log, voice } = room({}, true);
-  voice.speaker("laia"); voice.text("Te paso con Marcos. ");
-  voice.speaker("marcos"); voice.text("Soy Marcos. Ahora Ana. ");
-  voice.speaker("ana"); voice.text("Soy Ana");
-  voice.speaker("laia"); voice.text("He vuelto."); voice.flush();
-  await tick(250);
+  for (const [key, text] of [["laia", "Te paso con Marcos."], ["marcos", "Soy Marcos. Ahora Ana. "], ["ana", "Soy Ana"], ["laia", "He vuelto."]] as const) { voice.speaker(key); await settle(); voice.text(text); voice.flush(); await settle(); }
   assert.deepEqual(spoken(log), ["cara-laia:laia>Te paso con Marcos.", "cara-marcos:marcos>Soy Marcos. Ahora Ana.", "cara-ana:ana>Soy Ana", "cara-laia:laia>He vuelto."]);
   assert.deepEqual(log.filter((l) => l.endsWith(":ready]")), ["[laia:ready]", "[marcos:ready]", "[ana:ready]", "[laia:ready]"]);
   voice.close();
@@ -68,7 +64,7 @@ test("sin su voz no habla con la de otro, y sin su cara sigue con su voz", async
 
 test("si la cara se cae a mitad, la voz sigue por el altavoz", async () => {
   const { log, voice } = room({}, true);
-  voice.speaker("marcos"); voice.text("Uno. "); await settle();
+  voice.speaker("marcos"); await settle(); voice.text("Uno. "); await settle();
   voice.faceLost(); voice.text("Dos. "); await settle();
   assert.deepEqual(spoken(log), ["cara-marcos:marcos>Uno.", "altavoz:marcos>Dos."]);
   voice.close();
@@ -161,4 +157,65 @@ test("un ruido de fondo parejo no deja la frase abierta", () => {
   const gate = new SpeechGate(), out: string[] = [];
   for (let t = 0; t < 8000; t += 20) { const r = gate.feed(t < 400 ? 0.002 : 0.03 + (t % 60) / 20000, 20, false); if (r) out.push(`${r}@${t}`); }
   assert.equal(out.length, 2); assert.match(out[1]!, /^end@/);
+});
+
+/** CARA_APARTE_V1 */
+test("la voz no espera a la cara: habla por el altavoz y la cara entra en el primer silencio", async () => {
+  let give!: (s: Speaker) => void;
+  const face: string[] = [], { log, voice } = room({ openFace: () => new Promise((r) => { give = r; }) });
+  voice.speaker("laia"); voice.text("Hola, ya te contesto. "); await settle();
+  assert.deepEqual(spoken(log), ["altavoz:laia>Hola, ya te contesto."]);
+  assert.ok(!log.includes("[laia:ready]"));
+  give({ push() { face.push("suena"); }, end() {}, stop() {}, close() {}, level() {}, remaining: () => 0 }); await settle();
+  assert.ok(log.includes("[laia:ready]"));
+  voice.text("Sigo. "); await settle();
+  assert.deepEqual([face, spoken(log).length], [["suena"], 1]);
+  voice.close();
+});
+test("si pasa a hablar otro, la cara que se estaba abriendo se anula y no se queda abierta", async () => {
+  const opened: { key: string; signal: AbortSignal; give: (s: Speaker) => void }[] = []; let closed = 0;
+  const { log, voice } = room({ openFace: (key, signal) => new Promise((give) => { opened.push({ key, signal, give }); }) });
+  voice.speaker("laia"); await settle(); voice.speaker("marcos"); await settle();
+  assert.deepEqual(opened.map((o) => [o.key, o.signal.aborted]), [["laia", true], ["marcos", false]]);
+  opened[0]!.give({ push() {}, end() {}, stop() {}, close() { closed += 1; }, level() {}, remaining: () => 0 }); await settle();
+  assert.equal(closed, 1); assert.ok(!log.includes("[laia:ready]"));
+  voice.close(); assert.equal(opened[1]!.signal.aborted, true);
+});
+test("una cara lista no entra a mitad de una frase", async () => {
+  let left = 40; const { log, voice } = room({ openFace: async () => ({ push() {}, end() {}, stop() {}, close() {}, level() {}, remaining: () => 0 }), wait: () => tick(2),
+    sound: { push() {}, end() {}, stop() {}, close() {}, level() {}, remaining: () => left } });
+  voice.speaker("laia"); voice.text("Una frase larga. "); voice.flush(); await tick(20);
+  assert.ok(!log.includes("[laia:ready]")); left = 0; await settle();
+  assert.ok(log.includes("[laia:ready]")); voice.close();
+});
+/** CORTE_V1 */
+test("al cortarle se sabe qué llegó a oírse; si ya había terminado, no hay corte", async () => {
+  const { voice } = room({ speech: async (key, text, signal) => text === "Dos." ? new Promise((_, no) => signal.addEventListener("abort", () => no(new DOMException("", "AbortError")))) : stream([...new TextEncoder().encode(`${key}>${text}  `)].slice(0, 2 * Math.floor((key.length + text.length + 3) / 2))) });
+  voice.speaker("laia"); voice.text("Uno. "); await settle(); voice.text("Dos. "); await settle();
+  assert.equal(voice.interrupt(), "Uno.");
+  await settle(); assert.equal(voice.interrupt(), null);
+  voice.text("Tres. "); voice.flush(); await settle();
+  assert.equal(voice.interrupt(), null, "ya lo había dicho todo");
+  assert.equal(voice.interrupt(true), "", "aún escribía y no se había oído nada");
+  voice.close();
+});
+test("si tarda dice que está en ello, solo en silencio, y no cuenta como respuesta oída", async () => {
+  const { log, voice } = room();
+  voice.speaker("laia"); await settle(); voice.filler(); voice.filler(); await settle();
+  assert.deepEqual(spoken(log), ["altavoz:laia>Un momento."]);
+  assert.equal(voice.interrupt(true), "");
+  voice.text("La respuesta. "); voice.filler(); await settle();
+  assert.deepEqual(spoken(log).slice(1), ["altavoz:laia>La respuesta."]); voice.close();
+});
+test("si contesta el servidor, el navegador no insiste: él ya lo ha hecho", async () => {
+  let asked = 0; const { log, voice } = room({ speech: async () => { asked += 1; throw Object.assign(new Error("La voz no responde ahora mismo."), { status: 502 }); } });
+  voice.speaker("a"); voice.text("Uno. "); await settle();
+  assert.deepEqual([asked, log.filter((l) => l.startsWith("!"))], [1, ["!La voz no responde ahora mismo."]]); voice.close();
+});
+test("el altavoz empieza con poco margen y lo sube solo si la red va justa", () => {
+  const starts: number[] = [], context = { currentTime: 1, destination: {}, createGain: () => ({ connect() {}, gain: { setTargetAtTime() {} } }), createBuffer: (_: number, n: number, rate: number) => ({ duration: n / rate, getChannelData: () => new Float32Array(n) }),
+    createBufferSource: () => ({ connect() {}, start(at: number) { starts.push(Math.round((at - context.currentTime) * 1000)); }, stop() {} }) };
+  const out = loudspeaker(context as unknown as AudioContext, 1000, context.destination as AudioNode, 0.1), push = () => out.push(new Uint8Array(200));
+  push(); context.currentTime = 1.3; push(); context.currentTime = 1.7; push(); context.currentTime = 2.2; push(); out.end(); context.currentTime = 6; push();
+  assert.deepEqual(starts, [100, 200, 300, 300, 300]);
 });

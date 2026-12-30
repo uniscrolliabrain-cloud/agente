@@ -80,6 +80,7 @@ import { sucesos, workToolset } from "./engine/work-tools.ts";
 import { teamToolset } from "./engine/agents/personas/team-tool.ts";
 import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
+import { modelVoice } from "./voz-modelos.ts";
 import { vozDirectaKey, vozDirectaRoutes } from "./voz-directa.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
@@ -2252,9 +2253,11 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     });
   });
   // CALLS_V1 - voz y cara de cada profesional en las llamadas del chat.
+  const paidVoice = modelVoice();
   app.route("/api/calls", callsRoutes({ db: tdb, registry: personaRegistry,
     ...(config.elevenLabsApiKey ? { elevenLabsApiKey: config.elevenLabsApiKey } : {}),
     ...(config.ownVoice ? { ownVoice: config.ownVoice } : {}), ...(config.ownEar ? { ownEar: config.ownEar } : {}),
+    ...(paidVoice ? { modelVoice: paidVoice } : {}),
     ...(config.anamApiKey ? { anamApiKey: config.anamApiKey } : {}),
     ...(config.simliApiKey ? { simliApiKey: config.simliApiKey } : {}),
     ...(config.simliFaceId ? { simliFaceId: config.simliFaceId } : {}),
