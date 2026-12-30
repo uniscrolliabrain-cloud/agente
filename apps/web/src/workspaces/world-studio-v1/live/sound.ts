@@ -29,6 +29,7 @@ export class GameAudio {
   private musicUrl: string | null = null;
   private sfxOn = true;
   private low = false;
+  private hablan = 0;
 
   get volume(): Readonly<SoundSettings> { return this.settings; }
   get ctx(): AudioContext | null { return this.context; }
@@ -60,15 +61,22 @@ export class GameAudio {
     const mic = voice?.getAudioTracks().length ? this.context.createMediaStreamSource(voice) : null; mic?.connect(out);
     return { stream: out.stream, close: () => { try { master.disconnect(out); voices?.disconnect(out); } catch { /* ya cerrado */ } mic?.disconnect(); } };
   }
+  /** Por aquí sale la música del juego: la mesa del DJ se enchufa aquí y baja sola cuando alguien habla. */
+  get musicOut(): AudioNode | null { return this.musicBus; }
+  /** Para la mesa abierta: a volumen entero, sin pasar por el de ambiente. */
+  get mainOut(): AudioNode | null { return this.master; }
   /** Con el micrófono abierto la música baja: si no, tapa lo que dices. */
   listening(on: boolean): void { this.low = on; this.applyVolumes(); }
+  /** Lo mismo mientras habla un personaje. Se cuentan, por si hablan dos a la vez. */
+  speaking(on: boolean): void { this.hablan = Math.max(0, this.hablan + (on ? 1 : -1)); this.applyVolumes(); }
   setVolume(kind: keyof SoundSettings, value: number): void { this.settings = { ...this.settings, [kind]: clamp01(value) }; this.applyVolumes(); }
+  private baja() { return this.low ? 0.25 : this.hablan ? 0.38 : 1; }
   private applyVolumes(): void {
     const now = this.context?.currentTime ?? 0;
     if (this.master) this.master.gain.setTargetAtTime(this.settings.master, now, 0.03);
     if (this.sfxBus) this.sfxBus.gain.setTargetAtTime(this.settings.efectos, now, 0.03);
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.settings.ambiente * (this.low ? 0.25 : 1), now, 0.03);
-    if (this.music) this.music.volume = clamp01(this.settings.master * this.settings.ambiente * (this.low ? 0.25 : 1) * 0.9);
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.settings.ambiente * this.baja(), now, this.low || this.hablan ? 0.08 : 0.35);
+    if (this.music) this.music.volume = clamp01(this.settings.master * this.settings.ambiente * this.baja() * 0.9);
   }
 
   private synth(r: SoundRecipe, when: number, vol: number, bus: GainNode): void {
@@ -157,9 +165,9 @@ const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
   ask.onsuccess = () => resolve(ask.result);
   ask.onerror = () => reject(ask.error ?? new Error("sin almacenamiento"));
 });
-/** Librería de música subida: hasta 12 pistas y 60 MB cada una; si el navegador no deja guardar, vive en memoria. */
+/** Librería de música subida: hasta 80 pistas y 60 MB cada una; si el navegador no deja guardar, vive en memoria. */
 export class TrackLibrary {
-  private fallback = new Map<string, { info: TrackInfo; blob: Blob }>();
+  private fallback = new Map<string, { info: TrackInfo; blob: Blob; ficha?: unknown }>();
   private async db(): Promise<IDBDatabase | null> { try { return await openDb(); } catch { return null; } }
   async list(): Promise<TrackInfo[]> {
     const db = await this.db();
@@ -174,7 +182,7 @@ export class TrackLibrary {
     if (!/^audio\//.test(file.type) && !/\.(mp3|ogg|wav|m4a|opus|flac)$/i.test(file.name)) throw new Error("Ese archivo no es música.");
     if (file.size > 60 * 1024 * 1024) throw new Error("Esa música pesa más de 60 MB.");
     const previous = await this.list();
-    if (previous.length >= 12) throw new Error("Ya tienes 12 pistas. Borra una para subir otra.");
+    if (previous.length >= 80) throw new Error("Ya tienes 80 pistas. Borra una para subir otra.");
     const info: TrackInfo = { id: (globalThis.crypto?.randomUUID?.() ?? `t${Date.now()}`).slice(0, 36), nombre: file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Música", size: file.size, at: Date.now() };
     const db = await this.db();
     if (!db) { this.fallback.set(info.id, { info, blob: file }); return info; }
@@ -192,6 +200,24 @@ export class TrackLibrary {
       req.onsuccess = () => { resolve((req.result as { blob?: Blob } | undefined)?.blob ?? null); db.close(); };
       req.onerror = () => { resolve(null); db.close(); };
     });
+  }
+  /** MESA_DJ_V1 - la ficha de cada canción (ritmo, tono, ondas, licencia) va en su misma entrada. La escribe la mesa. */
+  async fichas<T>(): Promise<{ info: TrackInfo; ficha: T | null }[]> {
+    const db = await this.db();
+    if (!db) return [...this.fallback.values()].map((x) => ({ info: x.info, ficha: (x.ficha as T | undefined) ?? null })).sort((a, b) => b.info.at - a.info.at);
+    return new Promise((resolve) => {
+      const req = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
+      req.onsuccess = () => { resolve((req.result as (TrackInfo & { blob: Blob; ficha?: T })[]).map((x) => ({ info: { id: x.id, nombre: x.nombre, size: x.blob.size, at: x.at }, ficha: x.ficha ?? null })).sort((a, b) => b.info.at - a.info.at)); db.close(); };
+      req.onerror = () => { resolve([]); db.close(); };
+    });
+  }
+  async apunta(id: string, ficha: { nombre: string }): Promise<void> {
+    const db = await this.db(), nombre = ficha.nombre.slice(0, 60) || "Música";
+    if (!db) { const x = this.fallback.get(id); if (x) { x.ficha = ficha; x.info = { ...x.info, nombre }; } return; }
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite"), s = tx.objectStore(STORE), req = s.get(id); req.onsuccess = () => { if (req.result) s.put({ ...(req.result as object), nombre, ficha }); };
+      tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(new Error("No se ha podido guardar la ficha de la canción."));
+    }).finally(() => db.close());
   }
   async remove(id: string): Promise<void> {
     const db = await this.db();

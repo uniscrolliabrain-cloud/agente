@@ -6,13 +6,13 @@ export interface SoundRecipe { wave?: OscillatorType; f0?: number; f1?: number; 
 export interface SoundDef { id: string; nombre: string; categoria: SoundCategory; descripcion: string; receta: SoundRecipe }
 
 export const SOUND_LIBRARY: readonly SoundDef[] = [
-  { id: "paso-cesped", nombre: "Paso en hierba", categoria: "pasos", descripcion: "Pisada suave sobre el prado", receta: { noise: true, f0: 950, f1: 500, q: 0.7, dur: 0.09, gain: 0.16 } },
-  { id: "paso-arena", nombre: "Paso en arena", categoria: "pasos", descripcion: "Pisada seca en la playa", receta: { noise: true, f0: 2200, f1: 1400, q: 0.6, dur: 0.08, gain: 0.12 } },
-  { id: "paso-madera", nombre: "Paso en madera", categoria: "pasos", descripcion: "Tabla del muelle", receta: { wave: "triangle", f0: 160, f1: 95, dur: 0.09, gain: 0.2 } },
-  { id: "paso-piedra", nombre: "Paso en piedra", categoria: "pasos", descripcion: "Pisada en la montaña", receta: { noise: true, f0: 650, f1: 380, q: 1.4, dur: 0.07, gain: 0.14 } },
-  { id: "paso-agua", nombre: "Paso en el agua", categoria: "agua", descripcion: "Chapoteo al vadear", receta: { noise: true, f0: 700, f1: 350, q: 0.8, dur: 0.16, gain: 0.16 } },
+  { id: "paso-cesped", nombre: "Paso en hierba", categoria: "pasos", descripcion: "Pisada suave sobre el prado", receta: { noise: true, f0: 950, f1: 500, q: 0.7, dur: 0.09, gain: 0.06 } },
+  { id: "paso-arena", nombre: "Paso en arena", categoria: "pasos", descripcion: "Pisada seca en la playa", receta: { noise: true, f0: 2200, f1: 1400, q: 0.6, dur: 0.08, gain: 0.05 } },
+  { id: "paso-madera", nombre: "Paso en madera", categoria: "pasos", descripcion: "Tabla del muelle", receta: { wave: "triangle", f0: 160, f1: 95, dur: 0.09, gain: 0.08 } },
+  { id: "paso-piedra", nombre: "Paso en piedra", categoria: "pasos", descripcion: "Pisada en la montaña", receta: { noise: true, f0: 650, f1: 380, q: 1.4, dur: 0.07, gain: 0.055 } },
+  { id: "paso-agua", nombre: "Paso en el agua", categoria: "agua", descripcion: "Chapoteo al vadear", receta: { noise: true, f0: 700, f1: 350, q: 0.8, dur: 0.16, gain: 0.08 } },
   { id: "salto", nombre: "Salto", categoria: "pasos", descripcion: "Impulso al saltar", receta: { wave: "sine", f0: 280, f1: 540, dur: 0.18, gain: 0.18 } },
-  { id: "aterrizaje", nombre: "Aterrizaje", categoria: "pasos", descripcion: "Golpe blando al caer", receta: { noise: true, f0: 220, f1: 90, q: 0.6, dur: 0.16, gain: 0.24 } },
+  { id: "aterrizaje", nombre: "Aterrizaje", categoria: "pasos", descripcion: "Golpe blando al caer", receta: { noise: true, f0: 220, f1: 90, q: 0.6, dur: 0.16, gain: 0.14 } },
   { id: "salpicadura", nombre: "Salpicadura", categoria: "agua", descripcion: "Tirarse al lago", receta: { noise: true, f0: 800, f1: 1500, q: 0.7, dur: 0.36, gain: 0.26 } },
   { id: "remo", nombre: "Remo", categoria: "agua", descripcion: "La barca al navegar", receta: { noise: true, f0: 320, f1: 180, q: 0.9, dur: 0.42, gain: 0.14 } },
   { id: "lago", nombre: "Orilla del lago", categoria: "agua", descripcion: "Agua mansa en la orilla", receta: { noise: true, f0: 380, f1: 260, q: 0.5, dur: 1.4, gain: 0.09 } },

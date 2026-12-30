@@ -16,7 +16,7 @@ familia (`BIG_SEED = 20261225`) y lo guarda en `/api/mundos` como cualquier otro
 | `live/characters.ts` | Personajes con IA y MCP: guías del mundo, perfil, RAG diminuto, respuesta local sin modelo, cerebro y `Mastermind` (reparte la IA entre los que tienes cerca, con memoria y capacidades) |
 | `live/quests.ts` | Misiones, escapes y búsquedas del tesoro: pasos, respuestas sin distinguir tildes, avance con lo que pasa en el mundo y misiones puestas por la familia |
 | `live/sound-rules.ts` | Librería de 26 efectos (receta de ondas, sin archivos de otros), tabla de inteligencia sonora (paso por superficie, coger, rebote, cofre, pájaro, grillo…) y temas de ambiente |
-| `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 12 pistas (60 MB) en IndexedDB |
+| `live/sound.ts` | `GameAudio`: sintetiza efectos con WebAudio, música de ambiente procedural con sonidos naturales, pistas subidas en bucle y volúmenes; `TrackLibrary` guarda hasta 80 pistas (60 MB) en IndexedDB |
 | `live/voices.ts` | Voces propias del servidor para los personajes (PCM 24 kHz) con voz del navegador de repuesto; micrófono por frase con `ConversationEar`; `characterModel` llama a `/api/mundos/personaje` |
 | `live/coop.ts` | Sala de dos jugadores: código de 4 a 8 letras, estado del muñeco, voz WebRTC P2P y lo que dice un personaje IA para los dos |
 | `live/SpeechBubble.tsx` | Bocadillo sobre la cabeza de quien habla, escrito con el mismo `useTypewriter` y `.stream-cursor` del chat |
@@ -109,7 +109,7 @@ Se tocaron `contracts.ts` (acción `world.createOpen`), `WorldStudioWorkspace.ts
 ### Sonido: música subida, ambiente e inteligencia sonora
 - [x] Panel **Sonido**: volúmenes de general, ambiente/música, efectos y voces; interruptor de inteligencia sonora; selector de música de ambiente (automática según sitio y hora, o prado, lago, bosque, isla, montaña, noche).
 - [x] Temas de ambiente procedurales (escala, notas suaves y sonidos naturales de la propia librería: pájaro, grillo, viento, lago, bosque).
-- [x] **Subir música**: hasta 12 pistas de 60 MB guardadas en este navegador (IndexedDB, `TrackLibrary`); se ponen en bucle al volumen de ambiente y se pueden borrar. Si el navegador no deja guardar, viven en memoria.
+- [x] **Subir música**: hasta 80 pistas de 60 MB guardadas en este navegador (IndexedDB, `TrackLibrary`); se ponen en bucle al volumen de ambiente y se pueden borrar. Si el navegador no deja guardar, viven en memoria.
 - [x] **Librería de efectos** con 26 sonidos sintetizados con WebAudio desde recetas puras (`SOUND_LIBRARY`), ordenados por categoría y tocables a mano.
 - [x] **Inteligencia sonora**: el motor manda eventos semánticos (`onSound`) y `soundFor`/`stepSound`/`pickSound` eligen el sonido: paso por hierba, madera, arena, piedra o agua; salto, aterrizaje, salpicadura, remo, tala, coger seta/flor/concha, rebote, tirolina, trepar, planta de luz, burbuja; y sonidos naturales de fondo (pájaros de día, grillos de noche, lago junto al agua).
 - Parcial: los efectos usan ondas y ruido filtrado; no hay archivos de audio de terceros ni música grabada propia. La música subida se guarda por navegador, no se sincroniza entre aparatos.
@@ -275,3 +275,14 @@ Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
 - **Rodaje**: `RodajePanel.tsx` usa los mismos botones; `live/girar.ts` tumba la pantalla donde el móvil lo permite.
 - El suelo no se esculpe ni se pinta: esas herramientas están en `WITHOUT` y no se enseñan.
+
+## Mesa de DJ (30 dic 2026)
+
+- **Dónde**: el código está en `apps/web/src/dj/` y el análisis de canciones en `packages/domain/src/dj/`. `GranMundo.tsx` solo la abre (`abreDj`) y la cierra (`cierraDj`).
+- **Motor** (`motor.ts` + `plato.js`): cada plato es un AudioWorklet. Abierta, sale por `mainOut`; cerrada y sonando, por `musicOut`, para que obedezca al volumen de música y baje con las voces.
+- **Canciones** (`canciones.ts`): usa la misma `TrackLibrary` del panel Sonido; la ficha va junto a la pista. Nunca se suben al repo ni al servidor.
+- **DJ de código** (`pincha.ts`): mueve los mismos mandos que la persona. Si alguien toca algo, le deja la mesa.
+- **Coach** (`coach.ts`): siete retos que miran números de verdad (desfase, velocidad, graves).
+- **Falta**: separar voz, batería y bajo; elegir la música por lugar y momento; mesa pro; el DJ en la fiesta; canciones con IA.
+
+Pruebas: `npx tsx --test apps/web/tests/mesa-dj.test.ts`

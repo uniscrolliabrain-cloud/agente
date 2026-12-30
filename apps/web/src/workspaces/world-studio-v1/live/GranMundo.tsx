@@ -9,7 +9,7 @@ import { prepara } from "../../../voz-fx/cadena";
 import { ZONAS, zonaCerca } from "./campus/plano";
 import { MandosCriatura, PanelCriaturas } from "./campus/MandosCriatura";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as Ptr } from "react";
-import { BrainCircuit, Clapperboard, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
+import { BrainCircuit, Clapperboard, Disc3, Eye, Feather, Gauge, Globe, LayoutGrid, Map as MapIcon, Music, PawPrint, PersonStanding, Smartphone, Trophy, Users, X, type LucideIcon, PanelRightClose, PanelRightOpen, SlidersHorizontal } from "lucide-react";
 import type { BigDoc, BigPiece, WorldSummary } from "../../../../../../packages/domain/src/world-doc";
 import personThumb from "../assets/personaje.webp";
 import type { ActionResult, CharacterDraft, SceneSettings, World, WorldAction, WorldEntity } from "../contracts";
@@ -46,9 +46,11 @@ import { personOf } from "../../agenda-v1/model";
 import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices, type GameVoiceInfo } from "./voices";
 import { worldsFor } from "./worlds";
 import type { StageHandle } from "./RodajePanel";
+import type { SesionDJ } from "../../../dj/sesion";
 
 const ProfessionalSheet = lazy(() => import("../../agenda-v1/ProfessionalSheet").then((m) => ({ default: m.ProfessionalSheet })));
 const RodajePanel = lazy(() => import("./RodajePanel"));
+const MesaDJ = lazy(() => import("../../../dj/MesaDJ"));
 const FichaPersonaje = lazy(() => import("./FichaPersonaje"));
 const ORDER: ("auto" | Quality)[] = ["auto", "alta", "media", "baja"];
 const NAMES: Record<string, string> = { auto: "Calidad: sola", alta: "Calidad: alta", media: "Calidad: media", baja: "Calidad: baja" };
@@ -146,13 +148,13 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
 
   const showNotice = useCallback((text: string) => setNotice({ text, n: Date.now() }), []);
   const applyAmbient = useCallback((choice: "auto" | AmbientId, heading: string) => {
-    const audio = audioRef.current; if (!audio || audio.playingMusic) return;
+    const audio = audioRef.current; if (!audio || audio.playingMusic || djRef.current?.suena) return;
     audio.startAmbient(choice === "auto" ? ambientFor(heading, doc.settings.hour) : choice);
   }, [doc.settings.hour]);
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) { audioRef.current = new GameAudio(); voiceRef.current = new GameVoice(audioRef.current); }
     const audio = audioRef.current;
-    void audio.unlock().then(() => { if (audio.ctx) void prepara(audio.ctx); if (!audio.ambient && !audio.playingMusic) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); });
+    void audio.unlock().then(() => { if (audio.ctx) void prepara(audio.ctx); if (!audio.ambient && !audio.playingMusic && !djRef.current?.suena) audio.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); });
   }, [doc.settings.hour]);
 
   // BOCADILLOS_V1: lo que dicen humanos y personajes sale sobre su cabeza y se escribe con el typewriter del chat.
@@ -185,7 +187,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
     const show = (spoken: boolean) => { if (shown || !alive.current) return; shown = true; say(kind, id, name, text, { spoken, ...(how.entero ? { entero: how.entero } : {}) }); };
     window.clearTimeout(waitRef.current.get(slot)); if (!v || !v.audible) { show(false); return; }
     waitRef.current.set(slot, window.setTimeout(() => show(false), 2500));
-    void v.speak(text, voice, { onSound: () => show(true), onEnd: () => show(false) }, how.fx ?? fxDe(id)).catch(() => show(false));
+    // Mientras habla, la música baja. Se suelta una sola vez, acabe bien, mal o a medias.
+    let baja = false; const calla = () => { if (baja) { baja = false; audioRef.current?.speaking(false); } };
+    void v.speak(text, voice, { onSound: () => { show(true); if (!baja) { baja = true; audioRef.current?.speaking(true); window.setTimeout(calla, 4000 + text.length * 130); } }, onEnd: () => { show(false); calla(); } }, how.fx ?? fxDe(id)).catch(() => show(false)).finally(calla);
   }, [say]);
   const clearBubbles = () => { for (const t of bubbleTimers.current.values()) window.clearTimeout(t); bubbleTimers.current.clear(); setBubbles([]); };
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4600); return () => clearTimeout(t); }, [notice]);
@@ -758,6 +762,17 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const tumba = async () => { if (giroRef.current !== "falta" || !matchMedia("(pointer: coarse)").matches) return; if (tumbado()) { giroRef.current = "hecho"; return; } giroRef.current = "va"; const touched = navigator.userActivation?.isActive ?? true; giroRef.current = await girar("landscape") || touched ? "hecho" : "falta"; };
   useEffect(() => { void tumba(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (next: Panel) => { ensureAudio(); setPlan(null); setPanel((now) => (now === next ? null : next)); };
+  // ───────── MESA_DJ_V1: la mesa sale por el sonido del juego y sigue sonando al cerrarla ─────────
+  const djRef = useRef<SesionDJ | null>(null), [mesaDj, setMesaDj] = useState(false);
+  const abreDj = async () => {
+    ensureAudio(); setPanel(null); clearBubbles(); if (listening) closeEar(); engineRef.current?.move(0, 0); const a = audioRef.current; if (!a) return; await a.unlock(); if (!a.ctx || !a.mainOut) { showNotice("Este móvil no deja abrir la mesa"); return; }
+    try { if (!djRef.current) { const { SesionDJ: S } = await import("../../../dj/sesion"); djRef.current = new S(a.ctx, tracksRef.current ?? (tracksRef.current = new TrackLibrary())); } await djRef.current.mesa.enchufa(a.mainOut); } catch { djRef.current = null; showNotice("No se ha podido abrir la mesa. Prueba otra vez"); return; }
+    if (!alive.current) return; a.stopTrack(); setPlayingTrack(null); a.stopAmbient(); setMesaDj(true); if (!tumbado()) void girar("landscape");
+  };
+  const cierraDj = () => { setMesaDj(false); const a = audioRef.current, s = djRef.current; if (!a || !s) return; if (s.suena && a.musicOut) void s.mesa.enchufa(a.musicOut); else a.startAmbient(soundChoiceRef.current === "auto" ? ambientFor(headingRef.current, doc.settings.hour) : soundChoiceRef.current); void tracksRef.current?.list().then((t) => { if (alive.current) setTracks(t); }); };
+  useEffect(() => () => { djRef.current?.cierra(); djRef.current = null; }, []);
+  // La mesa tapa el mundo entero: mientras está abierta no se dibuja, y el móvil se dedica al sonido.
+  useEffect(() => { if (!mesaDj) return; const e = engineRef.current; e?.sleep(true); return () => e?.sleep(false); }, [mesaDj]);
   const film = () => { setPanel(null); clearBubbles(); setMode("rodaje"); };
   const onPage = useCallback((world: boolean) => engineRef.current?.sleep(!world), []);
   /** Lo que solo tiene este mundo: las zonas del campus y las misiones que pones tú. */
@@ -964,6 +979,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
             <button type="button" className="gm-violet" aria-label={panel ? "Cerrar el panel" : "Abrir el menú del juego"} aria-expanded={panel !== null} onClick={() => (panel ? setPanel(null) : toggle("menu"))}>{panel ? <X size={24} /> : <LayoutGrid size={24} />}</button>
             {!limpio && <button type="button" className="ws-tool" aria-label="Rodaje de cine" onClick={film}><Clapperboard size={22} /></button>}
             <button type="button" className="ws-tool" aria-label={limpio ? "Mostrar los botones" : "Esconder los botones"} aria-pressed={limpio} onClick={() => setLimpio((v) => !v)}>{limpio ? <PanelRightOpen size={22} /> : <PanelRightClose size={22} />}</button>
+            {!limpio && <button type="button" className="ws-tool" aria-label="Mesa de DJ" onClick={() => void abreDj()}><Disc3 size={22} /></button>}
           </div>
           <Charla open={charla} dichos={dichos} viva={viva} onSay={(t) => void sendText(t)} onClose={() => setCharla(false)} />
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{excursion?.nombre ?? orilla?.nombre ?? stats.heading}</b><span>{excursion ? parada?.nombre : stats.at}</span></div>}
@@ -989,6 +1005,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
               <button type="button" onClick={cycle}><Gauge size={24} /><b>{NAMES[quality]}</b><small>{stats ? `${stats.fps} imágenes por segundo` : "Toca para cambiar"}</small></button>
               <button type="button" onClick={enterBuild}><Globe size={24} /><b>Mundos</b><small>En Construir, pestaña Juego</small></button>
               <button type="button" onClick={() => { window.location.assign("/nacar/"); }}><Globe size={24} /><b>Nácar y Aérea</b><small>El mar y las islas del cielo</small></button>
+              <button type="button" onClick={() => void abreDj()}><Disc3 size={24} /><b>Mesa de DJ</b><small>Mezcla tu música</small></button>
             </div>
           </section>
         )}
@@ -1182,6 +1199,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         )}
 
       </div>
+      {mesaDj && djRef.current && <Suspense fallback={null}><MesaDJ sesion={djRef.current} onCierra={cierraDj} onAviso={() => undefined} /></Suspense>}
       {!problem && mode === "rodaje" && engine && <Suspense fallback={null}><RodajePanel engine={engine} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => setMode("jugar")} /></Suspense>}
       {!problem && mode === "jugar" && <PlayControls talk chat={{ open: charla, toggle: () => setCharla((v) => !v) }} listening={listening} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />}
       {!problem && mode === "construir" && obra && <div className="gm-studio"><ObraContext.Provider value={obra}>

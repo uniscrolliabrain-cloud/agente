@@ -4,6 +4,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Mesa de DJ dentro del juego (sin probar en un móvil real)
+
+- Botón «Mesa de DJ» en Gaming y en su menú: dos platos con scratch, tres bandas, filtro, efectos, SYNC, puntos, bucles, cascos y grabación de la sesión.
+- Al subir una canción, la mesa le saca velocidad, tono, energía, partes y ondas. Todo se puede corregir a mano y se guarda en ese aparato, no en el servidor.
+- El Coach enseña siete ejercicios midiendo lo que haces, y el DJ de código mezcla solo con los mismos mandos.
+- La música sigue sonando al cerrar la mesa y baja cuando habla un personaje o hablas tú.
+- Los pasos y el aterrizaje suenan menos de la mitad.
+
 ### Ajustes: Espacio de juegos se desliza
 
 - En el móvil ya se llega a todos los campos y al botón. Antes la ventana cortaba lo que no cabía.
