@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Agntia Code: cualquier modelo, y el servidor entero en el terminal
+
+- En la rueda de Agntia Code se elige entre todos los modelos de OpenRouter que saben usar herramientas, con buscador, filtros (gratis, baratos, ven fotos) y lo que cuesta cada uno.
+- Se puede cambiar de modelo a mitad de un chat: vale desde el siguiente mensaje y no se pierde lo hablado. Ethical Hacker sigue siempre con su experto.
+- En el terminal «Servidor» el modelo puede leer, pero no escribir: ahí solo escribe el fundador.
+
 ### Gaming: vida, dinero de juego y una ciudad
 
 - Cada jugador tiene su ficha: siete necesidades que bajan solo mientras juega, forma física, créditos del juego, corazón (se gana ayudando y no se compra), mochila, clubs y un sueño por pasos. Nadie muere: si no te cuidas, vas más lento.

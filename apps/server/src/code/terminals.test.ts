@@ -13,7 +13,7 @@ import { promisify } from "node:util";
 import { createAdaptorServer } from "@hono/node-server";
 import { createCodeBridge } from "./bridge.ts";
 import { writeControls } from "./control.ts";
-import { NOTICE_PREFIX, redactSecrets } from "./terminal-control.ts";
+import { NOTICE_PREFIX, redactSecrets, TerminalControl } from "./terminal-control.ts";
 import { socketTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
 import { createTerminalHost } from "./terminal-host.ts";
 import { MAX_TERMINALS, pasteable, TerminalManager, type StreamMessage, type TerminalInfo } from "./terminals.ts";
@@ -331,4 +331,16 @@ describe("terminal text and saved permissions", () => {
     await writeFile(join(root, "tools.json"), JSON.stringify({ policy: { "linux.info": "siempre" }, requests: [] }));
     await assert.rejects(new ToolGateway(root).view());
   });
+});
+
+it("never lets the model type in the administrator terminal, only read it", async (t) => {
+  const asked: string[] = [], id = "t-0a0b0c0d";
+  const control = new TerminalControl({ state: tmpdir(), wake: async () => "refused", request: async (path) => {
+    asked.push(path);
+    return Response.json({ id, name: "Servidor 1", target: "server", cwd: "/", repo: null, branch: null, program: "servidor", busy: false, agent: null, used: false, cols: 80, rows: 24, createdAt: new Date(0).toISOString() });
+  } });
+  t.after(() => control.dispose());
+  const run = { sessionId: "s", runId: "r", startedAt: Date.now(), origin: "founder" as const, revoked: false, sentSeq: new Map<string, number>() };
+  const answer = JSON.stringify(await control.mcp(run, { id: 1, method: "tools/call", params: { name: "send", arguments: { terminal: id, text: "whoami" } } }));
+  assert.match(answer, /solo escribe el fundador/); assert.ok(!asked.some((path) => /paste|key/.test(path)));
 });

@@ -60,3 +60,18 @@ por el camino censado. Una operación de una integración instalada sigue
 sujeta a sus propios contratos y comprobaciones de gasto.
 
 [Cognición](09-COGNICION.md) · [Runtime](08-RUNTIME.md)
+
+## Elegir modelo en Agntia Code
+
+La lista fija está en [providers.ts](../../apps/server/src/code/providers.ts) y sale siempre primero. Con `CODE_MODELS_OPEN=1` ([coder-service.sh](../../apps/computer/coder-service.sh)) el puente añade los de OpenRouter que escriben texto y manejan herramientas ([modelos-abiertos.ts](../../apps/server/src/code/modelos-abiertos.ts)): los pide sin llave, los guarda seis horas y, si OpenRouter no contesta, quedan los fijos. La app los pide una vez al conectar, en `/open-models`.
+
+- Todos pasan por la llave `AGNTIA_CODE`. Codex solo habla la API Responses, así que un proveedor compatible que solo tenga `chat/completions` (NVIDIA, Gemini…) se usa a través de OpenRouter, no con su llave.
+- El precio es el que publica OpenRouter, por millón de palabras partidas. No hay tope por modelo: el tope es el que tenga la llave.
+- Los gratis se llenan a menudo: entonces el turno falla y basta con elegir otro.
+- El modelo se cambia dentro del chat; de Ethical Hacker no se sale ni se entra.
+
+![Elegir modelo en Agntia Code](ux-estilo/referencias/38-modelos-en-agntia-code.jpg)
+
+### Terminal «Servidor»
+
+Entra con el usuario que diga `CODE_TERMINAL_SERVER`. Como puede tener permisos de administrador, el modelo lee ese terminal si se le pide, pero [no puede escribir en él](../../apps/server/src/code/terminal-control.ts). Solo lo abre el fundador.
