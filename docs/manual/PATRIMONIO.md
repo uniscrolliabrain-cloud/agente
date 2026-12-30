@@ -9,8 +9,9 @@ Una pantalla para ver juntos los archivos de Drive y lo guardado en Conocimiento
 | Grafo | Tipos, la etiqueta más usada y lo compartido, contados sobre esa misma lista | Funciona. No es el grafo de negocio |
 | Historial | Fecha de guardado y del último cambio | Funciona. No enseña las versiones de en medio |
 | Permisos de los agentes, fichas y Neo | `/api/archivos` | Funciona, con servidor |
-| Siete versiones de un documento | `/api/patrimonio/tandas` | **La pantalla está; falta el servidor.** Con 404 se dice que no está conectado |
-| Ramas y propuestas de cambio | `/api/patrimonio` | **La pantalla está; falta el servidor.** Mientras dé 404, se dice que no está conectado |
+| Siete versiones de un documento | `/api/patrimonio/tandas` | Escrito y cableado, **sin probar** |
+| Ramas y propuestas de cambio | `/api/patrimonio` | Escrito y cableado, **sin probar** |
+| Sala: explorar, conocimiento, mesas, mapas, equipo, lectura de carpetas, repasos y versiones | `/api/patrimonio/hacer/:op` | Escrito y cableado, **sin probar** |
 
 En la demostración, las ramas, las propuestas, las siete versiones, las fichas y los permisos son de ejemplo, y Neo busca sin IA.
 
@@ -51,16 +52,33 @@ Tipos y comprobaciones en `apps/web/src/api/tandas.ts`.
 - **Los SOP** son los de la empresa. Elegirlos aquí no los activa ni los cambia.
 - **Sin decidir:** cómo se parte un PDF, una imagen o una hoja en partes. La pantalla solo trabaja con texto por partes.
 
-## Permisos de los agentes
+## Sala
+
+Todo lo que se puede hacer con el patrimonio está en una sola lista, `apps/server/src/patrimonio/operaciones.ts`. De ahí salen las cuatro entradas:
+
+| Quién | Por dónde |
+| --- | --- |
+| La persona | Patrimonio › Sala, con `POST /api/patrimonio/hacer/:op` |
+| Un agente en el chat, o al que despierta una alarma | `patrimonio_ver` y `patrimonio_hacer`, además de sus herramientas de archivos |
+| Un SOP | Pasos `capability` con `patrimonio.<op>` y `archivos.<herramienta>` |
+
+- **PostgreSQL manda.** Neo4j es una copia para caminos largos: lo que devuelve se vuelve a comprobar con los permisos.
+- **Un nudo es una dirección** (`archivo:`, `pieza:`, `chat:`, `sop:`, `tema:`…). Es la misma en carpetas, grafo, mapa y tiempo, y una cosa puede estar en muchos sitios sin copiarse.
+- **Lo de un agente nace como propuesta y personal.** Aceptar, decidir quién lo ve, elegir una versión y borrar para siempre es de la persona.
+- **Las citas se comprueban** en el original. Si la frase no está, no se guarda.
+- **Ramas:** un cambio nunca toca el original hasta que una persona lo aprueba. Si al aplicar se corta, queda «sin confirmar» y se termina sin repetir lo hecho.
+- **JEV** puntúa doce criterios (`packages/domain/src/patrimonio/tipos.ts`). Sin clave o al llegar al tope, la nota es `null`, nunca un cero ni un aprobado.
+- **Los trabajos largos tienen hora de parar** (encargos 45 minutos, tandas 40, lotes 60) y siguen por donde iban.
+
 
 Se abren desde la ficha de un archivo y desde Archivos › Más opciones, que valen para todo o para la colección abierta. Contratos en `packages/domain/src/permisos-agentes.ts`; el servidor los guarda en `apps/server/src/espacio/permisos.ts`.
 
-- **Ocho cosas:** ver que existe, leer, recordar, proponer la ficha, crear dentro, cambiar, mover y tirar a la papelera. Cada una: sí, pregunta o no. De fábrica, sí, que es como estaba.
+- **Doce cosas:** ver que existe, leer, recordar, proponer la ficha, crear dentro, cambiar, mover, tirar a la papelera, unir cosas, escribir borradores, evaluar y publicar lo ya aprobado. Cada una: sí, pregunta o no, y puede llevar fecha de caducidad. De fábrica, sí, menos publicar, que es no.
 - **Manda lo más cercano:** archivo, su carpeta, las de encima y todo. En el mismo sitio, lo dicho para un agente gana a lo de todos.
 - **«Pregunta»** deja un pedido en la portada. El sí vale una vez y caduca en una hora.
 - **La memoria es una para todo el equipo.** Si un agente no puede recordar un archivo, sale de ella y los demás lo leen abriéndolo.
 - **Un agente no se abre la puerta** moviendo el archivo a otra carpeta: se compara antes de mover.
-- **Solo una persona** comparte, publica, firma, borra para siempre y cambia permisos.
+- **Solo una persona** comparte, aprueba, firma, borra para siempre y cambia permisos.
 
 ## Fichas
 
@@ -72,6 +90,6 @@ Une archivos por las personas, empresas, temas y etiquetas de sus fichas. No gua
 
 ## Damask
 
-La pantalla no habla con Damask. Cuando el adaptador esté listo, sus archivos pueden llegar por `/api/mediateca` con la forma de `MediaItem` y aparecerán aquí sin tocar la pantalla.
+En Drive, el menú de un archivo propio tiene «Versiones guardadas»: encenderlas, verlas y volver a una (`/api/drive/:id/damask`). Hace falta que el servidor tenga las variables de Damask. Ver [Damask](capacidades/DAMASK.md).
 
-Código: `apps/web/src/workspaces/patrimonio-v1` y `permisos-v1`; servidor, `apps/server/src/espacio`. Pruebas: `apps/web/tests/patrimonio.test.ts`, `taller.test.ts` y `archivos.test.ts`, y `tests/permisos-archivos.test.ts`.
+Código: `apps/web/src/workspaces/patrimonio-v1` y `permisos-v1`; servidor, `apps/server/src/espacio` y `apps/server/src/patrimonio`; dominio, `packages/domain/src/patrimonio`; SOP, `clientes/agntia/sops/patrimonio.ts`. Pruebas de lo anterior a la Sala: `apps/web/tests/patrimonio.test.ts`, `taller.test.ts` y `archivos.test.ts`, y `tests/permisos-archivos.test.ts`.

@@ -38,7 +38,12 @@ export async function ejecutarRecetas(
     await h.json<SOP>("a", "/api/sops", { method: "POST", body: sop });
   }
   const data = new Map<string, Record<string, unknown>>();
+  // El catálogo tiene 109 recetas y el tope de tareas es 100 por hora y usuario.
+  // Cada receta abre una ventana nueva; el tope se prueba en su propia prueba.
+  const limitador = (h.server.agent as unknown as { userRateLimiter?: { reset(clave: string): void } }).userRateLimiter;
+  const abrirVentana = () => limitador?.reset(`user:${h.ownerId}:createTask`);
   for (const caso of casos) {
+    abrirVentana();
     const sop = porId.get(caso.id)!;
     const endpoint = `/api/sops/${caso.id}/run`;
     const path = sop.trigger.type === "api" ? endpoint : `${endpoint}?force=1`;

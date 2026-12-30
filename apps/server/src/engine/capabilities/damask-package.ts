@@ -56,6 +56,9 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 function fail(code: string): never { throw Error(code); }
 
+/** Direcciones IPv4 privadas (RFC 1918), escritas como IP: un nombre podría apuntar fuera. */
+export const redPrivada = (host: string): boolean => { const n = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host), a = Number(n?.[1]), b = Number(n?.[2]); return Boolean(n) && (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)); };
+
 function parseOrigin(baseUrl: string): URL {
   if (typeof baseUrl !== "string" || baseUrl.length > 500) fail("DAMASK_HOST_CONFIG_INVALID");
   let url: URL;
@@ -63,7 +66,8 @@ function parseOrigin(baseUrl: string): URL {
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password ||
       url.pathname !== "/" || url.search || url.hash)
     fail("DAMASK_HOST_CONFIG_INVALID");
-  if (url.protocol === "http:" && !LOOPBACK.has(url.hostname)) fail("DAMASK_HOST_CONFIG_INVALID");
+  // Sin cifrar, solo dentro de la propia máquina o de su red privada: nunca por internet.
+  if (url.protocol === "http:" && !LOOPBACK.has(url.hostname) && !redPrivada(url.hostname)) fail("DAMASK_HOST_CONFIG_INVALID");
   return url;
 }
 

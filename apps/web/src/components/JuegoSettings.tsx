@@ -13,9 +13,9 @@ export default function JuegoSettings() {
     apiFetch<Estado>("/api/juego").then((e) => { if (current) setEstado(e); }, (e: Error) => { if (current) setMessage(e.message); });
     return () => { current = false; };
   }, []);
-  if (!estado) return <p className="aj-text" role="status">{message || "Un momento…"}</p>;
+  if (!estado) return <div className="aj-body"><p className="aj-text" role="status">{message || "Un momento…"}</p></div>;
   if (estado.direcciones.length) return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div className="aj-body">
       <p className="aj-text" role="status">El espacio de juegos está creado. Se entra con estas direcciones y su contraseña:</p>
       <div className="aj-field"><span>Cuentas</span>{estado.direcciones.map((d) => <p key={d} style={{ userSelect: "all", overflowWrap: "anywhere" }}>{d}</p>)}</div>
       <p className="aj-text">Para entrar con otra cuenta, cierra antes tu sesión de aquí.</p>
@@ -41,7 +41,7 @@ export default function JuegoSettings() {
     <label className="aj-field"><span>Contraseña (10 letras o más)</span><input type="password" value={p.clave} maxLength={200} autoComplete="new-password" onChange={(e) => pon({ ...p, clave: e.target.value })} /></label>
   </>;
   return (
-    <form style={{ display: "grid", gap: 16 }} onSubmit={(e) => void crear(e)}>
+    <form className="aj-body" onSubmit={(e) => void crear(e)}>
       <p className="aj-text">Un espacio aparte de Agntia, solo con Gonzo, el juego y Agntia Code. Tú lo diriges y puedes leer los chats.</p>
       <label className="aj-field"><span>Nombre del espacio</span><input value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} /></label>
       {cuenta("Tu cuenta", dueno, setDueno)}

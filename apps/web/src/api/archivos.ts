@@ -13,7 +13,7 @@ export interface RespuestaNeo { respuesta: string; fuentes: { clave: string; nom
 const root = "/api/archivos", manda = <T>(method: string, path: string, body: unknown, signal?: AbortSignal) => apiFetch<T>(`${root}${path}`, { method, body, signal });
 const de = (clave: string) => `/fichas/${encodeURIComponent(clave)}`;
 export const leePermisos = (en: string | null, signal?: AbortSignal) => apiFetch<EstadoPermisos>(`${root}/permisos${en ? `?en=${encodeURIComponent(en)}` : ""}`, { signal });
-export const ponPermiso = (en: string, quien: Quien, permisos: Partial<Record<Operacion, Valor | null>>) => manda<{ reglas: Regla[] }>("PUT", "/permisos", { en, quien, permisos });
+export const ponPermiso = (en: string, quien: Quien, permisos: Partial<Record<Operacion, Valor | null>>, hasta?: string | null) => manda<{ reglas: Regla[] }>("PUT", "/permisos", { en, quien, permisos, ...(hasta === undefined ? {} : { hasta }) });
 export const contestaPedido = (id: string, vale: boolean) => manda<{ pedidos: PedidoPermiso[] }>("POST", `/permisos/pedidos/${id}`, { vale });
 export const leeFichas = (signal?: AbortSignal) => apiFetch<{ items: FichaEnLista[] }>(`${root}/fichas`, { signal });
 export const leeFicha = (clave: string, signal?: AbortSignal) => apiFetch<FichaVista>(root + de(clave), { signal });
