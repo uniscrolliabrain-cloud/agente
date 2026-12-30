@@ -1,0 +1,75 @@
+diff --git a/apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx b/apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx
+index faabed7a..a4e85e0a 100644
+--- a/apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx
++++ b/apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx
+@@ -2,6 +2,7 @@
+ // Un solo mundo: aquí se juega, se construye, se habla con los personajes IA y se juegan misiones.
+ import { tellElia, wakeElia } from "../../../api/elia"; // ORILLA_V1
+ import { MapaCampus } from "./campus/MapaCampus"; // CAMPUS_V1
++import { escribiendo } from "./teclas";
+ import { despejado, destinoDicho, destinos, tierraFirme, type Destino } from "./viaje";
+ import type { Pagina, Persona } from "./FichaPersonaje";
+ import { pistaQueToca, toca, type Hace, type Suceso } from "../../../../../../packages/domain/src/guion";
+@@ -231,14 +232,17 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
+     made.syncCharacters(charactersRef.current);
+     const lost = (ev: Event) => { ev.preventDefault(); setProblem("El móvil ha cerrado el 3D. Sal de Gaming y vuelve a entrar."); };
+     el.addEventListener("webglcontextlost", lost);
+-    const down = (ev: KeyboardEvent) => { if (ev.repeat) return; made?.key(ev.code, true); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) ev.preventDefault(); };
++    const down = (ev: KeyboardEvent) => { if (ev.repeat || escribiendo(ev.target)) return; made?.key(ev.code, true); if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(ev.code)) ev.preventDefault(); };
+     const up = (ev: KeyboardEvent) => made?.key(ev.code, false);
+     window.addEventListener("keydown", down); window.addEventListener("keyup", up);
++    // Al irse el foco a otra ventana o a un campo no llega el «soltar»: sin esto el muñeco seguiría andando solo.
++    const suelta = () => made?.sueltaTeclas(), foco = (ev: FocusEvent) => { if (escribiendo(ev.target)) suelta(); };
++    window.addEventListener("blur", suelta); window.addEventListener("focusin", foco);
+     const hide = () => { if (document.visibilityState === "hidden") void saveRef.current(); };
+     document.addEventListener("visibilitychange", hide);
+     return () => {
+       alive.current = false; el.removeEventListener("webglcontextlost", lost);
+-      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); document.removeEventListener("visibilitychange", hide);
++      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", suelta); window.removeEventListener("focusin", foco); document.removeEventListener("visibilitychange", hide);
+       engineRef.current = null; setEngine(null); made?.destroy(); void saveRef.current();
+     };
+   }, [doc.seed, campusN]); // eslint-disable-line react-hooks/exhaustive-deps
+diff --git a/apps/web/src/workspaces/world-studio-v1/live/open-engine.ts b/apps/web/src/workspaces/world-studio-v1/live/open-engine.ts
+index 9b0e7b34..81f9fb83 100644
+--- a/apps/web/src/workspaces/world-studio-v1/live/open-engine.ts
++++ b/apps/web/src/workspaces/world-studio-v1/live/open-engine.ts
+@@ -963,6 +963,8 @@ export class BigEngine {
+   /** Con otra pantalla encima no se dibuja: el móvil descansa. */
+   sleep(on: boolean) { this.asleep = on; this.app.autoRender = !on; }
+   zoom(k: number) { this.zoomTo = clamp((this.zoomTo ?? 9) * k, 4, 24); }
++  /** Suelta todas las teclas: el foco se ha ido a otra parte. */
++  sueltaTeclas() { this.keys.clear(); this.campus?.criaturas.ponAltura(0); }
+   key(code: string, down: boolean) { if (code === "KeyR" || code === "KeyC") this.campus?.criaturas.ponAltura(down ? (code === "KeyR" ? 1 : -1) : 0); if (down) { this.keys.add(code); if (code === "Space" || code === "KeyE" || code === "KeyF") this.use(); } else this.keys.delete(code); }
+   private bump(n = 8) { try { navigator.vibrate?.(n); } catch { /* sin vibración */ } }
+   /** El botón único: se suelta de la tirolina o del árbol, sube al barco, trepa, corta o coge; si no hay nada, salta. */
+diff --git a/apps/web/src/workspaces/world-studio-v1/live/teclas.ts b/apps/web/src/workspaces/world-studio-v1/live/teclas.ts
+new file mode 100644
+index 00000000..c569eace
+--- /dev/null
++++ b/apps/web/src/workspaces/world-studio-v1/live/teclas.ts
+@@ -0,0 +1,6 @@
++// Dice si una tecla es para escribir en un campo y no para mover al muñeco.
++const CAMPOS = "input, textarea, select, [contenteditable=true]";
++export const escribiendo = (donde: EventTarget | null): boolean => {
++  const el = donde as { closest?: (s: string) => unknown } | null;
++  return typeof el?.closest === "function" && Boolean(el.closest(CAMPOS));
++};
+diff --git a/apps/web/tests/teclas-juego.test.ts b/apps/web/tests/teclas-juego.test.ts
+new file mode 100644
+index 00000000..6d20734f
+--- /dev/null
++++ b/apps/web/tests/teclas-juego.test.ts
+@@ -0,0 +1,12 @@
++// Escribir en un campo no mueve al muñeco ni se come los espacios.
++import assert from "node:assert/strict";
++import test from "node:test";
++import { escribiendo } from "../src/workspaces/world-studio-v1/live/teclas";
++
++const el = (dentro: boolean) => ({ closest: () => (dentro ? {} : null) }) as unknown as EventTarget;
++test("dentro de un campo la tecla es para escribir; fuera, para jugar", () => {
++  assert.equal(escribiendo(el(true)), true);
++  assert.equal(escribiendo(el(false)), false);
++  assert.equal(escribiendo(null), false);
++  assert.equal(escribiendo({} as EventTarget), false, "window no tiene closest");
++});
