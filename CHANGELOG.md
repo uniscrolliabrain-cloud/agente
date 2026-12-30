@@ -4,6 +4,19 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### El juego con cortinas de cristal (sin probar en un móvil real)
+
+- El mundo va en un marco y a cada lado hay una cortina curva de cristal. Se abre lo que quieras, del 0 al 100 %, y se queda donde la sueltas.
+- Los botones de siempre van en el borde curvo: tocar usa, mantener o deslizar cambia, y de arriba abajo gira la rueda.
+- La pantalla del juego no encoge: las cortinas pasan por encima y los mandos se apartan.
+- Dos micros abajo a la derecha: uno para el juego y otro, morado, para los agentes de tu empresa. Un toque lo deja escuchando; mantenerlo saca el teclado.
+- Pulsa un botón y sube un poco el dedo: sale su nombre. Quédate arriba y sale para qué sirve.
+- A la derecha, todas las aplicaciones del juego con buscador. A la izquierda, la charla.
+- Lo que dicen los personajes ya no sale sobre su cabeza: salen globos a la izquierda, y al tocarlos se abre la conversación.
+- Gonzo está en todos los mundos, contesta con su IA y habla con su voz.
+- Mapa, criaturas, misiones, sonido, juntos, personajes, rodaje, biblioteca y Construir llevan el mismo estilo, en claro y en oscuro.
+- Escribir un espacio o usar las flechas en un cuadro de texto ya no mueve al muñeco.
+
 ### Borrar en la mediateca y en los archivos
 
 - Ya se puede borrar en la mediateca, en los archivos de la empresa y, desde Patrimonio, lo que viene de la mediateca.
