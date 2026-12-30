@@ -14,7 +14,7 @@ import { sessionWorktree } from "./worktree.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { replayCodeOutput } from "./output.ts";
 import { NOTICE_PREFIX, TerminalControl, type TerminalRun } from "./terminal-control.ts";
-import { socketTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
+import { socketTerminalRequest, splitTerminalRequest, type TerminalRequest } from "./terminal-client.ts";
 import { TERMINAL_ID } from "./terminals.ts";
 import { VIDEO_ID, VIDEO_PIECE, VideoControl, type VideoAsset, type VideoRun } from "./video-control.ts";
 import { codeBridgeHost, codeBridgePort, codeReposRoot, codeStateRoot } from "./state.ts";
@@ -109,7 +109,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const abiertos=options.abiertos??(process.env.CODE_MODELS_OPEN==="1"?new ModelosAbiertos():undefined);
   const expert=options.expert??(process.env.DEEPSEEK_CIBERSAFE?new Expert(process.env.DEEPSEEK_CIBERSAFE):undefined);
   // Permiso aparte del sandbox de Codex, apagado por defecto.
-  const terminalRequest=options.terminalRequest??(process.env.CODE_TERMINAL_ENABLED==="1"&&process.env.CODE_TERMINAL_SOCKET?socketTerminalRequest(process.env.CODE_TERMINAL_SOCKET):undefined);
+  const terminalRequest=options.terminalRequest??(process.env.CODE_TERMINAL_ENABLED==="1"&&process.env.CODE_TERMINAL_SOCKET?splitTerminalRequest(socketTerminalRequest(process.env.CODE_TERMINAL_SOCKET),process.env.CODE_TERMINAL_SERVER_SOCKET?socketTerminalRequest(process.env.CODE_TERMINAL_SERVER_SOCKET):undefined):undefined);
   const terminalsEnabled=async()=>process.env.CODE_TERMINAL_ENABLED==="1"&&Boolean(terminalRequest)&&(await readControls(state)).terminal;
   const autoTurns=new Map<string,number>();
   const terminalControl=terminalRequest?new TerminalControl({...options.terminalTimings,request:terminalRequest,state,wake:async(watch,notice)=>{

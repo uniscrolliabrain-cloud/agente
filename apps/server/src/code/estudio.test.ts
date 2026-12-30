@@ -45,6 +45,14 @@ it("el navegador: la persona y la IA se turnan, y sin navegador se dice", async 
   await e.hacer(p.id, "ir", { url: "vieja.example" }, "persona"); assert.ok(pedidos.some((x) => x.includes("http://vieja.example")), "sin candado si con candado no abre");
   const sin = await hace(t), q = await sin.crea("navegador", "Web", "persona"); await assert.rejects(sin.hacer(q.id, "ir", { url: "uno.example" }, "ia"), /preparación/); assert.equal((await sin.vista()).puede.navegador, false);
 });
+it("el navegador: si conduce la persona, la IA ni lee, ni captura, ni recupera el mando deshaciendo", async (t) => {
+  const pedidos: string[] = [], red = (async (u: string | URL | Request) => { pedidos.push(String(u)); return Response.json({ url: "https://uno.example/", title: "Uno", text: "secreto", elements: [] }); }) as typeof fetch;
+  const e = await hace(t, { navegador: { url: "http://nav.example:8787", llave: "k".repeat(40) }, fetch: red }), p = await e.crea("navegador", "Web", "persona");
+  await e.hacer(p.id, "ir", { url: "uno.example" }, "persona"); await e.hacer(p.id, "mando", { quien: "persona" }, "persona"); pedidos.length = 0;
+  for (const que of ["leer", "capturar"]) await assert.rejects(e.hacer(p.id, que, {}, "ia"), /conduce Alfonso/);
+  for (const quien of ["ia", "persona"] as const) await assert.rejects(e.deshacer(p.id, -1, quien), /no se deshace/);
+  assert.deepEqual(pedidos, [], "a la página no llega nada"); assert.equal(((await e.almacen.proyecto(p.id)).datos as Datos["navegador"]).manda, "persona");
+});
 it("guion, web y música salen bien y sin código colado", () => {
   const p = planosDe("EXT. PLAYA - DÍA\nUna chica camina por la orilla.\nLOLA: ¿Quién habrá escrito esto?\nMira a cámara y sonríe."); assert.equal(p.length, 2); assert.equal(p[0]!.dialogo, "¿Quién habrá escrito esto?"); assert.equal(p[0]!.camara, "Seguimiento");
   assert.equal(enlaceBueno("javascript:alert(1)"), "#"); assert.equal(enlaceBueno("https://x.example/a"), "https://x.example/a");

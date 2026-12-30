@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 119 archivos, 14.478 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 119 archivos, 14.523 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -31,10 +31,10 @@ Agntia Code: el puente entre la app y el Computer donde se programa.
 - [providers.ts](../../../apps/server/src/code/providers.ts) · 92 líneas · lo usan 4 · 5 pruebas — Configura Codex como motor de código, a través de OpenRouter. Dentro: `codexArguments`, `codexFounderArguments`, `codexEthicalArguments`, `codexAppServerArguments`, `codingEnvironment`.
 - [runner.ts](../../../apps/server/src/code/runner.ts) · 159 líneas · lo usan 2 · 1 prueba — Lanza y vigila el proceso del motor de código en el Computer. Dentro: `CodeRunner`, `CodeEngine`, `CodeRunProtocol`, `CodeCommand`.
 - [state.ts](../../../apps/server/src/code/state.ts) · 8 líneas · lo usan 2 — Carpetas donde Agntia Code guarda su estado. Dentro: `codeStateRoot`, `codeReposRoot`, `codeBridgePort`, `codeBridgeHost`.
-- [terminal-client.ts](../../../apps/server/src/code/terminal-client.ts) · 24 líneas · lo usan 2 · 1 prueba — El puente habla con el proceso de los terminales por su socket. Solo recibe datos: un terminal comprometido no puede hacer que el puente ejecute nada. Dentro: `socketTerminalRequest`, `TerminalRequest`.
+- [terminal-client.ts](../../../apps/server/src/code/terminal-client.ts) · 69 líneas · lo usan 2 · 1 prueba — El puente habla con el proceso de los terminales por su socket. Solo recibe datos: un terminal comprometido no puede hacer que el puente ejecute nada. Dentro: `socketTerminalRequest`, `splitTerminalRequest`, `TerminalRequest`.
 - [terminal-control.ts](../../../apps/server/src/code/terminal-control.ts) · 229 líneas · lo usan 6 · 1 prueba — Lo que Agentia Code (Codex) puede hacer con los terminales del fundador: verlos, leerlos, escribir y pedir que le avisen. Dentro: `redactSecrets`, `NOTICE_PREFIX`, `TERMINAL_INSTRUCTIONS`, `TerminalControl`, `TerminalRun`.
 - [terminal-host.ts](../../../apps/server/src/code/terminal-host.ts) · 109 líneas · se arranca aparte · 1 prueba — El proceso que tiene los terminales. Escucha solo en un socket del contenedor: el puente entra por ahi, y los hooks de Claude avisan por ahi. Dentro: `PHOTO_JSON`, `createTerminalHost`.
-- [terminals.ts](../../../apps/server/src/code/terminals.ts) · 319 líneas · lo usan 3 · 1 prueba — Varias sesiones de terminal reales sobre tmux. Siguen vivas aunque se cierre el movil. Dentro: `TERMINAL_ID`, `MAX_TERMINALS`, `TERMINAL_KEYS`, `TERMINAL_AGENTS`, `isAgent`.
+- [terminals.ts](../../../apps/server/src/code/terminals.ts) · 319 líneas · lo usan 4 · 1 prueba — Varias sesiones de terminal reales sobre tmux. Siguen vivas aunque se cierre el movil. Dentro: `TERMINAL_ID`, `MAX_TERMINALS`, `TERMINAL_KEYS`, `TERMINAL_AGENTS`, `isAgent`.
 - [tool-client.mjs](../../../apps/server/src/code/tool-client.mjs) · 21 líneas — Cliente con el que el motor pide herramientas, sin ver las llaves.
 - [tool-gateway.ts](../../../apps/server/src/code/tool-gateway.ts) · 67 líneas · lo usa bridge.ts · 1 prueba — Puerta de herramientas de Agntia Code: operaciones concretas y con permiso, nunca órdenes libres. Dentro: `ToolGateway`, `Operation`.
 - [video-control.ts](../../../apps/server/src/code/video-control.ts) · 479 líneas · lo usan 3 · 1 prueba — El editor de video visto por dos lados: el panel del fundador y Agentia Code (Codex). Dentro: `VIDEO_ID`, `VIDEO_PIECE`, `VIDEO_INSTRUCTIONS`, `VideoControl`, `VideoAsset`.

@@ -8,7 +8,7 @@
 
 ## Archivos que han cambiado mucho desde que se escribió su resumen
 
-Ninguno.
+- [apps/computer/coder-entrypoint.sh](../../../apps/computer/coder-entrypoint.sh)
 
 ## Resúmenes de algo que ya no existe
 

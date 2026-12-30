@@ -21,12 +21,12 @@
 - [chat-history-attachments.test.ts](../../../apps/server/src/code/chat-history-attachments.test.ts) · 1 — attachment history preserves legacy rows and binds metadata to receipts
 - [codex.test.ts](../../../apps/server/src/code/codex.test.ts) · 8 — uses AGNTIA_CODE, externalSandbox, streaming, persistence and resume across turns
 - [estudio-nano.test.ts](../../../apps/server/src/code/estudio-nano.test.ts) · 10 — en el espacio de juegos NanoGPT está cerrado aunque haya llave
-- [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 10 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
+- [estudio.test.ts](../../../apps/server/src/code/estudio.test.ts) · 11 — cada herramienta se crea vacía, con versiones, deshacer y rehacer
 - [ethical-hacker.test.ts](../../../apps/server/src/code/ethical-hacker.test.ts) · 2 — solo aparece con su llave y trabaja con un modelo que si usa herramientas y ve fotos
 - [modelos-abiertos.test.ts](../../../apps/server/src/code/modelos-abiertos.test.ts) · 2 — deja fuera lo que Codex no puede usar
 - [musica-ia.test.ts](../../../apps/server/src/code/musica-ia.test.ts) · 3 — junta los trozos aunque lleguen partidos y cada uno con su relleno
 - [native-session.test.ts](../../../apps/server/src/code/native-session.test.ts) · 3 — binds one Codex thread per session and checkout
-- [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 19 — leaves a photo where the program can open it and types its path without Enter
+- [terminals.test.ts](../../../apps/server/src/code/terminals.test.ts) · 24 — leaves a photo where the program can open it and types its path without Enter
 - [video-control.test.ts](../../../apps/server/src/code/video-control.test.ts) · 14 — el agente mira, corta con nombres cortos y genera la vista previa
 - [video-media-session.test.ts](../../../apps/server/src/code/video-media-session.test.ts) · 4 — firma y verifica persona, empresa y caducidad
 - [video-timing.test.ts](../../../apps/server/src/code/video-timing.test.ts) · 2 — el cálculo de tiempo da igual en TypeScript y en Python con los mismos casos

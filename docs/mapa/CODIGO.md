@@ -22,13 +22,13 @@ Si trabajas con el código, lee esta página y solo la zona que te toque. El res
 | [Capacidades y ejecución](codigo/capacidades.md) | Lo que se puede hacer, con qué permiso y con qué justificante; paquetes de los repositorios hijos. | 64 | 7237 | 19 KB |
 | [Bus y vigilancia](codigo/bus-y-vigilancia.md) | Avisos de todo lo que pasa, informes, métricas y diagnóstico. | 57 | 6686 | 15 KB |
 | [Kernel](codigo/kernel.md) | Turnos, pensamientos, atención y registro inalterable. | 55 | 6047 | 14 KB |
-| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 119 | 14.478 | 29 KB |
+| [Agntia Code](codigo/agntia-code.md) | Programar desde la app: puente, Computer, terminales y vídeo. | 119 | 14.523 | 29 KB |
 | [Aplicación: base](codigo/web.md) | Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. | 249 | 24.387 | 55 KB |
 | [Aplicación: chat y componentes](codigo/web-chat.md) | El chat, la voz, las llamadas, los menús y las piezas que se repiten. | 161 | 21.256 | 36 KB |
 | [Aplicación: pantallas](codigo/web-pantallas.md) | Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… | 348 | 37.606 | 86 KB |
 | [Paquetes comunes](codigo/paquetes.md) | Contratos de datos, clientes de servicios externos y espacios reservados. | 145 | 13.517 | 43 KB |
-| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 208 | 23.490 | 38 KB |
-| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 829 | 68.659 | 124 KB |
+| [Programas y servidor](codigo/programas.md) | Computer, navegador, órdenes de consola, publicación y recetas de la empresa. | 209 | 23.527 | 39 KB |
+| [Pruebas](codigo/pruebas.md) | Qué comprueba cada archivo de pruebas. | 829 | 68.723 | 124 KB |
 
 ## Las piezas que más se usan
 
@@ -297,7 +297,7 @@ Cambiar una de estas afecta a mucho código.
 
 ### Programas y servidor
 
-- [apps/computer](codigo/programas.md#appscomputer) · 10 archivos — Computer: máquina aislada donde los agentes y Agntia Code ejecutan cosas.
+- [apps/computer](codigo/programas.md#appscomputer) · 11 archivos — Computer: máquina aislada donde los agentes y Agntia Code ejecutan cosas.
 - [apps/computer/workspace-template/skills/alta-cliente](codigo/programas.md#appscomputerworkspace-templateskillsalta-cliente) · 1 archivo — Skill: alta de un cliente.
 - [apps/computer/workspace-template/skills/audit-web](codigo/programas.md#appscomputerworkspace-templateskillsaudit-web) · 1 archivo — Skill: revisión de una web.
 - [apps/computer/workspace-template/skills/business-intel](codigo/programas.md#appscomputerworkspace-templateskillsbusiness-intel) · 1 archivo — Skill: cifras básicas del negocio.

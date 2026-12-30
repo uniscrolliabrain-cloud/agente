@@ -76,7 +76,7 @@ export class Estudio {
       this.apunta(proyecto, quien, c.que); if (quien === "ia") this.foco = { n: ++this.n, proyecto }; return { proyecto: nuevo, ...r };
     });
   }
-  async deshacer(id: string, paso: -1 | 1, quien: Quien) { const p = await this.almacen.enTurno(id, () => this.almacen.mueve(id, paso)); this.apunta(id, quien, paso < 0 ? "Deshace" : "Rehace"); return p; }
+  async deshacer(id: string, paso: -1 | 1, quien: Quien) { const p = await this.almacen.enTurno(id, async () => { if ((await this.almacen.proyecto(id)).herramienta === "navegador") throw new Negado("En el navegador no se deshace: lo hecho en una web ya está hecho."); return this.almacen.mueve(id, paso); }); this.apunta(id, quien, paso < 0 ? "Deshace" : "Rehace"); return p; }
   /** «marca1» vale en cualquier sitio donde vaya un color. */
   private async conMarca(v: unknown): Promise<unknown> {
     if (!/"marca[1-6]"/.test(JSON.stringify(v))) return v;

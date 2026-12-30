@@ -35,6 +35,17 @@ for secret in /workspace/home/.code-pmv/bridge.token "/proc/$bridge_pid/environ"
  if as_terminal cat "$secret" >/dev/null 2>&1; then echo "terminal user can read $secret" >&2; exit 1; fi
 done
 echo "terminals: separate user, bridge secrets unreadable"
+# TERMINAL_SERVIDOR_V1 - the server terminal is a third user; the other terminals cannot reach its folder or socket.
+env CODE_TERMINAL_ENABLED=1 CODE_TERMINAL_SERVER=smoke@server.invalid /usr/local/bin/coder-entrypoint sleep 90 &
+hosts_pid=$!
+as_bridge() { setpriv --reuid=node --regid=node --init-groups "$@"; }
+for attempt in {1..40}; do [[ -S /run/agntia-servidor/host.sock && -S /run/agntia-terminal/host.sock ]] && break; sleep 1; done
+as_bridge curl -fsS --unix-socket /run/agntia-servidor/host.sock http://terminal/terminals | grep -q '"server":true'
+as_bridge curl -fsS --unix-socket /run/agntia-terminal/host.sock http://terminal/terminals | grep -q '"server":false'
+if as_terminal ls /workspace/servidor >/dev/null 2>&1; then echo "terminal user can open the server terminal folder" >&2; exit 1; fi
+if as_terminal curl -fsS --unix-socket /run/agntia-servidor/host.sock http://terminal/terminals >/dev/null 2>&1; then echo "terminal user can reach the server terminal" >&2; exit 1; fi
+kill "$hosts_pid" 2>/dev/null || true
+echo "server terminal: own user, folder and socket"
 kill "$bridge_pid"
 wait "$bridge_pid" || true
 /usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox codex --version'
