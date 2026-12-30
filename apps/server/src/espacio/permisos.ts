@@ -13,6 +13,8 @@ type Db = Store | TenantScopedStore;
 /** Lo de cada persona va en su propia partición. */
 export const partition = (owner: string) => `drive-${createHash("sha256").update(owner).digest("hex").slice(0, 32)}`;
 export const NODES = "drive-nodes", MEDIA = "media-items";
+/** Los archivos de la mediateca y de la empresa que están en la papelera (papelera-archivos.ts). */
+export const TIRADOS = "files-trash";
 const REGLAS = "permisos-agentes", PEDIDOS = "permisos-pedidos", UNA_HORA = 60 * 60 * 1000, MAX_REGLAS = 2000;
 interface Guardadas { id: string; version: number; reglas: Regla[] }
 export interface Pedido { id: string; agente: Agente; op: Operacion; clave: Clave; nombre: string; estado: "espera" | "si" | "no" | "usado"; at: string; hasta?: string }
@@ -33,6 +35,7 @@ export async function memoriaCerrada(db: Db, owner: string, sourceId: string): P
   if (sourceId.startsWith("pieza:")) { for (const p of (await db.get<{ pruebas: { activo: string }[] }>("patrimonio", "patrimonio-piezas", sourceId.slice(6)))?.pruebas ?? []) { const m = /^archivo:(drive|empresa):(.+)$/.exec(p.activo); if (m && await memoriaCerrada(db, owner, `${m[1] === "drive" ? "propio:" : ""}${m[2]}`)) return true; } return false; }
   const propio = /^propio:(.+)$/.exec(sourceId)?.[1], empresa = /^(?:ficha:)?([A-Za-z0-9_-]{1,80})$/.exec(sourceId)?.[1];
   if (!propio && !empresa) return false;
+  if (empresa && await db.get(owner, TIRADOS, empresa)) return true;
   const reglas = await reglasDe(db, owner);
   if (!reglas.length) return false;
   if (propio) {

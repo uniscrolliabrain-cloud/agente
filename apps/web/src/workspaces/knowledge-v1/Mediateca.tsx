@@ -2,9 +2,11 @@
 // documentos. Se sube arrastrando o con el botón; cada elemento tiene su ficha
 // (título, colección, etiquetas, descripción) y se abre en un visor.
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { FileText, Film, Image as ImageIcon, Music, Play, Search, Upload, X } from "lucide-react";
+import { FileText, Film, Image as ImageIcon, Music, Play, Search, Trash2, Upload, X } from "lucide-react";
 import { COLLECTIONS, READING, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
+import { AVISO_PAPELERA, tiraArchivo } from "../../api/papelera";
 import Acciones from "../piel-v1/Acciones";
+import Papelera from "../piel-v1/Papelera";
 import { deDireccion } from "../piel-v1/envio";
 import "./mediateca.css";
 
@@ -31,6 +33,7 @@ export default function Mediateca() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [dragging, setDragging] = useState(false);
   const [open, setOpen] = useState<MediaItem | null>(null);
+  const [papelera, setPapelera] = useState(false), [vuelta, setVuelta] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -51,7 +54,7 @@ export default function Mediateca() {
       ctrl.abort();
       window.removeEventListener("agntia:knowledge-capture-saved", refresh);
     };
-  }, []);
+  }, [vuelta]);
 
   const counts = useMemo(() => {
     const m = new Map<Filter, number>([["todo", items.length]]);
@@ -104,6 +107,7 @@ export default function Mediateca() {
             {c === "todo" ? "Todo" : labelOf(c)}{counts.get(c) ? <span>{counts.get(c)}</span> : null}
           </button>
         ))}
+        <button type="button" onClick={() => setPapelera(true)}><Trash2 size={15} aria-hidden="true" /> Papelera</button>
       </nav>
 
       <label className="mt-search">
@@ -156,7 +160,9 @@ export default function Mediateca() {
       {dragging && <div className="mt-drop"><Upload size={28} /> Suelta para subir{filter !== "todo" ? ` a ${labelOf(filter)}` : ""}</div>}
       {!loading && !error && <Acciones nombre="la mediateca" crear={{ dice: "Subir", haz: () => input.current?.click() }} cosas={visible.map(m => ({ id: m.id, nombre: m.title, detalle: `${labelOf(m.collection)} · ${size(m.size)}` }))}
         editar={id => setOpen(items.find(m => m.id === id) ?? null)}
+        borrar={{ aviso: () => AVISO_PAPELERA, haz: async id => { await tiraArchivo(id); setItems(xs => xs.filter(x => x.id !== id)); } }}
         enviar={id => { const m = items.find(x => x.id === id)!; return { titulo: m.title, texto: [m.description, `Está en la mediateca, en ${labelOf(m.collection)}.`].filter(Boolean).join("\n"), mime: m.mimeType, archivo: deDireccion(m.url, m.name, m.mimeType) }; }} />}
+      {papelera && <Papelera onClose={() => setPapelera(false)} onCambio={() => setVuelta(n => n + 1)} />}
       {open && <Viewer item={open} onClose={() => setOpen(null)} onSaved={next => { setItems(xs => xs.map(x => x.id === next.id ? next : x)); setOpen(next); }} />}
     </section>
   );

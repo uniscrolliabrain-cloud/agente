@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { mkdir, readFile, open, rename } from "node:fs/promises";
+import { mkdir, readFile, open, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Artifact } from "../../../packages/domain/src/index.ts";
 import { fillPdf, inspectPdf } from "../../../packages/integrations/src/pdf.ts";
@@ -329,6 +329,14 @@ export class Files {
       if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
       return readFile(join(directory, `${id}.pdf`));
     }
+  }
+
+  /** Borra los bytes para siempre. Solo si el archivo ya no está en la lista: antes pasa por la papelera. */
+  async erase(owner: string, id: string, tenantId: string): Promise<void> {
+    fileSegment(id);
+    if (await this.db.get(owner, "files", id)) throw new AppError("El archivo sigue en uso", 409);
+    const directory = this.directory(await this.storageTenant(owner, tenantId));
+    for (const ext of ["bin", "pdf"]) await rm(join(directory, `${id}.${ext}`), { force: true });
   }
 
   async fill(owner: string, id: string, values: Record<string, string | boolean>) {
