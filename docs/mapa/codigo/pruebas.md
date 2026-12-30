@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-821 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+822 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -95,7 +95,7 @@
 - [company-read-model.test.ts](../../../apps/web/tests/company-read-model.test.ts) · 2 — publication is descriptive and scope exact
 - [composer-keys.test.ts](../../../apps/web/tests/composer-keys.test.ts) · 2 — enviar funciona al primer toque: ningún botón del cajón roba el foco ni la barra…
 - [comunicacion.test.ts](../../../apps/web/tests/comunicacion.test.ts) · 3 — los correos se agrupan por día en la hora de aquí
-- [corona-juego.test.ts](../../../apps/web/tests/corona-juego.test.ts) · 1 — la corona es de quien está dentro
+- [corona-juego.test.ts](../../../apps/web/tests/corona-juego.test.ts) · 2 — la corona es de quien está dentro
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
@@ -149,6 +149,7 @@
 - [real-session.test.ts](../../../apps/web/tests/real-session.test.ts) · 1 — sesión real
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
 - [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él
+- [sala-juntos.test.ts](../../../apps/web/tests/sala-juntos.test.ts) · 1 — tres en la sala: se ven todos y al irse uno los otros dos siguen
 - [semana.test.ts](../../../apps/web/tests/semana.test.ts) · 6 — lee lo que escriben, con acentos, guiones y nombres del juego
 - [seres.test.ts](../../../apps/web/tests/seres.test.ts) · 10 — cada habitante tiene historia, conflicto, motivos, carácter y prompt, y cabe en lo que…
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado

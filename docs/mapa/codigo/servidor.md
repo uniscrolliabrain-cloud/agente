@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 173 archivos, 29.591 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 173 archivos, 29.603 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -19,7 +19,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [agent.ts](../../../apps/server/src/agent.ts) · 54 líneas · lo usan 2 · 1 prueba — Prepara la conexión de los agentes con la app y dice si hay modelo configurado. Dentro: `agentConfigured`, `chatAgent`, `makeRuntime`.
 - [agntia-notebook-seed.ts](../../../apps/server/src/agntia-notebook-seed.ts) · 842 líneas · lo usan 2 · 1 prueba — Contenido inicial del cuaderno de Mi Empresa, generado desde `clientes/agntia`. Dentro: `agntiaNotebookSeed`, `agntiaInitialBlocks`.
 - [antesala.ts](../../../apps/server/src/antesala.ts) · 37 líneas · lo usa app.ts · 1 prueba — Encender o apagar la antesala desde Ajustes. Solo quien fundó la empresa. Dentro: `interruptor`, `antesalaRoutes`.
-- [app.ts](../../../apps/server/src/app.ts) · 2405 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
+- [app.ts](../../../apps/server/src/app.ts) · 2408 líneas · lo usan 5 · 76 pruebas — Monta el servidor: crea los servicios y conecta todas las rutas, la sesión y los permisos. Es el centro del cableado. Dentro: `codeBridgeBase`, `createApp`.
 - [asistente-modelos.ts](../../../apps/server/src/asistente-modelos.ts) · 95 líneas · lo usa app.ts · 1 prueba — Los dos modelos que usa el móvil para oír «hey Laia» y reconocer una voz. Dentro: `VOICE_MODELS`, `tarFromZip`, `voiceModelRoutes`.
 - [auth-routes.ts](../../../apps/server/src/auth-routes.ts) · 480 líneas · lo usa app.ts — Rutas de entrar, salir y consultar la sesión. Dentro: `authRoutes`, `AuthRouteOptions`.
 - [auth-signup.ts](../../../apps/server/src/auth-signup.ts) · 196 líneas · lo usa app.ts — Endpoints POST /api/auth/signup y /api/auth/verify. El signup guarda un VerificationToken y manda email. Dentro: `signupRoutes`, `SignupRoutesDeps`.
@@ -71,7 +71,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [file-text.ts](../../../apps/server/src/file-text.ts) · 56 líneas · lo usan 3 · 1 prueba — Texto de los documentos subidos (texto, Word y PDF) para que la empresa pueda consultarlos. Dentro: `MAX_TEXT`, `wordText`, `readableText`.
 - [files.ts](../../../apps/server/src/files.ts) · 367 líneas · lo usan 16 · 10 pruebas — Archivos de la empresa: subir, clasificar, leer y borrar, con su límite de tamaño. Dentro: `MEDIA_MAX_BYTES`, `categoryFromMime`, `isDocument`, `Files`.
 - [form-routes.ts](../../../apps/server/src/form-routes.ts) · 56 líneas · lo usa app.ts — Endpoints para construir y confirmar formularios. Dentro: `formRoutes`.
-- [game-room.ts](../../../apps/server/src/game-room.ts) · 57 líneas · lo usa worlds.ts · 1 prueba — Salas de dos jugadores: solo pasan recados pequeña (voz por WebRTC, estado del muñeco, lo que dice un personaje con IA). Dentro: `GameRooms`, `RoomMessage`, `RoomView`, `Oyente`.
+- [game-room.ts](../../../apps/server/src/game-room.ts) · 57 líneas · lo usa worlds.ts · 2 pruebas — Salas para jugar juntos, de dos a ocho: solo pasan recados pequeños (voz por WebRTC, estado del muñeco, lo que dice un personaje con IA). Dentro: `GameRooms`, `RoomMessage`, `RoomView`, `Oyente`.
 - [gestoria-fichas.ts](../../../apps/server/src/gestoria-fichas.ts) · 84 líneas · lo usa app.ts · 1 prueba — El repaso de la gestoría dentro de cada aplicación. Dentro: `REPASOS`, `repasa`, `conectaGestoria`, `gestoriaDelEntorno`, `gestoriaRoutes`.
 - [gift.ts](../../../apps/server/src/gift.ts) · 221 líneas · lo usan 2 — La llegada de un hijo del fundador a la aplicación de siempre. Dentro: `missionsFor`, `guestMission`, `giftRoutes`, `giftEntryRoutes`, `Guest`.
 - [github.ts](../../../apps/server/src/github.ts) · 264 líneas · lo usan 2 · 2 pruebas — GitHub en el chat para todos los agentes, a traves de Composio. Dentro: `GitHubService`, `GitHubStatus`.
@@ -85,7 +85,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [juego-cuidado.ts](../../../apps/server/src/juego-cuidado.ts) · 17 líneas · lo usan 3 — Cuida a quien escribe en el juego: ante un peligro o algo sexual contesta con un texto fijo, sin preguntar al modelo. Dentro: `cuida`, `Cuidado`.
 - [juego-gonzo.ts](../../../apps/server/src/juego-gonzo.ts) · 54 líneas · lo usa juego-casa.ts — Quiénes son Maya y Gonzo en el espacio de juegos, cómo se escribe un juego de Roblox en Luau y los límites con un menor. Dentro: `DE_SERIE`, `promptDe`, `Quien`, `Agente`.
 - [juego-imagen.ts](../../../apps/server/src/juego-imagen.ts) · 37 líneas · lo usa app.ts · 1 prueba — Las imágenes que hace Maya en el espacio de juegos: un filtro para menores, un tope por persona y día y nada más que dibujos. Dentro: `IMAGENES_AL_DIA`, `dibujable`, `imagenesDeMaya`.
-- [juego.ts](../../../apps/server/src/juego.ts) · 125 líneas · lo usan 2 · 1 prueba — El espacio de juegos: una empresa aparte, con un dueño y un colaborador, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio. Dentro: `JUEGO_TENANT`, `esJuego`, `abiertoEnJuego`, `puertaDelJuego`, `juegoRoutes`.
+- [juego.ts](../../../apps/server/src/juego.ts) · 127 líneas · lo usan 2 · 1 prueba — El espacio de juegos: una empresa aparte, de una familia, que solo abre Maya, Gonzo, el juego, Agntia Code y Mi espacio. Dentro: `JUEGO_TENANT`, `esJuego`, `abiertoEnJuego`, `puertaDelJuego`, `juegoRoutes`.
 - [kernel-routes.ts](../../../apps/server/src/kernel-routes.ts) · 460 líneas · lo usa app.ts · 1 prueba — Rutas de diagnóstico del kernel. Dentro: `kernelRoutes`.
 - [leads-routes.ts](../../../apps/server/src/leads-routes.ts) · 85 líneas · lo usa app.ts · 1 prueba — Places devuelve candidatos; una ficha entra en el pipeline solo cuando un comercial la acepta. Dentro: `leadsRoutes`.
 - [libro-epub.ts](../../../apps/server/src/libro-epub.ts) · 52 líneas · lo usa libro-routes.ts — Convierte una parte del libro en un ebook EPUB, para leerlo en cualquier lector. Sin dependencias: un EPUB es un zip con páginas web. Dentro: `enWeb`, `epub`.
@@ -147,7 +147,7 @@ Demostración sin llaves reales.
 Mi espacio: Drive, documentos, PDF, perfil y cuenta.
 
 - [archivos.ts](../../../apps/server/src/espacio/archivos.ts) · 74 líneas · lo usan 12 — Junta lo de Drive, lo que comparten con la persona y lo de Conocimiento, para abrirlo todo por el mismo sitio. Dentro: `Archivos`, `contiene`, `Archivo`, `Conocimiento`.
-- [cuenta.ts](../../../apps/server/src/espacio/cuenta.ts) · 202 líneas · lo usan 2 · 1 prueba — La cuenta propia de cada persona: su dirección de la empresa y una contraseña. Dentro: `FRESH_MS`, `personal`, `password`, `accountDomain`, `Accounts`.
+- [cuenta.ts](../../../apps/server/src/espacio/cuenta.ts) · 209 líneas · lo usan 2 · 1 prueba — La cuenta propia de cada persona: su dirección de la empresa y una contraseña. Dentro: `FRESH_MS`, `personal`, `password`, `accountDomain`, `Accounts`.
 - [damask-drive.ts](../../../apps/server/src/espacio/damask-drive.ts) · 152 líneas · lo usan 2 — Une Drive con Damask: solo los archivos elegidos guardan versiones en Damask. Drive manda: permisos y bytes siguen en Drive; Damask va detrás. Dentro: `DAMASK_DRIVE_LINKS`, `DAMASK_DRIVE_MAX_BYTES`, `DamaskDrive`, `DamaskDriveLink`, `DamaskDriveVersion`.
 - [documento.ts](../../../apps/server/src/espacio/documento.ts) · 186 líneas · lo usan 8 · 4 pruebas — El contenido de un documento: qué se admite, cómo lo lee y lo escribe la IA y cómo sale en PDF. Dentro: `docSchema`, `inline`, `blocksOf`, `plainText`, `toMarkdown`.
 - [drive.ts](../../../apps/server/src/espacio/drive.ts) · 383 líneas · lo usan 14 · 5 pruebas — Los archivos de cada persona: carpetas, documentos, papelera y compartir, con 5 GB por cuenta. Dentro: `QUOTA`, `nodeName`, `shareSchema`, `typeOf`, `INLINE`.

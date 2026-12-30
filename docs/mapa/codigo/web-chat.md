@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.224 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.225 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -55,7 +55,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [GastoSheet.tsx](../../../apps/web/src/components/GastoSheet.tsx) · 45 líneas · lo usa ModelsPage.tsx — Lo gastado hoy, esta semana y este mes, por agente y por modelo. Sale encima de Ajustes › Modelos. Dentro: `GastoSheet`.
 - [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 13 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
 - [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 16 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
-- [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 54 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
+- [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 55 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
 - [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 281 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.

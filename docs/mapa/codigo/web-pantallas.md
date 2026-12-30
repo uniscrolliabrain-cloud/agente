@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 338 archivos, 36.549 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 338 archivos, 36.585 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -354,7 +354,7 @@ Patrimonio: archivos juntos, grafo, Neo, Sala, fichas, historial, siete versione
 
 Perfil y cuenta.
 
-- [Cuenta.tsx](../../../apps/web/src/workspaces/perfil-v1/Cuenta.tsx) · 52 líneas · lo usa Perfil.tsx — Tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo. Dentro: `Cuenta`.
+- [Cuenta.tsx](../../../apps/web/src/workspaces/perfil-v1/Cuenta.tsx) · 57 líneas · lo usa Perfil.tsx — Tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo. Dentro: `Cuenta`.
 - [Memoria.tsx](../../../apps/web/src/workspaces/perfil-v1/Memoria.tsx) · 72 líneas · lo usa Perfil.tsx — Lo que los agentes recuerdan de ti: verlo, corregirlo, tenerlo a mano y olvidarlo. Dentro: `Memoria`.
 - [Perfil.tsx](../../../apps/web/src/workspaces/perfil-v1/Perfil.tsx) · 105 líneas · lo usa visual-composition.tsx — La página de cada persona y el muro de la empresa. Solo se ve dentro de ella. Dentro: `Cara`, `Perfil`.
 
@@ -462,7 +462,7 @@ El mundo en 3D en marcha.
 - [catalog.ts](../../../apps/web/src/workspaces/world-studio-v1/live/catalog.ts) · 38 líneas · lo usan 5 — Piezas para construir: las que trae la app, siempre a mano, y las del World Computer cuando responde. Dentro: `partOf`, `starterParts`, `loadCatalog`, `readFile`, `picture`.
 - [characters.ts](../../../apps/web/src/workspaces/world-studio-v1/live/characters.ts) · 323 líneas · lo usan 5 · 3 pruebas — Los personajes con IA del gran mundo: su memoria, su RAG, sus capacidades MCP y el reparto del motor de IA entre los que tienes cerca. Dentro: `MCP_CAPABILITIES`, `CUERPO`, `esDelCuerpo`, `capability`, `MASTERMIND_TRAINING`.
 - [construido.ts](../../../apps/web/src/workspaces/world-studio-v1/live/construido.ts) · 90 líneas · lo usa open-engine.ts — Las piezas del catálogo dentro del gran mundo, con su modelo de verdad: cargar lo cercano, pintar y no atravesarlo. Dentro: `modelOf`, `interiorDe`, `Construido`.
-- [coop.ts](../../../apps/web/src/workspaces/world-studio-v1/live/coop.ts) · 193 líneas · lo usan 3 — Dos jugadores (padre e hijo) en el mismo gran mundo: se ven, se oyen por voz y los personajes con IA oyen a los dos. Dentro: `normalizeRoomCode`, `CoopRoom`, `Montura`, `PeerState`, `IaMessage`.
+- [coop.ts](../../../apps/web/src/workspaces/world-studio-v1/live/coop.ts) · 223 líneas · lo usan 3 · 1 prueba — Varios jugadores en el mismo gran mundo: se ven, se oyen por voz y los personajes con IA oyen a todos. Dentro: `normalizeRoomCode`, `CoopRoom`, `Montura`, `PeerState`, `IaMessage`.
 - [doc.ts](../../../apps/web/src/workspaces/world-studio-v1/live/doc.ts) · 12 líneas · lo usan 10 · 4 pruebas — Lo básico de una persona del juego: cómo se crea, cómo son el fundador y su hijo de partida, y cómo se saca un identificador. Dentro: `PERSON`, `newId`, `person`, `DAD`, `SON`.
 - [doll.ts](../../../apps/web/src/workspaces/world-studio-v1/live/doll.ts) · 78 líneas · lo usan 3 — El muñeco de Personajes, en el mundo: mismas medidas, colores, peinados y accesorios que Avatar3D. Dentro: `dollKey`, `makeDoll`, `shade`, `Doll`.
 - [entrada.ts](../../../apps/web/src/workspaces/world-studio-v1/live/entrada.ts) · 43 líneas · lo usa WorldStudio.tsx · 1 prueba — Busca qué mundo abrir al entrar en el juego. Si el servidor falla un momento, espera y vuelve a probar. Dentro: `ultimoMundo`, `apuntaUltimo`, `entraEnMundo`, `Entrada`.
@@ -484,7 +484,7 @@ El mundo en 3D en marcha.
 - [streaming.ts](../../../apps/web/src/workspaces/world-studio-v1/live/streaming.ts) · 43 líneas · lo usa open-engine.ts · 1 prueba — Qué trozos hay que tener cerca, cuáles se piden antes y cuáles se sueltan. Sin motor: solo listas, para poder probarlo. Dentro: `lodFor`, `planChunks`, `chunksToDrop`, `chunkBudget`, `farHideRadius`.
 - [viaje.ts](../../../apps/web/src/workspaces/world-studio-v1/live/viaje.ts) · 109 líneas · lo usan 3 · 2 pruebas — A dónde se puede saltar desde el mapa del mundo. Solo datos y matemáticas, sin motor. Dentro: `VISTA`, `sitiosDelMundo`, `destinos`, `destinoDicho`, `sitioCerca`.
 - [voices.ts](../../../apps/web/src/workspaces/world-studio-v1/live/voices.ts) · 173 líneas · lo usan 2 · 2 pruebas — Los personajes con IA y los MCP hablan con las voces propias del servidor (Pocket TTS). Dentro: `FALLBACK_VOICES`, `listVoices`, `requestSpeech`, `GameVoice`, `characterModel`.
-- [voz-sala.ts](../../../apps/web/src/workspaces/world-studio-v1/live/voz-sala.ts) · 52 líneas · lo usa coop.ts — La voz de la sala por el servidor, para cuando los dos móviles no consiguen hablarse directos. Dentro: `pcm16`, `VozSala`.
+- [voz-sala.ts](../../../apps/web/src/workspaces/world-studio-v1/live/voz-sala.ts) · 53 líneas · lo usa coop.ts — La voz de la sala por el servidor, para cuando los dos móviles no consiguen hablarse directos o hay más de dos. Dentro: `pcm16`, `VozSala`.
 - [worldgen.ts](../../../apps/web/src/workspaces/world-studio-v1/live/worldgen.ts) · 335 líneas · lo usan 6 · 8 pruebas — El terreno del gran mundo: prado, lago inmenso, isla y bosque mágico. Solo matemáticas: sin motor, sin dibujo y sin azar. Dentro: `WATER_Y`, `SPAWN`, `LAKE`, `ISLAND`, `ZONES`.
 - [worlds.ts](../../../apps/web/src/workspaces/world-studio-v1/live/worlds.ts) · 48 líneas · lo usan 3 · 1 prueba — Dónde se guardan los mundos: en el servidor con tu sesión; en la demo, en este navegador. Dentro: `worldsFor`, `familyOf`, `sonName`, `Worlds`.
 
