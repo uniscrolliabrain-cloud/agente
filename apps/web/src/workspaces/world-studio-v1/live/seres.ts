@@ -10,7 +10,7 @@ import { REBANOS, type Especie } from "./campus/animales-datos";
 import { VECINOS } from "./campus/gente-datos";
 import { mergeCharacters, type WorldCharacter } from "./characters";
 import { person } from "./doc";
-import { ESPECIES, MENTES_ANIMALES, MENTES_BOSQUE, MENTES_CAMPUS, MENTES_CRIATURAS, MENTES_RAICES, MUNDO, type Mente } from "./mentes";
+import { VOCES_ANIMALES, ESPECIES, MENTES_ANIMALES, MENTES_BOSQUE, MENTES_CAMPUS, MENTES_CRIATURAS, MENTES_RAICES, MUNDO, type Mente } from "./mentes";
 
 export const ELIA = "campus-elia";
 /** Quien no es una pieza del mundo guarda su ficha aparte, en los ajustes. */
@@ -63,9 +63,14 @@ export function seresDelCampus(mentes?: Mentes): WorldCharacter[] {
     return ser(conMente(`campus-${q.id}`, q.nombre, q.papel, m, q.ropa), q.id === "elia" ? undefined : mentes, { cuerpo: { tipo: "vecino", id: q.id }, radio: 8, saludo: m?.saludo ?? "", grupo: DE_ORILLA.has(q.id) ? "Orilla" : "Agentes", ...(agente ? { agente } : {}) });
   });
   const criaturas = CRIATURAS.map((q) => { const m = MENTES_CRIATURAS[q.id]; return ser(conMente(`criatura-${q.id}`, q.nombre, q.clase, m && { ...m, sabe: `Eres ${q.clase.toLowerCase()} y dejas que te monten si te lo piden bien. ${MUNDO}` }, { topColor: q.color }), mentes, { cuerpo: { tipo: "criatura", id: q.id }, radio: 9, saludo: m?.saludo ?? "", grupo: "Criaturas" }); });
+  // A cada animal le toca una voz de su especie; al dar la vuelta a la lista, se repite con dos tonos menos.
+  const van = new Map<string, number>(), suVoz = (especie: string): Pick<Mente, "voz" | "fx"> => {
+    const voces = VOCES_ANIMALES[especie]!, n = van.get(especie) ?? 0, fx = ESPECIES[especie]!.fx; van.set(especie, n + 1);
+    return { voz: voces[n % voces.length]!, fx: { ...fx, tono: (fx?.tono ?? 0) - 2 * Math.floor(n / voces.length) } };
+  };
   const animales = REBANOS.flatMap((r) => r.nombres.slice(0, r.n).map((nombre, i) => {
     const de = ESPECIES[r.especie]!, [historia = "", conflicto = ""] = MENTES_ANIMALES[`${r.id}/${nombre}`] ?? [];
-    return ser(conMente(`animal-${r.id}-${i + 1}`, nombre, `${r.especie[0]!.toUpperCase()}${r.especie.slice(1)}`, { ...de, historia, conflicto }, { topColor: r.colores[0]![0].length === 7 ? r.colores[0]![0] : "#efe8de" }), mentes, { cuerpo: { tipo: "animal", id: `${r.id}-${i + 1}` }, radio: 3.5, saludo: SALUDO[r.especie], grupo: "Animales" });
+    return ser(conMente(`animal-${r.id}-${i + 1}`, nombre, `${r.especie[0]!.toUpperCase()}${r.especie.slice(1)}`, { ...de, ...suVoz(r.especie), historia, conflicto }, { topColor: r.colores[0]![0].length === 7 ? r.colores[0]![0] : "#efe8de" }), mentes, { cuerpo: { tipo: "animal", id: `${r.id}-${i + 1}` }, radio: 3.5, saludo: SALUDO[r.especie], grupo: "Animales" });
   }));
   return [...gente, ...criaturas, ...animales];
 }

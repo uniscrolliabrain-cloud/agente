@@ -8,6 +8,8 @@ import { CLAROS_BOSQUE, orillaDe } from "../src/workspaces/world-studio-v1/live/
 import { trazarRamal } from "../src/workspaces/world-studio-v1/live/bosque-laberinto";
 import { charactersFromBuilt, conHistoria, HISTORIA_DE_CATALOGO, Mastermind, type BrainRequest } from "../src/workspaces/world-studio-v1/live/characters";
 import { person } from "../src/workspaces/world-studio-v1/live/doc";
+import { readFileSync } from "node:fs";
+import { FALLBACK_VOICES } from "../src/workspaces/world-studio-v1/live/voices";
 import { MENTES_NUEVOS } from "../src/workspaces/world-studio-v1/live/mentes";
 import { ELIA, habitanteRamal, LEJOS, nombreBosque, quienContesta, reparto, seresDelCampus, sinMarcas, soloOrden, vaEnMentes } from "../src/workspaces/world-studio-v1/live/seres";
 
@@ -73,4 +75,11 @@ test("hablar con un agente: espera a su chat, manda una vez y entrega solo una r
   const va = { ...t, enviado: true }; assert.equal(pasoDe(va, suyo), "espera", "aún no se le ha visto contestar"); const visto = { ...va, visto: true };
   assert.equal(pasoDe(visto, { ...suyo, busy: true }), "espera"); assert.deepEqual(pasoDe(visto, { ...suyo, messages: [{ id: "1", role: "assistant", content: "Listo" }] }), { ok: "Listo" });
   assert.deepEqual(pasoDe(visto, { ...suyo, error: "Sin modelo", messages: [{ id: "1", role: "assistant", content: "A med", partial: "failed" }] }), { fallo: "Sin modelo" }, "lo cortado no pasa por bueno"); assert.ok("fallo" in (pasoDe(visto, c) as object));
+});
+test("todos tienen una voz de las propias del servidor, se usan todas y ningún animal suena igual que otro", () => {
+  const motor = /VOCES = \{([^]*?)\n\}/.exec(readFileSync(new URL("../../../infra/servidor/voz/voz.py", import.meta.url), "utf8"))![1]!, propias = [...motor.matchAll(/"([a-z_]+)": \("/g)].map((m) => m[1]!).sort();
+  assert.deepEqual(FALLBACK_VOICES.map((v) => v.id).sort(), propias);
+  const usadas = new Set<string>(); for (const c of TODOS) { if (c.id === ELIA) continue; const v = c.mcp?.voice; assert.ok(v && propias.includes(v), `${c.name} (${c.id}): ${v}`); usadas.add(v); assert.ok(c.saludo === undefined || c.saludo.length > 0, c.id); }
+  assert.deepEqual([...usadas].sort(), propias);
+  const animales = TODOS.filter((c) => c.id.startsWith("animal-")).map((c) => `${c.role}|${c.mcp!.voice}|${JSON.stringify(c.who.voz)}`); assert.equal(new Set(animales).size, animales.length);
 });

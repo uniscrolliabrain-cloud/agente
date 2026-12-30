@@ -239,6 +239,7 @@ Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
 - **Quién es cada uno:** `live/mentes.ts` (historia, conflicto, motivos, carácter, prompt, saludo y voz). `live/seres.ts` los junta. Es el punto de partida; lo de Muse, Bruma, Vértice y Umbral es provisional hasta que lo escriban ellos.
 - **Dónde se guarda lo cambiado:** los muñecos pasan a ser piezas del mundo; la gente del campus, las raíces, las criaturas y los animales van en `settings.mentes`. El conflicto es `brain.conflict`, opcional: los mundos de antes siguen valiendo.
 - **Gasto:** acercarse no llama a ningún modelo. Solo se pregunta cuando la persona habla (`/api/mundos/personaje`, con el filtro de cuidado).
+- **Voces:** las 22 propias del servidor (Pocket TTS, sin coste). Las de la gente y las criaturas, en su ficha de `mentes.ts`; las de los animales, en `VOCES_ANIMALES`.
 - **Quién contesta:** `quienContesta`. A quien nombras al empezar o al final; si no, con quien hablabas hace menos de 40 s; si no, el más cercano. Alcance: 16 m los guías, 8 la gente, 9 las criaturas y 3,5 los animales.
 - **Tus agentes:** `hooks/useAgenteJuego.ts` abre su chat de siempre y manda por él; el juego lo recibe en `useAppBridge().equipo`. No hay otro chat ni otro historial. Solo con quien el servidor deje hablar; los demás, y todos en el espacio de los niños, son personajes que charlan y no ven nada de la empresa.
 - Un «sígueme» corto mueve al agente y no gasta un turno. Lo hablado con ellos y con Elia no se manda a la sala de dos.
