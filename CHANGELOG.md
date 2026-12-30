@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Espacio de juegos: llamada de la familia (sin probar con móviles ni voces reales)
+
+- Llamada de grupo desde Mundo o Chat. Cada uno mueve su retrato con su propia voz. En pequeño sigue abierta mientras se juega.
+- Se puede traer a Maya y a Gonzo: contestan cuando se dice su nombre.
+- «Mi cara»: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo, que se estrena con «Conectar».
+
 ### Llamar a Maya y a Gonzo en el espacio de juegos (sin probar con un móvil ni con la voz real)
 
 - El chat de cada uno tiene llamada y videollamada. Su retrato habla: mueve la boca con la voz, parpadea y se mueve.

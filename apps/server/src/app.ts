@@ -1723,6 +1723,7 @@ app.post("/api/billing/customer", async (c) => {
       if (!config.autonomousTenant) app.route("/api/auth/agntia", accountEntryRoutes(accounts));
       app.route("/api/cuenta", accountRoutes(accounts));
       if (!config.autonomousTenant) app.route("/api/juego", juegoRoutes({ db, records: tdb, users, tenants: tenantService, accounts, isFounder: (ctx) => isFounder(ctx as AppCtx),
+        completa, avisa: (owner, que, quien) => runInTenantScope({ tenantId: JUEGO_TENANT, actorId: owner }, () => avisaDeCuidado(JUEGO_TENANT, owner, que.aviso === "peligro", { quien: quien === "maya" ? "Maya" : "Gonzo", clave: `cuidado:${owner}:llamada:${quien}:${que.aviso}:${new Date().toISOString().slice(0, 13)}` })),
         dibujos: (userId, hilo) => creacionesDe({ db: tdb, files }, { tenantId: JUEGO_TENANT, actorId: userId }, hilo),
         foto: async (viewer, id) => { const f = (await profiles.get(id)).foto; if (!f) return null; const u = new URL(auth.sign(viewer, `/api/perfil/imagen/${f}`)); return u.pathname + u.search; } }));
     }

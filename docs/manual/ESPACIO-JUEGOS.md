@@ -78,3 +78,12 @@ Suspender la empresa `juego` en el panel de empresas corta a todas las personas 
 Prueba: `tests/juego.test.ts`.
 
 Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
+
+## Llamada de la familia
+
+- La voz usa la sala del juego (`/api/mundos/sala/FAMILIA`): pasa por el servidor sin guardarse y no sale fuera. Código: `apps/web/src/juego/grupo.ts` y `Llamada.tsx`; servidor, `apps/server/src/juego-grupo.ts`.
+- No hay cámara. El retrato se mueve en cada aparato con el sonido que llega.
+- Maya y Gonzo solo entran si se les trae. Mientras están, lo que dice cada uno se pasa a texto con el oído propio. Sin ellos no se transcribe nada. Contestar gasta modelo.
+- El cuidado del menor (`juego-cuidado.ts`) se mira antes de preguntar al modelo y otra vez en la respuesta.
+- Si se juega con la llamada abierta, la partida no manda la voz otra vez.
+- Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».

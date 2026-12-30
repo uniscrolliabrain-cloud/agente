@@ -124,3 +124,25 @@ export function lienzo(canvas: HTMLCanvasElement, foto: TexImageSource, r: Rasgo
     cierra() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 }
+
+/** Mueve un retrato con lo que se oye. `onda` deja el sonido de ahora en el papel que le dan y dice a cuánto va, o null si no hay nadie. */
+export function anima(canvas: HTMLCanvasElement, foto: TexImageSource, rasgos: Rasgos, onda: (papel: Float32Array<ArrayBuffer>) => number | null): () => void {
+  const cara = lienzo(canvas, foto, rasgos), vida = new Vida(), papel = new Float32Array(1024), quieta = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let cuadro = 0, antes = performance.now(), cerrada = false;
+  const pinta = (ahora: number) => {
+    if (cerrada) return;
+    cuadro = requestAnimationFrame(pinta);
+    if (ahora - antes < 30) return;
+    const hz = onda(papel), gesto = vida.paso(ahora / 1000, Math.min(0.1, (ahora - antes) / 1000), hz ? formaDe(papel, hz) : { abre: 0, redonda: 0 }); antes = ahora;
+    cara.dibuja(quieta ? { ...gesto, giro: 0, x: 0, y: 0 } : gesto);
+  };
+  pinta(antes + 40);
+  return () => { if (cerrada) return; cerrada = true; cancelAnimationFrame(cuadro); cara.cierra(); };
+}
+/** Las medidas de un retrato a partir de seis toques: los dos ojos, las dos comisuras, entre los labios y la barbilla. */
+export function mide([ojoA, ojoB, a, b, centro, barbilla]: readonly [Punto, Punto, Punto, Punto, Punto, Punto]): Rasgos & { ojos: [[number, number, number, number], [number, number, number, number]] } {
+  const u = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1e4) / 1e4)), [oi, od] = ojoA[0] <= ojoB[0] ? [ojoA, ojoB] : [ojoB, ojoA], [i, d] = a[0] <= b[0] ? [a, b] : [b, a];
+  const entre = Math.max(0.04, od[0] - oi[0]), ojo = ([x, y]: Punto): [number, number, number, number] => [u(x - entre * 0.24), u(y - entre * 0.14), u(x + entre * 0.24), u(y + entre * 0.13)];
+  const ancho = Math.max(0.02, d[0] - i[0]), medio = Math.min(d[0] - ancho * 0.2, Math.max(i[0] + ancho * 0.2, centro[0])), baja = Math.max(centro[1] + 0.03, barbilla[1]);
+  return { boca: [[u(i[0]), u(i[1])], [u(medio), u(centro[1])], [u(d[0]), u(d[1])]], barbilla: u(baja), abre: u(Math.min(0.2, Math.max(0.005, (baja - centro[1]) * 0.34))), ojos: [ojo(oi), ojo(od)] };
+}
