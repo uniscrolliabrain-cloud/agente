@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/sol-world",
+  "images": [
+    {
+      "id": "raya-de-gigantes",
+      "size": "1536x1024",
+      "alt": "Portada de Raya de Gigantes: un tablero enorme junto a un lago de noche y un zorro animando a quienes empujan una pieza de madera",
+      "prompt": "Portada de videojuego: de noche, junto a un lago, un tablero de tres en raya tan grande como una plaza; dos personajes de bloques inventados empujan con todo el cuerpo una X de madera gigantesca mientras Gonzo, un zorro naranja con gorra negra hacia atrás y cascos verdes, anima desde una O dorada.\nEstilo original de juego: formas rechonchas y cúbicas, contorno grueso, color vivo, líneas de acción de manga; noche ciruela casi negra con luz violeta, cian y oro; apaisado, sin texto, logotipos ni marcas."
+    }
+  ]
+}
