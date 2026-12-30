@@ -3,6 +3,7 @@
 import * as pc from "playcanvas";
 import type { BigPiece } from "../../../../../../packages/domain/src/world-doc";
 import type { CameraView, CharacterDraft, SceneSettings } from "../contracts";
+import { alturaCiudad, cabeCiudad, enCiudad } from "./campus/ciudad-datos"; // CIUDAD_V1
 import { alturaCampus, cabeCampus, Campus, dentroCampus, hundido, ORIGEN } from "./campus/campus"; // CAMPUS_V1
 import { Indice, type Solido, type Suelo } from "./campus/solidos";
 import { colorsOf, bodyOf } from "./build-catalog";
@@ -285,7 +286,7 @@ export interface BigHooks {
   /** CONDUCIR_V1 - dónde se ha dejado un coche. */ onParked?(id: string, at: { x: number; z: number; ry: number }): void;
   /** MISIONES_V1 - al caer sobre una seta que rebota. */ onBounce?(color: string): void;
 }
-export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks; /** CAMPUS_V1 - lo que dice el mundo guardado; sin nada, el campus sale si no hay construcciones en su sitio. */ campus?: { on: boolean; sin: readonly string[] }; settings?: SceneSettings }
+export interface BigOptions { seed: number; who: CharacterDraft; cut?: Iterable<string>; built?: readonly BigPiece[]; quality?: Quality | "auto"; hooks: BigHooks; /** CAMPUS_V1 - lo que dice el mundo guardado; sin nada, el campus sale si no hay construcciones en su sitio. */ campus?: { on: boolean; sin: readonly string[] }; settings?: SceneSettings; /** CIUDAD_V1 - igual, con la ciudad. */ ciudad?: boolean }
 export interface PeerView { x: number; y: number; z: number; ry: number; walking: boolean; aboard: boolean; who: CharacterDraft; cria?: Montura }
 /** RODAJE_V1 - quien rueda decide desde fuera qué cámara se ve y, al repetir una toma, dónde está cada uno. */
 export interface FilmHook { step(dt: number, time: number, actors: ActorNow[], game: Pose, ground: Ground): { pose: Pose | null; actors: ActorNow[] | null; hold: boolean; gear: GearView[] } }
@@ -401,9 +402,11 @@ export class BigEngine {
   /** CAMPUS_V1 - el campus, si cabe en este mundo. */
   readonly campus: Campus | null;
   private readonly conCampus: boolean;
+  /** CIUDAD_V1 - si este mundo tiene la ciudad. */ readonly conCiudad: boolean;
+  /** VIDA_V1 - cuánto corres según cómo te cuidas, y el gesto de lo que estás haciendo. */ brio = 1; gestoMio: "Quieto" | "Bailar" | "Sentarse" | "Hablar" = "Quieto";
   private sentado = false;
   private lejosCam = 9;
-  private alto(x: number, z: number): number { const h = heightAt(this.seed, x, z); return this.conCampus ? alturaCampus(x, z, h) : h; }
+  private alto(x: number, z: number): number { const b = heightAt(this.seed, x, z), h = this.conCampus ? alturaCampus(x, z, b) : b; return this.conCiudad ? alturaCiudad(x, z, h) : h; }
   /** Altura con la que se dibuja el prado: bajo el campus va hundido, porque el campus pinta su propio suelo. */
   private altoPrado(x: number, z: number): number { return this.alto(x, z) - (this.conCampus ? hundido(x, z) : 0); }
   /** Hora del día, de 0 a 24 (solo con campus). */
@@ -729,7 +732,7 @@ export class BigEngine {
   }
   goTo(x: number, z: number, ry = 0, altura?: number) { const pl = this.player; if (this.boat.aboard) return; this.verBandadaHasta = 0; this.leaveCar(); this.campus?.criaturas.suelta(); this.ride = null; this.climb = null; this.sentado = false; this.campus?.cargaYa(x, z); pl.x = this.lastX = x; pl.z = this.lastZ = z; pl.y = (altura ?? this.alto(x, z)) + 0.3; pl.vy = this.velX = this.velZ = 0; pl.ry = ry; pl.swim = false; this.camYaw = ry + 180; this.camPitch = 14; this.planAt = 0; }
   constructor(canvas: HTMLCanvasElement, opts: BigOptions) {
-    this.seed = opts.seed; this.conCampus = opts.campus ? opts.campus.on : cabeCampus(opts.built ?? []); this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
+    this.seed = opts.seed; this.conCampus = opts.campus ? opts.campus.on : cabeCampus(opts.built ?? []); this.conCiudad = this.conCampus && (opts.ciudad ?? cabeCiudad(opts.built ?? [])); this.cut = new Set(opts.cut ?? []); this.built = opts.built ? opts.built.slice() : []; this.hooks = opts.hooks;
     this.autoQuality = !opts.quality || opts.quality === "auto";
     this.qualityKey = this.autoQuality ? this.guessQuality() : (opts.quality as Quality);
     const app = this.app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: "high-performance" } });
@@ -802,7 +805,7 @@ export class BigEngine {
 
     // El jugador: con los colores, el pelo y la ropa que eligió en Personajes.
     this.who = opts.who; this.player.y = this.alto(this.player.x, this.player.z);
-    this.campus = this.conCampus ? new Campus(app, this.eye, this.sun, this.qualityKey, opts.settings?.hour ?? 11, opts.campus?.sin) : null; this.campus?.conecta((x, z) => this.alto(x, z), dockOf(this.seed), [this.zip.b, this.zip.a]);
+    this.campus = this.conCampus ? new Campus(app, this.eye, this.sun, this.qualityKey, opts.settings?.hour ?? 11, opts.campus?.sin) : null; this.campus?.conecta((x, z) => this.alto(x, z), dockOf(this.seed), [this.zip.b, this.zip.a]); if (this.conCiudad) this.campus?.ponCiudad((x, z) => this.alto(x, z), this.seed);
     if (this.campus) this.campus.criaturas.alSonar = (forma) => this.sound({ type: "criatura", forma });
     this.doll = this.cuerpo(opts.who); app.root.addChild(this.doll.root);
     this.applyQuality(false); if (opts.settings) this.adjust(opts.settings);
@@ -880,7 +883,7 @@ export class BigEngine {
       }
     }
 
-    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id) && !this.claros.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r) && !(this.conCampus && dentroCampus(p.x, p.z, 4)) && !(p.kind !== "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, p.kind === "arbol" || p.kind === "pino" ? 2.4 : 0.2)) && !(p.kind === "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, -0.4))).map((p) => (this.conCampus ? { ...p, y: this.alto(p.x, p.z) } : p));
+    const props = lod === 2 ? [] : chunkProps(this.seed, cx, cz).filter((p) => !this.cut.has(p.id) && !this.claros.some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r) && !(this.conCampus && dentroCampus(p.x, p.z, 4)) && !(this.conCiudad && enCiudad(p.x, p.z, 3)) && !(p.kind !== "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, p.kind === "arbol" || p.kind === "pino" ? 2.4 : 0.2)) && !(p.kind === "hierba" && this.campus?.orilla?.dentro(p.x, p.z) && !this.campus.orilla.libre(p.x, p.z, -0.4))).map((p) => (this.conCampus ? { ...p, y: this.alto(p.x, p.z) } : p));
     const groups = new Map<string, Prop[]>(), rest: Prop[] = [];
     for (const p of props) {
       if (p.kind === "hierba" || p.kind === "flor" || p.kind === "junco" || p.kind === "concha") {
@@ -1508,7 +1511,7 @@ export class BigEngine {
     } else {
       // Palanca a fondo: en un momento ya va corriendo. A medias, pasea.
       this.rush = clamp(this.rush + (walk > 0.92 ? dt * 2.2 : -dt * 5), 0, 1);
-      const speed = pl.swim ? SWIM : sprint ? RUN : WALK + (RUN - WALK) * this.rush, pull = this.pull;
+      const speed = (pl.swim ? SWIM : sprint ? RUN : WALK + (RUN - WALK) * this.rush) * this.brio, pull = this.pull;
       // La cámara acompaña al girar, sin tener que usar el otro dedo.
       if (walk > 0.08 && !kx) this.camYaw -= jx * dt * (this.inside ? 62 : 38);
       if (walk > 0.08) {
@@ -1550,7 +1553,7 @@ export class BigEngine {
     if (moto) this.doll.agarra = { x: PUNO.x * moto, y: (PUNO.y - ASIENTO.y) * moto + asiento, z: (PUNO.z - ASIENTO.z) * moto };
     this.doll.root.setPosition(pl.x + Math.sin(pl.ry * rad) * atras, pl.y + (boat.aboard ? 0.62 : moto ? ASIENTO.y * moto - asiento : 0), pl.z + Math.cos(pl.ry * rad) * atras); // en la barca va de pie sobre las tablas
     this.doll.root.setEulerAngles(0, pl.ry, 0);
-    this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : moto ? "Montar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
+    this.doll.pose(this.stride, pl.walk, climbing ? "Trepar" : moto ? "Montar" : this.sentado || this.campus?.criaturas.montada ? "Sentarse" : pl.walk < 0.1 ? this.gestoMio : "Quieto", riding || (!this.campus?.criaturas.montada && (!pl.grounded && !pl.swim && !climbing)));
     // Personajes con IA: en su sitio, mirando a quien pasa y saludando si te acercas.
     for (const q of this.characters.values()) {
       const { c, doll, go } = q;
@@ -1658,7 +1661,7 @@ export class BigEngine {
         const stats = this.app.stats as unknown as { drawCalls?: { total?: number }; frame?: { triangles?: number } }, perf = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
         this.ambienteDeRaices(pesoRaices(pl.x, pl.z) > 0.18);
         const spot = whereAt(pl.x, pl.z, boat.aboard, seed);
-        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: this.conCampus && dentroCampus(pl.x, pl.z) ? "Campus AgntiaPro" : this.campus?.orilla?.donde(pl.x, pl.z) ? "La orilla del lago" : spot.heading, at: this.campus && dentroCampus(pl.x, pl.z) ? this.campus.donde(pl.x, pl.z) : this.campus?.orilla?.donde(pl.x, pl.z) ?? spot.at });
+        this.hooks.onStats({ fps: Math.round(this.fps), chunks: this.chunks.size, drawCalls: stats.drawCalls?.total ?? 0, triangles: stats.frame?.triangles ?? 0, memoryMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : 0, quality: this.qualityKey, heading: this.conCampus && dentroCampus(pl.x, pl.z) ? "Campus AgntiaPro" : this.conCiudad && enCiudad(pl.x, pl.z) ? "Ciudad" : this.campus?.orilla?.donde(pl.x, pl.z) ? "La orilla del lago" : spot.heading, at: this.campus && dentroCampus(pl.x, pl.z) ? this.campus.donde(pl.x, pl.z) : this.campus?.orilla?.donde(pl.x, pl.z) ?? spot.at });
       }
     }
   }

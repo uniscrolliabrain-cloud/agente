@@ -4,6 +4,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Gaming: vida, dinero de juego y una ciudad
+
+- Cada jugador tiene su ficha: siete necesidades que bajan solo mientras juega, forma física, créditos del juego, corazón (se gana ayudando y no se compra), mochila, clubs y un sueño por pasos. Nadie muere: si no te cuidas, vas más lento.
+- Trabajos, deporte, cocina, huerto, reciclaje, arreglar y segunda mano. Al acabar, cada cosa enseña algo.
+- El servidor decide precios, saldos y tiempos y lo apunta todo en un libro de cuentas. Son créditos del juego: no se compran ni se retiran.
+- Los trece habitantes cobran, gastan y ahorran por cálculo, sin modelo de IA y sin trabajar mientras nadie juega.
+- Una ciudad al noroeste del campus: nueve locales, pisos, parque, La Mesa Común, autobús y cinco vecinos a los que acompañar.
+
 ### Más de dos en el espacio de juegos (la voz con tres móviles reales, sin probar)
 
 - Quien dirige puede añadir a mamá, papá, una hija o un hijo desde **Mi cuenta**, con un enlace para que cada persona elija su contraseña. No se pierde nada de lo que había.

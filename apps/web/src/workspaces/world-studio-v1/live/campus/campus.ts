@@ -5,6 +5,8 @@ import { AGUAS } from "./aguas";
 import { Animales } from "./animales";
 import { ARBOLES, Bosque } from "./bosque";
 import { Cielo } from "./cielo";
+import { Ciudad } from "./ciudad";
+import { CIUDAD, paradas } from "./ciudad-datos";
 import { Criaturas } from "./criaturas";
 import { Fiesta, PISTA } from "./fiesta";
 import { Gente } from "./gente";
@@ -55,7 +57,10 @@ export class Campus {
   aLaFiesta(wx: number, wz: number) { return this.fiesta ? Math.hypot(wx - ORIGEN.x - PISTA.x, wz - ORIGEN.z - PISTA.z) : Infinity; }
   /** Las casas de la orilla del lago. */
   orilla: Orilla | null = null;
-  private dentro(wx: number, wz: number, m = 0) { return dentroCampus(wx, wz, m) || !!this.orilla?.dentro(wx, wz); }
+  private dentro(wx: number, wz: number, m = 0) { return dentroCampus(wx, wz, m) || !!this.orilla?.dentro(wx, wz) || !!this.ciudad?.dentro(wx, wz) || this.paradas.some((p) => Math.hypot(p.x - wx, p.z - wz) < 5); }
+  /** CIUDAD_V1 - la ciudad, si este mundo la tiene. */
+  ciudad: Ciudad | null = null; private paradas: { x: number; z: number }[] = [];
+  ponCiudad(alto: (wx: number, wz: number) => number, seed: number) { if (this.ciudad) return; this.ciudad = new Ciudad(this.app, this.pintor, this.raiz, this.indice, alto, seed); this.paradas = Object.values(paradas(seed)); }
   /** SEMANA_V1 - lo que cada uno ha escrito que hace. El reloj es el de verdad, no la luz del juego. */
   semana: Semana = SEMANA; reloj0: () => Date = () => new Date(); private puerto: { x: number; z: number } | null = null;
   /** Cómo se llega a un sitio de la semana y por dónde se anda allí, en metros del campus. */
@@ -124,11 +129,11 @@ export class Campus {
   }
   private cercaCamino(id: string, x: number, z: number) { const s = { "paseo-norte": -1, "paseo-sur": 1 }[id]; return s === undefined ? 0 : Math.max(0, s > 0 ? 40 - z : z + 40, Math.abs(x) - 340); }
   /** Espera a que esté cargado lo que rodea a un punto: al llegar de golpe no se cae nadie por el suelo. */
-  cargaYa(wx: number, wz: number, capas: readonly Capa[] = ["cerca"]) { this.orilla?.cargaYa(wx, wz); const x = wx - ORIGEN.x, z = wz - ORIGEN.z; for (const id of this.obras) if (this.lejania(id, x, z) < 14) for (const c of capas) if (c === "cerca" || this.pintor.listo) this.levanta(id, c); }
+  cargaYa(wx: number, wz: number, capas: readonly Capa[] = ["cerca"]) { this.orilla?.cargaYa(wx, wz); this.ciudad?.cargaYa(wx, wz); const x = wx - ORIGEN.x, z = wz - ORIGEN.z; for (const id of this.obras) if (this.lejania(id, x, z) < 14) for (const c of capas) if (c === "cerca" || this.pintor.listo) this.levanta(id, c); }
 
   // ───────── Cada cuadro ─────────
   actualiza(dt: number, t: number, wx: number, wy: number, wz: number) {
-    const x = wx - ORIGEN.x, z = wz - ORIGEN.z; this.tiempo = t; this.ojoY = wy; this.gente.actualiza(dt, t, x, wy, z); this.fiesta?.actualiza(dt, t, x, z, this.cielo.noche); this.animales.actualiza(dt, t, x, z); const a = VISTA[this.calidad].cerca; this.criaturas.actualiza(dt, t, x, wy, z, a * 0.75, a * 4.5); this.cielo.seguir(t); if (t - this.miraAt > 0.4 || !this.miraAt) { this.miraAt = t; this.mira(x, z); this.orilla?.mira(wx, wy, wz, a); }
+    const x = wx - ORIGEN.x, z = wz - ORIGEN.z; this.tiempo = t; this.ojoY = wy; this.gente.actualiza(dt, t, x, wy, z); this.fiesta?.actualiza(dt, t, x, z, this.cielo.noche); this.animales.actualiza(dt, t, x, z); const a = VISTA[this.calidad].cerca; this.criaturas.actualiza(dt, t, x, wy, z, a * 0.75, a * 4.5); this.cielo.seguir(t); if (t - this.miraAt > 0.4 || !this.miraAt) { this.miraAt = t; this.mira(x, z); this.orilla?.mira(wx, wy, wz, a); this.ciudad?.mira(wx, wy, wz, a); } this.ciudad?.actualiza(dt, wx, wz);
     const q = this.cola.shift(); if (q) { this.levanta(q.id, q.capa); this.miraAt = 0; }
     for (const l of this.hojas.values()) for (const h of l) { const d = h.d, cerca = Math.hypot(x - d.x, z - d.z) < Math.max(3.4, d.ancho * 0.75) && Math.abs(wy - d.y) < 3, a = Math.min(1, Math.max(0, d.abierta + (cerca ? 2.6 : -1.6) * dt)); if (a === d.abierta && h.hojas[0]!.tags.has("p")) continue; d.abierta = a; const e = a * a * (3 - 2 * a) * 96; h.hojas.forEach((o, i) => { o.tags.add("p"); o.setLocalEulerAngles(0, (d.ry * 180) / Math.PI + (i ? 180 + e : -e), 0); }); }
     for (const f of this.extras) f(dt, t, x, z);
@@ -141,7 +146,7 @@ export class Campus {
   accion(wx: number, wy: number, wz: number): AccionCampus | null {
     if (!this.dentro(wx, wz)) return null; const x = wx - ORIGEN.x, z = wz - ORIGEN.z;
     for (const a of ASCENSORES) { if (Math.hypot(x - a.x - a.dx, z - a.z - a.dz) > 2.6) continue; const arriba = wy > (a.y0 + a.y1) / 2; if (Math.abs(wy - (arriba ? a.y1 : a.y0)) > 1.2) continue; return { texto: arriba ? "Bajar en ascensor" : `Subir a ${a.nombre === "mirador" ? "lo alto" : "la planta alta"}`, hacer: () => ({ x: wx, y: (arriba ? a.y0 : a.y1) + 0.05, z: wz }) }; }
-    let m = null as Asiento | null, md = 1.15; const ve = (s: Asiento) => { const d = Math.hypot(s.x - x, s.z - z); if (d < md && Math.abs(s.y - wy) < 1.2) { m = s; md = d; } }; for (const [k, p] of this.piezas) if (!k.endsWith("|lejos")) for (const s of p.asientos) ve(s); for (const s of this.orilla?.asientos ?? []) ve(s);
+    let m = null as Asiento | null, md = 1.15; const ve = (s: Asiento) => { const d = Math.hypot(s.x - x, s.z - z); if (d < md && Math.abs(s.y - wy) < 1.2) { m = s; md = d; } }; for (const [k, p] of this.piezas) if (!k.endsWith("|lejos")) for (const s of p.asientos) ve(s); for (const s of this.orilla?.asientos ?? []) ve(s); for (const s of this.ciudad?.asientos ?? []) ve(s);
     if (m) { const s = m; return { texto: "Sentarse", hacer: () => ({ x: s.x + ORIGEN.x, y: s.y, z: s.z + ORIGEN.z, ry: (s.ry * 180) / Math.PI, sentado: true }) }; }
     // Saludar y acariciar: un gesto. A quien hablas es quien te contesta después.
     const g = this.gente.cerca(x, wy, z); if (g?.id === "marea" && this.alPinchar) return { texto: "Pinchar con Marea", hacer: () => { this.gente.gesto("marea", "Saludar", 3, this.tiempo); this.alPinchar?.(); return null; } }; if (g) return { texto: `Hablar con ${g.nombre}`, hacer: () => { this.alHablar?.(g); this.gente.gesto(g.id, "Hablar", 4, this.tiempo); return null; } };
@@ -149,11 +154,11 @@ export class Campus {
     if (this.alCulturizarse) for (const [id, sala, texto] of [["biblioteca", "libros", "Leer un libro"], ["auditorio", "cine", "Ver una película"]] as const) if (this.obras.includes(id)) { const l = zona(id).llegada; if (Math.hypot(l.x - x, l.z - z) < 7) return { texto, hacer: () => { this.alCulturizarse?.(sala); return null; } }; }
     return null;
   }
-  donde(wx: number, wz: number) { return this.orilla?.donde(wx, wz) ?? zonaEn(wx, wz)?.nombre ?? "Campus AgntiaPro"; }
+  donde(wx: number, wz: number) { return this.ciudad?.donde(wx, wz) ?? this.orilla?.donde(wx, wz) ?? zonaEn(wx, wz)?.nombre ?? "Campus AgntiaPro"; }
   huecos(): Hueco[] { return [...this.piezas.values()].flatMap((p) => p.huecos); }
   /** Llegar a una zona desde el mapa. */
-  llegar(id: string) { const c = this.orilla?.llegar(id); if (c) return c; const l = zona(id).llegada; return { x: l.x + ORIGEN.x, z: l.z + ORIGEN.z, ry: l.ry }; }
+  llegar(id: string) { if (id === "ciudad" && this.ciudad) return { x: CIUDAD.x + 66, z: CIUDAD.z + 1, ry: -90 }; const c = this.orilla?.llegar(id); if (c) return c; const l = zona(id).llegada; return { x: l.x + ORIGEN.x, z: l.z + ORIGEN.z, ry: l.ry }; }
   get cuentas() { let t = this.bosque.tris, d = this.bosque.dibujos; for (const p of this.piezas.values()) if (p.e.enabled) { t += p.hecho.tris; d += p.hecho.dibujos + p.extra; } const c = this.criaturas.cuentas; t += c.triangulos; d += c.dibujos; return { triangulos: t, dibujos: d, cargadas: [...this.piezas.keys()].filter((k) => !k.endsWith("|lejos")).length, cola: this.cola.length }; }
-  destroy() { this.orilla?.destroy(); this.bosque.destroy(); this.arbolesAvenida?.suelta(); this.fiesta?.destroy(); this.gente.destroy(); this.animales.destroy(); this.criaturas.destroy(); for (const k of [...this.piezas.keys()]) { const p = this.piezas.get(k)!; this.piezas.delete(k); p.suelta(); } for (const r of this.reflejos) r.destroy(); this.halos?.destroy(); this.suela?.suelta(); for (const m of this.mallaHoja.values()) { m.decRefCount(); m.destroy(); } this.matMapa?.destroy(); this.texMapa?.destroy(); for (const m of this.laminas.values()) m.destroy(); this.matHalo.destroy(); this.cielo.destroy(); this.pintor.destroy(); this.raiz.destroy(); }
+  destroy() { this.ciudad?.destroy(); this.orilla?.destroy(); this.bosque.destroy(); this.arbolesAvenida?.suelta(); this.fiesta?.destroy(); this.gente.destroy(); this.animales.destroy(); this.criaturas.destroy(); for (const k of [...this.piezas.keys()]) { const p = this.piezas.get(k)!; this.piezas.delete(k); p.suelta(); } for (const r of this.reflejos) r.destroy(); this.halos?.destroy(); this.suela?.suelta(); for (const m of this.mallaHoja.values()) { m.decRefCount(); m.destroy(); } this.matMapa?.destroy(); this.texMapa?.destroy(); for (const m of this.laminas.values()) m.destroy(); this.matHalo.destroy(); this.cielo.destroy(); this.pintor.destroy(); this.raiz.destroy(); }
 }
 export { cabeCampus as cabe };

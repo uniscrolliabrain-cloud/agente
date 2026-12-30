@@ -7,6 +7,8 @@ import { CLAROS_BOSQUE, orillaDe, PRIMERA_ORILLA } from "./bosque";
 import type { LaberintoRamal } from "./bosque-laberinto";
 import { CRIATURAS } from "./campus/criaturas-datos";
 import { REBANOS, type Especie } from "./campus/animales-datos";
+import { VECINOS_CIUDAD, type Vida } from "../../../../../../packages/domain/src/vida";
+import { dondeVecino, SITIO_VECINO, yaBien } from "./campus/ciudad-datos";
 import { VECINOS } from "./campus/gente-datos";
 import { mergeCharacters, type WorldCharacter } from "./characters";
 import { person } from "./doc";
@@ -14,8 +16,8 @@ import { VOCES_ANIMALES, ESPECIES, MENTES_ANIMALES, MENTES_BOSQUE, MENTES_CAMPUS
 
 export const ELIA = "campus-elia";
 /** Quien no es una pieza del mundo guarda su ficha aparte, en los ajustes. */
-export const vaEnMentes = (id: string): boolean => /^(campus|criatura|animal|raiz)-/.test(id);
-export const GRUPOS = ["Guías y tuyos", "Agentes", "Orilla", "Bosque", "Raíces", "Criaturas", "Animales"] as const;
+export const vaEnMentes = (id: string): boolean => /^(campus|criatura|animal|raiz|ciudad)-/.test(id);
+export const GRUPOS = ["Guías y tuyos", "Agentes", "Orilla", "Bosque", "Raíces", "Ciudad", "Criaturas", "Animales"] as const;
 
 const conMente = (id: string, name: string, role: string, m: Mente | undefined, look: Partial<CharacterDraft> = {}, poderes: string[] = []): CharacterDraft => person({
   id, name, role, ...look,
@@ -52,6 +54,15 @@ export function reparto(seed: number, built: readonly BigPiece[], habitante: Wor
   const mios = mergeCharacters(seed, built), bosque = new Map(vecinosBosque().map((c) => [c.id, c]));
   const puestos = mios.map((c): WorldCharacter => { const b = bosque.get(c.id); return b ? { ...c, ...(b.radio ? { radio: b.radio } : {}), ...(c.name === b.name && b.saludo ? { saludo: b.saludo } : {}), grupo: "Bosque" } : { ...c, grupo: "Guías y tuyos" }; });
   return [...puestos, ...[...bosque.values()].filter((c) => !mios.some((q) => q.id === c.id)), ...(habitante ? [habitante] : [])];
+}
+
+/** CIUDAD_V1 - los vecinos que pasan un mal momento. Cuando salen adelante cambian de sitio, de ánimo y de conversación. */
+export function vecinosCiudad(vida: Pick<Vida, "ayuda"> | null, mentes?: Mentes): WorldCharacter[] {
+  return Object.entries(VECINOS_CIUDAD).map(([id, q]) => {
+    const bien = yaBien(vida, id), s = SITIO_VECINO[id]!, va = vida?.ayuda[id]?.paso ?? 0, ahora = bien ? `${q.final} Ahora ayudas tú a otros.` : `Ahora mismo lo estás pasando mal, pero no das pena ni pides dinero. ${va ? "El jugador ya te ha ayudado y se lo agradeces." : "No conoces todavía al jugador."}`;
+    return ser(conMente(`ciudad-${id}`, q.nombre, bien ? q.papelFinal : q.papel, { historia: `${q.historia} ${ahora}`, conflicto: bien ? "Le cuesta creerse que lo peor ya pasó." : q.conflicto, quiere: q.quiere, es: q.es, habla: "Con naturalidad y dignidad, en frases cortas", sabe: `Vives en la ciudad, al noroeste del campus. ${ahora} ${MUNDO}`, voz: s.voz }, s.ropa),
+      mentes, { ...dondeVecino(vida, id), radio: 7, saludo: bien ? q.saludoFinal : q.pasos[va]?.dice ?? "Hola.", grupo: "Ciudad" });
+  });
 }
 
 const SALUDO: Record<Especie, string> = { vaca: "Muuu… hola.", oveja: "¡Beee! ¿Vienes con el rebaño?", cabra: "¡Meee! ¿Y tú qué miras?", caballo: "Brrr… hola. Despacito.", conejo: "¡Ay! ¿Quién? Ah, tú.", gallina: "¡Co-co-co! ¿Traes maíz?", pato: "¡Cuac! ¿Te mojas?" };
