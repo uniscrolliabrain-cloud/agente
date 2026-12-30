@@ -1,19 +1,12 @@
-// CAMPUS_V1 - la gente del campus: aparece cuando te acercas, pasea por su sitio y te saluda. Su mente va vacía.
+// CAMPUS_V1 - la gente del campus: aparece cuando te acercas, pasea por su sitio y te saluda. Lo que piensa cada uno está en `mentes.ts`.
 import type * as pc from "playcanvas";
-import type { WorldCharacter } from "../characters";
-import { person } from "../doc";
 import { haceFigura, type Figura } from "./figura";
 import { VECINOS, type Vecino } from "./gente-datos";
 import type { Pintor } from "./pintor";
-import { nivel, ORIGEN } from "./plano";
+import { nivel } from "./plano";
 import type { vida } from "./orilla-datos";
 import { DESPACHOS } from "./zonas-centro";
 
-/** Los vecinos con el mismo formato que los personajes del mundo. Mente vacía: la escribe AgntiaPro cuando se conecten. */
-export function personajesCampus(): WorldCharacter[] {
-  return VECINOS.filter((q) => q.ronda.length).map((q) => { const [x, z] = q.ronda[0]!; const who = person({ id: `campus-${q.id}`, name: q.nombre, role: q.papel, ...q.ropa, brain: { kind: "script", routine: "", personality: "", story: "", goals: "", prompt: "", knowledge: "", memory: false, model: "" }, mcp: { server: "campus-agntiapro", capabilities: [] } }); return { id: `campus-${q.id}`, name: q.nombre, role: q.papel, x: x + ORIGEN.x, z: z + ORIGEN.z, who, brain: "script" as const, mcp: { server: "campus-agntiapro", capabilities: [] }, default: true }; });
-}
-export { MENTES_ENCENDIDAS, VECINOS } from "./gente-datos";
 type Vida = ReturnType<typeof vida>;
 /** Por debajo de esto ya es agua: quien acompaña espera en la orilla. */
 const SECO = -0.35;
@@ -43,12 +36,13 @@ export class Gente {
   monta(id: string, p: { x: number; y: number; z: number; ry: number } | null) { if (p) { this.jinetes.set(id, p); return; } if (!this.jinetes.delete(id)) return; const q = this.vivos.find((v) => v.q.id === id); if (q) { this.vuelve(q); q.para = 2; } }
   private readonly jinetes = new Map<string, { x: number; y: number; z: number; ry: number }>();
   /** COMPAÑIA_V1 - quien viene contigo: te sigue andando o corriendo y, si la dejas en un sitio, te espera. */
-  private readonly conmigo = new Map<string, { modo: "sigue" | "quieta"; atasco: number }>();
+  private readonly conmigo = new Map<string, { modo: "sigue" | "quieta" | "vuelve"; atasco: number }>();
   /** Las paredes: el campus dice hasta dónde se puede pasar. */
   choca: ((x: number, z: number, y: number) => { x: number; z: number }) | null = null;
-  acompana(id: string, modo: "sigue" | "quieta"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q) return false; if (this.conmigo.get(id)?.modo !== modo) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
+  /** `vuelve`: se queda donde está y, en cuanto te alejas un poco, se va a su sitio. */
+  acompana(id: string, modo: "sigue" | "quieta" | "vuelve"): boolean { const q = this.vivos.find((v) => v.q.id === id); if (!q) return false; if (this.conmigo.get(id)?.modo !== modo) this.conmigo.set(id, { modo, atasco: 0 }); q.sentado = false; return true; }
   viene(id: string) { return this.conmigo.get(id)?.modo ?? null; }
-  private contigo(q: Vivo, c: { modo: "sigue" | "quieta"; atasco: number }, dt: number, x: number, y: number, z: number): number {
+  private contigo(q: Vivo, c: { modo: "sigue" | "quieta" | "vuelve"; atasco: number }, dt: number, x: number, y: number, z: number): number {
     let k = Math.hypot(x - q.x, z - q.z), anda = 0;
     // Has viajado de golpe, o hay algo en medio: aparece a tu espalda en vez de cruzar el mapa.
     if (c.modo === "sigue" && (k > 45 || c.atasco > 2.5)) { q.x = x + 1.9; q.z = z + 1.9; q.y = this.piso(q.x, q.z, y + 0.5); c.atasco = 0; k = Math.hypot(x - q.x, z - q.z); }
@@ -70,7 +64,7 @@ export class Gente {
       const c = this.conmigo.get(q.q.id);
       if (c && !j) {
         // La dejaste esperando y te has ido lejos: vuelve a su vida.
-        if (c.modo === "quieta" && Math.hypot(q.x - x, q.z - z) > 90) { this.conmigo.delete(q.q.id); this.vuelve(q); }
+        if (c.modo !== "sigue" && Math.hypot(q.x - x, q.z - z) > (c.modo === "vuelve" ? 25 : 90)) { this.conmigo.delete(q.q.id); this.vuelve(q); }
         else { const anda = this.contigo(q, c, dt, x, y, z), ge = this.gestos.get(q.q.id); if (!q.f) { q.f = haceFigura(this.app, this.pintor, q.q.traza); this.raiz.addChild(q.f.root); } q.f.root.setLocalPosition(q.x, q.y, q.z); q.f.root.setLocalEulerAngles(0, q.ry, 0); q.f.pose(t + q.q.alto0, anda, ge && ge.hasta > t && !anda ? ge.g : "Quieto"); q.anda = anda; continue; }
       }
       // De noche, cada cual en su despacho o en su casa; de día, en su sitio.

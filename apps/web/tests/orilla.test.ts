@@ -6,7 +6,7 @@ import { soundDef, soundFor } from "../src/workspaces/world-studio-v1/live/sound
 import { BIG_SEED } from "../../../packages/domain/src/world-doc";
 import { trazaDe } from "../src/workspaces/world-studio-v1/live/campus/figura";
 import { CRIATURAS } from "../src/workspaces/world-studio-v1/live/campus/criaturas-datos";
-import { MENTES_ENCENDIDAS, VECINOS } from "../src/workspaces/world-studio-v1/live/campus/gente-datos";
+import { VECINOS } from "../src/workspaces/world-studio-v1/live/campus/gente-datos";
 import { camino, HOGARES, sitios, vida, type Sitio } from "../src/workspaces/world-studio-v1/live/campus/orilla-datos";
 import { casa } from "../src/workspaces/world-studio-v1/live/campus/orilla";
 import { dentroCampus, ORIGEN } from "../src/workspaces/world-studio-v1/live/campus/plano";
@@ -35,7 +35,6 @@ test("se entra andando desde el camino hasta dentro, sin saltar ni chocar", () =
 });
 test("cada habitante pasea por su casa y duerme en ella", () => {
   for (const s of S) { const v = vida(s), i = levantada(s); assert.ok(VECINOS.some((q) => q.id === s.h.id && q.nombre === s.h.nombre)); for (const [x, z] of v.ronda) assert.ok(!i.empuja(x, z, i.suelo(x, z, s.y, alto(x + ORIGEN.x, z + ORIGEN.z)), 0.3).tocado, s.h.nombre); assert.ok(Math.hypot(v.noche.x + ORIGEN.x - s.x, v.noche.z + ORIGEN.z - s.z) < 4); }
-  assert.equal(MENTES_ENCENDIDAS, false);
 });
 test("el camino une todas las casas con el muelle y el campus", () => {
   const p = camino(S, muelle), cerca = (x: number, z: number) => Math.min(...p.map((q) => Math.hypot(q.x - x, q.z - z))); for (const s of S) assert.ok(cerca(s.paso, s.z) < 5); assert.ok(cerca(muelle.x, muelle.z) < 26); assert.ok(dentroCampus(p.at(-1)!.x, p.at(-1)!.z, 30)); assert.deepEqual(camino([], muelle), []);

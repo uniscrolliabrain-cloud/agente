@@ -47,7 +47,7 @@ export class Animales {
   private pon(q: Bicho) { const a = this.app as pc.Application, mat = this.pintor.material(L), hacer = (p: "cuerpo" | "cabeza" | "pata", x: number, y: number, z: number, padre: pc.Entity) => { const e = new pc.Entity(p, a); e.addComponent("render", { castShadows: p !== "pata", meshInstances: [new pc.MeshInstance(this.malla(q, p), mat)] }); e.setLocalPosition(x, y, z); padre.addChild(e); return e; }; q.e = new pc.Entity(q.nombre, a); hacer("cuerpo", 0, 0, 0, q.e); q.cab = hacer("cabeza", 0, q.m.cuello[0], q.m.cuello[1], q.e); q.patas = q.m.patas.map(([x, y, z]) => hacer("pata", x, y, z, q.e!)); const s = q.m.talla * q.cria; q.e.setLocalScale(s, s, s); this.raiz.addChild(q.e); }
   cerca(x: number, z: number, r = 2.2) { let m: Bicho | null = null, d = r; for (const q of this.bichos) { const k = Math.hypot(q.x - x, q.z - z); if (k < d) { d = k; m = q; } } return m ? { id: m.id, nombre: m.nombre } : null; }
   acaricia(id: string) { const q = this.bichos.find((b) => b.id === id); if (q) { q.susto = 3; q.para = Math.max(q.para, 3.5); q.bajaA = 0; } }
-  donde() { return this.bichos.map((q) => ({ id: q.id, nombre: q.nombre, especie: q.r.especie, x: q.x, z: q.z, visible: !!q.e, limite: q.r })); }
+  donde() { return this.bichos.map((q) => ({ id: q.id, nombre: q.nombre, especie: q.r.especie, x: q.x, y: q.y, z: q.z, visible: !!q.e, limite: q.r })); }
   actualiza(dt: number, t: number, x: number, z: number) {
     const h = this.hora(), noche = h >= 21.5 || h < 6.5, R = this.alcance();
     for (const q of this.bichos) {
@@ -62,5 +62,3 @@ export class Animales {
   }
   destroy() { for (const q of this.bichos) q.e?.destroy(); for (const m of this.mallas.values()) { m.decRefCount(); m.destroy(); } }
 }
-/** Los animales con el mismo hueco de mente que las personas: vacío y apagado. */
-export const mentesAnimales = () => REBANOS.flatMap((r) => r.nombres.slice(0, r.n).map((name, i) => ({ id: `campus-${r.id}-${i + 1}`, name, role: r.especie, brain: { kind: "script" as const, routine: "", personality: "", story: "", goals: "", prompt: "", knowledge: "", memory: false, model: "" }, mcp: { server: "campus-agntiapro", capabilities: [] as string[] } })));
