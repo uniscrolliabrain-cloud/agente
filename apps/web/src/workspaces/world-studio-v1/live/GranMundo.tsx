@@ -832,7 +832,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   useEffect(() => { if (!sala) return; const e = engineRef.current, a = audioRef.current; e?.move(0, 0); e?.sleep(true); a?.setVolume("ambiente", sala === "cine" ? 0 : soundUiRef.current * 0.5); return () => { e?.sleep(false); a?.setVolume("ambiente", soundUiRef.current); }; }, [sala]);
   // La mesa tapa el mundo entero: mientras está abierta no se dibuja, y el móvil se dedica al sonido.
   useEffect(() => { if (!mesaDj) return; const e = engineRef.current; e?.sleep(true); return () => e?.sleep(false); }, [mesaDj]);
-  const film = () => { clearBubbles(); setMode("rodaje"); };
+  const film = () => { if (listening && micro === "empresa") closeEar(); /* lo de la empresa no entra en una grabación */ clearBubbles(); setMode("rodaje"); };
   const onPage = useCallback((world: boolean) => engineRef.current?.sleep(!world), []);
   /** Lo que solo tiene este mundo: las zonas del campus y las misiones que pones tú. */
   const studioExtra = () => {
@@ -1058,7 +1058,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   const ventana = (panel: Panel | "charla", l: Lado) => {
     const cierra = () => cortinas.current?.pon(l, 0), aspa = <button type="button" onClick={cierra} aria-label="Cerrar la cortina"><X size={20} /></button>;
     return <>
-        {panel === "charla" && <><div className="gm-charla-cabeza"><h2>Charla</h2>{aspa}</div><Charla gente={hablables} con={con} onCon={setCon} dichos={dichos} viva={viva} piensa={thinking ? pensador : null} listening={listening} onVoice={() => { const c = todos.find((x) => x.id === (hablables.find((g) => g.id === con) ?? hablables[0])?.id); void toggleMic(c && deVerdad(c) ? "empresa" : "juego"); }} onSay={(t) => void sendText(t)} /></>}
+        {panel === "charla" && <><div className="gm-charla-cabeza"><h2>Charla</h2>{aspa}</div><Charla gente={hablables} con={con} onCon={setCon} dichos={dichos} viva={viva} piensa={thinking ? pensador : null} listening={listening} onVoice={() => { const c = todos.find((x) => x.id === (hablables.find((g) => g.id === con) ?? hablables[0])?.id); const suyo = Boolean(c && deVerdad(c)); if (c && suyo) agenteCon.current = c.id; void toggleMic(suyo ? "empresa" : "juego"); }} onSay={(t) => void sendText(t)} /></>}
         {panel === "menu" && <Lanzador titulo={dataRef.current.name} apps={apps(l)} cerrar={aspa} cartel={activeQuest ? { texto: activeQuest.quest.title, boton: "Seguir", usa: () => abre("misiones", l) } : { texto: dataRef.current.name, boton: "Explorar", usa: () => abre("mapa", l) }} />}
         {panel === "bosque" && (
           <section className="gm-panel gm-bosque" aria-label="Bosque de las Dos Orillas">
