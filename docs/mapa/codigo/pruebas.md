@@ -143,7 +143,7 @@
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
 - [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él
 - [semana.test.ts](../../../apps/web/tests/semana.test.ts) · 6 — lee lo que escriben, con acentos, guiones y nombres del juego
-- [seres.test.ts](../../../apps/web/tests/seres.test.ts) · 9 — cada habitante tiene historia, conflicto, motivos, carácter y prompt, y cabe en lo que…
+- [seres.test.ts](../../../apps/web/tests/seres.test.ts) · 10 — cada habitante tiene historia, conflicto, motivos, carácter y prompt, y cabe en lo que…
 - [sitio.test.ts](../../../apps/web/tests/sitio.test.ts) · 1 — en www el acceso va a la app; en la prueba, a la pantalla de entrada de al lado
 - [studio-chat.test.ts](../../../apps/web/tests/studio-chat.test.ts) · 9 — entrar en Gaming abre el chat de Gonzo y salir devuelve el que había
 - [study-read-model.test.ts](../../../apps/web/tests/study-read-model.test.ts) · 2 — navigate provenance without turning hypothesis into fact

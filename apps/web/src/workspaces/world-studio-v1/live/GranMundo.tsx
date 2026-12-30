@@ -292,12 +292,12 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       eventsRef.current({ type: "move", x: p.x, z: p.z });
       const mm = mastermindRef.current; if (!mm) return; colocaRef.current();
       for (const c of mm.approach(p)) {
-        // Entre mucha gente no saludan todos a la vez, y los animales saludan sin voz.
+        // Entre mucha gente no saludan todos a la vez.
         if (c.cuerpo && Date.now() < saludoAt.current) continue;
         // Quien ya va contigo, o tiene algo que decirte de su guion, no te saluda como si nada.
         if (haciendoRef.current(c) || toca(c.who.etapas?.[vaPor(c.id)], { tipo: "cerca" })) continue;
         const line = mm.greeting(c), h = hueco(c); if (!line) continue; saludoAt.current = Date.now() + 6000;
-        if (h.kind === "animal") say("animal", h.id, c.name, line, { log: false }); else sayAloud(h.kind, h.id, c.name, line, profileOf(c).voice, { fx: c.who.voz });
+        sayAloud(h.kind, h.id, c.name, line, profileOf(c).voice, { fx: c.who.voz });
       }
       const list = mm.near(p);
       for (const { char, distance } of list) if (distance < 9 && Date.now() > (pausa.current.get(char.id) ?? 0) && (sucesoRef.current(char, { tipo: "cerca" }) !== "nada" || sucesoRef.current(char, { tipo: "recoger", cosas: cogidas.current }) !== "nada")) break;

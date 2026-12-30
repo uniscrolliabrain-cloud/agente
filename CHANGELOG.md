@@ -11,6 +11,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - La gente del campus, los de la orilla, los vecinos del bosque y de las raíces, las criaturas y los animales contestan con IA cuando les hablas. Acercarse no gasta: saludan con una frase escrita.
 - Cada uno tiene su historia, su conflicto, lo que quiere y su voz. Se cambia todo, también su prompt, en **Personajes**, y se guarda con el mundo.
+- Todos hablan con las voces propias del servidor, que no cuestan. Se reparten las 22 y cada animal tiene la suya, también al saludar.
 - Tus agentes trabajan contigo sin salir del juego: contestan con su chat de siempre y queda en su historial. Si uno te pasa con otro, viene hacia ti.
 - Contesta quien nombras, con quien venías hablando o quien tienes más cerca. La gente del campus también te sigue, te espera y te lleva.
 
