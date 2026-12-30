@@ -3,7 +3,8 @@ import { photoForChat } from "../../../lib/chat-photo";
 import type { ChatAttachment } from "../../../types/api";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
-import { CodeComposer, CodeModelSelect, ETHICAL_HACKER, previewModels } from "./CodeComposer";
+import { CodeComposer, ETHICAL_HACKER, previewModels } from "./CodeComposer";
+import { ElegirModelo } from "./ElegirModelo";
 import { CodePermissions } from "./CodePermissions";
 import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
@@ -136,7 +137,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
   setActive(id);
   if(!live)setDraft("");
   const conversation=chats.find(chat=>chat.id===id);
-  if(conversation)setSelection(conversation.selection);
+  if(conversation&&!live)setSelection(conversation.selection);
   setRail(false);
  }
  function newChat(ethical:boolean){
@@ -216,10 +217,6 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
   </section>
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
-   onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<section aria-label="Modelo y motor">
-    <label className="agcode-perm-op"><span>Modelo</span><CodeModelSelect models={models} selection={selection} onSelection={setSelection}
-     connected={connected} disabled={!!active||remote.executionBusy}/></label>
-    {active&&<p className="agcode-muted">Abre una conversación nueva para cambiar el modelo.</p>}
-   </section>}/>}
+   onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<ElegirModelo models={models} selection={selection} onChoose={live?remote.chooseModel:setSelection} connected={connected} disabled={live&&remote.executionBusy} inChat={!!active}/>}/>}
  </div>;
 }

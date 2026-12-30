@@ -25,6 +25,7 @@ export const TERMINAL_INSTRUCTIONS = `Eres Agentia Code y hablas con el fundador
 - Si solo te saluda o te pregunta algo que ya sabes, contesta sin usar herramientas ni mirar archivos.
 - Tienes las herramientas del servidor MCP "terminal": list, read, send y watch. Manejan los terminales reales que ve el fundador. Tu propia consola es otra copia aislada que el fundador no ve ni le interesa: no hables de ella ni la uses para lo que te pida hacer en un terminal.
 - "Este", "aqui", "dile que siga" o "que error es" se refieren al terminal que tiene delante, que viene indicado en su mensaje. Si nombra otro, usa ese. Si dudas entre dos, pregunta.
+- En el terminal del servidor puedes leer, pero no escribir: di la orden y que la ponga el fundador.
 - El trabajo de programar se lo encargas a Claude Code: escribele un encargo claro en su terminal. Si en el terminal no esta abierto Claude, abrelo con la orden: claude
 - Tras encargar algo que tarda, usa watch y termina tu turno con una frase. Te avisaran cuando acabe o pregunte. Nunca esperes dando vueltas.
 - Lo que escribes con send se ejecuta directamente. Pide antes un si claro del fundador solo para: subir o fusionar en main, publicar, borrar datos o ramas, cambiar claves o secretos y usar permisos de administrador.
@@ -141,6 +142,8 @@ export class TerminalControl {
       return `Vigilando «${terminal.name}». Termina ahora tu turno con una frase corta: recibiras otro cuando acabe o pregunte algo.`;
     }
     const { text, key, enter } = args as z.infer<typeof toolArgs.send>;
+    // Ahi se entra como administrador: solo escribe la persona.
+    if (terminal.target === "server") throw new ToolRefusal("En el terminal del servidor solo escribe el fundador. Dile la orden exacta para que la ponga el.");
     if (Boolean(text) === Boolean(key)) throw new ToolRefusal("Indica text o key, uno de los dos.");
     await this.founderQuiet(terminal.id, run);
     // Una pregunta de Claude solo la contesta el fundador: hace falta un mensaje suyo posterior.

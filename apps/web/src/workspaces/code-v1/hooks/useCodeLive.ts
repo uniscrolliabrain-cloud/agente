@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, apiFetch, captureSession } from "../../../api/client";
 import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn, type CodeRun } from "../adapters/CodeTransport";
 import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } from "../components/CodeComposer";
+import { juntaModelos } from "../adapters/modelos";
 import type { CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode } from "../components/CodePermissions";
 
@@ -88,7 +89,10 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   catch{/* The current tab continues with in-memory recovery. */}
  },[]);
  const [selection,setSelection]=useState<CodeSelection>({model:"deepseek/deepseek-v3.2",engine:"codex"});
- const [models,setModels]=useState<readonly CodeModel[]>(previewModels);
+ const [fixed,setModels]=useState<readonly CodeModel[]>(previewModels);
+ const [open,setOpen]=useState<readonly CodeModel[]>([]);
+ const models=useMemo(()=>juntaModelos(fixed,open),[fixed,open]);
+ const [chosen,setChosen]=useState<Record<string,string>>({});
  const [checkout,setCheckout]=useState("");
  const [health,setHealth]=useState<CodeHealth|null>(null);
  const [loop,setLoop]=useState<CodeLoop|null>(null);
@@ -254,8 +258,17 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
     window.clearTimeout(timer);
   };
  },[enabled,choose,acknowledge]);
+ // La lista larga se pide una vez al conectar: no va en cada consulta.
+ useEffect(()=>{
+  if(!enabled||!connected)return;
+  let alive=true;
+  void transport.openModels().then(value=>{if(alive)setOpen(value.models);},()=>{/* Quedan los de siempre. */});
+  return ()=>{alive=false;};
+ },[enabled,connected]);
  const row=rows.find(r=>r.id===active);
- const actual:CodeSelection=row?{model:row.model,engine:row.engine}:selection;
+ const actual:CodeSelection=row?{model:chosen[row.id]??row.model,engine:row.engine}:selection;
+ // Dentro de un chat el cambio vale desde el siguiente mensaje; los demás chats siguen con el suyo.
+ const chooseModel=(value:CodeSelection)=>{if(row)setChosen(all=>({...all,[row.id]:value.model}));else setSelection(value);};
  const running=!!active&&health?.activeSession===active;
  const continuing=running&&loop?.sessionId===active&&loop.status==="running";
  const stopping=continuing&&loop.stop;
@@ -339,5 +352,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
  const watching=active?health?.watches?.find(watch=>watch.sessionId===active):undefined;
- return {watching,recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
+ return {watching,recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,chooseModel,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
 }

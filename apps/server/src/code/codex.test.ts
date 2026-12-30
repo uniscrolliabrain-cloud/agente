@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { getRequestListener } from "@hono/node-server";
+import { ModelosAbiertos } from "./modelos-abiertos.ts";
 import { ETHICAL_HANDS, ETHICAL_MODEL, Expert } from "./ethical-hacker.ts";
 import { createCodeBridge } from "./bridge.ts";
 import { checkoutLeasePath } from "./lease.ts";
@@ -353,6 +354,22 @@ describe("Codex App Server integration", () => {
     const runId = (await started.json()).runId;
     await h.waitIdle("final");
     assert.equal((await h.outputText("final", runId)).text, "solo final");
+  });
+
+  it("switches to any open model inside the same chat, but never in or out of Ethical Hacker", async t => {
+    const open = new ModelosAbiertos(async () => ({ data: [{ id: "casa/otro", name: "Casa: Otro", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: "0", completion: "0" }, supported_parameters: ["tools"] }] }));
+    const h = await harness(t, { allowedCheckout: "agente", allowed: [ETHICAL_MODEL], bridge: { abiertos: open } });
+    const run = (model: string, sessionId = "cambia") => h.post("/runs", { sessionId, checkout: "agente", engine: "codex", model, prompt: "sigue" });
+    const catalog = await (await h.app.request("/open-models", { headers: auth })).json();
+    assert.deepEqual(catalog.models.map((m: { id: string; configured: boolean }) => [m.id, m.configured]), [["casa/otro", true]]);
+    assert.equal((await run(model)).status, 202); await h.waitIdle("cambia");
+    assert.equal((await run("casa/otro")).status, 202); await h.waitIdle("cambia");
+    const rows = await h.traceRows();
+    assert.equal(rows.filter(row => row.method === "thread/start").length, 1);
+    assert.equal((rows.find(row => row.method === "thread/resume")!.params as { model: string }).model, "casa/otro");
+    assert.equal((await (await h.app.request("/chats", { headers: auth })).json())[0].model, "casa/otro");
+    assert.equal((await run("casa/no-existe")).status, 400);
+    assert.equal((await run(ETHICAL_MODEL)).status, 409);
   });
 
   it("gives Ethical Hacker its expert and nothing else, without leaking the expert key", async t => {
