@@ -14,6 +14,18 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Slow ya no se para cuando no hay nadie: acaba las notas pendientes con sus topes de siempre. Los agentes siguen dormidos hasta que alguien les hable o suene una alarma.
 - Lo que Slow propone llega solo al Kernel y espera el «sí» de la persona. Hace falta configurar qué rol lo ejecuta.
 
+### Todos los personajes del juego están vivos
+
+- La gente del campus, los de la orilla, los vecinos del bosque y de las raíces, las criaturas y los animales contestan con IA cuando les hablas. Acercarse no gasta: saludan con una frase escrita.
+- Cada uno tiene su historia, su conflicto, lo que quiere y su voz. Se cambia todo, también su prompt, en **Personajes**, y se guarda con el mundo.
+- Todos hablan con las voces propias del servidor, que no cuestan. Se reparten las 22 y cada animal tiene la suya, también al saludar.
+- Tus agentes trabajan contigo sin salir del juego: contestan con su chat de siempre y queda en su historial. Si uno te pasa con otro, viene hacia ti.
+- Contesta quien nombras, con quien venías hablando o quien tienes más cerca. La gente del campus también te sigue, te espera y te lleva.
+
+### Traducción
+
+- Base para poner la app en otros idiomas, con su comprobación. Todavía no está conectada: la app sigue igual, en español. El trabajo por hacer está en el [relevo](docs/pendientes/TRADUCCION-RELEVO.md).
+
 ### El juego abre siempre tu mundo
 
 - Si el servidor falla un momento al entrar, por ejemplo al publicar, el juego espera y vuelve a probar. Antes aparecía el estudio antiguo y se quedaba hasta recargar.

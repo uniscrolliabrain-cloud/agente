@@ -205,7 +205,6 @@ El Campus AgntiaPro vive en `live/campus/`: edificios con interior, vecinos, ani
 - **Cambiar una zona:** en **Construir**, «Quitar…» despeja la zona donde estás para poner la tuya, y «Devolver…» la recupera. Lo construido no se toca.
 - **Las piezas tienen cuerpo** (`bodyOf`): no se atraviesan, y a las de techo plano se sube de un salto. Dentro de un edificio guardan su piso en `y`.
 - **Suelo:** en el motor se usa siempre `this.alto(x, z)` o `walkY`, nunca `heightAt`, o el jugador se hunde en el campus. `worldgen.ts` no se toca: cambiaría los mundos guardados.
-- `MENTES_ENCENDIDAS` sigue en `false`: vecinos y criaturas no llaman a ningún modelo.
 
 **Falta:** medir la fluidez en un móvil real. Al despejar una zona, su gente y sus animales siguen ahí.
 
@@ -215,7 +214,7 @@ Muse, Bruma, Umbral, Vértice y Elia viven en la orilla oeste del lago, al norte
 
 - **Datos:** `live/campus/orilla-datos.ts` (casas y dónde caben) y `gente-datos.ts` (aspecto). Los identificadores internos `claude`, `gemini` y `gpt` son Bruma, Vértice y Umbral; no se cambian porque los usan los despachos.
 - **Sitio:** cada mundo busca el trozo llano más cercano a la orilla. No se guarda nada: el mismo mundo da siempre el mismo sitio, también si se construye al lado.
-- **Elia habla** con su chat de siempre (`/api/elia`), por texto o por micro, a menos de 9 m. Es privado: no se manda a la sala de dos. Si avisa de un peligro, el texto se queda en pantalla hasta cerrarlo. Los demás todavía no hablan y el juego lo dice.
+- **Elia habla** con su chat de siempre (`/api/elia`), por texto o por micro, a menos de 9 m. Es privado: no se manda a la sala de dos. Si avisa de un peligro, el texto se queda en pantalla hasta cerrarlo. Los demás contestan como cualquier personaje (abajo, MENTES_V1).
 - **Rodaje:** vecinos y criaturas entran en la toma y vuelven a su sitio al acabar; las cámaras no atraviesan paredes. El compañero de sala ve la criatura que montas.
 
 Pruebas: `npx tsx --test apps/web/tests/orilla.test.ts`
@@ -234,6 +233,18 @@ Cada habitante escribe su semana una vez, con IA, y el juego solo la lee: no gas
 Pruebas: `npx tsx --test apps/web/tests/semana.test.ts`
 
 Pruebas: `npx tsx --test apps/web/tests/campus-construir.test.ts`
+
+## Todos piensan (MENTES_V1) y tus agentes trabajan aquí (EQUIPO_EN_JUEGO_V1)
+
+- **Quién es cada uno:** `live/mentes.ts` (historia, conflicto, motivos, carácter, prompt, saludo y voz). `live/seres.ts` los junta. Es el punto de partida; lo de Muse, Bruma, Vértice y Umbral es provisional hasta que lo escriban ellos.
+- **Dónde se guarda lo cambiado:** los muñecos pasan a ser piezas del mundo; la gente del campus, las raíces, las criaturas y los animales van en `settings.mentes`. El conflicto es `brain.conflict`, opcional: los mundos de antes siguen valiendo.
+- **Gasto:** acercarse no llama a ningún modelo. Solo se pregunta cuando la persona habla (`/api/mundos/personaje`, con el filtro de cuidado).
+- **Voces:** las 22 propias del servidor (Pocket TTS, sin coste). Las de la gente y las criaturas, en su ficha de `mentes.ts`; las de los animales, en `VOCES_ANIMALES`.
+- **Quién contesta:** `quienContesta`. A quien nombras al empezar o al final; si no, con quien hablabas hace menos de 40 s; si no, el más cercano. Alcance: 16 m los guías, 8 la gente, 9 las criaturas y 3,5 los animales.
+- **Tus agentes:** `hooks/useAgenteJuego.ts` abre su chat de siempre y manda por él; el juego lo recibe en `useAppBridge().equipo`. No hay otro chat ni otro historial. Solo con quien el servidor deje hablar; los demás, y todos en el espacio de los niños, son personajes que charlan y no ven nada de la empresa.
+- Un «sígueme» corto mueve al agente y no gasta un turno. Lo hablado con ellos y con Elia no se manda a la sala de dos.
+
+Pruebas: `npx tsx --test apps/web/tests/seres.test.ts`
 
 ## Personajes que hacen caso y su ficha (ACOMPAÑAR_V1, GUION_V1, VOZ_FX_V1)
 

@@ -1,9 +1,19 @@
 // PUENTE_APP_V1 - cómo una pantalla lleva a otra: abrir un trabajo, hablar con quien toca o contar algo
 // en Mi Empresa. Solo navega: el mensaje queda escrito en el chat y lo envía la persona.
 import { createContext, useContext } from "react";
+import type { ChatAgent } from "../../../../packages/domain/src/agent-timeline";
 import type { AppView } from "../components/SidebarV2";
 
+/** EQUIPO_EN_JUEGO_V1 - los agentes de verdad, para hablarles sin salir del juego. */
+export interface RespuestaAgente { texto: string; /** Te pasa con otro, con lo que le pedías. */ pasaA?: { agente: ChatAgent; pide: string } }
+export interface AgenteEnJuego {
+  /** Con quién puedes hablar lo decide el servidor. */
+  puede(agente: ChatAgent): boolean;
+  /** Manda lo dicho a su chat de siempre y espera la respuesta entera. */
+  manda(agente: ChatAgent, texto: string): Promise<RespuestaAgente>;
+}
 export interface AppBridge {
+  equipo?: AgenteEnJuego;
   openTask(id: string): void;
   /** `personaId` viene del servidor, que decide con quién se puede hablar. */
   talk(personaId: string | null, draft?: string): void;

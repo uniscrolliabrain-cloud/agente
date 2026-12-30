@@ -35,6 +35,7 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 
 ## Qué está hecho
 
+- **Todos piensan:** gente, criaturas y animales contestan con IA al hablarles, con historia, conflicto y motivos. Tus ocho agentes contestan con su chat de verdad.
 - **Los personajes obedecen:** sígueme, espérame, llévame a…, vuelve a tu sitio.
 - **Pantalla «Personajes»** (menú del juego): Voz con mandos en directo, Historia, Pistas, Etapas y Probar.
 - **Tu voz con efectos** en la sala de dos.
@@ -53,6 +54,8 @@ El fundador no programa. Quiere español sencillo, respuestas cortas y ver captu
 | Pantalla del juego, charla, órdenes y guion en marcha | `W/live/GranMundo.tsx` (`obedece`, `lleva`, `sucesoRef`, `sendText`, `guardaFicha`) |
 | Motor 3D: andar, coches, motos, cámara, acompañantes | `W/live/open-engine.ts` (`encarga`, `cumple`, `MOTOS`, `ASIENTO`, `PUNO`) |
 | Entender una orden dicha | `packages/domain/src/planes.ts` (`ordenCuerpo`) |
+| Historia, conflicto y prompt de partida de cada uno | `W/live/mentes.ts` y `W/live/seres.ts` |
+| Hablar con un agente de verdad | `apps/web/src/hooks/useAgenteJuego.ts` y `sayAgente` en `GranMundo.tsx` |
 | Pistas y etapas | `packages/domain/src/guion.ts` |
 | Qué se guarda de un mundo y sus límites | `packages/domain/src/world-doc.ts` |
 | Sitios a los que se puede ir | `W/live/viaje.ts` (`destinos`, `destinoDicho`) |

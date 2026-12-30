@@ -92,6 +92,7 @@ test("el mastermind contesta por un personaje MCP y solo le deja usar sus capaci
   try {
     const body = { nombre: "Vera", rol: "Guardiana del bosque", personalidad: "Valiente", historia: "Cuida la isla", metas: "Proteger el bosque", conocimiento: "Las setas rebotan", contexto: "Leo está en la isla.", mensaje: "¿bailamos?", capacidades: ["baile", "volar"], historial: [{ dice: "jugador", texto: "hola" }] };
     const ok = await call("POST", "/personaje", body, "hijo");
+    await call("POST", "/personaje", { ...body, conflicto: "Teme al fuego" }, "hijo"); assert.match(JSON.stringify(seen.at(-1)), /Tu conflicto[^]*Teme al fuego/); seen.pop();
     assert.equal(ok.status, 200); assert.deepEqual(ok.data, { decir: "¡Claro, bailamos!", accion: "baile" });
     assert.equal(seen[0]!.tenantId, "agntia");
     assert.ok(seen[0]!.system.includes("Eres Vera, Guardiana del bosque") && seen[0]!.system.includes("Capacidades que puedes usar: baile"));

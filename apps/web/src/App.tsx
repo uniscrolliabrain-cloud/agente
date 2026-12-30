@@ -9,6 +9,7 @@ import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
 import { useThreads } from "./hooks/useThreads";
 import { agentOf, useAgentChats } from "./hooks/useAgentChats";
+import { useAgenteJuego } from "./hooks/useAgenteJuego";
 import { createThread } from "./api/threads";
 import { AGENT_NAMES, CHAT_AGENTS } from "../../../packages/domain/src/agent-timeline";
 import type { InterlocutorRef } from "../../../packages/domain/src/transversal";
@@ -298,6 +299,8 @@ function Application() {
     onClose: () => { setSplit(null); setView("chat"); },
   });
   const { keep: keepThread } = studio;
+  // EQUIPO_EN_JUEGO_V1 - en el juego se habla con los agentes en su chat de siempre, sin salir de él.
+  const enElJuego = useAgenteJuego({ chat: activeChat, disponibles: chats.disponibles, abre: (who) => { keepThread(); return chats.open(who); } });
   const talkTo = (id: string | null, draft = "", fresh = false) => {
     if (isGonzo(id) && !fresh) { leaveDraft(draft); openStudio(); return Promise.resolve(null); }
     keepThread(); setView("chat"); setMobileNav(false);
@@ -305,6 +308,7 @@ function Application() {
   };
   handoff.current = (to, draft) => {
     if (to.kind === "human") return;
+    if (enElJuego.pasa(agentOf(to.kind === "persona" ? to.personaId : null), draft)) return;
     const mode = call; if (mode) endCall();
     void talkTo(to.kind === "persona" ? to.personaId : null, draft).then((thread) => { if (mode && thread) startCall(mode); });
   };
@@ -618,6 +622,7 @@ function Application() {
   // ELIA_ACOMPANA_V1 - Elia sabe desde qué pantalla la llaman y a dónde se vuelve.
   if (view !== "elia") rememberScreen(view);
   const bridge = {
+    equipo: enElJuego.equipo,
     openTask: (id: string) => setOpenTaskId(id),
     talk: (personaId: string | null, draft = "") => {
       setCompanyOpen(false); void talkTo(personaId, draft);
