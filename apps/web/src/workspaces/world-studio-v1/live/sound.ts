@@ -30,6 +30,8 @@ export class GameAudio {
   private sfxOn = true;
   private low = false;
   private hablan = 0;
+  /** BANDA_SONORA_V1 - con música de verdad puesta, del ambiente solo quedan los pájaros, el viento y el agua. */
+  soloNatural = false;
 
   get volume(): Readonly<SoundSettings> { return this.settings; }
   get ctx(): AudioContext | null { return this.context; }
@@ -123,7 +125,7 @@ export class GameAudio {
       if (!this.musicBus || !this.context) return;
       const turn = this.tick++;
       // Melodía suave: notas de la escala, pocas y espaciadas.
-      if (turn % 2 === 0) {
+      if (turn % 2 === 0 && !this.soloNatural) {
         const degree = theme.scale[(turn * 5 + (turn % 3)) % theme.scale.length]!;
         const freq = theme.root * Math.pow(2, degree / 12) * (turn % 8 === 0 ? 2 : 1);
         this.synth({ wave: theme.wave, f0: freq, f1: freq, dur: (theme.tempo / 1000) * 1.7, gain: theme.pad }, 0, 1, this.musicBus);

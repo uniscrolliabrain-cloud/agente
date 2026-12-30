@@ -12,6 +12,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - La música sigue sonando al cerrar la mesa y baja cuando habla un personaje o hablas tú.
 - Los pasos y el aterrizaje suenan menos de la mitad.
 
+### Banda sonora, fiesta y canciones con IA (primera versión)
+
+- **Banda sonora**: el DJ de la casa pone música todo el rato según el sitio, la hora, la misión, si vuelas y de qué se habla, y mezcla al cambiar. Se apaga en **Sonido**. Trae nueve canciones propias; las que subas van por delante.
+- **Fiesta** en el Anfiteatro del campus: Marea pincha, la gente baila al golpe de la canción que suena y hay un chill out. Junto a ella, «Pinchar con Marea» abre la mesa.
+- **Crear con IA** en la música de la mesa: canciones de 1 a 4 minutos con Lyria 4, a 10 céntimos de dólar. Solo el fundador, con `ESTUDIO_IA=1` y dentro del tope diario del Estudio. Sin probar con la IA real.
+
+### Biblioteca y filmoteca (primera versión)
+
+- Cinco libros enteros de dominio público, con marca de por dónde vas, y tres películas mudas servidas por Wikimedia Commons. Se entra por el menú o en la puerta de la Biblioteca y del Auditorio. Las películas, sin probar con conexión.
+
 ### Ajustes: Espacio de juegos se desliza
 
 - En el móvil ya se llega a todos los campos y al botón. Antes la ventana cortaba lo que no cabía.

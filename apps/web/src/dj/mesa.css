@@ -31,3 +31,5 @@
 @media (min-width:1000px) and (min-height:620px){.dj{gap:10px;padding:14px}.dj-plato{grid-template-rows:minmax(0,1fr) 58px 52px}.dj-mezcla{grid-template-rows:minmax(0,1fr) 46px}.dj-rueda span,.dj-pitch>span{font-size:13px}.dj-titulo b{font-size:16px}}
 /* Tumbado y con poco alto los mandos no encogen: el Coach ocupa el sitio de los títulos y los demás avisos, parte de las ondas. */
 @media (orientation:landscape) and (max-height:520px){.dj[data-linea=reto] .dj-arriba{display:none}.dj[data-linea=reto] .dj-linea{grid-row:1;min-height:44px}.dj[data-linea=aviso]{grid-template-rows:auto 42px auto minmax(0,1fr)}}
+.dj .dj-gordo[data-flojo]{background:var(--p2)}.dj-ficha textarea{min-width:0;padding:10px 12px;border:1px solid var(--l);border-radius:10px;background:#0e0919;color:inherit;font:inherit;font-size:16px;resize:vertical;user-select:text;-webkit-user-select:text}
+.dj ::placeholder{color:#8878ab;opacity:1}

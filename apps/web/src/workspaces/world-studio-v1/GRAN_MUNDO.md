@@ -283,6 +283,13 @@ Pruebas: `npx tsx --test apps/web/tests/pueblo.test.ts`
 - **Canciones** (`canciones.ts`): usa la misma `TrackLibrary` del panel Sonido; la ficha va junto a la pista. Nunca se suben al repo ni al servidor.
 - **DJ de código** (`pincha.ts`): mueve los mismos mandos que la persona. Si alguien toca algo, le deja la mesa.
 - **Coach** (`coach.ts`): siete retos que miran números de verdad (desfase, velocidad, graves).
-- **Falta**: separar voz, batería y bajo; elegir la música por lugar y momento; mesa pro; el DJ en la fiesta; canciones con IA.
+- **Banda sonora** (`banda.ts`): `gustoDe` traduce el momento (sitio, hora, misión, vuelo, fiesta, lo que dices) en qué música pega y `cuantoPega` puntúa cada canción. Cambia solo si el momento dura 6 s y la canción no pega, y descansa 25 s. De lejos, la fiesta suena apagada.
+- **Fiesta** (`live/campus/fiesta.ts`): `cabina` son las formas fijas del anfiteatro; `Fiesta`, el público, los focos y la pantalla, solo a menos de 90 m. Marea es una vecina con `fijo` en `gente-datos.ts`. El público va según la calidad: 13, 9 o 5.
+- **Canciones con IA**: `apps/server/src/musica-ia.ts` (`/api/musica`) y `compone` en `estudio-app.ts`; en la app, `dj/crea.ts` y `dj/Crear.tsx`. Lo hecho espera una hora en memoria hasta que el móvil lo recoge.
+- **Falta**: separar voz, batería y bajo; mesa pro.
+
+## Biblioteca y filmoteca (30 dic 2026)
+
+`apps/web/src/cultura/`. Los textos están en `apps/web/public/biblioteca/`, con su origen en `LICENCIAS.md`; las películas se ven con el reproductor de Wikimedia Commons. Solo entra lo que es de dominio público en España: autor muerto hace más de 80 años, y también quien tradujo o anotó.
 
 Pruebas: `npx tsx --test apps/web/tests/mesa-dj.test.ts`

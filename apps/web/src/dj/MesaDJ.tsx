@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import { Circle, Disc3, GraduationCap, Headphones, Library, LoaderCircle, Lock, Pause, Play, RefreshCw, Square, X } from "lucide-react";
 import { siguiente } from "../../../../packages/domain/src/dj/analiza";
 import { Biblioteca } from "./Biblioteca";
+import { Crear } from "./Crear";
 import { RETOS, type Nota } from "./coach";
 import { OTRO, type Canal, type Efecto, type Lado, type Mando, type Mesa } from "./motor";
 import { COLOR, Disco, DosOndas, Entera, Fader, PUNTO, Rueda, Vumetro } from "./piezas";
@@ -14,7 +15,7 @@ const reloj = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 export default function MesaDJ({ sesion: s, onCierra, onAviso }: { sesion: SesionDJ; onCierra: () => void; onAviso: (t: string) => void }) {
   const m = s.mesa, e = useSyncExternalStore(m.suscribe, m.foto); useSyncExternalStore(s.suscribe, s.version);
-  const [hoja, setHoja] = useState<"musica" | "coach" | null>(null), [reto, setReto] = useState<string | null>(null), [cassette, setCassette] = useState<{ url: string; nombre: string; blob: Blob } | null>(null), [dicho, setDicho] = useState("");
+  const [hoja, setHoja] = useState<"musica" | "coach" | "crear" | null>(null), [reto, setReto] = useState<string | null>(null), [cassette, setCassette] = useState<{ url: string; nombre: string; blob: Blob } | null>(null), [dicho, setDicho] = useState("");
   const avisa = (t: string) => { setDicho(t); onAviso(t); }, falla = (x: unknown) => avisa(x instanceof Error ? x.message : "No ha podido ser."); useEffect(() => { if (!dicho) return; const t = window.setTimeout(() => setDicho(""), 5000); return () => window.clearTimeout(t); }, [dicho]);
   useEffect(() => { void s.refresca(); if (!m.estado.a.cancion && !m.estado.a.cargando) void s.pon("a", "casa-0").then(() => m.estado.b.cancion ? undefined : s.pon("b", "casa-1")).catch(falla); }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
   const cinta = useRef<string | null>(null); useEffect(() => () => { if (cinta.current) URL.revokeObjectURL(cinta.current); }, []);
@@ -26,7 +27,8 @@ export default function MesaDJ({ sesion: s, onCierra, onAviso }: { sesion: Sesio
     <DosOndas mesa={m} ondas={s.ondas} toque={() => s.toque()}/>{linea}
     <main className="dj-mesa"><Plato s={s} l="a" c={e.a} falla={falla}/><Mezclador s={s}/><Plato s={s} l="b" c={e.b} falla={falla}/></main>
     {dicho && <p className="dj-aviso" role="alert">{dicho}</p>}
-    {hoja === "musica" && <Biblioteca s={s} falla={falla} cierra={() => setHoja(null)}/>}
+    {hoja === "musica" && <Biblioteca s={s} falla={falla} cierra={() => setHoja(null)} crea={() => setHoja("crear")}/>}
+    {hoja === "crear" && <Crear s={s} falla={falla} cierra={() => setHoja("musica")}/>}
     {hoja === "coach" && <Retos cierra={() => setHoja(null)} elige={(id) => { s.toque(); setReto(id); setHoja(null); }} ensena={() => { setHoja(null); dj(); }}/>}
   </div>;
 }

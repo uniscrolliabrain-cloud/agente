@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { analiza, desfase, golpeEn, iguala, ondas, pegan, segDe, siguiente } from "../../../packages/domain/src/dj/analiza";
-import { MAQUETAS, maqueta } from "../../../packages/domain/src/dj/prueba";
+import { MAQUETAS, maqueta, sabida } from "../../../packages/domain/src/dj/prueba";
+import { Banda, cuantoPega, gustoDe, sugiere, type Momento } from "../src/dj/banda";
 import { RETOS, type Vista } from "../src/dj/coach";
 import { cruceDe, db, type EstadoMesa } from "../src/dj/motor";
-import { Pinchadiscos, manos } from "../src/dj/pincha";
+import { entradaDe, Pinchadiscos, manos, relevo } from "../src/dj/pincha";
 
 const HZ = 44100, corre = (x: Float32Array, s: number) => { const y = new Float32Array(x.length + Math.round(s * HZ)); y.set(x, Math.round(s * HZ)); return y; };
 test("saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida", () => {
@@ -58,4 +59,30 @@ test("el DJ elige el momento de entrar una vez, y si queda poca canción hace la
     assert.ok(entro !== null && acabo !== null, `desde el golpe ${empieza} tiene que entrar y acabar antes de que se pare la canción`);
     const en = Math.round((entro as number) + 1.4), n = empieza ? 8 : 32; assert.ok(Math.min(en % n, n - en % n) <= 1, `entra en ${entro}`);
   }
+});
+
+const aqui = (x: Partial<Momento> = {}): Momento => ({ sitio: "Prado", detalle: "A 300 m del muelle", hora: 12, mision: null, vuela: false, fiesta: 900, charla: "", ...x });
+test("cada momento pide su música, y siempre hay una de la casa que le va", () => {
+  const pide = (x: Partial<Momento>) => gustoDe(aqui(x)).clave; assert.equal(pide({}), "prado"); assert.equal(pide({ hora: 23 }), "noche"); assert.equal(pide({ sitio: "Nadando en el lago" }), "lago"); assert.equal(pide({ sitio: "Campus AgntiaPro" }), "campus"); assert.equal(pide({ sitio: "Bosque de las Dos Orillas" }), "bosque");
+  assert.equal(pide({ mision: "El tesoro" }), "mision"); assert.equal(pide({ vuela: true }), "vuelo"); assert.equal(pide({ charla: "¡Cuidado, un monstruo!" }), "peligro"); assert.equal(pide({ charla: "Estoy triste" }), "calma"); assert.equal(pide({ fiesta: 10, hora: 23, mision: "x" }), "fiesta-noche"); assert.equal(pide({ fiesta: 10 }), "fiesta-dia");
+  for (const x of [{}, { hora: 23 }, { sitio: "Nadando en el lago" }, { sitio: "Campus AgntiaPro" }, { sitio: "Bosque mágico" }, { detalle: "En la isla" }, { mision: "x" }, { fiesta: 5, hora: 23 }]) { const q = gustoDe(aqui(x)); assert.ok(MAQUETAS.some((k) => cuantoPega({ ...k, casa: true }, q) >= 60), q.clave); }
+  const q = gustoDe(aqui()); assert.ok(cuantoPega({ sitios: ["Prado"], energia: 3, casa: false }, q) > cuantoPega({ sitios: ["Prado"], energia: 3, casa: true }, q), "las tuyas van delante"); assert.deepEqual(sugiere({ bpm: 124, energia: 8 }), ["Fiesta"]); assert.ok(sugiere({ bpm: 80, energia: 2 }).includes("Noche"));
+});
+test("las canciones de la casa suenan, no saturan y se conoce su paso", () => {
+  for (const q of MAQUETAS) { const x = maqueta(q, 22050), a = sabida(q, analiza(x, 22050)); let alto = 0, s = 0, d = 0; for (const v of x) { alto = Math.max(alto, Math.abs(v)); s += v * v; d += v; } const rms = Math.sqrt(s / x.length); assert.ok(alto < 0.98 && rms > 0.03, `${q.nombre}: ${alto.toFixed(2)} y ${rms.toFixed(3)}`); assert.ok(Math.abs(d / x.length) < 0.01); assert.equal(a.bpm, q.bpm); assert.ok(a.partes.length > 2); const e = entradaDe(a, 32); assert.ok(e >= 0 && e < a.segundos / 2); }
+});
+test("la banda no cambia a lo loco: espera a que el momento dure y solo si la canción no pega", () => {
+  let n = 0, cambios = 0, mezcla = false; const p = { setTargetAtTime() {}, value: 0 }, nodo = () => ({ type: "", frequency: p, gain: p, connect() {}, disconnect() {} }), temas = MAQUETAS.map((q, i) => ({ id: `${i}`, nombre: q.nombre, casa: true, ficha: null, sitios: q.sitios, energia: q.energia }));
+  const s = { mesa: { ctx: { currentTime: 0, createBiquadFilter: nodo, createGain: nodo }, estado: {} }, gusto: null, temas, sonando: { id: "3" }, dj: { activo: true, get mezclando() { return mezcla; }, empieza() {}, cambia() { cambios++; return true; } } }, b = new Banda(s as never, () => n);
+  b.siente(aqui()); b.empieza(); const pasa = (seg: number, x: Partial<Momento>) => { for (let i = 0; i < seg * 2; i++) { n += 500; b.siente(aqui(x)); } };
+  pasa(3, { hora: 23 }); pasa(3, {}); assert.equal(cambios, 0, "un momento corto no cuenta"); mezcla = true; pasa(8, { hora: 23 }); assert.equal(cambios, 0, "a media mezcla no"); mezcla = false; pasa(2, { hora: 23 }); assert.equal(cambios, 1);
+  pasa(15, { mision: "x" }); assert.equal(cambios, 1, "descansa un rato entre cambios"); pasa(20, { mision: "x" }); assert.equal(cambios, 2); pasa(60, { mision: "x" }); assert.equal(cambios, 2);
+});
+test("el DJ, si van a distinto paso, saca una con eco; y al cambiar el momento entra pronto por la parte buena", async () => {
+  assert.equal(relevo(-4).volumenSale, 0.85); assert.equal(relevo(0).volumenSale, 0); assert.ok(relevo(8).acaba);
+  const an = { ...analiza(maqueta(MAQUETAS[0]!, 22050), 22050) }, otra = { ...an, bpm: 84, primero: 0, partes: [{ que: "entrada" as const, en: 0 }, { que: "estribillo" as const, en: 60 * 32 / 84 }] }, visto: string[] = []; let seg = segDe(10, an), entro = -1, pos = -1;
+  const c = (a: typeof an, toca: boolean) => ({ cancion: { analisis: a }, toca, cargando: false, sync: false, pitch: 0, efecto: null as string | null }), estado = { a: c(an, true), b: c(an, false) };
+  const mesa = { estado, ctx: { currentTime: 0 }, donde: () => seg, bpm: () => an.bpm, gira() {}, cruza() {}, sync() { visto.push("sync"); }, pitch() {}, salta() {}, efecto: (_: string, e: string | null) => { visto.push(`efecto ${e}`); }, para() { estado.a.toca = false; }, play(_: string, _c: number, p: number) { entro = golpeEn(seg, an); pos = p; estado.b.toca = true; } };
+  Object.assign(globalThis, { window: { setInterval: () => 1, clearInterval() {} } }); const dj = new Pinchadiscos(mesa as never, { cuenta() {}, fin() {}, trae: async () => { estado.b = c(otra, false); return true; } }); dj.empieza(); assert.ok(dj.cambia()); assert.equal(dj.cambia(), false); await new Promise((ya) => setTimeout(ya, 0));
+  for (; seg < 40 && estado.a.toca; seg += 0.04) (dj as unknown as { paso: () => void }).paso(); assert.ok(entro > 14 && entro <= 32, `entra en ${entro}`); assert.ok(visto.includes("efecto eco") && visto.includes("efecto null") && !visto.includes("sync")); assert.ok(Math.abs(pos - 60 * 24 / 84) < 0.02, `entra por ${pos}`); dj.deja();
 });

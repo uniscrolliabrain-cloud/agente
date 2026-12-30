@@ -2,12 +2,13 @@
 import type { Analisis, Ondas } from "../../../../packages/domain/src/dj/analiza";
 import { MAQUETAS } from "../../../../packages/domain/src/dj/prueba";
 import type { TrackLibrary } from "../workspaces/world-studio-v1/live/sound";
+import { sugiere } from "./banda";
 import type { Cancion } from "./motor";
 import type { Encargo } from "./prepara.worker";
 
 export const SITIOS = ["Prado", "Lago", "Bosque", "Isla", "Campus", "Noche", "Aventura", "Fiesta", "Chill out"] as const;
-export interface Ficha { nombre: string; artista: string; estilo: string; sitios: string[]; /** De quién es, para saber dónde puede sonar. */ licencia: "mia" | "comercial" | "sin-mirar"; enlace: string; analisis: Analisis; ondas: Ondas; puntos: (number | null)[] }
-export interface Tema { id: string; casa: boolean; ficha: Ficha | null; nombre: string }
+export interface Ficha { nombre: string; artista: string; estilo: string; sitios: string[]; /** De quién es, para saber dónde puede sonar. */ licencia: "mia" | "comercial" | "ia" | "sin-mirar"; enlace: string; analisis: Analisis; ondas: Ondas; puntos: (number | null)[] }
+export interface Tema { id: string; casa: boolean; ficha: Ficha | null; nombre: string; sitios: readonly string[]; energia: number }
 interface Vuelta { id: number; error?: true; l: Int16Array; r: Int16Array; analisis: Analisis | null; ondas: Ondas | null }
 
 /** Título y artista, si el MP3 los trae escritos por dentro. */
@@ -22,20 +23,20 @@ export class Canciones {
     if (!this.obrero) { this.obrero = new Worker(new URL("./prepara.worker.ts", import.meta.url), { type: "module" }); this.obrero.onmessage = (e: MessageEvent<Vuelta>) => { this.espera.get(e.data.id)?.(e.data); this.espera.delete(e.data.id); }; this.obrero.onerror = () => { for (const [id, f] of this.espera) f({ id, error: true } as Vuelta); this.espera.clear(); this.obrero?.terminate(); this.obrero = null; }; }
     const id = ++this.n, van = "l" in m ? (m.l === m.r ? [m.l.buffer] : [m.l.buffer, m.r.buffer]) : []; return new Promise((ya, no) => { this.espera.set(id, (v) => v.error ? no(new Error("No he podido preparar esa canción.")) : ya(v)); this.obrero!.postMessage({ ...m, id }, van as Transferable[]); });
   }
-  async lista(): Promise<Tema[]> { return [...(await this.lib.fichas<Ficha>()).map(({ info, ficha }) => ({ id: info.id, casa: false, ficha, nombre: ficha?.nombre ?? info.nombre })), ...MAQUETAS.map((m, i) => ({ id: `casa-${i}`, casa: true, ficha: this.casa.get(`casa-${i}`) ?? null, nombre: m.nombre }))]; }
+  async lista(): Promise<Tema[]> { return [...(await this.lib.fichas<Ficha>()).map(({ info, ficha }) => ({ id: info.id, casa: false, ficha, nombre: ficha?.nombre ?? info.nombre, sitios: ficha?.sitios ?? [], energia: ficha?.analisis.energia ?? 5 })), ...MAQUETAS.map((m, i) => ({ id: `casa-${i}`, casa: true, ficha: this.casa.get(`casa-${i}`) ?? null, nombre: m.nombre, sitios: this.casa.get(`casa-${i}`)?.sitios ?? m.sitios, energia: m.energia }))]; }
   /** Sube un archivo y le hace la ficha. */
-  async sube(f: File): Promise<string> { const info = await this.lib.add(f); try { await this.abre(info.id); } catch (e) { await this.lib.remove(info.id); throw e; } return info.id; }
+  async sube(f: File, sabe: Partial<Ficha> = {}): Promise<string> { const info = await this.lib.add(f); try { const { ficha } = await this.abre(info.id); if (Object.keys(sabe).length) await this.guarda(info.id, { ...ficha, ...sabe }); } catch (e) { await this.lib.remove(info.id); throw e; } return info.id; }
   borra(id: string) { return this.lib.remove(id); }
   async guarda(id: string, ficha: Ficha) { if (id.startsWith("casa-")) this.casa.set(id, ficha); else await this.lib.apunta(id, ficha); }
   /** La canción lista para el plato. La primera vez la escucha entera y apunta su ficha. */
   async abre(id: string): Promise<{ cancion: Cancion; ficha: Ficha; l: Int16Array; r: Int16Array }> {
     const hz = this.ctx.sampleRate; let ficha: Ficha | null, v: Vuelta;
-    if (id.startsWith("casa-")) { const i = Number(id.slice(5)), m = MAQUETAS[i]!; ficha = this.casa.get(id) ?? null; v = await this.prepara({ hz, escucha: !ficha, maqueta: i }); ficha ??= { nombre: m.nombre, artista: m.artista, estilo: "House", sitios: [], licencia: "mia", enlace: "", analisis: v.analisis!, ondas: v.ondas!, puntos: [] }; }
+    if (id.startsWith("casa-")) { const i = Number(id.slice(5)), m = MAQUETAS[i]!; ficha = this.casa.get(id) ?? null; v = await this.prepara({ hz, escucha: !ficha, maqueta: i }); ficha ??= { nombre: m.nombre, artista: m.artista, estilo: m.aire === "calma" ? "Ambiente" : m.aire === "marcha" ? "Tambores" : "House", sitios: [...m.sitios], licencia: "mia", enlace: "", analisis: v.analisis!, ondas: v.ondas!, puntos: [] }; }
     else {
       const blob = await this.lib.blob(id); if (!blob) throw new Error("Esa canción ya no está en este móvil."); const datos = await blob.arrayBuffer(), dice = etiquetas(new Uint8Array(datos, 0, Math.min(datos.byteLength, 262_144))); let audio: AudioBuffer; try { audio = await this.ctx.decodeAudioData(datos); } catch { throw new Error("Este móvil no sabe abrir ese archivo. Prueba con MP3, M4A o WAV."); }
       if (audio.duration > 15 * 60) throw new Error("Es muy larga para el móvil: hasta 15 minutos."); if (audio.duration < 5) throw new Error("Es demasiado corta para mezclarla.");
       const guardada = (await this.lib.fichas<Ficha>()).find((x) => x.info.id === id); ficha = guardada?.ficha ?? null; const l = audio.getChannelData(0).slice(), r = audio.numberOfChannels > 1 ? audio.getChannelData(1).slice() : l; v = await this.prepara({ hz, escucha: !ficha, l, r });
-      ficha ??= { nombre: dice.nombre ?? guardada?.info.nombre ?? "Sin nombre", artista: dice.artista ?? "", estilo: "", sitios: [], licencia: "sin-mirar", enlace: "", analisis: v.analisis!, ondas: v.ondas!, puntos: [] };
+      ficha ??= { nombre: dice.nombre ?? guardada?.info.nombre ?? "Sin nombre", artista: dice.artista ?? "", estilo: "", sitios: sugiere(v.analisis!), licencia: "sin-mirar", enlace: "", analisis: v.analisis!, ondas: v.ondas!, puntos: [] };
     }
     if (v.analisis) await this.guarda(id, ficha); return { ficha, l: v.l, r: v.r, cancion: { id, nombre: ficha.nombre, artista: ficha.artista, analisis: ficha.analisis, puntos: ficha.puntos } };
   }
