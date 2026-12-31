@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-845 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+847 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -104,6 +104,7 @@
 - [correo.test.ts](../../../apps/web/tests/correo.test.ts) · 3 — el correo ajeno se enseña sin programas y sin imágenes que delatan la apertura
 - [cortinas-juego.test.ts](../../../apps/web/tests/cortinas-juego.test.ts) · 6 — la cortina no tiene paradas: cualquier apertura de 0 a 100 se conserva
 - [cultura.test.ts](../../../apps/web/tests/cultura.test.ts) · 2 — cada libro tiene su texto, con capítulos y con los acentos bien
+- [dj-limpia.test.ts](../../../apps/web/tests/dj-limpia.test.ts) · 8 — una floja y una fuerte acaban a la misma altura, y ninguna satura
 - [entrada-mundo.test.ts](../../../apps/web/tests/entrada-mundo.test.ts) · 7 — un corte corto del servidor se espera y se abre el mundo de siempre
 - [escritorio.test.ts](../../../apps/web/tests/escritorio.test.ts) · 6 — cada aplicación abre algo que funciona o dice qué falta, y ninguna se queda fuera
 - [espacio.test.ts](../../../apps/web/tests/espacio.test.ts) · 6 — los archivos se nombran, miden y ordenan como los contaría una persona
@@ -120,7 +121,7 @@
 - [mesa-dj.test.ts](../../../apps/web/tests/mesa-dj.test.ts) · 11 — saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida
 - [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 1 — el catálogo habla español, junta variantes y descarta lo que no se puede colocar
-- [musica-llamada.test.ts](../../../apps/web/tests/musica-llamada.test.ts) · 5 — hay movidas y tranquilas, y «otra» da la vuelta
+- [musica-llamada.test.ts](../../../apps/web/tests/musica-llamada.test.ts) · 5 — de fondo, movida y tranquila piden cosas distintas, y siempre hay una de la casa que le va
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
@@ -356,6 +357,7 @@
 - [juego-consejos.test.ts](../../../tests/juego-consejos.test.ts) · 2 — los consejos hablan de los tres temas, con fotos de cursos que existen y sin repetir
 - [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
 - [juego-cursos.test.ts](../../../tests/juego-cursos.test.ts) · 3 — los 27 cursos están enteros, con su portada y sin nombres de nadie
+- [juego-dj.test.ts](../../../tests/juego-dj.test.ts) · 5 — el curso está entero: ocho partes con su foto, y cada clase con quien la mide y sus…
 - [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
 - [juego.test.ts](../../../tests/juego.test.ts) · 3 — el puente del juego nunca es el del fundador

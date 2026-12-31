@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 147 archivos, 13.670 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 150 archivos, 13.876 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -130,8 +130,11 @@ Contratos de los encargos.
 
 ## packages/domain/src/dj
 
-- [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 112 líneas · lo usan 10 · 2 pruebas — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `analiza`, `ondas`, `golpe`.
-- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 57 líneas · lo usan 3 · 3 pruebas — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
+- [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 113 líneas · lo usan 13 · 3 pruebas — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `fft`, `energiaDe`, `analiza`.
+- [curso.ts](../../../packages/domain/src/dj/curso.ts) · 102 líneas · lo usan 4 · 2 pruebas — El curso de DJ desde cero, en ocho partes: lo que cuentan Gonzo o Maya, lo que enseñan en la mesa y lo que hay que conseguir. Dentro: `CURSO_DJ`, `CLASES`, `parteDe`, `sigueClase`, `Montaje`.
+- [limpia.ts](../../../packages/domain/src/dj/limpia.ts) · 66 líneas · lo usa prepara.worker.ts · 1 prueba — Limpia una canción antes de que llegue al plato: ruido de abajo, chasquidos, soplido, volumen igual para todas y sin saturar. Dentro: `ALTURA`, `limpia`, `Limpieza`.
+- [ordenes.ts](../../../packages/domain/src/dj/ordenes.ts) · 37 líneas · lo usan 4 · 1 prueba — Las órdenes con las que Gonzo o Maya mueven la mesa: «[graves a -100]». Las usan las clases y lo que contestan. Dentro: `COSAS`, `orden`, `separa`, `ordenes`, `Plato`.
+- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 57 líneas · lo usan 3 · 4 pruebas — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
 
 ## packages/domain/src/estudio
 

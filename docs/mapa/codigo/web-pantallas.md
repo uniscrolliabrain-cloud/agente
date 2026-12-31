@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 359 archivos, 38.582 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 359 archivos, 38.586 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -472,7 +472,7 @@ El mundo en 3D en marcha.
 - [Cajon.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cajon.tsx) · 69 líneas · lo usa GranMundo.tsx — La charla del juego, a la izquierda: los globos que van saliendo mientras se habla y la conversación entera dentro de la cortina. Dentro: `LETRA_MS`, `Rostro`, `Globos`, `Charla`, `Dicho`.
 - [Cortinas.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cortinas.tsx) · 163 líneas · lo usa GranMundo.tsx — Las dos cortinas de cristal del juego: se abren con el dedo hasta donde quieras, su borde curvo lleva una rueda de botones y dentro va una aplicación. Dentro: `Cortinas`, `MandoCortinas`.
 - [FichaPersonaje.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/FichaPersonaje.tsx) · 112 líneas · lo usa GranMundo.tsx — La ficha de un personaje a pantalla completa: su voz con mandos, su historia, sus pistas, sus etapas y probarlo antes de jugar. Dentro: `FichaPersonaje`, `Pagina`, `Persona`.
-- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 1352 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
+- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 1356 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
 - [GranVista.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranVista.tsx) · 77 líneas · lo usa GranMundo.tsx — La ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo. Dentro: `ObraContext`, `spotOf`, `cameraAt`, `GranVista`, `Obra`.
 - [Lanzador.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Lanzador.tsx) · 28 líneas · lo usa GranMundo.tsx — La pantalla de inicio del juego dentro de la cortina: todas las aplicaciones con su icono, un buscador y la barra de abajo. Dentro: `Lanzador`, `Barra`, `App`, `SitioBarra`.
 - [Pistas.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Pistas.tsx) · 57 líneas · lo usan 2 — Los botones del juego se explican: al pulsar y subir un poco el dedo se levantan y dicen su nombre; si te quedas arriba, sale qué hacen y cómo. Dentro: `TOPE_RUEDA`, `Pistas`.
@@ -501,7 +501,7 @@ El mundo en 3D en marcha.
 - [figura-hecha.ts](../../../apps/web/src/workspaces/world-studio-v1/live/figura-hecha.ts) · 65 líneas · lo usa open-engine.ts — Pone en el mundo un cuerpo hecho aparte, con su esqueleto: anda, corre, salta, saluda, baila y se sienta. Dentro: `haceFiguraHecha`.
 - [film.ts](../../../apps/web/src/workspaces/world-studio-v1/live/film.ts) · 113 líneas · lo usa RodajePanel.tsx · 1 prueba — Lo que pasa en el plató en cada instante: quién maneja, qué cámara está en el aire, qué se graba y qué se repite. Dentro: `Film`, `FilmState`.
 - [gear.ts](../../../apps/web/src/workspaces/world-studio-v1/live/gear.ts) · 58 líneas · lo usan 2 — Los aparatos del plató en el mundo: trípode, grúa, carril, dron y quien los lleva. Dentro: `Gear`, `GearView`.
-- [girar.ts](../../../apps/web/src/workspaces/world-studio-v1/live/girar.ts) · 18 líneas · lo usan 2 — Poner el juego tumbado o de pie. El móvil solo deja a pantalla completa; si no deja, lo gira la persona. Dentro: `tumbado`, `girar`, `soltarGiro`, `alGirar`.
+- [girar.ts](../../../apps/web/src/workspaces/world-studio-v1/live/girar.ts) · 18 líneas · lo usan 3 — Poner el juego tumbado o de pie. El móvil solo deja a pantalla completa; si no deja, lo gira la persona. Dentro: `tumbado`, `girar`, `soltarGiro`, `alGirar`.
 - [looks.ts](../../../apps/web/src/workspaces/world-studio-v1/live/looks.ts) · 76 líneas · lo usa construido.ts — Pintar piezas: color, material y dibujo sobre cualquier modelo. Dentro: `applyLook`.
 - [mentes.ts](../../../apps/web/src/workspaces/world-studio-v1/live/mentes.ts) · 173 líneas · lo usan 2 · 1 prueba — Quién es cada habitante del juego por dentro: su historia, su conflicto, lo que quiere, cómo es, cómo habla y qué sabe. Dentro: `MUNDO`, `CONFLICTO_GUIA`, `MENTES_BOSQUE`, `MENTES_RAICES`, `MENTES_CAMPUS`.
 - [modelos.ts](../../../apps/web/src/workspaces/world-studio-v1/live/modelos.ts) · 48 líneas · lo usan 2 — Los modelos de las piezas del catálogo (casas, coches, árboles…): se bajan una vez y se miden. Dentro: `porDentro`, `esSuelo`, `Modelos`, `Modelo`, `PorDentro`.
