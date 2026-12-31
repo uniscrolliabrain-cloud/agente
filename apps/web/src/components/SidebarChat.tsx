@@ -1,4 +1,5 @@
 import { talkingTo, useChatViews } from "../product/composition/ChatViews";
+import { txt } from "../i18n";
 import { MemoryDoubts } from "../workspaces/agenda-v1/MemoryDoubts";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
@@ -141,26 +142,26 @@ export default function SidebarChat({
   );
 
   return (
-    <section className={`side-chat minimal-side-chat ${variant === "sheet" ? "sheet" : ""}`} aria-label="Chat con tu agente">
+    <section className={`side-chat minimal-side-chat ${variant === "sheet" ? "sheet" : ""}`} aria-label={txt("Chat con tu agente")}>
       {/* MOBILE_SHEET_V2 - en la hoja los controles viven en la fila del tirador. */}
       {variant === "dock" && (
       <header className="side-chat-head">
         <div className="side-chat-identity">
-          <div><b>{chat.who ?? chat.interlocutor?.name ?? "Chat"}</b></div>
+          <div><b>{chat.who ?? chat.interlocutor?.name ?? txt("Chat")}</b></div>
         </div>
         <div className="side-chat-actions">
-          {onNewChat && <button type="button" className="side-chat-icon" onClick={onNewChat} title="Nuevo chat" aria-label="Nuevo chat">
+          {onNewChat && <button type="button" className="side-chat-icon" onClick={onNewChat} title={txt("Nuevo chat")} aria-label={txt("Nuevo chat")}>
             <SquarePen size={15} />
           </button>}
-          <button type="button" className="side-chat-icon" onClick={onOpenSettings} title="Ajustes" aria-label="Ajustes">
+          <button type="button" className="side-chat-icon" onClick={onOpenSettings} title={txt("Ajustes")} aria-label={txt("Ajustes")}>
             <Settings size={15} />
           </button>
           <button
             type="button"
             className="side-chat-icon"
             onClick={onOpenFullChat}
-            title="Abrir chat completo"
-            aria-label="Abrir chat completo"
+            title={txt("Abrir chat completo")}
+            aria-label={txt("Abrir chat completo")}
           >
             <Maximize2 size={14} />
           </button>
@@ -168,8 +169,8 @@ export default function SidebarChat({
             type="button"
             className="side-chat-icon"
             onClick={onClose}
-            title="Cerrar chat lateral"
-            aria-label="Cerrar chat lateral"
+            title={txt("Cerrar chat lateral")}
+            aria-label={txt("Cerrar chat lateral")}
           >
             <PanelLeftClose size={15} />
           </button>
@@ -217,7 +218,7 @@ export default function SidebarChat({
             callTrigger.current = event.currentTarget;
             onRevealMobileBody?.();
             setCall({ thread: chat.threadId, mode: report.mode, report });
-          }}>Ver informe de la {report.mode === "video" ? "videollamada" : "conversación por voz"}</button>
+          }}>{txt("Ver informe de la")}{" "}{report.mode === "video" ? txt("videollamada") : txt("conversación por voz")}</button>
         ))}
         {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} onReopen={chat.reopen} />}
       </div>

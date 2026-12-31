@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-const positions = ["Estrecho", "Normal", "Amplio", "Máximo"];
+import { txt } from "../i18n";
+const positions = ["Estrecho", "Normal", "Amplio", txt("Máximo")];
 const defaultPosition = 1;
 
 function widths(side: "left" | "right") {
@@ -56,12 +57,12 @@ export default function DesktopChatDock({ children, side="left" }: { children: R
         type="button"
         className="desktop-chat-grip"
         role="slider"
-        aria-label="Ancho del chat lateral"
+        aria-label={txt("Ancho del chat lateral")}
         aria-valuemin={1}
         aria-valuemax={positions.length}
         aria-valuenow={position + 1}
         aria-valuetext={positions[position]}
-        title="Haz clic para cambiar el ancho o arrastra"
+        title={txt("Haz clic para cambiar el ancho o arrastra")}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0 || !dock.current) return;
           dragged.current = false;

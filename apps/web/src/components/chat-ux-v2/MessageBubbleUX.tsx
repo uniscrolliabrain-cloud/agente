@@ -1,4 +1,5 @@
 import ResponseHistory from "../chat/ResponseHistory";
+import { txt } from "../../i18n";
 import type { ResponseRevisionSeries } from "../../api/threads";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
 import InlineResponseEditor from "../chat/InlineResponseEditor";
@@ -87,7 +88,7 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
         </div>
 
         {!inking && message.partial && (
-          <p className="cux-partial">{message.partial === "stopped" ? "Respuesta detenida. Esto es lo que había llegado; no queda guardado." : "La respuesta se cortó. Esto es lo que había llegado; no queda guardado."}</p>
+          <p className="cux-partial">{message.partial === "stopped" ? txt("Respuesta detenida. Esto es lo que había llegado; no queda guardado.") : txt("La respuesta se cortó. Esto es lo que había llegado; no queda guardado.")}</p>
         )}
         {!inking && revision && <ResponseHistory series={revision} onRestore={onEdit} />}
         {!inking && message.content && (
@@ -110,22 +111,19 @@ function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter, live
                   className="v2-tag cux-tag"
                   onClick={() => onQuickAction("responder", displayed)}
                 >
-                  Responder
-                </button>
+                  {txt("Responder")}</button>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
                   onClick={() => onQuickAction("resumir", displayed)}
                 >
-                  Resumir
-                </button>
+                  {txt("Resumir")}</button>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
                   onClick={() => onQuickAction("traducir", displayed)}
                 >
-                  Traducir
-                </button>
+                  {txt("Traducir")}</button>
               </>
             )}
           </div>

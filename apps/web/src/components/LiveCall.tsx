@@ -3,6 +3,7 @@
 // Lo que se dice entra en la conversación de siempre: el mismo hilo, el mismo cerebro de cada
 // profesional y los mismos cambios de persona («pásame con Marcos»). Aquí solo se oye y se ve.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { Camera, CameraOff, Mic, MicOff, PhoneOff } from "lucide-react";
 import { callsStatus, hear, openEar, openFaceToken, saveCallTimes, speech, tellHearing, thinkAhead, type AheadState, type CallAgent, type CallsStatus } from "../api/calls";
 import type { SpokenEvent } from "../hooks/useChat";
@@ -84,10 +85,10 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
         const now = await callsStatus();
         if (gone()) return;
         setStatus(now);
-        if (!now.voice) throw new Error("Faltan la voz y el dictado en el servidor.");
-        if (mode === "video" && !now.video && !alone) setProblem("Falta la llave de Anam o Simli: seguimos solo con la voz.");
+        if (!now.voice) throw new Error(txt("Faltan la voz y el dictado en el servidor."));
+        if (mode === "video" && !now.video && !alone) setProblem(txt("Falta la llave de Anam o Simli: seguimos solo con la voz."));
         const faces = mode === "video" && now.video;
-        const name = (key: string) => agentFor(now.agents, key)?.name ?? "Este profesional";
+        const name = (key: string) => agentFor(now.agents, key)?.name ?? txt("Este profesional");
         const rate = 24000 as const;
         // El altavoz va al ritmo de la voz: convertir cada trozo por separado mete chasquidos.
         try { context = new AudioContext({ sampleRate: rate }); } catch { context = new AudioContext(); }
@@ -101,9 +102,9 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
           onReadyVoice: () => { times.asked(); },
           sound: heardBy(loudspeaker(context, rate, context.destination, 0.1), rate),
           ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
-            if (!agentFor(now.agents, key)?.face) throw new Error(alone ? "" : `${name(key)} todavía no tiene cara. Elígesela en Ajustes.`);
+            if (!agentFor(now.agents, key)?.face) throw new Error(alone ? "" : txt("{nombre} todavía no tiene cara. Elígesela en Ajustes.", { nombre: name(key) }));
             const from = performance.now();
-            const lost = () => { voice?.faceLost(); setProblem("Se cortó su cara. Sigue con la voz."); };
+            const lost = () => { voice?.faceLost(); setProblem(txt("Se cortó su cara. Sigue con la voz.")); };
             const mine = agentFor(now.agents, key)!.face!;
             // CARA_VIVA_V1 - la dibuja este aparato: sin pase, sin servicio de fuera y sin esperar.
             if (mine.provider === "viva") {
@@ -115,7 +116,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
             }
             const simli = agentFor(now.agents, key)?.face?.provider === "simli";
             const [open, { token, provider }] = await Promise.all([simli ? import("../lib/call-face-simli") : import("../lib/call-face"), openFaceToken(key, signal)]);
-            if ((provider === "simli") !== simli) throw new Error("Su cara acaba de cambiar. Cuelga y vuelve a llamar.");
+            if ((provider === "simli") !== simli) throw new Error(txt("Su cara acaba de cambiar. Cuelga y vuelve a llamar."));
             video.current!.dataset.provider = provider ?? "anam";
             const face = "openSimliFace" in open ? await open.openSimliFace(token, video.current!, faceSound.current!, signal, lost) : await open.openFace(token, video.current!, signal, lost);
             times.face(performance.now() - from);
@@ -201,7 +202,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
               // Deja que termine de escribir: la conversación queda entera.
               if (calls.talking || latest.current.streaming) hush();
               setProblem(""); setWaiting((before) => before ? `${before} ${text}` : text);
-            }).catch((error: unknown) => { if (!gone()) calls.hush(false); if (!gone()) setProblem(error instanceof Error ? error.message : "No se te ha oído bien."); })
+            }).catch((error: unknown) => { if (!gone()) calls.hush(false); if (!gone()) setProblem(error instanceof Error ? error.message : txt("No se te ha oído bien.")); })
               .finally(() => { if (!gone() && said === turn) setHearing((state) => state === "writing" ? "no" : state); });
           },
         });
@@ -217,7 +218,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
         voice?.close(); ear?.close();
         setPhase("failed");
         const denied = error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "NotFoundError");
-        setProblem(denied ? "Necesito permiso para usar el micrófono." : error instanceof Error ? error.message : "No se pudo abrir la llamada.");
+        setProblem(denied ? txt("Necesito permiso para usar el micrófono.") : error instanceof Error ? error.message : txt("No se pudo abrir la llamada."));
       }
     })();
     return () => { const history = historyOf(times.report); if (history) saveCallTimes(history); slow.current?.stop(); slow.current = null; abort.abort(); unlisten?.(); voice?.close(); ear?.close(); opened?.close(); mic.current = null; void context?.close().catch(() => {}); };
@@ -230,7 +231,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
   }, [waiting, chat.streaming, chat.sendDisabled, chat.send]);
   useEffect(() => {
     if (!chat.error || phase !== "live") return;
-    setProblem("No ha podido contestar. Dímelo otra vez.");
+    setProblem(txt("No ha podido contestar. Dímelo otra vez."));
     chat.reopen?.();
   }, [chat.error, phase]);
   // La llamada es de una conversación: si se abre otra, se cuelga.
@@ -254,7 +255,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
       if (off) { result.getTracks().forEach((track) => track.stop()); return; }
       stream = result;
       if (own.current) own.current.srcObject = result;
-    }).catch(() => { if (!off) { setCamera(false); setProblem("No se pudo abrir la cámara."); } });
+    }).catch(() => { if (!off) { setCamera(false); setProblem(txt("No se pudo abrir la cámara.")); } });
     return () => { off = true; stream?.getTracks().forEach((track) => track.stop()); };
   }, [camera]);
   useEffect(() => {
@@ -269,9 +270,9 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
   const name = who?.name ?? "LAIA";
   const picture = who?.portrait ?? portraits?.[speaker.key] ?? null;
   const state = phase === "failed" ? "" : phase === "opening" ? "Llamando…"
-    : speaker.face === "opening" && !talking && hearing === "no" && !waiting && !chat.streaming ? `${name} se está conectando…`
-    : hearing === "listening" ? "Te escucho" : hearing === "writing" || waiting || (chat.streaming && !talking) ? "Un momento…"
-    : talking ? "" : muted ? "Tienes el micrófono apagado" : "Te escucho";
+    : speaker.face === "opening" && !talking && hearing === "no" && !waiting && !chat.streaming ? txt("{nombre} se está conectando…", { nombre: name })
+    : hearing === "listening" ? txt("Te escucho") : hearing === "writing" || waiting || (chat.streaming && !talking) ? txt("Un momento…")
+    : talking ? "" : muted ? txt("Tienes el micrófono apagado") : txt("Te escucho");
   const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
@@ -291,7 +292,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
             {picture ? <img src={picture} alt="" /> : <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
           </div>
         )}
-        {camera && <video ref={own} className="live-call-own" autoPlay playsInline muted aria-label="Tu cámara. Solo la ves tú." />}
+        {camera && <video ref={own} className="live-call-own" autoPlay playsInline muted aria-label={txt("Tu cámara. Solo la ves tú.")} />}
       </div>
       <div className="live-call-words">
         {mine ? <p className="live-call-mine">{mine}</p> : caption && <p className="live-call-caption">{caption}</p>}
@@ -299,10 +300,10 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
         {problem && <p className="live-call-problem" role="alert">{problem}</p>}
       </div>
       <footer>
-        <button type="button" disabled={phase !== "live"} aria-pressed={muted} aria-label={muted ? "Encender el micrófono" : "Apagar el micrófono"}
+        <button type="button" disabled={phase !== "live"} aria-pressed={muted} aria-label={muted ? txt("Encender el micrófono") : txt("Apagar el micrófono")}
           onClick={() => { mic.current?.mute(!muted); setMuted(!muted); }}>{muted ? <MicOff size={24} aria-hidden="true" /> : <Mic size={24} aria-hidden="true" />}</button>
-        <button type="button" className="live-call-end" aria-label="Colgar" onClick={onClose}><PhoneOff size={26} aria-hidden="true" /></button>
-        {mode === "video" && <button type="button" disabled={phase !== "live"} aria-pressed={camera} aria-label={camera ? "Apagar tu cámara" : "Encender tu cámara. Solo la ves tú"}
+        <button type="button" className="live-call-end" aria-label={txt("Colgar")} onClick={onClose}><PhoneOff size={26} aria-hidden="true" /></button>
+        {mode === "video" && <button type="button" disabled={phase !== "live"} aria-pressed={camera} aria-label={camera ? txt("Apagar tu cámara") : txt("Encender tu cámara. Solo la ves tú")}
           onClick={() => setCamera(!camera)}>{camera ? <Camera size={24} aria-hidden="true" /> : <CameraOff size={24} aria-hidden="true" />}</button>}
       </footer>
     </div>

@@ -132,6 +132,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Base para poner la app en otros idiomas, con su comprobación. `main.tsx` carga el idioma antes de pintar, con `App` y `LegalV1` en diferido; los textos siguen igual, en español. El trabajo por hacer está en el [relevo](docs/pendientes/TRADUCCION-RELEVO.md).
 - El menú y la Agenda entera salen en inglés con `?idioma=en` (y el botón redondo de acciones que comparten); en español no cambia nada. El piloto se revisa antes de seguir con el resto.
 - Ajustes, avisos, aprobaciones, saber, equipo y las piezas comunes de `lib` salen en inglés con `?idioma=en`; en español no cambia nada.
+- El chat, las llamadas y el asistente salen en inglés con `?idioma=en` (los textos visibles; las palabras que reconoce la voz no cambian); en español no cambia nada.
 
 ### El juego abre siempre tu mundo
 

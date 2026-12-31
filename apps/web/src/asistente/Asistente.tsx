@@ -3,6 +3,7 @@
 // Los nombres se reconocen en el móvil. Solo después de oír uno sale la frase, por la misma vía que las llamadas.
 // Un profesional contesta desde la conversación de siempre; Claude y Codex, desde su terminal.
 import { useEffect, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { createPortal } from "react-dom";
 import { Mic, Square, X } from "lucide-react";
 import { briefAnswer, callsStatus, hear, speech, type CallAgent } from "../api/calls";
@@ -31,7 +32,7 @@ export interface AssistantChat {
 }
 interface Props { user: string; chat: AssistantChat; onOpen(screen: string): void }
 const RATE = 24000 as const;
-const SHORT = "(Te lo digo de viva voz y voy a oír la respuesta: contesta en una o dos frases, sin listas.)";
+const SHORT = txt("(Te lo digo de viva voz y voy a oír la respuesta: contesta en una o dos frases, sin listas.)");
 const plain = (name: string) => name.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").split(/\s+/)[0] ?? "";
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((done) => { const timer = window.setTimeout(done, ms); signal.addEventListener("abort", () => { window.clearTimeout(timer); done(); }, { once: true }); });
 
@@ -42,10 +43,10 @@ export function reachable(agents: readonly CallAgent[], tools: readonly CallAgen
   return found;
 }
 async function tellTool(name: ToolName, text: string, signal: AbortSignal): Promise<ToolReply> {
-  const label = labelOf(name), missing = () => new Told(`${label} no está abierto en ningún terminal.`, "start-tool");
+  const label = labelOf(name), missing = () => new Told(txt("{label} no está abierto en ningún terminal.", { label }), "start-tool");
   let list: Awaited<ReturnType<typeof listTerminals>>;
-  try { list = await listTerminals(); } catch { throw new Told("No llego a Agntia Code. Prueba en un momento."); }
-  if (!list.enabled) throw new Told("El terminal de Agntia Code está apagado.", "open-code");
+  try { list = await listTerminals(); } catch { throw new Told(txt("No llego a Agntia Code. Prueba en un momento.")); }
+  if (!list.enabled) throw new Told(txt("El terminal de Agntia Code está apagado."), "open-code");
   const saved = (() => { try { return (JSON.parse(localStorage.getItem("agntia-code.terminal.v1") ?? "null") as { visible?: string } | null)?.visible; } catch { return undefined; } })();
   // Con varios abiertos, el que se estaba viendo; si no, el último.
   const mine = list.terminals.filter((terminal: CodeTerminal) => terminal.program === name), terminal = mine.find((item) => item.id === saved) ?? mine.at(-1);
@@ -55,7 +56,7 @@ async function tellTool(name: ToolName, text: string, signal: AbortSignal): Prom
     const code = error instanceof ApiError ? error.message : "";
     if (code === "terminal_agent_asking") return { kind: "asking", text: "" };
     if (code === "terminal_agent_gone" || code === "terminal_closed") throw missing();
-    throw new Told(`No he podido decírselo a ${label}. Mira el terminal antes de repetirlo.`, "open-code");
+    throw new Told(txt("No he podido decírselo a {label}. Mira el terminal antes de repetirlo.", { label }), "open-code");
   }
   let lost = 0;
   while (!signal.aborted) {
@@ -67,7 +68,7 @@ async function tellTool(name: ToolName, text: string, signal: AbortSignal): Prom
       if (end) return { kind: end.kind === "stop" ? "stop" : end.kind === "asking" ? "asking" : "gone", text: end.message };
     } catch (error) {
       if (error instanceof ApiError && error.message === "terminal_closed") return { kind: "gone", text: "" };
-      if ((lost += 1) > 20) throw new Told(`He perdido la conexión con ${label}. Sigue trabajando en su terminal.`, "open-code");
+      if ((lost += 1) > 20) throw new Told(txt("He perdido la conexión con {label}. Sigue trabajando en su terminal.", { label }), "open-code");
     }
   }
   return { kind: "gone", text: "" };
@@ -131,7 +132,7 @@ export default function Asistente(props: Props) {
         const key = who.get(name)!, home = key === "home";
         let unlisten: (() => void) | undefined, spoke = "";
         const end = (error?: Error) => { waiting.current = null; unlisten?.(); window.clearTimeout(late); if (error) reject(error); else done(); };
-        const late = window.setTimeout(() => end(new Told("La conversación está ocupada. Prueba en un momento.")), 25_000);
+        const late = window.setTimeout(() => end(new Told(txt("La conversación está ocupada. Prueba en un momento."))), 25_000);
         signal.addEventListener("abort", () => end(), { once: true });
         waiting.current = { signal, failed: (message) => end(new Told(message)), send: () => {
           const { chat } = latest.current;
@@ -156,11 +157,11 @@ export default function Asistente(props: Props) {
     const engine = motor.current = new Motor(ports);
     void callsStatus().then((status) => {
       if (off) return;
-      if (!status.voice) { report({ problem: "Faltan la voz y el dictado en el servidor.", state: "off" }); choose({ on: false }); return; }
+      if (!status.voice) { report({ problem: txt("Faltan la voz y el dictado en el servidor."), state: "off" }); choose({ on: false }); return; }
       for (const [name, key] of reachable(status.agents, status.tools)) who.set(name, key);
       report({ available: [...who.keys()] });
-    }).catch(() => { if (!off) report({ problem: "No he podido saber quién está disponible. Apágalo y enciéndelo." }); });
-    const clock = window.setInterval(() => { if (Date.now() - engine.used > SLEEP_MS && !engine.waitingFor.length) { report({ problem: "Me apagué porque nadie me llamaba." }); choose({ on: false }); } }, 30_000);
+    }).catch(() => { if (!off) report({ problem: txt("No he podido saber quién está disponible. Apágalo y enciéndelo.") }); });
+    const clock = window.setInterval(() => { if (Date.now() - engine.used > SLEEP_MS && !engine.waitingFor.length) { report({ problem: txt("Me apagué porque nadie me llamaba.") }); choose({ on: false }); } }, 30_000);
     return () => { off = true; window.clearInterval(clock); engine.close(); motor.current = null; waiting.current = null; voice.close(); void sound?.close().catch(() => {}); setView(QUIET); };
   }, [on, touched, props.user]);
 
@@ -179,7 +180,7 @@ export default function Asistente(props: Props) {
       .catch((error: unknown) => {
         if (off) return;
         const denied = error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "NotFoundError");
-        report({ state: "off", problem: denied ? "Necesito permiso para usar el micrófono." : error instanceof Error ? error.message : "No se pudo encender." });
+        report({ state: "off", problem: denied ? txt("Necesito permiso para usar el micrófono.") : error instanceof Error ? error.message : txt("No se pudo encender.") });
         choose({ on: false });
       });
     return () => { off = true; ear?.close(); };
@@ -199,11 +200,11 @@ export default function Asistente(props: Props) {
     if (!next || next.signal.aborted || chat.streaming || chat.sendDisabled) return;
     if (next.send()) waiting.current = { ...next, send: () => false };
   });
-  useEffect(() => { if (chat.error) waiting.current?.failed("No ha podido contestar. Dímelo otra vez."); }, [chat.error]);
+  useEffect(() => { if (chat.error) waiting.current?.failed(txt("No ha podido contestar. Dímelo otra vez.")); }, [chat.error]);
 
   if (!on) return null;
   const name = view.name && labelOf(view.name);
-  const say = view.phase === "called" || view.phase === "listening" ? "Te escucho" : view.phase === "thinking" ? view.name && isTool(view.name) && view.asked ? "Está trabajando…" : "Un momento…" : "";
+  const say = view.phase === "called" || view.phase === "listening" ? txt("Te escucho") : view.phase === "thinking" ? view.name && isTool(view.name) && view.asked ? txt("Está trabajando…") : txt("Un momento…") : "";
   const startTool = async () => {
     const tool = view.name;
     if (!tool || !isTool(tool)) return;
@@ -213,14 +214,14 @@ export default function Asistente(props: Props) {
   };
   return createPortal(
     view.phase === "waiting"
-      ? <div className="asv-dot" data-state={state} role="status"><Mic size={15} aria-hidden="true" /><span>{state === "on" ? "Te escucho si me llamas" : state === "needs-touch" ? "Toca la pantalla y te escucho" : state === "loading" ? "Preparándome…" : "En pausa"}</span></div>
-      : <section className="asv-card" data-phase={view.phase} aria-label="Asistente" aria-live="polite">
+      ? <div className="asv-dot" data-state={state} role="status"><Mic size={15} aria-hidden="true" /><span>{state === "on" ? txt("Te escucho si me llamas") : state === "needs-touch" ? txt("Toca la pantalla y te escucho") : state === "loading" ? txt("Preparándome…") : txt("En pausa")}</span></div>
+      : <section className="asv-card" data-phase={view.phase} aria-label={txt("Asistente")} aria-live="polite">
         <header><i className="asv-wave" aria-hidden="true"><b /><b /><b /><b /></i><strong>{name}</strong><span>{say}</span>
           <button type="button" aria-label={view.phase === "answering" ? "Callar" : "Cerrar"} onClick={() => motor.current?.stop()}>{view.phase === "answering" ? <Square size={17} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}</button></header>
         {view.asked && <p className="asv-asked">{view.asked}</p>}
         {view.answer && <p className="asv-answer">{view.answer}</p>}
         {view.problem && <p className="asv-answer" role="alert">{view.problem}</p>}
-        {view.touch === "open-code" && <button type="button" className="asv-go" onClick={() => { motor.current?.stop(); props.onOpen("code"); }}>Ver el terminal</button>}
-        {view.touch === "start-tool" && <button type="button" className="asv-go" onClick={() => void startTool()}>Abrir {name}</button>}
+        {view.touch === "open-code" && <button type="button" className="asv-go" onClick={() => { motor.current?.stop(); props.onOpen("code"); }}>{txt("Ver el terminal")}</button>}
+        {view.touch === "start-tool" && <button type="button" className="asv-go" onClick={() => void startTool()}>{txt("Abrir")}{" "}{name}</button>}
       </section>, document.body);
 }

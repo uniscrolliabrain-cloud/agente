@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { Mic, Square } from "lucide-react";
 import { captureSession, subscribeToSessionChanges } from "../api/client";
 
@@ -61,7 +62,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
     setRecording(true);
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-        throw new Error("Grabación no disponible");
+        throw new Error(txt("Grabación no disponible"));
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (gesture.current !== current || !current.session.isCurrent() || latest.current.disabled) {
@@ -80,7 +81,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
         if (gesture.current !== current) return;
         release(false);
         setRecording(false);
-        setError("Se interrumpió la grabación.");
+        setError(txt("Se interrumpió la grabación."));
       };
       recorder.start();
       current.recorder = recorder;
@@ -89,7 +90,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
       if (gesture.current !== current) return;
       release(false);
       setRecording(false);
-      setError("No se pudo grabar. Revisa el permiso del micrófono.");
+      setError(txt("No se pudo grabar. Revisa el permiso del micrófono."));
     }
   }
 
@@ -119,7 +120,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
         onPointerUp={(event) => {
           const current = gesture.current;
           if (current?.pointer !== event.pointerId) return;
-          if (current.held && !current.recorder) setError("Mantén pulsado después de dar permiso para grabar.");
+          if (current.held && !current.recorder) setError(txt("Mantén pulsado después de dar permiso para grabar."));
           release(true);
           setRecording(false);
         }}
@@ -129,15 +130,15 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
           if (event.detail && suppressClick.current) return;
           setError("");
           if (canDictate) onDictate();
-          else setError("El dictado no está disponible en este navegador.");
+          else setError(txt("El dictado no está disponible en este navegador."));
         }}
       >
         {listening || recording ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
       </button>
-      <span id="mobile-voice-help" className="mobile-chat-sr">Pulsa para dictar. Mantén pulsado para grabar y suelta para añadir la nota de voz al hilo.</span>
+      <span id="mobile-voice-help" className="mobile-chat-sr">{txt("Pulsa para dictar. Mantén pulsado para grabar y suelta para añadir la nota de voz al hilo.")}</span>
       {(recording || listening || error) && (
         <span className="mobile-voice-status" role="status">
-          {error || (recording ? "Grabando · suelta para añadir" : "Dictando…")}
+          {error || (recording ? txt("Grabando · suelta para añadir") : txt("Dictando…"))}
         </span>
       )}
     </>

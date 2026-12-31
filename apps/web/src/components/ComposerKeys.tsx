@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, LoaderCircle, Mic, Phone, Square, Video } from "lucide-react";
 import { isSyntheticWorkspace } from "../api/client";
 import { startCall } from "../lib/call";
+import { txt } from "../i18n";
 import "./composer-keys.css";
 
 const HOLD_MS = 450;
@@ -14,12 +15,12 @@ export type VoiceMode = (typeof MODES)[number];
 export const nextVoiceMode = (mode: VoiceMode): VoiceMode => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
 
 const KEY = {
-  voice: { Icon: Mic, label: "Dictar. Mantén pulsado para llamar" },
-  phone: { Icon: Phone, label: "Llamar. Mantén pulsado para videollamada" },
-  video: { Icon: Video, label: "Videollamada. Mantén pulsado para volver al micrófono" },
+  voice: { Icon: Mic, label: txt("Dictar. Mantén pulsado para llamar") },
+  phone: { Icon: Phone, label: txt("Llamar. Mantén pulsado para videollamada") },
+  video: { Icon: Video, label: txt("Videollamada. Mantén pulsado para volver al micrófono") },
 } as const;
-const HINT = { voice: "", phone: "Toca para llamar", video: "Toca para videollamada" } as const;
-const SOON = { voice: "", phone: "Las llamadas no están en la demo.", video: "Las videollamadas no están en la demo." } as const;
+const HINT = { voice: "", phone: txt("Toca para llamar"), video: txt("Toca para videollamada") } as const;
+const SOON = { voice: "", phone: txt("Las llamadas no están en la demo."), video: txt("Las videollamadas no están en la demo.") } as const;
 
 /** Tocar una tecla no quita el foco al texto: con el teclado abierto, nada se mueve bajo el dedo. */
 export function keepFocus(event: React.MouseEvent) {
@@ -87,7 +88,7 @@ export default function ComposerKeys({ empty, busy, queued, canSend, listening, 
           type="button"
           className="composer-key composer-voice"
           data-mode={listening ? "listening" : mode}
-          aria-label={listening ? "Parar el dictado" : label}
+          aria-label={listening ? txt("Parar el dictado") : label}
           aria-pressed={listening}
           onContextMenu={(event) => event.preventDefault()}
           onPointerDown={(event) => {

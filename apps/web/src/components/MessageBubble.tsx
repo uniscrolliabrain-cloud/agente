@@ -1,4 +1,5 @@
 import ResponseHistory from "./chat/ResponseHistory";
+import { txt } from "../i18n";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 import InlineResponseEditor from "./chat/InlineResponseEditor";
@@ -63,7 +64,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
             <button
               onClick={copy}
               title={copied ? "Copiado" : "Copiar"}
-              aria-label="Copiar mensaje"
+              aria-label={txt("Copiar mensaje")}
               style={{
                 width: 26, height: 26,
                 border: "1px solid var(--v2-border)",
@@ -80,9 +81,9 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
             <ResponseActions text={displayed} />
             {onQuickAction && (
               <>
-                <button className="v2-tag" onClick={() => onQuickAction("responder", displayed)}>Responder</button>
-                <button className="v2-tag" onClick={() => onQuickAction("resumir", displayed)}>Resumir</button>
-                <button className="v2-tag" onClick={() => onQuickAction("traducir", displayed)}>Traducir</button>
+                <button className="v2-tag" onClick={() => onQuickAction("responder", displayed)}>{txt("Responder")}</button>
+                <button className="v2-tag" onClick={() => onQuickAction("resumir", displayed)}>{txt("Resumir")}</button>
+                <button className="v2-tag" onClick={() => onQuickAction("traducir", displayed)}>{txt("Traducir")}</button>
               </>
             )}
           </div>

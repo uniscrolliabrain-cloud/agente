@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { ArrowLeft, Camera, Maximize2, Mic, MicOff, Phone, PhoneOff, Sparkles, Video, VideoOff } from "lucide-react";
 
 export type MobileCallMode = "voice" | "video";
 
 const exampleIdeas = [
-  "Definir el objetivo de la conversación.",
-  "Revisar el alcance con el equipo.",
-  "Acordar el siguiente paso y su responsable.",
+  txt("Definir el objetivo de la conversación."),
+  txt("Revisar el alcance con el equipo."),
+  txt("Acordar el siguiente paso y su responsable."),
 ];
 
 export interface MobileCallReport {
@@ -60,7 +61,7 @@ export default function MobileChatCall({ mode, initialReport, onReport, onClose,
       } catch {
         if (cancelled) return;
         setCamera(false);
-        setCameraError("No se pudo abrir la cámara. Revisa el permiso del navegador.");
+        setCameraError(txt("No se pudo abrir la cámara. Revisa el permiso del navegador."));
       }
     }
 
@@ -77,13 +78,13 @@ export default function MobileChatCall({ mode, initialReport, onReport, onClose,
   };
 
   return (
-    <section className={`mobile-chat-call${videoEnabled && !finished ? " video-mode" : ""}`} aria-label="Conversación de prueba">
+    <section className={`mobile-chat-call${videoEnabled && !finished ? " video-mode" : ""}`} aria-label={txt("Conversación de prueba")}>
       <div className="mobile-call-compact">
         <div className="mobile-call-compact-status">
           {mode === "video" ? <Video size={20} aria-hidden="true" /> : <Phone size={19} aria-hidden="true" />}
           <div>
-            <strong>{finished ? "Informe de la conversación" : mode === "video" ? "Videollamada con Juan" : "Llamada de voz"}</strong>
-            <span>{finished ? "Sesión finalizada" : `En curso · ${time}`}</span>
+            <strong>{finished ? txt("Informe de la conversación") : mode === "video" ? txt("Videollamada con Juan") : txt("Llamada de voz")}</strong>
+            <span>{finished ? txt("Sesión finalizada") : txt("En curso · {tiempo}", { tiempo: time })}</span>
           </div>
         </div>
         <button type="button" aria-label={finished ? "Ampliar informe" : "Ampliar llamada"} onClick={() => {
@@ -93,15 +94,15 @@ export default function MobileChatCall({ mode, initialReport, onReport, onClose,
         <button
           type="button"
           className={finished ? undefined : "end-call"}
-          aria-label={finished ? "Volver al chat" : "Finalizar llamada"}
+          aria-label={finished ? txt("Volver al chat") : txt("Finalizar llamada")}
           onClick={finished ? onClose : finishCall}
         >
           {finished ? <ArrowLeft size={19} aria-hidden="true" /> : <PhoneOff size={19} aria-hidden="true" />}
         </button>
       </div>
       <header>
-        <h2 ref={headingRef} tabIndex={-1}>{finished ? "Informe de la conversación" : mode === "video" ? "Hablar con Juan · Finanzas" : "Conversación por voz"}</h2>
-        <p>{mode === "video" && !finished ? "Videollamada demo" : "Simulación"} · {time}</p>
+        <h2 ref={headingRef} tabIndex={-1}>{finished ? txt("Informe de la conversación") : mode === "video" ? txt("Hablar con Juan · Finanzas") : txt("Conversación por voz")}</h2>
+        <p>{mode === "video" && !finished ? txt("Videollamada demo") : txt("Simulación")} · {time}</p>
       </header>
       {!finished && mode === "video" && (
         <label className="mobile-call-toggle">
@@ -114,47 +115,46 @@ export default function MobileChatCall({ mode, initialReport, onReport, onClose,
               if (!event.target.checked) setCamera(false);
             }}
           />
-          Mostrar vista de vídeo
-        </label>
+          {txt("Mostrar vista de vídeo")}</label>
       )}
       {!finished && (
         <div className="mobile-call-stage">
           {videoEnabled ? (
             <>
-              <img className="mobile-call-portrait" src="/images/juan-finanzas-demo.webp" alt="Retrato de Juan, agente demo de Finanzas" />
+              <img className="mobile-call-portrait" src="/images/juan-finanzas-demo.webp" alt={txt("Retrato de Juan, agente demo de Finanzas")} />
               <div className="mobile-call-portrait-veil" aria-hidden="true" />
             </>
           ) : (
-            <div className="mobile-call-agent"><Sparkles size={30} aria-hidden="true" /><span>Tu agente</span></div>
+            <div className="mobile-call-agent"><Sparkles size={30} aria-hidden="true" /><span>{txt("Tu agente")}</span></div>
           )}
           {videoEnabled && (
             <div className="mobile-call-self">
-              {camera ? <video ref={videoRef} autoPlay muted playsInline aria-label="Vista previa local" /> : <Camera size={22} aria-hidden="true" />}
-              <span>Tú</span>
+              {camera ? <video ref={videoRef} autoPlay muted playsInline aria-label={txt("Vista previa local")} /> : <Camera size={22} aria-hidden="true" />}
+              <span>{txt("Tú")}</span>
             </div>
           )}
         </div>
       )}
       <div className="mobile-call-ideas" aria-live="polite">
-        <h3>{finished ? "Puntos de ejemplo" : "Ideas destacadas"}</h3>
-        {ideas.length ? <ul>{ideas.map((idea) => <li key={idea}>{idea}</li>)}</ul> : <p>{finished ? "La sesión terminó antes de que aparecieran ideas." : "Las ideas de ejemplo aparecerán durante la conversación."}</p>}
-        {finished && ideas.length > 0 && <p><strong>Siguiente paso de ejemplo.</strong> Confirmar con el equipo qué acción va primero.</p>}
+        <h3>{finished ? txt("Puntos de ejemplo") : txt("Ideas destacadas")}</h3>
+        {ideas.length ? <ul>{ideas.map((idea) => <li key={idea}>{idea}</li>)}</ul> : <p>{finished ? txt("La sesión terminó antes de que aparecieran ideas.") : txt("Las ideas de ejemplo aparecerán durante la conversación.")}</p>}
+        {finished && ideas.length > 0 && <p><strong>{txt("Siguiente paso de ejemplo.")}</strong> {" "}{txt("Confirmar con el equipo qué acción va primero.")}</p>}
       </div>
       {cameraError && !finished && <p role="status">{cameraError}</p>}
       <footer>
         {finished ? (
-          <button type="button" onClick={onClose}><ArrowLeft size={18} /> Volver al chat</button>
+          <button type="button" onClick={onClose}><ArrowLeft size={18} /> {" "}{txt("Volver al chat")}</button>
         ) : (
           <>
-            <button type="button" aria-pressed={muted} aria-label={muted ? "Activar micrófono" : "Silenciar micrófono"} onClick={() => setMuted(!muted)}>
+            <button type="button" aria-pressed={muted} aria-label={muted ? txt("Activar micrófono") : txt("Silenciar micrófono")} onClick={() => setMuted(!muted)}>
               {muted ? <MicOff size={20} /> : <Mic size={20} />}
             </button>
             {videoEnabled && (
-              <button type="button" aria-pressed={camera} aria-label={camera ? "Apagar cámara" : "Encender cámara local"} onClick={() => { setCameraError(""); setCamera(!camera); }}>
+              <button type="button" aria-pressed={camera} aria-label={camera ? txt("Apagar cámara") : txt("Encender cámara local")} onClick={() => { setCameraError(""); setCamera(!camera); }}>
                 {camera ? <Video size={20} /> : <VideoOff size={20} />}
               </button>
             )}
-            <button className="end-call" type="button" onClick={finishCall}><PhoneOff size={19} /> Finalizar</button>
+            <button className="end-call" type="button" onClick={finishCall}><PhoneOff size={19} /> {" "}{txt("Finalizar")}</button>
           </>
         )}
       </footer>

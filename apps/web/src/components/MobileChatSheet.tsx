@@ -4,6 +4,7 @@
 // no el principio. Durante el gesto solo se escribe style.height (sin setState),
 // y el estado de la hoja no vive en App: arrastrarla no re-renderiza la app.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { Maximize2, Settings, SquarePen, X } from "lucide-react";
 import SidebarChat, { type DockChat } from "./SidebarChat";
 import "./MobileChatSheet.css";
@@ -215,10 +216,10 @@ export default function MobileChatSheet({
       className="mobile-chat-sheet"
       data-sheet="MOBILE_SHEET_V2"
       role="dialog"
-      aria-label="Chat con tu agente"
+      aria-label={txt("Chat con tu agente")}
     >
       <div className="mobile-sheet-bar">
-        <button type="button" className="side-chat-icon" onClick={onOpenSettings} aria-label="Ajustes">
+        <button type="button" className="side-chat-icon" onClick={onOpenSettings} aria-label={txt("Ajustes")}>
           <Settings size={16} aria-hidden="true" />
         </button>
         <div
@@ -226,27 +227,27 @@ export default function MobileChatSheet({
           className="mobile-sheet-grip"
           role="slider"
           tabIndex={0}
-          aria-label="Altura del chat"
+          aria-label={txt("Altura del chat")}
           aria-valuemin={SNAP_PERCENTS[0]}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-valuetext={`${percent}% del área visible`}
+          aria-valuetext={txt("{percent}% del área visible", { percent })}
           onKeyDown={onKeyDown}
         />
         <div className="mobile-sheet-actions">
-          <button type="button" className="side-chat-icon" onClick={onNewChat} aria-label="Nuevo chat" title="Nuevo chat">
+          <button type="button" className="side-chat-icon" onClick={onNewChat} aria-label={txt("Nuevo chat")} title={txt("Nuevo chat")}>
             <SquarePen size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
             className="side-chat-icon"
             onClick={onOpenFullChat}
-            aria-label="Abrir chat completo"
-            title="Abrir chat completo"
+            aria-label={txt("Abrir chat completo")}
+            title={txt("Abrir chat completo")}
           >
             <Maximize2 size={16} aria-hidden="true" />
           </button>
-          <button type="button" className="side-chat-icon" onClick={onClose} aria-label="Cerrar chat">
+          <button type="button" className="side-chat-icon" onClick={onClose} aria-label={txt("Cerrar chat")}>
             <X size={16} aria-hidden="true" />
           </button>
         </div>

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { txt } from "../i18n";
 import { ArrowLeft, Camera, CodeXml, FileUp, FolderKanban, Image, ListChecks, Phone, Search, UserRound, Video, WandSparkles, X } from "lucide-react";
 
 const actions = [
   { label: "Subir archivo", icon: FileUp, accept: "", capture: false },
   { label: "Subir fotos", icon: Image, accept: "image/*", capture: false },
-  { label: "Cámara", icon: Camera, accept: "image/*", capture: true },
-  { label: "Subir vídeo", icon: Video, accept: "video/*", capture: false },
-  { label: "Cliente", icon: UserRound, placeholder: "Nombre del cliente", prompt: "Trabajemos con el cliente" },
-  { label: "Proyecto", icon: FolderKanban, placeholder: "Nombre del proyecto", prompt: "Trabajemos en el proyecto" },
-  { label: "Crear SOP", icon: ListChecks, placeholder: "Proceso que quieres documentar", prompt: "Ayúdame a redactar un SOP para" },
-  { label: "Crear vídeo", icon: WandSparkles, placeholder: "Tema del vídeo", prompt: "Ayúdame a preparar un guion para un vídeo sobre" },
-  { label: "Buscar en la web", icon: Search, placeholder: "Qué quieres buscar", prompt: "Busca en la web información sobre" },
+  { label: txt("Cámara"), icon: Camera, accept: "image/*", capture: true },
+  { label: txt("Subir vídeo"), icon: Video, accept: "video/*", capture: false },
+  { label: "Cliente", icon: UserRound, placeholder: txt("Nombre del cliente"), prompt: txt("Trabajemos con el cliente") },
+  { label: "Proyecto", icon: FolderKanban, placeholder: txt("Nombre del proyecto"), prompt: txt("Trabajemos en el proyecto") },
+  { label: "Crear SOP", icon: ListChecks, placeholder: txt("Proceso que quieres documentar"), prompt: txt("Ayúdame a redactar un SOP para") },
+  { label: txt("Crear vídeo"), icon: WandSparkles, placeholder: txt("Tema del vídeo"), prompt: txt("Ayúdame a preparar un guion para un vídeo sobre") },
+  { label: txt("Buscar en la web"), icon: Search, placeholder: txt("Qué quieres buscar"), prompt: txt("Busca en la web información sobre") },
 ];
 
 interface Props {
@@ -50,9 +51,9 @@ export default function MobileChatActions({ onClose, onPick, onDraft, onCall, ..
     >
       <div className="mobile-chat-actions-content">
         <header>
-          {selected && <button type="button" aria-label="Volver a acciones" onClick={() => setSelected(null)}><ArrowLeft size={19} /></button>}
-          <h2 id="mobile-chat-actions-title">{selected?.label ?? "Acciones del chat"}</h2>
-          <button type="button" aria-label="Cerrar acciones" onClick={onClose}><X size={19} /></button>
+          {selected && <button type="button" aria-label={txt("Volver a acciones")} onClick={() => setSelected(null)}><ArrowLeft size={19} /></button>}
+          <h2 id="mobile-chat-actions-title">{selected?.label ?? txt("Acciones del chat")}</h2>
+          <button type="button" aria-label={txt("Cerrar acciones")} onClick={onClose}><X size={19} /></button>
         </header>
         {selected?.prompt ? (
           <form onSubmit={(event) => {
@@ -63,7 +64,7 @@ export default function MobileChatActions({ onClose, onPick, onDraft, onCall, ..
               {selected.placeholder}
               <input ref={detail} value={value} onChange={(event) => setValue(event.target.value)} />
             </label>
-            <button type="submit" disabled={!value.trim()}>Añadir al borrador</button>
+            <button type="submit" disabled={!value.trim()}>{txt("Añadir al borrador")}</button>
           </form>
         ) : (
           <div className="mobile-chat-actions-grid">
@@ -86,17 +87,16 @@ export default function MobileChatActions({ onClose, onPick, onDraft, onCall, ..
                 <Icon size={20} aria-hidden="true" />{action.label}
               </button>
             ))}
-            <button type="button" onClick={() => { dialog.current?.close(); onCall("voice"); }}><Phone size={20} aria-hidden="true" />Llamada de voz</button>
-            <button type="button" onClick={() => { dialog.current?.close(); onCall("video"); }}><Video size={20} aria-hidden="true" />Videollamada</button>
+            <button type="button" onClick={() => { dialog.current?.close(); onCall("voice"); }}><Phone size={20} aria-hidden="true" />{txt("Llamada de voz")}</button>
+            <button type="button" onClick={() => { dialog.current?.close(); onCall("video"); }}><Video size={20} aria-hidden="true" />{txt("Videollamada")}</button>
             {delegateAvailable && (
               <button
                 type="button"
                 disabled={!onDelegate}
-                title={onDelegate ? "Encargar el borrador al agente de código" : "Escribe primero el encargo en el borrador"}
+                title={onDelegate ? txt("Encargar el borrador al agente de código") : txt("Escribe primero el encargo en el borrador")}
                 onClick={() => { dialog.current?.close(); onDelegate?.(); }}
               >
-                <CodeXml size={20} aria-hidden="true" />Encargar al coder
-              </button>
+                <CodeXml size={20} aria-hidden="true" />{txt("Encargar al coder")}</button>
             )}
           </div>
         )}
