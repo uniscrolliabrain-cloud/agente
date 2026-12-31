@@ -1,6 +1,6 @@
 // Textos del Centro de Mando espacial. Solo frases derivadas de CompanyOverview.
 // Tipos estructurales mínimos: no depende del cliente HTTP (se prueba en Node).
-import { txt, txtN } from "../../i18n";
+import { txt, txtN } from "../../i18n/index.ts";
 interface TaskCounts { total: number; running: number; waiting: number; failed: number }
 interface TaskLike { status: string; updatedAt: string }
 

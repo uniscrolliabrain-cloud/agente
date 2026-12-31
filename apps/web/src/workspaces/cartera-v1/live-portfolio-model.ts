@@ -1,4 +1,4 @@
-import { txt } from "../../i18n";
+import { txt } from "../../i18n/index.ts";
 export type PortfolioProject={id:string;name:string;status:string;clientId:string|null;createdAt:string;updatedAt:string};
 export type PortfolioCursor={cursorUpdatedAt:string;cursorId:string};
 export type PortfolioPage={tenantId:string;items:PortfolioProject[];nextCursor:PortfolioCursor|null};

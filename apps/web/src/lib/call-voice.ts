@@ -1,5 +1,5 @@
 // CALLS_V1 - quién habla en una llamada, con qué voz y con qué cara, en orden.
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 //
 // Todo entra en una sola cola: un cambio de persona espera a que la anterior termine, y a
 // partir de ahí suenan la voz y la cara nuevas. Interrumpir vacía la cola y descarta lo que

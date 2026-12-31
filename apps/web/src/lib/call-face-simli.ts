@@ -1,5 +1,5 @@
 // CALLS_V1 - la cara de quien habla, con Simli. Igual que la de Anam: recibe la voz ya hecha y mueve los labios.
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 import type { Speaker } from "./call-voice.ts";
 import { FACE_RATE } from "./call-face-rate.ts";
 

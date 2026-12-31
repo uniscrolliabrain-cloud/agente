@@ -2,7 +2,7 @@
 // necesita del móvil le llega por «puertos», y así se puede probar entero.
 import { isTool, labelOf, orderFor, plainAnswer, saidStop, understand, wokenBy, type SpokenWord, type ToolName, type WakeName } from "./nombres.ts";
 
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 export interface Utterance { words: SpokenWord[]; audio: Blob; sound: Float32Array[]; rate: number }
 export type Phase = "waiting" | "called" | "listening" | "thinking" | "answering" | "done";
 export interface View { phase: Phase; name: WakeName | null; asked: string; answer: string; problem: string; /** Contesta sin voz. */ written: boolean; /** Hay que hacer algo con el dedo. */ touch: "open-code" | "start-tool" | null }

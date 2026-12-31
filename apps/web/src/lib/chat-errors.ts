@@ -1,7 +1,7 @@
 // CHAT_ERRORS_V1 - avisos del chat en lenguaje claro, sin perder el motivo.
 // Un aviso genérico para todo mandaba «crea una nueva» justo cuando la respuesta
 // estaba en pantalla sin guardar: seguirlo hacía perderla.
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 export const HISTORY_NOT_SAVED =
   "Respuesta recibida; persistencia del historial no confirmada. Conserva el texto y vuelve a abrir el hilo antes de continuar.";
 export const CANCELLED_BY_USER = "Cancelado por el usuario";

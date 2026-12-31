@@ -1,6 +1,6 @@
 // CARA_VIVA_V1 - hace hablar a un retrato en el propio aparato: abre la boca con la voz, parpadea y mueve la cabeza.
 // No sale nada fuera ni cuesta dinero. Solo mueve lo dibujado; no cambia quién es.
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 
 type Punto = readonly [number, number];
 /** Dónde está cada cosa, de 0 a 1 desde arriba a la izquierda. El retrato es cuadrado. */

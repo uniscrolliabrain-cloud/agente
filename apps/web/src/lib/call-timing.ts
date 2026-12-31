@@ -2,7 +2,7 @@
 //
 // Solo cuenta milisegundos: no guarda nada de lo que se dice.
 import type { CallServerTiming } from "../../../../packages/domain/src/call-timing.ts";
-import { local, txt, txtN } from "../i18n";
+import { local, txt, txtN } from "../i18n/index.ts";
 
 export type ServerTimes = Record<string, number>;
 export interface CallTurn {

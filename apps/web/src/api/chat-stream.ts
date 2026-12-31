@@ -1,4 +1,4 @@
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 // CHAT_STREAM_MODULE_V1 - lector puro del stream SSE del chat (AG-UI).
 // Sin imports: lo usan la web (api/chat.ts) y los tests del servidor.
 

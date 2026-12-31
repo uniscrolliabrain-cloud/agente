@@ -1,5 +1,5 @@
 // TOOL_NAMES_V1 - lo que hace un agente mientras trabaja, dicho para la persona.
-import { txt } from "../i18n";
+import { txt } from "../i18n/index.ts";
 const NAMES: Record<string, string> = {
   read_work: txt("Mirar los trabajos y proyectos"),
   agent_status: txt("Mirar los trabajos y proyectos"),

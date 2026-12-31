@@ -1,5 +1,5 @@
 import type {Ref} from "../base/contracts.ts";
-import { txt } from "../../i18n";
+import { txt } from "../../i18n/index.ts";
 import {refKey} from "../base/contracts.ts";
 import type {PortfolioProject} from "../../workspaces/cartera-v1/live-portfolio-model.ts";
 export type DirectoryEntry=Readonly<{ref:Ref;name:string;kind:"person"|"department"|"project"|"client";description?:string;enabled?:boolean;clientRef?:Ref}>;
