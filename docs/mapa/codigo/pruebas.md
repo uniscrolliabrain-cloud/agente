@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-847 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+848 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -264,6 +264,7 @@
 - [chat-por-agente.test.ts](../../../tests/chat-por-agente.test.ts) · 6 — los nombres son los mismos en el servidor y en la web
 - [chat-views.test.ts](../../../tests/chat-views.test.ts) · 3 — cada vista trae datos reales, dice de cuándo son y se calla lo que no sabe
 - [chats-semanales.test.ts](../../../tests/chats-semanales.test.ts) · 2 — el correo semanal: a su hora, una vez, sin copiar nada, y con baja de un toque
+- [clips.test.ts](../../../tests/clips.test.ts) · 5 — clips: a El Mundo solo pasa lo compartido, se oye igual y al borrarlo desaparece
 - [code-bridge-url.test.ts](../../../tests/code-bridge-url.test.ts) · 1 — CODE_BRIDGE_URL solo admite el propio servidor y sin ella conserva la direccion de Fly
 - [code-campaign-store.test.ts](../../../tests/code-campaign-store.test.ts) · 1 — campaign records are scoped, versioned and do not grant task authority
 - [code-proxy.test.ts](../../../tests/code-proxy.test.ts) · 1 — CODE requires the active canonical owner and isolates the bridge credential
@@ -353,7 +354,7 @@
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
 - [juego-academia.test.ts](../../../tests/juego-academia.test.ts) · 9 — el currículo está entero, sin respuestas filtradas y con todos los nodos que se enseñan
-- [juego-code.test.ts](../../../tests/juego-code.test.ts) · 8 — el portero deja pasar juegos y para lo demás antes de gastar
+- [juego-code.test.ts](../../../tests/juego-code.test.ts) · 10 — el portero deja pasar juegos y para lo demás antes de gastar
 - [juego-consejos.test.ts](../../../tests/juego-consejos.test.ts) · 2 — los consejos hablan de los tres temas, con fotos de cursos que existen y sin repetir
 - [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
 - [juego-cursos.test.ts](../../../tests/juego-cursos.test.ts) · 3 — los 27 cursos están enteros, con su portada y sin nombres de nadie

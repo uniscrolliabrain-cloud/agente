@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 359 archivos, 38.586 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 359 archivos, 38.589 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -242,7 +242,7 @@ Escritorio de aplicaciones actual.
 
 ## apps/web/src/workspaces/estudio-v1
 
-- [Estudio.tsx](../../../apps/web/src/workspaces/estudio-v1/Estudio.tsx) · 53 líneas · lo usa App.tsx — La puerta del Estudio Creativo: sus herramientas y lo último hecho. Se trabaja dentro de Agntia Code. Dentro: `Estudio`.
+- [Estudio.tsx](../../../apps/web/src/workspaces/estudio-v1/Estudio.tsx) · 56 líneas · lo usa App.tsx — La puerta del Estudio Creativo: sus herramientas y lo último hecho. Se trabaja dentro de Agntia Code. Dentro: `Estudio`.
 
 ## apps/web/src/workspaces/estudio-v1/render
 

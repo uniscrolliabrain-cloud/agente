@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Programas y servidor
 
-Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 213 archivos, 23.690 líneas. [Volver al mapa](../CODIGO.md).
+Computer, navegador, órdenes de consola, publicación y recetas de la empresa. 213 archivos, 23.694 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -10,7 +10,7 @@ Computer: máquina aislada donde los agentes y Agntia Code ejecutan cosas.
 - [blender-fotos.py](../../../apps/computer/blender-fotos.py) · 64 líneas — Fotos de un modelo 3D para revisarlo: frente, lado, tres cuartos y espalda. Uso: blender-fotos modelo.glb [carpeta] [fotograma].
 - [blender-fotos.sh](../../../apps/computer/blender-fotos.sh) · 7 líneas — Lanza Blender para sacar fotos de un modelo.
 - [code-image-smoke.sh](../../../apps/computer/code-image-smoke.sh) · 135 líneas — Prueba rápida de la imagen de Agntia Code.
-- [code-juego-smoke.mjs](../../../apps/computer/code-juego-smoke.mjs) · 84 líneas — Prueba de verdad de la caja de juegos, con un modelo de mentira: construye un juego y luego intenta escaparse.
+- [code-juego-smoke.mjs](../../../apps/computer/code-juego-smoke.mjs) · 88 líneas — Prueba de verdad de la caja de juegos, con un modelo de mentira: construye un juego y luego intenta escaparse.
 - [code-sandbox-juego.sh](../../../apps/computer/code-sandbox-juego.sh) · 46 líneas — La caja de una persona en El Mundo. Sin red, sin llaves y sin nada de nadie más. Si algo no cuadra, no arranca.
 - [code-sandbox.sh](../../../apps/computer/code-sandbox.sh) · 88 líneas — Encierra el motor de código; si no puede, no lo ejecuta.
 - [code-terminal-hook.sh](../../../apps/computer/code-terminal-hook.sh) · 9 líneas — Avisa cuando Claude empieza, acaba o pregunta en un terminal.

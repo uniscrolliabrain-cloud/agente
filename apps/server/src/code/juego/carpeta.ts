@@ -3,7 +3,7 @@
 // JUEGO_CAJA_V1 - lo que hay dentro de la caja lo escribe un modelo: desde fuera solo se toca un archivo, index.html, y
 // nunca se ejecuta ni se sigue un enlace. Por eso aquí no se usa Git: su configuración puede lanzar programas.
 import { constants } from "node:fs";
-import { copyFile, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, open, readdir, readFile, readlink, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +33,30 @@ async function lee(carpeta: string): Promise<string | null> {
     const b = Buffer.alloc(MAX_JUEGO + 1), { bytesRead } = await f.read(b, 0, b.length, 0);
     return bytesRead > MAX_JUEGO ? null : b.toString("utf8", 0, bytesRead);
   } finally { await f.close(); }
+}
+/** SCRIPTS_ROBLOX_V1 - dónde va cada script. Lo que esté en otro sitio no se enseña. */
+export const SITIOS_ROBLOX = { server: "ServerScriptService", client: "StarterPlayerScripts", shared: "ReplicatedStorage" } as const;
+export interface ScriptRoblox { donde: string; nombre: string; codigo: string; /** Algo que tiene que mirar un mayor antes de usarlo. */ ojo?: string }
+const MAX_SCRIPT = 200 * 1024, MAX_SCRIPTS = 30, NOMBRE_SCRIPT = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,58}\.luau$/;
+const OJO: readonly [RegExp, string][] = [
+  [/\bloadstring\s*\(/, "Ejecuta código que le llega de fuera."], [/\brequire\s*\(\s*\d/, "Usa un módulo de otra persona."], [/\b(?:HttpService|RequestAsync|HttpGet|PostAsync)\b/, "Puede hablar con internet."],
+  [/\b(?:PromptPurchase|PromptProductPurchase|PromptGamePassPurchase|PromptPremiumPurchase)\b/, "Pide gastar Robux."], [/\b(?:getfenv|setfenv)\s*\(/, "Esconde lo que hace."],
+];
+/** Los scripts de Roblox de un juego. No se ejecutan nunca aquí; tampoco se sigue un enlace, esté donde esté en el camino. */
+export async function scriptsRoblox(raiz: string, sesion: string): Promise<ScriptRoblox[]> {
+  const carpeta = await carpetaDelJuego(raiz, sesion, false).catch(() => null); if (!carpeta) return [];
+  const sale: ScriptRoblox[] = [];
+  for (const [sitio, donde] of Object.entries(SITIOS_ROBLOX)) for (const nombre of (await readdir(join(carpeta, "roblox", sitio)).catch(() => [] as string[])).sort()) {
+    if (sale.length >= MAX_SCRIPTS || !NOMBRE_SCRIPT.test(nombre)) continue;
+    const ruta = join(carpeta, "roblox", sitio, nombre), f = await open(ruta, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(() => null); if (!f) continue;
+    try {
+      const s = await f.stat(); if (!s.isFile() || s.size > MAX_SCRIPT || await readlink(`/proc/self/fd/${f.fd}`) !== ruta) continue;
+      const b = Buffer.alloc(MAX_SCRIPT + 1), { bytesRead } = await f.read(b, 0, b.length, 0); if (!bytesRead || bytesRead > MAX_SCRIPT) continue;
+      const codigo = b.toString("utf8", 0, bytesRead), ojo = OJO.filter(([que]) => que.test(codigo)).map(([, di]) => di).join(" ");
+      sale.push({ donde, nombre, codigo, ...(ojo ? { ojo } : {}) });
+    } finally { await f.close(); }
+  }
+  return sale;
 }
 export const tituloDe = (html: string) => (/<title[^>]*>([^<]{1,200})<\/title>/i.exec(html)?.[1] ?? "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Juego sin nombre";
 

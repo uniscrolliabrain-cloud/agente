@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Agntia Code
 
-Programar desde la app: puente, Computer, terminales y vídeo. 126 archivos, 15.041 líneas. [Volver al mapa](../CODIGO.md).
+Programar desde la app: puente, Computer, terminales y vídeo. 126 archivos, 15.083 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src/code
 
@@ -75,9 +75,9 @@ Contexto y diario propios de Agntia Code.
 
 Agntia Code de El Mundo: una caja por persona, sus juegos, su salida al modelo y su tope.
 
-- [cajas.ts](../../../apps/server/src/code/juego/cajas.ts) · 177 líneas · se arranca aparte — Agntia Code del espacio de juegos: una caja por persona, con su propio puente, sus juegos, su terminal y su tope de gasto. Dentro: `PERSONA`, `REPO`, `Cajas`, `creaReparto`, `CajasOpciones`.
-- [carpeta.ts](../../../apps/server/src/code/juego/carpeta.ts) · 86 líneas · lo usan 2 · 1 prueba — Las carpetas de los juegos de una persona: crear uno, leerlo sin seguir enlaces, guardar versiones y volver atrás. Dentro: `SESION`, `MAX_JUEGO`, `carpetaDelJuego`, `tituloDe`, `Versiones`.
-- [instrucciones.ts](../../../apps/server/src/code/juego/instrucciones.ts) · 25 líneas · lo usa providers.ts — Lo que se le dice a Agntia Code cuando trabaja en el espacio de juegos: qué construye, cómo y qué no hace. Dentro: `JUEGO_INSTRUCTIONS`.
+- [cajas.ts](../../../apps/server/src/code/juego/cajas.ts) · 182 líneas · se arranca aparte — Agntia Code del espacio de juegos: una caja por persona, con su propio puente, sus juegos, su terminal y su tope de gasto. Dentro: `PERSONA`, `REPO`, `Cajas`, `creaReparto`, `CajasOpciones`.
+- [carpeta.ts](../../../apps/server/src/code/juego/carpeta.ts) · 110 líneas · lo usan 2 · 1 prueba — Las carpetas de los juegos de una persona: crear uno, leerlo sin seguir enlaces, guardar versiones y volver atrás. Dentro: `SESION`, `MAX_JUEGO`, `carpetaDelJuego`, `SITIOS_ROBLOX`, `scriptsRoblox`.
+- [instrucciones.ts](../../../apps/server/src/code/juego/instrucciones.ts) · 38 líneas · lo usa providers.ts — Lo que se le dice a Agntia Code cuando trabaja en el espacio de juegos: qué construye, cómo y qué no hace. Dentro: `JUEGO_INSTRUCTIONS`.
 - [modelo.ts](../../../apps/server/src/code/juego/modelo.ts) · 96 líneas · lo usa cajas.ts · 1 prueba — La única salida de la caja: lleva lo que pide Codex al modelo, con la llave puesta fuera, y cuenta lo que gasta cada persona. Dentro: `Gasto`, `costeDe`, `limpia`, `abreModelo`, `enchufe`.
 
 ## apps/server/src/code/juego/plantilla
