@@ -42,7 +42,7 @@
 .jg .jg-accion { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid currentColor; border-radius: 99px; font-weight: 700; color: #cba9ff; background: rgba(150, 100, 255, .1); }
 .jg-hoy { padding: 14px; display: grid; gap: 12px; } .jg-hoy header { display: flex; align-items: center; justify-content: space-between; } .jg-hoy header span { font-size: 13px; color: var(--s); }
 /* charlas */
-.jg-dibujo img { display: block; } .jg-dibujo .jg-dice > img { width: min(100%, 420px); border-radius: 12px; } .jg-dibujo a { display: inline-block; color: #cba9ff; font-weight: 700; }
+.jg-dibujo img { display: block; } .jg-dibujo .jg-dice > img { width: min(100%, 420px); border-radius: 12px; }
 .jg-vista { flex: 1; min-height: 0; display: flex; flex-direction: column; } .jg-cabeza { display: flex; align-items: center; gap: 11px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; border-bottom: 1px solid var(--l); } .jg-cabeza img { width: 40px; height: 40px; border-radius: 50%; } .jg-cabeza h1 { flex: 1; font-size: 20px; font-weight: 800; color: #fff; }
 .jg-hilo { flex: 1; min-height: 0; overflow-y: auto; padding: 18px max(14px, calc(50% - 400px)); display: flex; flex-direction: column; gap: 14px; }
 .jg-globo { display: flex; align-items: flex-end; gap: 9px; } .jg-globo > div { max-width: min(80%, 600px); min-width: 0; } .jg-globo p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; } .jg-globo > div > p { padding: 10px 14px; border-radius: 18px 18px 18px 5px; background: #2a1a4a; } .jg-globo > div > small { display: block; margin: 4px 6px 0; }
@@ -103,3 +103,7 @@
 .jg-tarjeta > span:not(.jg-avance) { display: grid; gap: 3px; padding: 13px 16px 16px; } .jg-tarjeta em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); } .jg-tarjeta b { font-size: 20px; line-height: 1.2; font-weight: 800; color: #fff; } .jg .jg-tarjeta small { font-size: 14.5px; line-height: 1.35; } .jg-tarjeta .jg-avance { height: 4px; border-radius: 0; }
 .jg-dentro ul { list-style: none; display: grid; gap: 12px; } .jg-dentro li { display: flex; align-items: center; gap: 13px; } .jg-dentro li svg { flex: none; color: var(--c); } .jg-dentro li span { min-width: 0; display: grid; }
 @media (min-width: 901px) { .jg-tarjeta img { aspect-ratio: 2 / 1; } }
+
+/* COPIAR_JUEGO_V1 - copiar un mensaje, la conversación o un dibujo */
+.jg .jg-copia { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; font-size: 13.5px; font-weight: 600; color: var(--s); text-decoration: none; } .jg-copia svg { flex: none; } .jg-dice > .jg-copia { margin: 2px 0 -8px -6px; }
+.jg-copias { display: flex; flex-wrap: wrap; gap: 0 12px; } .jg .jg-dibujo .jg-copia { color: #cba9ff; } .jg-todo { justify-content: center; } .jg-globo[data-mio] > div { display: grid; justify-items: end; } .jg .jg-tope { padding-inline: max(14px, calc(50% - 400px)); }

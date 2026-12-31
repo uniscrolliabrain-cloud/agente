@@ -4,6 +4,12 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Espacio de juegos: copiar conversaciones y guardar dibujos
+
+- En los chats con Maya y Gonzo se copia cada mensaje, y al final la conversación entera con quién dice cada cosa. Quien dirige también la copia al leer los chats de todos.
+- Se pueden pegar textos de hasta 30.000 letras (antes se cortaban en 4.000). Si no cabe todo, avisa.
+- Cada dibujo se copia, se descarga o se guarda en Drive, en la carpeta «Descargas».
+
 ### Espacio de juegos: la portada baja como un muro
 
 - Al bajar salen los 27 cursos con su portada en grande, el mundo de Nácar y Aérea y una lista de lo que hay dentro del juego. Tocar un curso lo abre. Al volver, sigues por donde ibas.

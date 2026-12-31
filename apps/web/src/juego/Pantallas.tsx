@@ -6,18 +6,22 @@ import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, t
 import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
+import { conversacion, Copiar } from "./Copiar";
 import { CARAS, Dibujo, Globo, hora } from "./Piezas";
 
 export interface Charla { messages: ChatMessage[]; streaming: boolean; streamBuf: string; sendDisabled?: boolean; error: string | null; send: (texto: string) => boolean | void; cancel: () => void }
 const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Prueba otra vez.";
 
-function Escribir({ pista, texto, cambia, envia, parado, para }: { pista: string; texto: string; cambia: (t: string) => void; envia: () => void; parado: boolean; para?: (() => void) | undefined }) {
-  return (
+/** Lo que cabe en un mensaje. El servidor guarda hasta 32.000 letras. */
+const CABE = 30_000, CABE_FAMILIA = 1000;
+function Escribir({ pista, texto, cambia, envia, parado, para, cabe = CABE }: { cabe?: number; pista: string; texto: string; cambia: (t: string) => void; envia: () => void; parado: boolean; para?: (() => void) | undefined }) {
+  return <>
+    {texto.length >= cabe && <p className="jg-suave jg-tope" role="status">Has llegado al máximo de un mensaje. Si has pegado algo más largo, falta el final: mándalo en dos veces.</p>}
     <form className="jg-escribir" onSubmit={(e: FormEvent) => { e.preventDefault(); if (!parado && texto.trim()) envia(); }}>
-      <textarea rows={1} value={texto} maxLength={4000} placeholder={pista} aria-label={pista} onChange={(e) => cambia(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+      <textarea rows={1} value={texto} maxLength={cabe} placeholder={pista} aria-label={pista} onChange={(e) => cambia(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
       {para ? <button type="button" aria-label="Parar" onClick={para}><Square size={17} fill="currentColor" /></button> : <button type="submit" aria-label="Enviar" disabled={parado || !texto.trim()}><SendHorizontal size={20} /></button>}
     </form>
-  );
+  </>;
 }
 /** Baja al final cuando llega algo nuevo. */
 function useFinal(cambia: unknown) { const fin = useRef<HTMLDivElement>(null); useEffect(() => { fin.current?.scrollIntoView({ block: "end" }); }, [cambia]); return fin; }
@@ -32,7 +36,7 @@ export function Familia({ casa, fallo, anotar }: { casa: Casa | null; fallo: str
   return <>
     <div className="jg-hilo" role="log" aria-label="Chat">{casa && !casa.mensajes.length && <p className="jg-suave">Este chat es solo vuestro. Escribe el primero.</p>}{casa?.mensajes.map((m) => <Globo key={m.id} m={m} casa={casa} />)}<div ref={fin} /></div>
     {(mal || fallo) && <p className="jg-fallo" role="alert">{mal || fallo}</p>}
-    <Escribir pista="Escribe un mensaje" texto={texto} cambia={(t) => setTexto(t.slice(0, 1000))} envia={() => void envia()} parado={enviando || !casa} />
+    <Escribir pista="Escribe un mensaje" texto={texto} cabe={CABE_FAMILIA} cambia={setTexto} envia={() => void envia()} parado={enviando || !casa} />
   </>;
 }
 
@@ -62,12 +66,14 @@ export function Hablar({ quien, charla, hilo, listo, idea, gastada, frase }: { q
   const [texto, setTexto] = useState(idea), nombre = quien === "maya" ? "Maya" : "Gonzo", mensajes = listo ? charla.messages : [], dibujos = useDibujos(listo ? hilo : null, charla.streaming), fin = useFinal(`${mensajes.length}/${charla.streamBuf.length}/${dibujos.map((d) => d.estado).join()}`);
   useEffect(() => { if (idea) gastada(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const envia = (t = texto) => { if (charla.send(t.trim()) !== false) setTexto(""); };
-  const suyo = (id: string, contenido: string) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} /></div></div>;
+  const suyo = (id: string, contenido: string, entero = true) => <div key={id} className="jg-globo"><span className="jg-cara" style={{ width: 34, height: 34 }}><img src={CARAS[quien]} alt="" /></span><div className="jg-dice"><Markdown text={contenido} />{entero && <Copiar texto={contenido} />}</div></div>;
+  const todo = conversacion(mensajes.map((m) => ({ role: m.role, texto: m.content })), "Yo", nombre);
   return <>
     <div className="jg-hilo" role="log" aria-label={`Charla con ${nombre}`} aria-busy={charla.streaming}>
       {!mensajes.length && !charla.streaming && <div className="jg-hola"><img src={CARAS[quien]} alt="" /><h2>{nombre}</h2>{frase && <p>{frase}</p>}{EMPEZAR[quien].map((t) => <button key={t} type="button" onClick={() => setTexto(t)}>{t}</button>)}</div>}
-      {conDibujos(mensajes, dibujos).map((m) => "dibujo" in m ? <Dibujo key={m.dibujo.id} d={m.dibujo} /> : m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
-      {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf) : <p className="jg-suave" role="status">{nombre} está pensando…</p>)}
+      {conDibujos(mensajes, dibujos).map((m) => "dibujo" in m ? <Dibujo key={m.dibujo.id} d={m.dibujo} /> : m.role === "user" ? <div key={m.id} className="jg-globo" data-mio><div><p>{m.content}</p><Copiar texto={m.content} /></div></div> : m.role === "assistant" && m.content ? suyo(m.id, m.content) : null)}
+      {listo && charla.streaming && (charla.streamBuf ? suyo("ahora", charla.streamBuf, false) : <p className="jg-suave" role="status">{nombre} está pensando…</p>)}
+      {todo && !charla.streaming && <div className="jg-copias jg-todo"><Copiar texto={todo}>Copiar toda la conversación</Copiar></div>}
       <div ref={fin} />
     </div>
     {listo && charla.error && <p className="jg-fallo" role="alert">{charla.error}</p>}
@@ -108,7 +114,7 @@ export function Vigilar({ avisos, visto }: { avisos: Aviso[]; visto: (id: string
   // El aviso se da por leído cuando su chat se abre de verdad.
   const atiende = async (a: Aviso) => { const p = personas?.find((x) => x.id === a.persona); if (a.chat && !(p && await abre(p, a.chat))) return; visto(a.id); };
   const abre = async (p: ChatsDe, id: string): Promise<boolean> => { setMal(""); try { const c = await leeChat(p.id, id); setAbierto({ title: c.title, de: p.nombre, mensajes: conDibujos(c.messages.flatMap((m) => typeof m.content === "string" && m.content && (m.role === "user" || m.role === "assistant") ? [{ ...(m.id ? { id: m.id } : {}), role: m.role, texto: m.content }] : []), c.dibujos ?? []) }); return true; } catch (e) { setMal(dicho(e)); return false; } };
-  if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => "dibujo" in m ? <Dibujo key={i} d={m.dibujo} /> : <div key={i} className="jg-globo" data-mio={m.role === "user" || undefined}><div className={m.role === "user" ? undefined : "jg-dice"}>{m.role === "user" ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}</div>;
+  if (abierto) return <div className="jg-hilo"><button type="button" className="jg-accion" onClick={() => setAbierto(null)}><ArrowLeft size={17} aria-hidden="true" />{abierto.de}: {abierto.title}</button>{abierto.mensajes.map((m, i) => "dibujo" in m ? <Dibujo key={i} d={m.dibujo} /> : <div key={i} className="jg-globo" data-mio={m.role === "user" || undefined}><div className={m.role === "user" ? undefined : "jg-dice"}>{m.role === "user" ? <p>{m.texto}</p> : <Markdown text={m.texto} />}</div></div>)}<div className="jg-copias jg-todo"><Copiar texto={conversacion(abierto.mensajes.flatMap((m) => "dibujo" in m ? [] : [m]), abierto.de, "La IA")}>Copiar toda la conversación</Copiar></div></div>;
   return (
     <div className="jg-hoja">
       <p>Solo lo ve quien dirige. Lo de otra persona que también dirige no sale aquí. Los archivos están en Drive, en «Compartido conmigo», y sus hojas en Hojas de cálculo.</p>
