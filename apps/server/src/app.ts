@@ -112,7 +112,8 @@ import { completeWithModel, mailToolset } from "./mail/agent.ts";
 import { MAIL_ENTRY, mailEntryRoutes, mailRoutes } from "./mail/routes.ts";
 import { MailService } from "./mail/service.ts";
 import { sheetRoutes } from "./hojas-routes.ts";
-import { LibroDeAgntia } from "./libro.ts";
+import { LibroDeAgntia, visible } from "./libro.ts";
+import { proyectosPreparados } from "./patrimonio/preparados.ts";
 import { libroRoutes } from "./libro-routes.ts";
 import { libroToolset } from "./libro-tools.ts";
 import { estadoInteligencia } from "./engine/cognition/v2/estado.ts";
@@ -1339,7 +1340,10 @@ export async function createApp(
   const patrimonio = hazPatrimonio({ db: tdb, drive, conocimiento: { files }, rag, fichas: () => fichas, quienEs: () => quienEs, complete: completa, neo4j: conNeo4j ? new Neo4j(conNeo4j) : undefined,
     lector: async (tenantId) => { const x = (await agent.tenantConfigForTenant(tenantId))?.knowledgeRecording; return x?.apiKey && x.provider === "google" && (!x.baseUrl || x.baseUrl.replace(/\/+$/, "") === "https://generativelanguage.googleapis.com/v1beta") ? { model: x.model, apiKey: x.apiKey } : null; },
     lleno: (tenantId) => enElTope(db, tenantId), coste: (tenantId, model, usd) => apuntaCoste(db, tenantId, { persona: null, model, usd }), capacidades: () => agent.capabilities.list(), chats: (owner, texto) => searchChats(tdb, owner, { texto }),
-    avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave) });
+    avisa: (owner, titulo, texto, clave) => agent.notify(owner, titulo, texto, undefined, clave),
+    // PROYECTOS_V1 - lo del libro que ve cada persona, y los proyectos ya escritos en clientes/<empresa>/proyectos.
+    paginas: async (q, ids) => { const a = await libro.abre(), ve = visible(await isFounderIdentity(q.owner, q.tenantId)); return new Map(ids.flatMap((id) => { const p = a?.porId.get(id); return p && ve(p) ? [[id, { titulo: p.titulo, resumen: p.resumen }] as const] : []; })); },
+    preparados: (tenantId) => proyectosPreparados(tenantId, [process.env.AGENTE_CLIENTS_DIR ?? "clientes", join(dirname(fileURLToPath(import.meta.url)), "../../../clientes")]) });
   // EMPRESA_EN_LA_CABEZA_V1 - lo que dicen hoy las fichas y las herramientas para abrirlas: iguales para todos los agentes.
   const libro = new LibroDeAgntia(); // EL_LIBRO_V1
   const companyTools: NonNullable<typeof agent.companyTools> = async (scope, owner, signal, personaId) => (await Promise.all([

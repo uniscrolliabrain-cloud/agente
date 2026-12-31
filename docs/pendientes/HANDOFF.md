@@ -39,6 +39,8 @@
 
 Pruebas que lo guardan: `apps/web/tests/acciones-y-salidas.test.ts`, `tests/papelera-archivos.test.ts`. Normas de las piezas nuevas: [05-NORMAS](../manual/ux-estilo/05-NORMAS.md).
 
+**31-12-2026, Proyectos.** La app Proyectos usa ya Patrimonio: tablero, documentos, decisiones, apps y El libro ([manual](../manual/PATRIMONIO.md#proyectos)). Este trabajo viene preparado como proyecto en [agntiapro.md](../../clientes/agntia/proyectos/agntiapro.md): cuando el fundador lo ponga, la lista viva es la de la app. Los agentes que trabajan desde fuera no la ven todavía y siguen esta.
+
 ## En curso
 
 Nada a medias.
