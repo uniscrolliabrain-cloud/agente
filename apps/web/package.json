@@ -13,6 +13,7 @@
     "@anam-ai/js-sdk": "4.31.0",
     "@embedpdf/pdfium": "2.15.1",
     "@embedpdf/react-pdf-viewer": "2.15.1",
+    "@nuancelabs/js-sdk": "0.44.0",
     "@tiptap/extension-image": "3.35.3",
     "@tiptap/extension-table": "3.35.3",
     "@tiptap/pm": "3.35.3",

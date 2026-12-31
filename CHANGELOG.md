@@ -4,6 +4,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Podcast: entrevista con cara, voces con efectos y entrega al editor (sin probar con Nuance real ni con un móvil)
+
+- En el menú, «Podcast». «Entrevista»: se escribe el briefing y el texto, una cara pregunta en inglés y se graba a los dos por separado. «Solo mi voz»: hablar o cantar.
+- Cada voz lleva su volumen, sonido de estudio, efectos y autotune. La grabación original no se toca.
+- «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
+- Falta poner `NUANCE_API_KEY` en el servidor. Solo la abre quien dirige.
+
 ### Espacio de juegos: llamada de la familia (sin probar con móviles ni voces reales)
 
 - Llamada de grupo desde Mundo o Chat. Cada uno mueve su retrato con su propia voz. En pequeño sigue abierta mientras se juega.

@@ -82,6 +82,7 @@ import { voiceModelRoutes } from "./asistente-modelos.ts";
 import { callsRoutes } from "./calls.ts";
 import { modelVoice } from "./voz-modelos.ts";
 import { vozDirectaKey, vozDirectaRoutes } from "./voz-directa.ts";
+import { podcastRoutes } from "./podcast.ts";
 import { giftEntryRoutes, giftRoutes } from "./gift.ts";
 import { worldRoutes } from "./worlds.ts";
 import { createElia, eliaRoutes } from "./elia.ts";
@@ -2287,6 +2288,9 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     ...(options.callsFetch ? { fetch: options.callsFetch } : {}) }));
   // VOZ_DIRECTA_V1 - probar voces que conversan solas. Solo el fundador; cada petición vuelve a comprobarlo.
   app.route("/api/voz-directa", vozDirectaRoutes({ key: vozDirectaKey(), allowed: (ctx) => isFounder(ctx as AppCtx),
+    notes: async ({ tenantId, owner }, input) => cognitionV2?.tenants.has(tenantId) ? cognitionV2.voiceNotes(await cognitionV2.identity(tenantId, owner, owner, "chat"), input) : null }));
+  // PODCAST_V1 - la entrevista con cara, con contexto de Fast en cada turno. Solo el fundador; cada petición vuelve a comprobarlo.
+  app.route("/api/podcast", podcastRoutes({ key: process.env.NUANCE_API_KEY?.trim() || undefined, allowed: (ctx) => isFounder(ctx as AppCtx),
     notes: async ({ tenantId, owner }, input) => cognitionV2?.tenants.has(tenantId) ? cognitionV2.voiceNotes(await cognitionV2.identity(tenantId, owner, owner, "chat"), input) : null }));
   // GITHUB_CHAT_V1 - la cuenta la conecta la persona; el token se queda en Composio.
   app.get("/api/github/status", async (c) => c.json(await github.status(c.get("owner"))));

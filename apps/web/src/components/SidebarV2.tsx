@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   MessageSquareText,
+  Mic,
   PanelsTopLeft,
   PanelLeftClose,
   Plus,
@@ -43,7 +44,7 @@ import type { ModeloAppId } from "@agente/domain/modelos-chat";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "libro" | "patrimonio" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "elia" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | ModuloId | ModeloAppId;
+export type AppView = "today" | "libro" | "patrimonio" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "agenda" | "gaming" | "elia" | "correo" | "hojas" | "drive" | "docs" | "pdf" | "perfil" | "podcast" | ModuloId | ModeloAppId;
 
 interface Props {
   preferenceOwner?:PreferenceOwner;
@@ -138,6 +139,7 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   // COMMAND_CENTER_VIEW_V1 - la entrada que abre la empresa al arrancar.
   { id: "today", label: "Centro de mando", icon: Gauge },
   { id: "command-studio", label: "Estudio", icon: PanelsTopLeft },
+  { id: "podcast", label: "Podcast", icon: Mic },
   { id: "chat", label: "Chat", icon: MessageSquareText },
   { id: "agenda", label: "Agenda", icon: CalendarDays },
   // ESPACIO_V1 - la página de cada persona con su cuenta. Drive, documentos, hojas, PDF y correo van arriba, en «Mi espacio».

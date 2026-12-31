@@ -20,9 +20,10 @@ export interface Receta { nombre: string; voz?: string | undefined; fx: VozFxGua
 interface Props {
   fx: VozFxGuardado; onFx(fx: VozFxGuardado): void; /** Sin voz base es tu propia voz. */ voz?: string | undefined; onVoz?(id: string): void; voces: readonly { id: string; nombre: string }[];
   mias: readonly Receta[]; onMias(m: Receta[]): void; sonido(): Promise<{ ctx: AudioContext; sale: AudioNode } | null>; habla(voz: string, texto: string, s: AbortSignal): Promise<ReadableStream<Uint8Array> | null>; frase: string;
+  /** Un trozo de algo ya grabado, para mover los mandos mientras suena. */ toma?: (() => Promise<AudioBuffer>) | undefined;
 }
 
-export function MandosVoz({ fx, onFx, voz, onVoz, voces, mias, onMias, sonido, habla, frase }: Props) {
+export function MandosVoz({ fx, onFx, voz, onVoz, voces, mias, onMias, sonido, habla, frase, toma }: Props) {
   const [grupo, setGrupo] = useState<Grupo>("Voz"), [texto, setTexto] = useState(frase), [bucle, setBucle] = useState(true), [suena, setSuena] = useState<Fuente | "grabando" | null>(null), [carga, setCarga] = useState(false), [aviso, setAviso] = useState(""), [nombre, setNombre] = useState(""), [cascos, setCascos] = useState(false);
   const oye = useRef<Escucha | null>(null), hechas = useRef(new Map<string, AudioBuffer>()), corte = useRef<AbortController | null>(null), onda = useRef<HTMLCanvasElement>(null), vivo = useRef(true), fxRef = useRef(fx); fxRef.current = fx;
   const todo = completa(fx), pon = (cambio: Partial<typeof todo>) => { const n = resume({ ...todo, ...cambio }); onFx(n); };
@@ -56,10 +57,11 @@ export function MandosVoz({ fx, onFx, voz, onVoz, voces, mias, onMias, sonido, h
   return (
     <div className="fp-voz">
       <div className="fp-oir">
-        <div className="fp-onda" data-on={suena !== null || undefined}><canvas ref={onda} aria-hidden="true" /><span role="status">{carga ? "Preparando la voz…" : suena === "grabando" ? "Grabando… habla ahora" : suena === "directo" ? "Te oyes en directo" : suena ? "Mueve los mandos: lo oyes cambiar" : voz ? "Dale a escuchar y mueve los mandos" : "Grábate y mueve los mandos"}</span></div>
+        <div className="fp-onda" data-on={suena !== null || undefined}><canvas ref={onda} aria-hidden="true" /><span role="status">{carga ? "Preparando la voz…" : suena === "grabando" ? "Grabando… habla ahora" : suena === "directo" ? "Te oyes en directo" : suena ? "Mueve los mandos: lo oyes cambiar" : voz || toma ? "Dale a escuchar y mueve los mandos" : "Grábate y mueve los mandos"}</span></div>
         {voz && <label className="ws-field"><span>Qué dice</span><textarea rows={2} maxLength={240} value={texto} onChange={(ev) => setTexto(ev.target.value)} /></label>}
         <div className="fp-botones">
           {voz && <button type="button" className="ws-soft-btn" disabled={carga} onClick={() => (suena === "frase" ? oye.current?.para() : dice())}>{suena === "frase" ? <Square size={18} /> : <Play size={18} />}{suena === "frase" ? "Parar" : "Escuchar"}</button>}
+          {toma && <button type="button" className="ws-soft-btn" onClick={() => (suena === "frase" ? oye.current?.para() : hace(async () => (await abre()).suena(await toma(), bucle)))}>{suena === "frase" ? <Square size={18} /> : <Play size={18} />}{suena === "frase" ? "Parar" : "Oír la toma"}</button>}
           <button type="button" className="ws-soft-btn" onClick={() => { if (suena === "directo") oye.current?.para(); else if (!cascos) setCascos(true); else hace(async () => (await abre()).directo()); }}>{suena === "directo" ? <Square size={18} /> : <Headphones size={18} />}{suena === "directo" ? "Parar" : "Tu voz en directo"}</button>
           <button type="button" className="ws-soft-btn" onClick={() => { if (suena === "grabando") oye.current?.finGraba(); else if (suena === "grabado") oye.current?.para(); else hace(async () => (await abre()).graba()); }}>{suena === "grabando" || suena === "grabado" ? <Square size={18} /> : <Mic size={18} />}{suena === "grabando" ? "Ya está" : suena === "grabado" ? "Parar" : "Grábate"}</button>
         </div>

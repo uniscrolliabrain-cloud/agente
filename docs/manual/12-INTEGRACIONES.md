@@ -76,6 +76,8 @@ El [servidor](../../apps/server/src/calls.ts) no entrega las llaves: devuelve au
 - Se cuelga sola a la media hora o a los tres minutos sin que nadie hable. Lo hablado sale hacia el proveedor de esa voz; aquí solo se guarda lo que pasa por el chat.
 - El coste que enseña es minutos por tarifa, aproximado.
 
+**Podcast.** `PODCAST_V1`. Nuance Labs pone la cara que entrevista. Qué se envía, qué se guarda y los topes, en [PODCAST](PODCAST.md).
+
 Es independiente de las sesiones duraderas de `engine/voice-v2`, que siguen sin conectarse a ninguna ruta, y de las llamadas telefónicas de Vapi.
 
 ## Comprobaciones

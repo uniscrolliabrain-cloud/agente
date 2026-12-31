@@ -27,6 +27,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "drive", // /api/drive: archivos privados de cada persona (ESPACIO_V1).
   "docs", // los documentos de /api/drive, estén en la carpeta que estén (MI_ESPACIO_V1).
   "pdf", // los PDF de /api/drive (MI_ESPACIO_V1).
+  "podcast", // /api/podcast: la entrevista solo la abre quien dirige; lo grabado se queda en el aparato (PODCAST_V1).
   "perfil", // /api/perfil y /api/cuenta: su página, el muro y su acceso (ESPACIO_V1).
   ...MODULO_IDS, // /api/fichas (FICHAS_V1).
   ...MODELO_APP_IDS, // /api/modelos: los chats de cada persona (MODELOS_CHAT_V1).
@@ -69,6 +70,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   docs: "Documentos",
   pdf: "PDF",
   perfil: "Perfil y cuenta",
+  podcast: "Podcast",
   ...(Object.fromEntries(MODULO_IDS.map((id) => [id, MODULOS[id].nombre])) as Record<ModuloId, string>),
   ...(Object.fromEntries(APPS_MODELO.map((a) => [a.id, a.nombre])) as Record<ModeloAppId, string>),
   whatsapp: "Comunicación",
