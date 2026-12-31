@@ -6,6 +6,7 @@ import { hear, speech } from "../api/calls";
 import { apiFetch } from "../api/client";
 import { enGrupo } from "../lib/en-grupo";
 import { juntaAgentes, paraQuien } from "./grupo-reglas";
+import { miniEco } from "../voz-fx/cadena";
 import { VozSala } from "../workspaces/world-studio-v1/live/voz-sala";
 
 /** Una sala fija por espacio: el servidor ya separa las de cada empresa. */
@@ -26,7 +27,7 @@ export class Grupo {
   private pensando: Quien | null = null; private fallo = "";
   constructor(private readonly yo: { id: string; nombre: string }, private readonly cambia: (v: Vista) => void) {
     this.voz = new VozSala(SALA, this.me, undefined, {
-      sale: (de, context) => { const oye = this.oido(de, context); oye.connect(context.destination); return oye; },
+      sale: (de, context) => { const oye = this.oido(de, context); oye.connect(Object.values(AGENTE_VOZ).includes(de) ? miniEco(context, context.destination) : context.destination); return oye; },
       // Lo mío solo se mira, no suena: si no, me oiría a mí.
       micro: (micro, context) => { context.createMediaStreamSource(micro).connect(this.oido(this.me, context)); },
       dicho: (audio) => { this.cola = this.cola.then(() => this.dicho(audio)).catch(() => undefined); },

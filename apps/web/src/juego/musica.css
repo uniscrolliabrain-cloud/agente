@@ -1,0 +1,22 @@
+/* MUSICA_LLAMADA_V1 - el reproductor flota encima de los botones de la llamada. */
+.mus { display: contents; }
+.live-call footer:has(.mus) { gap: 14px; }
+.mus [data-suena] svg { color: #c9a6ff; }
+.mus-caja { position: fixed; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom)); translate: -50%; z-index: 3; box-sizing: border-box; width: min(340px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid rgba(200, 170, 255, .28); border-radius: 22px; background: #180e2e; color: #f6f1ff; box-shadow: 0 18px 50px -14px #000; text-align: left; }
+.mus-caja > div { display: flex; align-items: center; gap: 8px; }
+.mus-caja p { flex: 1; min-width: 0; margin: 0; } .mus-caja :is(b, small) { display: block; } .mus-caja b { overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; } .mus-caja small { margin-top: 2px; font-size: 14px; color: #cbbfe4; }
+.mus-caja.mus-caja.mus-caja.mus-caja button { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(160, 110, 255, .26); color: inherit; box-shadow: none; cursor: pointer; }
+.mus-caja label { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; color: #cbbfe4; } .mus-caja input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #a06eff; }
+.jg-llamada[data-chica] .mus { display: none; }
+@media (max-height: 520px) { .mus-caja { bottom: 84px; } }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aire { gap: 6px; margin-top: 12px; padding: 4px; border-radius: 16px; background: rgba(160, 110, 255, .14); }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aire button { flex: 1; width: auto; height: 44px; border-radius: 12px; background: none; font-size: 15px; font-weight: 650; }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aire [aria-pressed="true"] { background: #7a3ff0; color: #fff; }
+/* En el chat sale de la cabecera; en el juego, de su botón junto a «Construir». */
+[data-donde="chat"] .mus-caja { top: calc(68px + env(safe-area-inset-top)); bottom: auto; z-index: 40; }
+.ws-root .cz-centro .mus-abre { position: absolute; z-index: 7; top: 13px; left: 158px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--cz-obra); color: var(--cz-obra-t); pointer-events: auto; }
+.cz-centro .mus-caja { position: absolute; top: 64px; bottom: auto; left: 13px; translate: none; z-index: 14; width: min(320px, calc(100% - 26px)); max-height: calc(100% - 76px); overflow: auto; pointer-events: auto; }
+@container marco (max-width: 470px) { .ws-root .cz-centro .mus-abre { left: 62px; } }
+@container marco (max-width: 200px) { .cz-centro .mus { display: none; } }
+@media (max-width: 420px) { .jg-cabeza:has(.mus) { gap: 4px; } .jg-cabeza:has(.mus) .jg-icono { width: 40px; } }
+@container marco (max-width: 300px) { .ws-root .cz-centro .mus-abre { top: 16px; left: 60px; width: 36px; height: 36px; } .cz-centro .mus-caja b { white-space: normal; } }

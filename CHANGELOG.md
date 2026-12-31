@@ -4,6 +4,25 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Música en El Mundo: en el chat, en las llamadas y jugando (sin probar en un móvil real)
+
+- Un botón con una nota abre el mismo reproductor pequeño al hablar con Maya o Gonzo, por escrito o en llamada, y dentro del juego: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada suena la movida, y baja sola cuando alguien habla.
+- Tres canciones nuevas de la casa que entran con todo desde el principio. También se ponen las que se hayan subido en ese aparato.
+- En el juego, «Otra canción» entra enseguida.
+- Las voces de Maya y Gonzo en las llamadas llevan un eco muy pequeño, como de habitación. Las de las personas no cambian.
+
+### Espacio de juegos: la portada baja como un muro
+
+- Al bajar salen los 27 cursos con su portada en grande, el mundo de Nácar y Aérea y una lista de lo que hay dentro del juego. Tocar un curso lo abre. Al volver, sigues por donde ibas.
+- El menú lateral tiene su botón en la portada y no se va al bajar.
+
+### Espacio de juegos: copiar conversaciones y guardar dibujos
+
+- En los chats con Maya y Gonzo se copia cada mensaje, y al final la conversación entera con quién dice cada cosa. Quien dirige también la copia al leer los chats de todos.
+- Se pueden pegar textos de hasta 30.000 letras (antes se cortaban en 4.000). Si no cabe todo, avisa.
+- Cada dibujo se copia, se descarga o se guarda en Drive, en la carpeta «Descargas».
+- Gonzo también hace dibujos. Comparte con Maya el filtro para menores y los ocho por persona y día.
+
 ### Drive: una foto pequeña en cada archivo
 
 - Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.

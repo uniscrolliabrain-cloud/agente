@@ -5,6 +5,7 @@ import { leeRetratos, type Casa, type Quien, type Retrato } from "../api/juego";
 import { anima, type Rasgos } from "../lib/cara-viva";
 import { RETRATOS } from "./caras";
 import { AGENTE_VOZ, AGENTES, Grupo, type Vista } from "./grupo";
+import Musica from "./Musica";
 import { CARAS } from "./Piezas";
 
 /** Un retrato que se mueve con lo que diga `onda`. Si el aparato no puede, se ve quieto. */
@@ -18,7 +19,7 @@ export function CaraViva({ foto, rasgos, onda, nombre }: { foto: string; rasgos:
   return quieto ? <img src={foto} alt={nombre} /> : <canvas key={foto} ref={canvas} width={440} height={440} role="img" aria-label={nombre} />;
 }
 
-export default function Llamada({ casa, cierra }: { casa: Casa; cierra: () => void }) {
+export default function Llamada({ casa, jugando, cierra }: { casa: Casa; /** El juego ya lleva su música. */ jugando: boolean; cierra: () => void }) {
   const [vista, setVista] = useState<Vista>({ gente: [], agentes: [], pensando: null, fallo: "" }), [retratos, setRetratos] = useState<Retrato[]>([]), [chica, setChica] = useState(false), [callado, setCallado] = useState(false);
   const yo = casa.personas.find((p) => p.id === casa.yo), grupo = useRef<Grupo | null>(null), raiz = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -49,6 +50,7 @@ export default function Llamada({ casa, cierra }: { casa: Casa; cierra: () => vo
       {vista.agentes.length > 0 && <p className="jg-llamada-nota">Para hablarle, di su nombre: «{AGENTES[vista.agentes[0]!]}, ¿jugamos?»</p>}
       <div className="jg-invita">{(["maya", "gonzo"] as Quien[]).map((q) => <button key={q} type="button" aria-pressed={vista.agentes.includes(q)} onClick={() => grupo.current?.invita(q)}><img src={CARAS[q]} alt="" />{vista.agentes.includes(q) ? `Quitar a ${AGENTES[q]}` : `Traer a ${AGENTES[q]}`}</button>)}</div>
       <footer>
+        {vista.agentes.length > 0 && !jugando && <Musica llamada habla={() => Boolean(raiz.current?.querySelector("[data-habla]"))} />}
         <button type="button" aria-pressed={callado} aria-label={callado ? "Activar mi micro" : "Silenciar mi micro"} onClick={() => { setCallado(!callado); grupo.current?.calla(!callado); }}>{callado ? <MicOff size={24} /> : <Mic size={24} />}</button>
         <button type="button" className="jg-cuelga" aria-label="Salir de la llamada" onClick={cierra}><PhoneOff size={26} /></button>
         <button type="button" aria-label={chica ? "Ver la llamada grande" : "Hacerla pequeña y seguir jugando"} onClick={() => setChica(!chica)}>{chica ? <Maximize2 size={22} /> : <Minimize2 size={22} />}</button>

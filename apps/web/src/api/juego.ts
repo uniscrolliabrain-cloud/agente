@@ -30,7 +30,7 @@ export const leeDibujos = (hilo: string) => apiFetch<{ dibujos: Creacion[] }>(`/
 export const leeAgente = (quien: Quien) => apiFetch<Agente>(`/api/juego/casa/agentes/${quien}`);
 export const guardaAgente = (quien: Quien, agente: Agente) => apiFetch<Agente>(`/api/juego/casa/agentes/${quien}`, { method: "PUT", body: agente });
 export const leeChats = () => apiFetch<{ personas: ChatsDe[] }>("/api/juego/chats");
-export const leeChat = (persona: string, chat: string) => apiFetch<{ title: string; messages: { id?: string; role?: string; content?: unknown }[]; dibujos?: Creacion[] }>(`/api/juego/chats/${encodeURIComponent(persona)}/${encodeURIComponent(chat)}`);
+export const leeChat = (persona: string, chat: string) => apiFetch<{ title: string; quien: Quien; messages: { id?: string; role?: string; content?: unknown }[]; dibujos?: Creacion[] }>(`/api/juego/chats/${encodeURIComponent(persona)}/${encodeURIComponent(chat)}`);
 
 /** CURSOS_JUEGO_V1 - los cursos de Gonzo y por dónde va quien mira. El camino de cada persona es solo suyo. */
 export interface CursoEnLista { n: number; slug: string; titulo: string; lema: string; total: number; hechos: number }

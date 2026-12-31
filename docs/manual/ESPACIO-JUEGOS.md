@@ -30,6 +30,8 @@ La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que 
 
 Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Gonzo; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
 
+La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los cursos en grande, primero el que se tiene abierto y al final los acabados; Nácar y Aérea; y «Dentro del juego», que dice dónde está cada cosa. Al volver sigue por donde se dejó. Algo nuevo en el espacio tiene que verse también aquí.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
@@ -42,7 +44,9 @@ Antes de llamar al modelo se mira lo escrito (`apps/server/src/juego-cuidado.ts`
 
 Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITION_V2_TENANTS`. Aparte de dibujar, no tienen herramientas de correo, archivos de empresa ni tareas.
 
-Maya hace dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, Maya no tiene la herramienta.
+Maya y Gonzo hacen dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día entre los dos y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, ninguno tiene la herramienta.
+
+Copiar y guardar (`COPIAR_JUEGO_V1`, `apps/web/src/juego/Copiar.tsx`): cada mensaje tiene «Copiar» y al final del chat está «Copiar toda la conversación», que pone quién dice cada cosa y conserva el código tal cual. Un dibujo se copia (siempre como PNG), se descarga o se guarda en la carpeta «Descargas» del Drive de quien toca; si no existe, se crea. En un mensaje caben 30.000 letras: el servidor guarda hasta 32.000.
 
 ### Los cursos de Gonzo (`CURSOS_JUEGO_V1`)
 
@@ -97,3 +101,11 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - El cuidado del menor (`juego-cuidado.ts`) se mira antes de preguntar al modelo y otra vez en la respuesta.
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
+
+## Música y eco
+
+- El botón de la nota abre el mismo reproductor (`apps/web/src/juego/Musica.tsx`) en el chat con Maya o Gonzo, en las llamadas y en el juego 3D: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada, movida.
+- En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones, que sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
+- En el juego los mandos mueven la banda sonora de siempre (`apps/web/src/dj/banda.ts`). «Movida» hace que pida canciones con energía en cualquier sitio, menos si se habla con calma. Con el juego abierto, la música de la llamada se calla.
+- Las canciones son las de la casa y las que haya subido la persona en ese aparato. No se descarga nada.
+- En las llamadas, la voz de Maya y Gonzo lleva un eco de habitación pequeña (`miniEco`, en `apps/web/src/voz-fx/cadena.ts`). Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.
