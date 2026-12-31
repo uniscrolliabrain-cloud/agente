@@ -1,0 +1,107 @@
+// Mundo 10 de Luau Academy: jugadores y experiencia. Players, Humanoid, leaderstats y una interfaz sencilla.
+import type { Mundo } from "./juego-academia-tipos.ts";
+
+export const MUNDO_10: Mundo = {
+  id: "m10", n: 10, titulo: "Jugadores y experiencia", lema: "Players, Humanoid y una interfaz sencilla", icono: "users", color: "#e06bd6",
+  lecciones: [
+    {
+      id: "m10-l1", mundo: "m10", titulo: "Players y PlayerAdded", objetivo: "Detectar cuándo entra un jugador con el servicio Players.",
+      competencia: "luau.players",
+      guion: "El juego tiene que saber quién entra. El servicio Players te dice quién está jugando y te avisa con PlayerAdded cuando llega alguien nuevo.",
+      ejercicios: [
+        { id: "m10-l1-e1", tipo: "opcion", competencia: "luau.players", pregunta: "¿Qué evento avisa cuando entra un jugador?",
+          opciones: ["Players.PlayerAdded", "Players.PlayerRemoving", "part.Touched"], respuesta: "Players.PlayerAdded",
+          pistas: ["Added significa «añadido».", "Se escucha en el servicio Players."],
+          explicacion: "PlayerAdded salta cuando un jugador entra a la partida.", correcto: "¡Eso es!", incorrecto: "PlayerAdded es el aviso de que llega un jugador." },
+        { id: "m10-l1-e2", tipo: "predecir", competencia: "luau.players", pregunta: "¿Cuándo se imprime Entró?",
+          codigo: `local Players = game:GetService("Players")
+Players.PlayerAdded:Connect(function(jugador)
+  print("Entró")
+end)`, opciones: ["Cuando un jugador entra en el juego", "Cada segundo", "Nada más abrir el juego, antes de entrar nadie"], respuesta: "Cuando un jugador entra en el juego",
+          pistas: ["PlayerAdded escucha la entrada.", "La función solo se ejecuta cuando ocurre el evento."],
+          explicacion: "La función conectada a PlayerAdded se ejecuta cuando entra un jugador.", correcto: "¡Bien!", incorrecto: "PlayerAdded solo salta cuando entra un jugador." },
+        { id: "m10-l1-e3", tipo: "huecos", competencia: "luau.players", pregunta: "Completa para escuchar la entrada de jugadores.",
+          codigo: "Players.____:Connect(function(jugador)\n  print(jugador.Name)\nend)", opciones: ["PlayerAdded", "PlayerRemoving", "print"], respuesta: "PlayerAdded",
+          pistas: ["Quieres reaccionar cuando alguien entra.", "Added es «añadido»."],
+          explicacion: "Players.PlayerAdded:Connect(...).", correcto: "¡Eso es!", incorrecto: "Para cuando entra alguien se usa PlayerAdded." },
+      ],
+    },
+    {
+      id: "m10-l2", mundo: "m10", titulo: "Humanoid: mover al personaje", objetivo: "Cambiar propiedades del Humanoid como WalkSpeed o JumpHeight.",
+      competencia: "luau.humanoid",
+      guion: "Cada personaje tiene un Humanoid: la parte que le permite caminar, saltar y tener vida. Si cambias su WalkSpeed, cambias la velocidad con la que corre.",
+      ejercicios: [
+        { id: "m10-l2-e1", tipo: "opcion", competencia: "luau.humanoid", pregunta: "¿Qué es el Humanoid de un personaje?",
+          opciones: ["La parte que le permite caminar, saltar y tener vida.", "El nombre del jugador.", "Una pieza decorativa del mapa."], respuesta: "La parte que le permite caminar, saltar y tener vida.",
+          pistas: ["Está dentro del personaje.", "Cambiar WalkSpeed lo hace más rápido."],
+          explicacion: "El Humanoid controla el movimiento y la vida del personaje.", correcto: "¡Eso es!", incorrecto: "El Humanoid permite caminar, saltar y tener vida." },
+        { id: "m10-l2-e2", tipo: "predecir", competencia: "luau.humanoid", pregunta: "¿Qué número se muestra?",
+          codigo: `humanoid.WalkSpeed = 24
+print(humanoid.WalkSpeed)`, opciones: ["24", "16", "8"], respuesta: "24",
+          pistas: ["Se acaba de guardar 24.", "print lee la misma propiedad."],
+          explicacion: "WalkSpeed queda en 24 y print muestra 24.", correcto: "¡Bien!", incorrecto: "Se guardó 24 en WalkSpeed y print muestra ese valor." },
+        { id: "m10-l2-e3", tipo: "escribir", competencia: "luau.humanoid", pregunta: "Escribe una línea que ponga la velocidad de caminar en 20.",
+          respuesta: ["humanoid.WalkSpeed = 20"],
+          pistas: ["Usa humanoid.WalkSpeed.", "El número es 20."],
+          explicacion: "humanoid.WalkSpeed = 20.", correcto: "¡Perfecto!", incorrecto: "Debe ser humanoid.WalkSpeed = 20." },
+      ],
+    },
+    {
+      id: "m10-l3", mundo: "m10", titulo: "leaderstats: el marcador", objetivo: "Crear un marcador de monedas con la carpeta leaderstats y un IntValue.",
+      competencia: "luau.leaderstats",
+      guion: "¿Quieres que tus monedas salgan arriba en la lista de jugadores? Se hace con una carpeta llamada leaderstats. Dentro pones un IntValue con el nombre Monedas.",
+      ejercicios: [
+        { id: "m10-l3-e1", tipo: "opcion", competencia: "luau.leaderstats", pregunta: "¿Qué hace la carpeta leaderstats dentro de un jugador?",
+          opciones: ["Muestra sus valores en el marcador de la lista de jugadores.", "Le da velocidad extra.", "Cierra el juego."], respuesta: "Muestra sus valores en el marcador de la lista de jugadores.",
+          pistas: ["Es la carpeta que lee Roblox para el marcador.", "Dentro van valores como monedas."],
+          explicacion: "leaderstats es la carpeta que Roblox usa para enseñar el marcador.", correcto: "¡Eso es!", incorrecto: "leaderstats pone los valores en el marcador de jugadores." },
+        { id: "m10-l3-e2", tipo: "verdad", competencia: "luau.leaderstats", pregunta: "¿Verdadero o falso? leaderstats es una carpeta que se mete dentro del jugador.",
+          opciones: ["Verdadero", "Falso"], respuesta: "Verdadero",
+          pistas: ["Es un objeto Folder.", "Su Parent es el jugador."],
+          explicacion: "leaderstats es una carpeta hija del jugador.", correcto: "¡Exacto!", incorrecto: "Sí: es una carpeta dentro del jugador." },
+        { id: "m10-l3-e3", tipo: "huecos", competencia: "luau.leaderstats", pregunta: "Completa para crear un valor entero de monedas.",
+          codigo: "local monedas = Instance.new(\"____\")", opciones: ["IntValue", "Part", "Player"], respuesta: "IntValue",
+          pistas: ["Guarda un número entero.", "Empieza por I."],
+          explicacion: "Instance.new(\"IntValue\") crea un valor entero.", correcto: "¡Eso es!", incorrecto: "Para un número entero se usa IntValue." },
+      ],
+    },
+    {
+      id: "m10-l4", mundo: "m10", titulo: "Una interfaz sencilla", objetivo: "Reconocer ScreenGui, TextLabel y cómo se enseña información en pantalla.",
+      competencia: "luau.interfaz",
+      guion: "Además del mundo, puedes poner texto en la pantalla: puntos, vidas, un aviso. Se hace con una interfaz. Primero una capa, luego un texto dentro.",
+      ejercicios: [
+        { id: "m10-l4-e1", tipo: "opcion", competencia: "luau.interfaz", pregunta: "¿Qué es un ScreenGui?",
+          opciones: ["Una capa de interfaz que se ve en la pantalla del jugador.", "Una pieza del mapa.", "Un tipo de moneda."], respuesta: "Una capa de interfaz que se ve en la pantalla del jugador.",
+          pistas: ["Screen significa pantalla.", "Dentro van botones y textos."],
+          explicacion: "ScreenGui es el contenedor de la interfaz que se dibuja sobre la pantalla.", correcto: "¡Eso es!", incorrecto: "ScreenGui es la capa de interfaz en pantalla." },
+        { id: "m10-l4-e2", tipo: "parejas", competencia: "luau.interfaz", pregunta: "Une cada objeto con lo que es.",
+          parejas: [["ScreenGui", "capa de interfaz"], ["TextLabel", "texto en pantalla"], ["IntValue", "número entero"]],
+          pistas: ["ScreenGui contiene la interfaz.", "TextLabel muestra letras."],
+          explicacion: "ScreenGui es la capa, TextLabel el texto e IntValue el número entero.", correcto: "¡Eso es!", incorrecto: "TextLabel es el texto y ScreenGui la capa que lo contiene." },
+        { id: "m10-l4-e3", tipo: "escribir", competencia: "luau.interfaz", pregunta: "Escribe una línea que cree un TextLabel llamado etiqueta.",
+          respuesta: ["local etiqueta = Instance.new(\"TextLabel\")"],
+          pistas: ["Usa Instance.new con TextLabel.", "La variable se llama etiqueta."],
+          explicacion: "local etiqueta = Instance.new(\"TextLabel\").", correcto: "¡Perfecto!", incorrecto: "Debe ser local etiqueta = Instance.new(\"TextLabel\")." },
+      ],
+    },
+  ],
+  reto: {
+    id: "m10-reto", mundo: "m10", titulo: "Reto del Mundo 10", objetivo: "Dar vida al jugador: entrada, movimiento y marcador.",
+    competencia: "luau.players",
+    guion: "Reto del Mundo 10: jugadores que entran y dejan su marca. Si lo sacas, el Mundo 10 es tuyo.",
+    ejercicios: [
+      { id: "m10-reto-e1", tipo: "opcion", competencia: "luau.humanoid", pregunta: "¿Qué propiedad cambias para hacer que el personaje corra más rápido?",
+        opciones: ["humanoid.WalkSpeed", "humanoid.Parent", "parte.Transparency"], respuesta: "humanoid.WalkSpeed",
+        pistas: ["WalkSpeed es la velocidad de caminar.", "Transparency solo cambia si se ve."],
+        explicacion: "WalkSpeed controla la velocidad al caminar.", correcto: "¡Eso es!", incorrecto: "WalkSpeed es la velocidad de caminar." },
+      { id: "m10-reto-e2", tipo: "verdad", competencia: "luau.leaderstats", pregunta: "¿Verdadero o falso? leaderstats se coloca dentro del jugador para mostrar su marcador.",
+        opciones: ["Verdadero", "Falso"], respuesta: "Verdadero",
+        pistas: ["Es una carpeta hija del jugador.", "Roblox la lee para el marcador."],
+        explicacion: "leaderstats va dentro del jugador y muestra sus valores.", correcto: "¡Bien!", incorrecto: "leaderstats se mete dentro del jugador." },
+      { id: "m10-reto-e3", tipo: "escribir", competencia: "luau.players", pregunta: "Escribe una línea que obtenga el servicio Players.",
+        respuesta: ["local Players = game:GetService(\"Players\")"],
+        pistas: ["Usa game:GetService.", "Pide el servicio Players."],
+        explicacion: "local Players = game:GetService(\"Players\").", correcto: "¡Reto conseguido! El Mundo 10 es tuyo.", incorrecto: "Debe ser local Players = game:GetService(\"Players\")." },
+    ],
+  },
+};

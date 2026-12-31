@@ -31,8 +31,8 @@ const buena = (e: Ejercicio): unknown => {
 test("el currículo está entero, sin respuestas filtradas y con todos los nodos que se enseñan", () => {
   assert.deepEqual(MUNDOS.map((m) => m.n), Array.from({ length: 14 }, (_, i) => i));
   const jugables = MUNDOS.filter((m) => !m.pronto);
-  assert.deepEqual(jugables.map((m) => m.id), ["m0", "m1", "m2", "m3"]);
-  assert.equal(jugables.flatMap((m) => m.lecciones).length, 22);
+  assert.deepEqual(jugables.map((m) => m.id), Array.from({ length: 14 }, (_, i) => `m${i}`));
+  assert.equal(jugables.flatMap((m) => m.lecciones).length, 62);
   assert.equal(new Set(MUNDOS.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])]).flatMap((l) => l.ejercicios.map((e) => e.id))).size, EJERCICIOS.size);
   assert.ok(EJERCICIOS.size >= 60);
   for (const m of MUNDOS) {
@@ -227,7 +227,7 @@ test("acabar los mundos abre el siguiente y da las insignias que tocan", async (
   for (const l of ["m0-l1", "m0-l2", "m0-l3", "m0-l4"]) await cursa(l);
   let v = (await pide("hijo", "/academia")).json;
   assert.equal(v.mundos[1].nodos[0].estado, "ahora", "el Mundo 1 ya está abierto");
-  assert.equal(v.mundos[5].nodos[0].estado, "bloqueado", "los mundos que faltan no se abren solos");
+  assert.equal(v.mundos[5].nodos[0].estado, "bloqueado", "los mundos siguientes no se abren solos");
   await cursa("m0-reto");
   v = (await pide("hijo", "/academia")).json;
   assert.equal(v.insignias.find((i: any) => i.id === "mundo-0").ganada, true);

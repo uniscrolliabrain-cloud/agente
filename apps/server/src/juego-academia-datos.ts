@@ -7,6 +7,16 @@ import { MUNDO_0 } from "./juego-academia-m0.ts";
 import { MUNDO_1 } from "./juego-academia-m1.ts";
 import { MUNDO_2 } from "./juego-academia-m2.ts";
 import { MUNDO_3 } from "./juego-academia-m3.ts";
+import { MUNDO_4 } from "./juego-academia-m4.ts";
+import { MUNDO_5 } from "./juego-academia-m5.ts";
+import { MUNDO_6 } from "./juego-academia-m6.ts";
+import { MUNDO_7 } from "./juego-academia-m7.ts";
+import { MUNDO_8 } from "./juego-academia-m8.ts";
+import { MUNDO_9 } from "./juego-academia-m9.ts";
+import { MUNDO_10 } from "./juego-academia-m10.ts";
+import { MUNDO_11 } from "./juego-academia-m11.ts";
+import { MUNDO_12 } from "./juego-academia-m12.ts";
+import { MUNDO_13 } from "./juego-academia-m13.ts";
 
 export type { Formato, Ejercicio, Leccion, Mundo } from "./juego-academia-tipos.ts";
 
@@ -28,23 +38,52 @@ export const COMPETENCIAS: Readonly<Record<string, string>> = {
   "luau.booleanos": "true y false",
   "luau.operaciones": "Sumar, restar y multiplicar",
   "luau.comparaciones": "Comparar valores",
+  "luau.if": "Decisiones con if",
+  "luau.else": "Dos caminos con else",
+  "luau.elseif": "Elegir entre varios caminos",
+  "luau.logica": "Combinar condiciones",
+  "luau.while": "Repetir con while",
+  "luau.for": "Contar con for",
+  "luau.bucles": "Controlar un bucle",
+  "luau.espera": "Esperar sin colgar el juego",
+  "luau.funcion": "Crear funciones",
+  "luau.parametros": "Pasar datos a una función",
+  "luau.return": "Devolver un resultado",
+  "luau.llamar": "Llamar y reutilizar",
+  "luau.tabla": "Listas y tablas",
+  "luau.indice": "Índices y recorrer listas",
+  "luau.diccionario": "Diccionarios",
+  "luau.inventario": "Inventarios con tablas",
+  "luau.instance": "Crear objetos con Instance.new",
+  "luau.propiedades": "Cambiar propiedades",
+  "luau.parent": "Poner objetos en el mundo",
+  "luau.evento": "Eventos con Connect",
+  "luau.plataforma": "Plataformas que cambian",
+  "luau.moneda": "Recoger monedas",
+  "luau.checkpoint": "Punto de control",
+  "luau.mecanica": "Combinar una mecánica",
+  "luau.players": "Jugadores con Players",
+  "luau.humanoid": "Mover al personaje",
+  "luau.leaderstats": "Marcador con leaderstats",
+  "luau.interfaz": "Interfaz sencilla",
+  "luau.modulo": "ModuleScript",
+  "luau.require": "Reutilizar con require",
+  "luau.orden": "Nombres y orden",
+  "luau.errores": "Leer errores sin miedo",
+  "luau.cliente": "Cliente y servidor",
+  "luau.remoto": "RemoteEvent",
+  "luau.validar": "Validar en el servidor",
+  "luau.seguro": "Juego seguro",
+  "luau.plan": "Planear un juego",
+  "luau.construir": "Construir por pasos",
+  "luau.probar": "Probar y depurar",
+  "luau.publicar": "Publicar y cuidar",
 };
 
-/** Los mundos que aún no tienen lecciones se ven en el mapa como «Próximamente». */
-export const MUNDOS_PRÓXIMOS: readonly Mundo[] = [
-  { id: "m4", n: 4, titulo: "Decisiones", lema: "if, else y puertas con llave", icono: "split", color: "#ff8a4c", pronto: true, lecciones: [] },
-  { id: "m5", n: 5, titulo: "Repetir tareas", lema: "while, for y cuenta atrás", icono: "repeat", color: "#f2c94c", pronto: true, lecciones: [] },
-  { id: "m6", n: 6, titulo: "Funciones", lema: "Recetas que se llaman cuando quieres", icono: "function", color: "#54d6a0", pronto: true, lecciones: [] },
-  { id: "m7", n: 7, titulo: "Tablas", lema: "Listas e inventarios", icono: "table", color: "#39c6e8", pronto: true, lecciones: [] },
-  { id: "m8", n: 8, titulo: "Objetos y eventos", lema: "Instance, .Touched y Connect en Roblox", icono: "blocks", color: "#5b8cff", pronto: true, lecciones: [] },
-  { id: "m9", n: 9, titulo: "Construir mecánicas", lema: "Plataformas, monedas y checkpoints", icono: "wrench", color: "#9a6bff", pronto: true, lecciones: [] },
-  { id: "m10", n: 10, titulo: "Jugadores y experiencia", lema: "Players, Humanoid y una interfaz sencilla", icono: "users", color: "#e06bd6", pronto: true, lecciones: [] },
-  { id: "m11", n: 11, titulo: "Código organizado", lema: "ModuleScript, require y orden", icono: "folder", color: "#f06b8a", pronto: true, lecciones: [] },
-  { id: "m12", n: 12, titulo: "Multijugador y seguridad", lema: "Cliente, servidor y RemoteEvent", icono: "shield", color: "#4fd0c0", pronto: true, lecciones: [] },
-  { id: "m13", n: 13, titulo: "Proyecto final", lema: "Tu primer juego de Roblox", icono: "rocket", color: "#ffc75a", pronto: true, lecciones: [] },
+export const MUNDOS: readonly Mundo[] = [
+  MUNDO_0, MUNDO_1, MUNDO_2, MUNDO_3, MUNDO_4, MUNDO_5, MUNDO_6, MUNDO_7,
+  MUNDO_8, MUNDO_9, MUNDO_10, MUNDO_11, MUNDO_12, MUNDO_13,
 ];
-
-export const MUNDOS: readonly Mundo[] = [MUNDO_0, MUNDO_1, MUNDO_2, MUNDO_3, ...MUNDOS_PRÓXIMOS];
 
 /** Todos los ejercicios por su número, para corregir sin fiarse de lo que manda el aparato. */
 export const EJERCICIOS: ReadonlyMap<string, Ejercicio> = new Map(

@@ -139,7 +139,7 @@ function Clase({ sesion, yendo, mal, hablar, alPausar, responde, alSeguir }: {
     </div>
   );
 }
-const vistaMundo = (s: SesionAcademia) => ({ m0: 0, m1: 1, m2: 2, m3: 3 } as Record<string, number>)[s.mundo] ?? s.mundo;
+const vistaMundo = (s: SesionAcademia) => Number(s.mundo.replace(/^m/, "")) || 0;
 
 function Fin({ fin, yendo, alSeguir, alMapa }: { fin: FinAcademia; yendo: boolean; alSeguir: () => void; alMapa: () => void }) {
   return (
@@ -153,7 +153,7 @@ function Fin({ fin, yendo, alSeguir, alMapa }: { fin: FinAcademia; yendo: boolea
         <li><b>{fin.pistas}</b><small>pistas</small></li>
       </ul>
       <section><h2>Lo que has practicado</h2><ul className="ac-comps">{fin.competencias.map((c) => <li key={c.id} data-estado={c.estado}><b>{c.nombre}</b><small>{ESTADO[c.estado]}</small></li>)}</ul></section>
-      {fin.siguiente ? <button type="button" className="jg-boton" disabled={yendo} onClick={alSeguir}><Play size={19} fill="currentColor" aria-hidden="true" />{yendo ? "Abriendo…" : `Siguiente: ${fin.siguiente.titulo}`}</button> : <p className="jg-suave">Has acabado todo lo que hay abierto por ahora. Los demás mundos llegarán.</p>}
+      {fin.siguiente ? <button type="button" className="jg-boton" disabled={yendo} onClick={alSeguir}><Play size={19} fill="currentColor" aria-hidden="true" />{yendo ? "Abriendo…" : `Siguiente: ${fin.siguiente.titulo}`}</button> : <p className="jg-suave">Has acabado Luau Academy. Ya puedes crear tus propios juegos con Gonzo.</p>}
       <button type="button" className="jg-accion" onClick={alMapa}><ArrowLeft size={17} aria-hidden="true" />Volver al mapa</button>
     </div>
   );
