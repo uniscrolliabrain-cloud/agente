@@ -1,5 +1,6 @@
 // PROYECTOS_V2 - los proyectos de la empresa y las oportunidades guardadas.
 import { useEffect, useRef, useState } from "react";
+import { txt, txtDato } from "../../i18n";
 import { FolderKanban, Plus, Search } from "lucide-react";
 import { ApiError, apiFetch, captureSession } from "../../api/client";
 import { createProject, deleteProject } from "../../api/projects";
@@ -15,7 +16,7 @@ import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 
 type Parte = "marcha" | "terminados" | "oportunidades";
-const PARTES: readonly [Parte, string][] = [["marcha", "En marcha"], ["terminados", "Terminados"], ["oportunidades", "Oportunidades"]];
+const PARTES: readonly [Parte, string][] = [["marcha", txt("En marcha")], ["terminados", txt("Terminados")], ["oportunidades", txt("Oportunidades")]];
 const ended = (p: PortfolioProject) => p.status === "completed" || p.status === "archived";
 const when = (at: string) => Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString("es-ES", { dateStyle: "medium" }) : "";
 
@@ -27,7 +28,7 @@ export default function LivePortfolio() {
   const [selected, setSelected] = useState<string | null>(bridge?.target?.view === "projects" ? bridge.target.id : null);
   useEffect(() => {
     const controller = new AbortController(); if (!request.quiet) setState("loading");
-    if (!session.session?.tenantId || !session.isCurrent()) { setState("error"); setError("No he podido confirmar tu empresa."); return; }
+    if (!session.session?.tenantId || !session.isCurrent()) { setState("error"); setError(txt("No he podido confirmar tu empresa.")); return; }
     const tenant = session.session.tenantId, suffix = request.cursor ? "?" + new URLSearchParams(request.cursor).toString() : "";
     void apiFetch<unknown>("/api/portfolio/projects" + suffix, { signal: controller.signal }).then((raw) => {
       const page = validatePortfolioPage(raw, tenant); if (controller.signal.aborted || !session.isCurrent()) return;
@@ -36,7 +37,7 @@ export default function LivePortfolio() {
     }).catch((e) => {
       const denied = e instanceof ApiError && e.status === 403;
       if (controller.signal.aborted || !session.isCurrent() || (request.quiet && !denied)) return;
-      setRows([]); setSelected(null); setCursor(null); setState("error"); setError(denied ? "No tienes permiso para ver los proyectos." : "Ahora mismo no puedo leer los proyectos.");
+      setRows([]); setSelected(null); setCursor(null); setState("error"); setError(denied ? txt("No tienes permiso para ver los proyectos.") : txt("Ahora mismo no puedo leer los proyectos."));
     });
     return () => controller.abort();
   }, [request, session]);
@@ -51,27 +52,27 @@ export default function LivePortfolio() {
   );
   return (
     <Pantalla className="es-root">
-      <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={null} />
-      <nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav>
+      <Cabecera title={txt("Proyectos")} star onBack={() => bridge?.go("apps")} action={null} />
+      <nav className="es-tabs" aria-label={txt("Qué ver")}>{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav>
       <div className="es-body">
-        {(parte === "oportunidades" || rows.length > 0) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar oportunidades" : "Buscar proyectos"} aria-label="Buscar" /></label>}
+        {(parte === "oportunidades" || rows.length > 0) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={parte === "oportunidades" ? txt("Buscar oportunidades") : txt("Buscar proyectos")} aria-label={txt("Buscar")} /></label>}
         {parte === "oportunidades" ? <LeadShelf query={query} />
-          : state === "error" ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => refresh(false)}>Probar otra vez</button></div>
-          : state === "loading" && !rows.length ? <p className="pz-quiet" role="status">Abriendo…</p>
+          : state === "error" ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => refresh(false)}>{txt("Probar otra vez")}</button></div>
+          : state === "loading" && !rows.length ? <p className="pz-quiet" role="status">{txt("Abriendo…")}</p>
           : <>
-            {shown.map((p) => row(p, [projectStatus(p.status), when(p.updatedAt)].filter(Boolean).join(" · ")))}
-            {!shown.length && <div className="pz-empty">{part.length ? <p>No encuentro nada con eso.</p> : parte === "terminados" ? <p>Aún no hay proyectos terminados.</p> : <><h2>Tu primer proyecto</h2><p>Reúne en un sitio las notas y lo que entrega tu equipo.</p><button type="button" className="pz-main" onClick={() => setAdding(true)}><Plus size={18} /> Nuevo proyecto</button></>}</div>}
-            {cursor && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? "Un momento…" : "Ver más antiguos"}</button></div>}
+            {shown.map((p) => row(p, [txtDato(projectStatus(p.status) ?? ""), when(p.updatedAt)].filter(Boolean).join(" · ")))}
+            {!shown.length && <div className="pz-empty">{part.length ? <p>{txt("No encuentro nada con eso.")}</p> : parte === "terminados" ? <p>{txt("Aún no hay proyectos terminados.")}</p> : <><h2>{txt("Tu primer proyecto")}</h2><p>{txt("Reúne en un sitio las notas y lo que entrega tu equipo.")}</p><button type="button" className="pz-main" onClick={() => setAdding(true)}><Plus size={18} /> {" "}{txt("Nuevo proyecto")}</button></>}</div>}
+            {cursor && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? txt("Un momento…") : txt("Ver más antiguos")}</button></div>}
           </>}
       </div>
-      {parte !== "oportunidades" && state !== "error" && <Acciones nombre="tus proyectos" crear={{ dice: "Nuevo proyecto", haz: () => setAdding(true) }} cosas={shown.map((p) => ({ id: p.id, nombre: p.name, detalle: projectStatus(p.status) ?? "" }))}
-        editar={(id) => setSelected(id)} borrar={{ aviso: () => "Se borra el proyecto con sus notas. No se puede recuperar.", haz: async (id) => { await deleteProject(id); setRows((l) => l.filter((p) => p.id !== id)); } }}
-        enviar={(id) => { const p = rows.find((x) => x.id === id)!; return { titulo: p.name, texto: `Proyecto «${p.name}». ${projectStatus(p.status) ?? ""}. Último cambio, ${when(p.updatedAt)}.` }; }} />}
+      {parte !== "oportunidades" && state !== "error" && <Acciones nombre={txt("tus proyectos")} crear={{ dice: txt("Nuevo proyecto"), haz: () => setAdding(true) }} cosas={shown.map((p) => ({ id: p.id, nombre: p.name, detalle: txtDato(projectStatus(p.status) ?? "") }))}
+        editar={(id) => setSelected(id)} borrar={{ aviso: () => txt("Se borra el proyecto con sus notas. No se puede recuperar."), haz: async (id) => { await deleteProject(id); setRows((l) => l.filter((p) => p.id !== id)); } }}
+        enviar={(id) => { const p = rows.find((x) => x.id === id)!; return { titulo: p.name, texto: txt("Proyecto «{nombre}». {estado}. Último cambio, {cambio}.", { nombre: p.name, estado: txtDato(projectStatus(p.status) ?? ""), cambio: when(p.updatedAt) }) }; }} />}
       {adding && <Nuevo onClose={() => setAdding(false)} onDone={() => { setAdding(false); setParte("marcha"); setQuery(""); refresh(true); }} />}
       {detail && <Hoja title={detail.name} onClose={() => setSelected(null)}>
         <ProjectContent key={detail.id} id={detail.id} name={detail.name} revision={detail.updatedAt} onChanged={() => refresh(true)} onLeave={() => setSelected(null)} />
-        {(() => { const same = matchingProjects(projectPortfolio(detail), directory); return same.length > 0 && <section className="cu-part"><h3>Del mismo cliente</h3><div className="pz-wrap">{same.map((p) => <button key={p.ref.id} type="button" className="pz-second" onClick={() => setSelected(p.ref.id)}>{p.name}</button>)}</div></section>; })()}
-        <p className="pz-quiet">Creado el {when(detail.createdAt)}. Último cambio, {when(detail.updatedAt)}.</p>
+        {(() => { const same = matchingProjects(projectPortfolio(detail), directory); return same.length > 0 && <section className="cu-part"><h3>{txt("Del mismo cliente")}</h3><div className="pz-wrap">{same.map((p) => <button key={p.ref.id} type="button" className="pz-second" onClick={() => setSelected(p.ref.id)}>{p.name}</button>)}</div></section>; })()}
+        <p className="pz-quiet">{txt("Creado el")}{" "}{when(detail.createdAt)}{txt(". Último cambio,")}{" "}{when(detail.updatedAt)}.</p>
       </Hoja>}
     </Pantalla>
   );
@@ -81,15 +82,15 @@ function Nuevo({ onClose, onDone }: { onClose: () => void; onDone: () => void })
   const add = async () => {
     if (busy || !name.trim() || !session.isCurrent()) return; setBusy(true); setBad("");
     try { await createProject({ name: name.trim(), ...(about.trim() ? { description: about.trim() } : {}) }); if (session.isCurrent()) onDone(); }
-    catch { if (session.isCurrent()) { setBad("No se ha podido confirmar. Mira si ya sale en la lista antes de volver a crearlo."); setBusy(false); } }
+    catch { if (session.isCurrent()) { setBad(txt("No se ha podido confirmar. Mira si ya sale en la lista antes de volver a crearlo.")); setBusy(false); } }
   };
   return (
-    <Hoja title="Nuevo proyecto" onClose={onClose}>
+    <Hoja title={txt("Nuevo proyecto")} onClose={onClose}>
       <form className="cu-part" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <label className="pz-field"><span>Nombre</span><input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} required /></label>
-        <label className="pz-field"><span>De qué va</span><textarea rows={3} maxLength={4000} value={about} onChange={(e) => setAbout(e.target.value)} /></label>
+        <label className="pz-field"><span>{txt("Nombre")}</span><input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} required /></label>
+        <label className="pz-field"><span>{txt("De qué va")}</span><textarea rows={3} maxLength={4000} value={about} onChange={(e) => setAbout(e.target.value)} /></label>
         {bad && <p className="pz-error" role="alert">{bad}</p>}
-        <button type="submit" className="pz-main" disabled={busy || !name.trim()}>{busy ? "Creando…" : "Crear proyecto"}</button>
+        <button type="submit" className="pz-main" disabled={busy || !name.trim()}>{busy ? txt("Creando…") : txt("Crear proyecto")}</button>
       </form>
     </Hoja>
   );

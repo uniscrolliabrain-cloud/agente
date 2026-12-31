@@ -135,6 +135,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El chat, las llamadas y el asistente salen en inglés con `?idioma=en` (los textos visibles; las palabras que reconoce la voz no cambian); en español no cambia nada.
 - El correo, WhatsApp, el teléfono y las comunicaciones salen en inglés con `?idioma=en`; en español no cambia nada.
 - Drive, las hojas de cálculo y el explorador de archivos salen en inglés con `?idioma=en`; en español no cambia nada.
+- Las fichas y la cartera salen en inglés con `?idioma=en`; los estados guardados se traducen solo al mostrarlos y en español no cambia nada.
 
 ### El juego abre siempre tu mundo
 
