@@ -12,10 +12,11 @@ import "../piel-v1/cuadros.css";
 
 const ICONOS: Record<HerramientaId, typeof Box> = { navegador: Compass, motion: Sparkles, escena: Box, personaje: PersonStanding, imagen: Image, musica: Music, web: PanelsTopLeft, guion: ScrollText, pizarra: StickyNote, sonido: AudioLines, marca: Palette, nodos: Network };
 // AGNTIA_RENDER_V1 - se trabaja aquí mismo. El visor 3D pesa: solo se baja al entrar.
+const Clips = lazy(() => import("../../dj/Clips")); // CLIPS_V1
 const Render3D = lazy(() => import("./render/Render3D"));
 const HERRAMIENTA = new Map(HERRAMIENTAS.map((h) => [h.id, h]));
 export default function Estudio() {
-  const bridge = useAppBridge(), [v, setV] = useState<VistaEstudio | null>(null), [bad, setBad] = useState(""), [again, setAgain] = useState(0), [busy, setBusy] = useState<HerramientaId | null>(null), [render, setRender] = useState<"" | "puede" | "abierto">("");
+  const bridge = useAppBridge(), [v, setV] = useState<VistaEstudio | null>(null), [bad, setBad] = useState(""), [again, setAgain] = useState(0), [busy, setBusy] = useState<HerramientaId | null>(null), [render, setRender] = useState<"" | "puede" | "abierto">(""), [clips, setClips] = useState(false);
   useEffect(() => { const c = new AbortController(); portada3d(c.signal).then(() => setRender((r) => r || "puede"), () => undefined); return () => c.abort(); }, [again]);
   useEffect(() => {
     let active = true; setBad("");
@@ -32,18 +33,20 @@ export default function Estudio() {
   };
   const recent = [...(v?.proyectos ?? [])].sort((a, b) => b.cambiado.localeCompare(a.cambiado)).slice(0, 6);
   const puerta = render && <button type="button" className="cu-card" onClick={() => setRender("abierto")}><span className="es-icon"><Box size={22} /></span><b>Render 3D</b><small>Monta piezas en 3D, tú o tus agentes, y hazlas en Blender</small></button>;
+  const sonidos = <button type="button" className="cu-card" onClick={() => setClips(true)}><span className="es-icon"><AudioLines size={22} /></span><b>Clips de sonido</b><small>Súbelos aquí y úsalos en la mesa de DJ y en El Mundo</small></button>;
+  if (clips) return <Pantalla className="es-root"><Cabecera title="Clips de sonido" star={false} onBack={() => setClips(false)} action={null} /><div className="es-body"><Suspense fallback={<p className="pz-quiet" role="status">Abriendo…</p>}><Clips /></Suspense></div></Pantalla>;
   if (render === "abierto") return <Suspense fallback={<p className="pz-quiet" style={{ padding: 24 }} role="status">Abriendo Render 3D…</p>}><Render3D onBack={() => setRender("puede")} /></Suspense>;
   return (
     <Pantalla className="es-root cu-wide">
       <Cabecera title="Estudio" star onBack={() => bridge?.go("apps")} action={null} />
       <div className="es-body">
-        {!v && puerta && <div className="cu-cards">{puerta}</div>}
+        {!v && <div className="cu-cards">{puerta}{sonidos}</div>}
         {bad && (v ? <p className="pz-error" role="alert">{bad}</p> : <div className="pz-empty"><p role="alert">{bad}</p><button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>Probar otra vez</button></div>)}
         {!v && !bad && <p className="pz-quiet" role="status">Abriendo…</p>}
         {v && <>
           {recent.length > 0 && <><h2 className="cu-title">Sigue donde lo dejaste</h2>{recent.map((p) => { const I = ICONOS[p.herramienta]; return <div className="es-row" key={p.id}><button type="button" onClick={() => enter(p.id)}><span className="es-icon"><I size={20} /></span><span><b>{p.nombre}</b><small>{HERRAMIENTA.get(p.herramienta)?.nombre} · {new Date(p.cambiado).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</small></span></button></div>; })}</>}
           <h2 className="cu-title">Crea algo</h2>
-          <div className="cu-cards">{puerta}{HERRAMIENTAS.map((h) => { const I = ICONOS[h.id], off = h.id === "navegador" && !v.puede.navegador; return (
+          <div className="cu-cards">{puerta}{sonidos}{HERRAMIENTAS.map((h) => { const I = ICONOS[h.id], off = h.id === "navegador" && !v.puede.navegador; return (
             <button key={h.id} type="button" className="cu-card" disabled={off || busy !== null} aria-busy={busy === h.id} onClick={() => void start(h.id)}><span className="es-icon"><I size={22} /></span><b>{h.nombre}</b><small>{busy === h.id ? "Abriendo…" : h.que}</small>{off && <span className="cu-tag" data-warn>En preparación</span>}</button>); })}</div>
         </>}
       </div>
