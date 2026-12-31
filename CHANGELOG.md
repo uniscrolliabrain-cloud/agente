@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Materias en el muro del espacio de juegos
+
+- El muro admite otras materias, además de los juegos: carruseles de consejos y entradas cortas que se abren en una ventanita, con una pregunta para comprobar. Se turnan solas.
+- Puede haber contenido hecho y guardado que todavía no sale.
+
 ### Curso de DJ y música mezclada en El Mundo (sin probar en un móvil real ni con la voz real)
 
 - «Aprender DJ», en el menú, en el muro, en los cursos y en el reproductor de música: 8 partes y 18 clases, desde cero.
