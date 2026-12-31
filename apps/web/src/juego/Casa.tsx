@@ -144,6 +144,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
   return (
     <div className="jg-mundo" ref={caja} onScroll={(e) => { bajado.current = e.currentTarget.scrollTop; }}>
       <header className="jg-marca">
+        <button type="button" className="jg-icono jg-movil" aria-label="Abrir el menú lateral" onClick={menu}><Menu size={21} /></button>
         <button type="button" className="jg-logo" aria-label="Abrir menú" onClick={menu}><BrandMark size={44} /></button>
         <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>{gente.length > 2 ? "Nuestro mundo, todos juntos" : "Nuestro mundo, tú y yo"}</p></div>
         <button type="button" className="jg-icono" aria-label={pendientes ? "Avisos sin leer" : nuevo ? "Mensajes nuevos" : "Mensajes"} onClick={() => ir(pendientes ? "vigilar" : "familia")}><Bell size={21} />{(nuevo || pendientes) && <i />}</button>

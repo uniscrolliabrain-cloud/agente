@@ -12,6 +12,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 ### Espacio de juegos: la portada baja como un muro
 
 - Al bajar salen los 27 cursos con su portada en grande, el mundo de Nácar y Aérea y una lista de lo que hay dentro del juego. Tocar un curso lo abre. Al volver, sigues por donde ibas.
+- El menú lateral tiene su botón en la portada y no se va al bajar.
 
 ### Drive: una foto pequeña en cada archivo
 
