@@ -5,7 +5,7 @@ import { apiFetch, captureSession, isRealSession } from "../../api/client";
 import { listLeads } from "../../api/leads";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useAppBridge } from "../../lib/app-bridge";
-import { validatePortfolioPage } from "../../workspaces/cartera-v1/live-portfolio-model";
+import { listaProyectos } from "../../api/proyectos";
 import { validateDocumentPage } from "../../workspaces/documents-explorer/live-document-model";
 import { SectionHeader } from "../../workspaces/command-center-editorial/components/EditorialStates";
 import { latestChanges, type Change } from "./company-changes";
@@ -20,7 +20,7 @@ export default function CompanyChanges() {
   const load = async (signal?: AbortSignal) => {
     if (!live || !tenant) return;
     const [projects, documents, leads] = await Promise.allSettled([
-      apiFetch<unknown>("/api/portfolio/projects", { signal }).then((r) => validatePortfolioPage(r, tenant).items),
+      listaProyectos(signal).then((r) => r.proyectos.map((p) => ({ id: p.id, name: p.nombre, createdAt: p.creada, updatedAt: p.cambiada }))),
       apiFetch<unknown>("/api/documents", { signal }).then((r) => validateDocumentPage(r, tenant).items),
       listLeads(signal),
     ]);
