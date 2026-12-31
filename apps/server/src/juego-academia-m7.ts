@@ -88,6 +88,28 @@ end`, opciones: ["pan y 2", "2 y pan", "Nada"], respuesta: "pan y 2",
           explicacion: "pairs recorre todas las claves, también las de texto.", correcto: "¡Exacto!", incorrecto: "pairs sí recorre claves de texto." },
       ],
     },
+    {
+      id: "m7-l5", mundo: "m7", titulo: "Repaso: inventario", objetivo: "Leer, cambiar y contar valores de una tabla.",
+      competencia: "luau.inventario",
+      guion: "Vamos a repasar listas y diccionarios con un inventario de aventura.",
+      ejercicios: [
+        { id: "m7-l5-e1", tipo: "predecir", competencia: "luau.inventario", pregunta: "¿Qué se muestra?",
+          codigo: `local inventario = { monedas = 5, pociones = 1 }
+inventario.monedas = inventario.monedas + 3
+print(inventario.monedas)`, opciones: ["8", "5", "3"], respuesta: "8",
+          pistas: ["monedas empieza en 5.", "Se le suman 3."],
+          explicacion: "5 + 3 = 8: se muestra 8.", correcto: "¡Eso es!", incorrecto: "A 5 se le suman 3: quedan 8." },
+        { id: "m7-l5-e2", tipo: "lineas", competencia: "luau.indice", pregunta: "Ordena las líneas para crear la mochila, cambiar la segunda y contar.",
+          piezas: ["print(#mochila)", "local mochila = {\"mapa\", \"llave\"}", "mochila[2] = \"antorcha\""],
+          respuesta: ["local mochila = {\"mapa\", \"llave\"}", "mochila[2] = \"antorcha\"", "print(#mochila)"],
+          pistas: ["Primero se crea la tabla.", "Después se cambia y al final se cuenta."],
+          explicacion: "Crear la mochila, cambiar la posición 2 y mostrar cuántos elementos tiene.", correcto: "¡Bien pensado!", incorrecto: "Primero se crea la tabla; luego se cambia y al final se cuenta." },
+        { id: "m7-l5-e3", tipo: "escribir", competencia: "luau.diccionario", pregunta: "Escribe una línea que cree una tabla llamada equipo con fuerza igual a 5.",
+          respuesta: ["local equipo = { fuerza = 5 }", "local equipo = {fuerza = 5}"],
+          pistas: ["Empieza por local equipo =.", "Dentro de las llaves: fuerza = 5."],
+          explicacion: "local equipo = { fuerza = 5 } crea un diccionario con la clave fuerza.", correcto: "¡Perfecto!", incorrecto: "Debe ser local equipo = { fuerza = 5 }." },
+      ],
+    },
   ],
   reto: {
     id: "m7-reto", mundo: "m7", titulo: "Reto del Mundo 7", objetivo: "Guardar, buscar y recorrer datos en tablas.",

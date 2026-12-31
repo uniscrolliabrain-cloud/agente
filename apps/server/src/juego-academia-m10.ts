@@ -84,6 +84,29 @@ print(humanoid.WalkSpeed)`, opciones: ["24", "16", "8"], respuesta: "24",
           explicacion: "local etiqueta = Instance.new(\"TextLabel\").", correcto: "¡Perfecto!", incorrecto: "Debe ser local etiqueta = Instance.new(\"TextLabel\")." },
       ],
     },
+    {
+      id: "m10-l5", mundo: "m10", titulo: "Repaso: recibir al jugador", objetivo: "Juntar Players, PlayerAdded y la interfaz para saludar al jugador.",
+      competencia: "luau.players",
+      guion: "Vamos a juntar Players, PlayerAdded y un cartel sencillo para recibir a quien entra.",
+      ejercicios: [
+        { id: "m10-l5-e1", tipo: "predecir", competencia: "luau.players", pregunta: "¿Qué texto se muestra al entrar un jugador?",
+          codigo: `local Players = game:GetService("Players")
+Players.PlayerAdded:Connect(function(jugador)
+  print("Hola, " .. jugador.Name)
+end)`, opciones: ["Hola, y el nombre del jugador", "Hola, jugador", "Nada"], respuesta: "Hola, y el nombre del jugador",
+          pistas: ["jugador.Name guarda el nombre de quien entra.", ".. junta textos."],
+          explicacion: "Se junta Hola, con jugador.Name: se muestra el saludo con su nombre.", correcto: "¡Eso es!", incorrecto: "jugador.Name es el nombre real de quien entra." },
+        { id: "m10-l5-e2", tipo: "ordenar", competencia: "luau.players", pregunta: "Ordena las piezas para obtener Players y escuchar PlayerAdded.",
+          piezas: [":Connect(function(jugador)", "local Players = game:GetService(\"Players\")", "  print(\"Bienvenido\")", "Players.PlayerAdded", "end)"],
+          respuesta: ["local Players = game:GetService(\"Players\")", "Players.PlayerAdded", ":Connect(function(jugador)", "  print(\"Bienvenido\")", "end)"],
+          pistas: ["Primero se obtiene el servicio Players.", "Después el evento, Connect y por dentro el print."],
+          explicacion: "Obtener Players, conectar PlayerAdded, mostrar el texto y cerrar.", correcto: "¡Bien pensado!", incorrecto: "Primero Players, luego PlayerAdded:Connect y al final end)." },
+        { id: "m10-l5-e3", tipo: "parejas", competencia: "luau.interfaz", pregunta: "Une cada nombre con lo que es.",
+          parejas: [["Players", "Los jugadores de la partida"], ["Humanoid", "Salud y velocidad del personaje"], ["ScreenGui", "Capa de interfaz en pantalla"], ["TextLabel", "Texto en la pantalla"]],
+          pistas: ["Humanoid va con el personaje.", "TextLabel muestra texto."],
+          explicacion: "Players son los jugadores, Humanoid el cuerpo, ScreenGui la interfaz y TextLabel el texto.", correcto: "¡Bien!", incorrecto: "ScreenGui es la capa y TextLabel el texto de la pantalla." },
+      ],
+    },
   ],
   reto: {
     id: "m10-reto", mundo: "m10", titulo: "Reto del Mundo 10", objetivo: "Dar vida al jugador: entrada, movimiento y marcador.",

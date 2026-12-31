@@ -95,6 +95,31 @@ end`, opciones: ["Dos", "Tres", "Otra"], respuesta: "Dos",
           explicacion: "if tieneLlave and monedas >= 10 then.", correcto: "¡Eso es!", incorrecto: "Para pedir las dos a la vez se usa and." },
       ],
     },
+    {
+      id: "m4-l5", mundo: "m4", titulo: "Repaso: una puerta con llave", objetivo: "Juntar if, else y condiciones para abrir o cerrar una puerta.",
+      competencia: "luau.logica",
+      guion: "Vamos a juntar if, else y condiciones en una puerta con llave. Lee con calma y piensa qué pasa en cada caso.",
+      ejercicios: [
+        { id: "m4-l5-e1", tipo: "predecir", competencia: "luau.logica", pregunta: "¿Qué muestra este código?",
+          codigo: `local llave = true
+local monedas = 8
+if llave and monedas >= 10 then
+  print("Puerta abierta")
+else
+  print("Necesitas más monedas")
+end`, opciones: ["Necesitas más monedas", "Puerta abierta", "Nada"], respuesta: "Necesitas más monedas",
+          pistas: ["Tiene la llave, pero 8 no llega a 10.", "and pide las dos cosas."],
+          explicacion: "Como monedas >= 10 es falso, la condición entera es falsa y entra el else.", correcto: "¡Eso es!", incorrecto: "Con 8 monedas no basta: entra el else." },
+        { id: "m4-l5-e2", tipo: "escribir", competencia: "luau.logica", pregunta: "Escribe la línea que comprueba si la variable llave es verdadera (empieza por if y termina en then).",
+          respuesta: ["if llave then", "if llave == true then"],
+          pistas: ["Empieza por if y acaba en then.", "La condición es la variable llave."],
+          explicacion: "if llave then (o if llave == true then) comprueba si llave es verdadera.", correcto: "¡Perfecto!", incorrecto: "Debe ser if llave then." },
+        { id: "m4-l5-e3", tipo: "parejas", competencia: "luau.else", pregunta: "Une cada palabra con lo que hace.",
+          parejas: [["if", "Empieza una condición"], ["else", "Lo que pasa si no se cumple"], ["elseif", "Otra condición más"], ["end", "Cierra el bloque"]],
+          pistas: ["elseif es como un if de repuesto.", "end siempre va al final del bloque."],
+          explicacion: "if empieza, else es el otro camino, elseif prueba otra condición y end cierra.", correcto: "¡Bien!", incorrecto: "Fíjate: elseif prueba otra condición y else es el otro camino." },
+      ],
+    },
   ],
   reto: {
     id: "m4-reto", mundo: "m4", titulo: "Reto del Mundo 4", objetivo: "Decidir entre caminos y combinar condiciones.",

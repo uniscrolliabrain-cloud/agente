@@ -90,6 +90,30 @@ saludar("jugador")`, opciones: ["2", "1", "0"], respuesta: "2",
           explicacion: "function define, llamarla ejecuta y return devuelve.", correcto: "¡Eso es!", incorrecto: "function define la receta; llamarla la ejecuta." },
       ],
     },
+    {
+      id: "m6-l5", mundo: "m6", titulo: "Repaso: funciones que saludan", objetivo: "Unir función, parámetro y return en funciones cortas.",
+      competencia: "luau.funcion",
+      guion: "Repasamos función, parámetro y return con una receta que suma monedas.",
+      ejercicios: [
+        { id: "m6-l5-e1", tipo: "predecir", competencia: "luau.return", pregunta: "¿Qué se muestra?",
+          codigo: `local function sumar(a, b)
+  return a + b
+end
+local total = sumar(2, 3)
+print(total)`, opciones: ["5", "2", "3"], respuesta: "5",
+          pistas: ["sumar devuelve a + b.", "2 + 3 son 5."],
+          explicacion: "sumar(2, 3) devuelve 5, se guarda en total y se muestra.", correcto: "¡Eso es!", incorrecto: "2 + 3 es 5." },
+        { id: "m6-l5-e2", tipo: "lineas", competencia: "luau.funcion", pregunta: "Ordena las líneas de la función doble y su llamada.",
+          piezas: ["print(doble(4))", "  return n * 2", "local function doble(n)", "end"],
+          respuesta: ["local function doble(n)", "  return n * 2", "end", "print(doble(4))"],
+          pistas: ["Primero se crea la función.", "La llamada va después del end."],
+          explicacion: "Crear la función, devolver n * 2, cerrar y después llamarla.", correcto: "¡Bien pensado!", incorrecto: "La llamada a doble va después del end." },
+        { id: "m6-l5-e3", tipo: "parejas", competencia: "luau.llamar", pregunta: "Une cada palabra con lo que hace.",
+          parejas: [["function", "Crea la función"], ["return", "Devuelve el resultado"], ["end", "Cierra la función"], ["()", "Llama a la función"]],
+          pistas: ["return no muestra: devuelve.", "Los paréntesis van al llamar."],
+          explicacion: "function crea, return devuelve, end cierra y los paréntesis llaman.", correcto: "¡Bien!", incorrecto: "return devuelve el resultado; function crea la función." },
+      ],
+    },
   ],
   reto: {
     id: "m6-reto", mundo: "m6", titulo: "Reto del Mundo 6", objetivo: "Crear, llamar y devolver valores con funciones.",

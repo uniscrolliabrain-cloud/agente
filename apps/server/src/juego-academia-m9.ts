@@ -91,6 +91,33 @@ end`, opciones: ["Meta", "3", "Nada"], respuesta: "Meta",
           explicacion: "if monedas == 3 then.", correcto: "¡Perfecto!", incorrecto: "Debe ser if monedas == 3 then." },
       ],
     },
+    {
+      id: "m9-l5", mundo: "m9", titulo: "Repaso: una moneda que da un punto", objetivo: "Juntar evento, Destroy y puntos en una moneda completa.",
+      competencia: "luau.mecanica",
+      guion: "Juntamos evento, destruir y puntos: una moneda que se recoge y suma.",
+      ejercicios: [
+        { id: "m9-l5-e1", tipo: "predecir", competencia: "luau.mecanica", pregunta: "¿Qué números se muestran?",
+          codigo: `local puntos = 0
+local function recoger(hit)
+  puntos = puntos + 1
+  print(puntos)
+end
+recoger()
+recoger()
+recoger()`, opciones: ["1, 2 y 3", "3", "0"], respuesta: "1, 2 y 3",
+          pistas: ["Cada llamada suma 1 y muestra puntos.", "Hay tres llamadas."],
+          explicacion: "Cada llamada suma 1 y muestra el total: 1, 2 y 3.", correcto: "¡Eso es!", incorrecto: "Se muestra puntos después de cada suma: 1, 2 y 3." },
+        { id: "m9-l5-e2", tipo: "lineas", competencia: "luau.mecanica", pregunta: "Ordena las líneas para recoger monedas y sumar puntos.",
+          piezas: ["moneda.Touched:Connect(recoger)", "end", "  moneda:Destroy()", "local function recoger(hit)", "  puntos = puntos + 1", "local moneda = Instance.new(\"Part\")"],
+          respuesta: ["local moneda = Instance.new(\"Part\")", "local function recoger(hit)", "  puntos = puntos + 1", "  moneda:Destroy()", "end", "moneda.Touched:Connect(recoger)"],
+          pistas: ["Primero se crea la moneda.", "Connect va al final, fuera de la función."],
+          explicacion: "Crear la moneda, definir la función que suma y destruye, y conectarla al evento.", correcto: "¡Bien pensado!", incorrecto: "La moneda primero y Connect al final." },
+        { id: "m9-l5-e3", tipo: "escribir", competencia: "luau.moneda", pregunta: "Escribe una línea que sume 1 a la variable puntos.",
+          respuesta: ["puntos = puntos + 1"],
+          pistas: ["Usa puntos a los dos lados del igual.", "Suma 1 con + 1."],
+          explicacion: "puntos = puntos + 1 suma un punto.", correcto: "¡Perfecto!", incorrecto: "Debe ser puntos = puntos + 1." },
+      ],
+    },
   ],
   reto: {
     id: "m9-reto", mundo: "m9", titulo: "Reto del Mundo 9", objetivo: "Construir una mecánica con piezas que ya conoces.",

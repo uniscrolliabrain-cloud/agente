@@ -84,6 +84,31 @@ print(total)`, opciones: ["6", "3", "9"], respuesta: "6",
           explicacion: "Un autor de verdad crea con nombre propio, respeta lo ajeno y da crédito cuando corresponde.", correcto: "¡Eso es!", incorrecto: "Nombre propio, respeto y crédito: así se cuida un juego." },
       ],
     },
+    {
+      id: "m13-l5", mundo: "m13", titulo: "Repaso: el plan completo", objetivo: "Repasar el plan, la lógica, el contador y las pruebas del juego.",
+      competencia: "luau.plan",
+      guion: "Último repaso: ordenamos el plan de nuestro juego de monedas y meta.",
+      ejercicios: [
+        { id: "m13-l5-e1", tipo: "lineas", competencia: "luau.plan", pregunta: "Ordena el plan del juego.",
+          piezas: ["Probar y arreglar fallos", "Recoger monedas y sumar puntos", "Elegir el objetivo: llegar a la meta", "Enseñar los puntos en pantalla"],
+          respuesta: ["Elegir el objetivo: llegar a la meta", "Recoger monedas y sumar puntos", "Enseñar los puntos en pantalla", "Probar y arreglar fallos"],
+          pistas: ["Primero el objetivo.", "Probar y arreglar va al final."],
+          explicacion: "Objetivo, recoger monedas, mostrar los puntos y probar hasta que funcione.", correcto: "¡Bien pensado!", incorrecto: "El objetivo va primero y probar al final." },
+        { id: "m13-l5-e2", tipo: "predecir", competencia: "luau.construir", pregunta: "¿Qué número se muestra?",
+          codigo: `local puntos = 0
+local meta = 3
+while puntos < meta do
+  puntos = puntos + 1
+end
+print(puntos)`, opciones: ["3", "0", "1"], respuesta: "3",
+          pistas: ["El bucle suma mientras puntos sea menor que 3.", "Para cuando puntos llega a 3."],
+          explicacion: "El bucle suma hasta que puntos vale 3: se muestra 3.", correcto: "¡Eso es!", incorrecto: "Suma hasta llegar a la meta: 3." },
+        { id: "m13-l5-e3", tipo: "escribir", competencia: "luau.construir", pregunta: "Escribe la línea que muestra «¡Has ganado!» con print.",
+          respuesta: ["print(\"¡Has ganado!\")", "print('¡Has ganado!')"],
+          pistas: ["Usa print con paréntesis.", "El texto va entre comillas."],
+          explicacion: "print(\"¡Has ganado!\") muestra el mensaje de victoria.", correcto: "¡Perfecto!", incorrecto: "Debe ser print(\"¡Has ganado!\")." },
+      ],
+    },
   ],
   reto: {
     id: "m13-reto", mundo: "m13", titulo: "Reto final", objetivo: "Juntar todo lo aprendido en un juego pequeño y probado.",

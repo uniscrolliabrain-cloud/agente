@@ -56,7 +56,7 @@ En **Cursos**, en el menú y en la portada: 27 juegos con su portada, sus reglas
 
 ### Luau Academy (`LUAU_ACADEMIA_V1`)
 
-En **Academia**, en el menú y en la portada. Es un camino de 14 mundos al estilo Duolingo; los Mundos 0 a 13 ya se juegan, con 62 microlecciones y su reto.
+En **Academia**, en el menú y en la portada. Es un camino de 14 mundos al estilo Duolingo; los Mundos 0 a 13 ya se juegan, con 72 microlecciones y su reto.
 
 - Cada pantalla propone una cosa: elegir, verdadero/falso, parejas, huecos, ordenar piezas o líneas, predecir la salida o escribir código. Al aparato no le llega la respuesta buena; corrige el servidor comparando con las respuestas aceptadas. **No ejecuta código de nadie.**
 - XP por ejercicio (5) y bonus al acabar (15 por lección, 25 por reto, 10 por el primer repaso), solo la primera vez. La racha cuenta días de práctica y no castiga: si se corta, al volver empieza en 1. Las insignias y el dominio por competencia van aparte del XP.

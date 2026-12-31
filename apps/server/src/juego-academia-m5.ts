@@ -94,6 +94,31 @@ end`, opciones: ["2", "1", "0"], respuesta: "2",
           explicacion: "while true do se repite sin parar. Si no espera ni tiene break, puede colgar el juego.", correcto: "¡Eso es!", incorrecto: "Un bucle infinito sin espera ni salida puede colgar el juego." },
       ],
     },
+    {
+      id: "m5-l5", mundo: "m5", titulo: "Repaso: una cuenta atrás", objetivo: "Seguir y ordenar un bucle while completo.",
+      competencia: "luau.while",
+      guion: "Vamos a hacer una cuenta atrás como la de un cohete: 3, 2, 1 y despegue. Fíjate en cómo baja el número.",
+      ejercicios: [
+        { id: "m5-l5-e1", tipo: "predecir", competencia: "luau.while", pregunta: "¿Qué se muestra?",
+          codigo: `local n = 3
+while n > 0 do
+  print(n)
+  n = n - 1
+end
+print("¡Despegue!")`, opciones: ["3, 2 y 1 y luego ¡Despegue!", "1, 2 y 3 y luego ¡Despegue!", "3, 2 y 1"], respuesta: "3, 2 y 1 y luego ¡Despegue!",
+          pistas: ["n empieza en 3 y baja.", "El último print está fuera del bucle."],
+          explicacion: "Se muestra 3, 2 y 1; al salir del bucle se muestra ¡Despegue!.", correcto: "¡Eso es!", incorrecto: "Empieza en 3 y baja hasta 1; después sale el despegue." },
+        { id: "m5-l5-e2", tipo: "lineas", competencia: "luau.while", pregunta: "Ordena las líneas de la cuenta atrás.",
+          piezas: ["n = n - 1", "local n = 3", "end", "print(n)", "while n > 0 do"],
+          respuesta: ["local n = 3", "while n > 0 do", "print(n)", "n = n - 1", "end"],
+          pistas: ["Primero se crea n.", "Restar va después de mostrar y antes de end."],
+          explicacion: "Crear, repetir mientras n > 0, mostrar, restar y cerrar.", correcto: "¡Bien pensado!", incorrecto: "Primero n; al final el end del while." },
+        { id: "m5-l5-e3", tipo: "escribir", competencia: "luau.for", pregunta: "Escribe la línea que empieza un for con i del 1 al 3.",
+          respuesta: ["for i = 1, 3 do"],
+          pistas: ["Empieza por for.", "No olvides do al final."],
+          explicacion: "for i = 1, 3 do repite el bloque para i igual a 1, 2 y 3.", correcto: "¡Perfecto!", incorrecto: "Debe ser for i = 1, 3 do." },
+      ],
+    },
   ],
   reto: {
     id: "m5-reto", mundo: "m5", titulo: "Reto del Mundo 5", objetivo: "Repetir, contar y salir de un bucle a tiempo.",

@@ -80,6 +80,32 @@ export const MUNDO_12: Mundo = {
           explicacion: "El dinero y las compras las decide y valida el servidor, nunca el cliente.", correcto: "¡Exacto!", incorrecto: "El servidor es quien decide el dinero del jugador." },
       ],
     },
+    {
+      id: "m12-l5", mundo: "m12", titulo: "Repaso: pedir una moneda con RemoteEvent", objetivo: "Juntar cliente, servidor y comprobación de datos.",
+      competencia: "luau.seguro",
+      guion: "Repasamos cliente, servidor y seguridad con un RemoteEvent que pide una moneda.",
+      ejercicios: [
+        { id: "m12-l5-e1", tipo: "predecir", competencia: "luau.validar", pregunta: "Si el cliente manda 50, ¿qué se muestra?",
+          codigo: `remoto.OnServerEvent:Connect(function(jugador, puntos)
+  if puntos <= 10 then
+    print("Aceptado")
+  else
+    print("Demasiado")
+  end
+end)`, opciones: ["Demasiado", "Aceptado", "Nada"], respuesta: "Demasiado",
+          pistas: ["50 es mayor que 10.", "Entonces entra el else."],
+          explicacion: "Como 50 no es menor o igual que 10, entra el else y se muestra Demasiado.", correcto: "¡Eso es!", incorrecto: "50 supera el límite de 10: entra el else." },
+        { id: "m12-l5-e2", tipo: "lineas", competencia: "luau.remoto", pregunta: "Ordena las líneas del servidor que escucha el RemoteEvent.",
+          piezas: ["remoto.OnServerEvent:Connect(function(jugador, puntos)", "local remoto = game:GetService(\"ReplicatedStorage\").Monedas", "  print(puntos)", "end)"],
+          respuesta: ["local remoto = game:GetService(\"ReplicatedStorage\").Monedas", "remoto.OnServerEvent:Connect(function(jugador, puntos)", "  print(puntos)", "end)"],
+          pistas: ["Primero se busca el RemoteEvent.", "Después se conecta y dentro va el print."],
+          explicacion: "Buscar el remoto, conectar OnServerEvent, mostrar el dato y cerrar.", correcto: "¡Bien pensado!", incorrecto: "Primero el remoto; end) al final." },
+        { id: "m12-l5-e3", tipo: "escribir", competencia: "luau.remoto", pregunta: "Escribe la línea con la que el cliente pide 5 al servidor.",
+          respuesta: ["remoto:FireServer(5)", "remoto:FireServer( 5 )"],
+          pistas: ["Usa FireServer con dos puntos.", "El dato 5 va entre paréntesis."],
+          explicacion: "remoto:FireServer(5) manda 5 del cliente al servidor.", correcto: "¡Perfecto!", incorrecto: "Debe ser remoto:FireServer(5)." },
+      ],
+    },
   ],
   reto: {
     id: "m12-reto", mundo: "m12", titulo: "Reto del Mundo 12", objetivo: "Comunicar cliente y servidor sin bajar la guardia.",

@@ -82,6 +82,29 @@ print(pieza.Size.X)`, opciones: ["4", "1", "0"], respuesta: "4",
           explicacion: "Connect une el evento con la función que quieres ejecutar.", correcto: "¡Exacto!", incorrecto: "Connect sirve justo para eso: escuchar el evento." },
       ],
     },
+    {
+      id: "m8-l5", mundo: "m8", titulo: "Repaso: una puerta que se abre al tocarla", objetivo: "Juntar objeto, propiedades y evento en un ejemplo completo.",
+      competencia: "luau.evento",
+      guion: "Vamos a juntar objeto, propiedades y evento: una puerta que se abre al tocarla.",
+      ejercicios: [
+        { id: "m8-l5-e1", tipo: "lineas", competencia: "luau.evento", pregunta: "Ordena las líneas para una puerta que avisa al tocarla.",
+          piezas: ["puerta.Touched:Connect(abrirPuerta)", "local puerta = Instance.new(\"Part\")", "end", "local function abrirPuerta(hit)", "  print(\"¡Abierta!\")", "puerta.Parent = game.Workspace"],
+          respuesta: ["local puerta = Instance.new(\"Part\")", "puerta.Parent = game.Workspace", "local function abrirPuerta(hit)", "  print(\"¡Abierta!\")", "end", "puerta.Touched:Connect(abrirPuerta)"],
+          pistas: ["Primero se crea la pieza y se mete en Workspace.", "La función va antes de Connect."],
+          explicacion: "Crear la pieza, colocarla, definir la función y conectarla al evento.", correcto: "¡Bien pensado!", incorrecto: "Primero la pieza, luego la función y al final Connect." },
+        { id: "m8-l5-e2", tipo: "predecir", competencia: "luau.propiedades", pregunta: "¿Qué se muestra?",
+          codigo: `local pieza = Instance.new("Part")
+pieza.Name = "Moneda"
+pieza.Parent = game.Workspace
+print(pieza.Name)`, opciones: ["Moneda", "Part", "Workspace"], respuesta: "Moneda",
+          pistas: ["Name se cambió a Moneda.", "Parent no cambia el nombre."],
+          explicacion: "La propiedad Name vale Moneda, así que se muestra Moneda.", correcto: "¡Eso es!", incorrecto: "Name se cambió a Moneda." },
+        { id: "m8-l5-e3", tipo: "verdad", competencia: "luau.evento", pregunta: "¿Verdadero o falso? :Connect une un evento con una función.",
+          opciones: ["Verdadero", "Falso"], respuesta: "Verdadero",
+          pistas: ["Conecta el aviso con lo que hay que hacer.", "Se usa con Touched."],
+          explicacion: "Sí: Connect hace que una función se ejecute cuando ocurre el evento.", correcto: "¡Exacto!", incorrecto: "Connect une el evento con una función." },
+      ],
+    },
   ],
   reto: {
     id: "m8-reto", mundo: "m8", titulo: "Reto del Mundo 8", objetivo: "Crear un objeto, configurarlo y escuchar su evento.",
