@@ -5722,5 +5722,14 @@
   "dato|Índice del buscador con formato desconocido": "Search index with unknown format",
   "dato|RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requiere DATABASE_URL (Postgres con RLS). PGlite no soporta Row Level Security.": "RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requires DATABASE_URL (Postgres with RLS). PGlite does not support Row Level Security.",
   "dato|TenantService no disponible": "TenantService not available",
-  "Idioma": "Language"
+  "Idioma": "Language",
+  "Ahora mismo no se guardan versiones. Las de antes siguen aquí si lo vuelves a encender.": "Versions are not being saved right now. Earlier ones stay here if you turn it back on.",
+  "se guardará sola en cuanto se pueda.": "it will be saved on its own as soon as possible.",
+  "Subiendo la versión nueva": "Uploading the new version",
+  "Subir una versión nueva": "Upload a new version",
+  "Hay {n} versiones esperando para guardarse. No se han perdido": {
+    "one": "{n} version is waiting to be saved. Nothing has been lost",
+    "other": "{n} versions are waiting to be saved. Nothing has been lost"
+  },
+  "Subiendo…": "Uploading…"
 }

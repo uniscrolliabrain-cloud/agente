@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import test from "node:test";
 import { getSchema } from "@tiptap/react";
 import type { DriveItem, DriveList } from "../src/api/espacio";
@@ -6,7 +7,8 @@ import { MI_ESPACIO } from "../src/components/mi-espacio";
 import { demoSpace } from "../src/demo/espacio";
 import { isSpaceConnected } from "../src/lib/connected-spaces";
 import { extensions, tidy, webLink } from "../src/workspaces/drive-v1/editor";
-import { dayOf, freshName, lookOf, sizeOf, sorted } from "../src/workspaces/drive-v1/modelo";
+import { dayOf, freshName, lookOf, sizeOf, sorted, valeComoVersion } from "../src/workspaces/drive-v1/modelo";
+import { fotoDe, NOMBRES, porTemas, temasDe } from "../src/workspaces/drive-v1/temas";
 import { docSchema, fromMarkdown } from "../../server/src/espacio/documento";
 
 test("los archivos se nombran, miden y ordenan como los contaría una persona", () => {
@@ -32,4 +34,20 @@ test("las pantallas nuevas están conectadas y la demo no llama a la red", () =>
   const made = demoSpace("POST", at("/api/drive/documentos"), { nombre: "Nuevo", carpeta: null }) as DriveItem; assert.equal((demoSpace("PUT", at(`/api/drive/${made.id}/documento`), { doc: { type: "doc", content: [] } }) as { versionDoc: number }).versionDoc, 2);
   demoSpace("PATCH", at(`/api/drive/${made.id}`), { papelera: true }); assert.equal((demoSpace("GET", at("/api/drive?vista=papelera"), {}) as DriveList).items[0]!.id, made.id);
   assert.throws(() => demoSpace("POST", at("/api/drive/pedir"), {}), /demo/);
+});
+test("una versión nueva es del mismo tipo y de hasta 100 MB", () => {
+  const f = (name: string, size = 10) => ({ name, size });
+  assert.equal(valeComoVersion("Foto.JPG", f("otra.jpeg")), ""); assert.equal(valeComoVersion("sin punto", f("tampoco")), "");
+  assert.match(valeComoVersion("Foto.jpg", f("nota.pdf")), /mismo tipo: \.jpg/); assert.match(valeComoVersion("a.mp4", f("b.mp4", 101 * 1024 * 1024)), /100 MB/); assert.match(valeComoVersion("a.txt", f("a.txt", 0)), /vacío/);
+});
+test("cada archivo sin foto propia recibe una de su tema, siempre la misma", () => {
+  const f = (name: string, mime = "application/pdf", kind: DriveItem["kind"] = "archivo") => ({ id: "a1", name, mime, kind });
+  const tema = (name: string, mime?: string, kind?: DriveItem["kind"]) => temasDe(f(name, mime, kind))[0];
+  assert.deepEqual(["Factura marzo.pdf", "Reunión del lunes.docx", "Diseño nuevo.pdf", "Contrato alquiler piso.pdf"].map((x) => tema(x)), ["facturas", "reuniones", "creatividad", "contratos"]);
+  assert.equal(tema("abc.csv", "text/csv"), "datos"); assert.equal(tema("Capítulo", "", "documento"), "documentos"); assert.equal(tema("x.zip", "application/zip"), "archivos"); assert.equal(tema("x.mp3", "audio/mpeg"), "sonidos");
+  assert.equal(tema("Actualizar.pdf"), "documentos", "«acta» solo si es la palabra entera");
+  const hay = porTemas({ "./fotos/facturas-01.webp": "a", "./fotos/facturas-02.webp": "b", "./fotos/documentos-01.webp": "c", "./fotos/sin-numero.webp": "z" });
+  assert.deepEqual(hay, { documentos: ["c"], facturas: ["a", "b"] }); assert.ok(["a", "b"].includes(fotoDe(f("Factura.pdf"), hay)!)); assert.equal(fotoDe(f("Factura.pdf"), hay), fotoDe(f("Factura.pdf"), hay));
+  const fotos = Object.keys(porTemas(Object.fromEntries(readdirSync(new URL("../src/workspaces/drive-v1/fotos/", import.meta.url)).map((x) => [x, x])))); assert.deepEqual(fotos.filter((x) => !NOMBRES.includes(x)), [], "una foto de un tema que no existe no saldría nunca");
+  assert.equal(fotoDe(f("Viaje.pdf"), hay), "c", "un tema aún sin fotos cae en lo general"); assert.equal(fotoDe(f("x.pdf"), {}), null);
 });

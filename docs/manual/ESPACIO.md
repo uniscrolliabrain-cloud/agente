@@ -24,6 +24,8 @@ Los archivos están en `DATA_DIR/tenants/<empresa>/drive/<persona>` y sus datos 
 
 - El editor es Tiptap y el lector EmbedPDF, los dos MIT. El lector no pide letras ni programas a otras webs.
 - Los documentos se guardan solos, con 20 versiones y comentarios. Si dos personas guardan a la vez, se pregunta con cuál quedarse.
+- Cada archivo enseña una foto pequeña: fotos, vídeos y PDF, la suya; lo demás, una de su tema. Ver «Fotos pequeñas».
+- Los archivos pueden guardar sus versiones, hasta 100 MB cada una: menú del archivo, «Versiones guardadas». Subir una nueva no borra la anterior. Ver [Damask](capacidades/DAMASK.md).
 - La firma se dibuja con el dedo. Es una firma simple: no lleva certificado digital. No se guarda aparte y la IA no puede ponerla.
 - Rellenar un PDF crea una copia; el original no cambia.
 
@@ -50,3 +52,10 @@ El cliente está en `apps/web/src/api/espacio.ts`. Pruebas: `tests/espacio.test.
 ## Todavía no
 
 Entrar con Agntia en webs de terceros, leer escaneos, varias personas escribiendo a la vez en el mismo párrafo y las hojas de cálculo dentro de Drive (están en su propia pantalla).
+
+## Fotos pequeñas
+
+- La hace el navegador al ver el archivo por primera vez, en `drive-v1/miniaturas.ts`, y la guarda si es de quien mira: `PUT /api/drive/:id/miniatura`. `GET` la lee con los mismos permisos que el archivo. Vale para lo que ya estaba subido.
+- Es un JPEG de hasta 480 px y 200 KB, al lado del original, que no se toca. Si el archivo cambia, se hace otra; si se borra para siempre, se va con él. No cuenta como cambio ni como versión.
+- Fotos de hasta 25 MB y PDF de hasta 15 MB; vídeos, sin tope. Si no se puede leer, sale la de su tema.
+- Las de tema están en `apps/web/src/workspaces/drive-v1/fotos/`, cuadradas, de 320×320 y con el nombre `tema-NN.webp`. Para añadir una basta con dejarla ahí. Los temas y sus palabras, en `temas.ts`. Un archivo tiene siempre la misma mientras no se añadan fotos a su tema.

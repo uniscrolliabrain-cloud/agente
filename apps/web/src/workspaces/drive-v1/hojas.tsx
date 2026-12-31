@@ -1,14 +1,12 @@
 // DRIVE_V1 - hojas de compartir, elegir y mover.
 import { useEffect, useState } from "react";
 import { txt } from "../../i18n";
-import { ChevronRight, FileText, FileType2, Film, Folder, ImageIcon, Music, Search, Paperclip } from "lucide-react";
+import { ChevronRight, Folder, Search } from "lucide-react";
 import { listDrive, people, shareItem, type DriveItem, type DriveShare, type PersonCard } from "../../api/espacio";
 import { Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
-import { lookOf, sorted, type Look } from "./modelo";
-
-const ICONS: Record<Look, typeof Folder> = { carpeta: Folder, documento: FileText, pdf: FileType2, foto: ImageIcon, video: Film, audio: Music, texto: FileText, otro: Paperclip };
-export function Icono({ item }: { item: Pick<DriveItem, "kind" | "mime"> }) { const look = lookOf(item), I = ICONS[look]; return <span className="es-icon" data-kind={look} aria-hidden="true"><I size={21} /></span>; }
+import { sorted } from "./modelo";
+import Cara from "./Cara";
 
 export function Compartir({ item, onClose, onDone }: { item: DriveItem; onClose: () => void; onDone: (n: DriveItem) => void }) {
   const [share, setShare] = useState<DriveShare>(item.share ?? { quien: "nadie", personas: [], editar: false }), [team, setTeam] = useState<PersonCard[] | null>(null), [bad, setBad] = useState(""), [busy, setBusy] = useState(false);
@@ -47,7 +45,7 @@ export function Elegir({ title, action, accept, many = false, onClose, onPick }:
   return (
     <Hoja title={title} onClose={onClose}>
       <label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={txt("Buscar")} aria-label={txt("Buscar")} /></label>
-      <div className="pz-list">{items?.map((n) => { const i = picked.findIndex((x) => x.id === n.id); return <button key={n.id} type="button" aria-pressed={many ? i >= 0 : undefined} onClick={() => toggle(n)}><Icono item={n} /><span><b>{n.name}</b></span>{i >= 0 && <strong aria-label={txt("Número {n}", { n: i + 1 })}>{i + 1}</strong>}</button>; })}</div>
+      <div className="pz-list">{items?.map((n) => { const i = picked.findIndex((x) => x.id === n.id); return <button key={n.id} type="button" aria-pressed={many ? i >= 0 : undefined} onClick={() => toggle(n)}><Cara item={n} /><span><b>{n.name}</b></span>{i >= 0 && <strong aria-label={txt("Número {n}", { n: i + 1 })}>{i + 1}</strong>}</button>; })}</div>
       {items && !items.length && <p className="pz-quiet">{txt("No hay nada que elegir.")}</p>}
       {bad && <p className="pz-error" role="alert">{bad}</p>}
       {many && <button type="button" className="pz-main" disabled={picked.length < 2} onClick={() => onPick(picked)}>{action}</button>}

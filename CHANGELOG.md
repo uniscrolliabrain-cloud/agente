@@ -4,6 +4,22 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Drive: una foto pequeña en cada archivo
+
+- Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.
+- Documentos, Word, hojas y sonidos enseñan una foto de su tema, con su tipo en la esquina.
+
+### Drive: versiones de archivos seguras (sin probar en el servidor de producción)
+
+- «Versiones guardadas» tiene botón para subir una versión nueva. Hasta 100 MB por archivo; antes, 8.
+- Si Damask no contesta, la versión espera en Drive y se guarda sola después. Dejar de guardar versiones ya no esconde las de antes.
+- «Borrar para siempre» borra también la copia de Damask.
+
+### Cursos de Gonzo en el espacio de juegos (sin probar con el modelo real)
+
+- «Cursos», en el menú y en la portada: 27 juegos para construir, con su portada y su camino de módulos y pasitos.
+- Gonzo sigue el pasito de quien le habla. «Logrado», encima del chat, abre el siguiente. Cada persona lleva su propio camino.
+
 ### Seguridad del espacio de juegos, también en francés
 
 - Si alguien le dice en francés a Maya, a Gonzo o a un personaje que está en peligro, sale la misma respuesta fija que en español y a quien dirige le llega el aviso. En español todo sigue igual.

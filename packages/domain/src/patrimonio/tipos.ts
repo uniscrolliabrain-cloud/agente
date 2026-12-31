@@ -35,7 +35,8 @@ export interface Tarjeta { nudo: string; clase: ClaseNudo; que: string; nombre: 
 
 /** Lo que va dentro de una rama. Un cambio nunca toca el original hasta que una persona lo aprueba. El nombre va aparte; en lo nuevo lleva delante sus carpetas, separadas por «/». */
 export type Contenido =
-  | { que: "documento"; texto: string }
+  /** `doc`: el árbol del editor, solo cuando el texto no basta para volver a hacerlo igual (subrayados, fotos…). */
+  | { que: "documento"; texto: string; doc?: { type: "doc"; content: unknown[] } | undefined }
   | { que: "archivo"; huella: string }
   | { que: "carpeta" }
   | { que: "pieza"; clase: ClasePieza; texto: string; datos: DatosPieza; estado: EstadoPieza; pruebas: Prueba[] }

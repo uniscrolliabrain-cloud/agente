@@ -66,7 +66,7 @@ Todo lo que se puede hacer con el patrimonio está en una sola lista, `apps/serv
 - **Un nudo es una dirección** (`archivo:`, `pieza:`, `chat:`, `sop:`, `tema:`…). Es la misma en carpetas, grafo, mapa y tiempo, y una cosa puede estar en muchos sitios sin copiarse.
 - **Lo de un agente nace como propuesta y personal.** Aceptar, decidir quién lo ve, elegir una versión y borrar para siempre es de la persona.
 - **Las citas se comprueban** en el original. Si la frase no está, no se guarda.
-- **Ramas:** un cambio nunca toca el original hasta que una persona lo aprueba. Si al aplicar se corta, queda «sin confirmar» y se termina sin repetir lo hecho.
+- **Ramas:** un cambio nunca toca el original hasta que una persona lo aprueba. Si al aplicar se corta, queda «sin confirmar» y se termina sin repetir lo hecho. Al unir un documento se conservan su formato y sus fotos: se junta por bloques, y lo que un agente no ha tocado se queda como estaba.
 - **JEV** puntúa doce criterios (`packages/domain/src/patrimonio/tipos.ts`). Sin clave o al llegar al tope, la nota es `null`, nunca un cero ni un aprobado.
 - **Los trabajos largos tienen hora de parar** (encargos 45 minutos, tandas 40, lotes 60) y siguen por donde iban.
 
@@ -90,6 +90,6 @@ Une archivos por las personas, empresas, temas y etiquetas de sus fichas. No gua
 
 ## Damask
 
-En Drive, el menú de un archivo propio tiene «Versiones guardadas»: encenderlas, verlas y volver a una (`/api/drive/:id/damask`). Hace falta que el servidor tenga las variables de Damask. Ver [Damask](capacidades/DAMASK.md).
+En Drive, el menú de un archivo propio tiene «Versiones guardadas»: encenderlas, subir una nueva, verlas y volver a una (`/api/drive/:id/damask`). Si Damask falla, esperan en Drive y se guardan después. Hace falta que el servidor tenga las variables de Damask. Ver [Damask](capacidades/DAMASK.md).
 
 Código: `apps/web/src/workspaces/patrimonio-v1` y `permisos-v1`; servidor, `apps/server/src/espacio` y `apps/server/src/patrimonio`; dominio, `packages/domain/src/patrimonio`; SOP, `clientes/agntia/sops/patrimonio.ts`. Pruebas de lo anterior a la Sala: `apps/web/tests/patrimonio.test.ts`, `taller.test.ts` y `archivos.test.ts`, y `tests/permisos-archivos.test.ts`.

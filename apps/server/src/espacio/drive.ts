@@ -3,7 +3,7 @@
 // Cada persona tiene su propia partición: nada se ve hasta que se comparte. Los bytes viven en el disco privado de la
 // empresa y nunca se sirven con un nombre ni un tipo que el navegador pueda ejecutar.
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, openAsBlob } from "node:fs";
 import { appendFile, mkdir, open, readFile, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
@@ -23,6 +23,7 @@ export { partition };
 
 export const QUOTA = 5 * 1024 ** 3, MAX_FILE = 2 * 1024 ** 3, CHUNK = 8 * 1024 * 1024, MAX_NODES = 20_000, KEEP_FREE = 10 * 1024 ** 3;
 const DOCS = "drive-docs", VERSIONS = "drive-doc-versions", TEXTS = "drive-texts", UPLOADS = "drive-uploads", SHARES = "drive-shares", COMPANY = "drive";
+const MINI = 200 * 1024;
 const TEXT_LIMIT = 30_000, READABLE = 25 * 1024 * 1024, KEEP_VERSIONS = 20;
 
 export type NodeKind = "carpeta" | "archivo" | "documento";
@@ -30,6 +31,7 @@ export interface Share { quien: "nadie" | "empresa" | "personas"; personas: stri
 export interface DriveNode {
   id: string; kind: NodeKind; name: string; parent: string | null; mime: string; size: number; starred: boolean; trashedAt: string | null; share: Share;
   /** Nombre del archivo en disco. Cambia con cada versión de sus bytes. */ blob?: string;
+  /** DRIVE_MINIATURAS_V1 - el `blob` del que hay una foto pequeña guardada. Si no es el de ahora, no vale. */ mini?: string;
   version: number; createdAt: string; updatedAt: string;
 }
 interface SharedRow { id: string; owner: string; share: Share }
@@ -50,12 +52,20 @@ export const INLINE = /^(?:application\/pdf|image\/(?:png|jpeg|gif|webp|avif)|vi
 export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export interface DriveOptions { db: Store | TenantScopedStore; dataDir: string; tenantId: () => string; now?: () => number; quota?: number; isMember: (userId: string) => Promise<boolean>;
-  /** DAMASK_DRIVE_V1 - aviso cuando los bytes de un archivo cambian (alta o reemplazo). Nunca frena ni rompe Drive. */
-  archivoCambiado?: (owner: string, node: DriveNode, motivo: "alta" | "reemplazo") => Promise<void> | void;
+  /** DAMASK_DRIVE_V2 - lo que Drive le pregunta a quien guarda las versiones. Sin él, Drive funciona igual. */
+  versiones?: DriveVersiones;
   /** DRIVE_EN_LA_MEMORIA_V1 - el buscador de documentos de siempre. Sin él, Drive funciona igual y los agentes no leen lo guardado aquí. */
   documentos?: Pick<RagService, "source" | "sources" | "ingestSource" | "recordSourceFailure" | "removeSource">;
   /** JUEGO_V1 - las personas menores que esa persona tiene a su cargo. Sin él, nadie ve lo de nadie. */
   aCargoDe?: (userId: string) => Promise<string[]> }
+export interface DriveVersiones {
+  /** Antes de aceptar bytes nuevos para un archivo: lanza si con versiones no caben. */
+  admite(owner: string, id: string, size: number): Promise<void>;
+  /** Los bytes ya han cambiado. `true`: los de antes todavía no están a salvo y no se borran. `apunta: false` si se ha vuelto a una versión ya guardada. */
+  cambiado(owner: string, node: DriveNode, antes: DriveNode, apunta: boolean): Promise<boolean>;
+  /** El archivo se borra para siempre: sus versiones también. */
+  borrado(owner: string, id: string): Promise<void>;
+}
 const SOURCE = "propio:";
 /** Quién pide y de quién es lo que se abre: `mio` permite borrar y compartir. */
 export interface Access { owner: string; node: DriveNode; mio: boolean; editar: boolean }
@@ -150,7 +160,7 @@ export class Drive {
     return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
   /** Lo que sale por la red: sin rutas del disco y, si es de otra persona, sin con quién más lo comparte. */
-  seen(a: Access) { const { blob: _blob, share, ...rest } = a.node; return { ...rest, mio: a.mio, editar: a.editar, ...(a.mio ? { share } : { de: a.owner }) }; }
+  seen(a: Access) { const { blob, mini, share, ...rest } = a.node; return { ...rest, ...(blob && mini === blob ? { mini: true } : {}), mio: a.mio, editar: a.editar, ...(a.mio ? { share } : { de: a.owner }) }; }
 
   // ---------------------------------------------------------------- organizar
   private async folder(owner: string, id: string | null) { if (!id) return; const f = await this.db.get<DriveNode>(partition(owner), NODES, id), map = f && new Map((await this.nodes(owner)).map((n) => [n.id, n])); if (!f || !map || f.kind !== "carpeta" || Drive.trashed(f, map)) throw new AppError("Esa carpeta ya no está", 404); }
@@ -206,10 +216,11 @@ export class Drive {
       const all = await this.nodes(owner), doomed = [node];
       for (let i = 0; i < doomed.length; i++) doomed.push(...all.filter((n) => n.parent === doomed[i]!.id));
       for (const n of doomed.reverse()) {
+        if (n.kind === "archivo") await this.options.versiones?.borrado(owner, n.id);
         await this.db.remove(COMPANY, SHARES, n.id); await this.fichas.quita(owner, `drive:${n.id}`);
         for (const v of n.kind === "documento" ? await this.versions(owner, n.id) : []) await this.db.remove(partition(owner), VERSIONS, v.id);
         for (const kind of [TEXTS, DOCS, NODES]) await this.db.remove(partition(owner), kind, n.id);
-        if (n.blob) await rm(this.path(owner, n.blob), { force: true });
+        if (n.blob) await this.quita(owner, n.blob);
       }
       await this.retire(owner);
       return { borrados: doomed.length };
@@ -226,6 +237,7 @@ export class Drive {
       const old = Date.parse(this.iso()) - 24 * 60 * 60 * 1000;
       for (const u of await this.uploads(owner)) if (Date.parse(u.createdAt) < old) await this.dropUpload(owner, u.id);
       if ((await this.uploads(owner)).length >= 20) throw new AppError("Hay demasiadas subidas a medias. Espera a que terminen.", 429);
+      if (input.replaces) await this.options.versiones?.admite(owner, input.replaces, input.size);
       await this.folder(owner, input.parent); await this.room(owner, input.size);
       await mkdir(this.dir(owner), { recursive: true, mode: 0o700 });
       const disk = await statfs(this.dir(owner));
@@ -261,16 +273,15 @@ export class Drive {
   private async place(owner: string, name: string, parent: string | null, blob: string, size: number, replaces: string | null, aviso = true): Promise<DriveNode> {
     const mime = typeOf(name);
     let node: DriveNode;
-    if (replaces) { const old = (await this.open(owner, replaces, owner, "mio")).node; if (old.kind !== "archivo") throw new AppError("Eso no es un archivo", 422); node = await this.swap(owner, old, { blob, size, mime }); if (old.blob) await rm(this.path(owner, old.blob), { force: true }); }
-    else { await this.folder(owner, parent).catch(() => { parent = null; }); node = await this.db.put(partition(owner), NODES, { ...this.blank("archivo", name, parent, mime, size), blob }); }
+    if (replaces) {
+      const old = (await this.open(owner, replaces, owner, "mio")).node;
+      if (old.kind !== "archivo") throw new AppError("Eso no es un archivo", 422);
+      node = await this.swap(owner, old, { blob, size, mime });
+      // Ante la duda se conserva: un archivo de más en el disco es mejor que una versión perdida.
+      const guarda = this.options.versiones ? await this.options.versiones.cambiado(owner, node, old, aviso).catch((error: unknown) => { backgroundFailure("drive versions", error); return true; }) : false;
+      if (old.blob && !guarda) await this.quita(owner, old.blob);
+    } else { await this.folder(owner, parent).catch(() => { parent = null; }); node = await this.db.put(partition(owner), NODES, { ...this.blank("archivo", name, parent, mime, size), blob }); }
     await this.index(owner, node).catch((error: unknown) => backgroundFailure("drive text", error));
-    const notify = aviso ? this.options.archivoCambiado : undefined;
-    if (notify) {
-      try {
-        const pending = notify(owner, node, replaces ? "reemplazo" : "alta");
-        if (pending && typeof pending.catch === "function") void pending.catch((error: unknown) => backgroundFailure("drive file changed", error));
-      } catch (error) { backgroundFailure("drive file changed", error); }
-    }
     return node;
   }
   private async index(owner: string, node: DriveNode) {
@@ -279,7 +290,7 @@ export class Drive {
     const text = await readableText(node.mime, await readFile(this.path(owner, node.blob)));
     if (text) await this.db.put(partition(owner), TEXTS, { id: node.id, text: fold(text).slice(0, TEXT_LIMIT) });
   }
-  /** Guarda bytes que ya están en memoria: un PDF hecho aquí, por ejemplo. `aviso: false` no avisa del cambio (restaurado desde Damask). */
+  /** Guarda bytes que ya están en memoria: un PDF hecho aquí, por ejemplo. `aviso: false`: son los de una versión ya guardada y no se apunta otra. */
   save(owner: string, input: { name: string; parent: string | null; bytes: Uint8Array; replaces?: string; aviso?: boolean }): Promise<DriveNode> {
     return this.turn(owner, async () => {
       const name = nodeName.parse(input.name); await this.room(owner, input.bytes.length); await mkdir(this.dir(owner), { recursive: true, mode: 0o700 });
@@ -288,6 +299,22 @@ export class Drive {
       try { return await this.place(owner, name, input.parent, blob, input.bytes.length, input.replaces ?? null, input.aviso !== false); } catch (error) { await rm(path, { force: true }); throw error; }
     });
   }
+  /** Los bytes de un archivo sin cargarlos en memoria, para mandarlos a otro sitio de la casa. */
+  async blob(owner: string, blob: string, mime: string): Promise<Blob | null> { const path = this.path(owner, blob); return await stat(path).then(() => true, () => false) ? openAsBlob(path, { type: mime }) : null; }
+  async quita(owner: string, blob: string) { await rm(this.path(owner, blob), { force: true }); await rm(`${this.path(owner, blob)}.mini`, { force: true }); }
+  /** DRIVE_MINIATURAS_V1 - la foto pequeña de un archivo. La hace el navegador de la persona dueña; es una ayuda para mirar, nunca sustituye al original. */
+  ponMini(owner: string, id: string, bytes: Uint8Array, version: number) {
+    if (bytes.length > MINI || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new AppError("Esa miniatura no es válida", 422);
+    return this.turn(owner, async () => {
+      const { node } = await this.open(owner, id, owner, "mio");
+      if (node.kind !== "archivo" || !node.blob) throw new AppError("Eso no es un archivo", 422);
+      if (node.version !== version) throw new AppError("El archivo ha cambiado", 409);
+      await writeFile(`${this.path(owner, node.blob)}.mini`, bytes, { mode: 0o600 });
+      // Sin tocar la fecha ni la versión: mirar no es cambiar.
+      if (!await this.db.compareAndSwap<DriveNode>(partition(owner), NODES, id, { version }, { mini: node.blob })) throw new AppError("El archivo ha cambiado", 409);
+    });
+  }
+  async mini(a: Access): Promise<Buffer | null> { return a.node.blob && a.node.mini === a.node.blob ? readFile(`${this.path(a.owner, a.node.blob)}.mini`).catch(() => null) : null; }
   async bytes(a: Access, max = 60 * 1024 * 1024): Promise<Buffer> {
     if (a.node.kind !== "archivo" || !a.node.blob) throw new AppError("Eso no es un archivo", 422);
     if (a.node.size > max) throw new AppError("El archivo es demasiado grande para esto", 413);
