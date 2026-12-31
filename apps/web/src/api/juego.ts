@@ -1,4 +1,5 @@
 // Pide al servidor lo del espacio de juegos: quién está, el chat de la familia, cómo son Maya y Gonzo y los chats de cada uno.
+import type { Elegida, Elegidas } from "../../../../packages/domain/src/manga/taller";
 import type { Orden } from "../../../../packages/domain/src/dj/ordenes";
 import type { Rasgos } from "../lib/cara-viva";
 import type { Creacion } from "./chat-views";
@@ -73,3 +74,9 @@ export interface MesaDicha { a: PlatoDicho; b: PlatoDicho; cruce: number; desfas
 export const leeDj = () => apiFetch<CaminoDj>("/api/juego/casa/dj");
 export const guardaDj = (x: { hecha?: string; profe?: Quien }) => apiFetch<CaminoDj>("/api/juego/casa/dj", { method: "PUT", body: x });
 export const hablaDj = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; clase?: string; mesa: MesaDicha }, signal: AbortSignal) => apiFetch<{ decir: string; hace: Orden[] }>("/api/juego/casa/dj/habla", { method: "POST", body: x, signal });
+
+/** TALLER_MANGA_V1 - lo que lleva elegido y hecho quien mira en el taller de manga. `decir`: lo que contesta Maya si lo escrito pide cuidado. */
+export interface CaminoManga { elegidas: Elegidas; hechos: string[]; decir?: string }
+export const leeManga = () => apiFetch<CaminoManga>("/api/juego/casa/manga");
+export const cambiaManga = (x: { elige?: Elegida & { id: string }; hecho?: string; otra?: true }) => apiFetch<CaminoManga>("/api/juego/casa/manga", { method: "PUT", body: x });
+export const leeDibujosManga = async () => (await apiFetch<{ dibujos: Creacion[] }>("/api/juego/casa/manga/dibujos")).dibujos;
