@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { conectaRetrato, guardaRetrato, leeRetratos, type Casa, type Persona, type Retrato } from "../api/juego";
 import { mide, type Rasgos } from "../lib/cara-viva";
-import { CaraViva } from "./Llamada";
+import { CaraViva } from "./CaraViva";
 import { Cara } from "./Piezas";
 
 const TOCA = ["el centro de un ojo", "el centro del otro ojo", "una esquina de la boca", "la otra esquina de la boca", "el centro de la boca, entre los labios", "la punta de la barbilla"];
