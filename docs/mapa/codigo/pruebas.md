@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-831 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+832 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -345,6 +345,7 @@
 - [hojas.test.ts](../../../tests/hojas.test.ts) · 1 — hojas: privadas hasta compartirlas, con control de versión
 - [hora-de-aqui.test.ts](../../../tests/hora-de-aqui.test.ts) · 1 — lo que ha pasado se cuenta con la hora de aquí
 - [installable-app.test.ts](../../../tests/installable-app.test.ts) · 5 — manifiesto usa solo la marca pública de la instalación y asset links valida la huella
+- [juego-cuidado.test.ts](../../../tests/juego-cuidado.test.ts) · 4 — el peligro dicho en francés tiene la respuesta fija
 - [juego-grupo.test.ts](../../../tests/juego-grupo.test.ts) · 6 — cada uno pone su cara; un regalo no se ve hasta que se conecta
 - [juego-imagen.test.ts](../../../tests/juego-imagen.test.ts) · 2 — qué se puede dibujar
 - [juego.test.ts](../../../tests/juego.test.ts) · 3 — el puente del juego nunca es el del fundador

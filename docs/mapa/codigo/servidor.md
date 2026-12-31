@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Servidor y rutas
 
-Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 178 archivos, 30.064 líneas. [Volver al mapa](../CODIGO.md).
+Por dónde entra cada petición: montaje, sesión, base de datos y rutas. 178 archivos, 30.084 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/server/src
 
@@ -55,7 +55,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [despertador.ts](../../../apps/server/src/despertador.ts) · 175 líneas · lo usan 3 · 2 pruebas — Alarmas de la agenda: a su hora despiertan a un agente, hace su tarea con un tiempo máximo y se vuelve a apagar. Dentro: `DESPERTAR_KIND`, `enAlarma`, `despiertoAhora`, `enSuReloj`, `zonaValida`.
 - [document-content-integrity.ts](../../../apps/server/src/document-content-integrity.ts) · 11 líneas · lo usa document-read-routes.ts · 1 prueba — Comprueba que un documento no ha cambiado desde que se guardó. Dentro: `verifyDocumentBytes`.
 - [document-read-routes.ts](../../../apps/server/src/document-read-routes.ts) · 70 líneas · lo usa app.ts — Rutas para listar y abrir documentos con permiso. Dentro: `documentReadRoutes`.
-- [elia-cuidado.ts](../../../apps/server/src/elia-cuidado.ts) · 36 líneas · lo usan 2 · 2 pruebas — Límites de Elia que no dependen del modelo: peligro, sexo o ligue (tiene quince años) y claves. Dentro: `revisa`, `seSale`, `esCruel`, `esSecreto`, `RESPUESTAS`.
+- [elia-cuidado.ts](../../../apps/server/src/elia-cuidado.ts) · 36 líneas · lo usan 2 · 3 pruebas — Límites de Elia que no dependen del modelo: peligro, sexo o ligue (tiene quince años) y claves. Dentro: `revisa`, `seSale`, `esCruel`, `esSecreto`, `RESPUESTAS`.
 - [elia-ficha.ts](../../../apps/server/src/elia-ficha.ts) · 104 líneas · lo usan 2 · 3 pruebas — Quién es Elia, cómo habla y lo que sabe del programa y de su isla. Se edita aquí; el modelo no lo cambia. Dentro: `IDENTIDAD`, `MUESTRAS`, `SOBRE_ELLA`, `VIVENCIAS`, `FICHAS_ELIA`.
 - [elia-frases.ts](../../../apps/server/src/elia-frases.ts) · 237 líneas · lo usa elia-mente.ts · 1 prueba — La voz de Elia: ver algo, darle la vuelta y quedarse con lo que importa. Agrupada por de qué se habla. Dentro: `TEMAS`, `Tema`.
 - [elia-mente.ts](../../../apps/server/src/elia-mente.ts) · 241 líneas · lo usa elia.ts · 2 pruebas — La mente de Elia: lo que pasa alrededor del modelo antes y después de que hable. Dentro: `queHace`, `POLOS`, `croma`, `contrapeso`, `marco`.
@@ -83,7 +83,7 @@ Entrada del servidor: montaje, configuración, base de datos, usuarios y las rut
 - [index.ts](../../../apps/server/src/index.ts) · 321 líneas · se arranca aparte — Arranque del servidor: base de datos, app y tareas de fondo.
 - [installation-web.ts](../../../apps/server/src/installation-web.ts) · 57 líneas · lo usa app.ts · 1 prueba — Sirve el manifiesto instalable y los iconos públicos de la instalación. Dentro: `installationWebRoutes`, `androidAssetLinks`.
 - [juego-casa.ts](../../../apps/server/src/juego-casa.ts) · 103 líneas · lo usan 2 · 2 pruebas — La casa del espacio de juegos: el chat de la familia, quién está conectado y cómo son Maya y Gonzo. Dentro: `leeAgente`, `agenteDelChat`, `casaRoutes`, `AvisoCasa`, `Persona`.
-- [juego-cuidado.ts](../../../apps/server/src/juego-cuidado.ts) · 17 líneas · lo usan 4 — Cuida a quien escribe en el juego: ante un peligro o algo sexual contesta con un texto fijo, sin preguntar al modelo. Dentro: `cuida`, `Cuidado`.
+- [juego-cuidado.ts](../../../apps/server/src/juego-cuidado.ts) · 37 líneas · lo usan 4 · 1 prueba — Cuida a quien escribe en el juego: ante un peligro o algo sexual contesta con un texto fijo, sin preguntar al modelo. Dentro: `cuida`, `Cuidado`.
 - [juego-gonzo.ts](../../../apps/server/src/juego-gonzo.ts) · 54 líneas · lo usan 2 — Quiénes son Maya y Gonzo en el espacio de juegos, cómo se escribe un juego de Roblox en Luau y los límites con un menor. Dentro: `DE_SERIE`, `promptDe`, `Quien`, `Agente`.
 - [juego-grupo.ts](../../../apps/server/src/juego-grupo.ts) · 90 líneas · lo usan 2 — La llamada de la familia en el espacio de juegos: quién está dentro, el retrato de cada uno y Maya y Gonzo cuando se les invita. Dentro: `grupo`, `Retrato`, `Completa`, `GrupoDeps`.
 - [juego-imagen.ts](../../../apps/server/src/juego-imagen.ts) · 37 líneas · lo usa app.ts · 1 prueba — Las imágenes que hace Maya en el espacio de juegos: un filtro para menores, un tope por persona y día y nada más que dibujos. Dentro: `IMAGENES_AL_DIA`, `dibujable`, `imagenesDeMaya`.
