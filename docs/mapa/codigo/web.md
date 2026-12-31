@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 261 archivos, 25.218 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 261 archivos, 25.225 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -211,7 +211,7 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/juego
 
-- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 193 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 194 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
 - [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 92 líneas · lo usa Casa.tsx — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `TarjetaCurso`, `Cursos`, `TiraCurso`.
 - [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 61 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
 - [Musica.tsx](../../../apps/web/src/juego/Musica.tsx) · 37 líneas · lo usan 4 — El botón de música y su reproductor pequeño, que se abre encima. Es el mismo en el chat, en las llamadas y en el juego. Dentro: `Mandos`, `Musica`.
@@ -221,7 +221,7 @@ Datos y estado que comparten las pantallas.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 2 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
 - [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 115 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
-- [juego.css](../../../apps/web/src/juego/juego.css) · 106 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [juego.css](../../../apps/web/src/juego/juego.css) · 112 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 - [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 104 líneas · lo usan 2 · 1 prueba — La música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, con las canciones de la casa y las que haya subido la persona. Dentro: `TRANQUILAS`, `MOVIDAS`, `leeGustos`, `guardaGustos`, `volumen`.
 - [musica.css](../../../apps/web/src/juego/musica.css) · 23 líneas · lo usa Musica.tsx — El reproductor flota encima de los botones de la llamada.
 
