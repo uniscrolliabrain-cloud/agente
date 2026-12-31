@@ -210,6 +210,13 @@ export class CodexAppServerProtocol {
         await this.writeEvent({ type: "text", text: params.delta });
         return;
       }
+      // JUEGO_CAJA_V1 - en El Mundo se ve en directo lo que va ejecutando, solo la primera línea.
+      case "item/started": {
+        const item = record(params.item);
+        if (process.env.CODE_JUEGO === "1" && item?.type === "commandExecution" && typeof item.command === "string") await this.writeEvent({ type: "juego_hace", texto: item.command.replace(/^\/bin\/(?:ba)?sh -l?c ["']?/, "").split("\n")[0]!.slice(0, 160) });
+        await this.progress(method);
+        return;
+      }
       case "item/completed": {
         const item = record(params.item);
         if (item?.type === "agentMessage" && typeof item.text === "string") {

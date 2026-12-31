@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Juego nuevo</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0a14;color:#fff;font:600 18px system-ui;overflow:hidden;touch-action:none;user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Todo el juego va en este archivo. Lo que se puede ajustar, aquí arriba.
+const RACK = { velocidad: 260, radio: 22 };
+const c = document.getElementById("c"), g = c.getContext("2d");
+const jugador = { x: 0, y: 0 }; let destino = null, antes = performance.now();
+function mide() { const d = Math.min(devicePixelRatio || 1, 2); c.width = innerWidth * d; c.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); if (!jugador.x) { jugador.x = innerWidth / 2; jugador.y = innerHeight / 2; } }
+addEventListener("resize", mide); mide();
+addEventListener("pointerdown", (e) => { destino = { x: e.clientX, y: e.clientY }; });
+addEventListener("pointermove", (e) => { if (destino) destino = { x: e.clientX, y: e.clientY }; });
+addEventListener("pointerup", () => { destino = null; });
+function paso(ahora) {
+  const dt = Math.min((ahora - antes) / 1000, 0.05); antes = ahora;
+  if (destino) { const dx = destino.x - jugador.x, dy = destino.y - jugador.y, d = Math.hypot(dx, dy); if (d > 2) { const v = Math.min(RACK.velocidad * dt, d); jugador.x += dx / d * v; jugador.y += dy / d * v; } }
+  g.clearRect(0, 0, innerWidth, innerHeight); g.fillStyle = "#8b5cf6"; g.beginPath(); g.arc(jugador.x, jugador.y, RACK.radio, 0, 7); g.fill();
+  requestAnimationFrame(paso);
+}
+requestAnimationFrame(paso);
+</script>
+</body>
+</html>

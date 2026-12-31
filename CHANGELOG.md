@@ -4,6 +4,13 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Agntia Code en El Mundo, solo para juegos (sin instalar en el servidor y sin probar con el modelo real)
+
+- Se piensa con Gonzo, él entrega el encargo listo para copiar, se pega en «Código» y Agntia Code hace el juego. Si se le pide otra cosa, no la hace.
+- El juego se prueba allí mismo, se puede volver a la versión de antes y hacerlo público para quien tenga cuenta en El Mundo.
+- Cada persona tiene lo suyo: nadie ve los chats ni los juegos de otra, y cada una tiene un tope de gasto al día.
+- Hasta que se ponga su caja en el servidor, el botón sigue diciendo «Todavía no conectado» y Gonzo trabaja como antes.
+
 ### Música en El Mundo: en el chat, en las llamadas y jugando (sin probar en un móvil real)
 
 - Un botón con una nota abre el mismo reproductor pequeño al hablar con Maya o Gonzo, por escrito o en llamada, y dentro del juego: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada suena la movida, y baja sola cuando alguien habla.

@@ -11,7 +11,7 @@ import "../styles/code-terminal.css";
 const KEYS = [["Esc", "Escape"], ["Tab", "Tab"], ["Ctrl", "ctrl"], ["↑", "ArrowUp"], ["↓", "ArrowDown"], ["←", "ArrowLeft"], ["→", "ArrowRight"], ["Ctrl+C", "\x03"], ["Intro", "Enter"]] as const;
 const spoken: Record<string, string> = { ArrowUp: "Flecha arriba", ArrowDown: "Flecha abajo", ArrowLeft: "Flecha izquierda", ArrowRight: "Flecha derecha" };
 
-export default function TerminalPanel({ terminals, available, composer }: { terminals: CodeTerminals; available: number; composer: number }) {
+export default function TerminalPanel({ terminals, available, composer, fotos = true }: { fotos?: boolean; terminals: CodeTerminals; available: number; composer: number }) {
   const { visible, index, terminals: all, ratio, max } = terminals;
   const keys = useRef<ScreenKeys | null>(null);
   const [control, setControl] = useState(false);
@@ -92,7 +92,7 @@ export default function TerminalPanel({ terminals, available, composer }: { term
       </div>}
     </div>
     <div className="agterm-keys" role="toolbar" aria-label="Teclas del terminal">
-      {visible.target !== "server" && <><button type="button" disabled={sending} aria-label="Dejar una foto en el terminal" onClick={() => photo.current?.click()}>{sending ? "Subiendo…" : "Foto"}</button>
+      {fotos && visible.target !== "server" && <><button type="button" disabled={sending} aria-label="Dejar una foto en el terminal" onClick={() => photo.current?.click()}>{sending ? "Subiendo…" : "Foto"}</button>
         <input ref={photo} type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void sendPhoto(file); }}/></>}
       {KEYS.map(([label, key]) => <button key={key} type="button" aria-label={spoken[key] ?? label} aria-pressed={key === "ctrl" ? control : undefined}
         onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()}

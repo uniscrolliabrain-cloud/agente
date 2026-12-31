@@ -32,6 +32,15 @@ export const guardaAgente = (quien: Quien, agente: Agente) => apiFetch<Agente>(`
 export const leeChats = () => apiFetch<{ personas: ChatsDe[] }>("/api/juego/chats");
 export const leeChat = (persona: string, chat: string) => apiFetch<{ title: string; messages: { id?: string; role?: string; content?: unknown }[]; dibujos?: Creacion[] }>(`/api/juego/chats/${encodeURIComponent(persona)}/${encodeURIComponent(chat)}`);
 
+/** JUEGOS_MIOS_V1 - los juegos hechos con Agntia Code: los de quien mira y los que otros han hecho públicos. */
+export interface MiJuego { sesion: string; titulo: string; versiones: number; at: string; publico: boolean }
+export interface MisJuegos { conectado: boolean; mios: MiJuego[]; publicos: { id: string; titulo: string; de: string }[]; gasto?: number; tope?: number }
+export const leeJuegos = () => apiFetch<MisJuegos>("/api/juego/juegos");
+export const leeJuego = async (sesion: string) => (await apiFetch<{ html: string }>(`/api/juego/juegos/${encodeURIComponent(sesion)}`)).html;
+export const leeJuegoPublico = async (id: string) => (await apiFetch<{ html: string }>(`/api/juego/juegos/publicos/${encodeURIComponent(id)}`)).html;
+export const vuelveAtras = (sesion: string) => apiFetch(`/api/juego/juegos/${encodeURIComponent(sesion)}/atras`, { method: "POST", body: {} });
+export const hazPublico = (sesion: string, publico: boolean) => apiFetch(`/api/juego/juegos/${encodeURIComponent(sesion)}/publico`, { method: "POST", body: { publico } });
+
 /** CURSOS_JUEGO_V1 - los cursos de Gonzo y por dónde va quien mira. El camino de cada persona es solo suyo. */
 export interface CursoEnLista { n: number; slug: string; titulo: string; lema: string; total: number; hechos: number }
 export interface CursoActivo { n: number; titulo: string; hechos: number; total: number; modulo?: number; paso?: number; pasito?: string }

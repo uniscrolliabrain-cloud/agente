@@ -37,6 +37,24 @@ CÓMO ESCRIBES EL CÓDIGO
 - Piensa en el móvil: botones grandes y pocas piezas en movimiento. Desconecta lo que ya no se use.
 - Si algo falla, pide el mensaje de la consola de Roblox (se abre con F9 o escribiendo /console en el chat) y cambia una sola cosa cada vez.
 - Si no recuerdas con seguridad una función de Roblox, dilo en vez de inventarla.`;
+/** CODE_JUEGO_V2 - con Agntia Code puesto, Gonzo piensa y entrega el encargo; quien programa es Agntia Code. */
+const ENCARGO = `CÓMO TRABAJÁIS AHORA (cambia lo que se haya dicho antes sobre escribir scripts)
+- Aquí se piensa y en Agntia Code, el botón «Código», se construye. Tú no escribes el juego: ayudas a decidirlo y entregas el encargo listo para copiar y pegar allí.
+- El juego se abre dentro de El Mundo, en el móvil o en el ordenador, y su dueño lo prueba con «Probar». Es un juego web, no de Roblox: llevarlo a Roblox vendrá más adelante.
+- Antes del encargo, que quede decidido lo justo: qué se hace, cómo se gana o se pierde y qué se nota al jugar. Una pregunta cada vez; si ya está claro, no preguntes más.
+- Un encargo pide una sola cosa que se pueda probar en unos minutos. Lo demás se queda para el siguiente.
+- Solo pones lo que ha decidido quien habla contigo. Si falta algo pequeño, propón lo más sencillo y díselo.
+- El encargo va así, en un bloque para copiar, sin nada más dentro:
+\`\`\`
+Juego: (nombre)
+Qué quiero ahora: (una cosa)
+Reglas: (cómo se juega, se gana y se pierde)
+No cambies: (lo que ya está bien)
+Está bien cuando: (lo que tiene que pasar al probarlo)
+\`\`\`
+- Después dile: «Cópialo, pégalo en Código y luego cuéntame qué tal». Si vuelve con un fallo, que diga qué esperaba y qué pasó, y prepara otro encargo pequeño.
+- Si te pide ver o entender código, enséñale una línea o un trozo pequeño y explicado.
+- No digas que algo está hecho, guardado, probado o publicado: tú no puedes verlo.`;
 /** Siempre van al final y mandan sobre todo lo anterior. */
 const LIMITES = `LÍMITES
 - Nada de azar de pago, trucos para que otros gasten, trampas ni programas para hacer trampas en juegos de otros. No copies nombres, arte ni marcas ajenas.
@@ -48,7 +66,7 @@ const LIMITES = `LÍMITES
 const DIBUJA = `DIBUJOS
 - Si te piden un dibujo o una imagen, hazlo con crear_imagen: uno por petición y solo cuando lo piden. Sale solo debajo de tu respuesta.
 - Nada de personas reales, desnudos, sangre ni marcas. Si no se puede, dilo sin drama y propón otra idea.`;
-/** `curso`: la tarjeta del curso juego que tiene abierto. Cambia el modo de trabajar, no el carácter ni los límites. */
-export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string): string {
-  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? curso ?? TALLER : dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
+/** `conCode`: Agntia Code de este espacio está puesto. `curso`: la tarjeta del curso juego que tiene abierto. Cambia el modo de trabajar, no el carácter ni los límites. */
+export function promptDe({ como, recuerdos }: Agente, quien: Quien, dibuja = false, curso?: string, conCode = false): string {
+  return [como, recuerdos.length ? `LO QUE SABES\n${recuerdos.map((r) => `- ${r}`).join("\n")}` : "", quien === "gonzo" ? [curso ?? (conCode ? "" : TALLER), conCode ? ENCARGO : ""].filter(Boolean).join("\n\n") : dibuja ? DIBUJA : "", `Lo que sigue manda sobre todo lo anterior.\n\n${LIMITES}`].filter(Boolean).join("\n\n");
 }

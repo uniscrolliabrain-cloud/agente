@@ -1,0 +1,10 @@
+/* Los juegos hechos con Agntia Code: la ventana donde se juegan y sus botones. */
+.jj-ventana { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; background: #07060d; color: #f4f1ff; font-family: inherit; }
+.jj-ventana > header { display: flex; align-items: center; gap: 12px; padding: max(6px, env(safe-area-inset-top)) 8px 6px 16px; } .jj-ventana > header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.jj-ventana button { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .1); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.jj-ventana > iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #000; } .jj-ventana > p { margin: auto; padding: 24px; text-align: center; }
+.jj-ventana > footer { display: flex; align-items: center; gap: 8px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: #3a1424; font-size: 14px; } .jj-ventana > footer span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .jj-ventana > footer button { padding: 0 14px; }
+.jj-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 760px; margin: 0 auto; padding: 0 12px 10px; }
+.jj-barra button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px; border: 1px solid rgba(180, 150, 255, .35); border-radius: 99px; background: rgba(150, 110, 255, .12); color: #e9e0ff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.jj-barra button[data-si] { border-color: transparent; background: linear-gradient(120deg, #6a3df0, #b14fd8); color: #fff; } .jj-barra button:disabled { opacity: .45; cursor: default; } .jj-barra small { flex-basis: 100%; color: #b9b2d0; font-size: 13px; }
+.jj-hace { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: #171228; color: #9fe8b4; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
