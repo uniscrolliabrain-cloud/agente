@@ -44,6 +44,8 @@ const SheetWorkspace = lazy(() => import("../workspaces/hojas-v1/SheetWorkspace"
 // ESPACIO_V1 - Drive con documentos y PDF, y perfil con la cuenta.
 const Drive = lazy(() => import("../workspaces/drive-v1/Drive"));
 const Perfil = lazy(() => import("../workspaces/perfil-v1/Perfil"));
+// PODCAST_V1 - entrevista con cara, voces con efectos y entrega al editor de vídeo.
+const Podcast = lazy(() => import("../workspaces/podcast-v1/Podcast"));
 // FICHAS_V1 - una pantalla para todos los sitios donde la empresa guarda lo suyo.
 const Fichas = lazy(() => import("../workspaces/fichas-v1/Fichas"));
 const AgendaWorkspace = lazy(() => import("../workspaces/agenda-v1/AgendaWorkspace"));
@@ -66,6 +68,7 @@ const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/Portfolio
 const demoViews = {
   gaming: <View><WorldStudioWorkspace /></View>,
   elia: <View><Elia /></View>,
+  podcast: <View><Podcast /></View>,
   "centro-mando": <View><AnalyticsWorkspace /></View>,
   projects: (
     <View>

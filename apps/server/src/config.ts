@@ -37,6 +37,7 @@ aliasEnv("WHATSAPP_PHONE_ID", "WHATSAPP_PHONE_NUMBER_ID");
 aliasEnv("WHATSAPP_BUSINESS_ACCOUNT_ID", "WHATSAPP_WABA_ID");
 aliasEnv("GEMINI_API_KEY", "GOOGLE_API_KEY");
 aliasEnv("EMAIL_FROM", "RESEND_FROM", "RESEND_FROM_EMAIL");
+aliasEnv("NUANCE_API_KEY", "MUANCELABS_API_KEY", "NUANCELABS_API_KEY");
 
 export interface Config {
   autonomousTenant?: string;

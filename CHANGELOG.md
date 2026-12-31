@@ -49,6 +49,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Se puede traer a Maya y a Gonzo: contestan cuando se dice su nombre.
 - «Mi cara»: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo, que se estrena con «Conectar».
 
+### Podcast: entrevista con cara, voces con efectos y entrega al editor (sin probar con Nuance real ni con un móvil)
+
+- En el menú, «Podcast». «Entrevista»: se escribe el briefing y el texto, una cara pregunta en inglés y se graba a los dos por separado. «Solo mi voz»: hablar o cantar.
+- Cada voz lleva su volumen, sonido de estudio, efectos y autotune. La grabación original no se toca.
+- Las descargas salen comprimidas (MP3 y vídeo ligero), o en calidad original si se pide.
+- «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
+- La clave de Nuance se lee de Doppler como `MUANCELABS_API_KEY`. Solo la abre quien dirige.
+
 ### Llamar a Maya y a Gonzo en el espacio de juegos (sin probar con un móvil ni con la voz real)
 
 - El chat de cada uno tiene llamada y videollamada. Su retrato habla: mueve la boca con la voz, parpadea y se mueve.
