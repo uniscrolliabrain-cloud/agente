@@ -1,4 +1,4 @@
-// Las imágenes que hace Maya en el espacio de juegos: un filtro para menores, un tope por persona y día y nada más que dibujos.
+// Las imágenes que hacen Maya y Gonzo en el espacio de juegos: un filtro para menores, un tope por persona y día y nada más que dibujos.
 //
 // MAYA_IMAGEN_V1 - usa la misma herramienta del chat de Agntia (`crear-tools.ts`) y su mismo tope de gasto del día. No abre los vídeos.
 import { z } from "zod";

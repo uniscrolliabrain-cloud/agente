@@ -34,8 +34,8 @@ export async function agenteDelChat(db: Db, owner: string, threadId?: string, av
   // CURSOS_JUEGO_V1 - Gonzo sigue el curso que tenga abierto quien le habla.
   const curso = id === "gonzo" && owner ? await cursoAbierto(db, owner) : undefined;
   return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso, conCode), tools: ["remember_fact"],
-    // MAYA_IMAGEN_V1 - dibujar, solo Maya.
-    ...(dibuja && threadId && id === "maya" ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
+    // MAYA_IMAGEN_V1 - dibujan los dos, con un solo tope por persona y día.
+    ...(dibuja && threadId ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
     /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */
     antes: async (texto: string, mensaje: string): Promise<string | null> => {
       const que = cuida(texto); if (!que) return null;
@@ -83,7 +83,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, aho
     if (guardado?.de !== nuevo.de) throw new AppError("No se ha podido enviar", 409);
     return c.json(guardado, 201);
   });
-  /** MAYA_IMAGEN_V1 - los dibujos de un chat propio. */
+  /** MAYA_IMAGEN_V1 - los dibujos de un chat propio, con Maya o con Gonzo. */
   app.get("/dibujos/:hilo", async (c) => c.json({ dibujos: await dibujos(c.get("owner"), c.req.param("hilo")) }));
   app.post("/avisos/:id/leido", async (c) => {
     const yo = c.get("owner"), id = c.req.param("id"); await manda(yo);

@@ -201,7 +201,7 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const sistema = JSON.stringify(charla.pedido.messages.filter((m: { role: string }) => m.role !== "user"));
   assert.match(sistema, /Eres Gonzo/); assert.doesNotMatch(sistema, /Eres Laia|delegate_task/);
   assert.equal(charla.pedido.model, "meta/muse-ember-1.1");
-  assert.deepEqual((charla.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")), ["remember_fact"]);
+  assert.deepEqual((charla.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")).sort(), ["crear_imagen", "remember_fact"]);
   // CURSOS_JUEGO_V1 - con un curso abierto, al modelo le llega su pasito; a otra persona, no.
   assert.equal((await pide("/api/juego/casa/cursos", hijo.token, "PUT", { activo: 7 })).status, 200);
   assert.equal((await pide("/api/juego/casa/cursos", fundador)).status, 403);
@@ -229,13 +229,14 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   const delMundo = (await campana(padre)).filter((a) => !a.chat);
   assert.equal(delMundo.length, 1); assert.match(delMundo[0].texto, /Hijo[\s\S]*Luna/); assert.doesNotMatch(JSON.stringify(delMundo), /morirme/);
   assert.match((await habla(hijo.id, "juego", "Explícame la reproducción sexual de las plantas", "m4")).dicho, /obby/);
-  // Maya puede dibujar; Gonzo no. Los dibujos de un chat los ve su dueño y, al leer ese chat, quien dirige.
+  // Maya y Gonzo pueden dibujar. Los dibujos de un chat los ve su dueño y, al leer ese chat, quien dirige.
   const deMaya = await habla(hijo.id, "juego", "Dibújame un dragón", "m5", conMaya.json.id);
   assert.deepEqual((deMaya.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")).sort(), ["crear_imagen", "remember_fact"]);
   await runInTenantScope({ tenantId: "juego", actorId: hijo.id }, () => server!.agent.db.put(hijo.id, "chat-creaciones", { id: "d1", threadId: hilo.json.id, messageId: "m1", person: "laia", tipo: "imagen", que: "Un dragón", estado: "fallo", error: "No ha salido.", createdAt: new Date().toISOString() }));
   assert.equal((await pide(`/api/juego/casa/dibujos/${hilo.json.id}`, hijo.token)).json.dibujos.length, 1);
   assert.equal((await pide(`/api/juego/casa/dibujos/${hilo.json.id}`, padre.token)).json.dibujos.length, 0);
   assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, padre.token)).json.dibujos[0].que, "Un dragón");
+  assert.equal((await pide(`/api/juego/chats/${hijo.id}/${hilo.json.id}`, padre.token)).json.quien, "gonzo");
   const deCasa = await habla(founder.id, "agntia");
   assert.match(JSON.stringify(deCasa.pedido.messages), /Eres Laia/); assert.ok(deCasa.pedido.tools.length > 5);
 
