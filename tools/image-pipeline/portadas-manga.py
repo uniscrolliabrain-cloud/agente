@@ -24,12 +24,48 @@ def con_referencias(url, data=None, **kw):
     return Peticion(url, data=data, **kw)
 
 g.urllib.request.Request = con_referencias
+abre = g.urllib.request.urlopen
+
+def con_motivo(peticion, *a, **kw):
+    # El registro es público: del proveedor solo se copia el motivo del rechazo y lo que cuesta cada foto.
+    try:
+        r = abre(peticion, *a, **kw)
+    except g.urllib.error.HTTPError as e:
+        try:
+            print("MOTIVO", e.code, json.loads(e.read()).get("error", {}).get("message"))
+        except ValueError:
+            print("MOTIVO", e.code, "sin explicacion")
+        raise
+    if getattr(peticion, "full_url", "") != g.API_URL:
+        return r
+    cuerpo = r.read()
+    print("COSTE", (json.loads(cuerpo).get("usage") or {}).get("cost"))
+    return g.io.BytesIO(cuerpo)
+
+g.urllib.request.urlopen = con_motivo
+
+def mira_clave():
+    # Gratis y solo lectura. Se dice si hay tope y si está gastado, sin cantidades.
+    try:
+        with abre(g.urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]}), timeout=30) as r:
+            d = json.load(r)["data"]
+        queda = d.get("limit_remaining")
+        print("CLAVE tope propio:", d.get("limit") is not None, "| agotado:", queda is not None and queda <= 0, "| menos de 0.30:", queda is not None and queda < 0.3)
+    except (OSError, KeyError, ValueError) as e:
+        print("CLAVE sin respuesta", type(e).__name__)
+
+if os.getenv("DRY_RUN", "true").lower() == "false":
+    mira_clave()
+quedan = job.get("maximo", len(job["images"]))
 hechas = {a["id"]: a for a in (json.loads(indice.read_text(encoding="utf-8"))["assets"] if indice.is_file() else [])}
 fallos, seguidos = [], 0
 try:
     for item in job["images"]:
         if (dest / (item["id"] + ".webp")).is_file():
             continue
+        if quedan <= 0:
+            break
+        quedan -= 1
         refs[:] = item["refs"]
         UNA.write_text(json.dumps({"outputDir": job["outputDir"], "images": [item]}, ensure_ascii=False), encoding="utf-8")
         try:
