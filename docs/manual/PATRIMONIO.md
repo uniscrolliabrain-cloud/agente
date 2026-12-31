@@ -90,6 +90,6 @@ Une archivos por las personas, empresas, temas y etiquetas de sus fichas. No gua
 
 ## Damask
 
-En Drive, el menú de un archivo propio tiene «Versiones guardadas»: encenderlas, verlas y volver a una (`/api/drive/:id/damask`). Hace falta que el servidor tenga las variables de Damask. Ver [Damask](capacidades/DAMASK.md).
+En Drive, el menú de un archivo propio tiene «Versiones guardadas»: encenderlas, subir una nueva, verlas y volver a una (`/api/drive/:id/damask`). Si Damask falla, esperan en Drive y se guardan después. Hace falta que el servidor tenga las variables de Damask. Ver [Damask](capacidades/DAMASK.md).
 
 Código: `apps/web/src/workspaces/patrimonio-v1` y `permisos-v1`; servidor, `apps/server/src/espacio` y `apps/server/src/patrimonio`; dominio, `packages/domain/src/patrimonio`; SOP, `clientes/agntia/sops/patrimonio.ts`. Pruebas de lo anterior a la Sala: `apps/web/tests/patrimonio.test.ts`, `taller.test.ts` y `archivos.test.ts`, y `tests/permisos-archivos.test.ts`.

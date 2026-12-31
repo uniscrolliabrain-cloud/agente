@@ -28,7 +28,7 @@ export const eraseItem = (id: string) => apiFetch<{ borrados: number }>(`${root}
 export const emptyTrash = () => apiFetch<{ borrados: number }>(`${root}/papelera`, { method: "DELETE" });
 /** Entiende lo que se pide y propone; no cambia nada. */
 export interface VersionArchivo { id: string; version_num: number; mime_type: string; size: number; comment?: string; created_at: string; is_current: boolean; thumbnail_available: boolean }
-export interface VersionesArchivo { activo: boolean; archivoId: string; archivo: string; versiones: VersionArchivo[] }
+export interface VersionesArchivo { activo: boolean; archivoId: string; archivo: string; /** Ya están a salvo, pero aún no en el historial. */ esperando: number; versiones: VersionArchivo[] }
 export const versionesDe = (id: string, signal?: AbortSignal) => apiFetch<VersionesArchivo>(`${root}/${id}/damask`, { signal });
 export const guardaVersiones = (id: string, activo: boolean) => post<unknown>(`${root}/${id}/damask`, { activo });
 export const vuelveAVersion = (id: string, versionId: string) => post<unknown>(`${root}/${id}/damask/restaurar`, { versionId });
