@@ -58,6 +58,8 @@ test("el tope del día se dice con palabras", async (t) => {
 test("solo pasa lo de la lista y el fundador sigue por su camino", async (t) => {
   const m = monta(t);
   assert.deepEqual((await m.pide("", "/api/code/video")).json, { fundador: true });
+  assert.deepEqual((await m.pide("", "/api/code/video/x", { grande: "x".repeat(400_000) })).json, { fundador: true }, "el tope de tamaño es solo de aquí");
+  assert.equal((await m.pide("hijo", "/api/code/runs", { ...RUN, prompt: "x".repeat(400_000) })).estado, 413);
   assert.equal((await m.pide("fuera", "/api/code/health")).estado, 403);
   for (const ruta of ["/video", "/estudio", "/tools/policy", "/sessions/x/../../juegos", "/juegos"]) assert.equal((await m.pide("padre", "/api/code" + ruta)).estado, 404, ruta);
   for (const ruta of ["/terminals", "/terminals/t-12345678/input"]) assert.equal((await m.pide("hijo", "/api/code" + ruta, {})).estado, 403, ruta);

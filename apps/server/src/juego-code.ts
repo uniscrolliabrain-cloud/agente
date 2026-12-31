@@ -64,8 +64,13 @@ export function montaCodeJuego(app: Hono<Ctx>, o: CodeJuegoDeps) {
     return c && (c.aviso === "peligro" ? DICE.peligro : DICE.no);
   };
 
-  app.all("/api/code/*", bodyLimit({ maxSize: 160_000, onError: (c) => c.json({ error: "body_too_large" }, 413) }), async (c, next) => {
+  // El tamaño se mira después de saber quién es: el fundador sube vídeos por estas mismas direcciones.
+  const limite = bodyLimit({ maxSize: 160_000, onError: (c) => c.json({ error: "body_too_large" }, 413) });
+  app.all("/api/code/*", async (c, next) => {
     const quien = await o.quien(c); if (!quien) return next();
+    let sale: Response | undefined; const grande = await limite(c, async () => { sale = await atiende(c, quien); }); return grande ?? sale!;
+  });
+  const atiende = async (c: Context<Ctx>, quien: { id: string; dirige: boolean } | "cerrada"): Promise<Response> => {
     c.header("Cache-Control", "no-store");
     if (quien === "cerrada") return c.json({ error: "code_forbidden" }, 403);
     const pide = puente(quien); if (!pide) return c.json({ error: "code_unavailable" }, 503);
@@ -89,7 +94,7 @@ export function montaCodeJuego(app: Hono<Ctx>, o: CodeJuegoDeps) {
       if (ruta === "/health" && r.ok) return c.json({ ...await r.json() as object, attachmentsEnabled: false, multipleAttachmentsEnabled: false });
       return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
     } catch { return c.json({ error: "code_unavailable" }, 503); }
-  });
+  };
 
   // Del navegador solo se cogen estos campos. Lo que no pasa el portero no llega al que programa ni gasta.
   const encargo = z.object({ requestId: UUID, sessionId: z.string().regex(SESION), checkout: z.string().regex(SESION), engine: z.literal("codex"), model: z.string().max(200), prompt: z.string().trim().min(1).max(32_000) });
