@@ -2,6 +2,20 @@
 
 Lo que va contando el fundador, para escribir después una campaña profesional. **Es un registro, no un encargo: nadie construye nada desde aquí.** Las ideas son suyas; lo de Claude va aparte y sin comprobar.
 
+## Lo importante: que las empresas trabajen bien
+
+Esto manda sobre todo lo demás de este registro.
+
+- Que el correo se mande.
+- Que Drive funcione y se mande lo que toca.
+- Un buen repositorio de *copywriting* y buenos modelos, que piensen y den el tono que hace falta en cada momento.
+- Que no entre un hacker.
+- Que todos los procesos funcionen.
+
+Después: **verticales, una a una**, mucha observabilidad, y todo lo más robusto y granular que se pueda, en lo pequeño y en lo grande, con los mejores modelos que se puedan pagar.
+
+El grafo multicapa y el motor generativo son **un beneficio que sale de hacer bien lo anterior.** No se persiguen ni hay que controlarlos. Se registran porque viene bien tenerlos escritos.
+
 ## 31 de diciembre de 2026
 
 ### Qué quiere
