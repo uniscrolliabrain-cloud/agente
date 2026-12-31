@@ -67,6 +67,8 @@ import { characterModel, ConversationEar, FALLBACK_VOICES, GameVoice, listVoices
 import { worldsFor } from "./worlds";
 import type { StageHandle } from "./RodajePanel";
 import type { Banda, Momento } from "../../../dj/banda";
+import { Mandos } from "../../../juego/Musica";
+import { guardaGustos, leeGustos } from "../../../juego/musica-fondo";
 import type { SesionDJ } from "../../../dj/sesion";
 import { PISTA } from "./campus/fiesta";
 import { ORIGEN } from "./campus/plano";
@@ -805,7 +807,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   // ───────── MESA_DJ_V1 y BANDA_SONORA_V1: la mesa abierta sale entera; cerrada, el DJ de la casa sigue con ella como música del juego ─────────
   const montaDj = async (): Promise<{ s: SesionDJ; b: Banda } | null> => {
     const a = audioRef.current; if (!a?.ctx || !a.musicOut) return null;
-    if (!djRef.current) { const [{ SesionDJ: S }, { Banda: B }] = await Promise.all([import("../../../dj/sesion"), import("../../../dj/banda")]); if (!alive.current) return null; if (!djRef.current) { const s = new S(a.ctx, tracksRef.current ?? (tracksRef.current = new TrackLibrary())); djRef.current = { s, b: new B(s) }; } }
+    if (!djRef.current) { const [{ SesionDJ: S }, { Banda: B }] = await Promise.all([import("../../../dj/sesion"), import("../../../dj/banda")]); if (!alive.current) return null; if (!djRef.current) { const s = new S(a.ctx, tracksRef.current ?? (tracksRef.current = new TrackLibrary())); const b = new B(s); b.marcha(movidaRef.current); djRef.current = { s, b }; } }
     return djRef.current;
   };
   const sonarBanda = async () => {
@@ -816,6 +818,9 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   momentoRef.current = () => { const eng = engineRef.current, p = eng?.playerAt(), q = currentStep(progressRef.current, questsRef.current); return { sitio: lastStatsRef.current?.heading ?? "Prado", detalle: lastStatsRef.current?.at ?? "", hora: eng?.hora ?? doc.settings.hour, mision: q?.quest.title ?? null, vuela: eng?.mounted()?.vuela ?? false, fiesta: p ? eng?.campus?.aLaFiesta(p.x, p.z) ?? Infinity : Infinity, charla: dichoRef.current.hasta > Date.now() ? dichoRef.current.texto : "" }; };
   const [bandaOn, setBandaOn] = useState(() => { try { return localStorage.getItem(BANDA) !== "0"; } catch { return true; } }), bandaOnRef = useRef(bandaOn), arrancando = useRef(false), [sonando, setSonando] = useState("");
   bandaRef.current.arranca = () => { if (!bandaOnRef.current || arrancando.current || djRef.current?.b.encendida) return; arrancando.current = true; void sonarBanda().catch(() => undefined).finally(() => { arrancando.current = false; }); };
+  /** MUSICA_MOVIDA_V1 - movida o tranquila: se comparte con el reproductor de las llamadas y del chat. */
+  const [movida, setMovida] = useState(() => leeGustos().movida), movidaRef = useRef(movida);
+  const cambiaMovida = (x: boolean) => { ensureAudio(); movidaRef.current = x; setMovida(x); guardaGustos({ ...leeGustos(), movida: x }); djRef.current?.b.marcha(x); };
   const cambiaBanda = (on: boolean) => { ensureAudio(); bandaOnRef.current = on; setBandaOn(on); try { localStorage.setItem(BANDA, on ? "1" : "0"); } catch { /* solo se olvida al salir */ } if (on) { audioRef.current?.stopTrack(); setPlayingTrack(null); bandaRef.current.arranca(); } else { djRef.current?.b.para(); if (audioRef.current) audioRef.current.soloNatural = false; setSonando(""); } };
   useEffect(() => { const t = window.setInterval(() => {
     const d = djRef.current, f = engineRef.current?.campus; if (f?.fiesta && d && !f.fiesta.golpe) { f.gente.golpe = f.fiesta.golpe = () => djRef.current?.s.golpe() ?? null; f.fiesta.titulo = () => djRef.current?.s.sonando?.nombre ?? ""; } if (f && !f.alPinchar) { f.alPinchar = () => void abreDjRef.current(); f.alCulturizarse = (q) => setSala(q); }
@@ -1307,6 +1312,8 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         {jugando && <>
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{excursion?.nombre ?? orilla?.nombre ?? stats.heading}</b><span>{excursion ? parada?.nombre : stats.at}</span></div>}
           <PlayControls micros={{ abierto: listening ? micro : null, empresa: todos.some((c) => deVerdad(c)), onVoz: (cual) => void toggleMic(cual), onTeclado: teclado }} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />
+          {!limpio && <Mandos donde="juego" nombre={playingTrack ? tracks.find((t) => t.id === playingTrack)?.nombre ?? "Tu música" : sonando.split(", porque ")[0] || "Música"} nota={playingTrack ? "Tu canción, en bucle" : !bandaOn ? "En pausa" : sonando ? "Baja sola cuando habláis" : "Preparando la música…"} on={bandaOn || playingTrack !== null} movida={movida} vol={Math.round(soundUi.ambiente * 100)}
+            onOn={(on) => { if (!on && playingTrack) { audioRef.current?.stopTrack(); setPlayingTrack(null); } cambiaBanda(on); }} onMovida={cambiaMovida} onVol={(v) => changeSound("ambiente", v / 100)} onOtra={() => { if (!bandaOn || playingTrack) cambiaBanda(true); else { djRef.current?.b.otra(); showNotice("Ahora entra otra canción"); } }} />}
           {limpio && <button type="button" className="ws-tool gm-vuelve" aria-label="Mostrar los botones" onClick={() => setLimpio(false)}><Eye size={22} /></button>}
           {!charla && <Globos globos={globos} onAbre={() => { setLimpio(false); if (!charla) abre("charla"); }} />}
           {vida && !haciendo && <button type="button" className="gv-marcador" data-aviso={peorNecesidad || undefined} aria-label={`Mi vida: ${cifra(vida.dinero)} créditos, ${vida.corazon} de corazón${peorNecesidad ? `. Cuida: ${NOMBRE_NECESIDAD[peorNecesidad]}` : ""}`} onClick={() => { if (dentro.de === "vida" && ve.de) abre("vida"); else abreVida("yo"); }}><span><Coins size={17} />{cifra(vida.dinero)}</span><span><Heart size={16} />{vida.corazon}</span>{peorNecesidad && <span className="gv-que">{NOMBRE_NECESIDAD[peorNecesidad]}</span>}</button>}

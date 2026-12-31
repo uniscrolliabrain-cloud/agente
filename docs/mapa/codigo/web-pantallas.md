@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 352 archivos, 37.830 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 352 archivos, 37.837 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -449,7 +449,7 @@ El mundo en 3D en marcha.
 - [Cajon.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cajon.tsx) · 69 líneas · lo usa GranMundo.tsx — La charla del juego, a la izquierda: los globos que van saliendo mientras se habla y la conversación entera dentro de la cortina. Dentro: `LETRA_MS`, `Rostro`, `Globos`, `Charla`, `Dicho`.
 - [Cortinas.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Cortinas.tsx) · 163 líneas · lo usa GranMundo.tsx — Las dos cortinas de cristal del juego: se abren con el dedo hasta donde quieras, su borde curvo lleva una rueda de botones y dentro va una aplicación. Dentro: `Cortinas`, `MandoCortinas`.
 - [FichaPersonaje.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/FichaPersonaje.tsx) · 112 líneas · lo usa GranMundo.tsx — La ficha de un personaje a pantalla completa: su voz con mandos, su historia, sus pistas, sus etapas y probarlo antes de jugar. Dentro: `FichaPersonaje`, `Pagina`, `Persona`.
-- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 1345 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
+- [GranMundo.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranMundo.tsx) · 1352 líneas · lo usa WorldStudio.tsx — La pantalla para jugar y construir el gran mundo: prado, muelle, lago e isla. Dentro: `GranMundo`.
 - [GranVista.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/GranVista.tsx) · 77 líneas · lo usa GranMundo.tsx — La ventana del estudio al gran mundo: no pinta nada, pasa los dedos al motor que ya está debajo. Dentro: `ObraContext`, `spotOf`, `cameraAt`, `GranVista`, `Obra`.
 - [Lanzador.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Lanzador.tsx) · 28 líneas · lo usa GranMundo.tsx — La pantalla de inicio del juego dentro de la cortina: todas las aplicaciones con su icono, un buscador y la barra de abajo. Dentro: `Lanzador`, `Barra`, `App`, `SitioBarra`.
 - [Pistas.tsx](../../../apps/web/src/workspaces/world-studio-v1/live/Pistas.tsx) · 57 líneas · lo usan 2 — Los botones del juego se explican: al pulsar y subir un poco el dedo se levantan y dicen su nombre; si te quedas arriba, sale qué hacen y cómo. Dentro: `TOPE_RUEDA`, `Pistas`.

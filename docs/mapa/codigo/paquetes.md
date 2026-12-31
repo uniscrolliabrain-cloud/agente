@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.520 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.524 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -130,7 +130,7 @@ Contratos de los encargos.
 ## packages/domain/src/dj
 
 - [analiza.ts](../../../packages/domain/src/dj/analiza.ts) · 112 líneas · lo usan 10 · 2 pruebas — Escucha una canción y saca su ficha: velocidad, dónde cae cada golpe, tono, energía, partes y ondas. Dentro: `PARTES`, `COLUMNAS`, `analiza`, `ondas`, `golpe`.
-- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 53 líneas · lo usan 3 · 2 pruebas — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
+- [prueba.ts](../../../packages/domain/src/dj/prueba.ts) · 57 líneas · lo usan 3 · 3 pruebas — Canciones hechas por cuentas: algo que mezclar y una banda sonora desde el primer día. Dentro: `MAQUETAS`, `sabida`, `maqueta`, `Aire`, `Maqueta`.
 
 ## packages/domain/src/estudio
 

@@ -31,7 +31,7 @@ export class Canciones {
   /** La canción lista para el plato. La primera vez la escucha entera y apunta su ficha. */
   async abre(id: string): Promise<{ cancion: Cancion; ficha: Ficha; l: Int16Array; r: Int16Array }> {
     const hz = this.ctx.sampleRate; let ficha: Ficha | null, v: Vuelta;
-    if (id.startsWith("casa-")) { const i = Number(id.slice(5)), m = MAQUETAS[i]!; ficha = this.casa.get(id) ?? null; v = await this.prepara({ hz, escucha: !ficha, maqueta: i }); ficha ??= { nombre: m.nombre, artista: m.artista, estilo: m.aire === "calma" ? "Ambiente" : m.aire === "marcha" ? "Tambores" : "House", sitios: [...m.sitios], licencia: "mia", enlace: "", analisis: v.analisis!, ondas: v.ondas!, puntos: [] }; }
+    if (id.startsWith("casa-")) { const i = Number(id.slice(5)), m = MAQUETAS[i]!; ficha = this.casa.get(id) ?? null; v = await this.prepara({ hz, escucha: !ficha, maqueta: i }); ficha ??= { nombre: m.nombre, artista: m.artista, estilo: m.aire === "calma" ? "Ambiente" : m.aire === "marcha" ? "Tambores" : m.aire === "pop" ? "Pop" : "House", sitios: [...m.sitios], licencia: "mia", enlace: "", analisis: v.analisis!, ondas: v.ondas!, puntos: [] }; }
     else {
       const blob = await this.lib.blob(id); if (!blob) throw new Error("Esa canción ya no está en este móvil."); const datos = await blob.arrayBuffer(), dice = etiquetas(new Uint8Array(datos, 0, Math.min(datos.byteLength, 262_144))); let audio: AudioBuffer; try { audio = await this.ctx.decodeAudioData(datos); } catch { throw new Error("Este móvil no sabe abrir ese archivo. Prueba con MP3, M4A o WAV."); }
       if (audio.duration > 15 * 60) throw new Error("Es muy larga para el móvil: hasta 15 minutos."); if (audio.duration < 5) throw new Error("Es demasiado corta para mezclarla.");

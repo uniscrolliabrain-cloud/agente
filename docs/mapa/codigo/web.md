@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 261 archivos, 25.149 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 261 archivos, 25.218 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -158,14 +158,14 @@ Colores, letras y movimiento de la marca.
 - [Biblioteca.tsx](../../../apps/web/src/dj/Biblioteca.tsx) · 28 líneas · lo usa MesaDJ.tsx — Tu música: subirla, ver su ficha, corregirla y ponerla en un plato. Dentro: `Biblioteca`.
 - [Crear.tsx](../../../apps/web/src/dj/Crear.tsx) · 30 líneas · lo usa MesaDJ.tsx — La hoja para crear una canción con IA. Dice lo que cuesta antes de pedirla. Dentro: `Crear`.
 - [MesaDJ.tsx](../../../apps/web/src/dj/MesaDJ.tsx) · 63 líneas · lo usa GranMundo.tsx — La mesa sencilla: dos platos, mezclador, ondas, biblioteca, Coach y el DJ de la casa. Dentro: `MesaDJ`.
-- [banda.ts](../../../apps/web/src/dj/banda.ts) · 47 líneas · lo usan 3 · 1 prueba — La música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Dentro: `SE_OYE`, `animo`, `gustoDe`, `cuantoPega`, `sugiere`.
+- [banda.ts](../../../apps/web/src/dj/banda.ts) · 58 líneas · lo usan 3 · 2 pruebas — La música del juego: mira dónde estás y qué pasa, decide qué pega y se lo pide al DJ, que lo mezcla. Dentro: `SE_OYE`, `animo`, `gustoDe`, `conMarcha`, `cuantoPega`.
 - [canciones.ts](../../../apps/web/src/dj/canciones.ts) · 45 líneas · lo usan 3 — La biblioteca de la mesa. Es la misma música que ya guarda el juego en este móvil, con su ficha al lado. Dentro: `SITIOS`, `etiquetas`, `Canciones`, `Ficha`, `Tema`.
 - [coach.ts](../../../apps/web/src/dj/coach.ts) · 20 líneas · lo usa MesaDJ.tsx · 1 prueba — Los retos del Coach. Mide lo que haces de verdad y te lo dice con números: nada de «muy bien» por decir algo. Dentro: `diferencia`, `RETOS`, `Vista`, `Nota`, `Reto`.
 - [crea.ts](../../../apps/web/src/dj/crea.ts) · 17 líneas · lo usa Crear.tsx — Pedir canciones a la IA desde la mesa: se encargan al servidor, se espera y se guardan en este aparato con su ficha. Dentro: `miraIa`, `encarga`, `recoge`, `olvida`, `ESTILOS`.
 - [mesa.css](../../../apps/web/src/dj/mesa.css) · 36 líneas · lo usa MesaDJ.tsx — La mesa sencilla. Ámbar el plato A, turquesa el B, morado lo de los dos. Primero el móvil tumbado; de pie, los platos arriba y el mezclador abajo.
 - [motor.ts](../../../apps/web/src/dj/motor.ts) · 130 líneas · lo usan 7 · 1 prueba — La mesa por dentro: dos platos, mezclador, efectos, sync, bucles, auriculares y grabación. Dentro: `OTRO`, `db`, `cruceDe`, `Mesa`, `Lado`.
 - [piezas.tsx](../../../apps/web/src/dj/piezas.tsx) · 70 líneas · lo usa MesaDJ.tsx — Los mandos de la mesa: ruedecilla, deslizador, disco, vúmetro y ondas. Valen para la sencilla y para la pro. Dentro: `COLOR`, `Rueda`, `Fader`, `Vumetro`, `Disco`.
-- [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 62 líneas · lo usa sesion.ts · 2 pruebas — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `entradaDe`, `Pinchadiscos`.
+- [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 70 líneas · lo usa sesion.ts · 2 pruebas — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `entradaDe`, `Pinchadiscos`.
 - [plato.js](../../../apps/web/src/dj/plato.js) · 68 líneas · lo usa motor.ts · 1 prueba — Un plato: lee la canción a la velocidad que toque, adelante, atrás o con el dedo encima. Dentro: `Plato`.
 - [prepara.worker.ts](../../../apps/web/src/dj/prepara.worker.ts) · 13 líneas · lo usan 2 — Prepara las canciones en segundo plano, para que la pantalla no se pare. Dentro: `Encargo`.
 - [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 26 líneas · lo usan 5 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.
@@ -211,10 +211,10 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/juego
 
-- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 190 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 193 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
 - [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 92 líneas · lo usa Casa.tsx — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `TarjetaCurso`, `Cursos`, `TiraCurso`.
 - [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 61 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
-- [Musica.tsx](../../../apps/web/src/juego/Musica.tsx) · 44 líneas · lo usan 2 — El botón de música de una llamada: abre un reproductor pequeño encima, sin salir de ella. Dentro: `Musica`.
+- [Musica.tsx](../../../apps/web/src/juego/Musica.tsx) · 37 líneas · lo usan 4 — El botón de música y su reproductor pequeño, que se abre encima. Es el mismo en el chat, en las llamadas y en el juego. Dentro: `Mandos`, `Musica`.
 - [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 142 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
 - [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 5 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
 - [Retratos.tsx](../../../apps/web/src/juego/Retratos.tsx) · 55 líneas · lo usa Casa.tsx — Poner la cara que habla: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo. Dentro: `deMuestra`, `Retratos`.
@@ -222,8 +222,8 @@ Datos y estado que comparten las pantallas.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
 - [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 115 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
 - [juego.css](../../../apps/web/src/juego/juego.css) · 106 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
-- [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 61 líneas · lo usa Musica.tsx · 1 prueba — La música bajita de las llamadas: pone las canciones tranquilas de la casa y las que haya subido la persona, y baja sola cuando alguien habla. Dentro: `DE_CASA`, `leeGustos`, `guardaGustos`, `volumen`, `siguienteDe`.
-- [musica.css](../../../apps/web/src/juego/musica.css) · 12 líneas · lo usa Musica.tsx — El reproductor flota encima de los botones de la llamada.
+- [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 104 líneas · lo usan 2 · 1 prueba — La música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, con las canciones de la casa y las que haya subido la persona. Dentro: `TRANQUILAS`, `MOVIDAS`, `leeGustos`, `guardaGustos`, `volumen`.
+- [musica.css](../../../apps/web/src/juego/musica.css) · 23 líneas · lo usa Musica.tsx — El reproductor flota encima de los botones de la llamada.
 
 ## apps/web/src/landing
 
