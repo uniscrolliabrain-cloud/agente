@@ -53,7 +53,7 @@ Ejecución de capacidades, con permiso y justificante, y recetas aprendidas.
 - [capability-runner.ts](../../../apps/server/src/engine/execution/capability-runner.ts) · 794 líneas · lo usan 5 · 17 pruebas — Ejecuta una capacidad: permiso, reserva, ejecución y justificante. Pieza central. Dentro: `CapabilityRunner`, `isRetryableClaim`, `CapabilityRunnerProfile`, `CapabilityStepReceipt`, `CapabilityResultOptions`.
 - [code-run.ts](../../../apps/server/src/engine/execution/code-run.ts) · 195 líneas · lo usan 4 · 4 pruebas — El agente de código como capacidad con permiso y justificante. Dentro: `codeRunInputSchema`, `parseCodeDecision`, `codeRunNotDispatched`, `codeRunRequestId`, `codeSessionId`.
 - [executor.ts](../../../apps/server/src/engine/execution/executor.ts) · 102 líneas · lo usan 2 · 3 pruebas — Ejecuta un plan paso a paso, con reintentos. Dentro: `Executor`, `ExecutionResult`, `StepRunner`.
-- [outcome.ts](../../../apps/server/src/engine/execution/outcome.ts) · 153 líneas · lo usan 13 · 16 pruebas — Las formas en que puede acabar una acción, incluido «no se sabe». Dentro: `hasExplicitUncertainty`, `classifyAdapterFailure`, `confirmed`, `accepted`, `classifyAdapterResult`.
+- [outcome.ts](../../../apps/server/src/engine/execution/outcome.ts) · 153 líneas · lo usan 14 · 16 pruebas — Las formas en que puede acabar una acción, incluido «no se sabe». Dentro: `hasExplicitUncertainty`, `classifyAdapterFailure`, `confirmed`, `accepted`, `classifyAdapterResult`.
 - [pattern-catalog.ts](../../../apps/server/src/engine/execution/pattern-catalog.ts) · 65 líneas · lo usan 4 · 5 pruebas — Catálogo de pasos que se pueden usar en una receta. Dentro: `PatternCatalog`.
 - [pattern-compiler.ts](../../../apps/server/src/engine/execution/pattern-compiler.ts) · 100 líneas · lo usan 3 · 4 pruebas — Convierte un patrón en un procedimiento. Dentro: `PatternCompiler`.
 - [pattern-drafts.ts](../../../apps/server/src/engine/execution/pattern-drafts.ts) · 57 líneas · lo usa learning-review-routes.ts · 1 prueba — Borradores de recetas aprendidas. Falta quien los enseñe: ver el tema 6 del mapa. Dentro: `PatternDraftStore`.
@@ -61,7 +61,7 @@ Ejecución de capacidades, con permiso y justificante, y recetas aprendidas.
 - [response-edit.ts](../../../apps/server/src/engine/execution/response-edit.ts) · 81 líneas · ningún archivo lo importa — Aplica el cambio de un trozo de respuesta. Sin unir al chat: ver el tema 9 del mapa. Dentro: `responseEditExecutor`.
 - [sop-calculate.ts](../../../apps/server/src/engine/execution/sop-calculate.ts) · 315 líneas · lo usa sop-executor.ts · 1 prueba — Aritmética determinista para pasos `calculate` de un SOP. Dentro: `runCalculate`.
 - [sop-fence.ts](../../../apps/server/src/engine/execution/sop-fence.ts) · 67 líneas · lo usan 3 · 2 pruebas — Dice qué pasos de un procedimiento se pueden ejecutar de forma controlada. Dentro: `sopCapabilityFence`, `assertSopFence`, `assertPatternProcedure`, `assertDirectSopStepSupported`, `isGovernedSopAdapter`.
-- [tool-executors.ts](../../../apps/server/src/engine/execution/tool-executors.ts) · 210 líneas · lo usan 14 · 10 pruebas — Qué función real ejecuta cada herramienta. Dentro: `classifyComputerReceipt`, `buildToolExecutors`, `ToolExecutor`.
+- [tool-executors.ts](../../../apps/server/src/engine/execution/tool-executors.ts) · 210 líneas · lo usan 15 · 10 pruebas — Qué función real ejecuta cada herramienta. Dentro: `classifyComputerReceipt`, `buildToolExecutors`, `ToolExecutor`.
 
 ## apps/server/src/engine/iamotion-v2
 
