@@ -19,6 +19,14 @@ export class Pinchadiscos {
   get mezclando() { return this.fase !== null; }
   /** Ha cambiado el momento: trae otra y entra en la próxima frase, sin esperar al final. */
   cambia(): boolean { if (!this.hilo || this.fase || this.pide || this.prisa) return false; const { a, b } = this.m.estado, suena: Lado | null = a.toca ? "a" : b.toca ? "b" : null; if (!suena || !this.o.trae) return false; this.prisa = true; this.plan = null; this.pon(OTRO[suena]); return true; }
+  private get suena(): Lado | null { const { a, b } = this.m.estado; return a.toca ? "a" : b.toca ? "b" : null; }
+  /** Trae otra al plato libre, sin entrar todavía. */
+  recarga(): boolean { const suena = this.suena; if (!this.hilo || this.fase || this.pide || !suena || !this.o.trae) return false; this.plan = null; this.pon(OTRO[suena]); return true; }
+  /** MUSICA_MOVIDA_V1 - corta a la siguiente ya, por su parte fuerte. Falso si aún no está lista. */
+  salta(): boolean {
+    const m = this.m, sale = this.suena; if (!this.hilo || this.fase || this.pide || !sale) return false; const entra = OTRO[sale], c = m.estado[entra].cancion, an = m.estado[sale].cancion?.analisis; if (!c || !an || m.estado[entra].cargando) return false;
+    m.gira(entra, "graves", 0); m.gira(entra, "filtro", 0); m.gira(entra, "volumen", 0.85); m.play(entra, undefined, entradaDe(c.analisis, 0)); this.plan = null; this.prisa = false; this.ultimo = entra; this.cierra(entra, sale, an); return true;
+  }
   empieza() { if (this.hilo) return; this.hilo = window.setInterval(() => this.m.lote(() => this.paso()), 40); }
   deja(texto = "Te dejo la mesa.") { if (!this.hilo) return; window.clearInterval(this.hilo); this.hilo = 0; for (const l of ["a", "b"] as const) if (this.m.estado[l].efecto === "eco") this.m.efecto(l, null); this.fase = null; this.plan = null; this.ultimo = null; this.prisa = false; this.di(texto); this.o.fin(); }
   private di(t: string) { if (t !== this.dice) { this.dice = t; this.o.cuenta(t); } }

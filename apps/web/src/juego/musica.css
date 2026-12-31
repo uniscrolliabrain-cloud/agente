@@ -9,3 +9,14 @@
 .mus-caja label { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 14px; color: #cbbfe4; } .mus-caja input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #a06eff; }
 .jg-llamada[data-chica] .mus { display: none; }
 @media (max-height: 520px) { .mus-caja { bottom: 84px; } }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aire { gap: 6px; margin-top: 12px; padding: 4px; border-radius: 16px; background: rgba(160, 110, 255, .14); }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aire button { flex: 1; width: auto; height: 44px; border-radius: 12px; background: none; font-size: 15px; font-weight: 650; }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aire [aria-pressed="true"] { background: #7a3ff0; color: #fff; }
+/* En el chat sale de la cabecera; en el juego, de su botón junto a «Construir». */
+[data-donde="chat"] .mus-caja { top: calc(68px + env(safe-area-inset-top)); bottom: auto; z-index: 40; }
+.ws-root .cz-centro .mus-abre { position: absolute; z-index: 7; top: 13px; left: 158px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--cz-obra); color: var(--cz-obra-t); pointer-events: auto; }
+.cz-centro .mus-caja { position: absolute; top: 64px; bottom: auto; left: 13px; translate: none; z-index: 14; width: min(320px, calc(100% - 26px)); max-height: calc(100% - 76px); overflow: auto; pointer-events: auto; }
+@container marco (max-width: 470px) { .ws-root .cz-centro .mus-abre { left: 62px; } }
+@container marco (max-width: 200px) { .cz-centro .mus { display: none; } }
+@media (max-width: 420px) { .jg-cabeza:has(.mus) { gap: 4px; } .jg-cabeza:has(.mus) .jg-icono { width: 40px; } }
+@container marco (max-width: 300px) { .ws-root .cz-centro .mus-abre { top: 16px; left: 60px; width: 36px; height: 36px; } .cz-centro .mus-caja b { white-space: normal; } }
