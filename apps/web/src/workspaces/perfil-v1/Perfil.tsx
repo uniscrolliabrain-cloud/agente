@@ -6,6 +6,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { lightPhoto } from "../../lib/foto-ligera";
 import { dayOf } from "../drive-v1/modelo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
 import Acciones from "../piel-v1/Acciones";
 import { deDireccion } from "../piel-v1/envio";
@@ -24,7 +25,7 @@ export default function Perfil() {
   return (
     <Pantalla className="es-root">
       <Cabecera title={other ? "Perfil" : TABS.find(([k]) => k === tab)![1]} star onBack={() => other ? setOther(null) : bridge?.go("today")} action={null} />
-      {!other && <nav className="es-tabs" aria-label="Partes de tu perfil">{TABS.map(([k, label]) => <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => setTab(k)}>{label}</button>)}</nav>}
+      {!other && <Abajo><nav className="es-tabs" aria-label="Partes de tu perfil">{TABS.map(([k, label]) => <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => setTab(k)}>{label}</button>)}</nav></Abajo>}
       {other ? <Pagina key={other} id={other} onPerson={setOther} /> : tab === "muro" ? <Muro write onPerson={setOther} /> : tab === "yo" ? <Pagina onPerson={setOther} /> : tab === "memoria" ? <Memoria /> : tab === "equipo" ? <Personas onPerson={setOther} /> : <div className="es-body"><Cuenta /></div>}
     </Pantalla>
   );

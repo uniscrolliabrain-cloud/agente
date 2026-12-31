@@ -40,7 +40,7 @@ function useSuelo(): number {
     let raf = 0;
     const mide = () => {
       const alto = window.innerHeight;
-      const tapa = [...document.querySelectorAll<HTMLElement>(".mnav, .v2-content .es-ask, .v2-content .hc-tabs, .shell ~ .chat-fab")]
+      const tapa = [...document.querySelectorAll<HTMLElement>(".pu-dock, .v2-content .es-ask, .v2-content .hc-tabs, .shell ~ .chat-fab")]
         .map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom > alto / 2 && r.top < alto && r.right > window.innerWidth - (alto < 500 ? 56 : 92));
       setSuelo(Math.min(alto * .6, Math.max(0, ...tapa.map((r) => alto - r.top)) + (alto < 500 ? 6 : 14)));
     };
@@ -48,6 +48,7 @@ function useSuelo(): number {
     const ojo = new ResizeObserver(pide), cambio = new MutationObserver(pide), zona = document.querySelector(".v2-content");
     mide(); ojo.observe(document.documentElement);
     if (zona) { ojo.observe(zona); cambio.observe(zona, { childList: true, subtree: true }); }
+    const pulgar = document.querySelector(".pu-dock"); if (pulgar) ojo.observe(pulgar);
     window.addEventListener("resize", pide);
     return () => { cancelAnimationFrame(raf); ojo.disconnect(); cambio.disconnect(); window.removeEventListener("resize", pide); };
   }, []);

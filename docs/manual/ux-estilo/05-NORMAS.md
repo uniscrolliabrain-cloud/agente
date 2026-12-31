@@ -24,7 +24,10 @@ Las aprobó el responsable el 27 de diciembre de 2026, después de que un arregl
 | Redondo oscuro (`ws-pads`) | 54 px; en rojo si está grabando | Hablar y escribir |
 | Hoja clara (`gm-panel`, `gm-charla`) | Fondo `--cv3-card`, esquinas de 28 o 30 px | Todo panel. Nada de barras oscuras |
 | Cortina (`Cortinas`, solo en el juego) | Cristal curvo con filo violeta y oro; los botones de 46 px siguen la curva; píldora con el porcentaje | Las aplicaciones del juego, a los lados del mundo. Va en una capa por encima del mundo, que no encoge. Se queda donde se suelta: nunca se cierra ni se ajusta sola. El juego tiene su propio modo claro y oscuro, en `live/cortinas.css` |
-| Emblema (`BrandMark`) | El dibujo de AgntiaPro | Siempre en el centro de la barra de abajo, aunque la empresa tenga su logo |
+| Emblema (`BrandMark`) | El dibujo de AgntiaPro | Al entrar y en el ordenador. En el móvil ya no va abajo: lo quitó el responsable el 31 de diciembre de 2026 |
+| Botones del pulgar (`components/Pulgar`) | Cinco redondos blancos de 52 px con sombra, pegados a la barra de chat | [Antes y después](referencias/39-todo-al-alcance-del-pulgar.jpg). Lo de cada día, sin nada arriba. Cada uno guarda hasta cuatro capas: mantener pasa a la siguiente, a la derecha entra en lo de dentro, a la izquierda la trae al frente, tocar abre |
+| Pestaña (`Pulgar`, borde curvo) | Borde redondeado encima de la barra de chat | Subir y bajar la pantalla con el chat detrás. Arriba del todo: fijarla o cerrarla |
+| Blanco con relieve (`design-system/relieve-v1.css`) | Botones y bloques blancos que flotan; el morado, solo en iconos y detalles | Toda la app menos el juego y Agntia Code |
 
 Los colores y las letras están en [01-SISTEMA](01-SISTEMA.md) y mandan sobre cualquier otro.
 

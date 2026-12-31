@@ -10,6 +10,7 @@ import {filterDocuments,formatName,formatSize,previewKind,type DocumentContent} 
 import {projectDocument} from "../../product/documents/projection";
 import {DocumentReader} from "../../product/documents/DocumentReader";
 import {Cabecera,Hoja,Pantalla} from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import {AVISO_PAPELERA,tiraArchivo} from "../../api/papelera";
 import Acciones from "../piel-v1/Acciones";
 import Papelera from "../piel-v1/Papelera";
@@ -64,7 +65,7 @@ function ScopedDocuments(){
  const visible=filterDocuments(rows.map(projectDocument),{query,format,sort});
  const selectedRow=rows.find(x=>x.id===selected),detail=selectedRow?projectDocument(selectedRow):null;
  return <Pantalla className="es-root"><Cabecera title="Archivos" star onBack={()=>bridge?.go("apps")} action={<button type="button" className="pz-round" aria-label="Papelera" onClick={()=>setPapelera(true)}><Trash2 size={20}/></button>}/>
- {formats.length>1&&<nav className="es-tabs" aria-label="Tipo de archivo">{["",...formats].map(f=><button key={f} type="button" aria-current={format===f?"page":undefined} onClick={()=>setFormat(f)}>{f||"Todo"}</button>)}</nav>}
+ {formats.length>1&&<Abajo><nav className="es-tabs" aria-label="Tipo de archivo">{["",...formats].map(f=><button key={f} type="button" aria-current={format===f?"page":undefined} onClick={()=>setFormat(f)}>{f||"Todo"}</button>)}</nav></Abajo>}
  <div className="es-body">
  {rows.length>0&&<><label className="es-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Buscar archivos" placeholder="Buscar archivos" value={query} onChange={e=>setQuery(e.target.value)}/></label>
  <div className="es-sort"><span>{visible.length===1?"1 archivo":`${visible.length} archivos`}</span><select aria-label="Ordenar" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="recent">Lo más nuevo</option><option value="name">Por nombre</option><option value="size">Lo que más ocupa</option></select></div></>}

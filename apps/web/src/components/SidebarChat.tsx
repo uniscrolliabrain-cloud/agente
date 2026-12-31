@@ -7,6 +7,8 @@ import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // el mismo hook que la vista Chat, asi que la conversacion continua estes en la
 // pantalla que estes. En movil se monta como hoja a pantalla completa.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { onDraft, takeDraft } from "../lib/app-bridge";
 import { Maximize2, PanelLeftClose, Settings, SquarePen } from "lucide-react";
 import MessageListUX from "./chat-ux-v2/MessageListUX";
 import ChatErrorNotice from "./ChatErrorNotice";
@@ -55,6 +57,8 @@ interface Props {
   onOpenSettings: () => void;
   onRevealMobileBody?: () => void;
   onNewChat?: () => void;
+  /** PULGAR_V1 - dónde va la caja de escribir cuando vive fuera del chat, siempre a la vista. */
+  pie?: HTMLElement | null;
 }
 
 export default function SidebarChat({
@@ -65,6 +69,7 @@ export default function SidebarChat({
   onOpenSettings,
   onRevealMobileBody,
   onNewChat,
+  pie,
 }: Props) {
   const [selectedCall, setCall] = useState<{ thread: string | null; mode: MobileCallMode; report?: MobileCallReport } | null>(null);
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
@@ -72,6 +77,10 @@ export default function SidebarChat({
   const views = useChatViews(chat.threadId, chat.streaming, chat.messages);
   const starts = useMemo(() => pieceStarts(chat.agent ?? null, chat.messages), [chat.agent, chat.messages]);
   const before = <AgentTimeline agent={chat.agent ?? null} threadId={chat.threadId} {...(chat.timeline ? { actions: chat.timeline } : {})} />;
+  const suelta = pie !== undefined, nombre = chat.who ?? chat.interlocutor?.name ?? "LAIA";
+  // Lo que otra pantalla dejó escrito aparece en la caja, sin enviarse.
+  const [seed, setSeed] = useState("");
+  useEffect(() => { if (!suelta) return; const take = () => { const text = takeDraft(); if (text) setSeed(text); }; take(); return onDraft(take); }, [suelta]);
   const mounted = useRef(false);
   const urls = useRef<string[]>([]);
   const callTrigger = useRef<HTMLElement | null>(null);
@@ -125,6 +134,7 @@ export default function SidebarChat({
       {chat.interlocutor && <InterlocutorLine interlocutor={chat.interlocutor} streaming={chat.streaming} />}
       <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
       <ChatInput
+        {...(suelta ? { seed, onSeedConsumed: () => setSeed(""), placeholder: `Escribe a ${nombre}` } : {})}
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
         onSend={(text, attachment) => {
@@ -222,7 +232,7 @@ export default function SidebarChat({
         {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" onRetry={chat.retry} onReopen={chat.reopen} />}
       </div>
 
-      {footer}
+      {suelta ? pie && createPortal(footer, pie) : footer}
     </section>
   );
 }

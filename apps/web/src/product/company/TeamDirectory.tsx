@@ -43,7 +43,7 @@ export function TeamDirectory() {
           {identities === null ? <><p className="pz-error" role="alert">Ahora mismo no puedo leer tus profesionales.</p>{retry}</>
             : !crew.length ? <p className="pz-quiet">{query.trim() ? "Nadie coincide con eso." : "Tu empresa todavía no tiene profesionales."}</p>
             : <div className="cu-cards">{crew.map((i) => { const person = professionalOf(i.id), said = today(person); return (
-              <button key={i.id} type="button" className="cu-card" disabled={!person} onClick={() => { if (person) setSheet(person); }}><Foto agent={person?.id} name={i.name} size={72} /><b>{i.name}</b><small>{i.role}</small>{said && <span className="cu-tag">{said}</span>}</button>); })}</div>}
+              <button key={i.id} type="button" className="cu-card" disabled={!person} onClick={() => { if (person) (bridge?.agente ?? (() => setSheet(person)))(person.id); }}><Foto agent={person?.id} name={i.name} size={72} /><b>{i.name}</b><small>{i.role}</small>{said && <span className="cu-tag">{said}</span>}</button>); })}</div>}
           <h2 className="cu-title">Personas {humans.length > 0 && <small>{humans.length}</small>}</h2>
           {people === null ? <><p className="pz-error" role="alert">Ahora mismo no puedo leer las personas de tu empresa.</p>{retry}</>
             : !humans.length ? <p className="pz-quiet">Nadie coincide con eso.</p>

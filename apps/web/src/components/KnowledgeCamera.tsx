@@ -41,7 +41,7 @@ function ScopedCamera() {
   </>;
 }
 
-function CaptureDialog({ onClose }: { onClose: () => void }) {
+export function CaptureDialog({ onClose }: { onClose: () => void }) {
   const [scope] = useState(captureSession);
   const [phase, setPhase] = useState<Phase>({ kind: "opening" });
   const [elapsed, setElapsed] = useState(0);

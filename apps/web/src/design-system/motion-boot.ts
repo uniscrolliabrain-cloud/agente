@@ -29,7 +29,7 @@ export function dismissBoot({ immediate = false } = {}): void {
     root.classList.remove("mo-boot");
     const mark = el.querySelector<SVGElement>("svg")!;
     const veil = el.querySelector<HTMLElement>("i")!;
-    const place = [".cux-home > svg", ".mnav-orb svg"].map((s) => document.querySelector<SVGElement>(s)).find((n) => visibleRect(n)) ?? null;
+    const place = [".cux-home > svg", ".side-chat-empty > svg"].map((s) => document.querySelector<SVGElement>(s)).find((n) => visibleRect(n)) ?? null;
     place?.getAnimations().forEach((a) => a.finish());
     const to = visibleRect(place);
     const from = mark.getBoundingClientRect();

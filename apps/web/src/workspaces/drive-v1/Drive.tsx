@@ -4,6 +4,7 @@ import { ChevronRight, Download, FilePlus2, FileText, FolderInput, FolderPlus, H
 import { askDrive, askItem, changeItem, createDoc, createFolder, emptyTrash, eraseItem, joinPdf, listDrive, openItem, runDrive, undoDrive, uploadToDrive, type DriveItem, type DriveList, type DrivePlan, type DriveUndo, type DriveView } from "../../api/espacio";
 import { useAppBridge } from "../../lib/app-bridge";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
 import { Compartir, Elegir, Mover } from "./hojas";
 import { Icono } from "./Icono";
@@ -73,7 +74,7 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
   return (
     <Pantalla className="es-root">
       <Cabecera title={only === "pdf" ? "PDF" : only ? "Documentos" : "Drive"} star onBack={() => folder && data?.camino.length ? go("carpeta", data.camino.length > 1 ? { id: data.camino.at(-2)!.id, de: folder.de } : null) : bridge?.go("today")} action={null} />
-      {!only && <nav className="es-tabs" aria-label="Partes de Drive">{VIEWS.map(([k, label]) => <button key={k} type="button" aria-current={view === k && !text.trim() ? "page" : undefined} onClick={() => go(k)}>{label}</button>)}</nav>}
+      {!only && <Abajo><nav className="es-tabs" aria-label="Partes de Drive">{VIEWS.map(([k, label]) => <button key={k} type="button" aria-current={view === k && !text.trim() ? "page" : undefined} onClick={() => go(k)}>{label}</button>)}</nav></Abajo>}
       <div className="es-body">
         <label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={only === "pdf" ? "Buscar en tus PDF" : only ? "Buscar en tus documentos" : "Buscar en tus archivos"} aria-label={only === "pdf" ? "Buscar PDF" : only ? "Buscar documentos" : "Buscar en Drive"} enterKeyHint="search" />{text && <button type="button" aria-label="Borrar la búsqueda" onClick={() => setText("")}><X size={18} /></button>}</label>
         {path.length > 0 && <nav className="es-path" aria-label="Dónde estás"><button type="button" onClick={() => go(mine ? "carpeta" : "compartidos")}>{mine ? "Mi Drive" : "Compartido"}</button>{path.map((p) => <span key={p.id} style={{ display: "contents" }}><ChevronRight size={16} aria-hidden="true" /><button type="button" onClick={() => go("carpeta", { id: p.id, de: folder?.de })}>{p.name}</button></span>)}</nav>}
