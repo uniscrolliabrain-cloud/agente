@@ -13,6 +13,7 @@ import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
 import { academiaAbierta, academiaRoutes } from "./juego-academia.ts";
 import { cursoAbierto, cursosRoutes } from "./juego-cursos.ts";
+import { djRoutes } from "./juego-dj.ts";
 import { grupo, type GrupoDeps } from "./juego-grupo.ts";
 import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 
@@ -104,6 +105,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, aho
   });
   app.route("/", cursosRoutes(db, async (yo) => (await personas(yo)).find((p) => p.id === yo)));
   app.route("/", academiaRoutes(db, ahora));
+  app.route("/", djRoutes({ db, agente: (id) => leeAgente(db, id), completa, avisa }));
   app.route("/", llamada.app);
   return app;
 }

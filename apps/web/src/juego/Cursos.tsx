@@ -4,6 +4,7 @@
 import { txt } from "../i18n";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Play, X } from "lucide-react";
+import pinchar from "../dj/img/portada.webp";
 import { leeCurso, leeCursos, mueveCurso, type Curso, type CursoActivo, type CursoEnLista, type Cursos as Lista } from "../api/juego";
 
 const PORTADAS = import.meta.glob<{ default: string }>("./img/cursos/*.webp", { eager: true, query: "?url" });
@@ -24,7 +25,7 @@ export function TarjetaCurso({ c, abierto, abrir }: { c: CursoEnLista; abierto: 
     </button>);
 }
 
-export default function Cursos({ abre = null, hablar }: { /** Entrar directo en uno. */ abre?: number | null; hablar: (texto: string) => void }) {
+export default function Cursos({ abre = null, hablar, dj }: { /** Abre la mesa con el curso de DJ. */ dj: () => void; /** Entrar directo en uno. */ abre?: number | null; hablar: (texto: string) => void }) {
   const [lista, setLista] = useState<Lista | null>(null), [n, setN] = useState<number | null>(abre), [mal, setMal] = useState("");
   useEffect(() => { if (n !== null) return; let vivo = true; leeCursos().then((l) => { if (vivo) { setLista(l); setMal(""); } }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, [n]);
   if (n !== null) return <Uno key={n} n={n} atras={() => setN(null)} hablar={hablar} />;
@@ -37,7 +38,8 @@ export default function Cursos({ abre = null, hablar }: { /** Entrar directo en 
         <img src={portada(c.slug)} alt="" loading="lazy" width={840} height={560} />
         <b>{c.n}. {c.titulo}</b><small>{comoVa(c, lista.activo?.n === c.n)}</small>
         {c.hechos > 0 && <Avance hechos={c.hechos} total={c.total} />}
-      </button></li>)}</ul>
+      </button></li>)}
+        <li><button type="button" onClick={dj}><img src={pinchar} alt="" loading="lazy" width={840} height={560} /><b>{txt("Aprende a pinchar", undefined, "juego")}</b><small>{txt("Curso de DJ desde cero, en la mesa", undefined, "juego")}</small></button></li></ul>
     </div>
   );
 }

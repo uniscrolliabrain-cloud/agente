@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { conectaRetrato, guardaRetrato, leeRetratos, type Casa, type Persona, type Retrato } from "../api/juego";
 import { mide, type Rasgos } from "../lib/cara-viva";
-import { CaraViva } from "./Llamada";
+import { CaraViva } from "./CaraViva";
 import { Cara } from "./Piezas";
 
 const TOCA = [txt("el centro de un ojo", undefined, "juego"), txt("el centro del otro ojo", undefined, "juego"), txt("una esquina de la boca", undefined, "juego"), txt("la otra esquina de la boca", undefined, "juego"), txt("el centro de la boca, entre los labios", undefined, "juego"), txt("la punta de la barbilla", undefined, "juego")];
