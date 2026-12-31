@@ -16,6 +16,11 @@ Después: **verticales, una a una**, mucha observabilidad, y todo lo más robust
 
 El grafo multicapa y el motor generativo son **un beneficio que sale de hacer bien lo anterior.** No se persiguen ni hay que controlarlos. Se registran porque viene bien tenerlos escritos.
 
+### El nivel: cinco estrellas
+
+- **Excelencia siempre.** No hay «ahora va bien, ahora falla»: no se falla.
+- Hay **diferentes tipos de excelencia**, y esa variedad es la **polaridad.** Los dos polos son excelentes; no son bien y mal.
+
 ## 31 de diciembre de 2026
 
 ### Qué quiere
@@ -77,3 +82,4 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Separar qué tiene que salir idéntico (hechos, cifras, orden, decisiones) y qué puede variar (cómo se cuenta).
 - Recordar no debería cambiar lo recordado, y una simulación del futuro no debería poder confundirse con algo que pasó.
 - En *predictive processing* la simulación se corrige con el error. Mirar dónde se guardaría aquí lo previsto frente a lo ocurrido.
+- Llevar «no se falla» al software: un modelo o un proveedor puede fallar por dentro, pero lo que no está a nivel no sale. Mirar en cada vertical dónde está ese pase.
