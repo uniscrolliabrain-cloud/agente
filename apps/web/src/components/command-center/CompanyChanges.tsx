@@ -1,5 +1,5 @@
 // EMPRESA_VIVA_V1 - lo último que se ha guardado en proyectos, documentos y oportunidades.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Clock } from "lucide-react";
 import { apiFetch, captureSession, isRealSession } from "../../api/client";
 import { listLeads } from "../../api/leads";
@@ -12,7 +12,8 @@ import { latestChanges, type Change } from "./company-changes";
 
 const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default function CompanyChanges() {
+/** `pinta`: otra forma de enseñar lo mismo, como los bloques del móvil. */
+export default function CompanyChanges({ pinta }: { pinta?: (cambios: Change[], ir: (c: Change) => void) => ReactNode }) {
   const [session] = useState(captureSession);
   const [changes, setChanges] = useState<Change[]>([]);
   const bridge = useAppBridge();
@@ -31,6 +32,7 @@ export default function CompanyChanges() {
   useEffect(() => { const c = new AbortController(); void load(c.signal); return () => c.abort(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useLiveRefresh(() => load());
   if (!changes.length || !bridge) return null;
+  if (pinta) return <>{pinta(changes, (c) => bridge.go(c.view, c.target))}</>;
   return (
     <section className="cce-section" aria-labelledby="cce-changes-title">
       <SectionHeader id="cce-changes-title" icon={<Clock size={17} aria-hidden="true" />} title="Novedades de la empresa" sub="Proyectos, documentos y oportunidades" />
