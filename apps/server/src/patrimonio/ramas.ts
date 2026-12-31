@@ -7,7 +7,6 @@ import { z } from "zod";
 import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import type { Archivos } from "../espacio/archivos.ts";
-import { fromMarkdown, toMarkdown } from "../espacio/documento.ts";
 import type { Drive } from "../espacio/drive.ts";
 import { AGENTES, OPERACIONES, type Operacion, type Quien as Para, type Valor } from "../../../../packages/domain/src/permisos-agentes.ts";
 import { sopSchema, type SOP } from "../../../../packages/domain/src/sop.ts";
@@ -15,6 +14,7 @@ import { abreRama, compara, comun, empieza, ensaya, guarda, historial, intacto, 
 import type { Autor } from "../../../../packages/domain/src/patrimonio/relaciones.ts";
 import type { Ambito, Contenido, Seccion } from "../../../../packages/domain/src/patrimonio/tipos.ts";
 import { autorDe, CASA, soloPersona, TODO, TOPE, type Nucleo, type Quien } from "./nucleo.ts";
+import { aBloques, deBloques, deDoc, docDe, fijo, reponer } from "./documentos.ts";
 import { sha } from "./evidencia.ts";
 
 const REPOS = "patrimonio-repos", CAMBIOS = "patrimonio-cambios", CONTENIDOS = "patrimonio-contenidos";
@@ -23,10 +23,8 @@ export interface RepoGuardado { id: string; nombre: string; dueno: string; ambit
   /** Lo nuevo que ya existe de verdad: `nuevo:x` → su dirección. */ alias: Record<string, string>; /** Lo que se empezó a crear, por si se corta. */ creando: Record<string, string>;
   aplicadas: Record<string, Aplicado>; resueltos: Record<string, Record<string, "nuestra" | "suya">>; pruebas: never[]; creado: string; cambiado: string }
 export interface Escritura { nombre: string; contenido: Contenido }
-/** Los campos siempre en el mismo orden: el mismo contenido da siempre la misma huella. */
-const fijo = (v: unknown): unknown => Array.isArray(v) ? v.map(fijo) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, fijo(x)])) : v;
-export const huellaContenido = (c: Contenido) => c.que === "documento" ? huellaTexto(c.texto) : c.que === "archivo" ? c.huella : sha(JSON.stringify(fijo(c)));
-const huellaTexto = (t: string) => sha(`doc\n${t}`);
+export const huellaContenido = (c: Contenido) => c.que === "documento" ? c.doc ? sha(`docr\n${JSON.stringify(fijo(c.doc))}`) : huellaTexto(c.texto) : c.que === "archivo" ? c.huella : sha(JSON.stringify(fijo(c)));
+const huellaTexto = (t: string) => sha(`doc\n${t}`), huellaUnida = (t: string) => huellaContenido(deBloques(t));
 const texto = (c: Contenido | null | undefined): string => !c ? "" : c.que === "documento" ? c.texto : c.que === "pieza" ? [c.texto, c.datos.definicion ?? "", ...(c.datos.pasos ?? []).map((p, i) => `${i + 1}. ${p}`), ...(c.datos.secciones ?? []).map((s) => `## ${s.titulo}\n${s.dice ?? ""}`)].filter(Boolean).join("\n") : c.que === "relacion" ? `${c.de} ${c.clase} ${c.a}: ${c.por}` : c.que === "permiso" ? JSON.stringify(c.permisos) : "";
 /** Líneas que entran y que salen. */
 export function lineas(antes: string, ahora: string): { mas: number; menos: number } { const n = (t: string) => { const m = new Map<string, number>(); for (const l of t.split("\n")) if (l.trim()) m.set(l, (m.get(l) ?? 0) + 1); return m; }, a = n(antes), b = n(ahora); let mas = 0, menos = 0; for (const [l, k] of b) mas += Math.max(0, k - (a.get(l) ?? 0)); for (const [l, k] of a) menos += Math.max(0, k - (b.get(l) ?? 0)); return { mas, menos }; }
@@ -60,7 +58,7 @@ export class Ramas {
   async vivo(q: Quien, clave: string): Promise<Escritura | null> {
     const persona = sinAgente(q);
     try {
-      if (clave.startsWith("archivo:")) { const a = await this.archivos.abre(q.owner, clave.slice(8)); if (q.agente) await this.drive.permisos.exige(q.owner, q.agente, [{ op: "leer", sitio: a.sitio }]); return a.carpeta ? { nombre: a.nombre, contenido: { que: "carpeta" } } : a.access?.node.kind === "documento" ? { nombre: a.nombre, contenido: { que: "documento", texto: toMarkdown((await this.drive.doc(a.access)).doc) } } : { nombre: a.nombre, contenido: { que: "archivo", huella: `v:${a.access?.node.blob ?? a.item?.fileId ?? a.id}` } }; }
+      if (clave.startsWith("archivo:")) { const a = await this.archivos.abre(q.owner, clave.slice(8)); if (q.agente) await this.drive.permisos.exige(q.owner, q.agente, [{ op: "leer", sitio: a.sitio }]); return a.carpeta ? { nombre: a.nombre, contenido: { que: "carpeta" } } : a.access?.node.kind === "documento" ? { nombre: a.nombre, contenido: deDoc((await this.drive.doc(a.access)).doc) } : { nombre: a.nombre, contenido: { que: "archivo", huella: `v:${a.access?.node.blob ?? a.item?.fileId ?? a.id}` } }; }
       if (clave.startsWith("pieza:")) { const p = await this.nucleo.pieza(q.agente ? q : persona, clave.slice(6)); return p.papelera ? null : { nombre: p.nombre, contenido: { que: "pieza", clase: p.clase, texto: p.texto, datos: p.datos, estado: p.estado, pruebas: p.pruebas } }; }
       if (clave.startsWith("relacion:")) { const r = (await this.nucleo.relaciones(q)).find((x) => x.id === clave.slice(9)); return r && r.estado !== "rechazada" ? { nombre: r.por.slice(0, 80), contenido: { que: "relacion", de: r.de, clase: r.clase, a: r.a, por: r.por, confianza: r.confianza, pruebas: r.pruebas } } : null; }
       if (clave.startsWith("sop:")) { const s = await this.db.get<SOP>(q.owner, "sops", clave.slice(4)); return s ? { nombre: s.name, contenido: { que: "pieza", clase: "sop", texto: s.description, estado: s.active ? "aceptada" : "borrador", pruebas: [], datos: { pasos: s.steps.map((p) => p.title) } } } : null; }
@@ -95,8 +93,11 @@ export class Ramas {
   // ---- trabajar en una rama
   async escribe(q: Quien, id: string, rama: string, cosas: Record<string, Escritura | null>, mensaje: string, esperada?: string): Promise<{ cabeza: string }> {
     await this.nucleo.exige(q, "borradores");
-    const refs: Record<string, Ref | null> = {};
-    for (const [k, v] of Object.entries(cosas)) { if (!/^(?:nuevo|archivo|pieza|relacion):.{1,300}$/.test(k)) throw new AppError(`«${k}» no es una dirección que valga`, 422); if (v?.contenido.que === "permiso" && q.agente && (!v.contenido.en.startsWith("nuevo:") || v.contenido.permisos.publicar)) soloPersona(q, "Proponer permisos sobre lo que ya existe"); refs[k] = v ? { nombre: v.nombre.slice(0, 400), huella: await this.mete(v.contenido) } : null; }
+    const refs: Record<string, Ref | null> = {}, r0 = await this.repo(await this.fila(q, id)), hay = r0.cambios[r0.ramas[rama] ?? ""]?.foto ?? {};
+    for (const [k, x] of Object.entries(cosas)) { let v = x;
+      // Quien escribe solo texto (un agente) no quita el formato ni las fotos de lo que no ha tocado.
+      if (v?.contenido.que === "documento" && !v.contenido.doc && hay[k]) { const antes = await this.contenido(hay[k]!.huella); if (antes?.que === "documento" && antes.doc) v = { ...v, contenido: deDoc(reponer(docDe(antes), v.contenido.texto)) }; }
+      if (!/^(?:nuevo|archivo|pieza|relacion):.{1,300}$/.test(k)) throw new AppError(`«${k}» no es una dirección que valga`, 422); if (v?.contenido.que === "permiso" && q.agente && (!v.contenido.en.startsWith("nuevo:") || v.contenido.permisos.publicar)) soloPersona(q, "Proponer permisos sobre lo que ya existe"); refs[k] = v ? { nombre: v.nombre.slice(0, 400), huella: await this.mete(v.contenido) } : null; }
     const g = await this.cambia(q, id, async (r) => guarda(r, rama, esperada ?? r.ramas[rama] ?? "", refs, autorDe(q), mensaje, this.nucleo.iso())); return { cabeza: g.ramas[rama]! };
   }
   /** Lo que hay en una rama, en una foto con nombre o en un cambio concreto. */
@@ -109,7 +110,6 @@ export class Ramas {
   }
   async historial(q: Quien, id: string, rama: string = PRINCIPAL) { const r = await this.repo(await this.fila(q, id)); return dice(() => historial(r, rama)).slice(0, 300).map((c) => ({ id: c.id, mensaje: c.mensaje, autor: c.autor, at: c.at, intacto: intacto(c), cosas: Object.keys(c.foto).length })); }
   async vuelve(q: Quien, id: string, rama: string, a: string) { await this.nucleo.exige(q, "borradores"); return this.cambia(q, id, async (r) => vuelve(r, rama, a, autorDe(q), this.nucleo.iso())); }
-
   // ---- propuestas
   async propon(q: Quien, id: string, rama: string, titulo: string): Promise<string> {
     await this.nucleo.exige(q, "borradores"); let pid = "";
@@ -119,18 +119,20 @@ export class Ramas {
   async opina(q: Quien, propuesta: string, vale: boolean, nota: string) { const [id, p] = parteId(propuesta); await this.nucleo.exige(q, "evaluar"); await this.cambia(q, id, async (r) => revisa(r, p, vale, nota, autorDe(q), this.nucleo.iso())); return this.vista(q, propuesta); }
   async resuelve(q: Quien, propuesta: string, elige: Record<string, "nuestra" | "suya">) { soloPersona(q, "Decidir entre dos cambios que chocan"); const [id, p] = parteId(propuesta); await this.cambia(q, id, async (r, g) => ({ repo: r, fila: { resueltos: { ...g.resueltos, [p]: { ...g.resueltos[p], ...elige } } } })); return this.vista(q, propuesta); }
   async descarta(q: Quien, propuesta: string) { soloPersona(q, "Rechazar una propuesta"); const [id, p] = parteId(propuesta); await this.cambia(q, id, async (r) => rechaza(r, p, autorDe(q))); return this.vista(q, propuesta); }
-  private textoDe = async (h: string) => { const c = await this.contenido(h); return c?.que === "documento" ? c.texto : null; };
+  /** Para unir: un bloque por párrafo, con su formato. */
+  private textoDe = async (h: string) => { const c = await this.contenido(h); return c?.que === "documento" ? aBloques(c) : null; };
   private firma(g: RepoGuardado, p: string) { const x = g.propuestas[p]!; return Number.parseInt(sha(JSON.stringify([g.ramas[x.de], g.ramas[x.a], x.revisiones.length, x.estado, g.resueltos[p] ?? {}, g.aplicadas[p]?.estado ?? ""])).slice(0, 8), 16); }
   /** Lo que enseña la pantalla de propuestas. */
   async vista(q: Quien, propuesta: string) {
     const [id, pid] = parteId(propuesta), g = await this.fila(q, id), r = await this.repo(g), p = Object.hasOwn(g.propuestas, pid) ? g.propuestas[pid]! : null; if (!p) throw new AppError("Esa propuesta no existe", 404);
-    const abierta = p.estado === "abierta", ens = abierta ? await diceA(() => ensaya(r, pid, this.textoDe, huellaTexto)) : null, cambios = ens?.cambios ?? compara(comun(r, p.cabeza, g.ramas[p.a]!)?.id === p.cabeza ? r.cambios[r.cambios[p.cabeza]?.padres[0] ?? ""]?.foto ?? {} : {}, r.cambios[p.cabeza]?.foto ?? {}), suyo = g.resueltos[pid] ?? {}, quedan = ens?.choques.filter((c) => !suyo[c.activo]) ?? [], ap = g.aplicadas[pid];
-    const archivos = await Promise.all(cambios.map(async (d) => { const antes = d.antes && await this.contenido(d.antes.huella), junto = ens?.textos[d.activo], ahora = junto !== undefined ? junto : d.ahora && texto(await this.contenido(d.ahora.huella)), c = d.ahora && junto === undefined ? await this.contenido(d.ahora.huella) : antes; return { clave: d.activo, ruta: `${c?.que === "relacion" ? "uniones/" : c?.que === "permiso" ? "permisos/" : c?.que === "pieza" ? "conocimiento/" : ""}${(d.ahora ?? d.antes)!.nombre}`, clase: c?.que ?? "documento", ...(c?.que === "permiso" ? { dice: `${c.quien}: ${Object.entries(c.permisos).map(([o, v]) => `${o} ${v}`).join(", ")}` } : {}), ...lineas(texto(antes), ahora ?? "") }; }));
+    const abierta = p.estado === "abierta", ens = abierta ? await diceA(() => ensaya(r, pid, this.textoDe, huellaUnida)) : null, cambios = ens?.cambios ?? compara(comun(r, p.cabeza, g.ramas[p.a]!)?.id === p.cabeza ? r.cambios[r.cambios[p.cabeza]?.padres[0] ?? ""]?.foto ?? {} : {}, r.cambios[p.cabeza]?.foto ?? {}), suyo = g.resueltos[pid] ?? {}, quedan = ens?.choques.filter((c) => !suyo[c.activo]) ?? [], ap = g.aplicadas[pid];
+    const archivos = await Promise.all(cambios.map(async (d) => { const antes = d.antes && await this.contenido(d.antes.huella), junto = ens?.textos[d.activo], ahora = junto !== undefined ? deBloques(junto) : d.ahora && await this.contenido(d.ahora.huella), c = ahora || antes; return { clave: d.activo, ruta: `${c?.que === "relacion" ? "uniones/" : c?.que === "permiso" ? "permisos/" : c?.que === "pieza" ? "conocimiento/" : ""}${(d.ahora ?? d.antes)!.nombre}`, clase: c?.que ?? "documento", ...(c?.que === "permiso" ? { dice: `${c.quien}: ${Object.entries(c.permisos).map(([o, v]) => `${o} ${v}`).join(", ")}` } : {}), ...lineas(texto(antes), texto(ahora || null)) }; }));
+    const chocan = (ens?.choques ?? []).map((c) => ({ clave: c.activo, por: c.por, nombre: (c.suya ?? c.nuestra ?? c.base)!.nombre, elegida: suyo[c.activo] ?? null }));
     const voces = p.revisiones, ultima = voces.at(-1), no = [...voces].reverse().find((v) => v.quien.clase === "persona"), decide = !q.agente && (g.dueno === q.owner || (g.ambito.tipo !== "personal" && q.dirige)), suyos = Object.values(r.cambios).every(intacto), sinProbar = (await Promise.all(cambios.flatMap((d) => d.ahora ? [this.contenido(d.ahora.huella)] : []))).filter((c) => c?.que === "relacion" && !c.pruebas.length).length;
     return { id: propuesta, repo: id, titulo: p.titulo, origen: p.de, destino: p.a, autor: p.autor.nombre, creadaAt: p.at, estado: p.estado === "rechazada" ? "rechazada" as const : p.estado === "unida" ? ap?.estado === "hecha" ? "fusionada" as const : "incierta" as const : no && !no.vale ? "cambios_pedidos" as const : "esperando" as const,
       revision: this.firma(g, pid), archivos, versionesNuevas: archivos.filter((a) => a.clase === "documento").length, relaciones: archivos.filter((a) => a.clase === "relacion").length,
       revisada: ultima ? { quien: ultima.quien.nombre, at: ultima.at, texto: ultima.nota || (ultima.vale ? "Le parece bien." : "Pide cambios."), aprobada: ultima.vale } : null,
-      choques: (ens?.choques ?? []).map((c) => ({ clave: c.activo, por: c.por, nombre: (c.suya ?? c.nuestra ?? c.base)!.nombre, elegida: suyo[c.activo] ?? null })), fallos: ap?.fallos ?? [], hechos: ap?.hechos.length ?? 0,
+      choques: chocan, fallos: ap?.fallos ?? [], hechos: ap?.hechos.length ?? 0,
       comprobaciones: [{ id: "identidad" as const, estado: "ok" as const, detalle: `${p.autor.nombre}, ${p.autor.clase === "agente" ? "agente de tu equipo" : "persona"}` }, { id: "permiso" as const, estado: decide || !abierta ? "ok" as const : "espera" as const, detalle: decide ? "Puedes decidirlo tú" : "Lo decide su dueño" },
         { id: "procedencia" as const, estado: quedan.length ? "falla" as const : sinProbar ? "espera" as const : "ok" as const, detalle: quedan.length ? `${quedan.length} ${quedan.length === 1 ? "cosa choca" : "cosas chocan"} con lo de ahora. Elige cuál queda.` : sinProbar ? `${sinProbar} ${sinProbar === 1 ? "unión va" : "uniones van"} sin prueba` : "Todo dice de dónde sale" },
         { id: "firma" as const, estado: !suyos ? "falla" as const : p.estado === "unida" && ap?.estado === "hecha" ? "ok" as const : "espera" as const, detalle: !suyos ? "Alguien ha tocado un cambio ya guardado" : p.estado === "unida" ? ap?.estado === "hecha" ? "Unido y guardado en su sitio" : "Unido. Falta terminar de guardarlo: pulsa aprobar para seguir" : "Se une cuando digas que sí" }],
@@ -151,8 +153,8 @@ export class Ramas {
   private async junta(q: Quien, id: string, p: string, quien: Autor) {
     let g = await this.sincroniza(q, id);
     if (g.propuestas[p]!.estado === "abierta") g = await this.cambia(q, id, async (r, f) => {
-      const ens = await ensaya(r, p, this.textoDe, huellaTexto), elegido = f.resueltos[p] ?? {}, res: Record<string, Ref | null> = {}; for (const c of ens.choques) { const e = elegido[c.activo]; if (e) res[c.activo] = (e === "suya" ? c.suya : c.nuestra) ?? null; }
-      const { repo, textos } = await une(r, p, quien, this.nucleo.iso(), this.textoDe, huellaTexto, res); for (const t of Object.values(textos)) await this.mete({ que: "documento", texto: t });
+      const ens = await ensaya(r, p, this.textoDe, huellaUnida), elegido = f.resueltos[p] ?? {}, res: Record<string, Ref | null> = {}; for (const c of ens.choques) { const e = elegido[c.activo]; if (e) res[c.activo] = (e === "suya" ? c.suya : c.nuestra) ?? null; }
+      const { repo, textos } = await une(r, p, quien, this.nucleo.iso(), this.textoDe, huellaUnida, res); for (const t of Object.values(textos)) await this.mete(deBloques(t));
       return { repo, fila: { aplicadas: { ...f.aplicadas, [p]: { estado: "pendiente" as const, hechos: [], fallos: [] } } } };
     });
     await this.aplica(sinAgente(q), id, p);
@@ -179,7 +181,7 @@ export class Ramas {
             else {
               // Si se cortó justo después de crearlo, se reconoce por su nombre, su sitio y la hora en que se empezó.
               const desde = creando[d.activo], hecho = desde ? (await this.drive.nodes(q.owner)).find((n) => n.kind === "documento" && n.name === nombre && n.parent === carpeta && n.createdAt >= desde && !n.trashedAt) : undefined;
-              if (!hecho) { creando[d.activo] = this.nucleo.iso(); await apunta("pendiente"); } alias[d.activo] = `archivo:drive:${(hecho ?? await this.drive.createDoc(q.owner, nombre, carpeta, fromMarkdown(c.texto || " "), q.nombre)).id}`;
+              if (!hecho) { creando[d.activo] = this.nucleo.iso(); await apunta("pendiente"); } alias[d.activo] = `archivo:drive:${(hecho ?? await this.drive.createDoc(q.owner, nombre, carpeta, docDe(c), q.nombre)).id}`;
             }
           } else if (c.que === "pieza") {
             const idPieza = uuidDe(`${id}|${d.activo}`), datos = { ...c.datos, ...(c.datos.secciones ? { secciones: sec(c.datos.secciones) } : {}), ...(c.datos.mapa ? { mapa: { ...c.datos.mapa, nodos: c.datos.mapa.nodos.map((n) => n.clase === "activo" ? { ...n, dice: real(n.dice) } : n) } } : {}) };
@@ -188,8 +190,8 @@ export class Ramas {
           } else if (c.que === "relacion") { const [de, a] = [real(c.de), real(c.a)]; if (de.startsWith("nuevo:") || a.startsWith("nuevo:")) throw new AppError("Une algo que no se ha creado", 409); alias[d.activo] = `relacion:${(await this.nucleo.une(q, { de, clase: c.clase, a, por: c.por, confianza: c.confianza, pruebas: c.pruebas.map((p) => ({ ...p, activo: real(p.activo) })), ambito: g.ambito, confirmada: true })).id}`; }
           else if (c.que === "permiso") { const en = real(c.en).replace(/^archivo:/, ""), quien = c.quien as Para; if (quien !== "todos" && !AGENTES.includes(quien)) throw new AppError("Ese permiso no es de nadie del equipo", 422); await this.drive.permisos.pone(q.owner, en, quien, Object.fromEntries(Object.entries(c.permisos).filter(([op]) => (OPERACIONES as readonly string[]).includes(op))) as Partial<Record<Operacion, Valor>>); alias[d.activo] = `permiso:${en}`; }
         } else if (c.que === "documento" && clave.startsWith("archivo:drive:")) {
-          const a = await this.archivos.abre(q.owner, clave.slice(8)); if (!a.access) throw new AppError("Ese documento ya no está", 404); const access = await this.drive.open(q.owner, a.access.node.id, a.access.owner, "editar"), ahora = await this.drive.doc(access), pone = toMarkdown(ahora.doc);
-          if (huellaTexto(pone) !== d.ahora.huella) { if (d.antes && huellaTexto(pone) !== d.antes.huella) throw new AppError("Alguien lo ha cambiado justo ahora. Vuelve a aprobar para mirarlo otra vez.", 409); if (JSON.stringify(ahora.doc).includes('"type":"image"')) throw new AppError("Tiene fotos, y desde aquí se perderían. Cambia el texto dentro del documento.", 409); await this.drive.saveDoc(access, ahora.version, fromMarkdown(c.texto), q.nombre, true); }
+          const a = await this.archivos.abre(q.owner, clave.slice(8)); if (!a.access) throw new AppError("Ese documento ya no está", 404); const access = await this.drive.open(q.owner, a.access.node.id, a.access.owner, "editar"), ahora = await this.drive.doc(access), pone = deDoc(ahora.doc), es = [huellaContenido(pone), huellaTexto(pone.texto)];
+          if (es[0] !== d.ahora.huella) { if (d.antes && !es.includes(d.antes.huella)) throw new AppError("Alguien lo ha cambiado justo ahora. Vuelve a aprobar para mirarlo otra vez.", 409); await this.drive.saveDoc(access, ahora.version, c.doc ? docDe(c) : reponer(ahora.doc, c.texto), q.nombre, true); }
           if (d.antes && d.antes.nombre !== d.ahora.nombre) await this.drive.patch(q.owner, a.access.node.id, { name: d.ahora.nombre.split("/").at(-1)! });
         } else if ((c.que === "archivo" || c.que === "carpeta") && clave.startsWith("archivo:drive:")) { if (d.que === "renombrado") await this.drive.patch(q.owner, clave.slice(14), { name: d.ahora.nombre.split("/").at(-1)! }); }
         else if (c.que === "pieza" && clave.startsWith("pieza:")) { const p = await this.nucleo.pieza(q, clave.slice(6)); await this.nucleo.cambia(q, p.id, p.version, { nombre: d.ahora.nombre, texto: c.texto, datos: c.datos, pruebas: c.pruebas }, `Unido desde «${g.propuestas[pid]!.titulo}»`); }
