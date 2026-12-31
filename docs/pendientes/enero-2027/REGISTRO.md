@@ -100,6 +100,12 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - La primera vez se hace **para todo lo que tiene el fundador.** En el futuro, **cada empresa cliente** podrá dejar entrar a sus agentes en su propio software, con API, MCP y SDK.
 - Duda abierta del fundador: cómo se separa la API que gestiona la infraestructura de la que usa cada cliente para manejar sus cosas.
 
+### El Auditor: nombre, vista y confianza
+
+- Se llama **Auditor** y lo ve todo en la empresa Agntia Pro: un auditor absoluto.
+- Permisos desde la confianza. Si se frena por no confiar y pone límites, ya no puede hacer las cosas.
+- Cómo se hace, en la [campaña](CAMPANA-AUDITOR.md).
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.

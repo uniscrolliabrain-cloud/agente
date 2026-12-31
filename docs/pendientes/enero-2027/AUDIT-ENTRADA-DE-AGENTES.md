@@ -108,10 +108,7 @@ La fase 1 y la 2 se pueden hacer a la vez en ramas separadas: una toca agentes y
 
 ## 4. Lo que decide el fundador
 
-- [ ] Nombre y carácter del auditor.
-- [ ] ¿Ve también sus chats, correo y Drive personales, o solo lo de la empresa?
-- [ ] ¿Qué empresa propia va primero?
-- [ ] Al dar permiso un rato, ¿cuánto como máximo?
+Contestado el 31-12-2026. Está en la [campaña](CAMPANA-AUDITOR.md).
 
 ## 5. Lo que no se ha mirado
 
