@@ -8,6 +8,7 @@ import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useAppBridge } from "../../lib/app-bridge";
 import { matchingProjects, projectPortfolio, projectStatus, searchDirectory } from "../../product/company/directory";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import { validatePortfolioPage, type PortfolioCursor, type PortfolioProject } from "./live-portfolio-model";
 import LeadShelf from "./LeadShelf";
 import ProjectContent from "./ProjectContent";
@@ -52,7 +53,7 @@ export default function LivePortfolio() {
   return (
     <Pantalla className="es-root">
       <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={null} />
-      <nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav>
+      <Abajo><nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav></Abajo>
       <div className="es-body">
         {(parte === "oportunidades" || rows.length > 0) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar oportunidades" : "Buscar proyectos"} aria-label="Buscar" /></label>}
         {parte === "oportunidades" ? <LeadShelf query={query} />
