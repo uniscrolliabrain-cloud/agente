@@ -1,8 +1,8 @@
 // Equipo y agentes: mismos datos, mismos permisos y mismos enlaces de salida
 // que la vista original. El alta solo aparece cuando `canManageMembers`.
-import { ChangeMark } from "../PresentationChanges";
 import { txt } from "../../../i18n";
-import { ArrowUpRight, Bot, Users } from "lucide-react";
+import { ChangeMark } from "../PresentationChanges";
+import { ArrowUpRight, Bot, Plus, Users } from "lucide-react";
 import type { CompanyAgent, CompanyMember } from "../../../api/company";
 import { ROLE_LABEL } from "../../../components/command-center/labels";
 
@@ -33,8 +33,8 @@ export function EditorialPanels({
             <h2 className="cce-panel-title" id="cce-team-title">
               <Users size={16} aria-hidden="true" /> {" "}{txt("Equipo")}</h2>
             {onOpenTeam && (
-              <button type="button" className="cce-btn cce-btn--quiet cce-btn--small" onClick={onOpenTeam}>
-                {txt("Ver")}{" "}<ArrowUpRight size={13} aria-hidden="true" />
+              <button type="button" className="cce-volumen" onClick={onOpenTeam} aria-label={txt("Ver el equipo")} title={txt("Ver el equipo")}>
+                <ArrowUpRight size={18} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -66,8 +66,8 @@ export function EditorialPanels({
             <h2 className="cce-panel-title" id="cce-agents-title">
               <Bot size={16} aria-hidden="true" /> {" "}{txt("Agentes")}</h2>
             {onOpenAgents && (
-              <button type="button" className="cce-btn cce-btn--quiet cce-btn--small" onClick={onOpenAgents}>
-                {txt("Ver")}{" "}<ArrowUpRight size={13} aria-hidden="true" />
+              <button type="button" className="cce-volumen" onClick={onOpenAgents} aria-label={txt("Ver los agentes")} title={txt("Ver los agentes")}>
+                <ArrowUpRight size={18} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -76,8 +76,9 @@ export function EditorialPanels({
             <div className="cce-empty" style={{ flexDirection: "column", alignItems: "flex-start" }}>
               <span>{txt("Sin agentes todavía.")}</span>
               {canManageMembers && (
-                <button type="button" className="cce-btn cce-btn--small" onClick={onAddAgent}>
-                  {txt("Crear el primero")}</button>
+                <button type="button" className="cce-btn cce-btn--small cce-crear" onClick={onAddAgent}>
+                  <i className="cce-volumen" aria-hidden="true"><Plus size={18} /></i>{" "}{txt("Crear el primero")}
+                </button>
               )}
             </div>
           ) : (

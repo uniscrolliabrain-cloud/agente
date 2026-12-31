@@ -46,7 +46,7 @@ export function nudos(piezas: readonly Pieza[]): Nudo[] {
   const cuenta = (filtro: Filtro) => piezas.filter((p) => cumple(p, filtro)).length, usos = new Map<string, number>();
   for (const p of piezas) for (const e of new Set(p.etiquetas)) usos.set(e, (usos.get(e) ?? 0) + 1);
   const etiqueta = [...usos].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))[0]?.[0];
-  const extra: Nudo[] = [...(etiqueta ? [{ id: "etiqueta", nombre: `#${etiqueta}`, cuantos: 0, dibujo: "etiqueta" as const, filtro: { etiqueta } }] : []), { id: "compartido", nombre: "Compartido", cuantos: 0, dibujo: "compartido" as const, filtro: { compartidas: true as const } }].map((n) => ({ ...n, cuantos: cuenta(n.filtro) })).filter((n) => n.cuantos);
+  const extra: Nudo[] = [...(etiqueta ? [{ id: "etiqueta", nombre: `#${etiqueta}`, cuantos: 0, dibujo: "etiqueta" as const, filtro: { etiqueta } }] : []), { id: "compartido", nombre: txt("Compartido"), cuantos: 0, dibujo: "compartido" as const, filtro: { compartidas: true as const } }].map((n) => ({ ...n, cuantos: cuenta(n.filtro) })).filter((n) => n.cuantos);
   const tipos: Nudo[] = TIPOS.map(([id, nombre]) => ({ id, nombre, cuantos: cuenta({ tipo: id }), dibujo: id, filtro: { tipo: id } })).filter((n) => n.cuantos).sort((a, b) => b.cuantos - a.cuantos);
   return [...tipos.slice(0, 6 - extra.length), ...extra];
 }

@@ -5,8 +5,8 @@ import type { CompanyRole } from "../../api/company";
 export type CommandFilter = "todo" | "aprobaciones" | "en-marcha" | "agentes" | "equipo";
 
 export const ROLE_LABEL: Record<CompanyRole, string> = {
-  owner: "Owner",
-  admin: "Admin",
+  owner: txt("Owner"),
+  admin: txt("Admin"),
   member: txt("Miembro"),
 };
 

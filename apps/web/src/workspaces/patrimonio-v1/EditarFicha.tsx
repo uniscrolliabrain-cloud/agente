@@ -9,7 +9,7 @@ import { said } from "../piel-v1/Pedir";
 import { claveDe, type Pieza } from "./modelo";
 import "./ficha.css";
 
-const LISTAS = [["temas", "Temas", "Alquiler, obra"], ["personas", "Personas", "Pilar Gómez"], ["empresas", "Empresas", "Clínica Ruiz"], ["etiquetas", "Etiquetas", "2026, firmado"], ["fechas", "Fechas", txt("14 de marzo")]] as const;
+const LISTAS = [["temas", txt("Temas"), txt("Alquiler, obra")], ["personas", txt("Personas"), "Pilar Gómez"], ["empresas", txt("Empresas"), "Clínica Ruiz"], ["etiquetas", txt("Etiquetas"), "2026, firmado"], ["fechas", txt("Fechas"), txt("14 de marzo")]] as const;
 /** Se escribe seguido, con comas. Al salir del campo se queda limpio. */
 function Lista({ nombre, ayuda, valor, onCambio }: { nombre: string; ayuda: string; valor: string[]; onCambio: (v: string[]) => void }) {
   const junto = valor.join(", "), [texto, setTexto] = useState(junto), limpio = (s: string) => [...new Set(s.split(",").map((x) => x.trim().slice(0, TOPES.palabra)).filter(Boolean))].slice(0, TOPES.lista);

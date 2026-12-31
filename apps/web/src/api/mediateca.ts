@@ -44,7 +44,7 @@ export const setCapture = (active: boolean) => apiFetch<CaptureState>("/api/medi
 export const READING: Partial<Record<NonNullable<MediaItem["processing"]>["status"], string>> = {
   requested: txt("Pendiente de leer"), accepted: txt("Juan la está leyendo"), pending_approval: txt("Espera tu visto bueno en Aprobaciones"), ready: txt("Tu equipo ya la ha leído"),
   silent: txt("No se entiende nada en ella"), failed: txt("No se pudo leer"), dispatch_failed: txt("No se pudo leer"), denied: txt("No se pudo leer"),
-  too_long: txt("Es demasiado larga para leerla"), not_configured: "Solo guardada",
+  too_long: txt("Es demasiado larga para leerla"), not_configured: txt("Solo guardada"),
 };
 
 export function updateMedia(id: string, patch: Partial<Pick<MediaItem, "collection" | "title" | "description" | "tags">>): Promise<MediaItem> {

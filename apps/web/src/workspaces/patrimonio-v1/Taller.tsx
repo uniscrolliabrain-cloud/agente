@@ -14,7 +14,7 @@ import { AGENTES, cambios, enNota, mejor, pasa, petalo, quien, radio } from "./t
 import "./taller.css";
 
 type Modo = "notas" | "comparar" | "montar" | "flujo";
-const MODOS = [["notas", "Notas", Flower2], ["comparar", "Comparar", GitCompareArrows], ["montar", "Montar", Blend], ["flujo", "Flujo", Route]] as const;
+const MODOS = [["notas", txt("Notas"), Flower2], ["comparar", txt("Comparar"), GitCompareArrows], ["montar", "Montar", Blend], ["flujo", txt("Flujo"), Route]] as const;
 
 export default function Taller({ pieza, onBack, onPropuesta }: { pieza: Pieza; onBack: () => void; onPropuesta: (id: string) => void }) {
   const [tanda, setTanda] = useState<Tanda | null | "sin_conectar" | undefined>(undefined), [modo, setModo] = useState<Modo>("notas"), [elegido, setElegido] = useState(""), [bad, setBad] = useState(""), [pide, setPide] = useState(false), [ocupado, setOcupado] = useState(false);
@@ -81,7 +81,7 @@ function Comparar({ tanda, inicio }: { tanda: Tanda; inicio: string }) {
   const texto = (id: string, parte: string) => id ? tanda.versiones.find((v) => v.agente === id)?.textos[parte] ?? "" : tanda.partes.find((p) => p.id === parte)?.original ?? "", nombre = (id: string) => id ? quien(id).nombre : "Original";
   const fila = (valor: string, pon: (x: string) => void, titulo: string, original: boolean, no: string) => <div className="tl-fila" role="group" aria-label={titulo}><span>{titulo}<b>{nombre(valor)}</b></span><div>{original && <button type="button" aria-label={txt("Original")} aria-pressed={!valor} onClick={() => pon("")}><i className="tl-original">O</i></button>}{tanda.versiones.map((v) => <button key={v.agente} type="button" disabled={v.agente === no} aria-label={quien(v.agente).nombre} aria-pressed={valor === v.agente} onClick={() => pon(v.agente)}><Cara id={v.agente} size={36} /></button>)}</div></div>;
   return <>
-    {fila(a, setA, "De", true, b)}{fila(b, setB, "A", false, a)}
+    {fila(a, setA, txt("De"), true, b)}{fila(b, setB, "A", false, a)}
     <div className="tl-papel tl-cambios" style={{ "--c": quien(b).color } as CSSProperties}>{tanda.partes.map((p) => <section key={p.id}><h3>{p.titulo}</h3><p>{cambios(texto(a, p.id), texto(b, p.id)).map((t, i) => t.que === "fuera" ? <del key={i}>{t.texto} </del> : t.que === "nuevo" ? <ins key={i}>{t.texto} </ins> : <span key={i}>{t.texto} </span>)}</p></section>)}</div>
     <p className="pz-quiet">{txt("Tachado, lo que quita")}{" "}{nombre(b)}{txt(". En color, lo que pone.")}</p>
   </>;

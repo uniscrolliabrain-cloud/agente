@@ -7,6 +7,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { lightPhoto } from "../../lib/foto-ligera";
 import { dayOf } from "../drive-v1/modelo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import { Hecho, Pedir, said, useAsk } from "../piel-v1/Pedir";
 import Acciones from "../piel-v1/Acciones";
 import { deDireccion } from "../piel-v1/envio";
@@ -15,7 +16,7 @@ import Memoria from "./Memoria";
 import "../piel-v1/espacio.css";
 
 type Tab = "muro" | "yo" | "memoria" | "equipo" | "cuenta";
-const TABS: [Tab, string][] = [["yo", "Mi perfil"], ["muro", "Muro"], ["memoria", "Memoria"], ["equipo", "Personas"], ["cuenta", "Mi cuenta"]];
+const TABS: [Tab, string][] = [["yo", "Mi perfil"], ["muro", "Muro"], ["memoria", "Memoria"], ["equipo", txt("Personas")], ["cuenta", "Mi cuenta"]];
 export function Cara({ person, size = 44 }: { person: { nombre: string; foto: string | null }; size?: number }) { return <span className="es-photo" style={{ width: size, height: size, fontSize: size * .4 }} aria-hidden="true">{person.foto ? <img src={person.foto} alt="" /> : (person.nombre.trim()[0] ?? "·").toUpperCase()}</span>; }
 
 export default function Perfil() {
@@ -25,7 +26,7 @@ export default function Perfil() {
   return (
     <Pantalla className="es-root">
       <Cabecera title={other ? txt("Perfil") : TABS.find(([k]) => k === tab)![1]} star onBack={() => other ? setOther(null) : bridge?.go("today")} action={null} />
-      {!other && <nav className="es-tabs" aria-label={txt("Partes de tu perfil")}>{TABS.map(([k, label]) => <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => setTab(k)}>{label}</button>)}</nav>}
+      {!other && <Abajo><nav className="es-tabs" aria-label={txt("Partes de tu perfil")}>{TABS.map(([k, label]) => <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => setTab(k)}>{label}</button>)}</nav></Abajo>}
       {other ? <Pagina key={other} id={other} onPerson={setOther} /> : tab === "muro" ? <Muro write onPerson={setOther} /> : tab === "yo" ? <Pagina onPerson={setOther} /> : tab === "memoria" ? <Memoria /> : tab === "equipo" ? <Personas onPerson={setOther} /> : <div className="es-body"><Cuenta /></div>}
     </Pantalla>
   );
@@ -62,7 +63,7 @@ function Editar({ p, onClose, onDone }: { p: Profile; onClose: () => void; onDon
   const [v, setV] = useState({ titular: p.titular, sobre: p.sobre, telefono: p.telefono, ciudad: p.ciudad, web: p.web }), [bad, setBad] = useState(""), [busy, setBusy] = useState(false);
   const save = async () => { setBusy(true); setBad(""); try { const web = v.web.trim(); onDone(await editProfile({ ...v, web: web && !/^https?:\/\//i.test(web) ? `https://${web}` : web })); } catch (e) { setBad(said(e)); setBusy(false); } };
   const field = (k: "titular" | "telefono" | "ciudad" | "web", label: string, max: number, mode?: "tel" | "url") => <label className="pz-field"><span>{label}</span><input value={v[k]} maxLength={max} inputMode={mode} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>;
-  return <Hoja title={txt("Tu perfil")} onClose={onClose}>{field("titular", txt("A qué te dedicas"), 120)}<label className="pz-field"><span>{txt("Sobre ti")}</span><textarea rows={4} maxLength={3000} value={v.sobre} onChange={(e) => setV({ ...v, sobre: e.target.value })} /></label>{field("telefono", txt("Teléfono"), 40, "tel")}{field("ciudad", "Ciudad", 80)}{field("web", txt("Página web"), 300, "url")}{bad && <p className="pz-error" role="alert">{bad}</p>}<button type="button" className="pz-main" disabled={busy} onClick={() => void save()}>{txt("Guardar")}</button></Hoja>;
+  return <Hoja title={txt("Tu perfil")} onClose={onClose}>{field("titular", txt("A qué te dedicas"), 120)}<label className="pz-field"><span>{txt("Sobre ti")}</span><textarea rows={4} maxLength={3000} value={v.sobre} onChange={(e) => setV({ ...v, sobre: e.target.value })} /></label>{field("telefono", txt("Teléfono"), 40, "tel")}{field("ciudad", txt("Ciudad"), 80)}{field("web", txt("Página web"), 300, "url")}{bad && <p className="pz-error" role="alert">{bad}</p>}<button type="button" className="pz-main" disabled={busy} onClick={() => void save()}>{txt("Guardar")}</button></Hoja>;
 }
 function Muro({ of, write, onPerson, onEditar }: { of?: string; write: boolean; onPerson: (id: string) => void; onEditar?: () => void }) {
   const caja = useRef<HTMLTextAreaElement>(null);
@@ -83,7 +84,7 @@ function Muro({ of, write, onPerson, onEditar }: { of?: string; write: boolean; 
         {next && <div className="pz-wrap" style={{ paddingTop: 16 }}><button type="button" className="pz-second" disabled={busy} onClick={() => void run(() => load(next))}>{txt("Ver más")}</button></div>}
       </div>
       {write && <Pedir hint={txt("Dile a la IA qué quieres contar")} busy={ai.busy} onStop={ai.stop} onAsk={(q) => { setBad(""); void ai.run(async (signal) => { const before = text, r = await draftPost(q, before, signal); setWas(before); setText(r.texto); }, setBad); }}>{was !== null && <Hecho actions={<><button type="button" className="pz-second" onClick={() => setWas(null)}>{txt("Vale")}</button><button type="button" className="pz-second" onClick={() => { setText(was); setWas(null); }}>{txt("Deshacer")}</button></>}>{txt("Te lo he dejado escrito arriba. Se publica cuando toques «Publicar».")}</Hecho>}</Pedir>}
-      {items && <Acciones nombre={of ? txt("tu muro") : txt("el muro")} {...(write ? { crear: { dice: "Publicar algo", haz: () => { caja.current?.scrollIntoView({ block: "center" }); caja.current?.focus({ preventScroll: true }); } } } : {})} editarYa={onEditar}
+      {items && <Acciones nombre={of ? txt("tu muro") : txt("el muro")} {...(write ? { crear: { dice: txt("Publicar algo"), haz: () => { caja.current?.scrollIntoView({ block: "center" }); caja.current?.focus({ preventScroll: true }); } } } : {})} editarYa={onEditar}
         cosas={items.map((p) => ({ id: p.id, nombre: p.texto || txt("Una foto"), detalle: `${p.autor.nombre} · ${dayOf(p.at)}` }))} {...(write ? { borrar: { vale: (id: string) => Boolean(items.find((p) => p.id === id)?.mio), aviso: () => txt("Se borra para todos y no se puede recuperar."), haz: async (id: string) => { await removePost(id); setItems((all) => all?.filter((x) => x.id !== id) ?? null); } } } : {})}
         enviar={(id) => { const p = items.find((x) => x.id === id)!; return { titulo: txt("Publicación de {autor}", { autor: p.autor.nombre }), texto: p.texto, ...(p.foto ? { mime: "image/jpeg", archivo: deDireccion(p.foto, "publicacion.jpg", "image/jpeg") } : {}) }; }} />}
       {gone && <Hoja title={txt("¿Borrar esta publicación?")} onClose={() => setGone(null)}><p className="pz-quiet">{txt("Se borra para todos y no se puede recuperar.")}</p><div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => void run(async () => { await removePost(gone); setItems((all) => all?.filter((x) => x.id !== gone) ?? null); setGone(null); })}>{txt("Borrar")}</button><button type="button" className="pz-second" onClick={() => setGone(null)}>{txt("No, dejarla")}</button></div></Hoja>}

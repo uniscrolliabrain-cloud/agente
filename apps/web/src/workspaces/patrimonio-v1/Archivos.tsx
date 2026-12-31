@@ -20,7 +20,7 @@ export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRe
   const [hoja, setHoja] = useState<"orden" | "mas" | "permisos" | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [buscando, setBuscando] = useState(false), [tope, setTope] = useState(TROZO);
   const lista = useMemo(() => ordena(piezas.filter((p) => cumple(p, filtro)), orden, baja), [piezas, filtro, orden, baja]);
   useEffect(() => setTope(TROZO), [filtro, orden, baja]);
-  const grupo = filtro.etiqueta ? `#${filtro.etiqueta}` : filtro.compartidas ? "Compartido" : filtro.coleccion ? COLLECTIONS.find((c) => c.id === filtro.coleccion)?.label ?? filtro.coleccion : "";
+  const grupo = filtro.etiqueta ? `#${filtro.etiqueta}` : filtro.compartidas ? txt("Compartido") : filtro.coleccion ? COLLECTIONS.find((c) => c.id === filtro.coleccion)?.label ?? filtro.coleccion : "";
   if (buscando) return <><Buscador piezas={piezas} onAbrir={setAbierta} onClose={() => setBuscando(false)} />{abierta && <Ficha pieza={abierta} onClose={() => setAbierta(null)} onTaller={onTaller} />}</>;
   return (
     <Pantalla className="es-root pt-root">
@@ -44,7 +44,7 @@ export default function Archivos({ piezas, cargando, aviso, inicio, onBack, onRe
         {lista.length > tope && <button type="button" className="pz-second pt-mas" onClick={() => setTope(tope + TROZO)}>{txt("Ver más")}</button>}
         {!cargando && !lista.length && !aviso && <div className="pz-empty"><BrandMark size={64} casa /><p>{piezas.length ? txt("No hay nada de este tipo.") : txt("Aún no hay archivos. Lo que subas a Drive o a Conocimiento saldrá aquí.")}</p></div>}
       </div>
-      <AccionesPiezas piezas={lista} crear={{ dice: "Subir a Drive", haz: () => bridge?.go("drive") }} onEditar={setAbierta} onCambio={onRefrescar} />
+      <AccionesPiezas piezas={lista} crear={{ dice: txt("Subir a Drive"), haz: () => bridge?.go("drive") }} onEditar={setAbierta} onCambio={onRefrescar} />
       {hoja === "orden" && <Hoja title={txt("Ordenar por")} onClose={() => setHoja(null)}><div className="es-menu">{ORDENES.map(([id, t]) => <button key={id} type="button" aria-pressed={orden === id} onClick={() => { setOrden(id); setBaja(id !== "nombre"); setHoja(null); }}><span className="pt-marca">{orden === id && <Check size={20} />}</span>{t}</button>)}</div></Hoja>}
       {hoja === "mas" && <Hoja title={txt("Archivos")} onClose={() => setHoja(null)}><div className="es-menu">
         <button type="button" onClick={() => { setHoja(null); bridge?.go("drive"); }}><Upload size={20} />{txt("Subir archivos en Drive")}</button>

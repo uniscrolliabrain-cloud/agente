@@ -8,7 +8,7 @@ import { said } from "../piel-v1/Pedir";
 import { AGENTES, quien } from "./taller";
 import { Caja, Mal, NotaJev, usePide } from "./sala-piezas";
 
-const FASE: Record<string, string> = { investigar: "Investigando", planear: txt("Pensando el conjunto"), escribir: "Escribiendo", juntar: "Juntando", revisar: txt("Otro lo revisa"), puntuar: txt("JEV lo puntúa"), lista: "Lista", fallo: txt("No ha podido") }, ESTADO: Record<Encargo["estado"], string> = { trabajando: "Trabajando", lista: txt("Para elegir"), parada: "Parado", elegida: "Elegido" };
+const FASE: Record<string, string> = { investigar: txt("Investigando"), planear: txt("Pensando el conjunto"), escribir: txt("Escribiendo"), juntar: txt("Juntando"), revisar: txt("Otro lo revisa"), puntuar: txt("JEV lo puntúa"), lista: txt("Lista"), fallo: txt("No ha podido") }, ESTADO: Record<Encargo["estado"], string> = { trabajando: txt("Trabajando"), lista: txt("Para elegir"), parada: txt("Parado"), elegida: txt("Elegido") };
 /** Antes de gastar, la persona ve quién va a trabajar y lo confirma. */
 export function Encargar({ pedido, onClose, onHecho }: { pedido: string; onClose: () => void; onHecho: (id: string) => void }) {
   const [que, setQue] = useState(pedido), [forma, setForma] = useState<Encargo["forma"]>("enfoques"), [quienes, setQuienes] = useState<string[]>(AGENTES.slice(0, 5)), [minima, setMinima] = useState(7), [mal, setMal] = useState(""), [ocupado, setOcupado] = useState(false), [id] = useState(() => crypto.randomUUID());

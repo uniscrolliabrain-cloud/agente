@@ -17,7 +17,7 @@ export default function MobileAudioNote({ note }: { note: AudioNote }) {
     try {
       if (!navigator.clipboard.write || typeof ClipboardItem === "undefined") throw new Error();
       await navigator.clipboard.write([new ClipboardItem({ [note.blob.type]: note.blob })]);
-      setFeedback("Audio copiado");
+      setFeedback(txt("Audio copiado"));
     } catch {
       try {
         await navigator.clipboard.writeText(note.url);

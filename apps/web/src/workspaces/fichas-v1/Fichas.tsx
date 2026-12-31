@@ -7,6 +7,7 @@ import { changeFicha, createFicha, eraseFicha, listFichas, type Ficha } from "..
 import { useAppBridge } from "../../lib/app-bridge";
 import { useTalkTo } from "../../hooks/useTalkTo";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import { Pedir, said } from "../piel-v1/Pedir";
 import Acciones from "../piel-v1/Acciones";
 import { borrador, busca, cambios, csv, escrito, euros, impuestos, MODULOS, puede, total } from "./modelo";
@@ -49,7 +50,7 @@ export default function Fichas({ modulo }: { modulo: ModuloId }) {
   return (
     <Pantalla className="es-root">
       <Cabecera title={m.nombre} star onBack={() => bridge?.go("apps")} action={null} />
-      <nav className="es-tabs" aria-label={txt("Partes de {nombre}", { nombre: txtDato(m.nombre) })}>{PARTES.map(([k, label]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => { setParte(k); setEstado(""); }}>{label}</button>)}</nav>
+      <Abajo><nav className="es-tabs" aria-label={txt("Partes de {nombre}", { nombre: txtDato(m.nombre) })}>{PARTES.map(([k, label]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => { setParte(k); setEstado(""); }}>{label}</button>)}</nav></Abajo>
       <div className="es-body">
         <div className="vi-busca"><label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={txt("Buscar en {modulo}", { modulo: txtDato(m.nombre).toLowerCase() })} aria-label={txt("Buscar en {modulo}", { modulo: txtDato(m.nombre) })} enterKeyHint="search" />{text && <button type="button" aria-label={txt("Borrar la búsqueda")} onClick={() => setText("")}><X size={18} /></button>}</label>{parte === "abiertas" && <button type="button" className="vi-cambia" aria-pressed={!lista} aria-label={lista ? txt("Ver {vista}", { vista: nombreVista(modulo) }) : txt("Ver como lista")} onClick={() => eligeLista(!lista)}>{lista ? <LayoutGrid size={19} /> : <List size={19} />}</button>}</div>
         {m.ojo && data && !all.length && <p className="fi-note">{txtDato(m.ojo)}</p>}

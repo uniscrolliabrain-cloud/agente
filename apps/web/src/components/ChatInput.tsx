@@ -27,11 +27,13 @@ interface Props {
     onCall: (mode: MobileCallMode) => void;
     onNote: (blob: Blob, seconds: number) => void;
   };
+  /** A quién se escribe, dicho en la propia caja. */
+  placeholder?: string;
   /** CODE_WORK_UI_V1 - encarga el borrador al agente de codigo (solo si el tenant lo tiene). */
   onDelegateCode?: (text: string) => Promise<void>;
 }
 
-export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
+export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, historyBlocked = false, threadId = null, seed, onSeedConsumed, multimodal, onDelegateCode, placeholder = txt("Escribe un mensaje…") }: Props) {
   const [delegating, setDelegating] = useState(false);
   const [videoSelection, setVideoSelection] = useState<File | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -211,7 +213,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
             submit();
           }
         }}
-        placeholder={txt("Escribe un mensaje…")}
+        placeholder={placeholder}
         rows={1}
       />
 

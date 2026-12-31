@@ -46,8 +46,8 @@ export function initialsOf(name: string): string {
 /* --------------------------------------------------------------- real */
 
 const ROLE_LABEL: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
+  owner: txt("Owner"),
+  admin: txt("Admin"),
   member: txt("Miembro"),
 };
 

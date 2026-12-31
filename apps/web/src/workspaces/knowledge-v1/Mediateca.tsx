@@ -14,7 +14,7 @@ import "./mediateca.css";
 type Filter = Collection | "todo";
 interface Pending { key: string; name: string; pct: number; error?: string }
 
-const labelOf = (c: Collection) => COLLECTIONS.find(x => x.id === c)?.label ?? "Otros";
+const labelOf = (c: Collection) => COLLECTIONS.find(x => x.id === c)?.label ?? txt("Otros");
 const isVideo = (m: MediaItem) => m.mimeType.startsWith("video/");
 const isImage = (m: MediaItem) => m.mimeType.startsWith("image/");
 const isAudio = (m: MediaItem) => m.mimeType.startsWith("audio/");
@@ -158,7 +158,7 @@ export default function Mediateca() {
       </div>
 
       {dragging && <div className="mt-drop"><Upload size={28} /> {" "}{txt("Suelta para subir")}{filter !== "todo" ? ` a ${labelOf(filter)}` : ""}</div>}
-      {!loading && !error && <Acciones nombre={txt("la mediateca")} crear={{ dice: "Subir", haz: () => input.current?.click() }} cosas={visible.map(m => ({ id: m.id, nombre: m.title, detalle: `${labelOf(m.collection)} · ${size(m.size)}` }))}
+      {!loading && !error && <Acciones nombre={txt("la mediateca")} crear={{ dice: txt("Subir"), haz: () => input.current?.click() }} cosas={visible.map(m => ({ id: m.id, nombre: m.title, detalle: `${labelOf(m.collection)} · ${size(m.size)}` }))}
         editar={id => setOpen(items.find(m => m.id === id) ?? null)}
         borrar={{ aviso: () => AVISO_PAPELERA, haz: async id => { await tiraArchivo(id); setItems(xs => xs.filter(x => x.id !== id)); } }}
         enviar={id => { const m = items.find(x => x.id === id)!; return { titulo: m.title, texto: [m.description, txt("Está en la mediateca, en {coleccion}.", { coleccion: labelOf(m.collection) })].filter(Boolean).join("\n"), mime: m.mimeType, archivo: deDireccion(m.url, m.name, m.mimeType) }; }} />}

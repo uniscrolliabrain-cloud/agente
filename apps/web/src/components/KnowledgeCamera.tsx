@@ -42,7 +42,7 @@ function ScopedCamera() {
   </>;
 }
 
-function CaptureDialog({ onClose }: { onClose: () => void }) {
+export function CaptureDialog({ onClose }: { onClose: () => void }) {
   const [scope] = useState(captureSession);
   const [phase, setPhase] = useState<Phase>({ kind: "opening" });
   const [elapsed, setElapsed] = useState(0);
@@ -82,7 +82,7 @@ function CaptureDialog({ onClose }: { onClose: () => void }) {
     setPhase({ kind: "opening" });
     try {
       if (!scope.isCurrent() || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
-        throw new Error("Este navegador no permite grabar directamente.");
+        throw new Error(txt("Este navegador no permite grabar directamente."));
       const next = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } },
         audio: true,
@@ -90,7 +90,7 @@ function CaptureDialog({ onClose }: { onClose: () => void }) {
       if (!stillCurrent(attempt)) { stopTracks(next); return; }
       stream.current = next;
       if (!next.getVideoTracks().some(t => t.readyState === "live") || !next.getAudioTracks().some(t => t.readyState === "live"))
-        throw new Error("La cámara o el micrófono no están disponibles.");
+        throw new Error(txt("La cámara o el micrófono no están disponibles."));
       setPhase({ kind: "ready" });
     } catch (error) {
       if (!stillCurrent(attempt)) return;

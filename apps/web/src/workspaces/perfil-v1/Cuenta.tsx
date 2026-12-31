@@ -8,7 +8,7 @@ import { said } from "../piel-v1/Pedir";
 
 const firstWord = (name: string) => (name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/) ?? [""])[0];
 /** FAMILIA_V1 - quién es en la familia y si está al cargo. */
-const PARIENTES = [{ rotulo: txt("Mamá"), dirige: true }, { rotulo: txt("Papá"), dirige: true }, { rotulo: "Hija", dirige: false }, { rotulo: "Hijo", dirige: false }];
+const PARIENTES = [{ rotulo: txt("Mamá"), dirige: true }, { rotulo: txt("Papá"), dirige: true }, { rotulo: txt("Hija"), dirige: false }, { rotulo: txt("Hijo"), dirige: false }];
 /** Se puede escribir la dirección entera o solo lo de antes de la arroba. */
 const local = (d: string, dominio: string) => { const t = d.trim().toLowerCase(), fin = `@${dominio}`; return t.endsWith(fin) ? t.slice(0, -fin.length) : t; };
 /** La que escribió en la entrada al decir que era su primera vez. */
@@ -51,7 +51,7 @@ export default function Cuenta() {
         {me.familia && sheet.who.dirige && sheet.who.lista ? <p className="pz-quiet">{txt("Su contraseña y su acceso son solo suyos.")}</p> : <>{sheet.who.activa && <button type="button" className="pz-main" disabled={busy} onClick={() => void run(async () => setSheet({ do: "enlace", ...await memberLink(sheet.who.direccion) }))}>{sheet.who.lista ? txt("Ha olvidado su contraseña") : txt("Crear otro enlace")}</button>}
         {!sheet.who.dirige && <button type="button" className="pz-second" {...(sheet.who.activa ? { "data-danger": true } : {})} disabled={busy} onClick={() => void run(async () => { const to = !sheet.who.activa; await setMember(sheet.who.direccion, to); setSheet(null); return to ? txt("{nombre} puede volver a entrar.", { nombre: sheet.who.nombre }) : txt("{nombre} ya no puede entrar. Sus archivos se guardan.", { nombre: sheet.who.nombre }); })}>{sheet.who.activa ? txt("Quitar el acceso") : txt("Devolver el acceso")}</button>}</>}</Hoja>}
       {sheet?.do === "enlace" && <Hoja title={txt("Enlace para entrar")} onClose={() => setSheet(null)}><p className="pz-quiet">{txt("Envíaselo solo a esa persona. Con él elige su contraseña. Sirve una vez y caduca en 3 días.")}</p><p style={{ overflowWrap: "anywhere", fontSize: 14 }}>{sheet.enlace}</p>
-        <div className="pz-wrap">{"share" in navigator && <button type="button" className="pz-main" onClick={() => void navigator.share({ text: txt("Tu cuenta {direccion} está lista. Entra aquí para elegir tu contraseña: {enlace}", { direccion: sheet.direccion, enlace: sheet.enlace }) }).catch(() => undefined)}><Share2 size={18} /> {" "}{txt("Enviar")}</button>}<button type="button" className="pz-second" onClick={() => void navigator.clipboard.writeText(sheet.enlace).then(() => { setNote("Enlace copiado."); setSheet(null); })}><Copy size={17} /> {" "}{txt("Copiar")}</button></div></Hoja>}
+        <div className="pz-wrap">{"share" in navigator && <button type="button" className="pz-main" onClick={() => void navigator.share({ text: txt("Tu cuenta {direccion} está lista. Entra aquí para elegir tu contraseña: {enlace}", { direccion: sheet.direccion, enlace: sheet.enlace }) }).catch(() => undefined)}><Share2 size={18} /> {" "}{txt("Enviar")}</button>}<button type="button" className="pz-second" onClick={() => void navigator.clipboard.writeText(sheet.enlace).then(() => { setNote(txt("Enlace copiado.")); setSheet(null); })}><Copy size={17} /> {" "}{txt("Copiar")}</button></div></Hoja>}
     </>
   );
 }

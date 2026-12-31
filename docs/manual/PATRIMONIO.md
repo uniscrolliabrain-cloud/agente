@@ -84,6 +84,23 @@ Se abren desde la ficha de un archivo y desde Archivos › Más opciones, que va
 
 `GET/PUT /api/archivos/fichas/:clave`, con `version`: si otro la cambió, 409. `POST …/escribir` devuelve un borrador de la IA y no guarda nada; las cifras y citas que no están en el archivo se quitan. Un agente solo puede dejar una propuesta. Al guardar, la ficha se parte en tarjetas (`packages/domain/src/ficha-archivo.ts`) y entra en la memoria.
 
+## Proyectos
+
+Un proyecto es una pieza de clase `proyecto`: no guarda nada aparte. La pantalla está en Proyectos (`apps/web/src/workspaces/proyectos-v1`); el servidor, en `apps/server/src/patrimonio/proyectos.ts`, y las reglas que comparten, en `packages/domain/src/patrimonio/proyecto.ts`.
+
+- **El tablero son sus apartados.** Ideas, Por hacer, En marcha, En revisión y Hecho. El orden dentro de una columna es la prioridad, y una cosa está en una sola columna.
+- **Lo demás:** Decisiones, Documentos, Apps, El libro, Conversaciones y Procedimientos. Se pone la dirección, nunca una copia. Las apps (`app:agenda`) y las páginas del libro (`libro:app/agenda`) tienen dirección propia y solo salen en la red si algo las nombra. Del libro se ve lo que esa persona puede ver.
+- **Crear desde una lista:** `proyecto_nuevo` entiende `## Por hacer`, `- [ ] tarea`, `- [x] hecha`, `Fallo:`, `Idea:`, `Pregunta:`, el detalle con sangría y `@Quién` al final. No usa ningún modelo. Repetir la orden con el mismo `id` no duplica.
+- **Hablando se hace todo.** Los ocho agentes tienen todas las órdenes de proyectos, en el chat y en los procedimientos, con la regla «Proponer conocimiento» de cada uno («Tirarlo a la papelera» para tirar).
+- **Darlo por hecho es de la persona.** Si lo mueve un agente a Hecho, se queda en revisión. Lo hecho pasa a oficial y entra en la memoria. El tablero no se puede cambiar con `crear` ni con `cambiar`.
+- **Lo que pide su sí a un agente:** sacar algo de Hecho (también deshaciendo), terminar o reabrir, cambiar quién lo ve y poner un proyecto preparado. Deja la petición en Proyectos y en Patrimonio (`Permisos.conSuSi`). El sí vale para eso exacto y para ese agente, una vez y durante una hora; después el agente repite la orden y se hace en nombre de la persona.
+- **Deshacer y rehacer:** `proyecto_deshacer` vuelve paso a paso el tablero, el nombre y el texto. Escribe una versión nueva: no borra historia. Deshacer un apunte lo manda a la papelera. Un cambio nuevo cierra lo que se podía rehacer. Terminar, quién lo ve y la papelera tienen su propia vuelta.
+- **Quién lo ve:** `proyecto_quien` cambia el proyecto y lo apuntado en él. Los archivos y los chats siguen con sus permisos.
+- **Proyectos ya escritos:** `clientes/<empresa>/proyectos/*.md`. Se ofrecen a quien dirige y se ponen con un toque. Después manda lo guardado en la app, no el archivo.
+- **Los de antes** (`/api/projects`) siguen donde estaban. La pantalla los ofrece y `proyecto_traer` hace uno nuevo con sus pasos.
+
+Pruebas: `tests/proyectos.test.ts`.
+
 ## Neo
 
 Une archivos por las personas, empresas, temas y etiquetas de sus fichas. No guarda uniones aparte: se calculan (`packages/domain/src/neo.ts`), y las que salen de una ficha sin aprobar van en raya discontinua. Tres vistas de lo mismo: órbita, hilos y tiempo. `POST /api/archivos/preguntar` contesta con lo que hay en la memoria y dice de qué archivo sale. Un archivo sin ficha no está unido a nada: la pantalla los cuenta y deja escribirla.

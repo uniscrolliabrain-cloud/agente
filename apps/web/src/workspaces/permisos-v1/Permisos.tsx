@@ -8,8 +8,8 @@ import { Foto, Hoja } from "../piel-v1/Piel";
 import { said } from "../piel-v1/Pedir";
 import "./permisos.css";
 
-const nombre = (q: Quien) => q === "todos" ? "Todos" : q === "laia" ? "Laia" : personOf(q).name;
-const VALORES: readonly [Valor, string][] = [["si", txt("Sí")], ["preguntar", "Pregunta"], ["no", "No"]];
+const nombre = (q: Quien) => q === "todos" ? txt("Todos") : q === "laia" ? "Laia" : personOf(q).name;
+const VALORES: readonly [Valor, string][] = [["si", txt("Sí")], ["preguntar", txt("Pregunta")], ["no", txt("No")]];
 const PIDE: Record<Operacion, string> = { ver: txt("ver"), leer: txt("leer"), memoria: txt("recordar"), ficha: txt("escribir la ficha de"), crear: txt("crear algo en"), editar: txt("cambiar"), organizar: txt("mover o renombrar"), papelera: txt("tirar a la papelera"), relacionar: txt("proponer conocimiento sobre"), borradores: txt("hacer un borrador de"), evaluar: txt("repasar"), publicar: txt("publicar") };
 /** Lo que tiene sentido en cada sitio: a una foto de Conocimiento un agente no puede cambiarla ni tirarla. */
 export const operacionesEn = (en: string, carpeta: boolean, ajeno: boolean): Operacion[] => OPERACIONES.filter((op) => ajeno ? ["ver", "leer", "editar"].includes(op) : /^(?:empresa|coleccion)/.test(en) ? ["ver", "leer", "memoria", "ficha", "relacionar", "evaluar"].includes(op) || op === "crear" && en === "empresa" : op !== "crear" || carpeta);
@@ -18,7 +18,7 @@ export const operacionesEn = (en: string, carpeta: boolean, ajeno: boolean): Ope
 export function Pedidos({ pedidos, onCambio }: { pedidos: readonly PedidoPermiso[]; onCambio: (p: PedidoPermiso[]) => void }) {
   const [ocupado, setOcupado] = useState(false), [mal, setMal] = useState("");
   const di = async (p: PedidoPermiso, vale: boolean) => { setOcupado(true); setMal(""); try { onCambio((await contestaPedido(p.id, vale)).pedidos); } catch (e) { setMal(said(e)); } finally { setOcupado(false); } };
-  return <>{pedidos.map((p) => <section key={p.id} className="pm-pide"><Foto agent={p.agente} name={nombre(p.agente)} size={44} /><div><p><b>{nombre(p.agente)}</b> {" "}{txt("quiere")}{" "}{PIDE[p.op]} «{p.nombre}».</p><small>{txt("Vale una vez, durante una hora.")}</small><span><button type="button" className="pz-second" disabled={ocupado} onClick={() => void di(p, false)}>{txt("No")}</button><button type="button" className="pz-second" data-si disabled={ocupado} onClick={() => void di(p, true)}>{txt("Sí, esta vez")}</button></span></div></section>)}{mal && <p className="pz-error" role="alert">{mal}</p>}</>;
+  return <>{pedidos.map((p) => <section key={p.id} className="pm-pide"><Foto agent={p.agente} name={nombre(p.agente)} size={44} /><div><p><b>{nombre(p.agente)}</b> {txt("quiere")} {p.op === "persona" ? p.que : <>{PIDE[p.op]} «{p.nombre}»</>}.</p><small>{p.op === "persona" ? txt("Al decir que sí, díselo y lo hará. Vale una vez, durante una hora.") : txt("Vale una vez, durante una hora.")}</small><span><button type="button" className="pz-second" disabled={ocupado} onClick={() => void di(p, false)}>{txt("No")}</button><button type="button" className="pz-second" data-si disabled={ocupado} onClick={() => void di(p, true)}>{txt("Sí, esta vez")}</button></span></div></section>)}{mal && <p className="pz-error" role="alert">{mal}</p>}</>;
 }
 
 export default function Permisos({ en, titulo, quien = "todos", onClose }: { en: string; titulo: string; quien?: Quien; onClose: () => void }) {

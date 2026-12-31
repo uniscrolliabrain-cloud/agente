@@ -8,6 +8,7 @@ import Mediateca from "./Mediateca";
 import BuscadorTodo from "./BuscadorTodo";
 import {useAppBridge} from "../../lib/app-bridge";
 import {Cabecera,Pantalla} from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 import "../../design-system/editorial-tokens.css";
@@ -44,7 +45,7 @@ function KnowledgeHome(){
  const bridge=useAppBridge();
  return <Pantalla className="es-root cu-wide kn-root">
   <Cabecera title={txt("Conocimiento")} star onBack={()=>bridge?.go("apps")} action={null}/>
-  <nav className="es-tabs" aria-label={txt("Qué ver")}>{KNOWLEDGE_TABS.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+  <Abajo><nav className="es-tabs" aria-label={txt("Qué ver")}>{KNOWLEDGE_TABS.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav></Abajo>
   <div className="es-body">{tab==="mediateca"?<Mediateca/>:tab==="buscar"?<BuscadorTodo/>:<RealKnowledge/>}</div>
  </Pantalla>;
 }

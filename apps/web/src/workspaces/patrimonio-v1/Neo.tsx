@@ -14,9 +14,9 @@ import { Dibujo, Ficha, Tarjeta } from "./piezas";
 import "./neo.css";
 
 const SIGNO: Record<NodoNeo["clase"], LucideIcon> = { archivo: FileText, persona: User, empresa: Building2, tema: Lightbulb, etiqueta: Hash };
-const QUE = (n: NodoNeo) => n.clase === "archivo" ? "Archivo" : LAZOS[n.clase];
+const QUE = (n: NodoNeo) => n.clase === "archivo" ? txt("Archivo") : LAZOS[n.clase];
 type Vista = "orbita" | "hilos" | "tiempo";
-const VISTAS: readonly [Vista, string][] = [["orbita", txt("Órbita")], ["hilos", "Hilos"], ["tiempo", "Tiempo"]];
+const VISTAS: readonly [Vista, string][] = [["orbita", txt("Órbita")], ["hilos", txt("Hilos")], ["tiempo", txt("Tiempo")]];
 
 export default function Neo({ piezas, onBack, onTaller }: { piezas: readonly Pieza[]; onBack: () => void; onTaller: (p: Pieza) => void }) {
   const [items, setItems] = useState<FichaEnLista[] | null>(null), [mal, setMal] = useState(""), [viaje, setViaje] = useState<string[]>([]), [vista, setVista] = useState<Vista>("orbita"), [abierta, setAbierta] = useState<Pieza | null>(null), [escribe, setEscribe] = useState<Pieza | null>(null), [faltan, setFaltan] = useState(false), [dicho, setDicho] = useState<RespuestaNeo | null>(null), ia = useAsk();
@@ -48,7 +48,7 @@ export default function Neo({ piezas, onBack, onTaller }: { piezas: readonly Pie
         </div>}
         {aqui && vista !== "orbita" && <div className="nx-aqui">{cara(aqui, 22)}<div><small>{QUE(aqui)}</small><h2>{aqui.nombre}</h2></div></div>}
         {aqui && vista === "hilos" && <ul className="nx-hilos">{uniones.map(({ nodo, union }) => <li key={nodo.id}>{linea(nodo, `${QUE(nodo)}${union.propuesta ? txt(" · sin aprobar") : ""}`)}<ul>{vecinos(red, nodo.id).filter((v) => v.nodo.id !== aqui.id).slice(0, 5).map((v) => <li key={v.nodo.id}>{linea(v.nodo, QUE(v.nodo))}</li>)}</ul></li>)}</ul>}
-        {aqui && vista === "tiempo" && <ol className="nx-tiempo">{enElTiempo(red, aqui.id).map(({ nodo, por }) => <li key={nodo.id} data-yo={nodo.id === aqui.id || undefined}><time>{nodo.at ? diaLargo(nodo.at) : ""}</time>{linea(nodo, nodo.id === aqui.id ? txt("Estás aquí") : por.length ? `Comparte ${por.map((x) => x.nombre).slice(0, 3).join(", ")}` : "Archivo")}</li>)}</ol>}
+        {aqui && vista === "tiempo" && <ol className="nx-tiempo">{enElTiempo(red, aqui.id).map(({ nodo, por }) => <li key={nodo.id} data-yo={nodo.id === aqui.id || undefined}><time>{nodo.at ? diaLargo(nodo.at) : ""}</time>{linea(nodo, nodo.id === aqui.id ? txt("Estás aquí") : por.length ? `Comparte ${por.map((x) => x.nombre).slice(0, 3).join(", ")}` : txt("Archivo"))}</li>)}</ol>}
       </main>
       <footer className="nx-pie">
         {aqui && <div className="nx-mando"><p>{resto > 0 && vista === "orbita" ? <button type="button" onClick={() => setVista("hilos")}>{txt("Hay")}{" "}{resto} {" "}{txt("más. Verlos")}</button> : uniones.some((u) => u.union.propuesta) ? txt("La raya discontinua está sin aprobar.") : aqui.clase === "archivo" ? txt("Unido a {n} archivos", { n: parecidos(red, aqui.id).length }) : `En ${uniones.length} ${uniones.length === 1 ? "archivo" : "archivos"}`}</p>

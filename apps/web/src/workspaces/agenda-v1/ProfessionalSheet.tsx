@@ -16,7 +16,21 @@ const journeyLabel = (j: NonNullable<ProfessionalFile["journey"]>) => j.day === 
   ? txt("Empieza el {fecha}", { fecha: new Date(`${j.start}T12:00:00`).toLocaleDateString(local(), { day: "numeric", month: "long" }) })
   : j.day > j.days.length ? txt("Recorrido completo") : txt("Día {dia} de {total}", { dia: j.day, total: j.days.length });
 
+/** La ficha en su ventana. */
 export function ProfessionalSheet({ person, onClose }: { person: Person; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null), dirty = useRef(false), busy = useRef(false);
+  const leave = () => { if (!busy.current && (!dirty.current || window.confirm(txt("Tienes cambios sin guardar. ¿Cerrar la ficha?")))) onClose(); };
+  useSheet(panel, leave);
+  return createPortal(
+    <div className="ag-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) leave(); }}>
+      <div ref={panel} className="ag-sheet ag-file" role="dialog" aria-modal="true" aria-labelledby="ag-file-title" tabIndex={-1}>
+        <ProfessionalFicha person={person} onLeave={leave} onClose={onClose} state={(d, b) => { dirty.current = d; busy.current = b; }} />
+      </div>
+    </div>, document.body);
+}
+
+/** Lo que dice la ficha: en su ventana o dentro del perfil del agente, que ya trae la cara y el nombre. */
+export function ProfessionalFicha({ person, onLeave, onClose, state }: { person: Person; onLeave?: () => void; onClose?: () => void; state?: (dirty: boolean, busy: boolean) => void }) {
   const [file, setFile] = useState<ProfessionalFile | null>(null);
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
@@ -24,13 +38,11 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
   const [error, setError] = useState("");
   const [openReport, setOpenReport] = useState<string | null>(null);
   const [fullReports, setFullReports] = useState<Record<string, ReportFull | "loading" | "error">>({});
-  const panel = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const story = file?.story;
   const bridge = useAppBridge();
   const dirty = editing && text.trim() !== (story?.draft ?? "");
-  const leave = () => { if (!busy && (!dirty || window.confirm(txt("Tienes cambios sin guardar. ¿Cerrar la ficha?")))) onClose(); };
-  useSheet(panel, leave);
+  useEffect(() => { state?.(dirty, busy); });
 
   useEffect(() => {
     const c = new AbortController();
@@ -59,18 +71,16 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
     }
   }
   const pending = story && story.draft !== story.validated;
-  const statusKey = !story || (!story.draft && !story.validated) ? "Sin escribir" : pending ? (story.validated ? "Cambios sin validar" : "Borrador") : "Validada";
+  const statusKey = !story || (!story.draft && !story.validated) ? txt("Sin escribir") : pending ? (story.validated ? txt("Cambios sin validar") : txt("Borrador")) : txt("Validada");
   const status = txtDato(statusKey);
 
-  return createPortal(
-    <div className="ag-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) leave(); }}>
-      <div ref={panel} className="ag-sheet ag-file" role="dialog" aria-modal="true" aria-labelledby="ag-file-title" tabIndex={-1}>
-        <header><div className="ag-file-who"><Face person={person} size={64} /><div><h2 id="ag-file-title">{person.name}</h2><p>{txtDato(file?.role ?? person.area)}</p></div></div>
-          <button type="button" className="ag-x" aria-label={txt("Cerrar")} onClick={leave}><X size={19} /></button></header>
+  return <>
+        {onLeave && <header><div className="ag-file-who"><Face person={person} size={64} /><div><h2 id="ag-file-title">{person.name}</h2><p>{txtDato(file?.role ?? person.area)}</p></div></div>
+          <button type="button" className="ag-x" aria-label={txt("Cerrar")} onClick={onLeave}><X size={19} /></button></header>}
         {error && <p className="ag-notice" role="alert">{error}</p>}
         {!file && !error && <p className="ag-wait">{txt("Abriendo la ficha…")}</p>}
         {file && story && <>
-          {bridge && file.talk && <button type="button" className="ag-main" disabled={dirty} onClick={() => { onClose(); bridge.talk(file.talk!); }}>{txt("Hablar con {nombre}", { nombre: person.name })}</button>}
+          {onLeave && bridge && file.talk && <button type="button" className="ag-main" disabled={dirty} onClick={() => { onClose?.(); bridge.talk(file.talk!); }}>{txt("Hablar con {nombre}", { nombre: person.name })}</button>}
           <section>
             <div className="ag-file-title"><h3>{txt("Su historia")}</h3><span data-ok={statusKey === "Validada" || undefined}>{status}</span></div>
             {editing
@@ -120,12 +130,11 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
           {file.company && <section><h3>{txt("Qué sabe de tu empresa")}</h3>
             {file.company.length ? <div className="ag-journey ag-known">{file.company.map((k) => k.known ? <details key={k.id}><summary><span>{k.title}</span></summary><p>{k.known}</p></details> : <div key={k.id}><span>{k.title}</span><small>{txt("Aún no se lo has contado")}</small></div>)}</div>
               : <p className="ag-wait">{txt("Cuéntaselo en Mi Empresa y lo tendrá en cuenta.")}</p>}
-            {bridge && file.company.some((k) => !k.known) && <div className="ag-file-actions"><button type="button" className="ag-soft" disabled={dirty} onClick={() => { onClose(); bridge.openCompany(); }}>{txt("Contárselo en Mi Empresa")}</button></div>}</section>}
+            {bridge && file.company.some((k) => !k.known) && <div className="ag-file-actions"><button type="button" className="ag-soft" disabled={dirty} onClick={() => { onClose?.(); bridge.openCompany(); }}>{txt("Contárselo en Mi Empresa")}</button></div>}</section>}
           <section><h3>{txt("Cómo trabaja")}</h3>
             {file.procedures.length ? <div className="ag-journey ag-known">{file.procedures.map((p) => <details key={p.id}><summary><span>{p.name}</span>{!p.active && <small>{txt("En pausa")}</small>}</summary><p>{p.description}</p></details>)}</div> : <p className="ag-wait">{txt("Todavía no tiene procedimientos asignados.")}</p>}</section>
           <section><h3>{txt("Qué ha hecho")}</h3>
             {file.work.length ? <ul>{file.work.map((w) => <li key={w.id}><strong>{w.title}</strong><span>{STATE[w.state]} · {new Date(w.at).toLocaleDateString(local(), { day: "numeric", month: "long" })}</span></li>)}</ul> : <p className="ag-wait">{txt("Aún no hay trabajos registrados.")}</p>}</section>
         </>}
-      </div>
-    </div>, document.body);
+  </>;
 }

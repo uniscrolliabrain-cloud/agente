@@ -11,6 +11,7 @@ import {filterDocuments,formatName,formatSize,previewKind,type DocumentContent} 
 import {projectDocument} from "../../product/documents/projection";
 import {DocumentReader} from "../../product/documents/DocumentReader";
 import {Cabecera,Hoja,Pantalla} from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import {AVISO_PAPELERA,tiraArchivo} from "../../api/papelera";
 import Acciones from "../piel-v1/Acciones";
 import Papelera from "../piel-v1/Papelera";
@@ -65,7 +66,7 @@ function ScopedDocuments(){
  const visible=filterDocuments(rows.map(projectDocument),{query,format,sort});
  const selectedRow=rows.find(x=>x.id===selected),detail=selectedRow?projectDocument(selectedRow):null;
  return <Pantalla className="es-root"><Cabecera title={txt("Archivos")} star onBack={()=>bridge?.go("apps")} action={<button type="button" className="pz-round" aria-label={txt("Papelera")} onClick={()=>setPapelera(true)}><Trash2 size={20}/></button>}/>
- {formats.length>1&&<nav className="es-tabs" aria-label={txt("Tipo de archivo")}>{["",...formats].map(f=><button key={f} type="button" aria-current={format===f?"page":undefined} onClick={()=>setFormat(f)}>{f||txt("Todo")}</button>)}</nav>}
+ {formats.length>1&&<Abajo><nav className="es-tabs" aria-label={txt("Tipo de archivo")}>{["",...formats].map(f=><button key={f} type="button" aria-current={format===f?"page":undefined} onClick={()=>setFormat(f)}>{f||txt("Todo")}</button>)}</nav></Abajo>}
  <div className="es-body">
  {rows.length>0&&<><label className="es-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label={txt("Buscar archivos")} placeholder={txt("Buscar archivos")} value={query} onChange={e=>setQuery(e.target.value)}/></label>
  <div className="es-sort"><span>{txtN(visible.length, "{n} archivo", "{n} archivos")}</span><select aria-label={txt("Ordenar")} value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="recent">{txt("Lo más nuevo")}</option><option value="name">{txt("Por nombre")}</option><option value="size">{txt("Lo que más ocupa")}</option></select></div></>}
@@ -76,7 +77,7 @@ function ScopedDocuments(){
  :visible.map(d=><div className="es-row" key={d.ref.id}><button type="button" onClick={()=>setSelected(d.ref.id)}><span className="es-icon" data-kind={previewKind(d.mimeType)}>{previewKind(d.mimeType)==="image"?<ImageIcon size={20}/>:<FileText size={20}/>}</span><span><b>{d.name}</b><small>{formatName(d.mimeType)} · {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString(local(),{day:"numeric",month:"short",year:"numeric"})}</small></span></button></div>)}
  {cursor&&state!=="error"&&<div className="cu-more"><button type="button" className="pz-second" disabled={state==="loading"} onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>{state==="loading"?txt("Un momento…"):txt("Ver más antiguos")}</button></div>}
  </div>
- {state==="ready"&&<Acciones nombre={txt("los archivos")} {...(bridge?{crear:{dice:"Subir a Drive",haz:()=>bridge.go("drive")}}:{})} cosas={visible.map(d=>({id:d.ref.id,nombre:d.name,detalle:`${formatName(d.mimeType)} · ${formatSize(d.size)}`}))}
+ {state==="ready"&&<Acciones nombre={txt("los archivos")} {...(bridge?{crear:{dice:txt("Subir a Drive"),haz:()=>bridge.go("drive")}}:{})} cosas={visible.map(d=>({id:d.ref.id,nombre:d.name,detalle:`${formatName(d.mimeType)} · ${formatSize(d.size)}`}))}
   borrar={{aviso:()=>AVISO_PAPELERA,haz:async id=>{await tiraArchivo(id);setRows(old=>old.filter(x=>x.id!==id));}}}
   enviar={id=>{const r=rows.find(x=>x.id===id)!;return{titulo:r.name,texto:txt("Está en los archivos de la empresa: «{nombre}».", { nombre: r.name }),mime:r.mimeType,...(r.contentSha256?{archivo:async()=>new File([await apiFetch<Blob>("/api/documents/"+encodeURIComponent(r.id)+"/content?revision="+r.contentSha256,{documentRevision:r.contentSha256!})],r.name,{type:r.mimeType})}:{})};}}/>}
  {papelera&&<Papelera onClose={()=>setPapelera(false)} onCambio={refresh}/>}

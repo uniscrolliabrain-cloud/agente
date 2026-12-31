@@ -31,7 +31,7 @@ export default function LectorPdf({ item, onBack, onOpen }: { item: DriveItem; o
     dirty.current = false;
     // Lo tuyo se guarda en su sitio; de lo que es de otra persona te quedas una copia.
     const kept = await uploadToDrive(blob, now.name, now.mio ? { carpeta: now.parent, reemplaza: now.id } : {}).catch((e: unknown) => { dirty.current = true; throw e; });
-    if (now.mio) { setNow(kept); setNote("Guardado."); } else { setNote(txt("Guardado como copia en tu Drive.")); onOpen(kept); }
+    if (now.mio) { setNow(kept); setNote(txt("Guardado.")); } else { setNote(txt("Guardado como copia en tu Drive.")); onOpen(kept); }
   });
   const sign = (t: Trazo) => {
     lastInk = t; setSheet(null); setBad("");

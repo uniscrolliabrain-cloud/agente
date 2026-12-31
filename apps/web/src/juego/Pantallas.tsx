@@ -138,7 +138,7 @@ export function ComoSon() {
   };
   return (
     <form className="jg-hoja" onSubmit={(e) => void guardar(e)}>
-      <div className="jg-tipos">{(["maya", "gonzo"] as const).map((q) => <button key={q} type="button" aria-pressed={q === quien} disabled={guarda} onClick={() => setQuien(q)}>{q === "maya" ? "Maya" : "Gonzo"}</button>)}</div>
+      <div className="jg-tipos">{(["maya", "gonzo"] as const).map((q) => <button key={q} type="button" aria-pressed={q === quien} disabled={guarda} onClick={() => setQuien(q)}>{q === "maya" ? txt("Maya", undefined, "juego") : "Gonzo"}</button>)}</div>
       {datos && <><label>{txt("Frase de su tarjeta", undefined, "juego")}<input maxLength={80} value={datos.frase} onChange={(e) => setDatos({ ...datos, frase: e.target.value })} /></label>
         <label>{txt("Cómo es y qué hace", undefined, "juego")}<textarea rows={12} maxLength={8000} value={datos.como} onChange={(e) => setDatos({ ...datos, como: e.target.value })} /></label>
         <label>{txt("Lo que sabe (una cosa por línea)", undefined, "juego")}<textarea rows={6} value={sabe} onChange={(e) => setSabe(e.target.value)} /></label>

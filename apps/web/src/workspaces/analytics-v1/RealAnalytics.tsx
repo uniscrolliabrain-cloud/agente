@@ -8,6 +8,7 @@ import { useAppBridge } from "../../lib/app-bridge";
 import type { AppView } from "../../components/SidebarV2";
 import { operationalMetrics } from "../../product/metrics/operational";
 import { Cabecera, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 
@@ -35,14 +36,14 @@ function ScopedAnalytics() {
   return (
     <Pantalla className="es-root cu-wide">
       <Cabecera title={txt("Analítica")} star onBack={() => bridge?.go("apps")} action={null} />
-      <nav className="es-tabs" aria-label={txt("Periodo")}>{RANGES.map(([r, name]) => <button key={r} type="button" aria-current={range === r ? "page" : undefined} onClick={() => setRange(r)}>{name}</button>)}</nav>
+      <Abajo><nav className="es-tabs" aria-label={txt("Periodo")}>{RANGES.map(([r, name]) => <button key={r} type="button" aria-current={range === r ? "page" : undefined} onClick={() => setRange(r)}>{name}</button>)}</nav></Abajo>
       <div className="es-body">
         {error ? <div className="pz-empty"><p role="alert">{error}</p><button type="button" className="pz-second" onClick={() => setAgain((n) => n + 1)}>{txt("Probar otra vez")}</button></div>
           : !rows ? <p className="pz-quiet" role="status">{txt("Contando…")}</p> : <>
             <div className="cu-cards">{rows.map((m, i) => { const card = CARDS[m.id]; if (!card) return null; const [name, view] = card; return (
               <button key={m.id} type="button" className="cu-card" data-main={i === 0 || undefined} disabled={!bridge} onClick={() => bridge?.go(view)}><strong>{number(m.measure.value)}</strong><small>{name}{i === 0 ? " " + txt("en {dias}", { dias: days }) : ""}</small></button>); })}
               <button type="button" className="cu-card" disabled={!bridge} onClick={() => bridge?.go("projects")}><strong>{number(leads)}</strong><small>{txt("Oportunidades guardadas")}</small></button></div>
-            <p className="cu-foot">{txt("Contado el")}{" "}{new Date(data!.at).toLocaleString(local(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{txt(". Los trabajos terminados cuentan por la fecha de su último cambio.")}{rows.some((m) => m.scope.startsWith("Hay más")) ? " " + txt("Tienes tantos registros que el número real puede ser mayor.") : ""}</p>
+            <p className="cu-foot">{txt("Contado el")}{" "}{new Date(data!.at).toLocaleString(local(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}{txt(". Los trabajos terminados cuentan por la fecha de su último cambio.")}{rows.some((m) => m.scope.startsWith(txt("Hay más"))) ? " " + txt("Tienes tantos registros que el número real puede ser mayor.") : ""}</p>
           </>}
         <h2 className="cu-title">{txt("Tu dinero")}</h2>
         <div className="pz-wrap">{([["facturas", txt("Facturas")], ["gastos", txt("Gastos")], ["tesoreria", txt("Tesorería")]] as const).map(([v, name]) => <button key={v} type="button" className="pz-second" disabled={!bridge} onClick={() => bridge?.go(v)}>{name}</button>)}</div>

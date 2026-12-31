@@ -63,7 +63,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [MobileChatCall.tsx](../../../apps/web/src/components/MobileChatCall.tsx) · 164 líneas · lo usan 2 — Pantalla de llamada de prueba en el móvil. Dentro: `MobileChatCall`, `MobileCallMode`, `MobileCallReport`.
 - [MobileChatSheet.css](../../../apps/web/src/components/MobileChatSheet.css) · 480 líneas · lo usa MobileChatSheet.tsx — Estilos de la hoja del chat en el móvil.
 - [MobileChatSheet.tsx](../../../apps/web/src/components/MobileChatSheet.tsx) · 262 líneas · lo usan 2 — Hoja inferior arrastrable, como el panel de Google Maps. Dentro: `MobileChatSheet`.
-- [MobileNav.tsx](../../../apps/web/src/components/MobileNav.tsx) · 129 líneas · lo usa App.tsx — Barra inferior con nombres para los destinos diarios. Dentro: `MobileNav`, `JoystickDirection`.
+- [Pulgar.tsx](../../../apps/web/src/components/Pulgar.tsx) · 249 líneas · lo usa App.tsx — Todo lo de abajo en el móvil: los cinco botones, la barra de chat y la pestaña que sube y baja la pantalla.
 - [MobileSheetDiagnostics.tsx](../../../apps/web/src/components/MobileSheetDiagnostics.tsx) · 89 líneas · lo usa App.tsx — Medidas de la hoja del móvil para arreglar fallos. Dentro: `MobileSheetDiagnostics`.
 - [MobileVoiceButton.tsx](../../../apps/web/src/components/MobileVoiceButton.tsx) · 146 líneas · ningún archivo lo importa — Botón de voz del móvil. Dentro: `MobileVoiceButton`.
 - [ModelsPage.tsx](../../../apps/web/src/components/ModelsPage.tsx) · 69 líneas · lo usa SettingsMenu.tsx — Ajustes Modelos: arriba se pasan los agentes con el dedo; debajo, el modelo del que está en el centro. Dentro: `ModelsPage`.

@@ -17,6 +17,7 @@ import { useHandsFree } from "../hooks/useHandsFree";
 import { terminalLabel } from "../adapters/CodeTerminals";
 import "../styles/code-shell.css";
 import "../styles/code-juego.css";
+import "../styles/code-relieve.css";
 
 const TerminalPanel=lazy(()=>import("./TerminalPanel"));
 const VideoPanel=lazy(()=>import("./VideoPanel"));

@@ -26,7 +26,7 @@ import "./patrimonio.css";
 import "./neo.css";
 
 type Parte = "archivos" | "colecciones" | "grafo" | "historial";
-const PARTES: readonly (readonly [Parte, string])[] = [["archivos", "Archivos"], ["colecciones", "Colecciones"], ["grafo", "Grafo"], ["historial", "Historial"]];
+const PARTES: readonly (readonly [Parte, string])[] = [["archivos", txt("Archivos")], ["colecciones", txt("Colecciones")], ["grafo", txt("Grafo")], ["historial", txt("Historial")]];
 
 export default function Patrimonio() {
   const bridge = useAppBridge(), [parte, setParte] = useState<Exclude<Parte, "archivos">>("grafo"), [lista, setLista] = useState<Filtro | null>(null), [propuesta, setPropuesta] = useState<string | null>(null), [abierta, setAbierta] = useState<Pieza | null>(null), [nueva, setNueva] = useState(false), [taller, setTaller] = useState<Pieza | null>(null), [elige, setElige] = useState(false), [neo, setNeo] = useState(false), [sala, setSala] = useState(false), [pedidos, setPedidos] = useState<PedidoPermiso[]>([]);
@@ -40,7 +40,7 @@ export default function Patrimonio() {
     setPedidos(permisos.status === "fulfilled" ? permisos.value.pedidos : []);
     setGit(versiones.status === "fulfilled" ? versiones.value : null); setAvisoGit(versiones.status === "rejected" ? said(versiones.reason) : "");
     // Si falta una parte se dice cuál: media lista no es la lista entera.
-    const faltan = [mio.status === "rejected" || raiz.status === "rejected" ? txt("tu Drive") : "", empresa.status === "rejected" ? "Conocimiento" : "", permisos.status === "rejected" ? txt("los permisos de tus agentes") : ""].filter(Boolean);
+    const faltan = [mio.status === "rejected" || raiz.status === "rejected" ? txt("tu Drive") : "", empresa.status === "rejected" ? txt("Conocimiento") : "", permisos.status === "rejected" ? txt("los permisos de tus agentes") : ""].filter(Boolean);
     setAviso(faltan.length ? txt("No he podido abrir {faltan}. Lo que ves no está completo.", { faltan: faltan.join(txt(" ni ")) }) : ""); setCargando(false);
   }, []);
   useEffect(() => { void carga(); return () => curso.current?.abort(); }, [carga]);

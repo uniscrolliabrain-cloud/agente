@@ -11,7 +11,7 @@ test("enviar funciona al primer toque: ningún botón del cajón roba el foco ni
     // Un envío que no puede salir todavía espera; no se pierde en silencio.
     assert.match(read(file), /if \(sendDisabled\) waiting\.queue\(\)/);
   }
-  assert.match(read("MobileNav.tsx"), /back = window\.setTimeout\(\(\) => document\.documentElement\.removeAttribute\("data-keyboard"\)/);
+  assert.match(read("Pulgar.tsx"), /back = window\.setTimeout\(\(\) => document\.documentElement\.removeAttribute\("data-keyboard"\)/);
 });
 
 test("teléfono y cámara abren la llamada de verdad; la demo no la simula", () => {

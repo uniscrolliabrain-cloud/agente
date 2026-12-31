@@ -4,7 +4,7 @@ import {BookOpen,FileText,PenLine,Check,Plus,GripVertical,Copy,Trash2,ArrowUp,Ar
 import type {Page,Block} from "./model";
 import {moveBlock,insertBlock,duplicateBlock,removeBlock,patchBlock} from "../../product/editor/blocks";
 type Props={page:Page;pages:Page[];update:(patch:Partial<Page>)=>void;go:(id:string)=>void};
-const kinds=[["text",txt("Párrafo")],["heading","Encabezado"],["note","Nota"],["list","Lista"],["quote","Cita"],["link",txt("Página vinculada")]] as const;
+const kinds=[["text",txt("Párrafo")],["heading",txt("Encabezado")],["note",txt("Nota")],["list",txt("Lista")],["quote",txt("Cita")],["link",txt("Página vinculada")]] as const;
 export default function ArticleEditor({page,pages,update,go}:Props){
  const [edit,setEdit]=useState(false),[panel,setPanel]=useState(true),[insert,setInsert]=useState<number|null>(null),[active,setActive]=useState<string|null>(null),[drag,setDrag]=useState<string|null>(null);
  const refs=useRef<Record<string,HTMLElement|null>>({});

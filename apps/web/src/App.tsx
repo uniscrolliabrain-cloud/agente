@@ -25,6 +25,7 @@ import { switchCompany } from "./api/auth";
 import { canUseCompanyNotebook } from "./api/company-notebook";
 import { useReturnHome } from "./lib/return-home";
 import { useAtras } from "./hooks/useAtras";
+import { enciendeOtro } from "./lib/otro";
 import { AppBridgeContext, leaveDraft, rememberScreen } from "./lib/app-bridge";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
@@ -52,6 +53,8 @@ import { flushSync } from "react-dom";
 import "./design-system/claro-v3.css";
 // MOTION_V1 - movimiento (canon agntia-iamotion): última capa, no cambia colores.
 import "./design-system/motion-v1.css";
+// RELIEVE_V1 - todo blanco y flotando, con el morado solo en detalles. Va la última.
+import "./design-system/relieve-v1.css";
 import { installExitGhosts, installPointerLight, withThemeTransition } from "./design-system/motion-light";
 import { dismissBoot } from "./design-system/motion-boot";
 import { installSceneDirector, withSceneTransition } from "./design-system/motion-director";
@@ -69,7 +72,10 @@ import { arrive, giftToken } from "./api/gift";
 import { GIFT_WORDS, setGiftStage, useGiftStage } from "./gift/stage";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
-import MobileNav from "./components/MobileNav";
+import Pulgar from "./components/Pulgar";
+import { cambiaHoja } from "./lib/pulgar-escena";
+import PerfilAgente from "./workspaces/agentes-v1/PerfilAgente";
+import { personOf } from "./workspaces/agenda-v1/model";
 import { runDemoChatsFromUrl } from "./demo/demoChats";
 import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
@@ -96,8 +102,11 @@ function useTheme() {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("agente_theme", dark ? "dark" : "light");
+    // La franja del teléfono, del color de la pantalla.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121013" : "#f5f4f7");
   }, [dark]);
   useEffect(() => installPointerLight(), []);
+  useEffect(() => enciendeOtro(), []);
   useEffect(() => installExitGhosts(), []);
   useEffect(() => installSceneDirector(), []);
   // MOTION_V1 - el tema cambia con un círculo de luz que se abre desde el botón.
@@ -196,27 +205,48 @@ function Application() {
   // MOTION_V1 - cambiar de pantalla: la actual se disuelve y la nueva se materializa.
   const viewNow = useRef(view);
   viewNow.current = view;
+  // PULGAR_V1 - en el móvil el chat está siempre detrás y la pantalla, delante: `hoja` dice a qué altura está (0 arriba, 1 abajo).
+  const isMobile = useMediaQuery("(max-width: 900px)");
+  const [hoja, setHoja] = useState(0), [{ vista: principal, ficha: fijo }, setPrincipal] = useState<{ vista: AppView; ficha: ChatAgent | null }>({ vista: "today", ficha: null }), [ficha, setFicha] = useState<ChatAgent | null>(null);
+  const movil = useRef({ isMobile, hoja, ficha }); movil.current = { isMobile, hoja, ficha };
+  /** Pone algo delante: si ya había una pantalla arriba, esa se cierra hacia abajo. */
+  const delante = useCallback((pinta: () => void) => {
+    const apply = () => flushSync(() => { pinta(); setHoja(0); });
+    if (movil.current.hoja === 0) cambiaHoja(apply); else queueMicrotask(apply);
+  }, []);
   const setView = useCallback((next: AppView | ((prev: AppView) => AppView)) => {
     const target = typeof next === "function" ? next(viewNow.current) : next;
+    if (movil.current.isMobile) {
+      if (target === "chat") setHoja(1);
+      else if (target === viewNow.current && !movil.current.ficha) setHoja(0);
+      else delante(() => { setViewNow(target); setFicha(null); });
+      return;
+    }
     if (target === viewNow.current) return;
     withSceneTransition(() => flushSync(() => setViewNow(target)));
-  }, []);
+  }, [delante]);
   const [tasksRevision, setTasksRevision] = useState(0);
   const [target, setTarget] = useState<{ view: AppView; id: string } | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // SIDEBAR_RAIL_V1 - barra plegada y drawer movil.
-  const isMobile = useMediaQuery("(max-width: 900px)");
   const [collapsed, setCollapsed] = usePanel("ui.left.collapsed", false);
   // DOCK_RAIL_TOGGLE_V1 - la barra de accesos sale cerrada por defecto y se
   // recuerda abierta o cerrada entre sesiones.
   const [mobileNav, setMobileNav] = useState(false);
+  // MENU_ABAJO_V1 - en el móvil el menú sube desde abajo y el chat queda encima. Al cerrarlo, la pantalla vuelve a su altura.
+  const [menu, setMenu] = useState<{ abierto: string | null; hoja: number } | null>(null);
+  const abreMenu = (abierto: string | null = null) => { setMobileNav(false); setMenu({ abierto, hoja: menu?.hoja ?? hoja }); if (view !== "gaming") setHoja(1); };
+  const cierraMenus = () => { setMobileNav(false); setMenu(null); };
+  // Si la pantalla sube, el menú ya no pinta nada debajo.
+  useEffect(() => { if (hoja !== 1) setMenu(null); }, [hoja]);
   useRailSwipe({
     open: mobileNav,
-    onOpen: () => setMobileNav(true),
+    onOpen: () => undefined,
     onClose: () => setMobileNav(false),
-    enabled: isMobile,
+    // En el móvil el menú nuevo sale de su botón: abrir desde el borde chocaba con el «Atrás» del teléfono.
+    enabled: isMobile && mobileNav,
     panelWidth: 280,
   });
   // SIDEBAR_CHAT_V1 - el chat ocupa la columna izquierda sin cambiar de vista.
@@ -231,7 +261,7 @@ function Application() {
   const [codeOpen, setCodeOpen] = useState(false);
   // OBSERVABILITY_METAAPP_V1 - la meta-app de observabilidad tapa el shell.
   const [observabilityOpen, setObservabilityOpen] = useState(false);
-  const [aviso, setAviso] = useState<{ texto: string; otra?: () => void } | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; otra?: () => void; boton?: string } | null>(null);
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), aviso.otra ? 9000 : 2600); return () => clearTimeout(t); }, [aviso]);
   // SPLIT_PANE_V1 - arrastrar una entrada de la barra lateral al contenido abre
   // esa vista al lado de la actual: a la derecha en escritorio y arriba en móvil.
@@ -255,7 +285,7 @@ function Application() {
     sessionStorage.setItem("agntia_direccion", wanted); sessionStorage.setItem("agntia_perfil", "cuenta");
     setView("perfil");
   }, [auth.isAuthenticated, setView]);
-  useAtras({ activo: auth.isAuthenticated, vista: view, inicio: "today" as AppView, ir: (v) => { setSplit(null); setView(v); }, avisa: (texto) => setAviso({ texto }) });
+  useAtras({ activo: auth.isAuthenticated, vista: isMobile && hoja === 1 && !menu ? "chat" : view, inicio: "today" as AppView, ir: (v) => { setSplit(null); setView(v); }, avisa: (texto) => setAviso({ texto }) });
   const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
   const chats = useAgentChats(threads, threadSessionKey);
   useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
@@ -298,7 +328,8 @@ function Application() {
   const studio = useStudioChat({
     scope: threadSessionKey,
     studio: view === "gaming" || split === "gaming",
-    chatVisible: view === "chat" || split === "chat",
+    // En el móvil su caja está siempre a la vista.
+    chatVisible: isMobile || view === "chat" || split === "chat",
     threads: { loaded: threads.loaded, activeId: chats.agent, threads: GONZO_ROWS, select: (id: string) => { void chats.open(agentOf(id)); },
       createNew: async (title?: string) => { const who = title ? "lucas" : "laia"; return await chats.open(who) ? { id: who } : null; } },
     chat: activeChat,
@@ -319,7 +350,7 @@ function Application() {
     });
   };
   const talkTo = (id: string | null, draft = "", fresh = false) => {
-    setCompanyOpen(false); setSettingsOpen(false); setPaletteOpen(false); setMobileNav(false);
+    setCompanyOpen(false); setSettingsOpen(false); setPaletteOpen(false); cierraMenus();
     if (isGonzo(id) && !fresh) { leaveDraft(draft); openStudio(); return Promise.resolve(null); }
     keepThread(); if (split === "chat") setSplit(null); setView("chat");
     return abreChat(agentOf(id), fresh).then((thread) => { if (thread) leaveDraft(draft); return thread; });
@@ -333,7 +364,7 @@ function Application() {
     void talkTo(to.kind === "persona" ? to.personaId : null, draft).then((thread) => { if (mode && thread) startCall(mode); });
   };
   // VOLVER_A_INICIO_V1 - solo sale del chat; cualquier otra pantalla se queda como estaba.
-  useReturnHome(Boolean(call) || trying.talking || activeChat.busy, () => { setMobileChat(false); if (viewNow.current === "chat") { setSplit(null); setView("today"); } });
+  useReturnHome(Boolean(call) || trying.talking || activeChat.busy, () => { setMobileChat(false); if (isMobile) { setView(principal); return; } if (viewNow.current === "chat") { setSplit(null); setView("today"); } });
   // REGALO_V1 - entrar por el enlace abre una conversación nueva con LAIA y, al terminar la animación, la llamada.
   const [gift, setGift] = useState(giftToken);
   const giftStage = useGiftStage(), giftThread = useRef<string | "opening" | null>(null);
@@ -382,6 +413,11 @@ function Application() {
       setMobileChat(false);
     }
   }, [view, split]);
+
+  // Al pasar de ordenador a móvil, el chat deja de ser una pantalla: es lo que hay detrás.
+  useEffect(() => { if (isMobile && view === "chat") { setViewNow(principal); setHoja(1); } if (!isMobile) setFicha(null); }, [isMobile, view, principal]);
+  // La hoja que sube es solo de El Mundo.
+  useEffect(() => { if (isMobile && view !== "gaming") setMobileChat(false); else if (isMobile) setHoja(0); }, [isMobile, view]);
 
   // MOTION_V3 - mientras se prepara la sesión se ve la apertura de marca de
   // index.html; al terminar, el emblema viaja a su sitio y aparece la aplicación.
@@ -439,31 +475,13 @@ function Application() {
   const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
   const chatSurfaceVisible = view === "chat" || split === "chat";
   const chatDockActive = !codeOpen && chatDock && !isMobile && !companyOpen && !chatSurfaceVisible;
-  const mobileSheetOpen = !codeOpen && isMobile && mobileChat && !companyOpen && !chatSurfaceVisible;
+  const mobileSheetOpen = !codeOpen && isMobile && view === "gaming" && mobileChat && !companyOpen && !chatSurfaceVisible;
   const chatOpen = chatDockActive || mobileSheetOpen;
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
-  // En móvil lo sustituye el botón central de MobileNav.
+  // En móvil la caja del chat ya está siempre abajo.
   // Las apps de modelos ya son un chat: ahí taparía el botón de enviar.
   const showChatFab = !codeOpen && !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible && (chatOpen || !MODELO_APP_IDS.some((id) => id === view));
-
-  // JOYSTICK_V1 - gestos desde el botón de LAIA en la barra inferior.
-  // Arriba: la conversación anterior (como pasar reels). Abajo: un chat nuevo.
-  // Izquierda/derecha: siguiente/anterior workspace en un orden fijo por ahora.
-  const joystick = (direction: "up" | "down" | "left" | "right") => {
-    setMobileChat(false);
-    if (direction === "down") { handleNewChat(); return; }
-    if (direction === "up") {
-      const list = chats.rows, at = list.findIndex((t) => t.id === chats.agent);
-      const next = view !== "chat" || at < 0 ? (at < 0 ? 0 : at) : (at + 1) % list.length;
-      void talkTo(list[next]!.id);
-      return;
-    }
-    const cycle: AppView[] = ["today", "apps", "whatsapp", "tasks", "documents", "formation"];
-    const at = cycle.indexOf(view);
-    const step = direction === "left" ? 1 : -1;
-    selectView(cycle[((at < 0 ? (step > 0 ? -1 : 0) : at) + step + cycle.length) % cycle.length]!);
-  };
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
@@ -472,17 +490,31 @@ function Application() {
     // SPLIT_PANE_SAME_VIEW_V1 - seleccionar la vista que ya ocupa el dividido
     // cierra el dividido en lugar de montar la misma superficie dos veces.
     if (split === target) setSplit(null);
-    setMobileNav(false);
+    cierraMenus();
+  };
+
+  /** El perfil de un agente: se abre delante y la caja de escribir pasa a hablar con él. */
+  const abreAgente = (id: string) => {
+    const who = agentOf(id);
+    cierraMenus(); setSplit(null);
+    if (movil.current.ficha === who) setHoja(0); else delante(() => setFicha(who));
+    if (who !== chats.agent && (who === "laia" || chats.disponibles.includes(who))) { keepThread(); void abreChat(who); }
+  };
+  /** La X: esta pantalla se va hacia abajo y detrás queda el chat; en la pestaña espera la principal. */
+  const quitaPantalla = () => {
+    setHoja(1);
+    window.setTimeout(() => { if (movil.current.hoja === 1) { setFicha(fijo); setSplit(null); setViewNow(principal); } }, 460);
   };
 
   // SPLIT_PANE_V1 - el destino soltado a la derecha: una vista o una conversación.
   const openSplit = (target: { kind: "view" | "thread"; id: string }) => {
-    setMobileNav(false);
+    cierraMenus();
     if (target.kind === "thread") {
       keepThread();
       void abreChat(agentOf(target.id));
       // Con el chat ya en pantalla, la conversación se abre ahí: el mismo hilo no va dos veces.
-      if (view !== "chat") setSplit("chat");
+      if (isMobile) setHoja(1);
+      else if (view !== "chat") setSplit("chat");
       return;
     }
     const next = canonicalView(target.id);
@@ -612,8 +644,8 @@ function Application() {
       onFreshThread={(id) => { void talkTo(id, "", true); }}
       onRenameThread={(id, title) => threads.rename(id, title)}
       onPatchThread={(id, patch) => threads.patch(id, patch)}
-      onOpenPalette={() => { setMobileNav(false); setPaletteOpen(true); }}
-      onNewChat={() => { setMobileNav(false); handleNewChat(); }}
+      onOpenPalette={() => { cierraMenus(); setPaletteOpen(true); }}
+      onNewChat={() => { cierraMenus(); handleNewChat(); }}
       demo={{
         active: demoSession,
         onExit: () => { void auth.logout(); },
@@ -627,7 +659,7 @@ function Application() {
       onSplitDrop={openSplit}
       collapsed={chatDockActive || (collapsed && !isMobile)}
       onToggleCollapsed={chatDockActive ? undefined : () => setCollapsed((value) => !value)}
-      onOpenSettings={() => { setMobileNav(false); setSettingsOpen(true); }}
+      onOpenSettings={() => { cierraMenus(); setSettingsOpen(true); }}
     />
   );
 
@@ -649,6 +681,7 @@ function Application() {
       setCompanyOpen(false); void talkTo(personaId, draft);
     },
     openCompany: () => setCompanyOpen(true),
+    ...(isMobile ? { agente: abreAgente } : {}),
     open: (layer: "ajustes" | "codigo" | "observabilidad") => {
       if (layer === "ajustes") setSettingsOpen(true);
       else if (layer === "observabilidad") setObservabilityOpen(true);
@@ -687,7 +720,7 @@ function Application() {
         mobileOpen={mobileNav}
         onCloseMobile={() => setMobileNav(false)}
       >
-        <TopBarV2
+        {!isMobile && <TopBarV2
           status={status}
           statusLabel={statusLabel}
           contextLabel={companyName ?? contextLabel}
@@ -705,7 +738,7 @@ function Application() {
             activeTenantId: auth.user?.tenantId ?? null,
             onSwitchCompany: async (tenantId: string) => { await switchCompany(tenantId); window.location.reload(); },
           } : {})}
-        />
+        />}
 
         <div className="v2-content" data-split={split ? "true" : undefined} ref={splitArea} style={splitStyle}>
           {split ? (
@@ -740,20 +773,41 @@ function Application() {
                 <X size={14} />
               </button>
             </>
+          ) : isMobile && ficha ? (
+            <PerfilAgente key={ficha} person={personOf(ficha)} habla={(chats.agent === ficha || chats.disponibles.includes(ficha) || ficha === "laia")} onBack={() => delante(() => setFicha(null))} />
           ) : (
             renderViewContent(view)
           )}
         </div>
-        {isMobile && !companyOpen && (
-          <MobileNav
-            activeView={view === "correo" ? "whatsapp" : ["libro", "patrimonio", "hojas", "drive", "docs", "pdf", ...MODULO_IDS, ...MODELO_APP_IDS].includes(view) ? "apps" : view === "perfil" ? "team" : view}
-            chatOpen={mobileSheetOpen}
-            chatVisible={chatSurfaceVisible}
-            chatRef={chatFabRef}
-            onSelectView={selectView}
-            onToggleChat={toggleChat}
-            {...(studio.button ? { name: studio.button } : {})}
-            onJoystick={joystick}
+        {isMobile && (
+          <Pulgar
+            vista={view}
+            nombre={ficha ? AGENT_NAMES[ficha] : view === "gaming" ? "El Mundo" : txtDato(SPACE_LABELS[view] ?? "Pantalla")}
+            ficha={ficha}
+            agente={chats.agent ?? "laia"}
+            agentes={chats.rows}
+            hoja={hoja}
+            setHoja={setHoja}
+            fijada={view === principal && ficha === fijo}
+            onFijar={() => { setPrincipal({ vista: view, ficha }); nuevoAqui(); setAviso({ texto: txt("Pantalla fijada. Tienes un chat nuevo y el de antes está guardado.") }); }}
+            onCerrar={quitaPantalla}
+            chat={chat}
+            tenantLabel={contextLabel}
+            juego={view === "gaming" ? { abierto: mobileSheetOpen, toca: toggleChat, nombre: studio.button ?? "Gonzo" } : null}
+            propia={!ficha && MODELO_APP_IDS.some((id) => id === view)}
+            tapada={companyOpen}
+            ir={selectView}
+            onAgente={abreAgente}
+            onChatNuevo={() => { void talkTo(chats.agent, "", true); }}
+            menu={menu}
+            onMenu={abreMenu}
+            onCierraMenu={() => { const h = menu?.hoja ?? 0; setMenu(null); setHoja(h); }}
+            onMenuDeAntes={() => { setMenu(null); setMobileNav(true); }}
+            onBuscar={() => { cierraMenus(); setPaletteOpen(true); }}
+            onHablar={(id) => { void talkTo(id); }}
+            onAviso={setAviso}
+            onAjustes={() => setSettingsOpen(true)}
+            onTarea={setOpenTaskId}
           />
         )}
       </AppShell>
@@ -809,7 +863,7 @@ function Application() {
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
-      {aviso && <div className="app-aviso" role={aviso.otra ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>{txt("Probar otra vez")}</button>}<button type="button" aria-label={txt("Quitar el aviso")} onClick={() => setAviso(null)}><X size={17} /></button></div>}
+      {aviso && <div className="app-aviso" role={aviso.otra && !aviso.boton ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>{aviso.boton ?? txt("Probar otra vez")}</button>}<button type="button" aria-label={txt("Quitar el aviso")} onClick={() => setAviso(null)}><X size={17} /></button></div>}
 
       <SettingsMenu
         open={settingsOpen}

@@ -50,3 +50,18 @@ export interface Curso extends CursoEnLista { reglas: string[]; rack: string[][]
 export const leeCursos = () => apiFetch<Cursos>("/api/juego/casa/cursos");
 export const leeCurso = (n: number) => apiFetch<Curso>(`/api/juego/casa/cursos/${n}`);
 export const mueveCurso = (activo: number | null, hechos?: number) => apiFetch<Cursos>("/api/juego/casa/cursos", { method: "PUT", body: { activo, ...(hechos === undefined ? {} : { hechos }) } });
+
+/** LUAU_ACADEMIA_V1 - el mapa de Luau Academy, ejercicios y progreso. El servidor corrige y guarda. */
+export type EstadoAcademia = "introducida" | "practicando" | "consolidando" | "dominada" | "necesita_repaso";
+export interface EjercicioAcademia { id: string; tipo: string; competencia: string; pregunta: string; codigo?: string; opciones?: string[]; piezas?: string[]; izquierda?: string[]; derecha?: string[]; pistas: string[] }
+export interface SesionAcademia { nodo: string; tipo: "leccion" | "reto" | "repaso"; mundo: string; indice: number; total: number; titulo: string; objetivo: string; guion: string; ejercicio: EjercicioAcademia }
+export interface NodoAcademia { id: string; tipo: "leccion" | "reto" | "repaso" | "pronto"; titulo: string; descripcion: string; estado: "hecho" | "ahora" | "disponible" | "bloqueado" }
+export interface MundoAcademia { id: string; n: number; titulo: string; lema: string; icono: string; color: string; pronto: boolean; desbloqueado: boolean; hechos: number; total: number; nodos: NodoAcademia[] }
+export interface InsigniaAcademia { id: string; nombre: string; como: string; ganada?: boolean }
+export interface CompetenciaAcademia { id: string; nombre: string; estado: EstadoAcademia; intentos: number }
+export interface Academia { xp: number; racha: number; rachaActiva: boolean; mejorRacha: number; insignias: InsigniaAcademia[]; competencias: CompetenciaAcademia[]; sesion: SesionAcademia | null; siguiente: { id: string; titulo: string } | null; mundos: MundoAcademia[] }
+export interface FinAcademia { nodo: string; tipo: string; titulo: string; xpGanado: number; aciertos: number; total: number; errores: number; pistas: number; competencias: { id: string; nombre: string; estado: EstadoAcademia }[]; siguiente: { id: string; titulo: string } | null }
+export interface RespuestaAcademia { correcto: boolean; feedback: string; explicacion: string; xpGanado: number; nuevasInsignias: InsigniaAcademia[]; fin: FinAcademia | null; vista: Academia }
+export const leeAcademia = () => apiFetch<Academia>("/api/juego/casa/academia");
+export const abreAcademia = (nodo: string) => apiFetch<Academia>("/api/juego/casa/academia/abrir", { method: "POST", body: { nodo } });
+export const respondeAcademia = (ejercicio: string, respuesta: unknown, pista: number) => apiFetch<RespuestaAcademia>("/api/juego/casa/academia/responder", { method: "POST", body: { ejercicio, respuesta, pista } });

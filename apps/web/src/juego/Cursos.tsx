@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Play, X } from "lucide-react";
 import { leeCurso, leeCursos, mueveCurso, type Curso, type CursoActivo, type CursoEnLista, type Cursos as Lista } from "../api/juego";
 
 const PORTADAS = import.meta.glob<{ default: string }>("./img/cursos/*.webp", { eager: true, query: "?url" });
-const portada = (slug: string) => PORTADAS[`./img/cursos/${slug}.webp`]?.default;
+export const portada = (slug: string) => PORTADAS[`./img/cursos/${slug}.webp`]?.default;
 const dicho = (e: unknown) => e instanceof Error ? e.message : txt("No ha salido. Prueba otra vez.", undefined, "juego");
 const alto = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const Avance = ({ hechos, total }: { hechos: number; total: number }) => <span className="jg-avance" role="progressbar" aria-label={txt("Pasitos logrados", undefined, "juego")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos}><i style={{ width: `${hechos / total * 100}%` }} /></span>;
