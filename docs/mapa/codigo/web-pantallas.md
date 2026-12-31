@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: pantallas
 
-Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 352 archivos, 38.039 líneas. [Volver al mapa](../CODIGO.md).
+Cada pantalla grande: agenda, cartera, correo, hojas, Gaming… 356 archivos, 38.292 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/workspaces
 
@@ -20,12 +20,12 @@ Agenda del equipo, tablero del fundador y tarjetas de sprints.
 - [ProfessionalSheet.tsx](../../../apps/web/src/workspaces/agenda-v1/ProfessionalSheet.tsx) · 139 líneas · lo usan 5 — Su historia, cómo trabaja y qué ha hecho de verdad. Dentro: `ProfessionalSheet`, `ProfessionalFicha`.
 - [Task.tsx](../../../apps/web/src/workspaces/agenda-v1/Task.tsx) · 50 líneas · lo usan 8 — La cara y la tarea de la agenda. El chat usa estas mismas piezas en sus tarjetas. Dentro: `Face`, `Task`.
 - [agenda.css](../../../apps/web/src/workspaces/agenda-v1/agenda.css) · 223 líneas · lo usan 4 — Usa los tokens CLARO_V3/OSCURO_V3; el movimiento lo pone la dirección de escena.
-- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 28 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
-- [useSheet.ts](../../../apps/web/src/workspaces/agenda-v1/useSheet.ts) · 21 líneas · lo usan 8 — Foco, Escape y tabulador de las hojas de la agenda. Dentro: `useSheet`.
+- [model.ts](../../../apps/web/src/workspaces/agenda-v1/model.ts) · 110 líneas · lo usan 30 · 3 pruebas — Fechas locales, repeticiones y resumen de la semana. Sin efectos. Dentro: `PEOPLE`, `ME`, `setMyPhoto`, `personOf`, `professionalOf`.
+- [useSheet.ts](../../../apps/web/src/workspaces/agenda-v1/useSheet.ts) · 21 líneas · lo usan 9 — Foco, Escape y tabulador de las hojas de la agenda. Dentro: `useSheet`.
 
 ## apps/web/src/workspaces/agentes-v1
 
-- [PerfilAgente.tsx](../../../apps/web/src/workspaces/agentes-v1/PerfilAgente.tsx) · 64 líneas · lo usa App.tsx — El perfil de un agente en el móvil: su cara, su muro con lo que ha hecho de verdad y su ficha. Dentro: `muroDe`, `PerfilAgente`.
+- [PerfilAgente.tsx](../../../apps/web/src/workspaces/agentes-v1/PerfilAgente.tsx) · 70 líneas · lo usa App.tsx — El perfil de un agente en el móvil: su cara, su muro con lo que ha hecho de verdad y su ficha. Dentro: `muroDe`, `PerfilAgente`.
 - [perfil-agente.css](../../../apps/web/src/workspaces/agentes-v1/perfil-agente.css) · 19 líneas · lo usa PerfilAgente.tsx — Perfil de un agente: cara grande, muro y ficha.
 
 ## apps/web/src/workspaces/analytics-v1
@@ -66,6 +66,12 @@ Contenido de esas demostraciones.
 - [representation.ts](../../../apps/web/src/workspaces/apps-launcher/workspaces/representation.ts) · 44 líneas · lo usa intent.ts · 1 prueba — Describe las pantallas de demostración. Dentro: `DEMO_INTENT_VERBS`, `demoWorkspaceIdentity`, `demoRepresentation`.
 - [scenarios.ts](../../../apps/web/src/workspaces/apps-launcher/workspaces/scenarios.ts) · 226 líneas · lo usan 7 · 1 prueba — Datos inventados de cada demostración. Dentro: `FLOWS`, `WORKSPACE_SCENARIOS`, `WORKSPACES_BY_ID`, `relatedWorkspaceIds`, `DemoRecord`.
 - [workspace-demo.css](../../../apps/web/src/workspaces/apps-launcher/workspaces/workspace-demo.css) · 125 líneas · lo usa WorkspaceDemo.tsx — Estilos de las demostraciones.
+
+## apps/web/src/workspaces/bloques-v1
+
+- [Cortina.tsx](../../../apps/web/src/workspaces/bloques-v1/Cortina.tsx) · 52 líneas · lo usan 4 — La cortina que sale de abajo al 60%: enseña un bloque entero y deja pasar al siguiente sin cerrarla. Dentro: `useAsa`, `Cortina`, `Dato`.
+- [Mazo.tsx](../../../apps/web/src/workspaces/bloques-v1/Mazo.tsx) · 55 líneas · lo usan 4 — Un bloque de la pantalla como una notificación: a la derecha sale el siguiente, a la izquierda importa menos y tocar abre su cortina. Dentro: `useMazo`, `Mazo`, `Carta`, `Barajado`.
+- [bloques.css](../../../apps/web/src/workspaces/bloques-v1/bloques.css) · 43 líneas · lo usan 2 — Bloques como notificaciones, su mazo y la cortina de abajo.
 
 ## apps/web/src/workspaces/business-command-studio
 
@@ -134,8 +140,9 @@ Bloques del Centro de mando.
 
 Centro de mando en vista espacial.
 
-- [CommandCenterSpatial.tsx](../../../apps/web/src/workspaces/command-center-spatial/CommandCenterSpatial.tsx) · 431 líneas · lo usa visual-composition.tsx — Composición del Centro de Mando con el lenguaje de la portada de Agntia Code: un protagonista, una acción principal y objetos 3D. Dentro: `CommandCenterSpatial`.
-- [command-center-spatial.css](../../../apps/web/src/workspaces/command-center-spatial/command-center-spatial.css) · 145 líneas · lo usa CommandCenterSpatial.tsx — Materiales de los iconos 3D (marfil, violeta, oro) y profundidad con sombra, no con bordes ni brillos.
+- [CommandCenterSpatial.tsx](../../../apps/web/src/workspaces/command-center-spatial/CommandCenterSpatial.tsx) · 448 líneas · lo usa visual-composition.tsx — Composición del Centro de Mando con el lenguaje de la portada de Agntia Code: un protagonista, una acción principal y objetos 3D. Dentro: `CommandCenterSpatial`.
+- [InicioBloques.tsx](../../../apps/web/src/workspaces/command-center-spatial/InicioBloques.tsx) · 71 líneas · lo usa CommandCenterSpatial.tsx — El Inicio del móvil: cada parte es un bloque como una notificación, con su mazo detrás. Dentro: `InicioBloques`, `Grupo`.
+- [command-center-spatial.css](../../../apps/web/src/workspaces/command-center-spatial/command-center-spatial.css) · 147 líneas · lo usa CommandCenterSpatial.tsx — Materiales de los iconos 3D (marfil, violeta, oro) y profundidad con sombra, no con bordes ni brillos.
 - [spatial-copy.ts](../../../apps/web/src/workspaces/command-center-spatial/spatial-copy.ts) · 44 líneas · lo usa CommandCenterSpatial.tsx · 1 prueba — Textos del Centro de Mando espacial. Solo frases derivadas de CompanyOverview. Tipos estructurales mínimos: no depende del cliente HTTP (se prueba en Node). Dentro: `greetingFor`, `attentionSentence`, `nextTask`.
 
 ## apps/web/src/workspaces/company-v2
@@ -228,10 +235,10 @@ Drive propio.
 
 Escritorio de aplicaciones actual.
 
-- [Escritorio.tsx](../../../apps/web/src/workspaces/escritorio-v1/Escritorio.tsx) · 170 líneas · lo usa AppsLauncher.tsx — Las aplicaciones como en un móvil: páginas que se deslizan, carpetas, buscador y orden propio. Dentro: `Escritorio`.
+- [Escritorio.tsx](../../../apps/web/src/workspaces/escritorio-v1/Escritorio.tsx) · 176 líneas · lo usa AppsLauncher.tsx — Las aplicaciones como en un móvil: páginas que se deslizan, carpetas, buscador y orden propio. Dentro: `Escritorio`.
 - [Icono.tsx](../../../apps/web/src/workspaces/escritorio-v1/Icono.tsx) · 12 líneas · lo usa Escritorio.tsx — El icono de cada aplicación: en claro, su dibujo sobre blanco; en oscuro, su logo si lo tiene. Dentro: `logoDe`, `Icono`.
-- [catalogo.ts](../../../apps/web/src/workspaces/escritorio-v1/catalogo.ts) · 80 líneas · lo usan 6 · 1 prueba — Qué aplicaciones hay, qué abre cada una y dónde empieza. Dentro: `falta`, `APPS`, `APP`, `CARPETAS`, `CARPETA`.
-- [escritorio.css](../../../apps/web/src/workspaces/escritorio-v1/escritorio.css) · 52 líneas · lo usa Escritorio.tsx — Usa los colores de piel.css. --ed-x es la página en la que está el dedo, con decimales.
+- [catalogo.ts](../../../apps/web/src/workspaces/escritorio-v1/catalogo.ts) · 80 líneas · lo usan 7 · 2 pruebas — Qué aplicaciones hay, qué abre cada una y dónde empieza. Dentro: `falta`, `APPS`, `APP`, `CARPETAS`, `CARPETA`.
+- [escritorio.css](../../../apps/web/src/workspaces/escritorio-v1/escritorio.css) · 53 líneas · lo usa Escritorio.tsx — Usa los colores de piel.css. --ed-x es la página en la que está el dedo, con decimales.
 
 ## apps/web/src/workspaces/estudio-v1
 
@@ -376,12 +383,12 @@ Aspecto común de los espacios propios.
 - [Enviar.tsx](../../../apps/web/src/workspaces/piel-v1/Enviar.tsx) · 42 líneas · lo usa Acciones.tsx — La ventana «Enviar»: a un agente, a una red social o a una zona de la mediateca. Nada sale sin que la persona lo toque. Dentro: `Enviar`.
 - [Papelera.tsx](../../../apps/web/src/workspaces/piel-v1/Papelera.tsx) · 34 líneas · lo usan 2 — La ventana de la papelera de archivos: recuperar uno o borrarlo para siempre. Dentro: `Papelera`.
 - [Pedir.tsx](../../../apps/web/src/workspaces/piel-v1/Pedir.tsx) · 53 líneas · lo usan 33 — «Pídeselo a la IA»: la misma barra en Drive, documentos, PDF y perfil. Escribiendo o dictando. Dentro: `said`, `Pedir`, `Hecho`, `useAsk`.
-- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 58 líneas · lo usan 51 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
+- [Piel.tsx](../../../apps/web/src/workspaces/piel-v1/Piel.tsx) · 58 líneas · lo usan 53 — Piezas comunes de las pantallas con la piel de la marca: ola, cabecera, foto y hoja inferior. Dentro: `Pantalla`, `Cabecera`, `Foto`, `Hoja`, `Saving`.
 - [acciones.css](../../../apps/web/src/workspaces/piel-v1/acciones.css) · 34 líneas · lo usan 2 — El botón de crear, editar, borrar y enviar, y la ventana de enviar.
 - [cuadros.css](../../../apps/web/src/workspaces/piel-v1/cuadros.css) · 31 líneas · lo usan 7 — Grupos, tarjetas y etiquetas de Tareas, Proyectos, Equipo, Analítica, Archivos, Conocimiento y Estudio.
 - [envio.ts](../../../apps/web/src/workspaces/piel-v1/envio.ts) · 44 líneas · lo usan 6 · 1 prueba — Lo que se puede enviar y a dónde: redes, zonas de la mediateca y el texto que recibe un agente. Dentro: `REDES`, `dicho`, `enlaceRed`, `zonas`, `paraAgente`.
 - [espacio.css](../../../apps/web/src/workspaces/piel-v1/espacio.css) · 74 líneas · lo usan 17 — Piezas de Drive, documentos, PDF y perfil. Usa los colores de piel.css.
-- [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 68 líneas · lo usa Piel.tsx — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
+- [piel.css](../../../apps/web/src/workspaces/piel-v1/piel.css) · 68 líneas · lo usan 2 — Piel de «Nuevo correo» y de las hojas de cálculo. Claro y oscuro solo cambian los valores.
 
 ## apps/web/src/workspaces/proyectos-v1
 

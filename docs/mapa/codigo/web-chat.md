@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 163 archivos, 21.535 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 166 archivos, 21.743 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -60,6 +60,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usan 2 — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`, `CaptureDialog`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
 - [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 315 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
+- [MenuAbajo.tsx](../../../apps/web/src/components/MenuAbajo.tsx) · 48 líneas · lo usa Pulgar.tsx — El menú del móvil: sube desde abajo hasta el 60% y deja el chat encima, para hablar y ordenar a la vez. Dentro: `MenuAbajo`.
 - [MessageBubble.tsx](../../../apps/web/src/components/MessageBubble.tsx) · 96 líneas · lo usa MessageList.tsx — Un mensaje del chat clásico.
 - [MessageList.tsx](../../../apps/web/src/components/MessageList.tsx) · 57 líneas · lo usa ChatPanel.tsx — Lista de mensajes del chat clásico. Dentro: `MessageList`.
 - [MobileAudioNote.tsx](../../../apps/web/src/components/MobileAudioNote.tsx) · 42 líneas · lo usa SidebarChat.tsx — Nota de voz en el móvil. Dentro: `MobileAudioNote`, `AudioNote`.
@@ -73,14 +74,14 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [NavGroup.tsx](../../../apps/web/src/components/NavGroup.tsx) · 70 líneas · lo usa SidebarV2.tsx — «Mi espacio» y «Mi empresa» en el menú: se pliegan tocando su nombre y sus entradas se reordenan como las demás. Dentro: `NavGroup`.
 - [NotificationsDropdown.tsx](../../../apps/web/src/components/NotificationsDropdown.tsx) · 172 líneas · lo usa TopBarV2.tsx — Campana en el topbar con lista. Dentro: `NotificationsDropdown`, `subscribeNotificationsSSE`.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
-- [Pulgar.tsx](../../../apps/web/src/components/Pulgar.tsx) · 249 líneas · lo usa App.tsx — Lo de abajo en el móvil: cinco botones con capas, la caja del chat siempre a la vista y la pestaña que sube y baja la pantalla. Dentro: `Pulgar`, `PulgarProps`.
+- [Pulgar.tsx](../../../apps/web/src/components/Pulgar.tsx) · 305 líneas · lo usa App.tsx — Lo de abajo en el móvil: cinco botones con capas, la caja del chat siempre a la vista y la pestaña que sube y baja la pantalla. Dentro: `Pulgar`, `PulgarProps`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
 - [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 128 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
 - [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 441 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
 - [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 239 líneas · lo usan 4 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 396 líneas · lo usan 2 — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
-- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 536 líneas · lo usan 15 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
+- [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 536 líneas · lo usan 16 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
 - [SpaceNotConnected.tsx](../../../apps/web/src/components/SpaceNotConnected.tsx) · 37 líneas · lo usa App.tsx — Estado honesto de un espacio sin capa de datos real en una sesion real: no se muestran datos de ejemplo mezclados con la empresa. Dentro: `SpaceNotConnected`.
 - [SuggestionChips.tsx](../../../apps/web/src/components/SuggestionChips.tsx) · 28 líneas · lo usan 2 — Sugerencias para empezar. Dentro: `SuggestionChips`.
 - [TaskDetailModal.tsx](../../../apps/web/src/components/TaskDetailModal.tsx) · 165 líneas · lo usa App.tsx — Detalle de una tarea. Dentro: `TaskDetailModal`.
@@ -97,9 +98,11 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [floating-dictation.css](../../../apps/web/src/components/floating-dictation.css) · 23 líneas · lo usa FloatingDictation.tsx — Estilos del dictado flotante.
 - [knowledge-camera.css](../../../apps/web/src/components/knowledge-camera.css) · 58 líneas · lo usa KnowledgeCamera.tsx — Conocimiento: mismo lenguaje visual de Ajustes, sin una paleta paralela.
 - [live-call.css](../../../apps/web/src/components/live-call.css) · 57 líneas · lo usa LiveCall.tsx — La llamada ocupa la pantalla; cambia de persona con un fundido.
+- [menu-abajo.css](../../../apps/web/src/components/menu-abajo.css) · 34 líneas · lo usa MenuAbajo.tsx — Lista de dos bloques que sube desde abajo, con el chat encima.
+- [menu-filas.ts](../../../apps/web/src/components/menu-filas.ts) · 59 líneas · lo usan 2 · 1 prueba — Lo que hay en el menú de abajo: cada sitio con una explicación muy corta y lo que lleva dentro. Dentro: `QUE`, `filas`, `alcanza`, `DE_LA_EMPRESA`, `coloca`.
 - [mi-empresa.ts](../../../apps/web/src/components/mi-empresa.ts) · 7 líneas · lo usa SidebarV2.tsx · 2 pruebas — Lo de la empresa que está siempre en el menú. Lo demás se abre desde Aplicaciones. Dentro: `MI_EMPRESA`.
-- [mi-espacio.ts](../../../apps/web/src/components/mi-espacio.ts) · 12 líneas · lo usa SidebarV2.tsx · 2 pruebas — Lo de cada persona, siempre a la vista y en el mismo sitio: menú, Apps y buscador. Dentro: `MI_ESPACIO`.
-- [pulgar.css](../../../apps/web/src/components/pulgar.css) · 109 líneas · lo usa Pulgar.tsx — Lo de abajo en el móvil: botones redondos, caja del chat y pestaña de la pantalla.
+- [mi-espacio.ts](../../../apps/web/src/components/mi-espacio.ts) · 12 líneas · lo usan 2 · 2 pruebas — Lo de cada persona, siempre a la vista y en el mismo sitio: menú, Apps y buscador. Dentro: `MI_ESPACIO`.
+- [pulgar.css](../../../apps/web/src/components/pulgar.css) · 118 líneas · lo usa Pulgar.tsx — Lo de abajo en el móvil: botones redondos, caja del chat y pestaña de la pantalla.
 
 ## apps/web/src/components/chat
 
@@ -141,12 +144,12 @@ Piezas del Centro de mando.
 
 - [AddMemberModal.tsx](../../../apps/web/src/components/command-center/AddMemberModal.tsx) · 126 líneas · lo usan 3 — Alta de una persona por el owner. Dentro: `AddMemberModal`.
 - [BriefingCard.tsx](../../../apps/web/src/components/command-center/BriefingCard.tsx) · 73 líneas · lo usan 2 — Resumen de la jornada. Dentro: `briefingText`, `BriefingCard`.
-- [CompanyChanges.tsx](../../../apps/web/src/components/command-center/CompanyChanges.tsx) · 45 líneas · lo usa CommandCenterSpatial.tsx — Lo último que se ha guardado en proyectos, documentos y oportunidades. Dentro: `CompanyChanges`.
+- [CompanyChanges.tsx](../../../apps/web/src/components/command-center/CompanyChanges.tsx) · 47 líneas · lo usan 2 — Lo último que se ha guardado en proyectos, documentos y oportunidades. Dentro: `CompanyChanges`.
 - [GovernedReviewInbox.tsx](../../../apps/web/src/components/command-center/GovernedReviewInbox.tsx) · 95 líneas · lo usan 2 — Bandeja de lo que espera aprobación. Dentro: `GovernedReviewInbox`.
 - [SampleDashboardLegacy.tsx](../../../apps/web/src/components/command-center/SampleDashboardLegacy.tsx) · 458 líneas · lo usan 3 — Contenido de ejemplo del centro de mando. Dentro: `SampleDashboardLegacy`.
-- [TeamToday.tsx](../../../apps/web/src/components/command-center/TeamToday.tsx) · 35 líneas · lo usa CommandCenterSpatial.tsx — Qué busca hoy cada profesional y qué tiene previsto, con acceso a su ficha. Dentro: `teamLine`, `TeamToday`.
+- [TeamToday.tsx](../../../apps/web/src/components/command-center/TeamToday.tsx) · 35 líneas · lo usan 2 — Qué busca hoy cada profesional y qué tiene previsto, con acceso a su ficha. Dentro: `teamLine`, `TeamToday`.
 - [company-changes.ts](../../../apps/web/src/components/command-center/company-changes.ts) · 14 líneas · lo usa CompanyChanges.tsx · 1 prueba — Solo hechos con fecha guardada. Lo previsto está en la agenda, no aquí. Dentro: `latestChanges`, `Change`.
-- [labels.ts](../../../apps/web/src/components/command-center/labels.ts) · 64 líneas · lo usan 19 — Etiquetas y filtros del centro de mando. Dentro: `ROLE_LABEL`, `statusLabel`, `statusTone`, `humanKind`, `isWaiting`.
+- [labels.ts](../../../apps/web/src/components/command-center/labels.ts) · 64 líneas · lo usan 20 — Etiquetas y filtros del centro de mando. Dentro: `ROLE_LABEL`, `statusLabel`, `statusTone`, `humanKind`, `isWaiting`.
 - [team-today.css](../../../apps/web/src/components/command-center/team-today.css) · 11 líneas · lo usa TeamToday.tsx — Estilos del equipo de hoy.
 
 ## apps/web/src/components/command-center-editorial-legacy
