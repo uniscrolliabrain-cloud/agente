@@ -232,11 +232,18 @@ function Application() {
   // DOCK_RAIL_TOGGLE_V1 - la barra de accesos sale cerrada por defecto y se
   // recuerda abierta o cerrada entre sesiones.
   const [mobileNav, setMobileNav] = useState(false);
+  // MENU_ABAJO_V1 - en el móvil el menú sube desde abajo y el chat queda encima. Al cerrarlo, la pantalla vuelve a su altura.
+  const [menu, setMenu] = useState<{ abierto: string | null; hoja: number } | null>(null);
+  const abreMenu = (abierto: string | null = null) => { setMobileNav(false); setMenu({ abierto, hoja: menu?.hoja ?? hoja }); if (view !== "gaming") setHoja(1); };
+  const cierraMenus = () => { setMobileNav(false); setMenu(null); };
+  // Si la pantalla sube, el menú ya no pinta nada debajo.
+  useEffect(() => { if (hoja !== 1) setMenu(null); }, [hoja]);
   useRailSwipe({
     open: mobileNav,
-    onOpen: () => setMobileNav(true),
+    onOpen: () => undefined,
     onClose: () => setMobileNav(false),
-    enabled: isMobile,
+    // En el móvil el menú nuevo sale de su botón: abrir desde el borde chocaba con el «Atrás» del teléfono.
+    enabled: isMobile && mobileNav,
     panelWidth: 280,
   });
   // SIDEBAR_CHAT_V1 - el chat ocupa la columna izquierda sin cambiar de vista.
@@ -251,7 +258,7 @@ function Application() {
   const [codeOpen, setCodeOpen] = useState(false);
   // OBSERVABILITY_METAAPP_V1 - la meta-app de observabilidad tapa el shell.
   const [observabilityOpen, setObservabilityOpen] = useState(false);
-  const [aviso, setAviso] = useState<{ texto: string; otra?: () => void } | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; otra?: () => void; boton?: string } | null>(null);
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), aviso.otra ? 9000 : 2600); return () => clearTimeout(t); }, [aviso]);
   // SPLIT_PANE_V1 - arrastrar una entrada de la barra lateral al contenido abre
   // esa vista al lado de la actual: a la derecha en escritorio y arriba en móvil.
@@ -275,7 +282,7 @@ function Application() {
     sessionStorage.setItem("agntia_direccion", wanted); sessionStorage.setItem("agntia_perfil", "cuenta");
     setView("perfil");
   }, [auth.isAuthenticated, setView]);
-  useAtras({ activo: auth.isAuthenticated, vista: isMobile && hoja === 1 ? "chat" : view, inicio: "today" as AppView, ir: (v) => { setSplit(null); setView(v); }, avisa: (texto) => setAviso({ texto }) });
+  useAtras({ activo: auth.isAuthenticated, vista: isMobile && hoja === 1 && !menu ? "chat" : view, inicio: "today" as AppView, ir: (v) => { setSplit(null); setView(v); }, avisa: (texto) => setAviso({ texto }) });
   const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
   const chats = useAgentChats(threads, threadSessionKey);
   useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
@@ -340,7 +347,7 @@ function Application() {
     });
   };
   const talkTo = (id: string | null, draft = "", fresh = false) => {
-    setCompanyOpen(false); setSettingsOpen(false); setPaletteOpen(false); setMobileNav(false);
+    setCompanyOpen(false); setSettingsOpen(false); setPaletteOpen(false); cierraMenus();
     if (isGonzo(id) && !fresh) { leaveDraft(draft); openStudio(); return Promise.resolve(null); }
     keepThread(); if (split === "chat") setSplit(null); setView("chat");
     return abreChat(agentOf(id), fresh).then((thread) => { if (thread) leaveDraft(draft); return thread; });
@@ -480,13 +487,13 @@ function Application() {
     // SPLIT_PANE_SAME_VIEW_V1 - seleccionar la vista que ya ocupa el dividido
     // cierra el dividido en lugar de montar la misma superficie dos veces.
     if (split === target) setSplit(null);
-    setMobileNav(false);
+    cierraMenus();
   };
 
   /** El perfil de un agente: se abre delante y la caja de escribir pasa a hablar con él. */
   const abreAgente = (id: string) => {
     const who = agentOf(id);
-    setMobileNav(false); setSplit(null);
+    cierraMenus(); setSplit(null);
     if (movil.current.ficha === who) setHoja(0); else delante(() => setFicha(who));
     if (who !== chats.agent && (who === "laia" || chats.disponibles.includes(who))) { keepThread(); void abreChat(who); }
   };
@@ -498,7 +505,7 @@ function Application() {
 
   // SPLIT_PANE_V1 - el destino soltado a la derecha: una vista o una conversación.
   const openSplit = (target: { kind: "view" | "thread"; id: string }) => {
-    setMobileNav(false);
+    cierraMenus();
     if (target.kind === "thread") {
       keepThread();
       void abreChat(agentOf(target.id));
@@ -634,8 +641,8 @@ function Application() {
       onFreshThread={(id) => { void talkTo(id, "", true); }}
       onRenameThread={(id, title) => threads.rename(id, title)}
       onPatchThread={(id, patch) => threads.patch(id, patch)}
-      onOpenPalette={() => { setMobileNav(false); setPaletteOpen(true); }}
-      onNewChat={() => { setMobileNav(false); handleNewChat(); }}
+      onOpenPalette={() => { cierraMenus(); setPaletteOpen(true); }}
+      onNewChat={() => { cierraMenus(); handleNewChat(); }}
       demo={{
         active: demoSession,
         onExit: () => { void auth.logout(); },
@@ -649,7 +656,7 @@ function Application() {
       onSplitDrop={openSplit}
       collapsed={chatDockActive || (collapsed && !isMobile)}
       onToggleCollapsed={chatDockActive ? undefined : () => setCollapsed((value) => !value)}
-      onOpenSettings={() => { setMobileNav(false); setSettingsOpen(true); }}
+      onOpenSettings={() => { cierraMenus(); setSettingsOpen(true); }}
     />
   );
 
@@ -789,7 +796,13 @@ function Application() {
             ir={selectView}
             onAgente={abreAgente}
             onChatNuevo={() => { void talkTo(chats.agent, "", true); }}
-            onMenu={() => setMobileNav(true)}
+            menu={menu}
+            onMenu={abreMenu}
+            onCierraMenu={() => { const h = menu?.hoja ?? 0; setMenu(null); setHoja(h); }}
+            onMenuDeAntes={() => { setMenu(null); setMobileNav(true); }}
+            onBuscar={() => { cierraMenus(); setPaletteOpen(true); }}
+            onHablar={(id) => { void talkTo(id); }}
+            onAviso={setAviso}
             onAjustes={() => setSettingsOpen(true)}
             onTarea={setOpenTaskId}
           />
@@ -847,7 +860,7 @@ function Application() {
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
-      {aviso && <div className="app-aviso" role={aviso.otra ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>Probar otra vez</button>}<button type="button" aria-label="Quitar el aviso" onClick={() => setAviso(null)}><X size={17} /></button></div>}
+      {aviso && <div className="app-aviso" role={aviso.otra && !aviso.boton ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>{aviso.boton ?? "Probar otra vez"}</button>}<button type="button" aria-label="Quitar el aviso" onClick={() => setAviso(null)}><X size={17} /></button></div>}
 
       <SettingsMenu
         open={settingsOpen}
