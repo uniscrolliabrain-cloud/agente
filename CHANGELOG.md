@@ -4,13 +4,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
-### Podcast: entrevista con cara, voces con efectos y entrega al editor (sin probar con Nuance real ni con un móvil)
+### Drive: una foto pequeña en cada archivo
 
-- En el menú, «Podcast». «Entrevista»: se escribe el briefing y el texto, una cara pregunta en inglés y se graba a los dos por separado. «Solo mi voz»: hablar o cantar.
-- Cada voz lleva su volumen, sonido de estudio, efectos y autotune. La grabación original no se toca.
-- Las descargas salen comprimidas (MP3 y vídeo ligero), o en calidad original si se pide.
-- «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
-- Falta poner `NUANCE_API_KEY` en el servidor. Solo la abre quien dirige.
+- Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.
+- Documentos, Word, hojas y sonidos enseñan una foto de su tema, con su tipo en la esquina.
 
 ### Drive: versiones de archivos seguras (sin probar en el servidor de producción)
 
@@ -32,6 +29,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Llamada de grupo desde Mundo o Chat. Cada uno mueve su retrato con su propia voz. En pequeño sigue abierta mientras se juega.
 - Se puede traer a Maya y a Gonzo: contestan cuando se dice su nombre.
 - «Mi cara»: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo, que se estrena con «Conectar».
+
+### Podcast: entrevista con cara, voces con efectos y entrega al editor (sin probar con Nuance real ni con un móvil)
+
+- En el menú, «Podcast». «Entrevista»: se escribe el briefing y el texto, una cara pregunta en inglés y se graba a los dos por separado. «Solo mi voz»: hablar o cantar.
+- Cada voz lleva su volumen, sonido de estudio, efectos y autotune. La grabación original no se toca.
+- Las descargas salen comprimidas (MP3 y vídeo ligero), o en calidad original si se pide.
+- «Llevar al editor» crea el montaje en Vídeo con la imagen de quien habla. No publica nada.
+- Falta poner `NUANCE_API_KEY` en el servidor. Solo la abre quien dirige.
 
 ### Llamar a Maya y a Gonzo en el espacio de juegos (sin probar con un móvil ni con la voz real)
 
