@@ -91,6 +91,10 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - **Allí** se observa la empresa y se toman decisiones, también la de cambiar código. **Allí no se cambia código.**
 - **Aquí** se recoge esa decisión, se va a GitHub, se cambia el código y se pasa la CI.
 
+### Más adelante: cambiar código por propuesta
+
+- Cuando el código esté más estable, para cambiarlo **se presenta una propuesta.** Pasa por unos procesos y, **si llega aprobada, entonces se cambia el código.** Pronto, no ahora.
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
@@ -109,3 +113,5 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - El auditor es el asiento: se sienta quien tenga llave (Claude, Codex, un modelo propio o el agente de un cliente). Una llave por conductor, para saber quién conducía y poder quitar solo esa.
 - Una decisión de código tomada dentro deja una ficha: qué se vio, dónde está la prueba y qué hay que cambiar. El PR la cita, y al publicarse se vuelve dentro a comprobar que se arregló.
 - Claude no está encendido siempre: al empezar, lee dentro lo que haya nuevo.
+- Propuestas de código: que el PR haga solo lo aprobado y, si crece, vuelva a pedir permiso, como ya hace el kernel cuando cambia el contenido. Que lo imponga GitHub y no la costumbre.
+- Prever un camino corto para una urgencia: se arregla o se vuelve atrás primero y la propuesta se escribe después.
