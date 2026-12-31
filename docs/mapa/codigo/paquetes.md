@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Paquetes comunes
 
-Contratos de datos, clientes de servicios externos y espacios reservados. 145 archivos, 13.524 líneas. [Volver al mapa](../CODIGO.md).
+Contratos de datos, clientes de servicios externos y espacios reservados. 146 archivos, 13.593 líneas. [Volver al mapa](../CODIGO.md).
 
 ## packages/backends/src
 
@@ -47,7 +47,7 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [entity-source-index.ts](../../../packages/domain/src/entity-source-index.ts) · 36 líneas · lo usa viva-domain-plan.ts · 1 prueba — De qué fuente sale cada entidad. Dentro: `compileEntitySourceIndex`.
 - [errors.ts](../../../packages/domain/src/errors.ts) · 19 líneas · lo usan 16 · 6 pruebas — Errores comunes, incluido «no se sabe si se hizo». Dentro: `AppError`, `OutcomeUnknownError`.
 - [execution-context.ts](../../../packages/domain/src/execution-context.ts) · 46 líneas · lo usan 6 · 1 prueba — Quién ejecuta algo y con qué efecto. Dentro: `executionRoleSchema`, `executionContextSchema`, `workspaceExecutionEffectSchema`, `ExecutionRole`, `ExecutionContext`.
-- [ficha-archivo.ts](../../../packages/domain/src/ficha-archivo.ts) · 38 líneas · lo usan 17 · 2 pruebas — La ficha de un archivo (de qué trata, quién sale, datos) y cómo se convierte en tarjetas que la IA encuentra. Dentro: `VACIA`, `TOPES`, `estaVacia`, `llano`, `tarjetasDe`.
+- [ficha-archivo.ts](../../../packages/domain/src/ficha-archivo.ts) · 38 líneas · lo usan 18 · 2 pruebas — La ficha de un archivo (de qué trata, quién sale, datos) y cómo se convierte en tarjetas que la IA encuentra. Dentro: `VACIA`, `TOPES`, `estaVacia`, `llano`, `tarjetasDe`.
 - [fichas.ts](../../../packages/domain/src/fichas.ts) · 199 líneas · lo usan 28 · 6 pruebas — Lo que guarda la empresa sin depender de otro programa. Dentro: `MODULO_IDS`, `CADA`, `MODULOS`, `despues`, `proxima`.
 - [flow.ts](../../../packages/domain/src/flow.ts) · 33 líneas · lo usan 2 · 1 prueba — Relaciones de un organigrama. Dentro: `flowRelationSchema`, `flowSchema`, `FlowRelation`, `Flow`.
 - [form-spec.ts](../../../packages/domain/src/form-spec.ts) · 29 líneas · lo usa form-builder.ts — Contrato de formularios asistidos con procedencia. Dentro: `formFieldSpecSchema`, `formSpecSchema`, `FormFieldSpec`, `FormSpec`.
@@ -60,12 +60,12 @@ Contratos: la forma exacta de los datos que comparten servidor y web.
 - [kernel-thought-view.ts](../../../packages/domain/src/kernel-thought-view.ts) · 14 líneas · lo usa kernel.ts — Forma sencilla de un pensamiento. Dentro: `KernelThoughtView`.
 - [kernel.ts](../../../packages/domain/src/kernel.ts) · 90 líneas · lo usan 6 · 1 prueba — Contrato del kernel. Dentro: `KernelRole`, `KernelContext`, `KernelThought`, `KernelTurn`, `KernelPort`.
 - [learning.ts](../../../packages/domain/src/learning.ts) · 55 líneas · lo usan 4 — Formas de lo aprendido: hechos, patrones y fallos. Dentro: `learningFactSchema`, `learningPatternSchema`, `failureLessonSchema`, `proceduralLearningSchema`, `LearningFact`.
-- [libro-textos.ts](../../../packages/domain/src/libro-textos.ts) · 77 líneas · lo usan 2 — Lo único del libro que se escribe a mano: la explicación sencilla de cada aplicación, cada agente y los primeros pasos. Dentro: `explica`, `DE_APPS`, `DE_AGENTES`, `PRIMEROS`, `DE_ORDENES`.
+- [libro-textos.ts](../../../packages/domain/src/libro-textos.ts) · 77 líneas · lo usan 3 — Lo único del libro que se escribe a mano: la explicación sencilla de cada aplicación, cada agente y los primeros pasos. Dentro: `explica`, `DE_APPS`, `DE_AGENTES`, `PRIMEROS`, `DE_ORDENES`.
 - [libro.ts](../../../packages/domain/src/libro.ts) · 79 líneas · lo usan 8 · 1 prueba — Cómo es el libro de Agntia: sus partes, sus páginas y su buscador. Sin efectos: lo usan el servidor, la pantalla y los agentes. Dentro: `PARTES`, `terminos`, `Buscador`, `entrada`, `sinEnlaces`.
 - [live.ts](../../../packages/domain/src/live.ts) · 44 líneas · lo usa index.ts · 1 prueba — Prioridad y urgencia de la actividad en vivo. Dentro: `pickPrimary`, `alertUrgency`, `LiveActivity`, `LiveKind`.
 - [longitudinal.ts](../../../packages/domain/src/longitudinal.ts) · 110 líneas · lo usan 2 · 1 prueba — Formas de la historia larga de personas y empresas. Dentro: `longitudinalScopeSchema`, `anchorAnnotationSchema`, `longitudinalDeltaSchema`, `narrativeSourceManifestSchema`, `narrativeDraftSchema`.
 - [messaging.ts](../../../packages/domain/src/messaging.ts) · 69 líneas · lo usan 4 — Mensajeria entre roles y aprobaciones primitivas. Dentro: `agentMessageIntentSchema`, `agentMessageSchema`, `handoffSchema`, `approvalStatusSchema`, `approvalRequestSchema`.
-- [modelos-chat.ts](../../../packages/domain/src/modelos-chat.ts) · 43 líneas · lo usan 13 · 1 prueba — Una aplicación por cada casa de modelos: qué modelos ofrece y qué se puede ajustar. Dentro: `MODELO_APP_IDS`, `APPS_MODELO`, `APP_MODELO`, `NIVELES`, `ajustesDe`.
+- [modelos-chat.ts](../../../packages/domain/src/modelos-chat.ts) · 43 líneas · lo usan 14 · 1 prueba — Una aplicación por cada casa de modelos: qué modelos ofrece y qué se puede ajustar. Dentro: `MODELO_APP_IDS`, `APPS_MODELO`, `APP_MODELO`, `NIVELES`, `ajustesDe`.
 - [neo.ts](../../../packages/domain/src/neo.ts) · 42 líneas · lo usan 4 · 2 pruebas — Conecta los archivos por lo que dicen sus fichas: personas, empresas, temas y etiquetas que comparten. Dentro: `LAZOS`, `redDe`, `vecinos`, `parecidos`, `centro`.
 - [node-ref.ts](../../../packages/domain/src/node-ref.ts) · 94 líneas · lo usan 7 · 1 prueba — Identidad canonica de los nodos que comparten atencion, contexto, grafo de negocio y grafo cognitivo. Dentro: `nodeKindSchema`, `nodeRefSchema`, `canonicalNode`, `parseNodeRef`, `sameNode`.
 - [ontology-instance-validation.ts](../../../packages/domain/src/ontology-instance-validation.ts) · 36 líneas · lo usan 2 — Comprueba un grupo de entidades y relaciones. Dentro: `validateOntologyInstances`.
@@ -152,8 +152,9 @@ Las reglas del patrimonio: relaciones, historia, mapas, vistas y notas.
 - [evaluacion.ts](../../../packages/domain/src/patrimonio/evaluacion.ts) · 22 líneas · lo usa juez.ts — Pone nota a varias versiones con los mismos criterios. Ordena y explica; elegir, elige una persona. Dentro: `evalua`, `loMejor`, `Criterio`, `Nota`, `Resultado`.
 - [historia.ts](../../../packages/domain/src/patrimonio/historia.ts) · 122 líneas · lo usan 2 — Ramas, cambios, propuestas y versiones publicadas para un conjunto de documentos, como en Git pero en cristiano. Dentro: `PRINCIPAL`, `intacto`, `empieza`, `abreRama`, `guarda`.
 - [mapa.ts](../../../packages/domain/src/patrimonio/mapa.ts) · 42 líneas · lo usan 4 — Mapas conceptuales: ideas y archivos colocados por alguien. Se guardan en JSON Canvas, un formato abierto que abren otros programas. Dentro: `TOPE_MAPA`, `errores`, `aCanvas`, `deCanvas`, `porProponer`.
+- [proyecto.ts](../../../packages/domain/src/patrimonio/proyecto.ts) · 69 líneas · lo usan 5 · 1 prueba — Qué lleva dentro un proyecto: las columnas de su tablero, sus apartados y cómo se convierte un texto pegado en tareas. Dentro: `COLUMNAS`, `HECHO`, `APARTADOS`, `TARJETAS`, `TOPE_TARJETAS`.
 - [relaciones.ts](../../../packages/domain/src/patrimonio/relaciones.ts) · 45 líneas · lo usan 17 — Cómo se une un archivo con otro, o con una persona, un tema o un proceso: con su porqué, su prueba y si alguien lo ha confirmado. Dentro: `CLASES`, `nudo`, `idDe`, `propone`, `decide`.
-- [tipos.ts](../../../packages/domain/src/patrimonio/tipos.ts) · 61 líneas · lo usan 18 — Las piezas del patrimonio: ideas, decisiones, conceptos, mapas, expedientes y mesas, con su ámbito, su estado y sus pruebas. Dentro: `CLASES_PIEZA`, `NOMBRE_CLASE`, `ESTADOS_PIEZA`, `NOMBRE_ESTADO`, `nudoDe`.
+- [tipos.ts](../../../packages/domain/src/patrimonio/tipos.ts) · 61 líneas · lo usan 23 — Las piezas del patrimonio: ideas, decisiones, conceptos, mapas, expedientes y mesas, con su ámbito, su estado y sus pruebas. Dentro: `CLASES_PIEZA`, `NOMBRE_CLASE`, `ESTADOS_PIEZA`, `NOMBRE_ESTADO`, `nudoDe`.
 - [vistas.ts](../../../packages/domain/src/patrimonio/vistas.ts) · 50 líneas · lo usa red.ts — El mismo patrimonio visto como grafo, árbol, línea del tiempo o carpetas. Son miradas: ninguna copia ni guarda nada. Dentro: `visibles`, `alrededor`, `camino`, `arbolCarpetas`, `arbolTemas`.
 
 ## packages/integrations/src

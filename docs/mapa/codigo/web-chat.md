@@ -53,7 +53,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [FilaAgentes.tsx](../../../apps/web/src/components/FilaAgentes.tsx) · 37 líneas · lo usa SidebarV2.tsx — «Chat» y «Equipo» en el menú: al deslizarlos pasan por los nombres de tus agentes y tocar abre su chat. Dentro: `FilaAgentes`.
 - [FloatingDictation.tsx](../../../apps/web/src/components/FloatingDictation.tsx) · 153 líneas · lo usa CompanyNotebook.tsx — Botón flotante para dictar sobre un bloque. Dentro: `FloatingDictation`, `FloatingDictationProps`.
 - [GastoSheet.tsx](../../../apps/web/src/components/GastoSheet.tsx) · 45 líneas · lo usa ModelsPage.tsx — Lo gastado hoy, esta semana y este mes, por agente y por modelo. Sale encima de Ajustes › Modelos. Dentro: `GastoSheet`.
-- [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 13 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
+- [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 12 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
 - [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 16 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
 - [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 55 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
