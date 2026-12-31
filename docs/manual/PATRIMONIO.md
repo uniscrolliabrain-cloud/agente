@@ -66,7 +66,7 @@ Todo lo que se puede hacer con el patrimonio está en una sola lista, `apps/serv
 - **Un nudo es una dirección** (`archivo:`, `pieza:`, `chat:`, `sop:`, `tema:`…). Es la misma en carpetas, grafo, mapa y tiempo, y una cosa puede estar en muchos sitios sin copiarse.
 - **Lo de un agente nace como propuesta y personal.** Aceptar, decidir quién lo ve, elegir una versión y borrar para siempre es de la persona.
 - **Las citas se comprueban** en el original. Si la frase no está, no se guarda.
-- **Ramas:** un cambio nunca toca el original hasta que una persona lo aprueba. Si al aplicar se corta, queda «sin confirmar» y se termina sin repetir lo hecho.
+- **Ramas:** un cambio nunca toca el original hasta que una persona lo aprueba. Si al aplicar se corta, queda «sin confirmar» y se termina sin repetir lo hecho. Al unir un documento se conservan su formato y sus fotos: se junta por bloques, y lo que un agente no ha tocado se queda como estaba.
 - **JEV** puntúa doce criterios (`packages/domain/src/patrimonio/tipos.ts`). Sin clave o al llegar al tope, la nota es `null`, nunca un cero ni un aprobado.
 - **Los trabajos largos tienen hora de parar** (encargos 45 minutos, tandas 40, lotes 60) y siguen por donde iban.
 
