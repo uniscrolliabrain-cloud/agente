@@ -101,3 +101,9 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - El cuidado del menor (`juego-cuidado.ts`) se mira antes de preguntar al modelo y otra vez en la respuesta.
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
+
+## Música y eco en las llamadas
+
+- Al hablar con Maya o Gonzo, a solas o en la llamada de la familia, suena música bajita y su voz lleva un eco de habitación pequeña. El juego 3D ya tenía los suyos, así que allí la de la llamada se calla.
+- Las canciones son las tranquilas de la casa y las que haya subido la persona en ese aparato. No se descarga nada. Código: `apps/web/src/juego/musica-fondo.ts` (sonido), `Musica.tsx` (reproductor) y `miniEco` en `apps/web/src/voz-fx/cadena.ts`.
+- Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.

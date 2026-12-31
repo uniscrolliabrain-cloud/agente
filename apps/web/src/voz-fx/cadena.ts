@@ -17,8 +17,8 @@ export function prepara(ctx: BaseAudioContext): Promise<boolean> {
 }
 const usaTono = (fx: VozFx) => fx.tono !== 0 || fx.cuerpo !== 0 || fx.afinar > 0 || fx.robot > 0;
 const curva = (cuanto: number) => { const k = 1 + cuanto * 24, out = new Float32Array(1025); for (let i = 0; i < 1025; i += 1) { const x = i / 512 - 1; out[i] = Math.tanh(k * x) / Math.tanh(k); } return out; };
-function sala(ctx: BaseAudioContext): AudioBuffer {
-  const n = Math.floor(ctx.sampleRate * 2.2), b = ctx.createBuffer(2, n, ctx.sampleRate);
+function sala(ctx: BaseAudioContext, dura = 2.2): AudioBuffer {
+  const n = Math.floor(ctx.sampleRate * dura), b = ctx.createBuffer(2, n, ctx.sampleRate);
   for (let c = 0; c < 2; c += 1) { const d = b.getChannelData(c); let s = 0x1f123bb5 + c * 977, y = 0; for (let i = 0; i < n; i += 1) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; y += (s / 2147483648 - 1 - y) * 0.45; d[i] = y * Math.pow(1 - i / n, 3.2); } }
   return b;
 }
@@ -75,6 +75,14 @@ export async function monta(ctx: BaseAudioContext, sale: AudioNode, receta: VozF
   pon(receta, true);
   return { entra, tono: puede, pon: (n) => pon(n), retraso: () => puede ? (Math.ceil(Math.ceil(ctx.sampleRate / 80) * 2.5) + 128) / ctx.sampleRate * 1000 : 0,
     quita() { for (const o of giran) try { o.stop(); } catch { /* ya parado */ } for (const n of nodos) { if (n instanceof AudioWorkletNode) n.port.postMessage(null); n.disconnect(); } } };
+}
+
+/** MINI_ECO_V1 - una habitación pequeña para las voces de una llamada: quita lo seco sin retrasar ni una muestra lo que se dice. */
+export function miniEco(ctx: BaseAudioContext, sale: AudioNode): AudioNode {
+  const entra = ctx.createGain(), antes = ctx.createDelay(0.1), cuarto = ctx.createConvolver(), moja = ctx.createGain();
+  entra.gain.value = 0.9; antes.delayTime.value = 0.014; cuarto.buffer = sala(ctx, 0.6); moja.gain.value = 0.5;
+  entra.connect(sale); entra.connect(antes).connect(cuarto).connect(moja).connect(sale);
+  return entra;
 }
 
 /** Una voz con su receta hacia `sale`. Sin receta no se toca nada. */
