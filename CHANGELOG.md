@@ -4,6 +4,11 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Cursos de Gonzo en el espacio de juegos (sin probar con el modelo real)
+
+- «Cursos», en el menú y en la portada: 27 juegos para construir, con su portada y su camino de módulos y pasitos.
+- Gonzo sigue el pasito de quien le habla. «Logrado», encima del chat, abre el siguiente. Cada persona lleva su propio camino.
+
 ### Seguridad del espacio de juegos, también en francés
 
 - Si alguien le dice en francés a Maya, a Gonzo o a un personaje que está en peligro, sale la misma respuesta fija que en español y a quien dirige le llega el aviso. En español todo sigue igual.

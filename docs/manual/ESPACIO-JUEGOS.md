@@ -44,6 +44,16 @@ Contestan por el chat normal, no por Cognition V2: no hace falta tocar `COGNITIO
 
 Maya hace dibujos (`apps/server/src/juego-imagen.ts`): solo imágenes, con el modelo más barato (menos de un céntimo), ocho por persona y día y dentro del tope diario del Estudio. Antes de pagar se mira la descripción en español y en inglés; es una lista de palabras, no revisa la imagen ya hecha. Salen debajo de su respuesta (`GET /api/juego/casa/dibujos/:hilo`) y quien dirige los ve al leer ese chat. Hace falta `ESTUDIO_IA=1`; sin él, Maya no tiene la herramienta.
 
+### Los cursos de Gonzo (`CURSOS_JUEGO_V1`)
+
+En **Cursos**, en el menú y en la portada: 27 juegos con su portada, sus reglas, su rack y su camino de módulos y pasitos. «Empezar con Gonzo» abre el curso y su chat. Encima del chat sale el pasito de ahora: «Logrado» abre el siguiente y la equis sale del curso sin borrar lo hecho.
+
+- Cada persona lleva su camino, también quien dirige. Uno no toca el de otro (`GET` y `PUT /api/juego/casa/cursos`).
+- El orden lo lleva el servidor (`apps/server/src/juego-cursos.ts`). Gonzo recibe solo el pasito de ahora y el nombre de los módulos; no puede marcarlo como logrado. Sus límites siguen detrás.
+- Con un curso abierto, la guía del curso sustituye a «cómo se programa en Roblox»: menos código de golpe y más preguntas. Sin curso, Gonzo es el de siempre.
+- El contenido está en `apps/server/src/juego-cursos-datos.ts` y se corrige a mano. `{quien}` es el nombre de quien hace el curso. No se escriben nombres ni ideas de nadie: el repositorio es público.
+- Portadas: `apps/web/src/juego/img/cursos/`, con el nombre del curso. Construir el juego necesita Agntia Code de este espacio o Roblox Studio en un ordenador.
+
 ### Llamarles (`LLAMADA_JUEGO_V1`)
 
 En el chat de cada uno hay un botón de llamada y otro de videollamada. Es la misma llamada de Agntia (`apps/web/src/components/LiveCall.tsx`) sobre el mismo hilo: lo hablado queda escrito, quien dirige lo puede leer y pasa por el mismo cuidado que lo tecleado.
