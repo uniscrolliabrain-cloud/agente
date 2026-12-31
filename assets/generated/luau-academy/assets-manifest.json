@@ -1,4 +1,159 @@
 {
   "schemaVersion": 1,
-  "assets": []
+  "assets": [
+    {
+      "id": "m0",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m0.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "En un taller de noche, Gonzo da una orden con el dedo a un robot de hojalata enorme y obediente que, muy serio, se ha puesto un calcetín en la cabeza; varita mágica y chistera de mago tiradas en la papelera.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m1",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m1.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo grita por un megáfono gigante en lo alto de una torre y del megáfono salen bocadillos de cómic de cristal azul, vacíos, que vuelan sobre una ciudad de juguete; un pájaro choca con uno.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m2",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m2.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un almacén altísimo de cajas de colores con etiquetas en blanco; Maya abre una de la que brota un chorro de monedas mientras otra caja, con patitas, intenta escaparse.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m3",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m3.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una balanza de feria enorme: en un plato un montón de monedas y en el otro Gonzo colgando y pataleando porque pesa menos; un tendero con forma de sapo lo mira aburrido con una poción en la mano.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m4",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m4.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un cruce de caminos en un desfiladero con dos puertas gigantes: una abierta a una playa soleada y otra de la que asoma un tentáculo; Gonzo, con una llave en la mano, duda rascándose la cabeza.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m5",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m5.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una pista de circo circular donde Gonzo corre en una rueda de hámster gigante que mueve una fila sin fin de tartas idénticas en una cinta; al final un robot se las va comiendo, ya redondo.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m6",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m6.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una cocina de laboratorio: Maya mete una patata en una máquina de tubos de cobre y por el otro lado salen patitos de goma perfectos, uno tras otro; una estantería de recetarios sin nada escrito.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m7",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m7.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo ordena una mochila gigante abierta como un armario de casillas: una espada de madera, un pez, una bota, una poción; en la última casilla duerme un monstruito que no quiere salir.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m8",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m8.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Maya toca con un dedo un cubo flotante y toda una fila de cosas reacciona en cadena: se enciende un faro, salta un muelle, se abre una jaula y una gallina con casco sale disparada.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m9",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m9.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo, con casco de obra y una llave inglesa, monta en el cielo plataformas flotantes con monedas y banderas; una plataforma se cae justo debajo de su ayudante, un cangrejo muy tranquilo.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m10",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m10.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "En el camerino de un videojuego, Gonzo y Maya preparan a varios personajes de bloques delante de espejos con bombillas: uno estrena capa, otro lleva una barra de corazones en la cabeza y otro la cabeza al revés.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m11",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m11.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una biblioteca de piezas de construcción donde cada cajón guarda un trozo de juego en miniatura; Maya, en una escalera con ruedas, encaja la última pieza mientras un pulpo bibliotecario ordena con ocho brazos.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m12",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m12.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Dos islas unidas por un puente de luz con un castillo de control en medio; un guardián de piedra revisa con lupa los paquetes que mandan Gonzo y Maya desde cada isla, y descubre a un tramposo con bigote falso.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "m13",
+      "courseId": null,
+      "path": "assets/generated/luau-academy/m13.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un cohete construido con piezas de todos los mundos despega de una feria de juguete al atardecer; Gonzo y Maya lo celebran en la plataforma y una multitud de criaturas y personajes de bloques aplaude.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    }
+  ]
 }
