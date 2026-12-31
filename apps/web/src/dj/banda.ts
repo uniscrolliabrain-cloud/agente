@@ -30,12 +30,14 @@ const ESPERA = 6000, DESCANSO = 25_000;
 /** Lleva la música mientras juegas. No cambia a lo loco: el momento tiene que durar un poco y la canción no pegar. */
 export class Banda {
   private filtro: BiquadFilterNode; private vol: GainNode; private nuevo: { clave: string; at: number } | null = null; private cambio = 0; private momento: Momento | null = null; private movida = false; private pendiente: "trae" | "entra" | null = null; encendida = false;
-  constructor(readonly s: SesionDJ, private readonly ahora: () => number = () => performance.now()) { const c = s.mesa.ctx; this.filtro = c.createBiquadFilter(); this.filtro.type = "lowpass"; this.filtro.frequency.value = 20_000; this.vol = c.createGain(); this.filtro.connect(this.vol); }
+  constructor(readonly s: SesionDJ, private readonly ahora: () => number = () => performance.now(), /** Fuera del juego no hay sitio ni hora: pide siempre lo mismo. */ private readonly fijo?: (movida: boolean) => Gusto) { const c = s.mesa.ctx; this.filtro = c.createBiquadFilter(); this.filtro.type = "lowpass"; this.filtro.frequency.value = 20_000; this.vol = c.createGain(); this.filtro.connect(this.vol); }
   /** Por aquí entra la mesa cuando está cerrada: con la distancia a la fiesta puesta. */
   async enchufa(destino: AudioNode) { this.vol.disconnect(); this.vol.connect(destino); await this.s.mesa.enchufa(this.filtro); }
-  private pide(m: Momento): Gusto { const x = gustoDe(m); return this.movida ? conMarcha(x) : x; }
+  private pide(m: Momento): Gusto { if (this.fijo) return this.fijo(this.movida); const x = gustoDe(m); return this.movida ? conMarcha(x) : x; }
   /** Más movida o más tranquila. Si ya suena, trae otra que pegue y entra con ella. */
   marcha(movida: boolean) { if (movida === this.movida) return; this.movida = movida; if (this.encendida && this.momento) { this.s.gusto = this.pide(this.momento); this.nuevo = null; this.pendiente = "trae"; this.sigue(); } }
+  /** ESTILOS_DJ_V1 - solo de ese estilo, o de todos. Si ya suena, trae una y entra con ella. */
+  estilo(cual: string) { if (cual === this.s.estilo) return; this.s.estilo = cual; if (this.encendida) { this.nuevo = null; this.pendiente = "trae"; this.sigue(); } }
   /** Otra canción, ya. Si aún se está preparando, entra en cuanto esté. */
   otra(): void { if (!this.encendida) return; this.pendiente ??= "entra"; this.sigue(); }
   private sigue(): void {
