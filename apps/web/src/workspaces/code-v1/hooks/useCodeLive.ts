@@ -8,7 +8,7 @@ import type { PermissionMode } from "../components/CodePermissions";
 
 const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(path==="/runs"&&body!==undefined&&typeof body==="object"&&body!==null&&"attachments" in body?40000:20000),...(body===undefined?{}:{body})}));
 type Page={records:{seq:number;stream:"stdout"|"stderr";data:string}[];next:number;more:boolean};
-type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;seen:Set<string>;caughtUp:boolean;complete:boolean};
+type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;hace:string[];seen:Set<string>;caughtUp:boolean;complete:boolean};
 function ingest(v:Replay,line:string){
  try{
   const e=JSON.parse(line);
@@ -19,6 +19,7 @@ function ingest(v:Replay,line:string){
   }else if(e.type==="text"&&typeof e.part?.text==="string")v.text+=(v.text?"\n\n":"")+e.part.text;
   else if(e.type==="message_update"&&e.assistantMessageEvent?.type==="text_delta")v.text+=e.assistantMessageEvent.delta??"";
   else if(e.type==="text"&&typeof e.text==="string")v.text+=e.text;
+  else if(e.type==="juego_hace"&&typeof e.texto==="string")v.hace=[...v.hace,e.texto].slice(-6);
  }catch{/* Non-JSON engine output is not assistant text. */}
 }
 type PendingRun = { input: CodeRun; from: string | null };
@@ -153,7 +154,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   async function replay(turn:CodeTurn,gen:number){
    const key=turn.sessionId+"/"+turn.id;
    let v=replays.current.get(key);
-   if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",seen:new Set(),caughtUp:false,complete:false};replays.current.set(key,v);}
+   if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",hace:[],seen:new Set(),caughtUp:false,complete:false};replays.current.set(key,v);}
    if(v.complete)return v;
    for(let i=0;i<20&&!disposed&&gen===generation.current;i++){
     const page=await apiFetch<Page>("/api/code/sessions/"+encodeURIComponent(turn.sessionId)+"/output/"+encodeURIComponent(turn.id)+"?after="+v.cursor,{realCode:true,signal:AbortSignal.timeout(20000)}).catch((error: unknown) => {
@@ -229,7 +230,8 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
       v.buffer="";
       v.complete=true;
      }
-     if(v.text)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,live:h.activeSession===id&&turn===lastTurn});
+     const vivo=h.activeSession===id&&turn===lastTurn,hace=vivo&&v.hace.length?{hace:v.hace}:{};
+     if(v.text||vivo&&v.hace.length)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,live:vivo,...hace});
     }
     if(!disposed&&gen===generation.current){
      setVisibleRun(previous=>previous&&previous.input.sessionId===id&&turns.some(turn=>

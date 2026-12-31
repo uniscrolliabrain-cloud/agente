@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, Lightbulb, SendHorizontal, Square } from "lucide-react";
 import { apiFetch } from "../api/client";
-import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, type Agente, type Aviso, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
+import { enviaMensaje, guardaAgente, leeAgente, leeChat, leeChats, leeDibujos, leeJuegos, type Agente, type Aviso, type Casa, type ChatsDe, type Mensaje, type Quien } from "../api/juego";
 import type { Creacion } from "../api/chat-views";
 import Markdown from "../components/chat-ux-v2/Markdown";
 import type { ChatMessage } from "../types/api";
@@ -85,23 +85,25 @@ const TIPOS = ["Obby de saltos", "Tycoon", "Simulador", "Aventura con misiones",
 /** Lo que en otros sitios se hace en Roblox Studio. Hoy se diseña y se escribe con Gonzo; guardar y publicar aún no está. */
 export function CrearJuego({ hablar }: { hablar: (q: Quien, texto?: string) => void }) {
   const [tipo, setTipo] = useState(TIPOS[0]!), [idea, setIdea] = useState("");
+  // Con Agntia Code puesto se piensa con Gonzo y se construye allí; el juego se abre en El Mundo.
+  const [conCode, setConCode] = useState(false); useEffect(() => { let vivo = true; leeJuegos().then((d) => { if (vivo) setConCode(d.conectado); }, () => undefined); return () => { vivo = false; }; }, []);
   const mia = idea.trim() ? ` Mi idea: ${idea.trim().replace(/[.\s]+$/, "")}.` : "";
-  const pide = `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
+  const pide = conCode ? `Quiero crear un juego. Tipo: ${tipo}.${mia} Ayúdame a decidir lo más pequeño que ya se pueda jugar y dame el encargo para Agntia Code.` : `Quiero crear un juego de Roblox. Tipo: ${tipo}.${mia} Empieza por lo más pequeño que ya se pueda jugar.`;
   return (
     <div className="jg-hoja">
-      <p>Aquí se crean juegos de Roblox escribiendo código, sin Roblox Studio.</p>
+      <p>{conCode ? "Lo piensas con Gonzo, copias su encargo, lo pegas en Código y lo juegas aquí." : "Aquí se crean juegos de Roblox escribiendo código, sin Roblox Studio."}</p>
       <h2>¿Qué juego quieres?</h2>
       <div className="jg-tipos">{TIPOS.map((t) => <button key={t} type="button" aria-pressed={t === tipo} onClick={() => setTipo(t)}>{t}</button>)}</div>
       <label>Tu idea<textarea rows={3} maxLength={600} value={idea} placeholder="Un volcán que sube y hay que escapar saltando" onChange={(e) => setIdea(e.target.value)} /></label>
       <button type="button" className="jg-boton" onClick={() => hablar("gonzo", pide)}>Empezar con Gonzo</button>
       <button type="button" className="jg-accion" onClick={() => hablar("gonzo", `Ayúdame a pensar un juego de tipo ${tipo}.${mia}`)}><Lightbulb size={17} aria-hidden="true" />Pensar antes la idea</button>
-      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón.</p></section>
+      <section className="jg-falta"><h2>Publicar en Roblox</h2><p>Todavía no conectado. {conCode ? "Primero se juegan en El Mundo; Roblox viene después." : "Cuando lo esté, el juego se guardará aquí y saldrá en Roblox con un botón."}</p></section>
     </div>
   );
 }
 export function SinCode({ code, cerrar, hablar }: { code: (cerrar: () => void) => ReactNode; cerrar: () => void; hablar: () => void }) {
   const [hay, setHay] = useState<boolean | null>(null);
-  useEffect(() => { let vivo = true; apiFetch("/api/code/health").then(() => { if (vivo) setHay(true); }, () => { if (vivo) setHay(false); }); return () => { vivo = false; }; }, []);
+  useEffect(() => { let vivo = true; apiFetch("/api/code/health", { realCode: true }).then(() => { if (vivo) setHay(true); }, () => { if (vivo) setHay(false); }); return () => { vivo = false; }; }, []);
   if (hay === null) return <p className="jg-suave" role="status">Un momento…</p>;
   if (hay) return <div className="jg-code">{code(cerrar)}</div>;
   return <div className="jg-hoja"><section className="jg-falta"><h2>Todavía no conectado</h2><p>Agntia Code de este espacio necesita su propio sitio en el servidor, separado del de Agntia.</p></section><button type="button" className="jg-boton" onClick={hablar}>Programar con Gonzo</button></div>;

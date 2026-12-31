@@ -49,7 +49,7 @@ jobs:
         run: |
           docker run --rm --network none --entrypoint /usr/bin/bwrap code-computer:validation --version
           docker run --rm --network none --entrypoint /bin/bash code-computer:validation -ec '
-            for script in coder-entrypoint coder-service code-sandbox coder-terminals coder-servidor code-terminal-hook; do
+            for script in coder-entrypoint coder-service code-sandbox code-sandbox-juego coder-juego coder-terminals coder-servidor code-terminal-hook; do
               bash -n "/usr/local/bin/$script"
             done
           '
@@ -61,3 +61,10 @@ jobs:
             --add-host fly-local-6pn:127.0.0.1 --tmpfs /workspace:exec \
             --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
             --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
+      - name: Check the El Mundo box (one person cannot reach another, the network or the keys)
+        run: |
+          docker run --rm --init --network none --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --security-opt systempaths=unconfined --tmpfs /workspace:exec \
+            --mount "type=bind,src=$PWD/apps/computer/code-juego-smoke.mjs,dst=/opt/agntia-code/code-juego-smoke.mjs,readonly" \
+            --entrypoint /usr/local/bin/coder-entrypoint code-computer:validation \
+            node --import tsx /opt/agntia-code/code-juego-smoke.mjs

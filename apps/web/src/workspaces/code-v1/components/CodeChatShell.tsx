@@ -16,9 +16,11 @@ import { useEstudio } from "../estudio/useEstudio";
 import { useHandsFree } from "../hooks/useHandsFree";
 import { terminalLabel } from "../adapters/CodeTerminals";
 import "../styles/code-shell.css";
+import "../styles/code-juego.css";
 
 const TerminalPanel=lazy(()=>import("./TerminalPanel"));
 const VideoPanel=lazy(()=>import("./VideoPanel"));
+const BarraJuego=lazy(()=>import("../../../juego/Jugar"));
 const EstudioPanel=lazy(()=>import("../estudio/EstudioPanel"));
 
 /** Alto que queda de verdad con el teclado del movil abierto; el navegador no encoge la pagina solo. */
@@ -56,7 +58,7 @@ function CodeThinking({ sending }: { sending: boolean }) {
  </div>;
 }
 
-export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>void;live?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
+export function CodeChatShell({onClose,live=false,juego=false,recoveryScope}:{onClose:()=>void;live?:boolean;juego?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
@@ -71,8 +73,8 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const stickToBottom=useRef(true);
  const preview=useCodePreview();
  const terminals=useCodeTerminals(live);
- const video=useCodeVideo(live,terminals.open);
- const estudio=useEstudio(live,terminals.open);
+ const video=useCodeVideo(live&&!juego,terminals.open);
+ const estudio=useEstudio(live&&!juego,terminals.open);
  const estudioOpen=estudio.abierto&&!terminals.open;
  const videoOpen=video.open&&!terminals.open&&!estudioOpen;
  const remote=useCodeLive(live,recoveryScope,videoOpen?video.id:null,estudioOpen?estudio.id:null);
@@ -89,6 +91,9 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  },[]);
  const models=live?remote.models:previewModels;
  const model=models.find(item=>item.id===selection.model);
+ // CODE_JUEGO_V2 - en El Mundo se usa el primer modelo que haya puesto: allí no se eligen.
+ const primero=juego&&connected&&!current&&!model?.configured?models.find(item=>item.configured)?.id:undefined;
+ useEffect(()=>{if(primero)setSelection({model:primero,engine:"codex"});},[primero,setSelection]);
  const hacker=models.some(item=>item.id===ETHICAL_HACKER&&(!live||item.configured));
  const state=live?remote.state:"idle";
  const busy=state==="running"||state==="continuing"||state==="approval";
@@ -160,21 +165,21 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const voice=useHandsFree({draft,onDraft:setDraft,canSend:canSend&&!busy&&!remote.recoverableAttachments,onSend:()=>send(),onStop:()=>void remote.stop()});
  const notice=voice.error||terminals.error||video.error;
 
- return <div className="agcode-shell" role="region" aria-label="Agntia Code" style={{top:area.top,bottom:"auto",height:area.height}}>
+ return <div className="agcode-shell" data-juego={juego||undefined} role="region" aria-label="Agntia Code" style={{top:area.top,bottom:"auto",height:area.height}}>
   {rail&&<button className="agcode-scrim" aria-label="Cerrar menú" onClick={()=>setRail(false)}/>}
   <aside ref={railRef} id="agcode-navigation" className={"agcode-rail"+(rail?" agcode-mobile-open":"")+(desktopRail?"":" agcode-desktop-hidden")}>
    <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setRail(false)}><X/></button></div>
-   <div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>Repositorio</strong><div className="agcode-muted">{live?remote.checkout||"Sin repositorio conectado":"Vista previa"}</div></div></div>
+   {!juego&&<div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>Repositorio</strong><div className="agcode-muted">{live?remote.checkout||"Sin repositorio conectado":"Vista previa"}</div></div></div>}
    <nav className="agcode-nav" aria-label="Conversaciones"><button onClick={()=>newChat(false)}><Plus size={19}/> Nueva conversación</button>{hacker&&<button onClick={()=>newChat(true)}><ShieldCheck size={19}/> Ethical Hacker</button>}
     {([["Chats",chats.filter(chat=>chat.selection.model!==ETHICAL_HACKER)],["Ethical Hacker",chats.filter(chat=>chat.selection.model===ETHICAL_HACKER)]] as const).map(([title,list],i)=>(i===0||list.length>0)&&<Fragment key={title}><strong>{title} ({list.length})</strong>{list.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</Fragment>)}</nav>
-   <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?"Computer conectado":"Computer sin conectar"):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">Ejecución activa</p>}</div>
-   <button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/> Volver a la app</button>
+   <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?juego?"Conectado":"Computer conectado":juego?"Sin conectar":"Computer sin conectar"):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">Ejecución activa</p>}</div>
+   <button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/> {juego?"Volver a El Mundo":"Volver a la app"}</button>
   </aside>
   <section className="agcode-stage" onPointerDown={showChrome} onFocusCapture={showChrome}>
    <header className="agcode-top" data-quiet={!!current&&!chrome&&!rail&&!settings}>
     <button ref={menuRef} className="agcode-icon" aria-label="Alternar menú" aria-controls="agcode-navigation"
      onClick={()=>{if(window.matchMedia("(max-width:767px)").matches)setRail(value=>!value);else setDesktopRail(value=>!value);}}><Menu size={23}/></button>
-    <button className="agcode-icon" aria-label="Configuración" onClick={()=>setSettings(true)}><Settings size={22}/></button>
+    {!juego&&<button className="agcode-icon" aria-label="Configuración" onClick={()=>setSettings(true)}><Settings size={22}/></button>}
    </header>
    <main className="agcode-main" ref={scrollRef} onScroll={event=>{
     const main=event.currentTarget;
@@ -185,7 +190,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {!live&&<p className="agcode-muted">Vista previa temporal. No se ha guardado en Computer.</p>}
      {live&&remote.approvals.map(request=><ApprovalCard key={request.id} request={request} onDecision={remote.decide}/>)}
      {thinking&&<CodeThinking sending={remote.submitting}/>}
-    </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>{selection.model===ETHICAL_HACKER?"Ethical Hacker":"Agntia Code"}</h1></div>}
+    </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>{selection.model===ETHICAL_HACKER?"Ethical Hacker":"Agntia Code"}</h1>{juego&&<p className="agcode-muted">Piensa el juego con Gonzo, copia el encargo y pégalo aquí.</p>}</div>}
    </main>
    <footer className="agcode-bottom" ref={footerRef} style={terminals.open||videoOpen||estudioOpen?{paddingBottom:24}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
@@ -205,12 +210,13 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {voice.state==="waiting"&&<span>Se enviará al terminar esto<button type="button" onClick={voice.hold}>Cancelar</button></span>}
      {notice&&<span role="alert"><span>{notice}</span><button type="button" aria-label="Quitar aviso" onClick={()=>{voice.clearError();terminals.clearError();video.clearError();}}>Vale</button></span>}
     </div>}
-    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
+    {juego&&live&&active&&<Suspense fallback={null}><BarraJuego sesion={active} ocupado={busy} escribe={setDraft}/></Suspense>}
+    <CodeComposer soloJuegos={juego} key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!juego&&!remote.recoverableAttachments?uploadCodeFile:undefined}
      onTerminal={live&&terminals.available?()=>terminals.show(terminals.server?"computer":undefined):undefined} onVideo={live&&video.available?()=>{terminals.hide();estudio.esconde();video.show();}:undefined} onEstudio={live&&estudio.hay?()=>{terminals.hide();estudio.muestra();}:undefined} onServer={live&&terminals.server?()=>terminals.show("server"):undefined}
-     voice={live&&voice.supported?{on:voice.state!=="off",toggle:voice.toggle}:undefined}
+     voice={live&&!juego&&voice.supported?{on:voice.state!=="off",toggle:voice.toggle}:undefined}
      canStop={canStop} onSend={attachment=>send(attachment)} onStop={()=>void remote.stop()}/>
    </footer>
-   {live&&terminals.open&&<Suspense fallback={null}><TerminalPanel terminals={terminals} available={area.height} composer={footer}/></Suspense>}
+   {live&&terminals.open&&<Suspense fallback={null}><TerminalPanel fotos={!juego} terminals={terminals} available={area.height} composer={footer}/></Suspense>}
    {live&&videoOpen&&<Suspense fallback={null}><VideoPanel video={video} available={area.height} composer={footer}/></Suspense>}
    {live&&estudioOpen&&<Suspense fallback={null}><EstudioPanel e={estudio} available={area.height} composer={footer}
     {...(video.available?{onVideo:(id?:string)=>{if(id)video.select(id);estudio.esconde();video.show();}}:{})} {...(terminals.available?{onTerminal:()=>terminals.show(terminals.server?"computer":undefined)}:{})} onEscribe={setDraft}/></Suspense>}

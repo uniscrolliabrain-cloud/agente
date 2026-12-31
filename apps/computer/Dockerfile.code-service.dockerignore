@@ -17,6 +17,9 @@
 !apps/computer/coder-entrypoint.sh
 !apps/computer/coder-service.sh
 !apps/computer/code-sandbox.sh
+!apps/computer/code-sandbox-juego.sh
+!apps/computer/coder-juego.sh
+!apps/computer/juego-cable.mjs
 !apps/computer/coder-terminals.sh
 !apps/computer/coder-servidor.sh
 !apps/computer/code-terminal-hook.sh
