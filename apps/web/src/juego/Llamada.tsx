@@ -50,7 +50,7 @@ export default function Llamada({ casa, jugando, cierra }: { casa: Casa; /** El 
       {vista.agentes.length > 0 && <p className="jg-llamada-nota">Para hablarle, di su nombre: «{AGENTES[vista.agentes[0]!]}, ¿jugamos?»</p>}
       <div className="jg-invita">{(["maya", "gonzo"] as Quien[]).map((q) => <button key={q} type="button" aria-pressed={vista.agentes.includes(q)} onClick={() => grupo.current?.invita(q)}><img src={CARAS[q]} alt="" />{vista.agentes.includes(q) ? `Quitar a ${AGENTES[q]}` : `Traer a ${AGENTES[q]}`}</button>)}</div>
       <footer>
-        {vista.agentes.length > 0 && !jugando && <Musica habla={() => Boolean(raiz.current?.querySelector("[data-habla]"))} />}
+        {vista.agentes.length > 0 && !jugando && <Musica llamada habla={() => Boolean(raiz.current?.querySelector("[data-habla]"))} />}
         <button type="button" aria-pressed={callado} aria-label={callado ? "Activar mi micro" : "Silenciar mi micro"} onClick={() => { setCallado(!callado); grupo.current?.calla(!callado); }}>{callado ? <MicOff size={24} /> : <Mic size={24} />}</button>
         <button type="button" className="jg-cuelga" aria-label="Salir de la llamada" onClick={cierra}><PhoneOff size={26} /></button>
         <button type="button" aria-label={chica ? "Ver la llamada grande" : "Hacerla pequeña y seguir jugando"} onClick={() => setChica(!chica)}>{chica ? <Maximize2 size={22} /> : <Minimize2 size={22} />}</button>

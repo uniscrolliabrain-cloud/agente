@@ -102,8 +102,10 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
 
-## Música y eco en las llamadas
+## Música y eco
 
-- Al hablar con Maya o Gonzo, a solas o en la llamada de la familia, suena música bajita y su voz lleva un eco de habitación pequeña. El juego 3D ya tenía los suyos, así que allí la de la llamada se calla.
-- Las canciones son las tranquilas de la casa y las que haya subido la persona en ese aparato. No se descarga nada. Código: `apps/web/src/juego/musica-fondo.ts` (sonido), `Musica.tsx` (reproductor) y `miniEco` en `apps/web/src/voz-fx/cadena.ts`.
-- Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.
+- El botón de la nota abre el mismo reproductor (`apps/web/src/juego/Musica.tsx`) en el chat con Maya o Gonzo, en las llamadas y en el juego 3D: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada, movida.
+- En el chat y en las llamadas suena `apps/web/src/juego/musica-fondo.ts`: una sola música aunque haya dos botones, que sigue al pasar del chat a la llamada y se apaga al salir de Maya y Gonzo.
+- En el juego los mandos mueven la banda sonora de siempre (`apps/web/src/dj/banda.ts`). «Movida» hace que pida canciones con energía en cualquier sitio, menos si se habla con calma. Con el juego abierto, la música de la llamada se calla.
+- Las canciones son las de la casa y las que haya subido la persona en ese aparato. No se descarga nada.
+- En las llamadas, la voz de Maya y Gonzo lleva un eco de habitación pequeña (`miniEco`, en `apps/web/src/voz-fx/cadena.ts`). Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.
