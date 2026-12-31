@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/luau-academy",
+  "images": [
+    {
+      "id": "m0",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "En un taller de noche, Gonzo da una orden con el dedo a un robot de hojalata enorme y obediente que, muy serio, se ha puesto un calcetín en la cabeza; varita mágica y chistera de mago tiradas en la papelera.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: En un taller de noche, Gonzo da una orden con el dedo a un robot de hojalata enorme y obediente que, muy serio, se ha puesto un calcetín en la cabeza; varita mágica y chistera de mago tiradas en la papelera.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: violeta. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m1",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo grita por un megáfono gigante en lo alto de una torre y del megáfono salen bocadillos de cómic de cristal azul, vacíos, que vuelan sobre una ciudad de juguete; un pájaro choca con uno.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Gonzo grita por un megáfono gigante en lo alto de una torre y del megáfono salen bocadillos de cómic de cristal azul, vacíos, que vuelan sobre una ciudad de juguete; un pájaro choca con uno.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: azul cielo. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m2",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un almacén altísimo de cajas de colores con etiquetas en blanco; Maya abre una de la que brota un chorro de monedas mientras otra caja, con patitas, intenta escaparse.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Un almacén altísimo de cajas de colores con etiquetas en blanco; Maya abre una de la que brota un chorro de monedas mientras otra caja, con patitas, intenta escaparse.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: verde menta. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m3",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Una balanza de feria enorme: en un plato un montón de monedas y en el otro Gonzo colgando y pataleando porque pesa menos; un tendero con forma de sapo lo mira aburrido con una poción en la mano.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Una balanza de feria enorme: en un plato un montón de monedas y en el otro Gonzo colgando y pataleando porque pesa menos; un tendero con forma de sapo lo mira aburrido con una poción en la mano.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: dorado. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m4",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Un cruce de caminos en un desfiladero con dos puertas gigantes: una abierta a una playa soleada y otra de la que asoma un tentáculo; Gonzo, con una llave en la mano, duda rascándose la cabeza.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Un cruce de caminos en un desfiladero con dos puertas gigantes: una abierta a una playa soleada y otra de la que asoma un tentáculo; Gonzo, con una llave en la mano, duda rascándose la cabeza.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: naranja. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m5",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Una pista de circo circular donde Gonzo corre en una rueda de hámster gigante que mueve una fila sin fin de tartas idénticas en una cinta; al final un robot se las va comiendo, ya redondo.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Una pista de circo circular donde Gonzo corre en una rueda de hámster gigante que mueve una fila sin fin de tartas idénticas en una cinta; al final un robot se las va comiendo, ya redondo.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: amarillo limón. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m6",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Una cocina de laboratorio: Maya mete una patata en una máquina de tubos de cobre y por el otro lado salen patitos de goma perfectos, uno tras otro; una estantería de recetarios sin nada escrito.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Una cocina de laboratorio: Maya mete una patata en una máquina de tubos de cobre y por el otro lado salen patitos de goma perfectos, uno tras otro; una estantería de recetarios sin nada escrito.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: verde esmeralda. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m7",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo ordena una mochila gigante abierta como un armario de casillas: una espada de madera, un pez, una bota, una poción; en la última casilla duerme un monstruito que no quiere salir.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Gonzo ordena una mochila gigante abierta como un armario de casillas: una espada de madera, un pez, una bota, una poción; en la última casilla duerme un monstruito que no quiere salir.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: turquesa. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m8",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Maya toca con un dedo un cubo flotante y toda una fila de cosas reacciona en cadena: se enciende un faro, salta un muelle, se abre una jaula y una gallina con casco sale disparada.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Maya toca con un dedo un cubo flotante y toda una fila de cosas reacciona en cadena: se enciende un faro, salta un muelle, se abre una jaula y una gallina con casco sale disparada.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: azul eléctrico. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m9",
+      "refs": [
+        "gonzo"
+      ],
+      "size": "1536x1024",
+      "alt": "Gonzo, con casco de obra y una llave inglesa, monta en el cielo plataformas flotantes con monedas y banderas; una plataforma se cae justo debajo de su ayudante, un cangrejo muy tranquilo.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Gonzo, con casco de obra y una llave inglesa, monta en el cielo plataformas flotantes con monedas y banderas; una plataforma se cae justo debajo de su ayudante, un cangrejo muy tranquilo.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: morado. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m10",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "En el camerino de un videojuego, Gonzo y Maya preparan a varios personajes de bloques delante de espejos con bombillas: uno estrena capa, otro lleva una barra de corazones en la cabeza y otro la cabeza al revés.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: En el camerino de un videojuego, Gonzo y Maya preparan a varios personajes de bloques delante de espejos con bombillas: uno estrena capa, otro lleva una barra de corazones en la cabeza y otro la cabeza al revés.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: rosa. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m11",
+      "refs": [
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Una biblioteca de piezas de construcción donde cada cajón guarda un trozo de juego en miniatura; Maya, en una escalera con ruedas, encaja la última pieza mientras un pulpo bibliotecario ordena con ocho brazos.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Una biblioteca de piezas de construcción donde cada cajón guarda un trozo de juego en miniatura; Maya, en una escalera con ruedas, encaja la última pieza mientras un pulpo bibliotecario ordena con ocho brazos.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: coral. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m12",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Dos islas unidas por un puente de luz con un castillo de control en medio; un guardián de piedra revisa con lupa los paquetes que mandan Gonzo y Maya desde cada isla, y descubre a un tramposo con bigote falso.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Dos islas unidas por un puente de luz con un castillo de control en medio; un guardián de piedra revisa con lupa los paquetes que mandan Gonzo y Maya desde cada isla, y descubre a un tramposo con bigote falso.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: verde agua. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    },
+    {
+      "id": "m13",
+      "refs": [
+        "gonzo",
+        "maya"
+      ],
+      "size": "1536x1024",
+      "alt": "Un cohete construido con piezas de todos los mundos despega de una feria de juguete al atardecer; Gonzo y Maya lo celebran en la plataforma y una multitud de criaturas y personajes de bloques aplaude.",
+      "prompt": "Portada de una etapa de un curso de videojuegos para público familiar: Un cohete construido con piezas de todos los mundos despega de una feria de juguete al atardecer; Gonzo y Maya lo celebran en la plataforma y una multitud de criaturas y personajes de bloques aplaude.\nFotograma de película de animación 3D para adolescentes, con mucho humor y acabado de cine: volúmenes redondeados, materiales creíbles, luz con contraste y profundidad. Es una de las catorce etapas de un mismo viaje, así que comparte acabado con las demás. Color dominante de esta etapa: dorado y violeta. Gonzo es exactamente el zorro de la imagen de referencia: naranja, cejas decididas, gorra negra hacia atrás, cascos verdes, sudadera negra abierta y zapatillas negras y blancas. Maya es exactamente la chica de la imagen de referencia: melena corta violeta despeinada, camiseta y pantalón negros y zapatillas negras. Conserva sus rasgos y su ropa. Personajes, criaturas y lugares inventados, que no recuerden a ninguna marca ni juego conocido; todos vestidos; una sola escena apaisada, a sangre, con la acción en el centro y aire alrededor, sin texto, letras, números, logotipos, marcos ni botones de pantalla."
+    }
+  ]
+}

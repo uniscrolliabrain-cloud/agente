@@ -1,0 +1,36 @@
+# Hace las portadas de Luau Academy con el generador de siempre (tools/image-pipeline) y las deja en esta misma rama. Solo corre al cambiar su encargo.
+name: Imagenes Luau Academy
+on:
+  push:
+    branches: ['claude/project-thread-zt35rq']
+    paths: ['tools/image-pipeline/jobs/luau-academy-mundos.json']
+permissions:
+  contents: write
+concurrency:
+  group: imagenes-luau-academy
+  cancel-in-progress: false
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'Pillow>=10,<12'
+      - name: Generar
+        timeout-minutes: 90
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
+          IMAGE_MODEL: openai/gpt-image-2
+          DRY_RUN: 'false'
+        run: python tools/image-pipeline/portadas-luau-academy.py
+      - name: Guardar en esta rama
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/generated/luau-academy/
+          git commit -m "Portadas de los mundos de Luau Academy, por revisar"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
