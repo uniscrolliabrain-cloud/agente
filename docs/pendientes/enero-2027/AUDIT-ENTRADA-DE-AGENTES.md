@@ -108,7 +108,7 @@ La fase 1 y la 2 se pueden hacer a la vez en ramas separadas: una toca agentes y
 
 ## 4. Lo que decide el fundador
 
-Contestado el 31-12-2026. Está en la [campaña](CAMPANA-AUDITOR.md).
+Contestado el 31-12-2026. Está en la [campaña](CAMPANA-CLAUDE-MANEJA.md).
 
 ## 5. Lo que no se ha mirado
 

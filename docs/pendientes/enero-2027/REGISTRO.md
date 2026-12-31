@@ -103,8 +103,9 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 ### El Auditor: nombre, vista y confianza
 
 - Se llama **Auditor** y lo ve todo en la empresa Agntia Pro: un auditor absoluto.
+- No es un agente más: es el sitio de Claude, que entra con una clave y maneja el software por un chat.
 - Permisos desde la confianza. Si se frena por no confiar y pone límites, ya no puede hacer las cosas.
-- Cómo se hace, en la [campaña](CAMPANA-AUDITOR.md).
+- Cómo se hace, en la [campaña](CAMPANA-CLAUDE-MANEJA.md).
 
 ### Apuntes de Claude, para mirar en los audits
 
