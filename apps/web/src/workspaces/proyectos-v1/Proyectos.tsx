@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { FolderKanban, Search } from "lucide-react";
 import { captureSession } from "../../api/client";
 import { createFolder } from "../../api/espacio";
-import { antiguos, listaProyectos, mueve, nuevoProyecto, ponPreparado, trae, type ListaProyectos, type ResumenProyecto } from "../../api/proyectos";
-import type { Project } from "../../api/projects";
+import { listaProyectos, mueve, nuevoProyecto, pedidosDe, ponPreparado, trae, type ListaProyectos, type ResumenProyecto } from "../../api/proyectos";
+import type { PedidoPermiso } from "../../api/archivos";
 import { hacer } from "../../api/sala";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useAppBridge } from "../../lib/app-bridge";
 import { deTexto } from "../../../../../packages/domain/src/patrimonio/proyecto";
 import LeadShelf from "../cartera-v1/LeadShelf";
+import { Pedidos } from "../permisos-v1/Permisos";
 import Acciones from "../piel-v1/Acciones";
 import { said } from "../piel-v1/Pedir";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
@@ -28,9 +29,9 @@ const cuanto = (p: ResumenProyecto) => p.total ? `${p.hechas} de ${p.total} hech
 export default function Proyectos() {
   const bridge = useAppBridge(), [session] = useState(captureSession), pedido = bridge?.target?.view === "projects" ? bridge.target.id : null;
   const [abierto, setAbierto] = useState<string | null>(pedido), [parte, setParte] = useState<Parte>("marcha"), [busca, setBusca] = useState(""), [crea, setCrea] = useState(false);
-  const [v, setV] = useState<ListaProyectos | null>(null), [viejos, setViejos] = useState<Project[]>([]), [mal, setMal] = useState(""), [ocupado, setOcupado] = useState("");
+  const [v, setV] = useState<ListaProyectos | null>(null), [pedidos, setPedidos] = useState<PedidoPermiso[]>([]), [mal, setMal] = useState(""), [ocupado, setOcupado] = useState("");
   const lee = useCallback(async (signal?: AbortSignal) => {
-    try { const r = await listaProyectos(signal); if (signal?.aborted || !session.isCurrent()) return; setV(r); setMal(""); const x = await antiguos(r.proyectos.map((p) => p.id)); if (!signal?.aborted && session.isCurrent()) setViejos(x); }
+    try { const r = await listaProyectos(signal); if (signal?.aborted || !session.isCurrent()) return; setV(r); setMal(""); const x = await pedidosDe(null); if (!signal?.aborted && session.isCurrent()) setPedidos(x); }
     catch (e) { if (!signal?.aborted && session.isCurrent()) setMal(said(e)); }
   }, [session]);
   useEffect(() => { const c = new AbortController(); if (!abierto) void lee(c.signal); return () => c.abort(); }, [lee, abierto]);
@@ -49,10 +50,11 @@ export default function Proyectos() {
         {(parte === "oportunidades" || suyos.length > 5) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar una oportunidad" : "Buscar un proyecto"} aria-label="Buscar" /></label>}
         {mal && <p className="pz-error" role="alert">{mal} <button type="button" onClick={() => void lee()}><u>Probar otra vez</u></button></p>}
         {parte === "oportunidades" ? <LeadShelf query={busca} /> : !v ? !mal && <p className="pz-quiet" role="status">Abriendo…</p> : <>
+          {parte === "marcha" && <Pedidos pedidos={pedidos} onCambio={(xs) => setPedidos(xs.filter((x) => x.op === "persona"))} />}
           {parte === "marcha" && v.preparados.map((x) => <section key={x.clave} className="py-listo"><div><b>{x.nombre}</b><p>Ya está escrito, con {x.tarjetas} tarjetas. Ponlo y cámbialo a tu gusto.</p></div><button type="button" className="pz-main" disabled={Boolean(ocupado)} onClick={() => void pon(x.clave, () => ponPreparado(x.clave), true)}>{ocupado === x.clave ? "Poniéndolo…" : "Poner este proyecto"}</button></section>)}
           {salen.map((p) => <div className="es-row" key={p.id}><button type="button" onClick={() => setAbierto(p.id)}><span className="es-icon"><FolderKanban size={20} /></span><span><b className="cu-two">{p.nombre}</b><small>{cuanto(p)}{p.toca && parte === "marcha" ? ` · Ahora: ${p.toca}` : ""}</small>{p.total > 0 && <progress className="py-barra" max={p.total} value={p.hechas} aria-label={cuanto(p)} />}</span></button></div>)}
           {!salen.length && (suyos.length ? <p className="pz-quiet">No encuentro nada con eso.</p> : parte === "terminados" ? <div className="pz-empty"><p>Aún no hay proyectos terminados.</p></div> : !v.preparados.length && <div className="pz-empty"><h2>Tu primer proyecto</h2><p>Junta en un sitio sus tareas, documentos, decisiones y aplicaciones.</p><button type="button" className="pz-main" onClick={() => setCrea(true)}>Nuevo proyecto</button></div>)}
-          {parte === "marcha" && viejos.length > 0 && <section className="cu-group"><h2 className="cu-title">De la versión anterior<small>{viejos.length}</small></h2>{viejos.map((p) => <div className="es-row py-viejo" key={p.id}><span><b className="cu-two">{p.name}</b><small>Al traerlo, sus pasos pasan a ser tareas</small></span><button type="button" className="pz-second" disabled={Boolean(ocupado)} onClick={() => void pon(p.id, () => trae(p.id), false)}>{ocupado === p.id ? "Trayendo…" : "Traer"}</button></div>)}</section>}
+          {parte === "marcha" && v.antiguos.length > 0 && <section className="cu-group"><h2 className="cu-title">De la versión anterior<small>{v.antiguos.length}</small></h2>{v.antiguos.map((p) => <div className="es-row py-viejo" key={p.id}><span><b className="cu-two">{p.nombre}</b><small>Al traerlo, sus pasos pasan a ser tareas</small></span><button type="button" className="pz-second" disabled={Boolean(ocupado)} onClick={() => void pon(p.id, () => trae(p.id), false)}>{ocupado === p.id ? "Trayendo…" : "Traer"}</button></div>)}</section>}
         </>}
       </div>
       {parte !== "oportunidades" && v && <Acciones nombre="tus proyectos" crear={{ dice: "Nuevo proyecto", haz: () => setCrea(true) }} cosas={salen.map((p) => ({ id: p.id, nombre: p.nombre, detalle: cuanto(p) }))}

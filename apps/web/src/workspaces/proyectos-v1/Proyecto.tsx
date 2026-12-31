@@ -1,9 +1,10 @@
 // PROYECTO_V1 - un proyecto por dentro: sus aplicaciones a mano, el tablero, lo que guarda y lo último que ha pasado.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, FilePlus2, FolderPlus, MoreHorizontal, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowRight, BookOpen, FilePlus2, FolderPlus, MoreHorizontal, Plus, Redo2, Search, Trash2, Undo2, X } from "lucide-react";
 import { createDoc, createFolder } from "../../api/espacio";
 import { buscaLibro } from "../../api/libro";
-import { abreProyecto, mueve, saca, type Grupo, type ProyectoAbierto, type TarjetaProyecto } from "../../api/proyectos";
+import type { PedidoPermiso } from "../../api/archivos";
+import { abreProyecto, deshaz, mueve, pedidosDe, saca, type Grupo, type ProyectoAbierto, type TarjetaProyecto } from "../../api/proyectos";
 import { hacer, type Ambito, type ClasePieza, type Hallado, type Pieza, type Tarjeta } from "../../api/sala";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { useTalkTo } from "../../hooks/useTalkTo";
@@ -13,6 +14,7 @@ import { NOMBRE_CLASE, parteNudo } from "../../../../../packages/domain/src/patr
 import { APP, encuentra } from "../escritorio-v1/catalogo";
 import { diaLargo } from "../patrimonio-v1/modelo";
 import { Fila, Idea } from "../patrimonio-v1/sala-piezas";
+import { Pedidos } from "../permisos-v1/Permisos";
 import Acciones from "../piel-v1/Acciones";
 import { said } from "../piel-v1/Pedir";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
@@ -29,11 +31,12 @@ const appDe = (t: Tarjeta) => APP.get(parteNudo(t.nudo)?.id ?? ""), conNombre = 
 
 export default function Proyecto({ id, onBack, onOtro }: { id: string; onBack: () => void; onOtro: (id: string) => void }) {
   const bridge = useAppBridge(), laia = useTalkTo("laia"), [v, setV] = useState<ProyectoAbierto | null>(null), [mal, setMal] = useState(""), [parte, setParte] = useState<Parte>("tablero"), [ocupado, setOcupado] = useState(false);
-  const [apunta, setApunta] = useState<string | null>(null), [pone, setPone] = useState<string | null>(null), [idea, setIdea] = useState<string | null>(null), [lleva, setLleva] = useState<{ t: TarjetaProyecto; de: string } | null>(null), [ajusta, setAjusta] = useState(false), [todas, setTodas] = useState(false), vez = useRef(0);
-  const lee = useCallback(async (signal?: AbortSignal) => { const n = ++vez.current; try { const r = await abreProyecto(id, signal); if (!signal?.aborted && n === vez.current) { setV(r); setMal(""); } } catch (e) { if (!signal?.aborted && n === vez.current) setMal(said(e)); } }, [id]);
+  const [apunta, setApunta] = useState<string | null>(null), [pone, setPone] = useState<string | null>(null), [idea, setIdea] = useState<string | null>(null), [lleva, setLleva] = useState<{ t: TarjetaProyecto; de: string } | null>(null), [ajusta, setAjusta] = useState(false), [todas, setTodas] = useState(false), [pedidos, setPedidos] = useState<PedidoPermiso[]>([]), [dicho, setDicho] = useState(""), vez = useRef(0);
+  const lee = useCallback(async (signal?: AbortSignal) => { const n = ++vez.current; try { const r = await abreProyecto(id, signal); if (!signal?.aborted && n === vez.current) { setV(r); setMal(""); const xs = await pedidosDe(id); if (!signal?.aborted && n === vez.current) setPedidos(xs); } } catch (e) { if (!signal?.aborted && n === vez.current) setMal(said(e)); } }, [id]);
   useEffect(() => { const c = new AbortController(); void lee(c.signal); return () => c.abort(); }, [lee]);
   useLiveRefresh(() => { if (!ocupado && !apunta && !lleva && !pone && !ajusta) void lee(); });
   const haz = async (que: () => Promise<unknown>) => { setOcupado(true); setMal(""); try { await que(); await lee(); return true; } catch (e) { await lee(); setMal(said(e)); return false; } finally { setOcupado(false); } };
+  const vuelve = (otra: boolean) => { setDicho(""); return haz(async () => setDicho((await deshaz(id, otra)).hecho)); };
   /** Cada cosa se abre en su sitio. */
   const abre = (t: Tarjeta) => {
     const n = parteNudo(t.nudo); if (!n) return;
@@ -51,6 +54,7 @@ export default function Proyecto({ id, onBack, onOtro }: { id: string; onBack: (
       <Cabecera title={p?.nombre ?? "Proyecto"} onBack={onBack} action={null} />
       {mal && <p className="pz-error py-ancho" role="alert">{mal} {!v && <button type="button" onClick={() => void lee()}><u>Probar otra vez</u></button>}</p>}{!v && !mal && <p className="pz-quiet py-ancho" role="status">Abriendo…</p>}
       {v && p && <>
+        {pedidos.length > 0 && <div className="py-ancho"><Pedidos pedidos={pedidos} onCambio={(xs) => setPedidos(xs.filter((x) => x.clave === `pieza:${id}`))} /></div>}
         <section className="py-portada py-ancho">
           {p.texto && <p className="sa-texto">{todas ? p.texto : corto}{p.texto.length > corto.length && <button type="button" onClick={() => setTodas(!todas)}><u>{todas ? "Menos" : "Leer más"}</u></button>}</p>}
           {total > 0 && <label><span>{hechas} de {total} hechas</span><progress className="py-barra" max={total} value={hechas} /></label>}
@@ -60,7 +64,7 @@ export default function Proyecto({ id, onBack, onOtro }: { id: string; onBack: (
         <div className="es-body py-ancho">
           {parte === "tablero" ? <div className="vi-root"><div className="vi-tablero" ref={tablero}>{v.columnas.map((c, i) => <Columna key={c.titulo} c={c} i={i} puede={puede} onAbrir={abre} onSigue={(t, a) => void haz(() => mueve(id, t.nudo, a))} onMover={(t) => setLleva({ t, de: c.titulo })} onApuntar={v.puede ? () => setApunta(c.titulo) : undefined} />)}</div></div>
             : parte === "dentro" ? <div className="cu-groups">{v.apartados.filter((a) => a.titulo !== "Apps").map((a) => <section key={a.titulo} className="cu-group"><h2 className="cu-title">{a.titulo}{a.cosas.length > 0 && <small>{a.cosas.length}</small>}</h2>{a.cosas.map((t) => <div key={t.nudo} className="py-fila"><Fila t={t} onAbrir={abre} />{v.puede && <button type="button" className="py-mas" aria-label={`Opciones de ${t.nombre}`} onClick={() => setLleva({ t, de: a.titulo })}><MoreHorizontal size={20} /></button>}</div>)}{a.faltan > 0 && <p className="pz-quiet">{a.faltan === 1 ? "Una cosa ya no está o no la puedes ver." : `${a.faltan} cosas ya no están o no las puedes ver.`}</p>}{v.puede && <button type="button" className="vi-mas py-pon" onClick={() => a.titulo === "Decisiones" ? setApunta("Decisiones") : setPone(a.titulo)}><Plus size={17} aria-hidden="true" />{a.titulo === "Decisiones" ? "Apuntar una decisión" : "Poner algo"}</button>}</section>)}</div>
-            : v.ultimo.length ? <ol className="sa-historia">{v.ultimo.map((s, i) => <li key={i}><b>{s.nombre}</b><small>{diaLargo(s.at)} · {s.que}{s.quien ? ` · ${s.quien}` : ""}</small></li>)}</ol> : <p className="pz-quiet">Aquí sale lo que va pasando en el proyecto.</p>}
+            : <>{v.puede && <div className="py-vuelta"><button type="button" className="pz-second" disabled={ocupado} onClick={() => void vuelve(false)}><Undo2 size={18} aria-hidden="true" />Deshacer</button><button type="button" className="pz-second" disabled={ocupado} onClick={() => void vuelve(true)}><Redo2 size={18} aria-hidden="true" />Rehacer</button></div>}{dicho && <p className="pz-quiet" role="status">{dicho}</p>}{v.ultimo.length ? <ol className="sa-historia">{v.ultimo.map((s, i) => <li key={i}><b>{s.nombre}</b><small>{diaLargo(s.at)} · {s.que}{s.quien ? ` · ${s.quien}` : ""}</small></li>)}</ol> : <p className="pz-quiet">Aquí sale lo que va pasando en el proyecto.</p>}</>}
           {laia && <div className="cu-more"><button type="button" className="pz-second" onClick={() => laia(`Vamos con el proyecto «${p.nombre}». `)}>Hablarlo con LAIA</button></div>}
         </div>
         {v.puede && <Acciones nombre="este proyecto" crear={{ dice: "Apuntar algo", haz: () => setApunta("Por hacer") }} editarYa={() => setAjusta(true)} sola cosas={[{ id, nombre: p.nombre }]}
@@ -125,5 +129,5 @@ function Ajustar({ p, onClose, onHecho, onFuera }: { p: Pieza; onClose: () => vo
     <label className="pz-field"><span>Nombre</span><input value={nombre} maxLength={200} onChange={(e) => setNombre(e.target.value)} /></label><label className="pz-field"><span>De qué va</span><textarea rows={6} maxLength={20_000} value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
     {mal && <p className="pz-error" role="alert">{mal}</p>}<button type="submit" className="pz-main" disabled={ocupado || !nombre.trim()}>Guardar</button></form>
     <label className="pz-field"><span>Quién ve el proyecto y sus tareas</span><select disabled={ocupado} value={opciones.findIndex(([, a]) => JSON.stringify(a) === ahora)} onChange={(e) => { const a = opciones[Number(e.target.value)]?.[1] as Ambito | undefined; if (a) void haz("proyecto_quien", { id: p.id, ambito: a }); }}>{!opciones.some(([, a]) => JSON.stringify(a) === ahora) && <option value={-1}>Personas elegidas</option>}{opciones.map(([t], i) => <option key={i} value={i}>{t}</option>)}</select></label>
-    <div className="es-menu"><button type="button" disabled={ocupado} onClick={() => void haz("estado", { id: p.id, estado: acabado ? "aceptada" : "archivada" })}><ArrowRight size={20} />{acabado ? "Volver a abrirlo" : "Dar el proyecto por terminado"}</button><button type="button" data-danger disabled={ocupado} onClick={() => void haz("papelera", { id: p.id }, onFuera)}><Trash2 size={20} />A la papelera</button></div></Hoja>;
+    <div className="es-menu"><button type="button" disabled={ocupado} onClick={() => void haz("proyecto_terminar", { id: p.id, abrir: acabado })}><ArrowRight size={20} />{acabado ? "Volver a abrirlo" : "Dar el proyecto por terminado"}</button><button type="button" data-danger disabled={ocupado} onClick={() => void haz("papelera", { id: p.id }, onFuera)}><Trash2 size={20} />A la papelera</button></div></Hoja>;
 }

@@ -61,5 +61,7 @@ test("un agente apunta y mueve, pero lo que da por hecho queda en revisión", as
   const h = await arrancar(); t.after(() => h.cerrar()); const ctx = { tenantId: "empresa-a", owner: h.ownerId, actorId: h.ownerId, roleId: "laia" } as never, usa = async (op: string, x: object) => (await h.server.agent.toolExecutors.get(`patrimonio.${op}`)!.run(ctx, `patrimonio.${op}`, x as never, undefined, undefined) as { value: { id: string; estado: string } }).value;
   const id = randomUUID(), tarea = randomUUID(); await usa("proyecto_nuevo", { id, nombre: "Del agente", contenido: "- [x] Ya está" }); await usa("proyecto_apuntar", { id: tarea, proyecto: id, nombre: "Probar" }); await usa("proyecto_mover", { proyecto: id, nudo: `pieza:${tarea}`, a: "Hecho" });
   const p = await (await h.pedir("a", "/api/patrimonio/hacer/proyecto", { method: "POST", body: { id } })).json() as Abierto; assert.equal(de(p, "Hecho").length, 0); assert.deepEqual(de(p, "En revisión").map((c) => c.nombre), ["Ya está", "Probar"]);
-  for (const op of ["proyecto_quien", "proyecto_preparado"]) assert.equal(h.server.agent.toolExecutors.get(`patrimonio.${op}`), undefined);
+  // Un procedimiento puede llamarlas, pero lo que es de la persona tampoco lo hace sin su sí.
+  const hay = new Set((await h.server.agent.capabilities.list()).map((c) => c.id)); for (const op of ["proyecto_nuevo", "proyecto_apuntar", "proyecto_mover", "proyecto_deshacer", "proyecto_terminar", "proyecto_quien", "proyecto_traer"]) assert.ok(hay.has(`patrimonio.${op}`), op);
+  await assert.rejects(usa("proyecto_quien", { id, ambito: { tipo: "empresa" } }), /toque «Sí»/); await assert.rejects(usa("proyecto_terminar", { id }), /toque «Sí»/); assert.equal(h.server.agent.toolExecutors.get("patrimonio.borrar"), undefined);
 });

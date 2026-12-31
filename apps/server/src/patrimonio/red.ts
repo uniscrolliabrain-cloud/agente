@@ -27,7 +27,8 @@ export interface RedDeps { nucleo: Nucleo; drive: Drive; archivos: Archivos; fic
 export interface Panorama { tarjetas: Map<string, Tarjeta>; uniones: Relacion[]; archivos: Map<string, Archivo>; lee: Set<string>; fichas: Map<string, FichaGuardada>; piezas: Map<string, Pieza> }
 
 /** Las aplicaciones que existen: las de las fichas, las de los modelos y las que explica el libro. */
-export const esApp = (id: string) => id in DE_APPS || id in MODULOS || APPS_MODELO.some((a) => a.id === id);
+export const APPS: readonly string[] = [...new Set([...Object.keys(DE_APPS), ...Object.keys(MODULOS), ...APPS_MODELO.map((a) => a.id)])];
+export const esApp = (id: string) => APPS.includes(id);
 const nombreApp = (id: string) => (id in MODULOS ? MODULOS[id as keyof typeof MODULOS].nombre : APPS_MODELO.find((a) => a.id === id)?.nombre) ?? `${id[0]!.toUpperCase()}${id.slice(1).replaceAll("-", " ")}`;
 const SISTEMA = { id: "sistema", nombre: "Agntia", clase: "sistema" } as const;
 const derivada = (de: string, clase: Clase, a: string, por: string, at: string, confirmada = true, quien = ""): Relacion => ({ id: idDe(de, clase, a), de, clase, a, por, autor: quien ? { id: quien, nombre: quien, clase: "sistema" } : SISTEMA, pruebas: [], confianza: confirmada ? 1 : .5, estado: confirmada ? "confirmada" : "propuesta", at });
