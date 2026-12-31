@@ -1,0 +1,145 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-31T11:41:36.225Z",
+  "since": "2026-12-30T11:41:35.975Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "traduccion/tarea-11",
+      "label": "#335",
+      "filesChanged": 282
+    },
+    {
+      "ref": "informe-diario-2026-12-31",
+      "label": "#334",
+      "filesChanged": 1
+    },
+    {
+      "ref": "podcast/estudio-de-grabacion",
+      "label": "#332",
+      "filesChanged": 28
+    },
+    {
+      "ref": "claude/enero-2027",
+      "label": "#327",
+      "filesChanged": 3
+    },
+    {
+      "ref": "claude/project-thread-72gimm",
+      "label": "#326",
+      "filesChanged": 31
+    },
+    {
+      "ref": "uniscrolliabrain-cloud-patch-3",
+      "label": "#292",
+      "filesChanged": 2
+    }
+  ],
+  "collisions": [
+    {
+      "file": "apps/server/src/app.ts",
+      "by": [
+        "#335",
+        "#332"
+      ]
+    },
+    {
+      "file": "apps/web/src/App.tsx",
+      "by": [
+        "#335",
+        "#332"
+      ]
+    },
+    {
+      "file": "apps/web/src/asistente/nombres.ts",
+      "by": [
+        "#335",
+        "#332"
+      ]
+    },
+    {
+      "file": "apps/web/src/components/CommandPalette.tsx",
+      "by": [
+        "#335",
+        "#332"
+      ]
+    },
+    {
+      "file": "apps/web/src/components/SidebarV2.tsx",
+      "by": [
+        "#335",
+        "#332"
+      ]
+    },
+    {
+      "file": "apps/web/src/workspaces/escritorio-v1/catalogo.ts",
+      "by": [
+        "#335",
+        "#332"
+      ]
+    }
+  ],
+  "mainDrift": [
+    {
+      "label": "#335",
+      "ref": "traduccion/tarea-11",
+      "behind": 3,
+      "files": [
+        "apps/web/src/components/LiveCall.tsx",
+        "apps/web/src/juego/Musica.tsx"
+      ]
+    },
+    {
+      "label": "#332",
+      "ref": "podcast/estudio-de-grabacion",
+      "behind": 8,
+      "files": [
+        "apps/web/src/App.tsx"
+      ]
+    },
+    {
+      "label": "#326",
+      "ref": "claude/project-thread-72gimm",
+      "behind": 37,
+      "files": [
+        "apps/server/src/juego-cuidado.ts",
+        "tests/juego-cuidado.test.ts"
+      ]
+    }
+  ],
+  "stale": [
+    {
+      "number": 341,
+      "head": "claude/project-thread-rigmnv",
+      "updatedAt": "2026-12-31T11:36:18Z",
+      "title": "Agntia Code en El Mundo: solo juegos, una caja por persona"
+    }
+  ],
+  "agents": [],
+  "convergences": [],
+  "docs": {
+    "areas": {
+      "README.md": 1,
+      "coherencia": 25,
+      "legacy": 5097,
+      "manual": 137,
+      "mapa": 30,
+      "pendientes": 96
+    },
+    "activity": {
+      "manual": {
+        "added": 3,
+        "modified": 21,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "(estructura antigua)": {
+        "added": 1,
+        "modified": 8,
+        "deleted": 0,
+        "renamed": 0
+      }
+    },
+    "catalogs": []
+  }
+}

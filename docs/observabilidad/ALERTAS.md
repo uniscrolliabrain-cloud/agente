@@ -1,12 +1,17 @@
-# Alertas del observatorio · 2026-12-30
+# Alertas del observatorio · 2026-12-31
 
-- **biopsia** · BIO-26: 3 catch vacío(s) nuevo(s)
-- **arquitectura** · 2 ciclo(s) de imports nuevo(s)
+- **biopsia** · BIO-19: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-25: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-26: 1 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28: 4 catch vacío(s) nuevo(s)
+- **arquitectura** · 1 ciclo(s) de imports nuevo(s)
 - **dependencias** · 1 críticas y 13 altas
-- **configuración** · variable nueva sin documentar: NANOGPT_API_KEY
-- **configuración** · variable nueva sin documentar: DEEPSEEK_CIBERSAFE
-- **configuración** · variable nueva sin documentar: CODE_ETHICAL
-- **api** · 44 endpoint(s) nuevos, 0 retirados
+- **configuración** · variable nueva sin documentar: NANO_GPT_API_KEY
+- **configuración** · variable nueva sin documentar: CODE_MODELS_OPEN
+- **configuración** · variable nueva sin documentar: CODE_TERMINAL_SERVER_SOCKET
+- **configuración** · variable nueva sin documentar: CODE_MODEL_SEES
+- **api** · 20 endpoint(s) nuevos, 0 retirados
+- **campañas** · 6 archivos de código tocados por varios PR activos
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
 - **repos hijos** · agntia-iamotion: TOKEN_MISSING

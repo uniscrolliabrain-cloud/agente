@@ -1,8 +1,9 @@
 # Observabilidad de AgntiaPro
 
-## Último informe: [2026-12-30](2026-12-30/00-resumen-ejecutivo.md)
+## Último informe: [2026-12-31](2026-12-31/00-resumen-ejecutivo.md)
 
 ## Histórico centralizado
+- [2026-12-31](2026-12-31/README.md)
 - [2026-12-30](2026-12-30/README.md)
 - [2026-12-29](2026-12-29/README.md)
 - [2026-12-28](2026-12-28/README.md)
