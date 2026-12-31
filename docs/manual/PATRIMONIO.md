@@ -99,7 +99,7 @@ Un proyecto es una pieza de clase `proyecto`: no guarda nada aparte. La pantalla
 - **Proyectos ya escritos:** `clientes/<empresa>/proyectos/*.md`. Se ofrecen a quien dirige y se ponen con un toque. Después manda lo guardado en la app, no el archivo.
 - **Los de antes** (`/api/projects`) siguen donde estaban. La pantalla los ofrece y `proyecto_traer` hace uno nuevo con sus pasos.
 
-Pruebas: `tests/proyectos.test.ts` y `tests/proyectos-hablando.test.ts`.
+Pruebas: `tests/proyectos.test.ts`.
 
 ## Neo
 
