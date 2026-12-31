@@ -4,16 +4,17 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { STORY_MAX, readProfessional, readReport, saveStory, validateStory, type ProfessionalFile, type ReportFull, type ReportSummary, type WorkState } from "../../api/professionals";
 import { useAppBridge } from "../../lib/app-bridge";
+import { local, txt, txtDato } from "../../i18n";
 import type { Person } from "./model";
 import { Face } from "./Task";
 import { useSheet } from "./useSheet";
 
-const STATE: Record<WorkState, string> = { success: "Terminado", working: "En curso", failed: "No salió", queued: "En espera", scheduled: "Programado", other: "Pendiente" };
-const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se ha podido completar. Inténtalo otra vez.");
+const STATE: Record<WorkState, string> = { success: txt("Terminado"), working: txt("En curso"), failed: txt("No salió"), queued: txt("En espera"), scheduled: txt("Programado"), other: txt("Pendiente") };
+const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : txt("No se ha podido completar. Inténtalo otra vez."));
 
 const journeyLabel = (j: NonNullable<ProfessionalFile["journey"]>) => j.day === 0
-  ? `Empieza el ${new Date(`${j.start}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`
-  : j.day > j.days.length ? "Recorrido completo" : `Día ${j.day} de ${j.days.length}`;
+  ? txt("Empieza el {fecha}", { fecha: new Date(`${j.start}T12:00:00`).toLocaleDateString(local(), { day: "numeric", month: "long" }) })
+  : j.day > j.days.length ? txt("Recorrido completo") : txt("Día {dia} de {total}", { dia: j.day, total: j.days.length });
 
 export function ProfessionalSheet({ person, onClose }: { person: Person; onClose: () => void }) {
   const [file, setFile] = useState<ProfessionalFile | null>(null);
@@ -28,7 +29,7 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
   const story = file?.story;
   const bridge = useAppBridge();
   const dirty = editing && text.trim() !== (story?.draft ?? "");
-  const leave = () => { if (!busy && (!dirty || window.confirm("Tienes cambios sin guardar. ¿Cerrar la ficha?"))) onClose(); };
+  const leave = () => { if (!busy && (!dirty || window.confirm(txt("Tienes cambios sin guardar. ¿Cerrar la ficha?")))) onClose(); };
   useSheet(panel, leave);
 
   useEffect(() => {
@@ -58,71 +59,72 @@ export function ProfessionalSheet({ person, onClose }: { person: Person; onClose
     }
   }
   const pending = story && story.draft !== story.validated;
-  const status = !story || (!story.draft && !story.validated) ? "Sin escribir" : pending ? (story.validated ? "Cambios sin validar" : "Borrador") : "Validada";
+  const statusKey = !story || (!story.draft && !story.validated) ? "Sin escribir" : pending ? (story.validated ? "Cambios sin validar" : "Borrador") : "Validada";
+  const status = txtDato(statusKey);
 
   return createPortal(
     <div className="ag-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) leave(); }}>
       <div ref={panel} className="ag-sheet ag-file" role="dialog" aria-modal="true" aria-labelledby="ag-file-title" tabIndex={-1}>
-        <header><div className="ag-file-who"><Face person={person} size={64} /><div><h2 id="ag-file-title">{person.name}</h2><p>{file?.role ?? person.area}</p></div></div>
-          <button type="button" className="ag-x" aria-label="Cerrar" onClick={leave}><X size={19} /></button></header>
+        <header><div className="ag-file-who"><Face person={person} size={64} /><div><h2 id="ag-file-title">{person.name}</h2><p>{txtDato(file?.role ?? person.area)}</p></div></div>
+          <button type="button" className="ag-x" aria-label={txt("Cerrar")} onClick={leave}><X size={19} /></button></header>
         {error && <p className="ag-notice" role="alert">{error}</p>}
-        {!file && !error && <p className="ag-wait">Abriendo la ficha…</p>}
+        {!file && !error && <p className="ag-wait">{txt("Abriendo la ficha…")}</p>}
         {file && story && <>
-          {bridge && file.talk && <button type="button" className="ag-main" disabled={dirty} onClick={() => { onClose(); bridge.talk(file.talk!); }}>Hablar con {person.name}</button>}
+          {bridge && file.talk && <button type="button" className="ag-main" disabled={dirty} onClick={() => { onClose(); bridge.talk(file.talk!); }}>{txt("Hablar con {nombre}", { nombre: person.name })}</button>}
           <section>
-            <div className="ag-file-title"><h3>Su historia</h3><span data-ok={status === "Validada" || undefined}>{status}</span></div>
+            <div className="ag-file-title"><h3>{txt("Su historia")}</h3><span data-ok={statusKey === "Validada" || undefined}>{status}</span></div>
             {editing
-              ? <><textarea ref={area} value={text} maxLength={STORY_MAX} rows={14} onChange={(e) => setText(e.target.value)} aria-label={`Historia de ${person.name}`} placeholder="Quién es, qué defiende y cómo se relaciona con el equipo. Escríbela en primera persona." />
-                <small>{text.length.toLocaleString("es-ES")} de {STORY_MAX.toLocaleString("es-ES")} caracteres</small></>
-              : story.draft ? <p className="ag-story">{story.draft}</p> : <p className="ag-wait">Escribe quién es, qué defiende y cómo se relaciona con el equipo.</p>}
-            {pending && !editing && <p className="ag-wait">{person.name} la hará suya cuando la valides.</p>}
+              ? <><textarea ref={area} value={text} maxLength={STORY_MAX} rows={14} onChange={(e) => setText(e.target.value)} aria-label={txt("Historia de {nombre}", { nombre: person.name })} placeholder={txt("Quién es, qué defiende y cómo se relaciona con el equipo. Escríbela en primera persona.")} />
+                <small>{txt("{n} de {max} caracteres", { n: text.length.toLocaleString(local()), max: STORY_MAX.toLocaleString(local()) })}</small></>
+              : story.draft ? <p className="ag-story">{story.draft}</p> : <p className="ag-wait">{txt("Escribe quién es, qué defiende y cómo se relaciona con el equipo.")}</p>}
+            {pending && !editing && <p className="ag-wait">{txt("{nombre} la hará suya cuando la valides.", { nombre: person.name })}</p>}
             <div className="ag-file-actions">
               {editing
-                ? <><button type="button" className="ag-main" disabled={busy || !dirty} onClick={() => void run((f) => saveStory(person.id, f.story.version, text))}>Guardar borrador</button>
-                  <button type="button" className="ag-soft" disabled={busy} onClick={() => { setText(story.draft); setEditing(false); }}>Cancelar</button></>
-                : <>{pending && <button type="button" className="ag-main" disabled={busy} onClick={() => void run((f) => validateStory(person.id, f.story.version))}>Validar historia</button>}
-                  <button type="button" className="ag-soft" disabled={busy} onClick={() => setEditing(true)}>{story.draft ? "Editar" : "Escribir su historia"}</button></>}
+                ? <><button type="button" className="ag-main" disabled={busy || !dirty} onClick={() => void run((f) => saveStory(person.id, f.story.version, text))}>{txt("Guardar borrador")}</button>
+                  <button type="button" className="ag-soft" disabled={busy} onClick={() => { setText(story.draft); setEditing(false); }}>{txt("Cancelar")}</button></>
+                : <>{pending && <button type="button" className="ag-main" disabled={busy} onClick={() => void run((f) => validateStory(person.id, f.story.version))}>{txt("Validar historia")}</button>}
+                  <button type="button" className="ag-soft" disabled={busy} onClick={() => setEditing(true)}>{story.draft ? txt("Editar") : txt("Escribir su historia")}</button></>}
             </div>
           </section>
           {file.plan && file.plan.length > 0 && <section>
-            <div className="ag-file-title"><h3>Su día</h3><span>{file.plan.filter((i) => i.done).length} de {file.plan.length}</span></div>
-            <ul>{file.plan.map((i) => <li key={i.id}><strong>{i.title}</strong><span>{i.time}{i.done ? " · Marcada como hecha" : ""}</span></li>)}</ul>
+            <div className="ag-file-title"><h3>{txt("Su día")}</h3><span>{txt("{hechas} de {total}", { hechas: file.plan.filter((i) => i.done).length, total: file.plan.length })}</span></div>
+            <ul>{file.plan.map((i) => <li key={i.id}><strong>{i.title}</strong><span>{i.time}{i.done ? ` · ${txt("Marcada como hecha")}` : ""}</span></li>)}</ul>
           </section>}
           {file.journey && <section>
-            <div className="ag-file-title"><h3>Lo que quiere conseguir</h3><span>{journeyLabel(file.journey)}</span></div>
+            <div className="ag-file-title"><h3>{txt("Lo que quiere conseguir")}</h3><span>{journeyLabel(file.journey)}</span></div>
             <div className="ag-journey">{file.journey.days.map((d) => <details key={d.day} open={d.day === file.journey!.day}>
               <summary><b>{d.day}</b><span>{d.title}</span></summary><p>{d.text}</p></details>)}</div>
           </section>}
           {file.reports && <section>
-            <div className="ag-file-title"><h3>Informes</h3><span>{file.reports.today ? "Hoy" : new Date(`${file.reports.day}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span></div>
-            {file.reports.items.length === 0 ? <p className="ag-wait">Aún no hay informes de sprints.</p> : <ul>{file.reports.items.map((r) => {
+            <div className="ag-file-title"><h3>{txt("Informes")}</h3><span>{file.reports.today ? txt("Hoy") : new Date(`${file.reports.day}T12:00:00`).toLocaleDateString(local(), { day: "numeric", month: "long" })}</span></div>
+            {file.reports.items.length === 0 ? <p className="ag-wait">{txt("Aún no hay informes de sprints.")}</p> : <ul>{file.reports.items.map((r) => {
               const full = fullReports[r.id];
               return <li key={r.id}>
                 <strong>{r.title}</strong>
                 <span>{r.summary}</span>
-                {r.proposals.length > 0 && <div><small>Para decidir</small><ul>{r.proposals.map((p, i) => <li key={i}>{p}</li>)}</ul></div>}
-                {r.missing.length > 0 && <div><small>Falta</small><ul>{r.missing.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
-                <button type="button" className="ag-soft" aria-expanded={openReport === r.id} onClick={() => void toggleReport(r)}>{openReport === r.id ? "Cerrar informe" : "Ver informe completo"}</button>
+                {r.proposals.length > 0 && <div><small>{txt("Para decidir")}</small><ul>{r.proposals.map((p, i) => <li key={i}>{p}</li>)}</ul></div>}
+                {r.missing.length > 0 && <div><small>{txt("Falta")}</small><ul>{r.missing.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
+                <button type="button" className="ag-soft" aria-expanded={openReport === r.id} onClick={() => void toggleReport(r)}>{openReport === r.id ? txt("Cerrar informe") : txt("Ver informe completo")}</button>
                 {openReport === r.id && <div className="ag-report-full">
-                  {full === "loading" ? <p className="ag-wait">Abriendo el informe…</p> : full === "error" ? <p className="ag-notice">No se ha podido abrir el informe.</p> : full && <>
+                  {full === "loading" ? <p className="ag-wait">{txt("Abriendo el informe…")}</p> : full === "error" ? <p className="ag-notice">{txt("No se ha podido abrir el informe.")}</p> : full && <>
                     <p>{full.summary}</p>
-                    {full.hallazgos.length > 0 && <><small>Hallazgos</small><ul>{full.hallazgos.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
+                    {full.hallazgos.length > 0 && <><small>{txt("Hallazgos")}</small><ul>{full.hallazgos.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
                     {full.entregables.map((e, i) => <div key={i}><small>{e.nombre}</small><p>{e.contenido}</p></div>)}
-                    {full.proposals.length > 0 && <><small>Para decidir</small><ul>{full.proposals.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
-                    {full.missing.length > 0 && <><small>Falta</small><ul>{full.missing.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
+                    {full.proposals.length > 0 && <><small>{txt("Para decidir")}</small><ul>{full.proposals.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
+                    {full.missing.length > 0 && <><small>{txt("Falta")}</small><ul>{full.missing.map((f, i) => <li key={i}>{f}</li>)}</ul></>}
                   </>}
                 </div>}
               </li>;
             })}</ul>}
           </section>}
-          {file.company && <section><h3>Qué sabe de tu empresa</h3>
-            {file.company.length ? <div className="ag-journey ag-known">{file.company.map((k) => k.known ? <details key={k.id}><summary><span>{k.title}</span></summary><p>{k.known}</p></details> : <div key={k.id}><span>{k.title}</span><small>Aún no se lo has contado</small></div>)}</div>
-              : <p className="ag-wait">Cuéntaselo en Mi Empresa y lo tendrá en cuenta.</p>}
-            {bridge && file.company.some((k) => !k.known) && <div className="ag-file-actions"><button type="button" className="ag-soft" disabled={dirty} onClick={() => { onClose(); bridge.openCompany(); }}>Contárselo en Mi Empresa</button></div>}</section>}
-          <section><h3>Cómo trabaja</h3>
-            {file.procedures.length ? <div className="ag-journey ag-known">{file.procedures.map((p) => <details key={p.id}><summary><span>{p.name}</span>{!p.active && <small>En pausa</small>}</summary><p>{p.description}</p></details>)}</div> : <p className="ag-wait">Todavía no tiene procedimientos asignados.</p>}</section>
-          <section><h3>Qué ha hecho</h3>
-            {file.work.length ? <ul>{file.work.map((w) => <li key={w.id}><strong>{w.title}</strong><span>{STATE[w.state]} · {new Date(w.at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span></li>)}</ul> : <p className="ag-wait">Aún no hay trabajos registrados.</p>}</section>
+          {file.company && <section><h3>{txt("Qué sabe de tu empresa")}</h3>
+            {file.company.length ? <div className="ag-journey ag-known">{file.company.map((k) => k.known ? <details key={k.id}><summary><span>{k.title}</span></summary><p>{k.known}</p></details> : <div key={k.id}><span>{k.title}</span><small>{txt("Aún no se lo has contado")}</small></div>)}</div>
+              : <p className="ag-wait">{txt("Cuéntaselo en Mi Empresa y lo tendrá en cuenta.")}</p>}
+            {bridge && file.company.some((k) => !k.known) && <div className="ag-file-actions"><button type="button" className="ag-soft" disabled={dirty} onClick={() => { onClose(); bridge.openCompany(); }}>{txt("Contárselo en Mi Empresa")}</button></div>}</section>}
+          <section><h3>{txt("Cómo trabaja")}</h3>
+            {file.procedures.length ? <div className="ag-journey ag-known">{file.procedures.map((p) => <details key={p.id}><summary><span>{p.name}</span>{!p.active && <small>{txt("En pausa")}</small>}</summary><p>{p.description}</p></details>)}</div> : <p className="ag-wait">{txt("Todavía no tiene procedimientos asignados.")}</p>}</section>
+          <section><h3>{txt("Qué ha hecho")}</h3>
+            {file.work.length ? <ul>{file.work.map((w) => <li key={w.id}><strong>{w.title}</strong><span>{STATE[w.state]} · {new Date(w.at).toLocaleDateString(local(), { day: "numeric", month: "long" })}</span></li>)}</ul> : <p className="ag-wait">{txt("Aún no hay trabajos registrados.")}</p>}</section>
         </>}
       </div>
     </div>, document.body);

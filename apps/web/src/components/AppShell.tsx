@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import DesktopChatDock from "./DesktopChatDock";
+import { txt } from "../i18n";
 
 interface Props {
   sidebar: ReactNode;
@@ -48,14 +49,14 @@ export default function AppShell({
       <button
         type="button"
         className="shell__backdrop"
-        aria-label="Cerrar menú"
+        aria-label={txt("Cerrar menú")}
         onClick={onCloseMobile}
       />
       <aside className="shell__left">
         <button
           type="button"
           className="shell__mobile-close"
-          aria-label="Cerrar menú"
+          aria-label={txt("Cerrar menú")}
           onClick={onCloseMobile}
         >
           <X size={16} aria-hidden="true" />

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Feather, Check, ChevronDown, Menu, Search, Settings, SquarePen } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
 import KnowledgeCamera from "./KnowledgeCamera";
+import { txt, txtDato } from "../i18n";
 
 interface Props {
   status: "ok" | "working" | "offline";
@@ -59,7 +60,7 @@ export default function TopBarV2({
     try {
       await onSwitchCompany(tenantId);
     } catch (error) {
-      setSwitchError(error instanceof Error ? error.message : "No se pudo cambiar de empresa");
+      setSwitchError(error instanceof Error ? error.message : txt("No se pudo cambiar de empresa"));
       setSwitching(null);
     }
   };
@@ -74,7 +75,7 @@ export default function TopBarV2({
             type="button"
             className="v2-topbar-menu"
             onClick={onOpenMenu}
-            aria-label="Abrir menú"
+            aria-label={txt("Abrir menú")}
           >
             <Menu size={17} />
           </button>
@@ -86,15 +87,15 @@ export default function TopBarV2({
               className="v2-status-pill v2-company-trigger"
               aria-haspopup="listbox"
               aria-expanded={open}
-              aria-label={`Empresa activa: ${contextLabel}. Cambiar de empresa`}
+              aria-label={txt("Empresa activa: {empresa}. Cambiar de empresa", { empresa: contextLabel })}
               onClick={() => setOpen((value) => !value)}
             >
               <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
-              <span className="v2-status-label">{contextLabel}<span className="v2-status-state"> · {statusLabel}</span></span>
+              <span className="v2-status-label">{contextLabel}<span className="v2-status-state"> · {txtDato(statusLabel)}</span></span>
               <ChevronDown size={14} aria-hidden="true" />
             </button>
             {open && (
-              <div className="v2-company-menu" role="listbox" aria-label="Tus empresas">
+              <div className="v2-company-menu" role="listbox" aria-label={txt("Tus empresas")}>
                 {companies.map((company) => (
                   <button
                     key={company.tenantId}
@@ -106,7 +107,7 @@ export default function TopBarV2({
                   >
                     <span>{company.displayName}</span>
                     {company.tenantId === activeTenantId && <Check size={14} aria-hidden="true" />}
-                    {switching === company.tenantId && <small>Cambiando…</small>}
+                    {switching === company.tenantId && <small>{txt("Cambiando…")}</small>}
                   </button>
                 ))}
                 {switchError && <p role="alert">{switchError}</p>}
@@ -116,24 +117,24 @@ export default function TopBarV2({
         ) : (
           <span className="v2-status-pill">
             <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
-            <span className="v2-status-label">{contextLabel}<span className="v2-status-state"> · {statusLabel}</span></span>
+            <span className="v2-status-label">{contextLabel}<span className="v2-status-state"> · {txtDato(statusLabel)}</span></span>
           </span>
         )}
       </div>
       <div className="v2-topbar-right">
         <NotificationsDropdown />
-        <button className="v2-search-pill" onClick={onOpenPalette} aria-label="Buscar">
+        <button className="v2-search-pill" onClick={onOpenPalette} aria-label={txt("Buscar")}>
           <Search size={14} />
-          <span className="v2-topbar-action-label">Buscar</span>
+          <span className="v2-topbar-action-label">{txt("Buscar")}</span>
           <span className="v2-search-kbd">⌘K</span>
         </button>
-        <button className="v2-btn-new" onClick={onNewChat} aria-label="Nuevo chat">
+        <button className="v2-btn-new" onClick={onNewChat} aria-label={txt("Nuevo chat")}>
           <SquarePen size={18} aria-hidden="true" />
-          <span className="v2-topbar-action-label">Nuevo chat</span>
+          <span className="v2-topbar-action-label">{txt("Nuevo chat")}</span>
         </button>
         <KnowledgeCamera />
-        {onOpenElia && <button type="button" className="v2-topbar-gear" onClick={onOpenElia} aria-label="Preguntar a Elia" title="Preguntar a Elia"><Feather size={19} aria-hidden="true" /></button>}
-        <button type="button" className="v2-topbar-gear" onClick={onOpenSettings} aria-label="Ajustes" title="Ajustes">
+        {onOpenElia && <button type="button" className="v2-topbar-gear" onClick={onOpenElia} aria-label={txt("Preguntar a Elia")} title={txt("Preguntar a Elia")}><Feather size={19} aria-hidden="true" /></button>}
+        <button type="button" className="v2-topbar-gear" onClick={onOpenSettings} aria-label={txt("Ajustes")} title={txt("Ajustes")}>
           <Settings size={20} aria-hidden="true" />
         </button>
       </div>

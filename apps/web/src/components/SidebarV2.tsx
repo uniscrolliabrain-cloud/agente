@@ -40,6 +40,7 @@ import FilaAgentes from "./FilaAgentes";
 import { MI_EMPRESA } from "./mi-empresa";
 import type { ModuloId } from "@agente/domain/fichas";
 import type { ModeloAppId } from "@agente/domain/modelos-chat";
+import { txt, txtDato } from "../i18n";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
@@ -136,32 +137,32 @@ function readChatOrder(): string[] {
 
 const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] = [
   // COMMAND_CENTER_VIEW_V1 - la entrada que abre la empresa al arrancar.
-  { id: "today", label: "Centro de mando", icon: Gauge },
-  { id: "command-studio", label: "Estudio", icon: PanelsTopLeft },
+  { id: "today", label: txt("Centro de mando"), icon: Gauge },
+  { id: "command-studio", label: txt("Estudio"), icon: PanelsTopLeft },
   { id: "chat", label: "Chat", icon: MessageSquareText },
   { id: "agenda", label: "Agenda", icon: CalendarDays },
   // ESPACIO_V1 - la página de cada persona con su cuenta. Drive, documentos, hojas, PDF y correo van arriba, en «Mi espacio».
-  { id: "perfil", label: "Perfil y cuenta", icon: CircleUserRound },
+  { id: "perfil", label: txt("Perfil y cuenta"), icon: CircleUserRound },
   // WORLD_STUDIO_V1 - Agntia World Studio, la pantalla de Lucas.
   { id: "gaming", label: "Gaming", icon: Gamepad2 },
   // ELIA_V1 - la charla con Elia, que vive en ese mundo.
   { id: "elia", label: "Elia", icon: Feather },
-  { id: "tasks", label: "Tareas", icon: LayoutDashboard },
-  { id: "whatsapp", label: "Comunicación", icon: MessageCircle },
-  { id: "documents", label: "Archivos de la empresa", icon: Files },
-  { id: "memory", label: "Conocimiento", icon: Brain },
-  { id: "projects", label: "Proyectos", icon: FolderKanban },
-  { id: "control-center", label: "Centro de control", icon: Activity },
-  { id: "operations", label: "Operaciones", icon: ClipboardList },
+  { id: "tasks", label: txt("Tareas"), icon: LayoutDashboard },
+  { id: "whatsapp", label: txt("Comunicación"), icon: MessageCircle },
+  { id: "documents", label: txt("Archivos de la empresa"), icon: Files },
+  { id: "memory", label: txt("Conocimiento"), icon: Brain },
+  { id: "projects", label: txt("Proyectos"), icon: FolderKanban },
+  { id: "control-center", label: txt("Centro de control"), icon: Activity },
+  { id: "operations", label: txt("Operaciones"), icon: ClipboardList },
   // TEAM_VIEW_V1 - personas y agentes IA en la misma pantalla.
-  { id: "team", label: "Equipo", icon: Users },
+  { id: "team", label: txt("Equipo"), icon: Users },
   // WS_UI_SIDEBAR_ITEM_V1
   { id: "workspace", label: "Workspaces", icon: PanelsTopLeft },
   // COMMAND_CENTER_VIEW_V1 - la analitica del tenant, separada del centro de mando.
-  { id: "centro-mando", label: "Analítica", icon: BarChart3 },
+  { id: "centro-mando", label: txt("Analítica"), icon: BarChart3 },
 ];
 
-const FIXED = [["espacio", "Mi espacio", MI_ESPACIO], ["empresa", "Mi empresa", MI_EMPRESA]] as const;
+const FIXED = [["espacio", txt("Mi espacio"), MI_ESPACIO], ["empresa", txt("Mi empresa"), MI_EMPRESA]] as const;
 
 export default function SidebarV2({
   preferenceOwner,
@@ -192,11 +193,11 @@ export default function SidebarV2({
   // DEMO_VIEWS_V1 - Apps solo aparece cuando el clon inyecta su workspace.
   const demoItems: { id: AppView; label: string; icon: typeof MessageSquareText }[] = [
     ...(showApps ? [{ id: "apps" as const, label: "Apps", icon: LayoutGrid }] : []),
-    ...(showFormation ? [{ id: "formation" as const, label: "Formación", icon: GraduationCap }] : []),
+    ...(showFormation ? [{ id: "formation" as const, label: txt("Formación"), icon: GraduationCap }] : []),
   ];
   const primary = (
     hideLegacyViews ? PRIMARY.filter((item) => !LEGACY_VIEWS.includes(item.id)) : PRIMARY
-  ).map((item) => (item.id === "projects" && projectsLabel ? { ...item, label: projectsLabel } : item));
+  ).map((item) => (item.id === "projects" && projectsLabel ? { ...item, label: txtDato(projectsLabel) } : item));
   const navItems: { id: AppView; label: string; icon: typeof MessageSquareText }[] = [
     ...primary.slice(0, 2),
     ...demoItems,
@@ -337,10 +338,10 @@ export default function SidebarV2({
         {!collapsed && onOpenPalette && (
           <div className="v2-sidebar-head">
             <button type="button" className="v2-sidebar-search" onClick={onOpenPalette}>
-              <Search size={17} aria-hidden="true" /> Buscar
+              <Search size={17} aria-hidden="true" /> {txt("Buscar")}
             </button>
             {onNewChat && (
-              <button type="button" className="v2-sidebar-new" onClick={onNewChat} aria-label="Nueva conversación" title="Nueva conversación">
+              <button type="button" className="v2-sidebar-new" onClick={onNewChat} aria-label={txt("Nueva conversación")} title={txt("Nueva conversación")}>
                 <Plus size={19} aria-hidden="true" />
               </button>
             )}
@@ -351,11 +352,11 @@ export default function SidebarV2({
           <div className="v2-demo-notice" role="status">
             <span className="v2-demo-dot" aria-hidden="true" />
             <div style={{ minWidth: 0 }}>
-              <div className="v2-demo-title">Tenant demo · Interfaz</div>
-              <div className="v2-demo-sub">Datos sintéticos</div>
+              <div className="v2-demo-title">{txt("Tenant demo · Interfaz")}</div>
+              <div className="v2-demo-sub">{txt("Datos sintéticos")}</div>
             </div>
             <button type="button" className="v2-demo-exit" onClick={demo.onExit}>
-              Salir
+              {txt("Salir")}
             </button>
           </div>
         )}
@@ -363,7 +364,7 @@ export default function SidebarV2({
         <nav
           className="v2-sidebar-nav"
           data-reorder={reorderableNav ? "true" : undefined}
-          aria-label="Principal"
+          aria-label={txt("Principal")}
           aria-describedby={reorderableNav ? "v2-nav-order-help" : undefined}
         >
           {/* MI_ESPACIO_V1 - grupos fijos, siempre arriba: cada uno se pliega y se ordena por dentro. */}
@@ -430,7 +431,7 @@ export default function SidebarV2({
               className={`v2-nav-item ${activeView === "users" ? "active" : ""}`}
               onClick={(event) => {
                 if (collapsed) {
-                  pinTip("Usuarios", event.currentTarget);
+                  pinTip(txt("Usuarios"), event.currentTarget);
                   return;
                 }
                 onSelectView("users");
@@ -438,13 +439,13 @@ export default function SidebarV2({
               onDoubleClick={() => {
                 if (collapsed) openFromRail("users");
               }}
-              onMouseEnter={showTip("Usuarios")}
+              onMouseEnter={showTip(txt("Usuarios"))}
               onMouseLeave={hideTip}
-              aria-label={collapsed ? "Usuarios" : undefined}
+              aria-label={collapsed ? txt("Usuarios") : undefined}
             >
               <span className="v2-nav-main">
                 <UserCog className="v2-nav-icon" />
-                {!collapsed && <span className="v2-nav-label">Usuarios</span>}
+                {!collapsed && <span className="v2-nav-label">{txt("Usuarios")}</span>}
               </span>
             </button>
           )}
@@ -482,21 +483,21 @@ export default function SidebarV2({
           type="button"
           className="v2-foot-btn"
           onClick={onOpenSettings}
-          onMouseEnter={showTip("Ajustes")}
+          onMouseEnter={showTip(txt("Ajustes"))}
           onMouseLeave={hideTip}
-          aria-label="Ajustes y cuenta"
+          aria-label={txt("Ajustes y cuenta")}
         >
           <Settings size={20} aria-hidden="true" />
-          {!collapsed && <span>Ajustes</span>}
+          {!collapsed && <span>{txt("Ajustes")}</span>}
         </button>
         {onToggleCollapsed && (
           <button
             type="button"
             className="v2-foot-btn v2-foot-btn--fold"
             onClick={onToggleCollapsed}
-            aria-label={collapsed ? "Desplegar menú" : "Plegar menú"}
+            aria-label={collapsed ? txt("Desplegar menú") : txt("Plegar menú")}
             aria-expanded={!collapsed}
-            title={collapsed ? "Desplegar menú" : "Plegar menú"}
+            title={collapsed ? txt("Desplegar menú") : txt("Plegar menú")}
           >
             {collapsed ? <ChevronsRight size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
           </button>
@@ -505,7 +506,7 @@ export default function SidebarV2({
 
       {(navOver || chatsOver) && (
         <div className="split-drop" style={dropStyle} aria-hidden="true">
-          <span>Suelta para dividir la pantalla</span>
+          <span>{txt("Suelta para dividir la pantalla")}</span>
         </div>
       )}
 
@@ -523,7 +524,7 @@ export default function SidebarV2({
       {reorderableNav && (
         <>
           <span id="v2-nav-order-help" className="sr-only">
-            Mantén pulsado un elemento del menú y arrástralo para reordenarlo. Con teclado, Alt y flechas arriba o abajo.
+            {txt("Mantén pulsado un elemento del menú y arrástralo para reordenarlo. Con teclado, Alt y flechas arriba o abajo.")}
           </span>
           <span className="sr-only" role="status" aria-live="polite">
             {navOrder.announce}

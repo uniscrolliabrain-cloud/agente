@@ -5,6 +5,7 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type Ref } f
 import { BrandMark } from "./BrandMark";
 import { House, LayoutGrid, ListChecks, MessageCircle } from "lucide-react";
 import type { AppView } from "./SidebarV2";
+import { txt } from "../i18n";
 
 interface Props {
   activeView: AppView;
@@ -69,10 +70,10 @@ function useJoystick(onJoystick?: (direction: JoystickDirection) => void) {
 }
 
 const ITEMS = [
-  { id: "today", label: "Inicio", icon: House },
+  { id: "today", label: txt("Inicio"), icon: House },
   { id: "apps", label: "Apps", icon: LayoutGrid },
-  { id: "whatsapp", label: "Mensajes", icon: MessageCircle },
-  { id: "tasks", label: "Tareas", icon: ListChecks },
+  { id: "whatsapp", label: txt("Mensajes"), icon: MessageCircle },
+  { id: "tasks", label: txt("Tareas"), icon: ListChecks },
 ] as const;
 
 /** Marca <html data-keyboard> mientras se escribe en un campo de texto (teclado del móvil abierto). */
@@ -106,7 +107,7 @@ export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, 
     </button>
   );
   return (
-    <nav className="mnav" aria-label="Navegación principal">
+    <nav className="mnav" aria-label={txt("Navegación principal")}>
       {ITEMS.slice(0, 2).map(item)}
       <button
         type="button"
@@ -115,7 +116,7 @@ export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, 
         onClick={() => { if (!joystick.consumeGesture()) onToggleChat(); }}
         {...joystick.handlers}
         style={onJoystick ? { touchAction: "none" } : undefined}
-        aria-label={chatOpen ? `Cerrar chat con ${name}` : chatVisible ? `Escribir a ${name}` : `Hablar con ${name}`}
+        aria-label={chatOpen ? txt("Cerrar chat con {nombre}", { nombre: name }) : chatVisible ? txt("Escribir a {nombre}", { nombre: name }) : txt("Hablar con {nombre}", { nombre: name })}
         aria-expanded={chatVisible ? undefined : chatOpen}
         aria-current={chatVisible ? "page" : undefined}
       >
