@@ -1,6 +1,7 @@
 // Codex is the only coding engine. It talks to OpenRouter through the
 // Responses API with the scoped AGNTIA_CODE credential.
 import { ETHICAL_INSTRUCTIONS, ETHICAL_MODEL } from "./ethical-hacker.ts";
+import { JUEGO_INSTRUCTIONS } from "./juego/instrucciones.ts";
 const modelPattern = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/;
 // Codex is not a CLI flag dialect: the trusted CLI speaks the official App
 // Server protocol and consumes its fixed model argument only.
@@ -40,14 +41,17 @@ export function codexEthicalArguments(source:NodeJS.ProcessEnv):string[]{
  return ["-c",`mcp_servers.experto.url="${base}/engine-tools/experto-mcp"`,"-c",'mcp_servers.experto.bearer_token_env_var="CODE_TOOL_TOKEN"',
   "-c","mcp_servers.experto.tool_timeout_sec=120","-c","developer_instructions="+JSON.stringify(ETHICAL_INSTRUCTIONS)];
 }
-export function codexAppServerArguments(model:string):string[]{
+/** JUEGO_CAJA_V1 - en la caja de un juego: solo sus instrucciones. Sin navegador ni herramientas del puente. */
+export const codexJuegoArguments=():string[]=>["-c",'web_search="disabled"',"-c","developer_instructions="+JSON.stringify(JUEGO_INSTRUCTIONS)];
+/** `base`: la caja de un juego no tiene red y habla con el modelo por su enchufe. */
+export function codexAppServerArguments(model:string,base="https://openrouter.ai/api/v1"):string[]{
  if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
  return [
   "app-server",
   "-c",'model_provider="openrouter"',
   "-c",`model="${model}"`,
   "-c",'model_providers.openrouter.name="OpenRouter"',
-  "-c",'model_providers.openrouter.base_url="https://openrouter.ai/api/v1"',
+  "-c",`model_providers.openrouter.base_url="${base}"`,
   "-c",'model_providers.openrouter.wire_api="responses"',
   "-c",'model_providers.openrouter.auth.command="sh"',
   "-c",'model_providers.openrouter.auth.args=["-c", "printf %s \\"$AGNTIA_CODE\\""]',
@@ -55,7 +59,7 @@ export function codexAppServerArguments(model:string):string[]{
 }
 // Do not forward the founder's infrastructure credentials to coding children.
 // This is environment minimization, NOT isolation against same-UID processes.
-const allowed=new Set(["PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TERM","TMPDIR","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_STATE_HOME","XDG_CACHE_HOME","COREPACK_HOME","PNPM_HOME","CODE_STATE_ROOT","CODE_REPOS_ROOT","CODE_TMUX_SOCKET","CODE_SANDBOX_REQUIRED","CODE_SANDBOX_LAUNCHER"]);
+const allowed=new Set(["PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TERM","TMPDIR","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_STATE_HOME","XDG_CACHE_HOME","COREPACK_HOME","PNPM_HOME","CODE_STATE_ROOT","CODE_REPOS_ROOT","CODE_TMUX_SOCKET","CODE_SANDBOX_REQUIRED","CODE_SANDBOX_LAUNCHER","CODE_JUEGO","CODE_CAJA","CODE_APP_ROOT","CODE_JUEGO_CABLE"]);
 export function codingEnvironment(source:NodeJS.ProcessEnv):NodeJS.ProcessEnv{
  const result:NodeJS.ProcessEnv={};
  for(const [key,value] of Object.entries(source))if(allowed.has(key)&&value!==undefined)result[key]=value;

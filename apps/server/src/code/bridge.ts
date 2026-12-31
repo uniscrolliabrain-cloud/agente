@@ -11,6 +11,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { CodeJournal } from "./cognition/journal.ts";
 import { sessionWorktree } from "./worktree.ts";
+import { carpetaDelJuego } from "./juego/carpeta.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { replayCodeOutput } from "./output.ts";
 import { NOTICE_PREFIX, TerminalControl, type TerminalRun } from "./terminal-control.ts";
@@ -93,6 +94,8 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
   const cancelSprint=()=>{
     if(sprint?.status==="running") {sprint.cancelled=true;active?.child.kill("SIGTERM");}
   };
+  // JUEGO_CAJA_V1 - este puente es el de una persona del espacio de juegos (juego/cajas.ts).
+  const juego=process.env.CODE_JUEGO==="1";
   let policyBusy = false;
   let lastExit: { sessionId: string; runId: string; code: number | null; signal: string | null; timing?: RunTiming } | undefined;
   const runMaxMs = boundedMs(process.env.CODE_RUN_MAX_MS, 30 * 60_000, 60_000, 4 * 3600_000);
@@ -277,7 +280,10 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||(t.model===ETHICAL_MODEL)!==(model===ETHICAL_MODEL)))return {error:"chat_binding_mismatch",status:409 as const};
       const useWorktree=process.env.CODE_SESSION_WORKTREES==="1";
       let cwd: string;
-      if(useWorktree){
+      if(juego){
+        try {cwd=await carpetaDelJuego(root,x.sessionId,history.length===0);}
+        catch {return {error:"code_worktree_unavailable",status:409 as const};}
+      }else if(useWorktree){
         const base=process.env.CODE_ALLOWED_CHECKOUT;
         if(!base)return {error:"code_worktree_base_missing",status:503 as const};
         try {cwd=await sessionWorktree(root,base,x.sessionId,history.length===0);}
@@ -310,7 +316,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
         } catch {return {error:"code_attachment_invalid",status:409 as const};}
       }
       const sees=modelSees(engineModel(model))||Boolean((await abiertos?.busca(model))?.ve);
-      const withTerminals=!ethical&&await terminalsEnabled(),withVideo=!ethical&&Boolean(video),withEstudio=!ethical&&Boolean(estudio);
+      const withTerminals=!ethical&&!juego&&await terminalsEnabled(),withVideo=!ethical&&Boolean(video),withEstudio=!ethical&&Boolean(estudio);
       // Informacion para este turno; en el historial queda solo lo que escribio el fundador.
       const context=withTerminals?await terminalControl!.context(x.terminalId).catch(()=>"[Terminales] Ahora mismo no se pueden leer."):"";
       const videoContext=withVideo?await video!.context(x.videoId).catch(()=>"[Video] Ahora mismo no se puede leer el montaje."):"";
@@ -376,7 +382,7 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       try{
         const initial=x.prompt;
         firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
-        launch(initial+(context?"\n\n"+context:"")+(videoContext?"\n\n"+videoContext:"")+(estudioContext?"\n\n"+estudioContext:"")+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){throw e;}
+        launch(initial+(context?"\n\n"+context:"")+(videoContext?"\n\n"+videoContext:"")+(estudioContext?"\n\n"+estudioContext:"")+(juego?"":"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox."),firstTurn.id);}catch(e){throw e;}
       return {runId:firstTurn.id};
   };
   app.post("/runs", async c => {

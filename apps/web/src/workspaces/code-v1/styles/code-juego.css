@@ -1,0 +1,13 @@
+/* Agntia Code dentro de El Mundo: a oscuras, como todo ese espacio. Fuera de allí no cambia nada. */
+.agcode-shell[data-juego] { color-scheme: dark; background: #0d0a17; color: #f1edfb; }
+.agcode-shell[data-juego] :is(h1, h2, strong, .agcode-md-heading) { color: #f7f3ff; }
+.agcode-shell[data-juego] .agcode-rail { background: #120e20; border-color: #2a2340; }
+.agcode-shell[data-juego] .agcode-top { background: linear-gradient(#0d0a17 55%, #0d0a1700); } .agcode-shell[data-juego] .agcode-top[data-quiet=true] { background: transparent; }
+.agcode-shell[data-juego] .agcode-top .agcode-icon { background: #0d0a17; color: #f1edfb; } .agcode-shell[data-juego] .agcode-top[data-quiet=true] .agcode-icon { background: transparent; }
+.agcode-shell[data-juego] :is(.agcode-card, .agcode-composer, .agcode-plus-menu) { background: #171228; border-color: #352c50; color: inherit; box-shadow: none; }
+.agcode-shell[data-juego] .agcode-composer textarea { background: transparent; color: inherit; } .agcode-shell[data-juego] .agcode-composer textarea::placeholder { color: #9d93b8; }
+.agcode-shell[data-juego] .agcode-message { background: #2c2150; color: #f1edfb; }
+.agcode-shell[data-juego] :is(.agcode-muted, .agcode-thinking, .agcode-attachment, .agcode-nav strong, small) { color: #b9b0d2; }
+.agcode-shell[data-juego] .agcode-nav button[aria-current=page], .agcode-shell[data-juego] .agcode-plus-menu button:hover, .agcode-shell[data-juego] .agcode-nav button:hover { background: #251c40; color: #fff; }
+.agcode-shell[data-juego] :is(.agcode-context > *, .agcode-notice, .agcode-connection button) { background: #251c40; color: #d9ccff; } .agcode-shell[data-juego] .agcode-context button { color: #d9ccff; }
+.agcode-shell[data-juego] .agcode-bottom { background: #0d0a17; }

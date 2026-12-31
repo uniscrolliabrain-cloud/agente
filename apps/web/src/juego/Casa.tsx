@@ -11,6 +11,7 @@ import { BrandMark } from "../components/BrandMark";
 import type { CallMode } from "../lib/call";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
 import { ComoSon, CrearJuego, Familia, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
+import { JuegosDelMundo } from "./Jugar";
 import Musica from "./Musica";
 import { dictating } from "../ux/speech-recognition";
 import { Cara, CARAS, Globo } from "./Piezas";
@@ -170,6 +171,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
         <button type="button" onClick={() => ir("crear")}><span><Hammer size={22} aria-hidden="true" /></span><div><b>Crear juego</b><small>Para Roblox, con código</small></div><ChevronRight size={18} aria-hidden="true" /></button>
         <button type="button" data-verde onClick={() => ir("codigo")}><span><CodeXml size={22} aria-hidden="true" /></span><div><b>Agente coding</b><small>Agntia Code</small></div><ChevronRight size={18} aria-hidden="true" /></button>
       </div>
+      <JuegosDelMundo />
       {tarjetas(1, 2)}
       <h2 className="jg-titulo">Tus agentes</h2>
       <div className="jg-dos">{agente("maya", "COLE", Sparkles, "Hablar", () => hablar("maya"), Send)}{agente("gonzo", "CÓDIGO", CodeXml, "Hablar", () => hablar("gonzo"), Send)}</div>

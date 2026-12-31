@@ -149,6 +149,7 @@
   "apps/computer": "Computer: máquina aislada donde los agentes y Agntia Code ejecutan cosas.",
   "apps/server/src": "Entrada del servidor: montaje, configuración, base de datos, usuarios y las rutas que usa la app.",
   "apps/server/src/alerts": "Alertas de la empresa y cuándo saltan.",
+  "apps/server/src/code/juego": "Agntia Code de El Mundo: una caja por persona, sus juegos, su salida al modelo y su tope.",
   "apps/server/src/code": "Agntia Code: el puente entre la app y el Computer donde se programa.",
   "apps/server/src/code/cognition": "Contexto y diario propios de Agntia Code.",
   "apps/server/src/demo": "Demostración sin llaves reales.",

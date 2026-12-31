@@ -68,16 +68,42 @@ La cara es un retrato que dibuja el propio aparato (`CARA_VIVA_V1`, `apps/web/sr
 
 Los avisos salen en la campana de la portada y en «Los chats de todos», solo a quien dirige. Tocar uno abre su chat y lo da por leído (`POST /api/juego/casa/avisos/:id/leido`).
 
-## Agntia Code
+## Agntia Code (`CODE_JUEGO_V2`)
 
-Necesita **su propio puente**: otro proceso, con otro usuario del sistema, su carpeta y su llave. El del fundador incluye una terminal con el código y las claves de Agntia, así que nunca se usa como reserva: sin estas dos variables, Agntia Code responde 503 en este espacio.
+Se piensa con Gonzo, se copia su encargo y se pega en «Código». Agntia Code construye el juego y se juega en El Mundo. No sirve para otra cosa.
 
-| Variable | Qué es |
+Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, tampoco quien dirige. Un juego lo ven los demás si su dueño pulsa «Hacer público»; entonces sale una copia de esa versión en la portada de quien tenga cuenta aquí.
+
+| Pieza | Qué hace |
 |---|---|
-| `CODE_BRIDGE_URL_JUEGO` | Dirección del puente en esta máquina, `http://127.0.0.1:PUERTO`. Distinta de `CODE_BRIDGE_URL` |
-| `CODE_BRIDGE_TOKEN_JUEGO` | Su llave. Distinta de `CODE_BRIDGE_TOKEN` |
+| `apps/server/src/juego-code.ts` | El portero y las rutas. Antes de construir pasa el cuidado de siempre y luego una pregunta al modelo: ¿es un juego? Si no lo es, o si no se puede comprobar, no pasa y no gasta. Los juegos van en `/api/juego/juegos` |
+| `apps/server/src/code/juego/cajas.ts` | El reparto: una caja por persona, con su puente, su carpeta, su terminal y su tope. La persona la dice la app con `x-persona`, nunca el navegador |
+| `apps/computer/code-sandbox-juego.sh` | La caja: sin red, sin llaves, sin ver otro juego ni a otra persona |
+| `apps/server/src/code/juego/modelo.ts` | La única salida: lleva lo que se pide al modelo con la llave puesta fuera, a los modelos de la lista, y suma lo gastado |
+| `apps/server/src/code/juego/carpeta.ts` | Los juegos: un solo `index.html`, con doce versiones guardadas fuera de la caja |
+| `/juego-marco` y `apps/web/src/juego/Jugar.tsx` | Donde se juega: un marco sin sesión, sin internet y sin nada de la app |
 
-El programa rechaza una dirección o una llave repetidas, pero no puede saber con qué usuario corre el otro puente: eso se comprueba en el servidor.
+Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Escribir en un terminal, solo quien dirige y en su propia caja. No hay Estudio, vídeo, fotos, voz ni elección de modelo.
+
+Ante un peligro contesta el servidor y avisa en la campana de quien dirige, sin copiar lo escrito.
+
+Necesita **su propio contenedor**, con la misma imagen que Agntia Code (`apps/computer/Dockerfile.code-service`), otro disco, otra llave y el programa `/usr/local/bin/coder-juego`. Nunca se usa el del fundador como reserva: sin estas dos variables en la app, responde 503, el botón dice «Todavía no conectado» y Gonzo sigue escribiendo los scripts como antes.
+
+| Variable de la app | Qué es |
+|---|---|
+| `CODE_BRIDGE_URL_JUEGO` | Dirección en esta máquina, `http://127.0.0.1:PUERTO`. Distinta de `CODE_BRIDGE_URL` |
+| `CODE_BRIDGE_TOKEN_JUEGO` | Su llave, de 32 letras o más. Distinta de `CODE_BRIDGE_TOKEN` |
+
+| Variable del contenedor | Qué es |
+|---|---|
+| `CODE_BRIDGE_TOKEN` | La misma que `CODE_BRIDGE_TOKEN_JUEGO` |
+| `AGNTIA_CODE` | Una llave de OpenRouter solo para esto, con su límite diario puesto en OpenRouter |
+| `CODE_JUEGO_TOPE_USD` | Dólares al día por persona. Si falta, 2 |
+| `CODE_OPENROUTER_MODELS` | Los modelos permitidos; se usa el primero. Si falta, los de `coder-juego.sh` |
+
+El disco se monta en `/workspace`. No puede ser el del otro Agntia Code: si lo es, no arranca. El puerto 8789 del contenedor se publica solo en `127.0.0.1`.
+
+Comprobarlo: `apps/computer/code-juego-smoke.mjs` construye un juego con un modelo de mentira y luego intenta escaparse. Corre en cada PR dentro de la imagen. También `tests/juego-code.test.ts`.
 
 ## Lo que ve quien dirige
 
