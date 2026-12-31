@@ -5732,8 +5732,6 @@
     "other": "{n} versions are waiting to be saved. Nothing has been lost"
   },
   "Subiendo…": "Uploading…",
-  "Este navegador no deja poner música.": "This browser does not allow music.",
-  "No he podido poner la música.": "I could not play the music.",
   "Música": "Music",
   "Reproductor de música": "Music player",
   "Baja sola cuando habláis": "It lowers by itself when you talk",
@@ -5743,5 +5741,9 @@
   "Volumen": "Volume",
   "Qué música": "What music",
   "Movida": "Upbeat",
-  "Tranquila": "Calm"
+  "Tranquila": "Calm",
+  "dato|Esa canción ya no está en este móvil.": "That song is no longer on this phone.",
+  "dato|No he podido poner esa canción.": "I could not play that song.",
+  "dato|No he podido poner la música.": "I could not play the music.",
+  "dato|Este navegador no deja poner música.": "This browser does not allow music."
 }

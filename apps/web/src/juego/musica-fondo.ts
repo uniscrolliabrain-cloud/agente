@@ -1,4 +1,5 @@
 // MUSICA_LLAMADA_V1 - la música de fondo de El Mundo, en el chat y en las llamadas: una sola para todo, con las canciones de la casa y las que haya subido la persona. Baja sola cuando alguien habla.
+import { txtDato } from "../i18n/index.ts";
 import { MAQUETAS } from "../../../../packages/domain/src/dj/prueba";
 import type { Encargo } from "../dj/prepara.worker";
 import { TrackLibrary } from "../workspaces/world-studio-v1/live/sound";
@@ -46,11 +47,11 @@ class Altavoz {
       const s = this.ctx.createBufferSource(), igual = this.ctx.createGain(); igual.gain.value = Math.min(2, IGUAL / Math.sqrt(e / d.length + 1e-9)); s.buffer = b; s.connect(igual).connect(this.sale); s.onended = () => { if (sigue()) this.alAcabar(); }; s.start(0, entrada(i));
       this.para = () => { s.onended = null; s.stop(); s.disconnect(); igual.disconnect(); };
     } else {
-      const blob = await this.lib.blob(id); if (!sigue()) return; if (!blob) throw new Error("Esa canción ya no está en este móvil.");
+      const blob = await this.lib.blob(id); if (!sigue()) return; if (!blob) throw new Error(txtDato("Esa canción ya no está en este móvil."));
       const url = URL.createObjectURL(blob), audio = new Audio(url), s = this.ctx.createMediaElementSource(audio), igual = this.ctx.createGain(); igual.gain.value = SUBIDA; s.connect(igual).connect(this.sale);
       audio.onended = () => { if (sigue()) this.alAcabar(); };
       this.para = () => { audio.onended = null; audio.pause(); s.disconnect(); igual.disconnect(); URL.revokeObjectURL(url); };
-      await audio.play().catch(() => { if (sigue()) throw new Error("No he podido poner esa canción."); });
+      await audio.play().catch(() => { if (sigue()) throw new Error(txtDato("No he podido poner esa canción.")); });
     }
   }
   /** Las de la casa se hacen con cuentas, fuera del hilo de la pantalla: no hay nada que descargar. */
@@ -58,8 +59,8 @@ class Altavoz {
     return new Promise((ya, no) => {
       const o = this.obrero = new Worker(new URL("../dj/prepara.worker.ts", import.meta.url), { type: "module" });
       const fin = () => { o.terminate(); if (this.obrero === o) this.obrero = null; };
-      o.onmessage = ({ data }: MessageEvent<{ error?: true; l: Int16Array }>) => { fin(); if (data.error) no(new Error("No he podido poner la música.")); else ya(data.l); };
-      o.onerror = () => { fin(); no(new Error("No he podido poner la música.")); };
+      o.onmessage = ({ data }: MessageEvent<{ error?: true; l: Int16Array }>) => { fin(); if (data.error) no(new Error(txtDato("No he podido poner la música."))); else ya(data.l); };
+      o.onerror = () => { fin(); no(new Error(txtDato("No he podido poner la música."))); };
       o.postMessage({ id: 1, hz: HZ, escucha: false, maqueta } satisfies Encargo);
     });
   }
@@ -86,12 +87,12 @@ class MusicaFondo {
     if (!this.usos.size) { window.clearInterval(this.reloj); this.altavoz?.cierra(); this.altavoz = null; this.sonando = ""; return; }
     if (!this.altavoz) {
       this.lib ??= new TrackLibrary();
-      try { this.altavoz = new Altavoz(this.lib, () => this.otra()); } catch { this.fallo = "Este navegador no deja poner música."; this.avisa(); return; }
+      try { this.altavoz = new Altavoz(this.lib, () => this.otra()); } catch { this.fallo = txtDato("Este navegador no deja poner música."); this.avisa(); return; }
       void this.lib.list().then((t) => { this.suyas = t.map(({ id, nombre }) => ({ id, nombre })); this.ajusta(); }, () => undefined);
       this.reloj = window.setInterval(() => this.mide(), 120);
     }
     const quiere = this.gustos.on ? this.tema.id : "";
-    if (quiere !== this.sonando) { this.sonando = quiere; this.fallo = ""; if (quiere) this.altavoz.pon(quiere).catch((e: unknown) => { if (this.sonando !== quiere) return; this.fallo = e instanceof Error ? e.message : "No he podido poner la música."; this.avisa(); }); else this.altavoz.calla(); }
+    if (quiere !== this.sonando) { this.sonando = quiere; this.fallo = ""; if (quiere) this.altavoz.pon(quiere).catch((e: unknown) => { if (this.sonando !== quiere) return; this.fallo = e instanceof Error ? e.message : txtDato("No he podido poner la música."); this.avisa(); }); else this.altavoz.calla(); }
     this.avisa();
   }
   private mide(): void {
