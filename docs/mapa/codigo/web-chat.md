@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.272 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.276 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -58,7 +58,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 55 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
 - [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
-- [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 311 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
+- [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 315 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
 - [MessageBubble.tsx](../../../apps/web/src/components/MessageBubble.tsx) · 96 líneas · lo usa MessageList.tsx — Un mensaje del chat clásico.
 - [MessageList.tsx](../../../apps/web/src/components/MessageList.tsx) · 57 líneas · lo usa ChatPanel.tsx — Lista de mensajes del chat clásico. Dentro: `MessageList`.
 - [MobileAudioNote.tsx](../../../apps/web/src/components/MobileAudioNote.tsx) · 42 líneas · lo usa SidebarChat.tsx — Nota de voz en el móvil. Dentro: `MobileAudioNote`, `AudioNote`.

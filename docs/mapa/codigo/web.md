@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 258 archivos, 25.021 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 261 archivos, 25.149 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -167,7 +167,7 @@ Colores, letras y movimiento de la marca.
 - [piezas.tsx](../../../apps/web/src/dj/piezas.tsx) · 70 líneas · lo usa MesaDJ.tsx — Los mandos de la mesa: ruedecilla, deslizador, disco, vúmetro y ondas. Valen para la sencilla y para la pro. Dentro: `COLOR`, `Rueda`, `Fader`, `Vumetro`, `Disco`.
 - [pincha.ts](../../../apps/web/src/dj/pincha.ts) · 62 líneas · lo usa sesion.ts · 2 pruebas — El DJ de la casa. Mueve los mismos mandos que tú, y se ven moverse. Si tocas algo, te deja la mesa. Dentro: `manos`, `relevo`, `entradaDe`, `Pinchadiscos`.
 - [plato.js](../../../apps/web/src/dj/plato.js) · 68 líneas · lo usa motor.ts · 1 prueba — Un plato: lee la canción a la velocidad que toque, adelante, atrás o con el dedo encima. Dentro: `Plato`.
-- [prepara.worker.ts](../../../apps/web/src/dj/prepara.worker.ts) · 13 líneas · lo usa canciones.ts — Prepara las canciones en segundo plano, para que la pantalla no se pare. Dentro: `Encargo`.
+- [prepara.worker.ts](../../../apps/web/src/dj/prepara.worker.ts) · 13 líneas · lo usan 2 — Prepara las canciones en segundo plano, para que la pantalla no se pare. Dentro: `Encargo`.
 - [sesion.ts](../../../apps/web/src/dj/sesion.ts) · 26 líneas · lo usan 5 — Junta la mesa, las canciones y el DJ. Vive aunque cierres la pantalla: la música sigue sonando en el juego. Dentro: `SesionDJ`.
 
 ## apps/web/src/gift
@@ -213,14 +213,17 @@ Datos y estado que comparten las pantallas.
 
 - [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 190 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
 - [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 92 líneas · lo usa Casa.tsx — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `TarjetaCurso`, `Cursos`, `TiraCurso`.
-- [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 59 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
+- [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 61 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
+- [Musica.tsx](../../../apps/web/src/juego/Musica.tsx) · 44 líneas · lo usan 2 — El botón de música de una llamada: abre un reproductor pequeño encima, sin salir de ella. Dentro: `Musica`.
 - [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 142 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
 - [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 5 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
 - [Retratos.tsx](../../../apps/web/src/juego/Retratos.tsx) · 55 líneas · lo usa Casa.tsx — Poner la cara que habla: se sube un dibujo y se tocan seis sitios. Quien dirige puede dejar una de regalo. Dentro: `deMuestra`, `Retratos`.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 2 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
-- [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 114 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
+- [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 115 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
 - [juego.css](../../../apps/web/src/juego/juego.css) · 106 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [musica-fondo.ts](../../../apps/web/src/juego/musica-fondo.ts) · 61 líneas · lo usa Musica.tsx · 1 prueba — La música bajita de las llamadas: pone las canciones tranquilas de la casa y las que haya subido la persona, y baja sola cuando alguien habla. Dentro: `DE_CASA`, `leeGustos`, `guardaGustos`, `volumen`, `siguienteDe`.
+- [musica.css](../../../apps/web/src/juego/musica.css) · 12 líneas · lo usa Musica.tsx — El reproductor flota encima de los botones de la llamada.
 
 ## apps/web/src/landing
 
@@ -471,5 +474,5 @@ Cambiar una voz en directo: tono, autotune y efectos.
 
 - [MandosVoz.tsx](../../../apps/web/src/voz-fx/MandosVoz.tsx) · 86 líneas · lo usa FichaPersonaje.tsx — Los mandos de una voz: recetas de partida, sliders por grupos y cómo oírlo mientras se mueven. Dentro: `MandosVoz`, `Receta`.
 - [afinador.ts](../../../apps/web/src/voz-fx/afinador.ts) · 84 líneas · lo usa cadena.ts · 1 prueba — Cambia el tono, el tamaño y la afinación de una voz mientras suena, trocito a trocito y con un retraso fijo muy corto. Dentro: `crearAfinador`, `Afinado`, `Afinador`.
-- [cadena.ts](../../../apps/web/src/voz-fx/cadena.ts) · 100 líneas · lo usan 5 — La caja de efectos: se pone entre una voz y el altavoz y la cambia mientras suena. Dentro: `prepara`, `monta`, `porEfectos`, `microConEfectos`, `Cadena`.
+- [cadena.ts](../../../apps/web/src/voz-fx/cadena.ts) · 108 líneas · lo usan 7 — La caja de efectos: se pone entre una voz y el altavoz y la cambia mientras suena. Dentro: `prepara`, `monta`, `miniEco`, `porEfectos`, `microConEfectos`.
 - [escucha.ts](../../../apps/web/src/voz-fx/escucha.ts) · 54 líneas · lo usa MandosVoz.tsx — Lo que suena en la pantalla de diseño: una frase del personaje, tu micrófono en directo o lo que te grabas, siempre con los efectos puestos. Dentro: `SEGUNDOS`, `Escucha`, `entero`, `Fuente`.

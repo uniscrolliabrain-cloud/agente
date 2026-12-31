@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-836 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+837 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -119,6 +119,7 @@
 - [mesa-dj.test.ts](../../../apps/web/tests/mesa-dj.test.ts) · 11 — saca la velocidad exacta y dónde cae el golpe, también a contratiempo, lenta o rápida
 - [micro-vivo.test.ts](../../../apps/web/tests/micro-vivo.test.ts) · 3 — lo que dice el personaje no se cuela como tuyo; lo tuyo sí pasa
 - [mundo-3d.test.ts](../../../apps/web/tests/mundo-3d.test.ts) · 1 — el catálogo habla español, junta variantes y descarta lo que no se puede colocar
+- [musica-llamada.test.ts](../../../apps/web/tests/musica-llamada.test.ts) · 3 — de la casa solo salen las tranquilas y «otra» da la vuelta
 - [observability-read-model.test.ts](../../../apps/web/tests/observability-read-model.test.ts) · 2 — cursor must advance and match last event
 - [observation-evidence.test.ts](../../../apps/web/tests/observation-evidence.test.ts) · 1 — overview: el validador web exige contrato estricto
 - [orilla.test.ts](../../../apps/web/tests/orilla.test.ts) · 6 — hay casa para los cinco, siempre en el mismo sitio, llana, seca, separada y fuera del…
