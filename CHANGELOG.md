@@ -133,6 +133,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - El menú y la Agenda entera salen en inglés con `?idioma=en` (y el botón redondo de acciones que comparten); en español no cambia nada. El piloto se revisa antes de seguir con el resto.
 - Ajustes, avisos, aprobaciones, saber, equipo y las piezas comunes de `lib` salen en inglés con `?idioma=en`; en español no cambia nada.
 - El chat, las llamadas y el asistente salen en inglés con `?idioma=en` (los textos visibles; las palabras que reconoce la voz no cambian); en español no cambia nada.
+- El correo, WhatsApp, el teléfono y las comunicaciones salen en inglés con `?idioma=en`; en español no cambia nada.
 
 ### El juego abre siempre tu mundo
 

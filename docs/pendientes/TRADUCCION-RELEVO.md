@@ -104,7 +104,7 @@ Rutas dentro de `apps/web/src`. El tamaño son los textos que contó el inventar
 | 2 | **Piloto: el menú y la Agenda** enteros en inglés | `components/SidebarV2.tsx`, `MobileNav.tsx`, `TopBarV2.tsx`, `AppShell.tsx`, `CommandPalette.tsx` y `workspaces/agenda-v1` | 177 la Agenda | Hecha |
 | 3 | Ajustes, avisos, aprobaciones y lo demás de uso común | Archivos sueltos de `components/`, menos los del chat; `components/command-center`, `components/team`, `lib` | Unos 500 | Hecha |
 | 4 | Chat, llamadas y asistente (solo los textos) | `components/Chat*`, `MobileChat*`, `Message*`, `LiveCall.tsx`, `components/chat`, `components/chat-ux-v2`, `asistente` | Unos 350 | Hecha |
-| 5 | Correo y WhatsApp | `workspaces/correo-v1`, `comunicacion-v1`, `comunicaciones` | 428 | Pendiente |
+| 5 | Correo y WhatsApp | `workspaces/correo-v1`, `comunicacion-v1`, `comunicaciones` | 428 | Hecha |
 | 6 | Archivos y hojas | `workspaces/drive-v1`, `hojas-v1`, `documents-explorer` | 346 | Pendiente |
 | 7 | **Fichas** y cartera. Aquí está la trampa de los datos | `workspaces/fichas-v1`, `cartera-v1` | 442 | Pendiente |
 | 8 | Patrimonio, perfil, permisos, libro (los botones, no el texto del libro), Elia, modelos y escritorio | `workspaces/patrimonio-v1`, `perfil-v1`, `permisos-v1`, `libro-v1`, `elia-v1`, `modelos-v1`, `escritorio-v1` | 597 | Pendiente |
