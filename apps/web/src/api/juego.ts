@@ -73,3 +73,21 @@ export interface MesaDicha { a: PlatoDicho; b: PlatoDicho; cruce: number; desfas
 export const leeDj = () => apiFetch<CaminoDj>("/api/juego/casa/dj");
 export const guardaDj = (x: { hecha?: string; profe?: Quien }) => apiFetch<CaminoDj>("/api/juego/casa/dj", { method: "PUT", body: x });
 export const hablaDj = (x: { quien: Quien; dicho: string; antes: { de: string; texto: string }[]; clase?: string; mesa: MesaDicha }, signal: AbortSignal) => apiFetch<{ decir: string; hace: Orden[] }>("/api/juego/casa/dj/habla", { method: "POST", body: x, signal });
+
+/** CONOCETE_V1 - los cuestionarios y lo que le ha salido a quien mira. */
+export interface Salio { nombre: string; dice: string; bien: string; ojo: string; prueba: string; segundo: string | null; at: string }
+export interface Cuestionario { id: string; titulo: string; lema: string; quien: Quien; pregunta: string; preguntas: { p: string; r: { n: number; texto: string }[] }[]; resultado: Salio | null }
+export const leeConocete = () => apiFetch<{ cuestionarios: Cuestionario[] }>("/api/juego/casa/conocete");
+export const hazCuestionario = (id: string, respuestas: number[]) => apiFetch<{ resultado: Salio }>(`/api/juego/casa/conocete/${encodeURIComponent(id)}`, { method: "POST", body: { respuestas } });
+/** DIARIO_JUEGO_V1 - el diario de quien mira, y de nadie más. */
+export interface Pagina { id: string; at: string; texto: string; animo: number | null; quien: Quien; respuesta: string | null }
+export const leeDiario = () => apiFetch<{ paginas: Pagina[] }>("/api/juego/casa/diario");
+export const guardaPagina = (p: Pick<Pagina, "id" | "texto" | "animo" | "quien">) => apiFetch<Pagina>("/api/juego/casa/diario", { method: "POST", body: p });
+export const quitaPagina = (id: string) => apiFetch(`/api/juego/casa/diario/${encodeURIComponent(id)}/quitar`, { method: "POST", body: {} });
+/** INFORME_JUEGO_V1 - el correo de la semana. Solo le contesta a quien dirige. */
+export interface Informe { correo: string | null; activo: boolean; como: string; reglas: string; espera: string | null; puede: boolean }
+export const leeInforme = () => apiFetch<Informe>("/api/juego/casa/informe");
+export const pideCodigo = (correo: string) => apiFetch<Informe>("/api/juego/casa/informe/correo", { method: "POST", body: { correo } });
+export const confirmaInforme = (codigo: string) => apiFetch<Informe>("/api/juego/casa/informe/codigo", { method: "POST", body: { codigo } });
+export const cambiaInforme = (x: { activo?: boolean; como?: string }) => apiFetch<Informe>("/api/juego/casa/informe", { method: "PUT", body: x });
+export const pruebaInforme = () => apiFetch<{ parrafos: string[] }>("/api/juego/casa/informe/prueba", { method: "POST", body: {} });
