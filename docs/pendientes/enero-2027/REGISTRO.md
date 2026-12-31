@@ -78,6 +78,12 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - A Claude, Codex y los que vengan se les da **un usuario y un chat con interfaz.** Pueden verlo todo, ejecutarlo todo y manejar las pantallas.
 - **Al principio, solo lectura:** un **auditor universal.**
 
+### El auditor es un agente nuevo, dentro del software
+
+- Se crea **un agente más, el auditor, con su propio chat.** Con él el fundador programa la empresa a nivel profesional y audita a los empleados y los procesos **desde dentro.**
+- **Lectura o escritura no es fijo.** El auditor saca tarjetas para pedir permiso, o el fundador le da más permisos un rato. No hay que limitarse.
+- **El chat de fuera** (Claude, con GitHub) sigue para programar código, hacer cambios y hablar, y sirve como una especie de observabilidad.
+
 ### Apuntes de Claude, para mirar en los audits
 
 - La frontera entre código y empresa se puede buscar intentando hacer un trabajo de CEO solo desde fuera. Lo que obligue a abrir el código está mezclado.
@@ -91,3 +97,5 @@ No se empieza a construir antes. No se da por entendido el repositorio por haber
 - Hoy los papeles de empresa son dueño, administrador y miembro ([tenant-permissions.ts](../../../apps/server/src/engine/authz/tenant-permissions.ts)), y ninguno es de solo lectura: el miembro también prepara acciones. El auditor sería un papel nuevo.
 - Que el usuario de una IA figure como agente y no como persona, para que nunca pueda aprobar por confusión.
 - Que el chat, las pantallas y el MCP usen el mismo usuario y los mismos permisos.
+- Permiso por un rato: que diga para qué, hasta cuándo, que caduque solo y que quede escrito.
+- Quien cambia algo no lo audita: lo que el auditor programe con permiso lo revisa el fundador o el chat de fuera.
