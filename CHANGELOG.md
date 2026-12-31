@@ -4,6 +4,16 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Luau Academy y consejos en el muro del espacio de juegos (sin probar en un móvil real)
+
+- «Academia», en el menú y en la portada: mapa de 14 mundos. Los Mundos 0 a 3 ya se juegan, con 22 microlecciones y su reto; los demás se ven como «Próximamente».
+- Una pregunta por pantalla: elegir, verdadero/falso, parejas, huecos, ordenar piezas o líneas, predecir y escribir código. Corrige el servidor; no ejecuta código.
+- XP, racha sin castigo, insignias, dominio por competencia y repaso de lo que más ha costado. Cada persona lleva su propio avance.
+- Gonzo recibe en el chat la clase abierta para explicar sin resolver el ejercicio. Abrir un curso cierra la clase de la Academia, y al revés.
+- Cada mundo tiene su portada, en el mapa y en el muro. Los mundos 4 a 13 se ven, pero sus lecciones siguen pospuestas.
+- El muro mezcla los mundos de la Academia con los cursos y lo demás. Tocar un mundo abre el mapa por él.
+- Seis carruseles de consejos para crear juegos, usar la IA y crear en Roblox: los dicen los personajes de las portadas, encima de su foto.
+
 ### Proyectos nuevos, con tablero y todo lo suyo dentro (sin probar en un móvil real)
 
 - Cada proyecto tiene sus tareas en un tablero, sus documentos, sus decisiones, sus aplicaciones a mano y sus páginas de El libro.
