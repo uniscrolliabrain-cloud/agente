@@ -11,3 +11,5 @@
 .py-viejo { justify-content: space-between; gap: 12px; min-height: 66px; } .py-viejo > span { display: grid; gap: 2px; min-width: 0; } .py-viejo .pz-second { flex: none; }
 .py-si { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; } .py-si input { width: 22px; height: 22px; accent-color: var(--pz-violet); }
 .py-dos > .pz-field, .py-dos :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; }
+.py-vuelta { display: flex; gap: 10px; margin-bottom: 14px; } .pz-root .py-vuelta button { display: inline-flex; align-items: center; gap: 8px; }
+.es-body > .pm-pide, .py-ancho > .pm-pide { margin-bottom: 14px; }
