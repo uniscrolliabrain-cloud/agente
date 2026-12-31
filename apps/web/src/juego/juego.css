@@ -103,3 +103,9 @@
 .jg-tarjeta > span:not(.jg-avance) { display: grid; gap: 3px; padding: 13px 16px 16px; } .jg-tarjeta em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--o); } .jg-tarjeta b { font-size: 20px; line-height: 1.2; font-weight: 800; color: #fff; } .jg .jg-tarjeta small { font-size: 14.5px; line-height: 1.35; } .jg-tarjeta .jg-avance { height: 4px; border-radius: 0; }
 .jg-dentro ul { list-style: none; display: grid; gap: 12px; } .jg-dentro li { display: flex; align-items: center; gap: 13px; } .jg-dentro li svg { flex: none; color: var(--c); } .jg-dentro li span { min-width: 0; display: grid; }
 @media (min-width: 901px) { .jg-tarjeta img { aspect-ratio: 2 / 1; } }
+/* La cabecera de la portada no se va al bajar: ahí está el menú lateral. */
+@media (max-width: 900px) {
+  .jg-mundo { padding-top: 0; } .jg-marca { position: sticky; top: 0; z-index: 5; padding: calc(10px + env(safe-area-inset-top)) 0 10px; } .jg-marca::before { content: ""; position: absolute; inset: 0 -16px; z-index: -1; background: rgba(18, 9, 37, .97); border-bottom: 1px solid var(--l); }
+  .jg-marca h1 { font-size: 22px; } .jg-marca p { font-size: 13px; }
+}
+@media (max-width: 400px) { .jg-marca .jg-logo { display: none; } }
