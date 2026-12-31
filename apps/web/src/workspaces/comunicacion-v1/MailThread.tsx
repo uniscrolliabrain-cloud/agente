@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Archive, ArrowLeft, Clock3, Download, Ellipsis, Forward, ReplyAll, Reply, Sparkles, Star } from "lucide-react";
 import { createDraft, downloadFile, eraseThread, hasRemoteImages, openThread, prepareReply, safeHtml, summarize, type MailDraft, type MailHome, type MailMessage, type MailOpen, type MailThread as Thread, type ThreadChange } from "../../api/correo";
+import { useHueco, useVuelve } from "../../lib/pulgar-sitio";
 import { DraftCard } from "./DraftCard";
 import { fullTime, nameOf, shortTime, size } from "./model";
 import { Avatar, Empty, message, Sheet } from "./parts";
@@ -10,6 +11,8 @@ import { Avatar, Empty, message, Sheet } from "./parts";
 /** En el móvil ocupa el sitio del menú, que vuelve al salir. */
 export function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
   const [main] = useState(() => document.querySelector(".shell__main")), button = <button type="button" className="co-back" aria-label={label} onClick={onClick}><ArrowLeft size={23} /></button>;
+  const abajo = useHueco("acciones"); useVuelve(onClick);
+  if (abajo) return <button type="button" className="pa-volver" aria-label="Volver" onClick={onClick} />;
   return main ? createPortal(button, main) : button;
 }
 interface Props { home: MailHome; at: { box: string; id: string }; onBack: () => void; onLeave: (t: Thread, c: ThreadChange, text: string) => void; onSnooze: (t: Thread) => void; onStar: (t: Thread) => void; onWrite: (draftId: string) => void; onApprove: (d: MailDraft) => void; say: (text: string) => void }

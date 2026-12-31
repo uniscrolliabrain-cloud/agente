@@ -17,6 +17,8 @@ export interface AppBridge {
   openTask(id: string): void;
   /** `personaId` viene del servidor, que decide con quién se puede hablar. */
   talk(personaId: string | null, draft?: string): void;
+  /** PULGAR_V1 - en el móvil abre el perfil de un agente a pantalla completa. */
+  agente?: (id: string) => void;
   openCompany(): void;
   /** Abre algo que va por encima de la pantalla. */
   open(layer: "ajustes" | "codigo" | "observabilidad"): void;

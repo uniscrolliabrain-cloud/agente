@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: chat y componentes
 
-El chat, la voz, las llamadas, los menús y las piezas que se repiten. 161 archivos, 21.276 líneas. [Volver al mapa](../CODIGO.md).
+El chat, la voz, las llamadas, los menús y las piezas que se repiten. 163 archivos, 21.535 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web/src/asistente
 
@@ -36,12 +36,13 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [AppShell.tsx](../../../apps/web/src/components/AppShell.tsx) · 78 líneas · lo usa App.tsx — Marco de la app: columna lateral, contenido y chat. Dentro: `AppShell`.
 - [ApprovalModal.tsx](../../../apps/web/src/components/ApprovalModal.tsx) · 257 líneas · lo usa App.tsx — Ventana para revisar y decidir aprobaciones. Dentro: `ApprovalModal`.
 - [AttachmentPreview.tsx](../../../apps/web/src/components/AttachmentPreview.tsx) · 42 líneas · ningún archivo lo importa — Vista de un adjunto. Dentro: `AttachmentPreview`.
-- [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 73 líneas · lo usan 25 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
+- [Avisos.tsx](../../../apps/web/src/components/Avisos.tsx) · 18 líneas · lo usa Pulgar.tsx — Los avisos en una hoja que sube desde abajo: tocar uno lo marca como leído y abre su trabajo. Dentro: `Avisos`.
+- [BrandMark.tsx](../../../apps/web/src/components/BrandMark.tsx) · 73 líneas · lo usan 24 — Emblema y nombre de la marca. Dentro: `BrandMark`, `BrandLockup`.
 - [BrowserPushSetting.tsx](../../../apps/web/src/components/BrowserPushSetting.tsx) · 63 líneas · lo usa SettingsMenu.tsx — Deja elegir si este navegador muestra avisos al cerrar la aplicación. Dentro: `BrowserPushSetting`.
 - [CallFacesPage.tsx](../../../apps/web/src/components/CallFacesPage.tsx) · 110 líneas · lo usa SettingsMenu.tsx — Ajustes Voces y caras: con qué voz y con qué cara llama cada profesional. Dentro: `CallFacesPage`.
 - [CallTimes.tsx](../../../apps/web/src/components/CallTimes.tsx) · 25 líneas · lo usan 2 — Dónde se van los segundos de cada respuesta. Se enciende en Ajustes Voces y caras. Dentro: `CopyTimes`, `CallTimes`.
 - [ChatErrorNotice.tsx](../../../apps/web/src/components/ChatErrorNotice.tsx) · 15 líneas · lo usan 3 — Aviso único para el chat completo y el panel. Dentro: `ChatErrorNotice`.
-- [ChatInput.tsx](../../../apps/web/src/components/ChatInput.tsx) · 364 líneas · lo usan 2 — Caja donde se escribe o dicta el mensaje. Dentro: `ChatInput`.
+- [ChatInput.tsx](../../../apps/web/src/components/ChatInput.tsx) · 366 líneas · lo usan 2 — Caja donde se escribe o dicta el mensaje. Dentro: `ChatInput`.
 - [ChatPanel.tsx](../../../apps/web/src/components/ChatPanel.tsx) · 143 líneas · lo usa App.tsx — Pantalla completa del chat. Dentro: `ChatPanel`.
 - [CommandCenterEditorialView.tsx](../../../apps/web/src/components/CommandCenterEditorialView.tsx) · 98 líneas · lo usa App.tsx — Carga los datos del Centro de mando. Dentro: `CommandCenterEditorialView`, `CommandCenterPresentation`.
 - [CommandPalette.tsx](../../../apps/web/src/components/CommandPalette.tsx) · 194 líneas · lo usa App.tsx — Buscador rápido para ir a cualquier sitio. Dentro: `CommandPalette`.
@@ -56,7 +57,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [InkTitle.tsx](../../../apps/web/src/components/InkTitle.tsx) · 22 líneas · lo usan 12 — Título que aparece palabra a palabra. Dentro: `InkTitle`.
 - [InstallAppNotice.tsx](../../../apps/web/src/components/InstallAppNotice.tsx) · 16 líneas · lo usa App.tsx — Ofrece instalar AgntiaPro al abrir el espacio desde el navegador del móvil. Dentro: `InstallAppNotice`.
 - [JuegoSettings.tsx](../../../apps/web/src/components/JuegoSettings.tsx) · 55 líneas · lo usa SettingsMenu.tsx — Ajustes › Espacio de juegos: el fundador crea las dos primeras cuentas del espacio de Gonzo, el juego y Agntia Code. Dentro: `JuegoSettings`.
-- [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usa TopBarV2.tsx — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`.
+- [KnowledgeCamera.tsx](../../../apps/web/src/components/KnowledgeCamera.tsx) · 274 líneas · lo usan 2 — Graba un vídeo para que el equipo lo pueda leer. Dentro: `KnowledgeCamera`, `CaptureDialog`.
 - [LearningReview.tsx](../../../apps/web/src/components/LearningReview.tsx) · 74 líneas · lo usa SettingsMenu.tsx — Muestra las recetas observadas y permite revisar un borrador de forma explícita. Dentro: `LearningReview`.
 - [LiveCall.tsx](../../../apps/web/src/components/LiveCall.tsx) · 315 líneas · lo usa App.tsx — Llamada y videollamada con los profesionales. Dentro: `agentFor`, `LiveCall`, `CallChat`.
 - [MessageBubble.tsx](../../../apps/web/src/components/MessageBubble.tsx) · 96 líneas · lo usa MessageList.tsx — Un mensaje del chat clásico.
@@ -64,19 +65,19 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [MobileAudioNote.tsx](../../../apps/web/src/components/MobileAudioNote.tsx) · 42 líneas · lo usa SidebarChat.tsx — Nota de voz en el móvil. Dentro: `MobileAudioNote`, `AudioNote`.
 - [MobileChatActions.tsx](../../../apps/web/src/components/MobileChatActions.tsx) · 107 líneas · lo usa ChatInput.tsx — Botones del chat en el móvil: llamar, vídeo y archivos. Dentro: `MobileChatActions`.
 - [MobileChatCall.tsx](../../../apps/web/src/components/MobileChatCall.tsx) · 164 líneas · lo usan 2 — Pantalla de llamada de prueba en el móvil. Dentro: `MobileChatCall`, `MobileCallMode`, `MobileCallReport`.
-- [MobileChatSheet.css](../../../apps/web/src/components/MobileChatSheet.css) · 480 líneas · lo usa MobileChatSheet.tsx — Estilos de la hoja del chat en el móvil.
+- [MobileChatSheet.css](../../../apps/web/src/components/MobileChatSheet.css) · 480 líneas · lo usan 2 — Estilos de la hoja del chat en el móvil.
 - [MobileChatSheet.tsx](../../../apps/web/src/components/MobileChatSheet.tsx) · 267 líneas · lo usan 2 — Hoja inferior arrastrable, como el panel de Google Maps. Dentro: `MobileChatSheet`.
-- [MobileNav.tsx](../../../apps/web/src/components/MobileNav.tsx) · 129 líneas · lo usa App.tsx — Barra inferior con nombres para los destinos diarios. Dentro: `MobileNav`, `JoystickDirection`.
 - [MobileSheetDiagnostics.tsx](../../../apps/web/src/components/MobileSheetDiagnostics.tsx) · 89 líneas · lo usa App.tsx — Medidas de la hoja del móvil para arreglar fallos. Dentro: `MobileSheetDiagnostics`.
 - [MobileVoiceButton.tsx](../../../apps/web/src/components/MobileVoiceButton.tsx) · 146 líneas · ningún archivo lo importa — Botón de voz del móvil. Dentro: `MobileVoiceButton`.
 - [ModelsPage.tsx](../../../apps/web/src/components/ModelsPage.tsx) · 72 líneas · lo usa SettingsMenu.tsx — Ajustes Modelos: arriba se pasan los agentes con el dedo; debajo, el modelo del que está en el centro. Dentro: `ModelsPage`.
 - [NavGroup.tsx](../../../apps/web/src/components/NavGroup.tsx) · 70 líneas · lo usa SidebarV2.tsx — «Mi espacio» y «Mi empresa» en el menú: se pliegan tocando su nombre y sus entradas se reordenan como las demás. Dentro: `NavGroup`.
 - [NotificationsDropdown.tsx](../../../apps/web/src/components/NotificationsDropdown.tsx) · 172 líneas · lo usa TopBarV2.tsx — Campana en el topbar con lista. Dentro: `NotificationsDropdown`, `subscribeNotificationsSSE`.
 - [PersonaSelector.tsx](../../../apps/web/src/components/PersonaSelector.tsx) · 101 líneas · lo usan 2 — Elige con qué profesional se habla. Dentro: `PersonaSelector`.
+- [Pulgar.tsx](../../../apps/web/src/components/Pulgar.tsx) · 249 líneas · lo usa App.tsx — Lo de abajo en el móvil: cinco botones con capas, la caja del chat siempre a la vista y la pestaña que sube y baja la pantalla. Dentro: `Pulgar`, `PulgarProps`.
 - [RoleSelector.tsx](../../../apps/web/src/components/RoleSelector.tsx) · 57 líneas · lo usan 2 — Elige el rol del chat. Dentro: `RoleSelector`.
 - [SettingsMenu.css](../../../apps/web/src/components/SettingsMenu.css) · 128 líneas · lo usa SettingsMenu.tsx — Hoja inferior en móvil, panel bajo la tuerca en escritorio.
 - [SettingsMenu.tsx](../../../apps/web/src/components/SettingsMenu.tsx) · 441 líneas · lo usa App.tsx — Un solo sitio para cuenta, color, conexiones y cierre de sesión. Dentro: `SettingsMenu`.
-- [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 229 líneas · lo usan 3 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
+- [SidebarChat.tsx](../../../apps/web/src/components/SidebarChat.tsx) · 239 líneas · lo usan 4 — Chat dentro de la columna lateral. Dentro: `SidebarChat`, `DockChat`.
 - [SidebarListPanel.tsx](../../../apps/web/src/components/SidebarListPanel.tsx) · 112 líneas · lo usan 2 — Lista de la columna lateral con altura ajustable. Dentro: `SIDEBAR_LIST_MIN_HEIGHT`, `SidebarListPanel`.
 - [SidebarThreads.tsx](../../../apps/web/src/components/SidebarThreads.tsx) · 396 líneas · lo usan 2 — Lista compacta de conversaciones con menu por hilo. Cada fila mide una linea + meta, para que la columna no parezca una pila de tarjetas. Dentro: `SidebarThreads`, `ThreadPatch`.
 - [SidebarV2.tsx](../../../apps/web/src/components/SidebarV2.tsx) · 536 líneas · lo usan 15 — Columna lateral: conversaciones, proyectos y accesos. Dentro: `SidebarV2`, `AppView`.
@@ -98,6 +99,7 @@ Piezas de la app: chat, menús, barras, ajustes y móvil.
 - [live-call.css](../../../apps/web/src/components/live-call.css) · 57 líneas · lo usa LiveCall.tsx — La llamada ocupa la pantalla; cambia de persona con un fundido.
 - [mi-empresa.ts](../../../apps/web/src/components/mi-empresa.ts) · 7 líneas · lo usa SidebarV2.tsx · 2 pruebas — Lo de la empresa que está siempre en el menú. Lo demás se abre desde Aplicaciones. Dentro: `MI_EMPRESA`.
 - [mi-espacio.ts](../../../apps/web/src/components/mi-espacio.ts) · 12 líneas · lo usa SidebarV2.tsx · 2 pruebas — Lo de cada persona, siempre a la vista y en el mismo sitio: menú, Apps y buscador. Dentro: `MI_ESPACIO`.
+- [pulgar.css](../../../apps/web/src/components/pulgar.css) · 109 líneas · lo usa Pulgar.tsx — Lo de abajo en el móvil: botones redondos, caja del chat y pestaña de la pantalla.
 
 ## apps/web/src/components/chat
 

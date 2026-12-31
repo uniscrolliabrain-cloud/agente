@@ -16,6 +16,7 @@ import { Fila, Idea } from "../patrimonio-v1/sala-piezas";
 import Acciones from "../piel-v1/Acciones";
 import { said } from "../piel-v1/Pedir";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import { ambitos, useDepartamentos } from "./quien";
 import "../patrimonio-v1/patrimonio.css";
 import "../patrimonio-v1/sala.css";
@@ -55,7 +56,7 @@ export default function Proyecto({ id, onBack, onOtro }: { id: string; onBack: (
           {total > 0 && <label><span>{hechas} de {total} hechas</span><progress className="py-barra" max={total} value={hechas} /></label>}
           <nav className="py-apps" aria-label="Aplicaciones de este proyecto">{apps.map((t) => { const I = appDe(t)?.dibujo ?? BookOpen; return <button key={t.nudo} type="button" onClick={() => abre(t)}><I size={18} aria-hidden="true" />{t.nombre}</button>; })}{v.puede && <button type="button" data-mas onClick={() => setPone("Apps")}><Plus size={18} aria-hidden="true" />{apps.length ? "Otra" : "Poner una aplicación"}</button>}</nav>
         </section>
-        <nav className="es-tabs" aria-label="Partes del proyecto">{PARTES.map(([k, t]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => setParte(k)}>{t}</button>)}</nav>
+        <Abajo><nav className="es-tabs" aria-label="Partes del proyecto">{PARTES.map(([k, t]) => <button key={k} type="button" aria-current={parte === k ? "page" : undefined} onClick={() => setParte(k)}>{t}</button>)}</nav></Abajo>
         <div className="es-body py-ancho">
           {parte === "tablero" ? <div className="vi-root"><div className="vi-tablero" ref={tablero}>{v.columnas.map((c, i) => <Columna key={c.titulo} c={c} i={i} puede={puede} onAbrir={abre} onSigue={(t, a) => void haz(() => mueve(id, t.nudo, a))} onMover={(t) => setLleva({ t, de: c.titulo })} onApuntar={v.puede ? () => setApunta(c.titulo) : undefined} />)}</div></div>
             : parte === "dentro" ? <div className="cu-groups">{v.apartados.filter((a) => a.titulo !== "Apps").map((a) => <section key={a.titulo} className="cu-group"><h2 className="cu-title">{a.titulo}{a.cosas.length > 0 && <small>{a.cosas.length}</small>}</h2>{a.cosas.map((t) => <div key={t.nudo} className="py-fila"><Fila t={t} onAbrir={abre} />{v.puede && <button type="button" className="py-mas" aria-label={`Opciones de ${t.nombre}`} onClick={() => setLleva({ t, de: a.titulo })}><MoreHorizontal size={20} /></button>}</div>)}{a.faltan > 0 && <p className="pz-quiet">{a.faltan === 1 ? "Una cosa ya no está o no la puedes ver." : `${a.faltan} cosas ya no están o no las puedes ver.`}</p>}{v.puede && <button type="button" className="vi-mas py-pon" onClick={() => a.titulo === "Decisiones" ? setApunta("Decisiones") : setPone(a.titulo)}><Plus size={17} aria-hidden="true" />{a.titulo === "Decisiones" ? "Apuntar una decisión" : "Poner algo"}</button>}</section>)}</div>

@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Pruebas
 
-842 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
+843 archivos de pruebas. De cada uno se copia su primera comprobación y cuántas tiene. [Volver al mapa](../CODIGO.md).
 
 ## apps/computer
 
@@ -153,6 +153,7 @@
 - [product-work-schedule.test.ts](../../../apps/web/tests/product-work-schedule.test.ts) · 2 — agenda excludes completed work, missing dates and planning records
 - [product-work.test.ts](../../../apps/web/tests/product-work.test.ts) · 7 — execution states retain different business meanings
 - [pueblo.test.ts](../../../apps/web/tests/pueblo.test.ts) · 4 — un mundo antiguo se lleva al prado sin cambiar cómo estaba colocado y sin tocar el…
+- [pulgar.test.ts](../../../apps/web/tests/pulgar.test.ts) · 6 — la pulsación profunda recorre las cuatro capas y vuelve a la primera
 - [real-session.test.ts](../../../apps/web/tests/real-session.test.ts) · 1 — sesión real
 - [reality-journey-model.test.ts](../../../apps/web/tests/reality-journey-model.test.ts) · 3 — foreign tenant and version rejected
 - [rodaje.test.ts](../../../apps/web/tests/rodaje.test.ts) · 17 — la cámara mira a quien se le dice y el centro del cuadro cae en él

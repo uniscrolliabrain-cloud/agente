@@ -14,6 +14,7 @@ import { ProfessionalSheet } from "./ProfessionalSheet";
 import { AgendaSheet } from "./AgendaSheet";
 import { Face, Task } from "./Task";
 import "./agenda.css";
+import { Abajo } from "../piel-v1/Abajo";
 
 type Tab = "tablero" | "semana" | "pendientes";
 const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se ha podido completar. Inténtalo otra vez.");
@@ -141,11 +142,11 @@ function Agenda({ onTalk }: { onTalk: (person: string) => void }) {
         {PEOPLE.map((p) => <button key={p.id} type="button" aria-pressed={person === p.id} onClick={() => person !== p.id && choose(p.id)}><Face person={p} size={58} /><span>{p.name}</span></button>)}
       </div>
 
-      <div className="ag-tabs" role="group" aria-label="Vista">
+      <Abajo><div className="ag-tabs" role="group" aria-label="Vista">
         {mine && <button type="button" aria-pressed={tab === "tablero"} onClick={() => tab !== "tablero" && change(() => setTab("tablero"))}>Tablero</button>}
         <button type="button" aria-pressed={tab === "semana"} onClick={() => tab !== "semana" && change(() => setTab("semana"))}>Semana</button>
         <button type="button" aria-pressed={tab === "pendientes"} onClick={() => tab !== "pendientes" && change(() => setTab("pendientes"))}>Pendientes{pending.length ? ` · ${pending.length}` : ""}</button>
-      </div>
+      </div></Abajo>
 
       {notice && <p className="ag-notice" role="alert">{notice}</p>}
       <div className="ag-stage">

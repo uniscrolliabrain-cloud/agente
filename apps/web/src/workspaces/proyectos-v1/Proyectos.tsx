@@ -13,6 +13,7 @@ import LeadShelf from "../cartera-v1/LeadShelf";
 import Acciones from "../piel-v1/Acciones";
 import { said } from "../piel-v1/Pedir";
 import { Cabecera, Hoja, Pantalla } from "../piel-v1/Piel";
+import { Abajo } from "../piel-v1/Abajo";
 import Proyecto from "./Proyecto";
 import { ambitos, useDepartamentos } from "./quien";
 import "../piel-v1/espacio.css";
@@ -43,7 +44,7 @@ export default function Proyectos() {
   return (
     <Pantalla className="es-root">
       <Cabecera title="Proyectos" star onBack={() => bridge?.go("apps")} action={null} />
-      <nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav>
+      <Abajo><nav className="es-tabs" aria-label="Qué ver">{PARTES.map(([id, name]) => <button key={id} type="button" aria-current={parte === id ? "page" : undefined} onClick={() => setParte(id)}>{name}</button>)}</nav></Abajo>
       <div className="es-body">
         {(parte === "oportunidades" || suyos.length > 5) && <label className="es-search"><Search size={18} aria-hidden="true" /><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={parte === "oportunidades" ? "Buscar una oportunidad" : "Buscar un proyecto"} aria-label="Buscar" /></label>}
         {mal && <p className="pz-error" role="alert">{mal} <button type="button" onClick={() => void lee()}><u>Probar otra vez</u></button></p>}
