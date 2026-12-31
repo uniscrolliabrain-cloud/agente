@@ -24,6 +24,7 @@ Los archivos están en `DATA_DIR/tenants/<empresa>/drive/<persona>` y sus datos 
 
 - El editor es Tiptap y el lector EmbedPDF, los dos MIT. El lector no pide letras ni programas a otras webs.
 - Los documentos se guardan solos, con 20 versiones y comentarios. Si dos personas guardan a la vez, se pregunta con cuál quedarse.
+- Los archivos pueden guardar sus versiones, hasta 100 MB cada una: menú del archivo, «Versiones guardadas». Subir una nueva no borra la anterior. Ver [Damask](capacidades/DAMASK.md).
 - La firma se dibuja con el dedo. Es una firma simple: no lleva certificado digital. No se guarda aparte y la IA no puede ponerla.
 - Rellenar un PDF crea una copia; el original no cambia.
 

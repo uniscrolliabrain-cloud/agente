@@ -6,7 +6,7 @@ import { MI_ESPACIO } from "../src/components/mi-espacio";
 import { demoSpace } from "../src/demo/espacio";
 import { isSpaceConnected } from "../src/lib/connected-spaces";
 import { extensions, tidy, webLink } from "../src/workspaces/drive-v1/editor";
-import { dayOf, freshName, lookOf, sizeOf, sorted } from "../src/workspaces/drive-v1/modelo";
+import { dayOf, freshName, lookOf, sizeOf, sorted, valeComoVersion } from "../src/workspaces/drive-v1/modelo";
 import { docSchema, fromMarkdown } from "../../server/src/espacio/documento";
 
 test("los archivos se nombran, miden y ordenan como los contaría una persona", () => {
@@ -32,4 +32,9 @@ test("las pantallas nuevas están conectadas y la demo no llama a la red", () =>
   const made = demoSpace("POST", at("/api/drive/documentos"), { nombre: "Nuevo", carpeta: null }) as DriveItem; assert.equal((demoSpace("PUT", at(`/api/drive/${made.id}/documento`), { doc: { type: "doc", content: [] } }) as { versionDoc: number }).versionDoc, 2);
   demoSpace("PATCH", at(`/api/drive/${made.id}`), { papelera: true }); assert.equal((demoSpace("GET", at("/api/drive?vista=papelera"), {}) as DriveList).items[0]!.id, made.id);
   assert.throws(() => demoSpace("POST", at("/api/drive/pedir"), {}), /demo/);
+});
+test("una versión nueva es del mismo tipo y de hasta 100 MB", () => {
+  const f = (name: string, size = 10) => ({ name, size });
+  assert.equal(valeComoVersion("Foto.JPG", f("otra.jpeg")), ""); assert.equal(valeComoVersion("sin punto", f("tampoco")), "");
+  assert.match(valeComoVersion("Foto.jpg", f("nota.pdf")), /mismo tipo: \.jpg/); assert.match(valeComoVersion("a.mp4", f("b.mp4", 101 * 1024 * 1024)), /100 MB/); assert.match(valeComoVersion("a.txt", f("a.txt", 0)), /vacío/);
 });

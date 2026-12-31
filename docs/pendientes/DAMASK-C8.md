@@ -1,6 +1,6 @@
 # Historial y escaneos en Drive, con Damask
 
-29 de diciembre de 2026. **En curso.** La entrega está en la rama `damask-c8-mt2`; ver [DAMASK-HANDOFF.md](DAMASK-HANDOFF.md).
+29 de diciembre de 2026, con las versiones de Drive rehechas el 31. **En curso.** La entrega está en la rama `damask-c8-mt2`; ver [DAMASK-HANDOFF.md](DAMASK-HANDOFF.md).
 
 Drive sigue siendo donde se guarda y se comparte. [Damask](https://github.com/vincent/damask), un gestor multimedia libre, se añade detrás, en privado, como motor para tres cosas que hoy faltan: guardar las versiones de un archivo, enseñar miniaturas y leer escaneos en imagen. Drive decide siempre quién puede qué.
 
