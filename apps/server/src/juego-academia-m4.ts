@@ -96,11 +96,11 @@ end`, opciones: ["Dos", "Tres", "Otra"], respuesta: "Dos",
       ],
     },
     {
-      id: "m4-l5", mundo: "m4", titulo: "Repaso: una puerta con llave", objetivo: "Juntar if, else y condiciones para abrir o cerrar una puerta.",
+      id: "m4-l5", mundo: "m4", titulo: "Misión: la puerta del castillo", objetivo: "Abrir la puerta del castillo combinando if, else y elseif.",
       competencia: "luau.logica",
-      guion: "Vamos a juntar if, else y condiciones en una puerta con llave. Lee con calma y piensa qué pasa en cada caso.",
+      guion: "¡Misión! La puerta del castillo solo se abre si llevas la llave y tienes al menos 10 monedas. Un guardián robot vigila. Con if, else y elseif vas a colarte. ¿Listo para el asalto?",
       ejercicios: [
-        { id: "m4-l5-e1", tipo: "predecir", competencia: "luau.logica", pregunta: "¿Qué muestra este código?",
+        { id: "m4-l5-e1", tipo: "predecir", competencia: "luau.logica", pregunta: "¿Qué grita el guardián?",
           codigo: `local llave = true
 local monedas = 8
 if llave and monedas >= 10 then
@@ -108,16 +108,38 @@ if llave and monedas >= 10 then
 else
   print("Necesitas más monedas")
 end`, opciones: ["Necesitas más monedas", "Puerta abierta", "Nada"], respuesta: "Necesitas más monedas",
-          pistas: ["Tiene la llave, pero 8 no llega a 10.", "and pide las dos cosas."],
-          explicacion: "Como monedas >= 10 es falso, la condición entera es falsa y entra el else.", correcto: "¡Eso es!", incorrecto: "Con 8 monedas no basta: entra el else." },
-        { id: "m4-l5-e2", tipo: "escribir", competencia: "luau.logica", pregunta: "Escribe la línea que comprueba si la variable llave es verdadera (empieza por if y termina en then).",
+          pistas: ["Tiene la llave, pero 8 no llega a 10.", "and pide las dos cosas a la vez."],
+          explicacion: "Como monedas >= 10 es falso, la condición entera es falsa y entra el else. El guardián dice «Necesitas más monedas».", correcto: "¡Bien! El guardián no se deja engañar.", incorrecto: "Con 8 monedas no basta: and exige las dos condiciones y entra el else." },
+        { id: "m4-l5-e2", tipo: "escribir", competencia: "luau.logica", pregunta: "Escribe la línea que abre la puerta si la variable llave es verdadera (empieza por if y termina en then).",
           respuesta: ["if llave then", "if llave == true then"],
           pistas: ["Empieza por if y acaba en then.", "La condición es la variable llave."],
-          explicacion: "if llave then (o if llave == true then) comprueba si llave es verdadera.", correcto: "¡Perfecto!", incorrecto: "Debe ser if llave then." },
-        { id: "m4-l5-e3", tipo: "parejas", competencia: "luau.else", pregunta: "Une cada palabra con lo que hace.",
+          explicacion: "if llave then (o if llave == true then) comprueba si llave es verdadera.", correcto: "¡Código limpio! La puerta ya sabe cuándo abrirse.", incorrecto: "Debe ser if llave then." },
+        { id: "m4-l5-e3", tipo: "parejas", competencia: "luau.else", pregunta: "Une cada palabra con su trabajo en la puerta.",
           parejas: [["if", "Empieza una condición"], ["else", "Lo que pasa si no se cumple"], ["elseif", "Otra condición más"], ["end", "Cierra el bloque"]],
           pistas: ["elseif es como un if de repuesto.", "end siempre va al final del bloque."],
-          explicacion: "if empieza, else es el otro camino, elseif prueba otra condición y end cierra.", correcto: "¡Bien!", incorrecto: "Fíjate: elseif prueba otra condición y else es el otro camino." },
+          explicacion: "if empieza, else es el otro camino, elseif prueba otra condición y end cierra.", correcto: "¡Eso es! Ya controlas los cuatro mandos de la puerta.", incorrecto: "elseif prueba otra condición y else es el otro camino." },
+        { id: "m4-l5-e4", tipo: "huecos", competencia: "luau.elseif", pregunta: "El guardián tiene tres niveles. Completa el hueco para probar la segunda condición.",
+          codigo: `if vidas == 3 then
+  print("Nivel dios")
+____ vidas == 2 then
+  print("Nivel pro")
+else
+  print("Sigue entrenando")
+end`, opciones: ["elseif", "else", "if"], respuesta: "elseif",
+          pistas: ["Es una pregunta nueva que solo se hace si la anterior falló.", "Se escribe todo junto y lleva su propia condición."],
+          explicacion: "elseif comprueba otra condición. Si vidas es 2, se muestra «Nivel pro».", correcto: "¡Nivel pro! elseif es el if de repuesto.", incorrecto: "elseif prueba otra condición; else no pregunta nada." },
+        { id: "m4-l5-e5", tipo: "predecir", competencia: "luau.elseif", pregunta: "JEFE FINAL: el guardián escondido. ¿Qué se muestra?",
+          codigo: `local vidas = 1
+local escudo = true
+if vidas > 1 then
+  print("Con fuerzas")
+elseif escudo then
+  print("Escudo mágico")
+else
+  print("Sin nada")
+end`, opciones: ["Escudo mágico", "Con fuerzas", "Sin nada"], respuesta: "Escudo mágico",
+          pistas: ["1 no es mayor que 1, así que el primer if falla.", "escudo vale true: el elseif se cumple."],
+          explicacion: "vidas > 1 es falso. Después se mira elseif escudo: como escudo es true, se muestra «Escudo mágico» y no se llega al else.", correcto: "¡JEFE SUPERADO! La puerta se abre y el castillo es tuyo.", incorrecto: "El primer if falla, pero escudo es true: entra el elseif y sale «Escudo mágico»." },
       ],
     },
   ],

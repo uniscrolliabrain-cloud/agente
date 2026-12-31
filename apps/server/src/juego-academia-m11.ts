@@ -83,24 +83,37 @@ print(M.sumar(2, 3))`, opciones: ["5", "23", "Nada"], respuesta: "5",
       ],
     },
     {
-      id: "m11-l5", mundo: "m11", titulo: "Repaso: dos módulos", objetivo: "Leer y ordenar un ModuleScript y su uso con require.",
+      id: "m11-l5", mundo: "m11", titulo: "Misión: dos módulos, una aventura", objetivo: "Leer, ordenar y escribir módulos con require, y mirar los errores como pistas.",
       competencia: "luau.modulo",
-      guion: "Repasamos módulos y orden viendo cómo se usa un módulo desde otro script.",
+      guion: "¡Misión! Tu juego ya tiene muchas piezas y repetir código es un lío. Toca ordenar: guarda las funciones en módulos, cárgalos con require y aprende a leer los errores rojos sin asustarte. ¡A construir tu caja de herramientas!",
       ejercicios: [
         { id: "m11-l5-e1", tipo: "predecir", competencia: "luau.require", pregunta: "Si doblar(n) devuelve n * 2, ¿qué se muestra?",
           codigo: `local modulo = require(script.Modulo)
 print(modulo.doblar(5))`, opciones: ["10", "5", "2"], respuesta: "10",
           pistas: ["doblar devuelve n * 2.", "5 * 2 son 10."],
-          explicacion: "modulo.doblar(5) devuelve 10 y print lo muestra.", correcto: "¡Eso es!", incorrecto: "5 por 2 es 10." },
-        { id: "m11-l5-e2", tipo: "ordenar", competencia: "luau.modulo", pregunta: "Ordena las piezas de un ModuleScript que devuelve una tabla.",
+          explicacion: "modulo.doblar(5) devuelve 10 y print lo muestra.", correcto: "¡Eso es! El módulo devuelve 10.", incorrecto: "5 por 2 es 10." },
+        { id: "m11-l5-e2", tipo: "lineas", competencia: "luau.modulo", pregunta: "Ordena las líneas de un ModuleScript que devuelve una tabla.",
           piezas: ["return modulo", "end", "local modulo = {}", "function modulo.hola()", "  return \"Hola\""],
           respuesta: ["local modulo = {}", "function modulo.hola()", "  return \"Hola\"", "end", "return modulo"],
           pistas: ["Primero se crea la tabla.", "return modulo va al final, fuera de la función."],
-          explicacion: "Crear la tabla, añadir la función, cerrarla con end y devolver la tabla.", correcto: "¡Bien pensado!", incorrecto: "Primero la tabla; return modulo al final." },
+          explicacion: "Crear la tabla, añadir la función, cerrarla con end y devolver la tabla.", correcto: "¡Bien pensado! El módulo está listo para usarse.", incorrecto: "Primero la tabla; return modulo al final." },
         { id: "m11-l5-e3", tipo: "escribir", competencia: "luau.require", pregunta: "Escribe la línea que carga el módulo script.Modulo con require.",
           respuesta: ["local modulo = require(script.Modulo)", "require(script.Modulo)"],
           pistas: ["Empieza por local modulo =.", "Usa require con script.Modulo."],
-          explicacion: "local modulo = require(script.Modulo) carga el módulo.", correcto: "¡Perfecto!", incorrecto: "Debe ser local modulo = require(script.Modulo)." },
+          explicacion: "local modulo = require(script.Modulo) carga el módulo.", correcto: "¡Perfecto! Un módulo cargado y cero copias.", incorrecto: "Debe ser local modulo = require(script.Modulo)." },
+        { id: "m11-l5-e4", tipo: "huecos", competencia: "luau.errores", pregunta: "Tu juego no suma bien los puntos y no sabes por qué. Completa el hueco para ver cuánto vale puntos en ese momento.",
+          codigo: `local puntos = 0
+puntos = puntos + 2
+____(puntos)`, opciones: ["print", "require", "return"], respuesta: "print",
+          pistas: ["Quieres mirar el valor que hay por dentro.", "Es la orden que muestra datos en la salida."],
+          explicacion: "print(puntos) muestra cuánto vale puntos en ese momento: es el print de detective.", correcto: "¡Eso es! Con print de detective ves qué pasa por dentro.", incorrecto: "Para mirar el valor por dentro se usa print." },
+        { id: "m11-l5-e5", tipo: "predecir", competencia: "luau.errores", pregunta: "JEFE FINAL: mira el código del módulo, sigue la pista y di qué se muestra.",
+          codigo: `-- El módulo devuelve una tabla con doblar(n) = n * 2
+local modulo = require(script.Modulo)
+local total = modulo.doblar(4) + 1
+print(total)`, opciones: ["9", "8", "5"], respuesta: "9",
+          pistas: ["doblar(4) devuelve 4 * 2 = 8.", "Después se suma 1 antes de mostrar."],
+          explicacion: "doblar(4) devuelve 8. 8 + 1 = 9, así que se muestra 9.", correcto: "¡JEFE SUPERADO! Lees módulos y errores como un profesional.", incorrecto: "doblar(4) es 8 y se suma 1: 9." },
       ],
     },
   ],

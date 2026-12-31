@@ -83,26 +83,41 @@ print(pieza.Size.X)`, opciones: ["4", "1", "0"], respuesta: "4",
       ],
     },
     {
-      id: "m8-l5", mundo: "m8", titulo: "Repaso: una puerta que se abre al tocarla", objetivo: "Juntar objeto, propiedades y evento en un ejemplo completo.",
+      id: "m8-l5", mundo: "m8", titulo: "Misión: la puerta que se abre al tocarla", objetivo: "Crear un objeto, configurarlo, colgarlo del mundo y escuchar su evento.",
       competencia: "luau.evento",
-      guion: "Vamos a juntar objeto, propiedades y evento: una puerta que se abre al tocarla.",
+      guion: "¡Misión! Tienes que construir una puerta mágica en Roblox: aparece en el mundo, avisa cuando alguien la toca y se abre. Es tu primera mecánica de verdad con objetos y eventos. ¡Manos a la obra!",
       ejercicios: [
         { id: "m8-l5-e1", tipo: "lineas", competencia: "luau.evento", pregunta: "Ordena las líneas para una puerta que avisa al tocarla.",
           piezas: ["puerta.Touched:Connect(abrirPuerta)", "local puerta = Instance.new(\"Part\")", "end", "local function abrirPuerta(hit)", "  print(\"¡Abierta!\")", "puerta.Parent = game.Workspace"],
           respuesta: ["local puerta = Instance.new(\"Part\")", "puerta.Parent = game.Workspace", "local function abrirPuerta(hit)", "  print(\"¡Abierta!\")", "end", "puerta.Touched:Connect(abrirPuerta)"],
           pistas: ["Primero se crea la pieza y se mete en Workspace.", "La función va antes de Connect."],
-          explicacion: "Crear la pieza, colocarla, definir la función y conectarla al evento.", correcto: "¡Bien pensado!", incorrecto: "Primero la pieza, luego la función y al final Connect." },
+          explicacion: "Crear la pieza, colocarla, definir la función y conectarla al evento.", correcto: "¡Bien pensado! La puerta está creada, colocada y conectada.", incorrecto: "Primero la pieza, luego la función y al final Connect." },
         { id: "m8-l5-e2", tipo: "predecir", competencia: "luau.propiedades", pregunta: "¿Qué se muestra?",
           codigo: `local pieza = Instance.new("Part")
 pieza.Name = "Moneda"
 pieza.Parent = game.Workspace
 print(pieza.Name)`, opciones: ["Moneda", "Part", "Workspace"], respuesta: "Moneda",
           pistas: ["Name se cambió a Moneda.", "Parent no cambia el nombre."],
-          explicacion: "La propiedad Name vale Moneda, así que se muestra Moneda.", correcto: "¡Eso es!", incorrecto: "Name se cambió a Moneda." },
-        { id: "m8-l5-e3", tipo: "verdad", competencia: "luau.evento", pregunta: "¿Verdadero o falso? :Connect une un evento con una función.",
-          opciones: ["Verdadero", "Falso"], respuesta: "Verdadero",
-          pistas: ["Conecta el aviso con lo que hay que hacer.", "Se usa con Touched."],
-          explicacion: "Sí: Connect hace que una función se ejecute cuando ocurre el evento.", correcto: "¡Exacto!", incorrecto: "Connect une el evento con una función." },
+          explicacion: "La propiedad Name vale Moneda, así que se muestra Moneda.", correcto: "¡Eso es! La pieza ya se llama Moneda.", incorrecto: "Name se cambió a Moneda." },
+        { id: "m8-l5-e3", tipo: "huecos", competencia: "luau.parent", pregunta: "Completa el hueco para colgar la puerta en el mundo.",
+          codigo: `local puerta = Instance.new("Part")
+puerta.____ = game.Workspace`, opciones: ["Parent", "Name", "Size"], respuesta: "Parent",
+          pistas: ["Es la propiedad que dice de quién cuelga el objeto.", "Con workspace como valor, la pieza aparece en el mundo."],
+          explicacion: "puerta.Parent = game.Workspace mete la puerta en el mundo para que se vea y se pueda tocar.", correcto: "¡Eso es! La puerta ya existe en el mundo.", incorrecto: "Parent es la propiedad que cuelga el objeto del mundo." },
+        { id: "m8-l5-e4", tipo: "verdad", competencia: "luau.parent", pregunta: "¿Verdadero o falso? Un objeto sin Parent se ve en el juego.",
+          opciones: ["Verdadero", "Falso"], respuesta: "Falso",
+          pistas: ["Piensa en una pieza recién creada con Instance.new.", "Si no está colgada del mundo, no aparece."],
+          explicacion: "Falso: un objeto sin Parent existe en memoria, pero no se ve en la partida.", correcto: "¡Cuidado con las trampas! Lo has visto: sin Parent no se ve.", incorrecto: "Es falso: sin Parent la pieza no aparece en el mundo." },
+        { id: "m8-l5-e5", tipo: "predecir", competencia: "luau.evento", pregunta: "JEFE FINAL: la puerta guarda si está abierta. ¿Qué se muestra al ejecutar el programa?",
+          codigo: `local abierta = false
+local puerta = Instance.new("Part")
+puerta.Touched:Connect(function(hit)
+  abierta = true
+  print("¡Entra!")
+end)
+print(abierta)`, opciones: ["false", "true", "¡Entra!"], respuesta: "false",
+          pistas: ["La función de Connect no se ejecuta sola: espera a que alguien toque la puerta.", "print(abierta) está fuera de la función y nadie ha tocado nada todavía."],
+          explicacion: "Connect guarda la función para cuando alguien toque la puerta. Al ejecutar el programa nadie la ha tocado, así que abierta sigue en false.", correcto: "¡JEFE SUPERADO! Entiendes cómo funcionan los eventos de verdad.", incorrecto: "El código de dentro de Connect solo corre al tocar la puerta: antes de eso, abierta es false." },
       ],
     },
   ],

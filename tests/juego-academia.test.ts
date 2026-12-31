@@ -36,6 +36,11 @@ test("el currículo está entero, sin respuestas filtradas y con todos los nodos
   for (const m of jugables.slice(4)) {
     assert.equal(m.lecciones.length, 5, m.id);
     assert.equal(m.lecciones[4].id, `${m.id}-l5`, `${m.id}: lección de repaso`);
+    const mision = m.lecciones[4];
+    assert.equal(mision.ejercicios.length, 5, `${m.id}: la misión tiene 5 ejercicios`);
+    assert.ok(new Set(mision.ejercicios.map((e) => e.tipo)).size >= 4, `${m.id}: la misión cambia de formato`);
+    assert.match(mision.guion, /Misi[oó]n|MISI[OÓ]N/, `${m.id}: la misión tiene gancho`);
+    assert.match(mision.ejercicios[4].pregunta, /JEFE FINAL/, `${m.id}: la misión acaba con jefe final`);
   }
   assert.equal(new Set(MUNDOS.flatMap((m) => [...m.lecciones, ...(m.reto ? [m.reto] : [])]).flatMap((l) => l.ejercicios.map((e) => e.id))).size, EJERCICIOS.size);
   assert.ok(EJERCICIOS.size >= 60);

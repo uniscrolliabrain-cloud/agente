@@ -95,11 +95,11 @@ end`, opciones: ["2", "1", "0"], respuesta: "2",
       ],
     },
     {
-      id: "m5-l5", mundo: "m5", titulo: "Repaso: una cuenta atrás", objetivo: "Seguir y ordenar un bucle while completo.",
+      id: "m5-l5", mundo: "m5", titulo: "Misión: la cuenta atrás del cohete", objetivo: "Seguir, ordenar y arreglar una cuenta atrás con while, for y break.",
       competencia: "luau.while",
-      guion: "Vamos a hacer una cuenta atrás como la de un cohete: 3, 2, 1 y despegue. Fíjate en cómo baja el número.",
+      guion: "¡Misión! El cohete despega en 3 segundos y el ordenador de a bordo se ha vuelto loco. Arregla la cuenta atrás con bucles while, for y break. 3… 2… 1… ¡y a la luna!",
       ejercicios: [
-        { id: "m5-l5-e1", tipo: "predecir", competencia: "luau.while", pregunta: "¿Qué se muestra?",
+        { id: "m5-l5-e1", tipo: "predecir", competencia: "luau.while", pregunta: "¿Qué sale por la consola del cohete?",
           codigo: `local n = 3
 while n > 0 do
   print(n)
@@ -107,16 +107,32 @@ while n > 0 do
 end
 print("¡Despegue!")`, opciones: ["3, 2 y 1 y luego ¡Despegue!", "1, 2 y 3 y luego ¡Despegue!", "3, 2 y 1"], respuesta: "3, 2 y 1 y luego ¡Despegue!",
           pistas: ["n empieza en 3 y baja.", "El último print está fuera del bucle."],
-          explicacion: "Se muestra 3, 2 y 1; al salir del bucle se muestra ¡Despegue!.", correcto: "¡Eso es!", incorrecto: "Empieza en 3 y baja hasta 1; después sale el despegue." },
+          explicacion: "Se muestra 3, 2 y 1; al salir del bucle se muestra ¡Despegue!.", correcto: "¡Cuenta atrás perfecta! El cohete despega.", incorrecto: "Empieza en 3 y baja hasta 1; después sale el despegue." },
         { id: "m5-l5-e2", tipo: "lineas", competencia: "luau.while", pregunta: "Ordena las líneas de la cuenta atrás.",
           piezas: ["n = n - 1", "local n = 3", "end", "print(n)", "while n > 0 do"],
           respuesta: ["local n = 3", "while n > 0 do", "print(n)", "n = n - 1", "end"],
-          pistas: ["Primero se crea n.", "Restar va después de mostrar y antes de end."],
-          explicacion: "Crear, repetir mientras n > 0, mostrar, restar y cerrar.", correcto: "¡Bien pensado!", incorrecto: "Primero n; al final el end del while." },
-        { id: "m5-l5-e3", tipo: "escribir", competencia: "luau.for", pregunta: "Escribe la línea que empieza un for con i del 1 al 3.",
+          pistas: ["Primero se crea n con local.", "Restar funciona después de mostrar el número y antes de end."],
+          explicacion: "Crear, repetir mientras n > 0, mostrar, restar y cerrar.", correcto: "¡Orden conseguido! El cohete ya sabe contar.", incorrecto: "Primero local n = 3; el end del while va al final." },
+        { id: "m5-l5-e3", tipo: "escribir", competencia: "luau.for", pregunta: "El cohete tiene 3 motores. Escribe la línea que empieza un for con i del 1 al 3.",
           respuesta: ["for i = 1, 3 do"],
           pistas: ["Empieza por for.", "No olvides do al final."],
-          explicacion: "for i = 1, 3 do repite el bloque para i igual a 1, 2 y 3.", correcto: "¡Perfecto!", incorrecto: "Debe ser for i = 1, 3 do." },
+          explicacion: "for i = 1, 3 do repite el bloque para i igual a 1, 2 y 3.", correcto: "¡Perfecto! Tres motores, tres vueltas.", incorrecto: "Debe ser for i = 1, 3 do." },
+        { id: "m5-l5-e4", tipo: "huecos", competencia: "luau.bucles", pregunta: "El motor 3 está averiado. Completa el hueco para saltarse solo esa vuelta.",
+          codigo: `for i = 1, 5 do
+  if i == 3 then ____ end
+  print(i)
+end`, opciones: ["continue", "break", "return"], respuesta: "continue",
+          pistas: ["Quieres saltarte el motor 3 y seguir con el 4 y el 5.", "break apagaría también todos los motores siguientes."],
+          explicacion: "continue salta la vuelta del 3 y el bucle sigue con el 4 y el 5. Se muestran 1, 2, 4 y 5.", correcto: "¡Eso es! El motor 3 se queda apagado y los demás encienden.", incorrecto: "continue salta solo esa vuelta; con break se apagarían también el 4 y el 5." },
+        { id: "m5-l5-e5", tipo: "predecir", competencia: "luau.bucles", pregunta: "JEFE FINAL: el contador de cofres. ¿Cuánto vale cofres al final?",
+          codigo: `local cofres = 0
+for i = 1, 4 do
+  if i == 3 then break end
+  cofres = cofres + 1
+end
+print(cofres)`, opciones: ["2", "3", "4"], respuesta: "2",
+          pistas: ["break corta el bucle entero cuando i llega a 3.", "Antes de cortar, solo ha sumado en i = 1 y en i = 2."],
+          explicacion: "En i = 1 suma 1; en i = 2 suma otra; en i = 3 se ejecuta break antes de sumar. cofres vale 2.", correcto: "¡JEFE SUPERADO! Cuenta atrás limpia y cohete en órbita.", incorrecto: "break corta el bucle en i = 3 antes de sumar: solo hay 2 cofres." },
       ],
     },
   ],

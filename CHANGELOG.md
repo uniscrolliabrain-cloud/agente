@@ -8,6 +8,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 - «Academia», en el menú y en la portada: mapa de 14 mundos. Los Mundos 0 a 13 ya se juegan, con 72 microlecciones y su reto.
 - Mundos 4 a 13: decisiones, bucles, funciones, tablas, objetos y eventos, mecánicas, jugadores, código organizado, multijugador seguro y proyecto final. Cada mundo tiene cinco microlecciones y su reto.
+- La quinta microlección de los Mundos 4 a 13 es una misión: un gancho de juego, cinco ejercicios con formatos distintos y un «jefe final» al acabar. Sin ejecutar código y con la misma corrección del servidor.
 - Una pregunta por pantalla: elegir, verdadero/falso, parejas, huecos, ordenar piezas o líneas, predecir y escribir código. Corrige el servidor; no ejecuta código.
 - XP, racha sin castigo, insignias, dominio por competencia y repaso de lo que más ha costado. Cada persona lleva su propio avance.
 - Gonzo recibe en el chat la clase abierta para explicar sin resolver el ejercicio. Abrir un curso cierra la clase de la Academia, y al revés.

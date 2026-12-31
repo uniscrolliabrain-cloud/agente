@@ -92,9 +92,9 @@ end`, opciones: ["Meta", "3", "Nada"], respuesta: "Meta",
       ],
     },
     {
-      id: "m9-l5", mundo: "m9", titulo: "Repaso: una moneda que da un punto", objetivo: "Juntar evento, Destroy y puntos en una moneda completa.",
+      id: "m9-l5", mundo: "m9", titulo: "Misión: la moneda que da un punto", objetivo: "Juntar evento, función, puntos y Destroy en una mecánica completa.",
       competencia: "luau.mecanica",
-      guion: "Juntamos evento, destruir y puntos: una moneda que se recoge y suma.",
+      guion: "¡Misión! En tu obby hay monedas brillantes, plataformas que desaparecen y checkpoints. Cada moneda que tocas vale un punto. Construye la mecánica completa: aviso, suma y moneda fuera. ¡A recolectar!",
       ejercicios: [
         { id: "m9-l5-e1", tipo: "predecir", competencia: "luau.mecanica", pregunta: "¿Qué números se muestran?",
           codigo: `local puntos = 0
@@ -106,16 +106,36 @@ recoger()
 recoger()
 recoger()`, opciones: ["1, 2 y 3", "3", "0"], respuesta: "1, 2 y 3",
           pistas: ["Cada llamada suma 1 y muestra puntos.", "Hay tres llamadas."],
-          explicacion: "Cada llamada suma 1 y muestra el total: 1, 2 y 3.", correcto: "¡Eso es!", incorrecto: "Se muestra puntos después de cada suma: 1, 2 y 3." },
+          explicacion: "Cada llamada suma 1 y muestra el total: 1, 2 y 3.", correcto: "¡Eso es! Tres monedas, tres puntos.", incorrecto: "Se muestra puntos después de cada suma: 1, 2 y 3." },
         { id: "m9-l5-e2", tipo: "lineas", competencia: "luau.mecanica", pregunta: "Ordena las líneas para recoger monedas y sumar puntos.",
           piezas: ["moneda.Touched:Connect(recoger)", "end", "  moneda:Destroy()", "local function recoger(hit)", "  puntos = puntos + 1", "local moneda = Instance.new(\"Part\")"],
           respuesta: ["local moneda = Instance.new(\"Part\")", "local function recoger(hit)", "  puntos = puntos + 1", "  moneda:Destroy()", "end", "moneda.Touched:Connect(recoger)"],
           pistas: ["Primero se crea la moneda.", "Connect va al final, fuera de la función."],
-          explicacion: "Crear la moneda, definir la función que suma y destruye, y conectarla al evento.", correcto: "¡Bien pensado!", incorrecto: "La moneda primero y Connect al final." },
+          explicacion: "Crear la moneda, definir la función que suma y destruye, y conectarla al evento.", correcto: "¡Bien pensado! La moneda suma y desaparece.", incorrecto: "La moneda primero y Connect al final." },
         { id: "m9-l5-e3", tipo: "escribir", competencia: "luau.moneda", pregunta: "Escribe una línea que sume 1 a la variable puntos.",
           respuesta: ["puntos = puntos + 1"],
           pistas: ["Usa puntos a los dos lados del igual.", "Suma 1 con + 1."],
-          explicacion: "puntos = puntos + 1 suma un punto.", correcto: "¡Perfecto!", incorrecto: "Debe ser puntos = puntos + 1." },
+          explicacion: "puntos = puntos + 1 suma un punto.", correcto: "¡Perfecto! Un punto más en el marcador.", incorrecto: "Debe ser puntos = puntos + 1." },
+        { id: "m9-l5-e4", tipo: "huecos", competencia: "luau.plataforma", pregunta: "La plataforma tiene que desaparecer un momento. Completa el hueco para poder atravesarla.",
+          codigo: `plataforma.____ = false
+task.wait(2)
+plataforma.CanCollide = true`, opciones: ["CanCollide", "Transparency", "Parent"], respuesta: "CanCollide",
+          pistas: ["Es la propiedad que decide si chocas con la plataforma.", "Con false se puede atravesar; con true se vuelve a pisar."],
+          explicacion: "CanCollide = false quita el choque y la plataforma se puede atravesar. Después de esperar, vuelve a true.", correcto: "¡Eso es! Con CanCollide en false te cuelas por el hueco.", incorrecto: "CanCollide = false quita el choque; Transparency solo la hace invisible." },
+        { id: "m9-l5-e5", tipo: "predecir", competencia: "luau.mecanica", pregunta: "JEFE FINAL: ¿Cuántas veces se muestra «¡Meta!»?",
+          codigo: `local puntos = 0
+local meta = 3
+local function recoger(hit)
+  puntos = puntos + 1
+  if puntos >= meta then
+    print("¡Meta!")
+  end
+end
+recoger()
+recoger()
+recoger()`, opciones: ["1", "3", "2"], respuesta: "1",
+          pistas: ["recoger() se llama tres veces.", "El if solo imprime cuando puntos llega a 3 o más: eso pasa en la última llamada."],
+          explicacion: "En las dos primeras llamadas puntos es 1 y 2, y el if no imprime. En la tercera puntos es 3 y se muestra «¡Meta!» una sola vez.", correcto: "¡JEFE SUPERADO! Tu mecánica de monedas funciona: la meta salta al tercer punto.", incorrecto: "Solo la tercera llamada llega a 3: «¡Meta!» se muestra una vez." },
       ],
     },
   ],

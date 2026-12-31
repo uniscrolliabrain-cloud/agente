@@ -91,27 +91,38 @@ saludar("jugador")`, opciones: ["2", "1", "0"], respuesta: "2",
       ],
     },
     {
-      id: "m6-l5", mundo: "m6", titulo: "Repaso: funciones que saludan", objetivo: "Unir función, parámetro y return en funciones cortas.",
+      id: "m6-l5", mundo: "m6", titulo: "Misión: la fábrica de pociones", objetivo: "Crear funciones que reciben parámetros y devuelven resultados.",
       competencia: "luau.funcion",
-      guion: "Repasamos función, parámetro y return con una receta que suma monedas.",
+      guion: "¡Misión! En la fábrica de pociones hay una máquina que convierte ingredientes en energía. Está rota: faltan las funciones que hacen el trabajo. Aprende a crearlas, pasarles datos y devolver resultados. ¡A producir!",
       ejercicios: [
-        { id: "m6-l5-e1", tipo: "predecir", competencia: "luau.return", pregunta: "¿Qué se muestra?",
+        { id: "m6-l5-e1", tipo: "predecir", competencia: "luau.return", pregunta: "¿Cuánta energía muestra la máquina?",
           codigo: `local function sumar(a, b)
   return a + b
 end
 local total = sumar(2, 3)
 print(total)`, opciones: ["5", "2", "3"], respuesta: "5",
           pistas: ["sumar devuelve a + b.", "2 + 3 son 5."],
-          explicacion: "sumar(2, 3) devuelve 5, se guarda en total y se muestra.", correcto: "¡Eso es!", incorrecto: "2 + 3 es 5." },
+          explicacion: "sumar(2, 3) devuelve 5, se guarda en total y se muestra.", correcto: "¡Eso es! La máquina calcula 5 de energía.", incorrecto: "2 + 3 es 5." },
         { id: "m6-l5-e2", tipo: "lineas", competencia: "luau.funcion", pregunta: "Ordena las líneas de la función doble y su llamada.",
           piezas: ["print(doble(4))", "  return n * 2", "local function doble(n)", "end"],
           respuesta: ["local function doble(n)", "  return n * 2", "end", "print(doble(4))"],
-          pistas: ["Primero se crea la función.", "La llamada va después del end."],
-          explicacion: "Crear la función, devolver n * 2, cerrar y después llamarla.", correcto: "¡Bien pensado!", incorrecto: "La llamada a doble va después del end." },
-        { id: "m6-l5-e3", tipo: "parejas", competencia: "luau.llamar", pregunta: "Une cada palabra con lo que hace.",
+          pistas: ["Primero se crea la función.", "La llamada a doble va después del end."],
+          explicacion: "Crear la función, devolver n * 2, cerrar y después llamarla.", correcto: "¡Bien pensado! La máquina dobla lo que le eches.", incorrecto: "La llamada a doble va después del end." },
+        { id: "m6-l5-e3", tipo: "parejas", competencia: "luau.llamar", pregunta: "Une cada palabra con su trabajo en la máquina.",
           parejas: [["function", "Crea la función"], ["return", "Devuelve el resultado"], ["end", "Cierra la función"], ["()", "Llama a la función"]],
           pistas: ["return no muestra: devuelve.", "Los paréntesis van al llamar."],
-          explicacion: "function crea, return devuelve, end cierra y los paréntesis llaman.", correcto: "¡Bien!", incorrecto: "return devuelve el resultado; function crea la función." },
+          explicacion: "function crea, return devuelve, end cierra y los paréntesis llaman.", correcto: "¡Eso es! Los cuatro mandos de la máquina.", incorrecto: "return devuelve el resultado; function crea la función." },
+        { id: "m6-l5-e4", tipo: "huecos", competencia: "luau.parametros", pregunta: "Completa el hueco para que la máquina muestre 7.",
+          codigo: `local function sumar(a, b)
+  return a + b
+end
+print(sumar(____, 4))`, opciones: ["3", "4", "7"], respuesta: "3",
+          pistas: ["La función suma los dos datos que le pasas.", "Si el segundo es 4, ¿qué número más 4 da 7?"],
+          explicacion: "sumar(3, 4) devuelve 3 + 4 = 7.", correcto: "¡Eso es! 3 + 4 = 7, energía lista.", incorrecto: "Para que dé 7 con 4, el hueco debe ser 3." },
+        { id: "m6-l5-e5", tipo: "escribir", competencia: "luau.return", pregunta: "JEFE FINAL: la máquina necesita una función que devuelva el doble. Escribe la línea que devuelve n multiplicado por 2.",
+          respuesta: ["return n * 2", "return n*2"],
+          pistas: ["Empieza por return.", "Multiplica n por 2 con el signo *."],
+          explicacion: "return n * 2 devuelve el doble de n.", correcto: "¡JEFE SUPERADO! La fábrica de pociones vuelve a funcionar.", incorrecto: "Debe ser return n * 2." },
       ],
     },
   ],
