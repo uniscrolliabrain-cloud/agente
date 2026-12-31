@@ -1,12 +1,12 @@
 // Prueba Agntia Code del espacio de juegos: el portero, que cada persona solo ve lo suyo, los avisos y lo público.
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Hono } from "hono";
-import { carpetaDelJuego, Versiones } from "../apps/server/src/code/juego/carpeta.ts";
+import { carpetaDelJuego, scriptsRoblox, Versiones } from "../apps/server/src/code/juego/carpeta.ts";
 import { abreModelo, costeDe, Gasto, limpia } from "../apps/server/src/code/juego/modelo.ts";
 import { DICE, montaCodeJuego, personaDe } from "../apps/server/src/juego-code.ts";
 
@@ -84,6 +84,18 @@ test("versiones: guarda, vuelve atrás, publica una copia y no sigue enlaces", a
   assert.equal(await v.atras("s1"), true); assert.match(await readFile(join(c, "index.html"), "utf8"), /Uno/); assert.equal(await v.atras("s1"), false);
   await writeFile(join(d, "secreto"), "SECRETO"); await rm(join(c, "index.html")); await symlink(join(d, "secreto"), join(c, "index.html")); await v.apunta("s1"); assert.match((await v.actual("s1"))!, /Uno/);
   await symlink(d, join(d, "j", "j-s2")); await assert.rejects(carpetaDelJuego(join(d, "j"), "s2", false)); await assert.rejects(carpetaDelJuego(join(d, "j"), "../s", true));
+});
+test("scripts de Roblox: solo de sus tres sitios, sin enlaces, y avisa de lo raro", async (t) => {
+  const d = await mkdtemp(join(tmpdir(), "rbx-")), raiz = await realpath(d); t.after(() => rm(d, { recursive: true, force: true }));
+  assert.deepEqual(await scriptsRoblox(raiz, "s1"), []); const c = await carpetaDelJuego(raiz, "s1", true); await mkdir(join(c, "roblox/server"), { recursive: true }); await mkdir(join(c, "roblox/otro")); await mkdir(join(raiz, "fuera"));
+  await writeFile(join(c, "roblox/server/Puntos.luau"), "--!strict\nprint('hola')"); await writeFile(join(c, "roblox/server/Raro.luau"), "loadstring(x)()"); await writeFile(join(c, "roblox/server/nota.txt"), "x"); await writeFile(join(c, "roblox/otro/X.luau"), "x");
+  await writeFile(join(raiz, "fuera/Secreto.luau"), "SECRETO"); await symlink(join(raiz, "fuera/Secreto.luau"), join(c, "roblox/server/Enlace.luau")); await symlink(join(raiz, "fuera"), join(c, "roblox/client"));
+  const v = await scriptsRoblox(raiz, "s1"); assert.deepEqual(v.map((x) => [x.donde, x.nombre, Boolean(x.ojo)]), [["ServerScriptService", "Puntos.luau", false], ["ServerScriptService", "Raro.luau", true]]); assert.ok(!JSON.stringify(v).includes("SECRETO"));
+});
+test("los scripts se piden siempre como quien mira, y no a medias", async (t) => {
+  const m = monta(t); m.pon(() => Response.json({ scripts: [{ donde: "ServerScriptService", nombre: "A.luau", codigo: "x" }] }));
+  assert.equal((await m.pide("hijo", "/api/juego/juegos/s1/scripts")).json.scripts.length, 1); assert.deepEqual([m.alPuente.at(-1)!.persona, m.alPuente.at(-1)!.ruta], [personaDe("hijo"), "/juegos/s1/scripts"]);
+  m.pon(() => Response.json({ error: "busy" }, { status: 409 })); assert.equal((await m.pide("hijo", "/api/juego/juegos/s1/scripts")).estado, 409); assert.notEqual((await m.pide("fuera", "/api/juego/juegos/s1/scripts")).estado, 200);
 });
 test("la salida al modelo: solo los de la lista, sin herramientas del proveedor, con tope y contando el gasto", async (t) => {
   assert.equal(limpia({ model: "caro/otro" }, ["m"]), null);
