@@ -59,9 +59,8 @@ const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
 
 const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/AnalyticsWorkspace"));
 
-// CARTERA_DEMO_V1 - Cartera ocupa la entrada Proyectos del menú: es el mismo
-// puesto de trabajo, con la cartera V2 en lugar de la vista antigua.
-const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/PortfolioWorkspace"));
+// PROYECTOS_V1 - los proyectos del patrimonio, con su tablero. Las oportunidades siguen dentro.
+const Proyectos = lazy(() => import("../workspaces/proyectos-v1/Proyectos"));
 
 const demoViews = {
   gaming: <View><WorldStudioWorkspace /></View>,
@@ -69,7 +68,7 @@ const demoViews = {
   "centro-mando": <View><AnalyticsWorkspace /></View>,
   projects: (
     <View>
-      <PortfolioWorkspace />
+      <Proyectos />
     </View>
   ),
   team: (nav: (view: AppView) => void) => <View><TeamWorkspace onNavigate={nav} /></View>,

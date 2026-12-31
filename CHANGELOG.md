@@ -4,6 +4,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Proyectos nuevos, con tablero y todo lo suyo dentro (sin probar en un móvil real)
+
+- Cada proyecto tiene sus tareas en un tablero, sus documentos, sus decisiones, sus aplicaciones a mano y sus páginas de El libro.
+- «Nuevo proyecto» lo crea vacío o a partir de una lista pegada, con su carpeta de Drive.
+- Los agentes apuntan y mueven tareas. Darlas por hechas es de la persona.
+- AgntiaPro viene escrito como primer proyecto: se pone con un toque.
+- Los proyectos de la versión anterior no se pierden: se traen uno a uno.
+
 ### Agntia Code en El Mundo, solo para juegos (sin instalar en el servidor y sin probar con el modelo real)
 
 - Se piensa con Gonzo, él entrega el encargo listo para copiar, se pega en «Código» y Agntia Code hace el juego. Si se le pide otra cosa, no la hace.
