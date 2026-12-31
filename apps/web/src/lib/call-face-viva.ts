@@ -6,12 +6,12 @@ import type { Speaker } from "./call-voice";
 import { anima } from "./cara-viva";
 
 const LADO = 720;
-export async function openLivingFace(id: string, video: HTMLVideoElement, context: AudioContext, rate: number, signal: AbortSignal): Promise<Speaker> {
+export async function openLivingFace(id: string, video: HTMLVideoElement, context: AudioContext, rate: number, signal: AbortSignal, /** Por dónde sale la voz. */ out: AudioNode = context.destination): Promise<Speaker> {
   const retrato = RETRATOS[id];
   if (!retrato) throw new Error(txt("Todavía no tiene cara. Sigue con la voz."));
   const foto = new Image(); foto.src = retrato.foto; await foto.decode(); signal.throwIfAborted();
   const canvas = document.createElement("canvas"); canvas.width = canvas.height = LADO;
-  const oye = context.createAnalyser(); oye.fftSize = 1024; oye.connect(context.destination);
+  const oye = context.createAnalyser(); oye.fftSize = 1024; oye.connect(out);
   const para = anima(canvas, foto, retrato.rasgos, (papel) => { oye.getFloatTimeDomainData(papel); return context.sampleRate; });
   let cerrada = false;
   const imagen = canvas.captureStream(30);

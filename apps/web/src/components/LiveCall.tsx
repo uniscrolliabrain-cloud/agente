@@ -13,6 +13,8 @@ import { CallAhead } from "../lib/call-ahead";
 import { ahead, LiveEar, patience } from "../lib/call-listen";
 import { CallVoice, FILLERS, isNod, type Speaker } from "../lib/call-voice";
 import { CallClock, historyOf, keepTimes, reportText, showTimes } from "../lib/call-timing";
+import { miniEco } from "../voz-fx/cadena";
+import Musica from "../juego/Musica";
 import CallTimes from "./CallTimes";
 import "./live-call.css";
 
@@ -36,7 +38,7 @@ const VIDEO_ID = "live-call-face";
 export const agentFor = (agents: CallAgent[], key: string): CallAgent | undefined =>
   agents.find((agent) => agent.key === key) ?? (key === "home" ? agents.find((agent) => /^laia$/i.test(agent.name.trim())) : undefined);
 
-export default function LiveCall({ mode, chat, onClose, portraits }: { mode: CallMode; chat: CallChat; onClose: () => void; /** Retratos de la app, por quien habla. */ portraits?: Record<string, string> }) {
+export default function LiveCall({ mode, chat, onClose, portraits, ambiente = false }: { mode: CallMode; chat: CallChat; onClose: () => void; /** Retratos de la app, por quien habla. */ portraits?: Record<string, string>; /** MUSICA_LLAMADA_V1 - con música bajita y un poco de sala en la voz. Solo en El Mundo. */ ambiente?: boolean }) {
   const [phase, setPhase] = useState<"opening" | "live" | "failed">("opening");
   const [status, setStatus] = useState<CallsStatus | null>(null);
   const [speaker, setSpeaker] = useState<{ key: string; face: "none" | "opening" | "ready" }>({ key: chat.personaId ?? "home", face: "none" });
@@ -93,6 +95,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
         // El altavoz va al ritmo de la voz: convertir cada trozo por separado mete chasquidos.
         try { context = new AudioContext({ sampleRate: rate }); } catch { context = new AudioContext(); }
         void context.resume();
+        const out = ambiente ? miniEco(context, context.destination) : context.destination;
         const calls = new CallVoice({
           speech: (key, text, signal) => {
             // «Un momento» no es la respuesta: no cuenta en los tiempos.
@@ -100,7 +103,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
             return speech(key, text, rate, signal, (server) => { if (turn) turn.speechServer = server; });
           },
           onReadyVoice: () => { times.asked(); },
-          sound: heardBy(loudspeaker(context, rate, context.destination, 0.1), rate),
+          sound: heardBy(loudspeaker(context, rate, out, 0.1), rate),
           ...(faces ? { openFace: async (key: string, signal: AbortSignal) => {
             if (!agentFor(now.agents, key)?.face) throw new Error(alone ? "" : txt("{nombre} todavía no tiene cara. Elígesela en Ajustes.", { nombre: name(key) }));
             const from = performance.now();
@@ -110,7 +113,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
             if (mine.provider === "viva") {
               const { openLivingFace } = await import("../lib/call-face-viva");
               video.current!.dataset.provider = "viva";
-              const face = await openLivingFace(mine.id, video.current!, context!, rate, signal);
+              const face = await openLivingFace(mine.id, video.current!, context!, rate, signal, out);
               times.face(performance.now() - from);
               return heardBy(face, rate);
             }
@@ -222,7 +225,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
       }
     })();
     return () => { const history = historyOf(times.report); if (history) saveCallTimes(history); slow.current?.stop(); slow.current = null; abort.abort(); unlisten?.(); voice?.close(); ear?.close(); opened?.close(); mic.current = null; void context?.close().catch(() => {}); };
-  }, [mode]);
+  }, [mode, ambiente]);
 
   // Lo dicho sale en cuanto la conversación puede recibirlo.
   useEffect(() => {
@@ -300,6 +303,7 @@ export default function LiveCall({ mode, chat, onClose, portraits }: { mode: Cal
         {problem && <p className="live-call-problem" role="alert">{problem}</p>}
       </div>
       <footer>
+        {ambiente && phase === "live" && <Musica habla={() => talking || hearing !== "no"} />}
         <button type="button" disabled={phase !== "live"} aria-pressed={muted} aria-label={muted ? txt("Encender el micrófono") : txt("Apagar el micrófono")}
           onClick={() => { mic.current?.mute(!muted); setMuted(!muted); }}>{muted ? <MicOff size={24} aria-hidden="true" /> : <Mic size={24} aria-hidden="true" />}</button>
         <button type="button" className="live-call-end" aria-label={txt("Colgar")} onClick={onClose}><PhoneOff size={26} aria-hidden="true" /></button>

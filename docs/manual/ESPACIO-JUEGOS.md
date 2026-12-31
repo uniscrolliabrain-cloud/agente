@@ -30,6 +30,8 @@ La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que 
 
 Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Gonzo; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
 
+La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los cursos en grande, primero el que se tiene abierto y al final los acabados; Nácar y Aérea; y «Dentro del juego», que dice dónde está cada cosa. Al volver sigue por donde se dejó. Algo nuevo en el espacio tiene que verse también aquí.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).
@@ -97,3 +99,9 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - El cuidado del menor (`juego-cuidado.ts`) se mira antes de preguntar al modelo y otra vez en la respuesta.
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
+
+## Música y eco en las llamadas
+
+- Al hablar con Maya o Gonzo, a solas o en la llamada de la familia, suena música bajita y su voz lleva un eco de habitación pequeña. El juego 3D ya tenía los suyos, así que allí la de la llamada se calla.
+- Las canciones son las tranquilas de la casa y las que haya subido la persona en ese aparato. No se descarga nada. Código: `apps/web/src/juego/musica-fondo.ts` (sonido), `Musica.tsx` (reproductor) y `miniEco` en `apps/web/src/voz-fx/cadena.ts`.
+- Con una cara de Anam o Simli hay música, pero no eco: su voz llega ya montada en el vídeo.

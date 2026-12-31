@@ -667,7 +667,7 @@ function Application() {
           ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />
       </Suspense>
       {/* LLAMADA_JUEGO_V1 - el mismo hilo de Maya o de Gonzo, hablado: pasa por el mismo cuidado que lo escrito. */}
-      {call && <Suspense fallback={null}><LiveCall key={enLlamada} mode={call} portraits={CARAS_JUEGO} onClose={hangUp}
+      {call && <Suspense fallback={null}><LiveCall key={enLlamada} mode={call} ambiente portraits={CARAS_JUEGO} onClose={hangUp}
         chat={{ ...activeChat, personaId: enLlamada, listen: (oye) => activeChat.listen((e) => oye("key" in e ? { ...e, key: enLlamada } : e)) }} /></Suspense>}
       <SettingsMenu open={settingsOpen} onClose={() => setSettingsOpen(false)} user={auth.user ?? null} tenantLabel={companyName ?? "Juegos"} demo={false}
         onSaved={(u) => { if (u.id === auth.user?.id) localStorage.setItem("agente_user", JSON.stringify(u)); }} onExitDemo={() => undefined} onLogout={() => { void auth.logout(); }} />

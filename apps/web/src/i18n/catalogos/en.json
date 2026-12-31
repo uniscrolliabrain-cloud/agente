@@ -5731,5 +5731,14 @@
     "one": "{n} version is waiting to be saved. Nothing has been lost",
     "other": "{n} versions are waiting to be saved. Nothing has been lost"
   },
-  "Subiendo…": "Uploading…"
+  "Subiendo…": "Uploading…",
+  "Este navegador no deja poner música.": "This browser does not allow music.",
+  "No he podido poner la música.": "I could not play the music.",
+  "Música": "Music",
+  "Reproductor de música": "Music player",
+  "Baja sola cuando habláis": "It lowers by itself when you talk",
+  "Parar la música": "Stop the music",
+  "Poner la música": "Play the music",
+  "Otra canción": "Another song",
+  "Volumen": "Volume"
 }
