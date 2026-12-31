@@ -117,7 +117,8 @@ export default function Pulgar(p: PulgarProps) {
       { id: "campana", label: unread ? `Avisos, ${unread} sin leer` : "Avisos", icon: Bell, abre: veAvisos }] },
   ].map((b) => ({ ...b, capas: ordena((b.capas as Piso[]).map((c) => c.dentro ? { ...c, subs: c.dentro.map((d) => d.id) } : c), orden[b.id]) }));
   // La campana se pone sola, menos mientras el dedo está en el botón: no cambia bajo la yema.
-  const llama = color && dedo !== "gestion" && !vistas.gestion?.capa;
+  const sonaba = useRef(false); if (dedo !== "gestion") sonaba.current = Boolean(color);
+  const llama = sonaba.current && !vistas.gestion?.capa;
   const vistaDe = (id: string): Vista => id === "gestion" && llama ? { capa: "campana", sub: null } : vistas[id] ?? DELANTE;
   const vivo = useRef({ botones, vistaDe, hoja }); vivo.current = { botones, vistaDe, hoja };
 

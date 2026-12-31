@@ -100,6 +100,8 @@ function useTheme() {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("agente_theme", dark ? "dark" : "light");
+    // La franja del teléfono, del color de la pantalla.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121013" : "#f5f4f7");
   }, [dark]);
   useEffect(() => installPointerLight(), []);
   useEffect(() => installExitGhosts(), []);
@@ -762,7 +764,7 @@ function Application() {
               </button>
             </>
           ) : isMobile && ficha ? (
-            <PerfilAgente key={ficha} person={personOf(ficha)} habla={chats.rows.some((r) => r.id === ficha) && (chats.disponibles.includes(ficha) || ficha === "laia")} onBack={() => delante(() => setFicha(null))} />
+            <PerfilAgente key={ficha} person={personOf(ficha)} habla={(chats.agent === ficha || chats.disponibles.includes(ficha) || ficha === "laia")} onBack={() => delante(() => setFicha(null))} />
           ) : (
             renderViewContent(view)
           )}
