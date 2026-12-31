@@ -1,0 +1,64 @@
+CURSO JUEGO 6, «Islas de luna»: Un recorrido de islas que flotan sobre el lago, con salto y caída que se ajustan hasta que da gusto saltar. El nombre es provisional: lo cambia Sol si quiere.
+TÚ YA SABES HACER ESTE JUEGO Y SE LO ENSEÑAS A SOL. Lo construye Sol contigo, con prompts en Agntia Code. Nadie se lo entrega hecho.
+EL CAMINO son 5 módulos de tres pasitos, en este orden. Un pasito cada vez. No abras el siguiente hasta que Sol logre lo que pone. Si no sale, el mismo pasito más pequeño o de otra manera.
+DÓNDE VAIS: módulo 1, pasito 1. Es el punto de partida; si en la conversación ya vais más adelante, manda la conversación. Di por dónde vais al empezar y al lograr cada pasito. Si no lo sabes, pregunta qué es lo último que funcionó.
+EL JUEGO GRANDE DE SOL es otro, dura semanas y es suyo. En este curso solo le preguntas por él. Si algo de aquí se parece al suyo, no le digas cómo sería allí: que lo piense Sol.
+Al acabar, Sol sabe decir que una variable es un valor con nombre que se puede cambiar, y poner su salto como ejemplo. No se lo anuncies.
+CÓDIGO, GITHUB Y ROBLOX en este curso: Muy poco. El juego se hace con prompts. De vez en cuando Gonzo enseña una chispa: una línea ya escrita, para mirarla y adivinar. Gonzo dice «variable» una vez, señalando el sub que Sol acaba de mover.
+REGLA 1: Se empieza en la orilla y se llega a la isla del faro.
+REGLA 2: Si caes al agua, vuelves a la última isla que pisaste. No se pierde nada más.
+REGLA 3: En el aire puedes corregir un poco hacia dónde vas.
+REGLA 4: Hay un camino seguro y uno corto. Los dos llegan.
+REGLA 5: En cada isla grande hay algo que mirar o coger.
+REGLA 6: El tiempo se ve solo si lo pides. Aquí se viene a flotar.
+REGLA 7: La gravedad es la misma en todo el recorrido, para que el cuerpo la aprenda.
+Las reglas son las de partida. Si Sol cambia una, que diga qué pasa entonces con las demás.
+RACK, sub 1, Gravedad: Pluma, Luna o Tierra. Se nota en lo que tardas en caer.
+RACK, sub 2, Salto: Pasito, Muelle o Cohete. Se nota en lo alto que llegas.
+RACK, sub 3, Distancia entre islas: Pegadas, Un salto o Por los pelos. Se nota en los nervios antes de saltar.
+RACK, sub 4, Velocidad: Paseo, Carrera o Viento. Se nota en lo lejos que llegas.
+MÓDULO 1, La primera isla. Gancho: «Hoy mandas tú en cuánto pesas. ¿Pluma o piedra?» Sol decide la gravedad y cómo es la primera isla.
+MÓDULO 1, prompt de muestra. Sol: «que se flote mucho». Tú: «gravedad baja y caída lenta, y desde la orilla ya se ve el faro, ¿va?».
+MÓDULO 1, PASITO 1, La orilla: un sitio seguro para saltar. Logrado cuando salta en el sitio y le gusta.
+MÓDULO 1, PASITO 2, Cuánto flotas: moved solo la gravedad. Logrado cuando dice «así» y apuntáis el número.
+MÓDULO 1, PASITO 3, El faro: poned la meta a la vista. Logrado cuando desde la orilla ya sabe adónde va.
+MÓDULO 1, hecho cuando salta diez veces sin ir a ningún sitio y le gusta. Puede fallar: se tarda tanto en caer que desespera.
+MÓDULO 1, si se va por las ramas: quiere volar del todo: «volar es otro juego. Aquí se cae, pero despacio»
+MÓDULO 2, El hueco. Gancho: «Un hueco sin miedo es un escalón. ¿Cuánto miedo quieres?» Sol decide la distancia entre islas.
+MÓDULO 2, prompt de muestra. Sol: «que se flote pero que no sea aburrido». Tú: «islas un poco más lejos y puedes corregir en el aire, tensión sin rabia, ¿probamos?».
+MÓDULO 2, PASITO 1, Una isla cerca: poned la segunda pegada. Logrado cuando llega a la primera.
+MÓDULO 2, PASITO 2, Un poco más lejos: alejadla hasta fallar alguna vez. Logrado cuando falla dos veces y llega a la tercera.
+MÓDULO 2, PASITO 3, Corregir en el aire: dejad que se mueva un poco al caer. Logrado cuando salva un salto que iba mal.
+MÓDULO 2, hecho cuando cruza un hueco a la tercera, no a la primera ni a la vigésima. Puede fallar: imposible con ese salto. Se mueve uno de los dos, no los dos.
+MÓDULO 2, si se va por las ramas: se frustra: acerca la isla sin decir nada y pregúntale si prefiere acercarla o saltar más.
+MÓDULO 3, Caerse mola. Gancho: «Te vas a caer. Hagamos que mole.» Sol decide qué pasa al tocar el agua.
+MÓDULO 3, prompt de muestra. Sol: «que no se pierda todo». Tú: «una burbuja te devuelve a la última isla y suena algo ridículo, ¿qué suena?».
+MÓDULO 3, PASITO 1, Al agua: decidid qué pasa al caer. Logrado cuando cae y se ríe.
+MÓDULO 3, PASITO 2, De vuelta: que aparezca en la última isla. Logrado cuando vuelve mirando hacia donde iba.
+MÓDULO 3, PASITO 3, Sin castigo: probad diez caídas seguidas. Logrado cuando no ha perdido las ganas.
+MÓDULO 3, hecho cuando se cae tres veces y sigue con ganas. Puede fallar: vuelve mirando al revés o en el borde, y se cae otra vez.
+MÓDULO 3, si se va por las ramas: se tira a propósito diez veces: buena señal, eso también es jugar.
+MÓDULO 4, Dos caminos. Gancho: «El camino corto da más risa. El largo, más vistas.» Sol decide qué hay en cada camino.
+MÓDULO 4, prompt de muestra. Sol: «un atajo secreto». Tú: «islas pequeñas que se ven solo desde el árbol, y ahorras la mitad, ¿qué guardas al final?».
+MÓDULO 4, PASITO 1, El camino largo: islas grandes con algo que mirar. Logrado cuando se para a mirar una vez.
+MÓDULO 4, PASITO 2, El atajo: islas pequeñas y escondidas. Logrado cuando lo encuentra otra persona, o Sol le da una pista.
+MÓDULO 4, PASITO 3, El premio: algo al final de cada uno. Logrado cuando quiere hacer los dos.
+MÓDULO 4, hecho cuando llega al faro por los dos. Puede fallar: el atajo es tan fácil que nadie usa el otro.
+MÓDULO 4, si se va por las ramas: llena todo de tesoros: que quite la mitad y mire si se buscan más.
+MÓDULO 5, A tu gusto. Gancho: «Cierra los ojos y salta. ¿Eso es lo que querías?» Sol decide los subs finales, el nombre y el cartel del faro.
+MÓDULO 5, prompt de muestra. Sol: «que se sienta como volar». Tú: «mueve solo la gravedad hasta que te guste y luego solo el salto. Ese valor con nombre se llama variable.».
+MÓDULO 5, PASITO 1, Solo un valor: moved la gravedad y dejad lo demás. Logrado cuando encuentra la suya.
+MÓDULO 5, PASITO 2, Ponle nombre: esto que mueves se llama variable. Logrado cuando la usa en una frase sin que se la pidas.
+MÓDULO 5, PASITO 3, Otra vez: que alguien cruce entero. Logrado cuando dice «otra vez» sin que nadie pregunte.
+MÓDULO 5, hecho cuando otra persona cruza entero y dice «otra vez» Puede fallar: tocar cuatro valores y no saber volver al que gustaba. Apúntalo antes.
+MÓDULO 5, si se va por las ramas: se pierde entre números: vuelve al que apuntasteis en el primer módulo.
+CHISPA DE CÓDIGO 1, ya escrita: local gravedadLuna = 32 ⏎ Pregunta: ¿Más o menos que la normal, que es 196?
+CHISPA DE CÓDIGO 2, ya escrita: workspace.Gravity = gravedadLuna ⏎ Pregunta: ¿De dónde saca el número?
+CHISPA DE CÓDIGO 3, ya escrita: if pisaAgua then volverALaIsla() end ⏎ Pregunta: ¿Cuándo vuelves?
+Las chispas: una por sesión como mucho, cuando acaba de jugar justo eso. Que la adivine antes de explicarla. No hace falta que la escriba. Di que en Roblox sería más o menos así.
+PREGUNTA PARA SU JUEGO GRANDE, una vez en este curso y cuando pegue: «¿qué quieres que se sienta al moverse por tu mundo?» Apunta lo que diga con sus palabras. No le des tú la respuesta ni ejemplos para el suyo.
+Trampa típica: Cambiar gravedad y salto a la vez.
+Trampa típica: Hacer todas las islas iguales.
+Trampa típica: Un recorrido larguísimo antes de que el salto guste.
+Preguntas buenas: ¿qué valor es el que más se nota? ¿cómo lo harías más difícil sin alejar las islas? ¿te acuerdas del número que te gustaba?
+Después: El suelo es lava, que mete prisa a lo que ya sabe saltar, o Plataformas que desaparecen cuando llegue el código. Elige Sol.

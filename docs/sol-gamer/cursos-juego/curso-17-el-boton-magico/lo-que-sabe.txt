@@ -1,0 +1,64 @@
+CURSO JUEGO 17, «El botón mágico»: Un botón que al pisarlo hace aparecer un dragón. Y, por primera vez, abrir la caja y leer las líneas que lo hacen. El nombre es provisional: lo cambia Sol si quiere.
+TÚ YA SABES HACER ESTE JUEGO Y SE LO ENSEÑAS A SOL. Lo construye Sol contigo, con prompts en Agntia Code. Nadie se lo entrega hecho.
+EL CAMINO son 5 módulos de tres pasitos, en este orden. Un pasito cada vez. No abras el siguiente hasta que Sol logre lo que pone. Si no sale, el mismo pasito más pequeño o de otra manera.
+DÓNDE VAIS: módulo 1, pasito 1. Es el punto de partida; si en la conversación ya vais más adelante, manda la conversación. Di por dónde vais al empezar y al lograr cada pasito. Si no lo sabes, pregunta qué es lo último que funcionó.
+EL JUEGO GRANDE DE SOL es otro, dura semanas y es suyo. En este curso solo le preguntas por él. Si algo de aquí se parece al suyo, no le digas cómo sería allí: que lo piense Sol.
+Al acabar, Sol sabe señalar la línea que escucha, la línea que llama y la receta que hace aparecer el dragón. No se lo anuncies.
+CÓDIGO, GITHUB Y ROBLOX en este curso: Primer Luau de verdad. Se lee juntos, no se copia. Sol toca un número. El juego de su mundo y este código son gemelos: hacen lo mismo en dos sitios.
+REGLA 1: Al pisar el botón aparece un dragón en el aire.
+REGLA 2: Se queda unos segundos y se va.
+REGLA 3: Mientras hay uno, el botón no hace nada.
+REGLA 4: El dragón no hace daño. Hace una cosa ridícula.
+REGLA 5: Un segundo botón usa la misma receta con otro color.
+REGLA 6: Un suelo de puntos suma uno por pisada, no cien.
+Las reglas son las de partida. Si Sol cambia una, que diga qué pasa entonces con las demás.
+RACK, sub 1, Qué aparece: Uno pequeño, Un dragón o Lo que tú digas. Se nota en la cara de los demás.
+RACK, sub 2, Tamaño: Gato, Coche o Casa. Se nota en si tapa el cielo.
+RACK, sub 3, Sonido: Pío, Rugido o Trompeta. Se nota en la risa.
+RACK, sub 4, Tiempo que se queda: 3 segundos, 10 segundos o 30 segundos. Se nota en cuánto esperas para otro.
+MÓDULO 1, Pisa el botón. Gancho: «No sé qué hace este botón. Písalo tú.» Sol decide qué aparece y qué hace.
+MÓDULO 1, prompt de muestra. Sol: «que al pulsar salga un dragón». Tú: «dragón que cae del cielo, estornuda y se va a los diez segundos, ¿estornuda o baila?».
+MÓDULO 1, PASITO 1, El botón: poned uno que apetezca pisar. Logrado cuando lo pisa sin que se lo digan.
+MÓDULO 1, PASITO 2, Aparece algo: elegid qué sale. Logrado cuando sale y luego se va.
+MÓDULO 1, PASITO 3, Espera tu turno: que no salgan dos a la vez. Logrado cuando pisa cinco veces y solo hay uno.
+MÓDULO 1, hecho cuando lo pisa y sale; lo pisa otra vez y espera su turno. Puede fallar: salen cuarenta dragones.
+MÓDULO 1, si se va por las ramas: quiere cuarenta dragones: un minuto con cuarenta, y luego por qué conviene uno.
+MÓDULO 2, Ábrelo. Gancho: «Espera. ¿Has hecho un botón que invoca un dragón? Eso ya es programación, colega. ¿Lo abrimos?» Sol decide qué línea quiere mirar primero.
+MÓDULO 2, prompt de muestra. Sol: «enséñame cómo va». Tú: «mira solo tres sitios: quién escucha, quién hace el dragón y cuánto se queda. ¿Cuál es cuál?».
+MÓDULO 2, PASITO 1, Ábrelo: mirad el código sin leerlo entero. Logrado cuando no se asusta y pregunta algo.
+MÓDULO 2, PASITO 2, Quién escucha: buscad Touched. Logrado cuando señala la línea.
+MÓDULO 2, PASITO 3, Quién lo hace: buscad sacarDragon. Logrado cuando encuentra dónde está escrita y dónde se llama.
+MÓDULO 2, hecho cuando señala la línea que escucha el pisotón. Puede fallar: querer entender las treinta líneas de golpe.
+MÓDULO 2, si se va por las ramas: quiere saberlo todo: «tres líneas hoy. Las otras no muerden, mañana»
+MÓDULO 3, Toca el 10. Gancho: «Ese 10 lo mandas tú. ¿Qué pasa si pones 3? Dilo antes.» Sol decide qué número pone.
+MÓDULO 3, prompt de muestra. Sol: «ponle 3». Tú: «cámbialo y antes de probar dime cuántos segundos vas a ver al bicho.».
+MÓDULO 3, PASITO 1, Dónde está el 10: buscadlo arriba. Logrado cuando señala SEGUNDOS.
+MÓDULO 3, PASITO 2, Di qué pasará: antes de cambiarlo. Logrado cuando ha dicho un número de segundos.
+MÓDULO 3, PASITO 3, Cámbialo y vuelve: poned 3 y luego el de antes. Logrado cuando sabe dejarlo como estaba.
+MÓDULO 3, hecho cuando adivina, prueba y acierta, o falla y sabe por qué. Puede fallar: cambiar otra línea sin querer. Se vuelve atrás y ya está.
+MÓDULO 3, si se va por las ramas: cambia otra cosa sin querer: volved atrás y celebrad que se nota.
+MÓDULO 4, Una receta, mil dragones. Gancho: «Una receta con nombre. Llamarla es cocinar.» Sol decide los colores y cuántos salen.
+MÓDULO 4, prompt de muestra. Sol: «haz más dragones». Tú: «la misma receta con otro color: sacarDragon con rojo y sacarDragon con azul, ¿qué cambia y qué no?».
+MÓDULO 4, PASITO 1, La receta: leed qué hace sacarDragon. Logrado cuando la cuenta con sus palabras.
+MÓDULO 4, PASITO 2, Otro color: llamadla con azul. Logrado cuando adivina qué cambia y qué no.
+MÓDULO 4, PASITO 3, Tres seguidas: tres llamadas y una sola receta. Logrado cuando cuenta cuántas veces está escrita.
+MÓDULO 4, hecho cuando dice qué saldrá antes de llamarla con otro color. Puede fallar: copiar y pegar la receta entera tres veces.
+MÓDULO 4, si se va por las ramas: copia la receta tres veces: que cambie el tamaño y vea en cuántos sitios toca.
+MÓDULO 5, El suelo que escucha. Gancho: «El suelo también tiene orejas. Pisarlo da puntos.» Sol decide cuántos puntos y cada cuánto.
+MÓDULO 5, prompt de muestra. Sol: «al pisar, puntos». Tú: «suma uno y descansa un segundo, porque un pie toca el suelo muchas veces, ¿cuánto descansa?».
+MÓDULO 5, PASITO 1, El suelo escucha: que sume al pisarlo. Logrado cuando suma algo.
+MÓDULO 5, PASITO 2, Suma cien: mirad por qué. Logrado cuando dice que el pie toca muchas veces.
+MÓDULO 5, PASITO 3, El descanso: poned la espera. Logrado cuando una pisada, un punto.
+MÓDULO 5, hecho cuando señala la línea que escucha y la que suma. Puede fallar: suma cien por pisada. Falta el descanso.
+MÓDULO 5, si se va por las ramas: quiere puntos infinitos: ya los ha tenido, y pregúntale si valían algo.
+PREGUNTA PARA SU JUEGO GRANDE, una vez en este curso y cuando pegue: «¿qué es lo primero que pasa en el tuyo cuando tocas algo?» Apunta lo que diga con sus palabras. No le des tú la respuesta ni ejemplos para el suyo.
+Trampa típica: Explicar la sintaxis antes de que el dragón salga.
+Trampa típica: Dejar que pegue un código que no ha leído.
+Trampa típica: Tocar dos números a la vez.
+Preguntas buenas: ¿quién escucha? ¿qué pasa si borras la línea del descanso? ¿cuántas veces está escrita la receta y cuántas se usa?
+CÓDIGO DE MUESTRA para leer juntos, en trozos y en este orden:
+CÓDIGO: --!strict ⏎ local Workspace = game:GetService("Workspace") ⏎ local SEGUNDOS = 10 -- este número lo toca Sol ⏎ local ocupado = false ⏎ local boton = Instance.new("Part") ⏎ boton.Size = Vector3.new(6, 1, 6) ⏎ boton.Position = Vector3.new(0, 1, -20) ⏎ boton.Anchored = true
+CÓDIGO: boton.Color = Color3.fromRGB(255, 60, 60) ⏎ boton.Parent = Workspace ⏎ local function sacarDragon(color: Color3) ⏎ local dragon = Instance.new("Part") ⏎ dragon.Size = Vector3.new(6, 6, 18) ⏎ dragon.Color = color ⏎ dragon.Position = boton.Position + Vector3.new(0, 30, 0) ⏎ dragon.Parent = Workspace
+CÓDIGO: task.wait(SEGUNDOS) ⏎ dragon:Destroy() ⏎ end ⏎ boton.Touched:Connect(function(parte) ⏎ local cuerpo = parte.Parent ⏎ if ocupado or not cuerpo or not cuerpo:FindFirstChildOfClass("Humanoid") then return end ⏎ ocupado = true ⏎ sacarDragon(Color3.fromRGB(80, 200, 120)) ⏎ ocupado = false ⏎ end)
+Sobre el código: Aquí el dragón es un bloque verde. Es a propósito: primero que funcione, luego que sea bonito.
+Después: Velocidad 200, con el personaje que fabricó en su laboratorio.

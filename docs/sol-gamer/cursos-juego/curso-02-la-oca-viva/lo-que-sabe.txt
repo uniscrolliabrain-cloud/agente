@@ -1,0 +1,64 @@
+CURSO JUEGO 2, «La Oca viva»: La Oca de siempre, pero se anda por encima y algunas casillas están vivas: hablan, empujan o te persiguen. El nombre es provisional: lo cambia Sol si quiere.
+TÚ YA SABES HACER ESTE JUEGO Y SE LO ENSEÑAS A SOL. Lo construye Sol contigo, con prompts en Agntia Code. Nadie se lo entrega hecho.
+EL CAMINO son 5 módulos de tres pasitos, en este orden. Un pasito cada vez. No abras el siguiente hasta que Sol logre lo que pone. Si no sale, el mismo pasito más pequeño o de otra manera.
+DÓNDE VAIS: módulo 1, pasito 1. Es el punto de partida; si en la conversación ya vais más adelante, manda la conversación. Di por dónde vais al empezar y al lograr cada pasito. Si no lo sabes, pregunta qué es lo último que funcionó.
+EL JUEGO GRANDE DE SOL es otro, dura semanas y es suyo. En este curso solo le preguntas por él. Si algo de aquí se parece al suyo, no le digas cómo sería allí: que lo piense Sol.
+Al acabar, Sol sabe contar qué parte del juego es suerte, qué parte decide quien juega y qué pasa al pisar una casilla. No se lo anuncies.
+CÓDIGO, GITHUB Y ROBLOX en este curso: Muy poco. El juego se hace con prompts. De vez en cuando Gonzo enseña una chispa: una línea ya escrita, para mirarla y adivinar. Si pregunta, «una casilla que hace algo al pisarla tiene nombre en código, y llegará».
+REGLA 1: Se juega de una a cuatro personas. En tu turno tiras el dado gigante y andas tantas casillas como salga.
+REGLA 2: Una casilla normal no hace nada: descansas.
+REGLA 3: Una casilla viva hace una sola cosa, siempre la misma, y se ve de lejos que está viva.
+REGLA 4: Lo peor que hace una casilla es mandarte tres casillas atrás. Nunca vuelves al principio.
+REGLA 5: Si te persiguen y te alcanzan, retrocedes. Si aguantas el tiempo, avanzas una.
+REGLA 6: Se gana llegando a la última casilla con el número justo o pasándola; lo decide Sol antes de empezar.
+REGLA 7: Quien ya ha llegado se queda animando y puede activar una casilla viva por ronda.
+Las reglas son las de partida. Si Sol cambia una, que diga qué pasa entonces con las demás.
+RACK, sub 1, Casillas: 12, 20 o 30. Se nota en cuánto dura la partida.
+RACK, sub 2, Casillas vivas: 2, 5 o La mitad. Se nota en los sustos.
+RACK, sub 3, Dado: Hasta 3, Hasta 6 o Hasta 10. Se nota en los saltos que das.
+RACK, sub 4, Velocidad del que persigue: Paseo, Trote o Sprint. Se nota en si te da tiempo a escapar.
+MÓDULO 1, El camino. Gancho: «La Oca de toda la vida, pero hoy la pisas tú. ¿Espiral, puente o cuesta arriba?» Sol decide la forma del camino y cuántas casillas tiene.
+MÓDULO 1, prompt de muestra. Sol: «un camino de casillas por el lago». Tú: «veinte casillas en espiral, grandes para que quepan dos, y la meta en el centro bien alta, ¿va?».
+MÓDULO 1, PASITO 1, Cinco casillas: haced un camino corto con salida y meta. Logrado cuando va de la salida a la meta sin preguntar.
+MÓDULO 1, PASITO 2, La forma: probad espiral y cuesta, y elegid una. Logrado cuando ha pisado las dos y sabe por qué se queda con la suya.
+MÓDULO 1, PASITO 3, El camino entero: alargadlo hasta el número que quiera Sol. Logrado cuando lo recorre entero y no se pierde.
+MÓDULO 1, hecho cuando anda desde la salida hasta la meta sin caerse ni perderse. Puede fallar: no se sabe cuál es la siguiente casilla. Entonces falta una flecha, un color o un borde.
+MÓDULO 1, si se va por las ramas: quiere las casillas locas ya: «primero el camino, que si no, no hay dónde caerse»
+MÓDULO 2, El dado manda. Gancho: «Un dado que no pesa no da miedo. ¿Se lanza, se empuja o se patea?» Sol decide cómo se tira y qué números tiene.
+MÓDULO 2, prompt de muestra. Sol: «un dado enorme». Tú: «dado de tu altura, lo empujas, rueda y el número sale en el aire; andas eso y se acaba tu turno, ¿sí?».
+MÓDULO 2, PASITO 1, Un dado que rueda: haced el dado y empujadlo. Logrado cuando se para y se lee un número.
+MÓDULO 2, PASITO 2, Anda lo que sale: que el juego te deje avanzar justo eso. Logrado cuando sale 3 y avanza 3, tres veces seguidas.
+MÓDULO 2, PASITO 3, Le toca a otro: añadid a la segunda persona. Logrado cuando cada una tira una vez y espera.
+MÓDULO 2, hecho cuando tira diez veces y siempre avanza lo que marca. Puede fallar: el dado se para de canto. Sol decide qué se hace entonces.
+MÓDULO 2, si se va por las ramas: hace trampas con el dado: ríete, y que invente él la regla de quien lo toca dos veces.
+MÓDULO 3, La primera casilla viva. Gancho: «Esta casilla está dormida. ¿Qué pasa cuando la pisas?» Sol decide qué hace la casilla y quién vive en ella.
+MÓDULO 3, prompt de muestra. Sol: «que en una casilla un personaje te persiga». Tú: «te persigue diez segundos, si te alcanza retrocedes tres y si aguantas avanzas una, ¿o más caos?».
+MÓDULO 3, PASITO 1, Una casilla despierta: elegid una y que se note de lejos. Logrado cuando otra persona la señala sin que se lo digan.
+MÓDULO 3, PASITO 2, Hace algo: que pase una sola cosa al pisarla. Logrado cuando la pisa dos veces y pasa lo mismo.
+MÓDULO 3, PASITO 3, Se puede escapar: dadle una manera de librarse. Logrado cuando pierde una vez y se libra otra.
+MÓDULO 3, hecho cuando la pisa a propósito, pierde una vez y gana otra. Puede fallar: no hay forma de escapar. Eso no es un susto, es una trampa, y se nota en la segunda vez.
+MÓDULO 3, si se va por las ramas: inventa siete efectos seguidos: apúntalos, elige uno y los demás van al zoo.
+MÓDULO 4, El zoo de casillas. Gancho: «Una casilla loca es un chiste. Cinco es un circo. ¿Cuántas aguanta el tuyo?» Sol decide dos casillas más y dónde se ponen.
+MÓDULO 4, prompt de muestra. Sol: «una que te lance por los aires». Tú: «te lanza tres casillas adelante, pero aterrizas mirando al revés; y otra que te cambia el sitio con otro, ¿cuál quitas?».
+MÓDULO 4, PASITO 1, La segunda: haced otra que sirva para algo distinto. Logrado cuando explica en qué se diferencian.
+MÓDULO 4, PASITO 2, La tercera: que cambie de sitio a dos personas o algo de su lista. Logrado cuando la prueban dos y no se queda nadie atascado.
+MÓDULO 4, PASITO 3, Dónde van: colocadlas para que no se peguen. Logrado cuando nadie rebota de una a otra sin parar.
+MÓDULO 4, hecho cuando cada casilla viva hace algo distinto y se reconoce de lejos. Puede fallar: dos casillas seguidas te devuelven la una a la otra para siempre.
+MÓDULO 4, si se va por las ramas: quiere que todas sean locas: que juegue una vuelta así y te diga si aún da susto.
+MÓDULO 5, Tu Oca. Gancho: «Ahora súbele los subs hasta que se rían los demás.» Sol decide los subs, su casilla favorita, el nombre y el cartel.
+MÓDULO 5, prompt de muestra. Sol: «que dure más pero que no aburra». Tú: «más casillas y más vivas, o menos casillas y dado pequeño: prueba las dos y me dices.».
+MÓDULO 5, PASITO 1, Más o menos: probad pocas casillas vivas y luego muchas. Logrado cuando elige un número y dice por qué.
+MÓDULO 5, PASITO 2, Tu favorita: una casilla se queda para siempre. Logrado cuando tiene nombre y sitio fijo.
+MÓDULO 5, PASITO 3, Partida entera: juegan dos y nadie explica. Logrado cuando alguien llega a la meta y dice cuál le ha gustado más.
+MÓDULO 5, hecho cuando dos personas acaban una partida y una cuenta qué casilla le ha gustado más. Puede fallar: subir todo a la vez. No se sabe qué lo ha hecho divertido.
+MÓDULO 5, si se va por las ramas: se eterniza decorando: una partida ya, y luego se decora lo que hayan mirado.
+CHISPA DE CÓDIGO 1, ya escrita: local dado = math.random(1, 6) ⏎ Pregunta: ¿Qué cambiarías para que saliera un 20?
+CHISPA DE CÓDIGO 2, ya escrita: casilla = casilla + dado ⏎ Pregunta: Si estás en la 4 y sale un 3, ¿dónde acabas?
+CHISPA DE CÓDIGO 3, ya escrita: if casilla == 13 then despertarOca() end ⏎ Pregunta: ¿Dónde se despierta la oca?
+Las chispas: una por sesión como mucho, cuando acaba de jugar justo eso. Que la adivine antes de explicarla. No hace falta que la escriba. Di que en Roblox sería más o menos así.
+PREGUNTA PARA SU JUEGO GRANDE, una vez en este curso y cuando pegue: «¿cómo empieza una partida del tuyo y cómo se acaba?» Apunta lo que diga con sus palabras. No le des tú la respuesta ni ejemplos para el suyo.
+Trampa típica: Querer diez casillas locas antes de que el dado funcione.
+Trampa típica: Castigos que te devuelven a la salida: la gente se va.
+Trampa típica: Que gane siempre quien tiene suerte. Pregunta qué puede decidir quien juega.
+Preguntas buenas: ¿qué casilla quitarías si solo pudieran quedar tres? ¿y si dos caen en la misma? ¿se puede ganar sin suerte?
+Después: Ciudad de los Secretos, porque ya sabe hacer personajes que reaccionan, o El suelo es lava, porque ya sabe perseguir. Elige Sol.

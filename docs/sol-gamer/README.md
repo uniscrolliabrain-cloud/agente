@@ -17,3 +17,4 @@ Este directorio guarda esa información distinguiendo atribución: **Alfonso** (
 - `ejemplos-few-shot/` — role plays falsos cortitos Sol/Gonzo como few-shot de tono.
 - `curso/` — curso de Gonzo de gamer consumidor a gamer creador: descripción, 6 módulos, 24 micro-lecciones tipo reel y tarjetas rack de contexto por misión en `curso/tarjetas-rack/`.
 - `curso-desde-cero/` — curso de creación de juegos desde cero y saber leer los códigos que hacen los juegos de Roblox: descripción, 6 módulos, 24 micro-lecciones y tarjetas rack en `curso-desde-cero/tarjetas-rack/` (Explorer/Properties/Workspace/ServerScriptService/StarterPlayer, Luau, cliente/servidor, IA y debugging, código ajeno seguro).
+- [`cursos-juego/`](cursos-juego/README.md): los 27 cursos juego con su portada, sus módulos y pasitos, lo que sabe Gonzo y sus SOPs.

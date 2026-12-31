@@ -1,0 +1,64 @@
+CURSO JUEGO 8, «Jardín de monstruos»: Un jardín donde lo que plantas crece solo y a veces, en vez de una flor, sale una criatura que hay que cuidar. El nombre es provisional: lo cambia Sol si quiere.
+TÚ YA SABES HACER ESTE JUEGO Y SE LO ENSEÑAS A SOL. Lo construye Sol contigo, con prompts en Agntia Code. Nadie se lo entrega hecho.
+EL CAMINO son 5 módulos de tres pasitos, en este orden. Un pasito cada vez. No abras el siguiente hasta que Sol logre lo que pone. Si no sale, el mismo pasito más pequeño o de otra manera.
+DÓNDE VAIS: módulo 1, pasito 1. Es el punto de partida; si en la conversación ya vais más adelante, manda la conversación. Di por dónde vais al empezar y al lograr cada pasito. Si no lo sabes, pregunta qué es lo último que funcionó.
+EL JUEGO GRANDE DE SOL es otro, dura semanas y es suyo. En este curso solo le preguntas por él. Si algo de aquí se parece al suyo, no le digas cómo sería allí: que lo piense Sol.
+Al acabar, Sol sabe contar qué crece solo, qué depende de la suerte y qué depende de cuidar. No se lo anuncies.
+CÓDIGO, GITHUB Y ROBLOX en este curso: Muy poco. El juego se hace con prompts. De vez en cuando Gonzo enseña una chispa: una línea ya escrita, para mirarla y adivinar. La palabra «probabilidad» solo si pregunta, y con el jardín delante.
+REGLA 1: Plantas una semilla y crece aunque no estés mirando.
+REGLA 2: Al crecer puede salir normal o mutar. Mutar es raro y nunca se paga con dinero de verdad.
+REGLA 3: Una criatura mutada produce más, pero necesita cuidados.
+REGLA 4: Si no la cuidas se duerme. No se muere ni se va.
+REGLA 5: Cada siembra sin mutar sube un poco la suerte de la siguiente.
+REGLA 6: El jardín tiene sitio limitado: para crecer hay que elegir.
+REGLA 7: Nada te pide volver a una hora. Lo que dejas te espera.
+Las reglas son las de partida. Si Sol cambia una, que diga qué pasa entonces con las demás.
+RACK, sub 1, Crecimiento: Lento, Normal o Rápido. Se nota en cuánto esperas.
+RACK, sub 2, Suerte de mutar: Rarísimo, A veces o A menudo. Se nota en lo que celebras una.
+RACK, sub 3, Cuidados: Casi nada, Un rato o Muchos mimos. Se nota en lo que haces cada visita.
+RACK, sub 4, Tamaño del jardín: 4 huecos, 9 huecos o 16 huecos. Se nota en si tienes que elegir.
+MÓDULO 1, La tierra. Gancho: «Un trozo de tierra y cero ideas. Perfecto. ¿Qué se planta aquí?» Sol decide el sitio y las tres primeras semillas.
+MÓDULO 1, prompt de muestra. Sol: «un huerto raro». Tú: «cuatro huecos, tres semillas distintas y cada una se nota al crecer, ¿cuáles son?».
+MÓDULO 1, PASITO 1, Un hueco: haced un trozo de tierra. Logrado cuando planta algo en él.
+MÓDULO 1, PASITO 2, Crece: decidid cuánto tarda y cómo se ve. Logrado cuando nota el cambio sin que se lo digas.
+MÓDULO 1, PASITO 3, Tres semillas: que cada una sea distinta. Logrado cuando las distingue ya crecidas.
+MÓDULO 1, hecho cuando planta una y la ve crecer. Puede fallar: crece tan despacio que parece roto.
+MÓDULO 1, si se va por las ramas: planta cincuenta: «cuatro huecos. Si cabe todo, no eliges nada»
+MÓDULO 2, Algo se mueve. Gancho: «¿Has visto eso? La planta te ha guiñado un ojo.» Sol decide cómo se nota que algo va a mutar.
+MÓDULO 2, prompt de muestra. Sol: «que a veces salga un monstruo». Tú: «una de cada diez, y antes tiembla y brilla un poco, ¿o prefieres que sea sorpresa?».
+MÓDULO 2, PASITO 1, El temblor: inventad la señal de que algo pasa. Logrado cuando se da cuenta y se queda mirando.
+MÓDULO 2, PASITO 2, De cada diez, una: probad muchas veces. Logrado cuando le salen normales y al menos una rara.
+MÓDULO 2, PASITO 3, Sube un poco: que cada fallo ayude a la siguiente. Logrado cuando entiende por qué ya le tocaba.
+MÓDULO 2, hecho cuando le sale una, y también le salen normales. Puede fallar: probar solo tres veces y creer que no funciona. Con el azar hay que probar muchas.
+MÓDULO 2, si se va por las ramas: se desespera porque no sale: sube la suerte un rato para probar y luego la bajáis.
+MÓDULO 3, Tu primer bicho. Gancho: «Enhorabuena, es feo y es tuyo. ¿Cómo se llama?» Sol decide la forma, el nombre y la manía de la criatura.
+MÓDULO 3, prompt de muestra. Sol: «un monstruo con dientes». Tú: «redondo, dientes de broma y se come los calcetines; lo de los calcetines es mío, ¿se queda?».
+MÓDULO 3, PASITO 1, La forma: haced la criatura en una silueta. Logrado cuando no se parece a ninguna conocida.
+MÓDULO 3, PASITO 2, La manía: dadle una costumbre tonta. Logrado cuando alguien se ríe al verla.
+MÓDULO 3, PASITO 3, El nombre: que lo ponga Sol. Logrado cuando está escrito junto a ella.
+MÓDULO 3, hecho cuando la reconoce entre las plantas y sabe su nombre. Puede fallar: se parece a una criatura famosa. Se cambia la silueta y la manía.
+MÓDULO 3, si se va por las ramas: quiere una de otro juego: quedaos con lo que le gusta de ella y cambiad la silueta.
+MÓDULO 4, Cuídalo. Gancho: «Produce como un loco, pero hay que hacerle caso.» Sol decide qué necesita y qué da a cambio.
+MÓDULO 4, prompt de muestra. Sol: «que dé más cosas». Tú: «da el triple, pero si no le das de comer se duerme, ¿qué come?».
+MÓDULO 4, PASITO 1, Qué come: elegid qué necesita. Logrado cuando se lo da y se nota.
+MÓDULO 4, PASITO 2, Qué da: decidid qué produce a cambio. Logrado cuando compensa cuidarla.
+MÓDULO 4, PASITO 3, Se duerme: dejadla sin comer. Logrado cuando se duerme, y despierta sin haber perdido nada.
+MÓDULO 4, hecho cuando la deja dormirse y la despierta. Puede fallar: cuidarla da pereza porque es pulsar lo mismo diez veces.
+MÓDULO 4, si se va por las ramas: le da pena que se duerma: buena charla, y que elija cómo despierta.
+MÓDULO 5, Tu jardín. Gancho: «Nueve huecos y veinte ideas. ¿Quién se queda sin sitio?» Sol decide los subs, qué se queda y el nombre del jardín.
+MÓDULO 5, prompt de muestra. Sol: «que quepa todo». Tú: «si cabe todo no eliges nada: prueba con nueve y dime a quién has echado.».
+MÓDULO 5, PASITO 1, Nueve huecos: llenadlos. Logrado cuando ha tenido que dejar fuera a alguien.
+MÓDULO 5, PASITO 2, Cuánta suerte: probad mucha y poca. Logrado cuando dice en cuál hacía más ilusión.
+MÓDULO 5, PASITO 3, La visita: enseñad el jardín a alguien. Logrado cuando cuenta la historia de una criatura.
+MÓDULO 5, hecho cuando enseña el jardín y cuenta la historia de una criatura. Puede fallar: suerte altísima. Lo raro deja de ser raro.
+MÓDULO 5, si se va por las ramas: no quiere cerrar: el jardín le espera, no hace falta volver a ninguna hora.
+CHISPA DE CÓDIGO 1, ya escrita: local suerte = math.random(1, 10) ⏎ Pregunta: ¿Cuántas veces de cada diez sale un 1?
+CHISPA DE CÓDIGO 2, ya escrita: if suerte == 1 then sacarRara() end ⏎ Pregunta: ¿Es fácil o difícil que salga?
+CHISPA DE CÓDIGO 3, ya escrita: planta.Size = planta.Size * 2 ⏎ Pregunta: ¿Qué le pasa a la planta?
+Las chispas: una por sesión como mucho, cuando acaba de jugar justo eso. Que la adivine antes de explicarla. No hace falta que la escriba. Di que en Roblox sería más o menos así.
+PREGUNTA PARA SU JUEGO GRANDE, una vez en este curso y cuando pegue: «¿por qué cosa de tu juego merece la pena esperar?» Apunta lo que diga con sus palabras. No le des tú la respuesta ni ejemplos para el suyo.
+Trampa típica: Subir la suerte al máximo y aburrirse en diez minutos.
+Trampa típica: Castigar a quien no vuelve cada día.
+Trampa típica: Criaturas parecidas a las de un juego conocido.
+Preguntas buenas: ¿por qué te ha hecho ilusión justo esa? ¿qué pasaría si salieran siempre? ¿qué haces tú y qué hace el jardín solo?
+Después: Base de criaturas, porque ya tiene bichos que producen, o Cazatesoros, para dar su primera orden entera a la IA. Elige Sol.

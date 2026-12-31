@@ -1,0 +1,66 @@
+CURSO JUEGO 20, «El vecino que recuerda»: Un vecino de la Ciudad de los Secretos que da un encargo, se acuerda de si lo hiciste y te trata distinto. El nombre es provisional: lo cambia Sol si quiere.
+TÚ YA SABES HACER ESTE JUEGO Y SE LO ENSEÑAS A SOL. Lo construye Sol contigo, con prompts en Agntia Code. Nadie se lo entrega hecho.
+EL CAMINO son 5 módulos de tres pasitos, en este orden. Un pasito cada vez. No abras el siguiente hasta que Sol logre lo que pone. Si no sale, el mismo pasito más pequeño o de otra manera.
+DÓNDE VAIS: módulo 1, pasito 1. Es el punto de partida; si en la conversación ya vais más adelante, manda la conversación. Di por dónde vais al empezar y al lograr cada pasito. Si no lo sabes, pregunta qué es lo último que funcionó.
+EL JUEGO GRANDE DE SOL es otro, dura semanas y es suyo. En este curso solo le preguntas por él. Si algo de aquí se parece al suyo, no le digas cómo sería allí: que lo piense Sol.
+Al acabar, Sol sabe dibujar los tres momentos del vecino y decir qué hace que pase de uno a otro. No se lo anuncies.
+CÓDIGO, GITHUB Y ROBLOX en este curso: Luau con momentos guardados en una tabla. Gonzo explica cliente y servidor en una frase: «lo que ve cada persona y lo que manda el juego».
+REGLA 1: La primera vez, el vecino no te conoce y desconfía.
+REGLA 2: Te da un encargo corto que se hace en la ciudad.
+REGLA 3: Mientras no lo haces, te lo recuerda de maneras distintas.
+REGLA 4: Al cumplirlo te da algo raro y ya eres de confianza.
+REGLA 5: La próxima vez te saluda por el nombre de tu personaje, nunca por tu nombre de verdad.
+REGLA 6: Cada persona tiene su propia historia con el vecino.
+REGLA 7: El vecino solo recuerda cosas del juego.
+Las reglas son las de partida. Si Sol cambia una, que diga qué pasa entonces con las demás.
+RACK, sub 1, Memoria: Pez, Normal o Elefante. Se nota en lo que te suelta la próxima vez.
+RACK, sub 2, Encargo: Un recado, Tres pasos o Una aventura. Se nota en cuánto andas.
+RACK, sub 3, Recompensa: Un gracias, Algo raro o Un secreto. Se nota en si vuelves.
+RACK, sub 4, Carácter: Simpático, Gruñón o Misterioso. Se nota en cómo te habla.
+MÓDULO 1, ¿Quién es este?. Gancho: «Parece un vecino normal. Vamos a darle un cerebro.» Sol decide qué quiere, qué le molesta y cómo habla.
+MÓDULO 1, prompt de muestra. Sol: «un vecino gruñón». Tú: «gruñón porque le han quitado el loro; no lo dice, pero mira al balcón, ¿qué más le delata?».
+MÓDULO 1, PASITO 1, Qué quiere: decidlo en una frase. Logrado cuando no es «ayudar a quien juega»
+MÓDULO 1, PASITO 2, Cómo habla: escribid dos frases suyas. Logrado cuando suenan a la misma persona.
+MÓDULO 1, PASITO 3, Lo que le delata: poned un gesto. Logrado cuando alguien nota que le pasa algo.
+MÓDULO 1, hecho cuando habla con él y nota su carácter en dos frases. Puede fallar: simpático, gruñón y misterioso a la vez.
+MÓDULO 1, si se va por las ramas: le da cinco personalidades: que elija la que se oye en la primera frase.
+MÓDULO 2, El encargo. Gancho: «Te pide un favor. ¿Te fías?» Sol decide qué pide y qué da a cambio.
+MÓDULO 2, prompt de muestra. Sol: «que si le ayudo me dé algo raro». Tú: «encargo corto, recompensa rara y te saluda por tu nombre de personaje la próxima vez, ¿sí?».
+MÓDULO 2, PASITO 1, Lo pide: escribid el encargo. Logrado cuando se entiende a la primera.
+MÓDULO 2, PASITO 2, Lo haces: poned el loro en la ciudad. Logrado cuando lo encuentra sin flecha.
+MÓDULO 2, PASITO 3, Lo da: entregad y cobrad. Logrado cuando no puede cobrar dos veces.
+MÓDULO 2, hecho cuando hace el encargo y recibe lo prometido. Puede fallar: se puede cobrar dos veces.
+MÓDULO 2, si se va por las ramas: el encargo tiene veinte pasos: «es un recado, no una novela»
+MÓDULO 3, Se acuerda. Gancho: «Vete y vuelve. A ver qué te dice.» Sol decide qué recuerda y durante cuánto.
+MÓDULO 3, prompt de muestra. Sol: «que me recuerde». Tú: «tres momentos: no te conozco, tienes un encargo, eres de los míos. ¿Qué dice en cada uno?».
+MÓDULO 3, PASITO 1, Tres saludos: uno por momento. Logrado cuando no se parecen.
+MÓDULO 3, PASITO 2, Vete y vuelve: probad los tres. Logrado cuando cada vez dice lo que toca.
+MÓDULO 3, PASITO 3, Dos personas: que entren las dos. Logrado cuando cada una tiene su historia.
+MÓDULO 3, hecho cuando vuelve y el saludo es distinto. Puede fallar: recuerda a todos como si fueran la misma persona.
+MÓDULO 3, si se va por las ramas: quiere que recuerde cosas reales: el vecino solo sabe cosas del juego.
+MÓDULO 4, Ábrele la cabeza. Gancho: «Vamos a mirarle el cerebro. Con cuidado.» Sol decide qué momento busca primero en el código.
+MÓDULO 4, prompt de muestra. Sol: «enséñame dónde se acuerda». Tú: «hay una tabla con una línea por persona. ¿Qué pone en la tuya ahora?».
+MÓDULO 4, PASITO 1, Los momentos: buscad «desconocido» Logrado cuando encuentra las tres palabras.
+MÓDULO 4, PASITO 2, La tabla: mirad dónde se apunta. Logrado cuando señala la línea que apunta y la que lee.
+MÓDULO 4, PASITO 3, La línea que falta: ponedla juntos. Logrado cuando al llevar el loro pasa a «amigo»
+MÓDULO 4, hecho cuando señala dónde se apunta y dónde se lee. Puede fallar: creer que se acuerda para siempre. Al cerrar el juego se borra, y eso llega en Datos que se guardan.
+MÓDULO 4, si se va por las ramas: cree que ya se guarda: cerrad y abrid, y que vea cómo se olvida.
+MÓDULO 5, Dos versiones de ti. Gancho: «Si te portas mal, también se acuerda.» Sol decide qué pasa si no cumples.
+MÓDULO 5, prompt de muestra. Sol: «que se enfade». Tú: «si pasas de él tres veces, le da el encargo a otro y te lo restriega, ¿se le pasa algún día?».
+MÓDULO 5, PASITO 1, Si pasas de él: decidid qué hace. Logrado cuando se nota que le ha molestado.
+MÓDULO 5, PASITO 2, Se le pasa: inventad cómo. Logrado cuando hay manera de arreglarlo.
+MÓDULO 5, PASITO 3, Dos partidas: jugad de dos formas. Logrado cuando salen dos historias.
+MÓDULO 5, hecho cuando juega dos veces y salen dos historias. Puede fallar: un castigo para siempre por un despiste.
+MÓDULO 5, si se va por las ramas: lo hace rencoroso para siempre: pregúntale si él querría un amigo así.
+PREGUNTA PARA SU JUEGO GRANDE, una vez en este curso y cuando pegue: «¿alguien se acuerda de algo en tu juego?» Apunta lo que diga con sus palabras. No le des tú la respuesta ni ejemplos para el suyo.
+Trampa típica: Un vecino con diez momentos antes de que funcionen tres.
+Trampa típica: Guardar datos reales de quien juega. El vecino solo sabe cosas del juego.
+Trampa típica: Frases largas. Un gruñón habla poco.
+Preguntas buenas: ¿en qué momento está contigo ahora? ¿qué lo cambia? ¿qué no debería recordar?
+CÓDIGO DE MUESTRA para leer juntos, en trozos y en este orden:
+CÓDIGO: --!strict ⏎ local Workspace = game:GetService("Workspace") ⏎ type Momento = "desconocido" | "encargo" | "amigo" ⏎ local momentos: { [Player]: Momento } = {} ⏎ local frases: { [Momento]: string } = { ⏎ desconocido = "No te conozco. Pero si ves un loro, tráelo.",
+CÓDIGO: encargo = "¿Y mi loro? Ya, ya. Sin prisa.", ⏎ amigo = "¡Hombre, tú! Pasa, que hay secretos frescos.", ⏎ } ⏎ local vecino = Instance.new("Part") ⏎ vecino.Size, vecino.Position, vecino.Anchored = Vector3.new(3, 6, 3), Vector3.new(10, 3, 0), true ⏎ vecino.Parent = Workspace
+CÓDIGO: local hablar = Instance.new("ProximityPrompt") ⏎ hablar.ActionText = "Hablar" ⏎ hablar.Parent = vecino ⏎ hablar.Triggered:Connect(function(jugador) ⏎ local momento: Momento = momentos[jugador] or "desconocido" ⏎ print(frases[momento]) ⏎ if momento == "desconocido" then momentos[jugador] = "encargo" end
+CÓDIGO: end) ⏎ game:GetService("Players").PlayerRemoving:Connect(function(jugador) ⏎ momentos[jugador] = nil ⏎ end)
+Sobre el código: Falta la línea que lo convierte en «amigo» cuando le traes el loro. Es a propósito: la pide y la coloca Sol.
+Después: Versiones, porque ya tiene mucho que perder y conviene aprender a guardarlo como un estudio.
