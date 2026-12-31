@@ -4,14 +4,17 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
-### Música bajita y un poco de eco al hablar con Maya y Gonzo (sin probar en un móvil real)
+### Música en El Mundo: en el chat, en las llamadas y jugando (sin probar en un móvil real)
 
-- En las llamadas de El Mundo suena música tranquila de fondo, que baja sola cuando alguien habla. El botón de la nota abre un reproductor pequeño: parar, otra canción y volumen. También pone las canciones subidas en la mesa de DJ de ese aparato.
-- Las voces de Maya y Gonzo llevan un eco muy pequeño, como de habitación. Las de las personas no cambian.
+- Un botón con una nota abre el mismo reproductor pequeño al hablar con Maya o Gonzo, por escrito o en llamada, y dentro del juego: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada suena la movida, y baja sola cuando alguien habla.
+- Tres canciones nuevas de la casa que entran con todo desde el principio. También se ponen las que se hayan subido en ese aparato.
+- En el juego, «Otra canción» entra enseguida.
+- Las voces de Maya y Gonzo en las llamadas llevan un eco muy pequeño, como de habitación. Las de las personas no cambian.
 
 ### Espacio de juegos: la portada baja como un muro
 
 - Al bajar salen los 27 cursos con su portada en grande, el mundo de Nácar y Aérea y una lista de lo que hay dentro del juego. Tocar un curso lo abre. Al volver, sigues por donde ibas.
+- El menú lateral tiene su botón en la portada y no se va al bajar.
 
 ### Drive: una foto pequeña en cada archivo
 

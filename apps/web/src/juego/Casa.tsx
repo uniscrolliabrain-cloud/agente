@@ -11,6 +11,8 @@ import { BrandMark } from "../components/BrandMark";
 import type { CallMode } from "../lib/call";
 import { AppBridgeContext, type AppBridge } from "../lib/app-bridge";
 import { ComoSon, CrearJuego, Familia, Hablar, SinCode, Vigilar, type Charla } from "./Pantallas";
+import Musica from "./Musica";
+import { dictating } from "../ux/speech-recognition";
 import { Cara, CARAS, Globo } from "./Piezas";
 import lago from "./img/lago.webp";
 import nacar from "./img/nacar.webp";
@@ -102,6 +104,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={21} /></button>
                 {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? "Crear juego" : sitio === "cursos" ? "Cursos" : sitio === "caras" ? "Mi cara" : sitio === "vigilar" ? "Los chats de todos" : sitio === "agentes" ? "Cómo son Maya y Gonzo" : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
                 {sitio === "familia" && <button type="button" className="jg-icono" aria-label="Llamada de la familia" disabled={!casa || enGrupo} onClick={() => setEnGrupo(true)}><Video size={20} /></button>}
+                {(sitio === "maya" || sitio === "gonzo") && <Musica donde="chat" habla={() => dictating() || Boolean(window.speechSynthesis?.speaking)} />}
                 {(sitio === "maya" || sitio === "gonzo") && ([["voice", "Llamar a", Phone], ["video", "Videollamada con", Video]] as const).map(([modo, que, Icon]) => <button key={modo} type="button" className="jg-icono" aria-label={`${que} ${sitio === "maya" ? "Maya" : "Gonzo"}`} disabled={enGrupo || !hilo || chatDe !== CHAT_DE[sitio] || charla.streaming} onClick={() => llamar(sitio, modo)}><Icon size={20} /></button>)}
                 {(sitio === "maya" || sitio === "gonzo") && <button type="button" className="jg-icono" aria-label="Chat nuevo" title="Chat nuevo" disabled={charla.streaming} onClick={() => void abrirChat(CHAT_DE[sitio], true)}><Plus size={21} /></button>}</header>
               {sitio === "familia" && <Familia casa={casa} fallo={fallo} anotar={anotar} />}
@@ -144,6 +147,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
   return (
     <div className="jg-mundo" ref={caja} onScroll={(e) => { bajado.current = e.currentTarget.scrollTop; }}>
       <header className="jg-marca">
+        <button type="button" className="jg-icono jg-movil" aria-label="Abrir el menú lateral" onClick={menu}><Menu size={21} /></button>
         <button type="button" className="jg-logo" aria-label="Abrir menú" onClick={menu}><BrandMark size={44} /></button>
         <div><h1>{primera}{resto.length > 0 && <> <span>{resto.join(" ")}</span></>}</h1><p>{gente.length > 2 ? "Nuestro mundo, todos juntos" : "Nuestro mundo, tú y yo"}</p></div>
         <button type="button" className="jg-icono" aria-label={pendientes ? "Avisos sin leer" : nuevo ? "Mensajes nuevos" : "Mensajes"} onClick={() => ir(pendientes ? "vigilar" : "familia")}><Bell size={21} />{(nuevo || pendientes) && <i />}</button>

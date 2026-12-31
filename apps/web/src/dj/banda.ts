@@ -18,6 +18,8 @@ export function gustoDe(m: Momento): Gusto {
   if (/navegando|nadando|orilla del lago|en el muelle/.test(s)) return g("lago", ["Lago"], 3, "estás en el lago"); if (/campus/.test(s)) return g("campus", ["Campus"], 5, "estás en el campus"); if (/isla/.test(s) && !/ m de la isla/.test(s)) return g("isla", ["Isla", "Bosque"], 4, "estás en la isla");
   if (/bosque/.test(s)) return g("bosque", ["Bosque"], 3, "estás en el bosque"); return g("prado", ["Prado"], 3, "estás en el prado");
 }
+/** MUSICA_MOVIDA_V1 - lo mismo, con más marcha. La fiesta ya la lleva, y si se habla con calma se respeta. */
+export function conMarcha(x: Gusto): Gusto { return x.clave === "calma" || x.clave.startsWith("fiesta") ? x : { ...x, clave: `${x.clave}-movida`, sitios: ["Fiesta", "Aventura", "Campus"], energia: Math.max(7, x.energia) }; }
 /** De 0 a 100, lo que pega una canción con el momento. Las tuyas van por delante de las de la casa. */
 export function cuantoPega(t: { sitios: readonly string[]; energia: number; casa: boolean }, x: Gusto): number { const i = x.sitios.findIndex((s) => t.sitios.includes(s)), sitio = i === 0 ? 60 : i > 0 ? 48 : t.sitios.length ? 0 : 25; return sitio + Math.max(0, 28 - Math.abs(t.energia - x.energia) * 7) + (t.casa ? 0 : 20); }
 
@@ -27,18 +29,27 @@ export function sugiere(a: { bpm: number; energia: number }): string[] { const e
 const ESPERA = 6000, DESCANSO = 25_000;
 /** Lleva la música mientras juegas. No cambia a lo loco: el momento tiene que durar un poco y la canción no pegar. */
 export class Banda {
-  private filtro: BiquadFilterNode; private vol: GainNode; private nuevo: { clave: string; at: number } | null = null; private cambio = 0; private momento: Momento | null = null; encendida = false;
+  private filtro: BiquadFilterNode; private vol: GainNode; private nuevo: { clave: string; at: number } | null = null; private cambio = 0; private momento: Momento | null = null; private movida = false; private pendiente: "trae" | "entra" | null = null; encendida = false;
   constructor(readonly s: SesionDJ, private readonly ahora: () => number = () => performance.now()) { const c = s.mesa.ctx; this.filtro = c.createBiquadFilter(); this.filtro.type = "lowpass"; this.filtro.frequency.value = 20_000; this.vol = c.createGain(); this.filtro.connect(this.vol); }
   /** Por aquí entra la mesa cuando está cerrada: con la distancia a la fiesta puesta. */
   async enchufa(destino: AudioNode) { this.vol.disconnect(); this.vol.connect(destino); await this.s.mesa.enchufa(this.filtro); }
-  empieza() { this.encendida = true; if (this.momento) this.s.gusto = gustoDe(this.momento); this.s.dj.empieza(); }
-  para() { this.encendida = false; this.s.gusto = null; if (this.s.dj.activo) this.s.dj.deja(""); for (const l of ["a", "b"] as const) if (this.s.mesa.estado[l].toca) this.s.mesa.para(l); }
+  private pide(m: Momento): Gusto { const x = gustoDe(m); return this.movida ? conMarcha(x) : x; }
+  /** Más movida o más tranquila. Si ya suena, trae otra que pegue y entra con ella. */
+  marcha(movida: boolean) { if (movida === this.movida) return; this.movida = movida; if (this.encendida && this.momento) { this.s.gusto = this.pide(this.momento); this.nuevo = null; this.pendiente = "trae"; this.sigue(); } }
+  /** Otra canción, ya. Si aún se está preparando, entra en cuanto esté. */
+  otra(): void { if (!this.encendida) return; this.pendiente ??= "entra"; this.sigue(); }
+  private sigue(): void {
+    if (this.pendiente === "trae") { if (this.s.dj.recarga()) this.pendiente = "entra"; }
+    else if (this.pendiente === "entra" && this.s.dj.salta()) { this.pendiente = null; this.cambio = this.ahora(); }
+  }
+  empieza() { this.encendida = true; if (this.momento) this.s.gusto = this.pide(this.momento); this.s.dj.empieza(); }
+  para() { this.encendida = false; this.pendiente = null; this.s.gusto = null; if (this.s.dj.activo) this.s.dj.deja(""); for (const l of ["a", "b"] as const) if (this.s.mesa.estado[l].toca) this.s.mesa.para(l); }
   get gusto() { return this.s.gusto; }
   siente(m: Momento) {
-    this.momento = m; const x = gustoDe(m), t = this.s.mesa.ctx.currentTime, lejos = m.fiesta < SE_OYE ? Math.max(0, (m.fiesta - 16) / (SE_OYE - 16)) : 0;
+    this.momento = m; const x = this.pide(m), t = this.s.mesa.ctx.currentTime, lejos = m.fiesta < SE_OYE ? Math.max(0, (m.fiesta - 16) / (SE_OYE - 16)) : 0;
     // De lejos, la fiesta llega apagada; al acercarte se abre.
     this.filtro.frequency.setTargetAtTime(20_000 * Math.pow(0.03, lejos), t, 0.4); this.vol.gain.setTargetAtTime(m.fiesta < 16 ? 1.35 : 1 - 0.55 * lejos, t, 0.4);
-    if (!this.encendida || !this.s.dj.activo) return; if (!this.s.gusto) this.s.gusto = x;
+    if (!this.encendida || !this.s.dj.activo) return; if (this.pendiente) { this.sigue(); return; } if (!this.s.gusto) this.s.gusto = x;
     if (x.clave === this.s.gusto.clave) { this.nuevo = null; return; } const n = this.ahora(); if (this.nuevo?.clave !== x.clave) { this.nuevo = { clave: x.clave, at: n }; return; }
     if (n - this.nuevo.at < ESPERA || (this.cambio && n - this.cambio < DESCANSO) || this.s.dj.mezclando) return;
     const antes = this.s.gusto; this.s.gusto = x; const suena = this.s.temas.find((q) => q.id === this.s.sonando?.id), mejor = Math.max(...this.s.temas.map((q) => cuantoPega(q, x))); if (!suena || cuantoPega(suena, x) < mejor - 20) { if (!this.s.dj.cambia()) { this.s.gusto = antes; return; } this.cambio = n; } this.nuevo = null;

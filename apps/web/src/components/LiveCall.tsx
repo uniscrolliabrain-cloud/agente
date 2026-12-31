@@ -303,7 +303,7 @@ export default function LiveCall({ mode, chat, onClose, portraits, ambiente = fa
         {problem && <p className="live-call-problem" role="alert">{problem}</p>}
       </div>
       <footer>
-        {ambiente && phase === "live" && <Musica habla={() => talking || hearing !== "no"} />}
+        {ambiente && phase === "live" && <Musica llamada habla={() => talking || hearing !== "no"} />}
         <button type="button" disabled={phase !== "live"} aria-pressed={muted} aria-label={muted ? txt("Encender el micrófono") : txt("Apagar el micrófono")}
           onClick={() => { mic.current?.mute(!muted); setMuted(!muted); }}>{muted ? <MicOff size={24} aria-hidden="true" /> : <Mic size={24} aria-hidden="true" />}</button>
         <button type="button" className="live-call-end" aria-label={txt("Colgar")} onClick={onClose}><PhoneOff size={26} aria-hidden="true" /></button>
