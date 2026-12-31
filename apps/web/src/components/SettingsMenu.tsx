@@ -2,7 +2,7 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AtSign, AudioLines, Download, Gamepad2, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { AtSign, AudioLines, Download, Gamepad2, Gift, GitBranch, KeyRound, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import AntesalaSwitch from "./AntesalaSwitch";
@@ -21,6 +21,7 @@ import "./SettingsMenu.css";
 const AsistentePage = lazy(() => import("../asistente/AsistentePage"));
 const ModelsPage = lazy(() => import("./ModelsPage"));
 const GiftSettings = lazy(() => import("../gift/GiftSettings"));
+const ClavesSettings = lazy(() => import("./ClavesSettings"));
 const JuegoSettings = lazy(() => import("./JuegoSettings"));
 
 interface Props {
@@ -47,8 +48,8 @@ interface Props {
   onToggleTheme?: (origin?: { x: number; y: number }) => void;
 }
 
-type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "juego" | "welabs" | "brand" | "recipes" | "install";
-const TITLES: Record<Page, string> = { home: "Ajustes", install: "Instalar la app", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", juego: "Espacio de juegos", welabs: "WeLabs", brand: "Marca de empresa", recipes: "Recetas propuestas" };
+type Page = "home" | "account" | "google" | "github" | "assistant" | "models" | "calls" | "gift" | "juego" | "claves" | "welabs" | "brand" | "recipes" | "install";
+const TITLES: Record<Page, string> = { home: "Ajustes", install: "Instalar la app", account: "Mi cuenta", google: "Google", github: "GitHub", assistant: "Asistente", models: "Modelos", calls: "Voces y caras", gift: "Regalo para mi hijo", juego: "Espacio de juegos", claves: "Claves de entrada", welabs: "WeLabs", brand: "Marca de empresa", recipes: "Recetas propuestas" };
 
 export default function SettingsMenu({ open, ...props }: Props) {
   return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
@@ -167,6 +168,7 @@ function SettingsDialog({
               {founder && <AntesalaSwitch />}
               {founder && row(<Gift size={20} aria-hidden="true" />, "Regalo para mi hijo", () => setPage("gift"))}
               {founder && row(<Gamepad2 size={20} aria-hidden="true" />, "Espacio de juegos", () => setPage("juego"))}
+              {founder && row(<KeyRound size={20} aria-hidden="true" />, "Claves de entrada", () => setPage("claves"), "Claude y Codex")}
               <div className="aj-row aj-row--static">
                 <span className="aj-swatch" aria-hidden="true" />
                 <span>Color</span>
@@ -246,6 +248,7 @@ function SettingsDialog({
         {page === "calls" && <CallFacesPage />}
         {page === "gift" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><GiftSettings {...(onOpenAgenda ? { onAgenda: leave(onOpenAgenda) } : {})} /></Suspense>}
         {page === "juego" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><JuegoSettings /></Suspense>}
+        {page === "claves" && <Suspense fallback={<p className="aj-text" role="status">Un momento…</p>}><ClavesSettings /></Suspense>}
         {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
       </div>
     </>

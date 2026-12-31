@@ -2,6 +2,7 @@
 import { configuredBrowserPush } from "./browser-push.ts";
 import { androidAssetLinks, installationWebRoutes } from "./installation-web.ts";
 import { contratoEnFichas, ejecutoresDeFichas } from "./fichas-capacidades.ts";
+import { Claves, clavesRoutes, entradaRoutes } from "./entrada/claves.ts";
 import { capacidadesDePatrimonio, hazPatrimonio, listaDeOperaciones, patrimonioRoutes, patrimonioToolset } from "./patrimonio/index.ts";
 import { Neo4j, neo4jDelEntorno } from "./patrimonio/neo4j.ts";
 import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
@@ -1013,6 +1014,9 @@ export async function createApp(
     try { return getConnInfo(c as unknown as Context).remote.address ?? "local"; }
     catch { return "local"; }
   };
+  // ENTRADA_CLAVE_V1 - va antes que las sesiones de persona: aquí se entra con clave y solo aquí vale.
+  const claves = new Claves({ db, users, tenants: tenantService, fixedTenant: config.personalSession?.tenantId ?? config.autonomousTenant });
+  app.route("/api/entrada", entradaRoutes(claves, sessionAddress));
   app.post("/api/session", async (c) => {
     const verdict = sessionLimiter.take(sessionAddress(c));
     if (!verdict.allowed) {
@@ -1809,6 +1813,7 @@ app.post("/api/billing/customer", async (c) => {
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
   // REGALO_V1 - el hijo del fundador entra en el equipo humano y habla con los profesionales de siempre.
   app.route("/api/auth/regalo", giftEntryRoutes({ db }));
+  app.route("/api/claves", clavesRoutes(claves, (ctx) => isFounder(ctx as AppCtx)));
   app.route("/api/regalo", giftRoutes({ db, records: tdb, tenants: tenantService, isFounder: (ctx) => isFounder(ctx as AppCtx), activation: actorActivation, reconcile: reconcilePersonaActivation }));
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
