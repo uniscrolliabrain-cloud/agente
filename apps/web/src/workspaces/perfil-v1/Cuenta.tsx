@@ -1,6 +1,6 @@
 // CUENTA_V1 - tu dirección y contraseña de Agntia y, si diriges la empresa, las de tu equipo.
 import { useCallback, useEffect, useState } from "react";
-import { txt } from "../../i18n";
+import { txt, txtDato } from "../../i18n";
 import { Copy, Share2, UserPlus } from "lucide-react";
 import { addMember, changePassword, chooseAddress, closeOtherSessions, memberLink, members, myAccount, setMember, type Account, type Member } from "../../api/espacio";
 import { Hoja } from "../piel-v1/Piel";
@@ -8,7 +8,7 @@ import { said } from "../piel-v1/Pedir";
 
 const firstWord = (name: string) => (name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/) ?? [""])[0];
 /** FAMILIA_V1 - quién es en la familia y si está al cargo. */
-const PARIENTES = [{ rotulo: txt("Mamá"), dirige: true }, { rotulo: txt("Papá"), dirige: true }, { rotulo: txt("Hija"), dirige: false }, { rotulo: txt("Hijo"), dirige: false }];
+const PARIENTES = [{ rotulo: "Mamá", dirige: true }, { rotulo: "Papá", dirige: true }, { rotulo: "Hija", dirige: false }, { rotulo: "Hijo", dirige: false }];
 /** Se puede escribir la dirección entera o solo lo de antes de la arroba. */
 const local = (d: string, dominio: string) => { const t = d.trim().toLowerCase(), fin = `@${dominio}`; return t.endsWith(fin) ? t.slice(0, -fin.length) : t; };
 /** La que escribió en la entrada al decir que era su primera vez. */
@@ -39,13 +39,13 @@ export default function Cuenta() {
       </section>
       {me.dirige && <section className="es-card" aria-label={txt("Las personas de tu empresa")}>
         <h2>{me.familia ? txt("Tu familia") : txt("Tu equipo")}</h2><p className="pz-quiet">{me.familia ? txt("Cada persona entra con su dirección y su contraseña. Madres y padres veis lo de los hijos, pero no lo del otro.") : txt("Cada persona tiene su dirección, su correo y su Drive de 5 GB. Tú no ves lo que guarda.")}</p>
-        <div className="pz-list">{team.filter((m) => !m.yo).map((m) => <button key={m.direccion} type="button" onClick={() => { setBad(""); setSheet({ do: "persona", who: m }); }}><span><b>{m.nombre}</b><small>{m.rotulo ? `${m.rotulo} · ` : ""}{m.direccion} · {!m.activa ? txt("sin acceso") : m.lista ? txt("dentro") : m.pendiente ? txt("enlace enviado") : txt("enlace caducado")}</small></span></button>)}</div>
+        <div className="pz-list">{team.filter((m) => !m.yo).map((m) => <button key={m.direccion} type="button" onClick={() => { setBad(""); setSheet({ do: "persona", who: m }); }}><span><b>{m.nombre}</b><small>{m.rotulo ? `${txtDato(m.rotulo)} · ` : ""}{m.direccion} · {!m.activa ? txt("sin acceso") : m.lista ? txt("dentro") : m.pendiente ? txt("enlace enviado") : txt("enlace caducado")}</small></span></button>)}</div>
         <button type="button" className="pz-main" onClick={() => { setBad(""); setPerson({ nombre: "", direccion: "", tocada: false }); setPariente(null); setSheet({ do: "nueva" }); }}><UserPlus size={19} /> {" "}{txt("Añadir a alguien")}</button>
       </section>}
       {sheet?.do === "nueva" && <Hoja title={txt("Añadir a alguien")} onClose={() => setSheet(null)}><form style={{ display: "contents" }} onSubmit={(e) => { e.preventDefault(); void run(async () => { const r = await addMember(person.nombre.trim(), local(person.direccion, me.dominio), me.familia && pariente ? pariente : undefined); setSheet({ do: "enlace", ...r }); }); }}>
         <label className="pz-field"><span>{txt("Nombre")}</span><input autoFocus value={person.nombre} maxLength={80} onChange={(e) => setPerson({ ...person, nombre: e.target.value, ...(person.tocada ? {} : { direccion: firstWord(e.target.value) ?? "" }) })} /></label>
         <label className="pz-field"><span>{txt("Su dirección, delante de @")}{me.dominio}</span><input value={person.direccion} autoCapitalize="none" spellCheck={false} onChange={(e) => setPerson({ ...person, direccion: e.target.value.toLowerCase(), tocada: true })} /></label>
-        {me.familia && <><div className="pz-wrap" role="group" aria-label={txt("Quién es")}>{PARIENTES.map((p) => <button key={p.rotulo} type="button" className="pz-second" aria-pressed={pariente?.rotulo === p.rotulo} onClick={() => setPariente(p)}>{p.rotulo}</button>)}</div><p className="pz-quiet">{!pariente ? txt("Elige quién es.") : pariente.dirige ? txt("Estará al cargo contigo: verá los chats y archivos de los hijos, recibirá los avisos y podrá añadir personas. Lo de cada uno sigue siendo privado.") : txt("Quien está al cargo podrá leer sus chats y sus archivos. Díselo.")}</p></>}
+        {me.familia && <><div className="pz-wrap" role="group" aria-label={txt("Quién es")}>{PARIENTES.map((p) => <button key={p.rotulo} type="button" className="pz-second" aria-pressed={pariente?.rotulo === p.rotulo} onClick={() => setPariente(p)}>{txtDato(p.rotulo)}</button>)}</div><p className="pz-quiet">{!pariente ? txt("Elige quién es.") : pariente.dirige ? txt("Estará al cargo contigo: verá los chats y archivos de los hijos, recibirá los avisos y podrá añadir personas. Lo de cada uno sigue siendo privado.") : txt("Quien está al cargo podrá leer sus chats y sus archivos. Díselo.")}</p></>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}<button type="submit" className="pz-main" disabled={busy || !person.nombre.trim() || !person.direccion.trim() || (me.familia && !pariente)}>{txt("Crear")}</button></form></Hoja>}
       {sheet?.do === "persona" && <Hoja title={sheet.who.nombre} onClose={() => setSheet(null)}><p className="pz-quiet">{sheet.who.direccion}</p>{bad && <p className="pz-error" role="alert">{bad}</p>}
         {me.familia && sheet.who.dirige && sheet.who.lista ? <p className="pz-quiet">{txt("Su contraseña y su acceso son solo suyos.")}</p> : <>{sheet.who.activa && <button type="button" className="pz-main" disabled={busy} onClick={() => void run(async () => setSheet({ do: "enlace", ...await memberLink(sheet.who.direccion) }))}>{sheet.who.lista ? txt("Ha olvidado su contraseña") : txt("Crear otro enlace")}</button>}

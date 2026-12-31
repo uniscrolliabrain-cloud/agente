@@ -1,6 +1,6 @@
 // PATRIMONIO_V1 - la portada del patrimonio: grafo, colecciones, historial, lo reciente y las propuestas de cambio.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { txt } from "../../i18n";
+import { txt, txtDato } from "../../i18n";
 import { ChevronRight, CirclePlus, Folder, GitBranch, GitPullRequest, Images, Library } from "lucide-react";
 import { createFolder, listDrive, type DriveItem } from "../../api/espacio";
 import { COLLECTIONS, listMedia } from "../../api/mediateca";
@@ -77,7 +77,7 @@ export default function Patrimonio() {
         </div>}
         {parte === "historial" && <>
           {avisoGit ? <p className="pz-error" role="alert">{txt("No he podido leer las versiones.")}{" "}{avisoGit}</p> : git ? propuestas(git.propuestas) : !cargando && <p className="pt-nota"><GitBranch size={18} aria-hidden="true" />{txt("Las ramas y las propuestas de cambio aún no están conectadas. Mientras, aquí ves cuándo se guardó y cuándo cambió cada archivo.")}</p>}
-          {dias.map(([dia, sucesos]) => <section key={dia} className="pt-dia"><h2>{dia}</h2><ol>{sucesos.map((s) => <li key={s.clave} data-que={s.que}><button type="button" onClick={() => setAbierta(s.pieza)}><small>{s.que} · {dayOf(s.at)}</small><b>{s.pieza.nombre}</b></button></li>)}</ol></section>)}
+          {dias.map(([dia, sucesos]) => <section key={dia} className="pt-dia"><h2>{dia}</h2><ol>{sucesos.map((s) => <li key={s.clave} data-que={s.que}><button type="button" onClick={() => setAbierta(s.pieza)}><small>{txtDato(s.que)} · {dayOf(s.at)}</small><b>{s.pieza.nombre}</b></button></li>)}</ol></section>)}
         </>}
         {parte !== "historial" && <button type="button" className="pt-oro" onClick={() => setNueva(true)}><CirclePlus size={21} aria-hidden="true" />{txt("Nueva colección")}</button>}
       </div>

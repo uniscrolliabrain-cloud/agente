@@ -14,7 +14,7 @@ import { AGENTES, cambios, enNota, mejor, pasa, petalo, quien, radio } from "./t
 import "./taller.css";
 
 type Modo = "notas" | "comparar" | "montar" | "flujo";
-const MODOS = [["notas", txt("Notas"), Flower2], ["comparar", txt("Comparar"), GitCompareArrows], ["montar", "Montar", Blend], ["flujo", txt("Flujo"), Route]] as const;
+const MODOS = [["notas", txt("Notas"), Flower2], ["comparar", txt("Comparar"), GitCompareArrows], ["montar", txt("Montar"), Blend], ["flujo", txt("Flujo"), Route]] as const;
 
 export default function Taller({ pieza, onBack, onPropuesta }: { pieza: Pieza; onBack: () => void; onPropuesta: (id: string) => void }) {
   const [tanda, setTanda] = useState<Tanda | null | "sin_conectar" | undefined>(undefined), [modo, setModo] = useState<Modo>("notas"), [elegido, setElegido] = useState(""), [bad, setBad] = useState(""), [pide, setPide] = useState(false), [ocupado, setOcupado] = useState(false);

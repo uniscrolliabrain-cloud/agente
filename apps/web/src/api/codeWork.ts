@@ -31,6 +31,6 @@ export function decideCodeWork(item: CodeWorkItem, approve: boolean): Promise<Ag
   if (!item.approval) return Promise.reject(new Error(txt("Sin petición pendiente")));
   return apiFetch<AgentTask>(`/api/agent/tasks/${encodeURIComponent(item.taskId)}/input`, {
     method: "POST",
-    body: { answer: approve ? txt("sí") : "no", fields: { requestId: item.approval.requestId, decision: approve ? "approve" : "deny" } },
+    body: { answer: approve ? "sí" : "no", fields: { requestId: item.approval.requestId, decision: approve ? "approve" : "deny" } },
   });
 }
