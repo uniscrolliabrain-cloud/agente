@@ -38,6 +38,9 @@ export interface MisJuegos { conectado: boolean; mios: MiJuego[]; publicos: { id
 export const leeJuegos = () => apiFetch<MisJuegos>("/api/juego/juegos");
 export const leeJuego = async (sesion: string) => (await apiFetch<{ html: string }>(`/api/juego/juegos/${encodeURIComponent(sesion)}`)).html;
 export const leeJuegoPublico = async (id: string) => (await apiFetch<{ html: string }>(`/api/juego/juegos/publicos/${encodeURIComponent(id)}`)).html;
+/** SCRIPTS_ROBLOX_V1 - los scripts en Luau que ha escrito Agntia Code en esa conversación. */
+export interface ScriptRoblox { donde: string; nombre: string; codigo: string; ojo?: string }
+export const leeScripts = async (sesion: string) => (await apiFetch<{ scripts: ScriptRoblox[] }>(`/api/juego/juegos/${encodeURIComponent(sesion)}/scripts`)).scripts;
 export const vuelveAtras = (sesion: string) => apiFetch(`/api/juego/juegos/${encodeURIComponent(sesion)}/atras`, { method: "POST", body: {} });
 export const hazPublico = (sesion: string, publico: boolean) => apiFetch(`/api/juego/juegos/${encodeURIComponent(sesion)}/publico`, { method: "POST", body: { publico } });
 

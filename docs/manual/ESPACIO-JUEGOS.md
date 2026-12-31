@@ -100,6 +100,8 @@ Es de cada persona, no de la familia: sus chats y sus juegos solo los ve ella, t
 
 Los botones: «Probar», «Volver atrás», «Hacer público». Mientras construye se ve en directo lo que ejecuta. Escribir en un terminal, solo quien dirige y en su propia caja. No hay Estudio, vídeo, fotos, voz ni elección de modelo.
 
+**Scripts de Roblox (`SCRIPTS_ROBLOX_V1`).** Si el encargo es para Roblox, los escribe en `roblox/server`, `roblox/client` y `roblox/shared` y salen en «Scripts de Roblox», bajo el chat, para copiarlos. No se ejecutan ni se publican. Si uno descarga código, habla con internet, pide Robux o usa módulos ajenos, lo dice antes de copiarlo.
+
 Ante un peligro contesta el servidor y avisa en la campana de quien dirige, sin copiar lo escrito.
 
 Necesita **su propio contenedor**, con la misma imagen que Agntia Code (`apps/computer/Dockerfile.code-service`), otro disco, otra llave y el programa `/usr/local/bin/coder-juego`. Nunca se usa el del fundador como reserva: sin estas dos variables en la app, responde 503, el botón dice «Todavía no conectado» y Gonzo sigue escribiendo los scripts como antes.
