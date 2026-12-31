@@ -10,6 +10,8 @@ import { useAppBridge } from "../../lib/app-bridge";
 import { useTalkTo } from "../../hooks/useTalkTo";
 import { useSheet } from "../agenda-v1/useSheet";
 import { Hoja, Pantalla } from "../piel-v1/Piel";
+import { useHueco } from "../../lib/pulgar-sitio";
+import { Mazo } from "../bloques-v1/Mazo";
 import { APP, CARPETA, encuentra, lista, mueve, ordena, reparte, type App, type Carpeta } from "./catalogo";
 import { Icono } from "./Icono";
 import "./escritorio.css";
@@ -36,6 +38,8 @@ export default function Escritorio() {
   const bridge = useAppBridge(), [session] = useState(captureSession), scope = session.session?.tenantId ?? "", key = `agntia:escritorio:v1:${scope}`, recentKey = `agntia:escritorio-recientes:v1:${scope}`;
   const [pages, setPages] = useState(() => ordena(read(key))), [recent, setRecent] = useState<string[]>(() => { const r = read(recentKey); return Array.isArray(r) ? r.filter((x): x is string => typeof x === "string" && APP.has(x)).slice(0, 4) : []; });
   const [page, setPage] = useState(lastPage), [edit, setEdit] = useState(false), [open, setOpen] = useState<{ folder: Carpeta; at: DOMRect } | null>(null), [searching, setSearching] = useState(false), [missing, setMissing] = useState<App | null>(null);
+  // En el móvil, tirar hacia abajo baja la pantalla: buscar tiene su botón.
+  const abajo = Boolean(useHueco("pide"));
   const rail = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null), hold = useRef(0), ghost = useRef<HTMLDivElement>(null), held = useRef<{ id: string; pointer: number; x: number; y: number; moving: boolean } | null>(null), skip = useRef(false), order = useRef(pages), turn = useRef(0), editing = useRef(false), at = useRef(page);
   const [lifted, setLifted] = useState<string | null>(null), boxes = useRef(new Map<string, DOMRect>());
   order.current = pages; editing.current = edit; at.current = page;
@@ -111,7 +115,7 @@ export default function Escritorio() {
   return (
     <Pantalla className="ed-root">
       <div ref={root} className="ed-stage" data-edit={edit || undefined} data-behind={open || searching ? "" : undefined} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onTouchStart={(e) => { up2.current = edit || e.touches.length !== 1 || (e.target as Element).closest("[data-page]")?.scrollTop ? null : e.touches[0]!.clientY; }} onTouchEnd={(e) => { const y = up2.current; up2.current = null; if (y !== null && !skip.current && e.changedTouches[0]!.clientY - y > 90) setSearching(true); }}>
+        onTouchStart={(e) => { up2.current = abajo || edit || e.touches.length !== 1 || (e.target as Element).closest("[data-page]")?.scrollTop ? null : e.touches[0]!.clientY; }} onTouchEnd={(e) => { const y = up2.current; up2.current = null; if (y !== null && !skip.current && e.changedTouches[0]!.clientY - y > 90) setSearching(true); }}>
         <h1 className="ed-title">Aplicaciones</h1>
         <div className="ed-rail" ref={rail} onScroll={onScroll}>
           {[...pages, ...(edit ? [[]] : [])].map((ids, p) => <section key={p} className="ed-page" data-page={p} aria-label={`Página ${p + 1} de ${total}`} style={{ "--ed-i": p } as CSSProperties} onClick={(e) => { if (edit && e.target === e.currentTarget) stopEdit(); }}>
@@ -140,6 +144,8 @@ export default function Escritorio() {
 function Hoy({ onGo }: { onGo: (m: ModuloId, el: Element) => void }) {
   const [now] = useState(() => new Date()), [say, setSay] = useState<{ hay: number; items: Aviso[] } | null>(null);
   useEffect(() => { const c = new AbortController(); listAvisos(c.signal).then((r) => { if (!c.signal.aborted) setSay(r); }, () => undefined); return () => c.abort(); }, []);
+  const movil = Boolean(useHueco("pide"));
+  if (movil && say?.items.length) return <div className="ed-mazo"><Mazo nombre="fichas" titulo={now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase())} cartas={say.items.map((x) => { const app = [...APP.values()].find((a) => "va" in a.abre && a.abre.va === x.modulo); return { id: x.id, titulo: x.nombre, texto: x.aviso, cuando: MODULOS[x.modulo].nombre, ...(app ? { icono: app.dibujo } : {}), hacer: { texto: `Abrir ${MODULOS[x.modulo].nombre}`, abre: () => onGo(x.modulo, document.querySelector(".ed-mazo") ?? document.body) } }; })} /></div>;
   return (
     <div className="ed-today">
       <div><small>{now.toLocaleDateString("es-ES", { weekday: "long" })}</small><b>{now.getDate()}</b><small>{now.toLocaleDateString("es-ES", { month: "long" })}</small></div>

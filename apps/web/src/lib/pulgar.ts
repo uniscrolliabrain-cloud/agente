@@ -1,40 +1,34 @@
-// Las capas de los cinco botones de abajo: qué enseña cada uno y qué pasa al mantener, deslizar o tocar. Sin React.
+// Los botones de abajo: qué enseña cada uno y qué hace cada gesto del dedo. Sin React.
 //
-// PULGAR_V1 - una pulsación profunda pasa a la capa de debajo; a la derecha se entra en lo que lleva dentro;
-// a la izquierda se trae la capa al frente, como en Photoshop; tocar abre lo que se ve.
-export const HONDA_MS = 450;
-/** Sin levantar el dedo, la siguiente capa tarda un poco más: da tiempo a leer. */
-export const OTRA_MS = 700;
-export const PASO_PX = 24;
-const ROCE_PX = 10;
+// PULGAR_V2 - a la derecha, el siguiente; a la izquierda, dice qué es, y sin soltar lo explica; arriba, importante;
+// abajo, fuera; quieto, la lista de todo lo que guarda; tocar, abrir. Arriba y abajo se cumplen al soltar: se puede echar atrás.
+export const QUIETO_MS = 480;
+/** Con el dedo a la izquierda, cuánto tarda en explicarlo mejor. */
+export const MAS_MS = 550;
+export const PASO_PX = 22;
+/** Lo que hay que seguir para pasar a otro más sin levantar el dedo. */
+export const OTRO_PX = 46;
+export const ALTO_PX = 28;
+/** Un dedo nunca está quieto del todo: por debajo de esto sigue siendo un toque. */
+export const ROCE_PX = 14;
 
-export interface Capa { id: string; subs?: readonly string[]; /** Va siempre delante y no se ordena. */ fija?: boolean }
-/** `null` es la capa de delante, o la capa misma y no algo de dentro. */
-export interface Vista { capa: string | null; sub: string | null }
-export const DELANTE: Vista = { capa: null, sub: null };
+export interface Capa { id: string; /** Va siempre delante; ni se ordena ni se quita. */ fija?: boolean }
+/** Lo que la persona ha dicho de un botón: qué le importa, lo primero delante, y qué no quiere ver ahora. */
+export interface Gusto { importa: readonly string[]; fuera: readonly string[] }
+export const SIN_GUSTO: Gusto = { importa: [], fuera: [] };
 
-export function ordena<T extends Capa>(capas: readonly T[], orden: readonly string[] = []): T[] {
-  const sitio = (c: T) => { const n = orden.indexOf(c.id); return c.fija ? -1 : n < 0 ? orden.length : n; };
-  return capas.map((c, i) => ({ c, i })).sort((a, b) => sitio(a.c) - sitio(b.c) || a.i - b.i).map(({ c }) => c);
+/** Las capas que se ven, en su orden. Nunca se queda vacío. */
+export function ordena<T extends Capa>(capas: readonly T[], g: Gusto = SIN_GUSTO): T[] {
+  const sitio = (c: T) => { const n = g.importa.indexOf(c.id); return c.fija ? -1 : n < 0 ? g.importa.length : n; };
+  const quedan = capas.filter((c) => c.fija || !g.fuera.includes(c.id));
+  return (quedan.some((c) => !c.fija) ? quedan : [...capas]).map((c, i) => ({ c, i })).sort((a, b) => sitio(a.c) - sitio(b.c) || a.i - b.i).map(({ c }) => c);
 }
-const donde = (capas: readonly Capa[], v: Vista) => Math.max(0, capas.findIndex((c) => c.id === v.capa));
-/** Lo que se ve ahora mismo en el botón. */
-export function enseña<T extends Capa>(capas: readonly T[], v: Vista): { capa: T; at: number; sub: string | null } {
-  const at = donde(capas, v), capa = capas[at]!;
-  return { capa, at, sub: v.sub !== null && capa.subs?.includes(v.sub) ? v.sub : null };
-}
-export function honda(capas: readonly Capa[], v: Vista): Vista {
-  const { at, capa, sub } = enseña(capas, v);
-  return { capa: sub !== null ? capa.id : capas[(at + 1) % capas.length]!.id, sub: null };
-}
-/** `dentro`: el gesto empezó dentro de una jerarquía; al salir de ella no se ordena nada por accidente. */
-export function desliza(capas: readonly Capa[], v: Vista, hacia: 1 | -1, dentro = false): { vista: Vista; alFrente?: string } {
-  const { at, capa, sub } = enseña(capas, v), subs = capa.subs ?? [], n = sub === null ? -1 : subs.indexOf(sub);
-  if (hacia === 1) return { vista: { capa: capa.id, sub: subs.length ? subs[(n + 1) % subs.length]! : null } };
-  if (sub !== null) return { vista: { capa: capa.id, sub: n > 0 ? subs[n - 1]! : null } };
-  return !dentro && at > 0 && !capa.fija && !(at === 1 && capas[0]!.fija) ? { vista: DELANTE, alFrente: capa.id } : { vista: { capa: capa.id, sub: null } };
-}
-export const alFrente = (capas: readonly Capa[], id: string) => [id, ...capas.filter((c) => !c.fija && c.id !== id).map((c) => c.id)];
+export const enseña = <T extends Capa>(capas: readonly T[], ve: string | null): T => capas.find((c) => c.id === ve) ?? capas[0]!;
+export const siguiente = (capas: readonly Capa[], ve: string | null): string => capas[(capas.indexOf(enseña(capas, ve)) + 1) % capas.length]!.id;
+/** Marcar otra vez lo que ya importa le quita la marca. */
+export const marca = (g: Gusto, id: string): Gusto => ({ fuera: g.fuera.filter((x) => x !== id), importa: g.importa.includes(id) ? g.importa.filter((x) => x !== id) : [id, ...g.importa] });
+export const quita = (g: Gusto, id: string): Gusto => ({ importa: g.importa.filter((x) => x !== id), fuera: [...g.fuera.filter((x) => x !== id), id] });
+export const devuelve = (g: Gusto, id: string): Gusto => ({ ...g, fuera: g.fuera.filter((x) => x !== id) });
 
 export interface Aviso { type?: string; createdAt: string; read: boolean }
 export type Color = "urgente" | "decide" | "normal";
@@ -52,28 +46,31 @@ export function posa(f: number, velocidad: number): number {
   return f < 0.22 ? 0 : f > 0.82 ? 1 : f;
 }
 
-export interface Toques { toca(): void; honda(): void; paso(hacia: 1 | -1): void; vertical(hacia: 1 | -1): void; fin(): void }
+export type Alto = "arriba" | "abajo";
+export interface Toques { toca(): void; siguiente(): void; dice(): void; explica(): void; quieto(): void; /** Lo que pasará al soltar; nulo si se ha echado atrás. */ asoma(a: Alto | null): void; decide(a: Alto): void; fin(): void }
 type Reloj = { set: (fn: () => void, ms: number) => unknown; clear: (id: unknown) => void };
 const reloj: Reloj = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>) };
 export function creaGesto(cb: () => Toques, r: Reloj = reloj) {
-  let g: { id: number; x: number; y: number; ancla: number; fase: "toca" | "honda" | "desliza" | "nada" } | null = null, t: unknown = null;
+  let g: { id: number; x: number; y: number; fase: "toca" | "lado" | "alto" | "nada"; pasos: number; izquierda: boolean; alto: Alto | null } | null = null, t: unknown = null;
   const para = () => { if (t !== null) r.clear(t); t = null; };
-  const cuenta = (ms: number) => { t = r.set(() => { if (!g) return; g.fase = "honda"; cb().honda(); cuenta(OTRA_MS); }, ms); };
   const fin = () => { para(); if (g) { g = null; cb().fin(); } };
   return {
-    down(id: number, x: number, y: number) { if (g) { para(); g.fase = "nada"; return; } g = { id, x, y, ancla: x, fase: "toca" }; cuenta(HONDA_MS); },
+    down(id: number, x: number, y: number) {
+      if (g) { para(); g.fase = "nada"; return; }
+      g = { id, x, y, fase: "toca", pasos: 0, izquierda: false, alto: null };
+      t = r.set(() => { if (g?.fase !== "toca") return; g.fase = "nada"; cb().quieto(); }, QUIETO_MS);
+    },
     move(id: number, x: number, y: number) {
       if (!g || g.id !== id || g.fase === "nada") return;
       const dx = x - g.x, dy = y - g.y;
-      if (g.fase !== "desliza") {
-        if (Math.hypot(dx, dy) < ROCE_PX) return;
-        if (Math.abs(dy) > Math.abs(dx)) { if (Math.abs(dy) < PASO_PX) return; para(); const suelta = g.fase === "toca"; g.fase = "nada"; if (suelta) cb().vertical(dy > 0 ? 1 : -1); return; }
-        para(); g.fase = "desliza";
-      }
-      while (g && Math.abs(x - g.ancla) >= PASO_PX) { const h = x > g.ancla ? 1 : -1; g.ancla += h * PASO_PX; cb().paso(h); }
+      if (g.fase === "toca") { if (Math.hypot(dx, dy) < ROCE_PX) return; para(); g.fase = Math.abs(dy) > Math.abs(dx) ? "alto" : "lado"; }
+      if (g.fase === "alto") { const a = dy <= -ALTO_PX ? "arriba" : dy >= ALTO_PX ? "abajo" : null; if (a !== g.alto) { g.alto = a; cb().asoma(a); } return; }
+      if (dx <= -PASO_PX && !g.pasos && !g.izquierda) { g.izquierda = true; cb().dice(); t = r.set(() => { if (g?.izquierda) cb().explica(); }, MAS_MS); }
+      if (g.izquierda) return;
+      const pasos = dx < PASO_PX ? 0 : 1 + Math.floor((dx - PASO_PX) / OTRO_PX);
+      while (g && g.pasos < pasos) { g.pasos++; cb().siguiente(); }
     },
-    up(id: number) { if (!g || g.id !== id) return; const toca = g.fase === "toca"; fin(); if (toca) cb().toca(); },
+    up(id: number) { if (!g || g.id !== id) return; const { fase, alto } = g; fin(); if (fase === "toca") cb().toca(); else if (fase === "alto" && alto) cb().decide(alto); },
     cancel: fin,
-    vivo: () => g !== null,
   };
 }
