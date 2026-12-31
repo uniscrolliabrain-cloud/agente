@@ -1,4 +1,93 @@
 {
   "schemaVersion": 1,
-  "assets": []
+  "assets": [
+    {
+      "id": "portada",
+      "courseId": null,
+      "path": "assets/generated/conocete/portada.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un salón de espejos de feria, de noche. Maya se parte de risa delante de un espejo que la refleja como una astronauta; a su lado, Gonzo se queda de piedra porque su reflejo es un caballero con armadura que le saca la lengua. Más espejos al fondo devuelven versiones absurdas de los dos.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "estudiante",
+      "courseId": null,
+      "path": "assets/generated/conocete/estudiante.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una mesa de estudio de noche convertida en campo de batalla: una montaña de apuntes a punto de derrumbarse, un despertador con patas que corre en círculos y Maya, tranquilísima en medio, sujetando la montaña con un solo dedo.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "motor",
+      "courseId": null,
+      "path": "assets/generated/conocete/motor.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Un taller. Gonzo abre el capó de un coche destartalado y dentro, en vez de motor, hay un volcán en miniatura, un pulpo que toca varios instrumentos y una bombilla gigante encendida; se le levanta la gorra del susto.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "fallo",
+      "courseId": null,
+      "path": "assets/generated/conocete/fallo.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una cocina después de una explosión de masa. Una tarta torcidísima de cinco pisos se cae a cámara lenta; Maya, con masa en el pelo, le hace una foto muy orgullosa y tres criaturas pequeñas puntúan la caída como un jurado, con caras muy serias.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "bateria",
+      "courseId": null,
+      "path": "assets/generated/conocete/bateria.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Gonzo tirado boca abajo en un sofá, sin fuerzas, con un cable de cargador gigante enchufado a la espalda de la sudadera; alrededor, criaturas diminutas intentan recargarlo con una manivela, una pizza, una manta y una pelota.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "equipo",
+      "courseId": null,
+      "path": "assets/generated/conocete/equipo.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "Una barca hecha con muebles en mitad de un lago. Maya mira un mapa del revés, Gonzo rema con una guitarra, una criatura grande tapa un agujero con el trasero y otra muy pequeña da órdenes subida a una silla. Contra todo pronóstico, avanzan.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "brujula",
+      "courseId": null,
+      "path": "assets/generated/conocete/brujula.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "En lo alto de una colina al anochecer, Maya sostiene una brújula enorme de la que salen, en lugar de aguja, varios caminos de luz de distintos colores hacia el paisaje; una cabra con mochila señala muy segura el camino equivocado.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    },
+    {
+      "id": "diario",
+      "courseId": null,
+      "path": "assets/generated/conocete/diario.webp",
+      "width": 1536,
+      "height": 1024,
+      "alt": "De noche, en el tejado de una casa, Maya y Gonzo escuchan con mucha atención a una grabadora antigua con patas que gesticula contando su día; de su altavoz salen, en el aire, escenas pequeñas de luz: un autobús, un balón y un bocadillo que huye.",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/tmp-portada.json",
+      "status": "review-required"
+    }
+  ]
 }
