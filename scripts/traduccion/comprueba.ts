@@ -19,6 +19,12 @@ export function lee(sitio: string, codigo: string, pedidos: Map<string, Pedido>,
   const mira = (x: ts.Node): void => {
     if (ts.isCallExpression(x) && ts.isIdentifier(x.expression)) {
       const como = x.expression.text, a = x.arguments, donde = `${sitio}:${f.getLineAndCharacterOfPosition(x.getStart(f)).line + 1}`;
+      const cambio = como === "txt" ? a[1] : como === "txtN" ? a[3] : undefined, frase = como === "txt" ? fijo(a[0]) : como === "txtN" ? fijo(a[2]) : undefined;
+      // Si la variable de la frase y la que se le da no se llaman igual, en pantalla saldría «{tiempo}» tal cual, también en español.
+      if (frase !== undefined && (!cambio || ts.isObjectLiteralExpression(cambio))) {
+        const dadas = cambio ? cambio.properties.map((q) => q.name?.getText(f)) : [], pide = variables(frase).split(",").filter((k) => k && !(como === "txtN" && k === "n"));
+        if (!dadas.includes(undefined)) for (const k of pide) if (!dadas.includes(k)) mal.push(`${donde}: «${frase}» pide {${k}} y no se le da`);
+      }
       if (como === "txt") {
         const es = fijo(a[0]), nota = fijo(a[2]);
         if (es === undefined || (a[2] && nota === undefined)) mal.push(`${donde}: txt(…) necesita la frase escrita ahí, sin variables ni sumas. Para un dato guardado usa txtDato(…).`);

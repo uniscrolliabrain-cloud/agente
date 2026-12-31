@@ -20,7 +20,7 @@ import { Foto } from "../piel-v1/Piel";
 
 export type Grupo = "aprobaciones" | "en-marcha" | "agentes" | "equipo";
 const TONO = { live: "bien", waiting: "mira", failed: "mal", done: "bien", idle: undefined } as const;
-const hace = (iso: string) => { const r = relativeTime(iso); return !r ? undefined : r === "ahora" ? txt("Ahora mismo") : txt("Hace {tiempo}", { r }); };
+const hace = (iso: string) => { const r = relativeTime(iso); return !r ? undefined : r === "ahora" ? txt("Ahora mismo") : txt("Hace {tiempo}", { tiempo: r }); };
 
 /** Lo que consta de esa tarea. Se pide al abrir la cortina, no antes. */
 function Tarea({ id }: { id: string }) {
@@ -53,7 +53,7 @@ export function InicioBloques({ overview, atencion, marcha, feed, hechas, cuadro
   };
   const fuera = overview.tasks.waiting + overview.tasks.failed;
   const pendiente: Carta[] = atencion.length ? atencion.map(carta) : [fuera > 0
-    ? { id: "fuera", titulo: txt("Hay asuntos pendientes en Tareas"), texto: txt("{n} no caben en esta lista.", { fuera }), icono: CircleHelp, hacer: onOpenTasksView ? { texto: txt("Abrir Tareas"), abre: onOpenTasksView } : undefined }
+    ? { id: "fuera", titulo: txt("Hay asuntos pendientes en Tareas"), texto: txt("{n} no caben en esta lista.", { n: fuera }), icono: CircleHelp, hacer: onOpenTasksView ? { texto: txt("Abrir Tareas"), abre: onOpenTasksView } : undefined }
     : { id: "nada", titulo: overview.tasks.total ? txt("No hay decisiones pendientes") : txt("Empieza tu primera tarea"), texto: txt("Cuéntale a LAIA qué quieres resolver."), icono: CheckCircle2, hacer: onOpenChat ? { texto: txt("Hablar con LAIA"), abre: onOpenChat } : undefined }];
   const agentes = overview.agents.map((a): Carta => ({ id: a.id, titulo: a.name, texto: a.active ? txt("Trabajando para tu empresa") : txt("Parado"), icono: Bot, hacer: onOpenAgentsView ? { texto: txt("Abrir Equipo"), abre: onOpenAgentsView } : undefined }));
   if (!agentes.length) agentes.push({ id: "ninguno", titulo: txt("Sin agentes todavía"), texto: txt("Crea el primero y dile a qué se dedica."), icono: Bot, hacer: onAddAgent ? { texto: txt("Crear el primero"), abre: onAddAgent } : undefined });
