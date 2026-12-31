@@ -35,7 +35,7 @@ export interface ClavesDeps {
 }
 export type EnviaCodigo = (message: { to: string; subject: string; text: string; idempotencyKey: string }) => Promise<unknown>;
 
-/** «fundador@gmail.com» se enseña como «f…@gmail.com». */
+/** «ana@ejemplo.local» se enseña como «a…@ejemplo.local». */
 const tapado = (email: string) => email.replace(/^(.).*(@.*)$/, "$1…$2");
 
 const vista = ({ id, nombre, final, creada, usada }: Clave): ClaveVista => ({ id, nombre, final, creada, usada });
