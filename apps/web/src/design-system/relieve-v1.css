@@ -57,3 +57,5 @@ html[data-agntia-visual] .shell__left { background: var(--cv3-bg); }
 html[data-agntia-visual] .shell__main > .v2-content:has(.co-root) { background: var(--cv3-bg) !important; }
 html[data-agntia-visual]:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) { --cux-paper: var(--cv3-bg); background: var(--cv3-bg); }
 html[data-agntia-visual]:not([data-theme="dark"]) .cux-user-inner.v2-user-bubble-inner { border-color: transparent; background: var(--rel-carta); color: var(--cv3-ink); box-shadow: var(--rel); }
+html[data-agntia-visual] :is(.tt li button, .py-listo, .fi-count button) { border: 1px solid var(--rel-borde); background: var(--rel-carta); box-shadow: var(--rel); }
+html[data-agntia-visual] .minimal-side-chat.pu-caja { background: transparent !important; }
