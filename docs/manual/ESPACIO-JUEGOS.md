@@ -145,6 +145,14 @@ Lo que falta: [Sol World](../pendientes/SOL-WORLD.md).
 - Si se juega con la llamada abierta, la partida no manda la voz otra vez.
 - Los retratos se guardan en la base de datos del espacio, nunca en el repositorio. Un regalo solo lo ven quien lo deja y quien lo recibe, hasta «Conectar».
 
+## Clips de sonido (`CLIPS_V1`)
+
+- Se suben en **Estudio › Clips de sonido** o en la mesa de DJ, en **Música › Mis clips**. Se guardan en el servidor, en la mediateca de quien los sube, y salen en todos sus aparatos.
+- A El Mundo solo pasa el clip que el fundador comparte, uno a uno; la mediateca sigue cerrada. Dentro, comparte quien dirige. Quien colabora guarda los suyos y no los reparte.
+- «Canción» lo mete en la lista de la mesa: `Canciones.lista()` y `Canciones.abre()` (`apps/web/src/dj/canciones.ts`) lo tratan como una más, con su estilo. Cualquier app que use esa clase lo tiene. El botón redondo lo suelta encima de la mezcla.
+- «Limpiar» quita soplo y zumbido grave e iguala el volumen (`apps/server/src/clips-limpia.ts`). Es una copia: el original sigue y se puede volver a él. Necesita `ffmpeg` en el servidor; sin él, el botón no sale. No usa IA ni cuesta dinero.
+- Servidor: `apps/server/src/clips.ts`, en `/api/clips`. Para otra app: `apps/web/src/api/clips.ts`. Hasta 60 MB por clip y 300 por persona. Prueba: `tests/clips.test.ts`.
+
 ## Música y eco
 
 - El botón de la nota abre el mismo reproductor (`apps/web/src/juego/Musica.tsx`) en el chat con Maya o Gonzo, en las llamadas y en el juego 3D: parar, otra canción, «Movida» o «Tranquila» y volumen. De entrada, movida.
