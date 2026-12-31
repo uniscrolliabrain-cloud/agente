@@ -55,7 +55,7 @@ export function compara(idioma: string, pedidos: ReadonlyMap<string, Pedido>, ca
 /** Todo lo que pide la web hoy. */
 export function pedidosDeLaWeb(): { pedidos: Map<string, Pedido>; mal: string[] } {
   const pedidos = new Map<string, Pedido>(), mal: string[] = [];
-  const baja = (d: string): void => { for (const e of readdirSync(d, { withFileTypes: true })) { const a = join(d, e.name); if (e.isDirectory()) { if (a !== join(WEB, "i18n")) baja(a); } else if (/\.tsx?$/.test(e.name)) { const c = readFileSync(a, "utf8"); if (/\btxtN?\(/.test(c) && /from "[^"]*\/i18n"/.test(c)) lee(relative(RAIZ, a), c, pedidos, mal); } } };
+  const baja = (d: string): void => { for (const e of readdirSync(d, { withFileTypes: true })) { const a = join(d, e.name); if (e.isDirectory()) { if (a !== join(WEB, "i18n")) baja(a); } else if (/\.tsx?$/.test(e.name)) { const c = readFileSync(a, "utf8"); if (/\btxtN?\(/.test(c) && /from "[^"]*\/i18n(?:\/index\.ts)?"/.test(c)) lee(relative(RAIZ, a), c, pedidos, mal); } } };
   baja(WEB); return { pedidos, mal };
 }
 export const catalogos = (): string[] => readdirSync(join(WEB, "i18n/catalogos")).filter((x) => x.endsWith(".json")).map((x) => x.slice(0, -5));
