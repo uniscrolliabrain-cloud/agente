@@ -20,3 +20,8 @@
 @container marco (max-width: 200px) { .cz-centro .mus { display: none; } }
 @media (max-width: 420px) { .jg-cabeza:has(.mus) { gap: 4px; } .jg-cabeza:has(.mus) .jg-icono { width: 40px; } }
 @container marco (max-width: 300px) { .ws-root .cz-centro .mus-abre { top: 16px; left: 60px; width: 36px; height: 36px; } .cz-centro .mus-caja b { white-space: normal; } }
+/* ESTILOS_DJ_V1 - los estilos, en una fila que se desliza, y la puerta a la mesa. */
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-estilos { gap: 6px; margin: 10px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-estilos button { width: auto; height: 40px; padding: 0 14px; border-radius: 20px; background: rgba(160, 110, 255, .14); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-estilos [aria-pressed="true"] { background: #7a3ff0; color: #fff; }
+.mus-caja.mus-caja.mus-caja.mus-caja .mus-aprende { width: 100%; height: 46px; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; font-size: 15px; font-weight: 650; }

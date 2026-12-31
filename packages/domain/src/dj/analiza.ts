@@ -7,7 +7,7 @@ export interface Analisis { segundos: number; bpm: number; /** Segundo del prime
 export interface Ondas { porSegundo: number; graves: Uint8Array; medios: Uint8Array; agudos: Uint8Array }
 export const COLUMNAS = 150;
 
-function fft(re: Float32Array, im: Float32Array): void {
+export function fft(re: Float32Array, im: Float32Array): void {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const a = re[i]!, c = im[i]!; re[i] = re[j]!; im[i] = im[j]!; re[j] = a; im[j] = c; } }
   for (let len = 2; len <= n; len <<= 1) {
@@ -79,9 +79,10 @@ function partes(y: Float32Array, hz: number, bpm: number, primero: number): Part
   }
   return sale;
 }
+export const energiaDe = (db: number, bpm: number): number => Math.round(Math.min(10, Math.max(1, 1 + (db + 34) / 26 * 7 + (bpm - 90) / 25)));
 export function analiza(mono: Float32Array, hz: number): Analisis {
   const segundos = mono.length / hz, b = baja(mono, hz), r = ritmo(b.y, b.hz); let s = 0; for (let i = 0; i < b.y.length; i++) s += b.y[i]! * b.y[i]!;
-  const db = 20 * Math.log10(Math.sqrt(s / Math.max(1, b.y.length)) + 1e-6), energia = Math.round(Math.min(10, Math.max(1, 1 + (db + 34) / 26 * 7 + (r.bpm - 90) / 25)));
+  const energia = energiaDe(20 * Math.log10(Math.sqrt(s / Math.max(1, b.y.length)) + 1e-6), r.bpm);
   return { segundos, ...r, tono: tono(b.y, b.hz), energia, partes: partes(b.y, b.hz, r.bpm, r.primero) };
 }
 export function ondas(mono: Float32Array, hz: number): Ondas {

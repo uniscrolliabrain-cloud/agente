@@ -103,6 +103,8 @@ export class Mesa {
   cruza(x: number) { const cruce = Math.max(-1, Math.min(1, x)); this.pon({ cruce }); if (this.n) for (const l of ["a", "b"] as const) this.a(this.n[l].cruza.gain, cruceDe(cruce, l)); }
   master(v: number) { this.pon({ master: v }); if (this.n) this.a(this.mezcla.gain, v); }
   cascos(on = !this.estado.cascos) { this.pon({ cascos: on }); if (this.n) { this.a(this.entero.gain, on ? 0 : 1); this.a(this.partido.gain, on ? 1 : 0); } }
+  /** CURSO_DJ_V1 - baja la música mientras habla el profe o le hablas tú. Lo que se graba no cambia. */
+  baja(cuanto: number) { if (this.n) this.a(this.sale.gain, cuanto, cuanto < 1 ? 0.06 : 0.3); }
   oye(l: Lado) { const on = !this.estado[l].oye; this.ponC(l, { oye: on }); if (this.n) this.a(this.n[l].pre.gain, on ? 0.9 : 0); }
 
   // ───────── Puntos, bucles y efectos ─────────

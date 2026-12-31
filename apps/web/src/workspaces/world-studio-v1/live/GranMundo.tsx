@@ -69,6 +69,7 @@ import type { StageHandle } from "./RodajePanel";
 import type { Banda, Momento } from "../../../dj/banda";
 import { Mandos } from "../../../juego/Musica";
 import { guardaGustos, leeGustos } from "../../../juego/musica-fondo";
+import { estilosQueHay } from "../../../dj/estilos";
 import type { SesionDJ } from "../../../dj/sesion";
 import { PISTA } from "./campus/fiesta";
 import { ORIGEN } from "./campus/plano";
@@ -807,7 +808,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   // ───────── MESA_DJ_V1 y BANDA_SONORA_V1: la mesa abierta sale entera; cerrada, el DJ de la casa sigue con ella como música del juego ─────────
   const montaDj = async (): Promise<{ s: SesionDJ; b: Banda } | null> => {
     const a = audioRef.current; if (!a?.ctx || !a.musicOut) return null;
-    if (!djRef.current) { const [{ SesionDJ: S }, { Banda: B }] = await Promise.all([import("../../../dj/sesion"), import("../../../dj/banda")]); if (!alive.current) return null; if (!djRef.current) { const s = new S(a.ctx, tracksRef.current ?? (tracksRef.current = new TrackLibrary())); const b = new B(s); b.marcha(movidaRef.current); djRef.current = { s, b }; } }
+    if (!djRef.current) { const [{ SesionDJ: S }, { Banda: B }] = await Promise.all([import("../../../dj/sesion"), import("../../../dj/banda")]); if (!alive.current) return null; if (!djRef.current) { const s = new S(a.ctx, tracksRef.current ?? (tracksRef.current = new TrackLibrary())); const b = new B(s); b.marcha(movidaRef.current); b.estilo(leeGustos().estilo); djRef.current = { s, b }; } }
     return djRef.current;
   };
   const sonarBanda = async () => {
@@ -820,17 +821,20 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
   bandaRef.current.arranca = () => { if (!bandaOnRef.current || arrancando.current || djRef.current?.b.encendida) return; arrancando.current = true; void sonarBanda().catch(() => undefined).finally(() => { arrancando.current = false; }); };
   /** MUSICA_MOVIDA_V1 - movida o tranquila: se comparte con el reproductor de las llamadas y del chat. */
   const [movida, setMovida] = useState(() => leeGustos().movida), movidaRef = useRef(movida);
-  const cambiaMovida = (x: boolean) => { ensureAudio(); movidaRef.current = x; setMovida(x); guardaGustos({ ...leeGustos(), movida: x }); djRef.current?.b.marcha(x); };
+  const cambiaMovida = (x: boolean) => { ensureAudio(); movidaRef.current = x; setMovida(x); setEstilo(""); guardaGustos({ ...leeGustos(), movida: x, estilo: "" }); djRef.current?.b.estilo(""); djRef.current?.b.marcha(x); };
+  /** ESTILOS_DJ_V1 - el estilo elegido, también compartido. */
+  const [estilo, setEstilo] = useState(() => leeGustos().estilo);
+  const cambiaEstilo = (x: string) => { ensureAudio(); setEstilo(x); guardaGustos({ ...leeGustos(), estilo: x }); djRef.current?.b.estilo(x); if (!bandaOnRef.current || playingTrack) cambiaBanda(true); };
   const cambiaBanda = (on: boolean) => { ensureAudio(); bandaOnRef.current = on; setBandaOn(on); try { localStorage.setItem(BANDA, on ? "1" : "0"); } catch { /* solo se olvida al salir */ } if (on) { audioRef.current?.stopTrack(); setPlayingTrack(null); bandaRef.current.arranca(); } else { djRef.current?.b.para(); if (audioRef.current) audioRef.current.soloNatural = false; setSonando(""); } };
   useEffect(() => { const t = window.setInterval(() => {
     const d = djRef.current, f = engineRef.current?.campus; if (f?.fiesta && d && !f.fiesta.golpe) { f.gente.golpe = f.fiesta.golpe = () => djRef.current?.s.golpe() ?? null; f.fiesta.titulo = () => djRef.current?.s.sonando?.nombre ?? ""; } if (f && !f.alPinchar) { f.alPinchar = () => void abreDjRef.current(); f.alCulturizarse = (q) => setSala(q); }
     if (!d) return; d.b.siente(momentoRef.current()); const n = d.s.sonando; setSonando(d.b.encendida && n ? `${n.nombre}, porque ${d.b.gusto?.porque ?? "pega"}` : "");
   }, 500); return () => window.clearInterval(t); }, []);
-  const [mesaDj, setMesaDj] = useState(false), abreDjRef = useRef<() => Promise<void>>(async () => {});
-  const abreDj = async () => {
+  const [mesaDj, setMesaDj] = useState<false | "mesa" | "curso">(false), abreDjRef = useRef<() => Promise<void>>(async () => {});
+  const abreDj = async (aprende = false) => {
     ensureAudio(); clearBubbles(); if (listening) closeEar(); engineRef.current?.move(0, 0); const a = audioRef.current; if (!a) return; await a.unlock(); if (!a.ctx || !a.mainOut) { showNotice("Este móvil no deja abrir la mesa"); return; }
     try { const d = await montaDj(); if (!d) return; await d.s.mesa.enchufa(a.mainOut); } catch { djRef.current = null; showNotice("No se ha podido abrir la mesa. Prueba otra vez"); return; }
-    if (!alive.current) return; mesaAbierta.current = true; a.stopTrack(); setPlayingTrack(null); a.stopAmbient(); setMesaDj(true); if (!tumbado()) void girar("landscape");
+    if (!alive.current) return; mesaAbierta.current = true; a.stopTrack(); setPlayingTrack(null); a.stopAmbient(); setMesaDj(aprende ? "curso" : "mesa"); if (!tumbado()) void girar("landscape");
   };
   abreDjRef.current = abreDj;
   const cierraDj = () => {
@@ -1312,7 +1316,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
         {jugando && <>
           {stats && <div className="gm-where" key={stats.heading} aria-live="polite"><b>{excursion?.nombre ?? orilla?.nombre ?? stats.heading}</b><span>{excursion ? parada?.nombre : stats.at}</span></div>}
           <PlayControls micros={{ abierto: listening ? micro : null, empresa: todos.some((c) => deVerdad(c)), onVoz: (cual) => void toggleMic(cual), onTeclado: teclado }} exitLabel="Construir" onMove={(x, y) => engineRef.current?.move(x, y)} onExit={enterBuild} onUse={() => engineRef.current?.use()} onSay={(text) => void sendText(text)} onVoice={() => void toggleMic()} />
-          {!limpio && <Mandos donde="juego" nombre={playingTrack ? tracks.find((t) => t.id === playingTrack)?.nombre ?? "Tu música" : sonando.split(", porque ")[0] || "Música"} nota={playingTrack ? "Tu canción, en bucle" : !bandaOn ? "En pausa" : sonando ? "Baja sola cuando habláis" : "Preparando la música…"} on={bandaOn || playingTrack !== null} movida={movida} vol={Math.round(soundUi.ambiente * 100)}
+          {!limpio && <Mandos donde="juego" nombre={playingTrack ? tracks.find((t) => t.id === playingTrack)?.nombre ?? "Tu música" : sonando.split(", porque ")[0] || "Música"} nota={playingTrack ? "Tu canción, en bucle" : !bandaOn ? "En pausa" : sonando ? "Baja sola cuando habláis" : "Preparando la música…"} on={bandaOn || playingTrack !== null} movida={movida} vol={Math.round(soundUi.ambiente * 100)} estilos={estilosQueHay(djRef.current?.s.temas ?? [])} estilo={estilo} onEstilo={cambiaEstilo} onAprende={() => void abreDj(true)}
             onOn={(on) => { if (!on && playingTrack) { audioRef.current?.stopTrack(); setPlayingTrack(null); } cambiaBanda(on); }} onMovida={cambiaMovida} onVol={(v) => changeSound("ambiente", v / 100)} onOtra={() => { if (!bandaOn || playingTrack) cambiaBanda(true); else { djRef.current?.b.otra(); showNotice("Ahora entra otra canción"); } }} />}
           {limpio && <button type="button" className="ws-tool gm-vuelve" aria-label="Mostrar los botones" onClick={() => setLimpio(false)}><Eye size={22} /></button>}
           {!charla && <Globos globos={globos} onAbre={() => { setLimpio(false); if (!charla) abre("charla"); }} />}
@@ -1335,7 +1339,7 @@ export default function GranMundo({ summary, doc, who, worlds = [], catalog, onO
       {bus && <div className="gv-bus" role="status"><i aria-hidden="true" />Próxima parada: {PARADAS[bus]}</div>}
       {ayuda && <div className="gm-velo"><section className="gm-panel gm-hoja" role="alertdialog" aria-label={`Lo que dice ${ayuda.quien}`}><header><h2>{ayuda.quien}</h2><button type="button" onClick={() => setAyuda(null)} aria-label="Cerrar"><X size={20} /></button></header><p className="gm-largo">{ayuda.texto}</p></section></div>}
       {sala && <Suspense fallback={null}><Cultura sala={sala} onSala={setSala} onCierra={() => setSala(null)} onIr={engineRef.current?.campus ? irASala : null} /></Suspense>}
-      {mesaDj && djRef.current && <Suspense fallback={null}><MesaDJ sesion={djRef.current.s} onCierra={cierraDj} onAviso={() => undefined} /></Suspense>}
+      {mesaDj && djRef.current && <Suspense fallback={null}><MesaDJ sesion={djRef.current.s} aprende={mesaDj === "curso"} onCierra={cierraDj} onAviso={() => undefined} /></Suspense>}
       {!problem && mode === "rodaje" && engine && <Suspense fallback={null}><RodajePanel engine={engine} audio={audioRef} coop={coopRef} handle={stageRef} place={`${stats?.heading ?? "Prado"}, mundo de fantasía con lago, montañas y bosque`} listening={listening} onMic={() => void toggleMic()} onNotice={showNotice} onExit={() => setMode("jugar")} /></Suspense>}
       {!problem && mode === "construir" && obra && <div className="gm-studio"><ObraContext.Provider value={obra}>
         <WorldStudioWorkspace key={`${summary.id}-${campusN}`} live worlds={studioWorlds} scene={{ id: "principal", entities }} assets={assets} carousel={carousel} settings={dataRef.current.settings} renderer={GranVista} rendererState="listo"

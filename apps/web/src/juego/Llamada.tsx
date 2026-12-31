@@ -2,22 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Mic, MicOff, Minimize2, PhoneOff } from "lucide-react";
 import { leeRetratos, type Casa, type Quien, type Retrato } from "../api/juego";
-import { anima, type Rasgos } from "../lib/cara-viva";
+import type { Rasgos } from "../lib/cara-viva";
+import { CaraViva } from "./CaraViva";
 import { RETRATOS } from "./caras";
 import { AGENTE_VOZ, AGENTES, Grupo, type Vista } from "./grupo";
 import Musica from "./Musica";
 import { CARAS } from "./Piezas";
-
-/** Un retrato que se mueve con lo que diga `onda`. Si el aparato no puede, se ve quieto. */
-export function CaraViva({ foto, rasgos, onda, nombre }: { foto: string; rasgos: Rasgos; onda: (papel: Float32Array<ArrayBuffer>) => number | null; nombre: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null), oye = useRef(onda), [quieto, setQuieto] = useState(false); oye.current = onda;
-  useEffect(() => {
-    let para: (() => void) | undefined, vivo = true; const img = new Image(); img.src = foto; setQuieto(false);
-    img.decode().then(() => { if (vivo && canvas.current) para = anima(canvas.current, img, rasgos, (papel) => oye.current(papel)); }).catch(() => { if (vivo) setQuieto(true); });
-    return () => { vivo = false; para?.(); };
-  }, [foto, rasgos]);
-  return quieto ? <img src={foto} alt={nombre} /> : <canvas key={foto} ref={canvas} width={440} height={440} role="img" aria-label={nombre} />;
-}
 
 export default function Llamada({ casa, jugando, cierra }: { casa: Casa; /** El juego ya lleva su música. */ jugando: boolean; cierra: () => void }) {
   const [vista, setVista] = useState<Vista>({ gente: [], agentes: [], pensando: null, fallo: "" }), [retratos, setRetratos] = useState<Retrato[]>([]), [chica, setChica] = useState(false), [callado, setCallado] = useState(false);
