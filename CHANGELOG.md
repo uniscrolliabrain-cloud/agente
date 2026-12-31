@@ -138,6 +138,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Las fichas y la cartera salen en inglés con `?idioma=en`; los estados guardados se traducen solo al mostrarlos y en español no cambia nada.
 - El patrimonio, el perfil, los permisos, el libro (los botones, no el texto del libro), Elia, los modelos y el escritorio salen en inglés con `?idioma=en`; en español no cambia nada.
 - Conocimiento, tareas, equipo, analítica y Centro de mando salen en inglés con `?idioma=en`; los datos guardados se traducen solo al mostrarlos y en español no cambia nada.
+- La entrada, el regalo y los errores que manda el servidor salen en inglés con `?idioma=en`; las frases de error con variables se quedan en español de momento, y en español no cambia nada.
 
 ### El juego abre siempre tu mundo
 

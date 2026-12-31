@@ -1,4 +1,5 @@
 import {apiFetch,captureSession,ApiError,isDemoSession} from "./client";
+import { txt } from "../i18n";
 
 export type ObserverOrigin={threadId:string;runId:string;inputEventId:string};
 export type ObserverPurpose="observer"|"observer-semantic";
@@ -30,24 +31,24 @@ export function validateDossierResult(raw:unknown,origin:ObserverOrigin):Dossier
     d.modelAnswerClassification!=="unverified-interpretation"||! /^[a-f0-9]{64}$/.test(d.sourceDigest)||
     !Array.isArray(d.statements)||!Array.isArray(d.gaps)||d.statements.length>2000||d.gaps.length>2000||
     !d.statements.every(v=>entry(v,false))||!d.gaps.every(v=>entry(v,true)))
-    throw Error("Expediente no verificable");
+    throw Error(txt("Expediente no verificable"));
   return result;
 }
 async function request<T>(path:string,method:string,signal:AbortSignal,body?:unknown){
   const pending=captureSession();
-  if(!pending.session?.tenantId||isDemoSession())throw new ApiError(403,"Sesión real requerida");
+  if(!pending.session?.tenantId||isDemoSession())throw new ApiError(403,txt("Sesión real requerida"));
   const result=await apiFetch<T>(path,{method,signal,body,redirect:"error",cache:"no-store"});
   pending.assertCurrent();signal.throwIfAborted();return result;
 }
 export async function readDossier(origin:ObserverOrigin,signal:AbortSignal){
   const result=validateDossierResult(await request("/api/cognition-v2/turn-dossier","POST",signal,origin),origin);
-  if((result.evidence as {conversation?:unknown}).conversation!==undefined)throw Error("Expediente local no debe incluir conversación");
+  if((result.evidence as {conversation?:unknown}).conversation!==undefined)throw Error(txt("Expediente local no debe incluir conversación"));
   return result;
 }
 export async function askObserver(origin:ObserverOrigin,purpose:ObserverPurpose,question:string,signal:AbortSignal){
   const raw=await request<DiagnosticResult>("/api/observer/ask","POST",signal,{...origin,purpose,question});
   validateDossierResult(raw,origin);
-  if(raw.purpose!==purpose||typeof raw.answer!=="string"||!raw.answer.trim()||raw.answer.length>24000||typeof raw.messageId!=="string"||!raw.messageId)throw Error("Respuesta diagnóstica inválida");
+  if(raw.purpose!==purpose||typeof raw.answer!=="string"||!raw.answer.trim()||raw.answer.length>24000||typeof raw.messageId!=="string"||!raw.messageId)throw Error(txt("Respuesta diagnóstica inválida"));
   return raw;
 }
 export async function setObserverConsent(origin:ObserverOrigin,purpose:ObserverPurpose,enabled:boolean,signal:AbortSignal){
@@ -55,13 +56,13 @@ export async function setObserverConsent(origin:ObserverOrigin,purpose:ObserverP
     {enabled,purpose,corpus:origin,...(enabled?{expiresAt:new Date(Date.now()+86400000).toISOString()}:{})});
   if(response?.enabled!==enabled||response.purpose!==purpose||!response.corpus||
     !Object.keys(origin).every(k=>response.corpus[k as keyof ObserverOrigin]===origin[k as keyof ObserverOrigin])||
-    !Number.isFinite(Date.parse(response.expiresAt))||(enabled&&Date.parse(response.expiresAt)<=Date.now()))throw Error("Consentimiento no verificado");
+    !Number.isFinite(Date.parse(response.expiresAt))||(enabled&&Date.parse(response.expiresAt)<=Date.now()))throw Error(txt("Consentimiento no verificado"));
   return response;
 }
 export async function readObserverHistory(origin:ObserverOrigin,purpose:ObserverPurpose,signal:AbortSignal){
   const tenant=captureSession().session?.tenantId;
   const result=await request<{messages:HistoryMessage[];truncated:boolean}>("/api/observer/history/"+encodeURIComponent(origin.threadId),"GET",signal);
-  if(!Array.isArray(result?.messages)||result.messages.length>50||typeof result.truncated!=="boolean")throw Error("Historial inválido");
+  if(!Array.isArray(result?.messages)||result.messages.length>50||typeof result.truncated!=="boolean")throw Error(txt("Historial inválido"));
   return {messages:result.messages.filter(m=>m&&m.tenantId===tenant&&m.threadId===origin.threadId&&m.runId===origin.runId&&
     m.inputEventId===origin.inputEventId&&m.purpose===purpose&&typeof m.id==="string"&&typeof m.question==="string"&&m.question.length<=4000&&
     typeof m.answer==="string"&&m.answer.length<=24000),truncated:result.truncated||result.messages.some(m=>m?.runId!==origin.runId)};
@@ -69,17 +70,17 @@ export async function readObserverHistory(origin:ObserverOrigin,purpose:Observer
 export function validateTelemetryHealth(raw:unknown):TelemetryHealth{
   const h=raw as TelemetryHealth;
   if(h?.scope!=="process"||h.authority!=="none"||!["api","task-worker","cognition-worker"].includes(h.role)||
-     typeof h.stopped!=="boolean"||!Number.isFinite(Date.parse(h.asOf)))throw Error("Estado técnico inválido");
+     typeof h.stopped!=="boolean"||!Number.isFinite(Date.parse(h.asOf)))throw Error(txt("Estado técnico inválido"));
   for(const p of [h.otlp,h.sentry]){
-    if(!p||!["disabled","enabled","invalid_configuration"].includes(p.status))throw Error("Estado técnico inválido");
-    if(p.stats===null){if(p.status==="enabled")throw Error("Estado técnico incompleto");continue;}
+    if(!p||!["disabled","enabled","invalid_configuration"].includes(p.status))throw Error(txt("Estado técnico inválido"));
+    if(p.stats===null){if(p.status==="enabled")throw Error(txt("Estado técnico incompleto"));continue;}
     const s=p.stats;
     if(!s||p.status!=="enabled"||!["observed","received","accepted","exported","rejected","discarded","uncertain","queued","inFlight","transportInFlight","retained","capacity","filtered","sampledOut"].every(k=>{
       const n=s[k as keyof ExportStats];return typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
     })||typeof s.stalled!=="boolean"||typeof s.stopped!=="boolean"||
       s.observed!==s.received+s.filtered+s.sampledOut||s.received!==s.accepted+s.rejected||
       s.accepted!==s.exported+s.discarded+s.uncertain+s.queued+s.inFlight||
-      s.retained!==s.queued+s.transportInFlight||s.retained>s.capacity||s.inFlight>s.transportInFlight)throw Error("Contabilidad técnica inválida");
+      s.retained!==s.queued+s.transportInFlight||s.retained>s.capacity||s.inFlight>s.transportInFlight)throw Error(txt("Contabilidad técnica inválida"));
   }
   return h;
 }

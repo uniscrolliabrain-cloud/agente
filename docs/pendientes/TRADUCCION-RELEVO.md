@@ -109,7 +109,7 @@ Rutas dentro de `apps/web/src`. El tamaño son los textos que contó el inventar
 | 7 | **Fichas** y cartera. Aquí está la trampa de los datos | `workspaces/fichas-v1`, `cartera-v1` | 442 | Hecha |
 | 8 | Patrimonio, perfil, permisos, libro (los botones, no el texto del libro), Elia, modelos y escritorio | `workspaces/patrimonio-v1`, `perfil-v1`, `permisos-v1`, `libro-v1`, `elia-v1`, `modelos-v1`, `escritorio-v1` | 597 | Hecha |
 | 9 | Conocimiento, tareas, equipo, analítica y Centro de mando | `workspaces/knowledge-v1`, `tasks-automations-v1`, `team-v1`, `analytics-v1`, `command-center-*`, `product` | Unos 740 | Hecha |
-| 10 | Entrada, regalo y **errores que manda el servidor** | `components/login-v3`, `gift`, `api` | 244, más 694 errores | Pendiente |
+| 10 | Entrada, regalo y **errores que manda el servidor** | `components/login-v3`, `gift`, `api` | 244, más 694 errores | Hecha |
 | 11 | **El botón de idioma** en Ajustes | `components/SettingsMenu.tsx` | — | Necesita el «sí» del fundador |
 
 Si una tarea se hace larga, pártela por carpetas y entrega cada una con su puerta.

@@ -2,6 +2,7 @@
 import type { AjustesModelo, ChatModelo, MensajeChat, ModeloAppId, ProyectoModelo, VistaModelo } from "@agente/domain/modelos-chat";
 import { demoDecir } from "../demo/modelos";
 import { ApiError, apiFetch, captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
+import { txt } from "../i18n";
 
 const at = (app: ModeloAppId, rest = "") => `/api/modelos/${app}${rest}`;
 export const readModelo = (app: ModeloAppId, signal?: AbortSignal) => apiFetch<VistaModelo>(at(app), { signal });
@@ -19,11 +20,11 @@ export interface Paso { empieza?: { chat: ChatModelo; mensaje: MensajeChat }; pi
 export async function decir(app: ModeloAppId, body: Envio, paso: (p: Paso) => void, signal: AbortSignal): Promise<void> {
   if (isSyntheticWorkspace()) return demoDecir(app, body, paso, signal);
   const { session, assertCurrent } = captureSession();
-  if (!session?.tenantId) throw new ApiError(403, "Empresa de sesión no resuelta");
+  if (!session?.tenantId) throw new ApiError(403, txt("Empresa de sesión no resuelta"));
   const res = await fetch(at(app, "/decir"), { method: "POST", signal, cache: "no-store", redirect: "error", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Accept: "text/event-stream", Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId } });
   assertCurrent();
-  if (res.status === 401) { handleUnauthorized(); throw new ApiError(401, "Sesión expirada"); }
-  if (!res.ok || !res.body) { const said = await res.json().catch(() => null) as { error?: string } | null; throw new ApiError(res.status, said?.error || "No ha contestado. Prueba otra vez."); }
+  if (res.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sesión expirada")); }
+  if (!res.ok || !res.body) { const said = await res.json().catch(() => null) as { error?: string } | null; throw new ApiError(res.status, said?.error || txt("No ha contestado. Prueba otra vez.")); }
   const reader = res.body.getReader(), decoder = new TextDecoder(); let buf = "", end = false;
   try {
     while (!end) {
@@ -33,6 +34,6 @@ export async function decir(app: ModeloAppId, body: Envio, paso: (p: Paso) => vo
       for (const line of lines) if (line.startsWith("data:")) { const p = JSON.parse(line.slice(5)) as Paso; paso(p); if (p.acaba) end = true; }
       if (done) break;
     }
-    if (!end) throw new Error("Se ha cortado la conexión.");
+    if (!end) throw new Error(txt("Se ha cortado la conexión."));
   } finally { void reader.cancel().catch(() => undefined); }
 }

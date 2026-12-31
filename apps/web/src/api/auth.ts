@@ -1,6 +1,7 @@
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
 import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, isPersonalBrowser, setSession, bindSessionTenant } from "./client";
+import { txt } from "../i18n";
 
 export interface AuthUser {
   id: string;
@@ -45,7 +46,7 @@ export function takeFirstTime(): string | null {
 export const inviteToken = () => new URLSearchParams(window.location.hash.slice(1)).get("estrenar") ?? "";
 export async function readInvitation(token: string): Promise<{ direccion: string; nombre: string }> {
   const res = await fetch("/api/auth/agntia/enlace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }), body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof body?.error === "string" ? body.error : "No se ha podido comprobar el enlace");
+  if (!res.ok) throw new Error(typeof body?.error === "string" ? body.error : txt("No se ha podido comprobar el enlace"));
   return body;
 }
 export async function acceptInvitation(token: string, clave: string): Promise<LoginResponse> {
@@ -78,7 +79,7 @@ async function startLogin(path: string, request: RequestInit, personal = false):
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(
-      typeof body?.error === "string" ? body.error : "Email o contrasena incorrectos",
+      typeof body?.error === "string" ? body.error : txt("Email o contrasena incorrectos"),
     );
   }
   const data = (await res.json()) as LoginResponse;
@@ -127,7 +128,7 @@ export async function logoutServer(): Promise<void> {
 export async function me(): Promise<AuthUser> {
   const pending=captureSession();
   const user=await apiFetch<AuthUser>("/api/auth/me",{realAuth:true,...(pending.session?.tenantId?{headers:{"X-Tenant-Id":pending.session.tenantId}}:{})});
-  if(!user||typeof user.id!=="string"||!user.id)throw Error("Identidad de sesión inválida");
+  if(!user||typeof user.id!=="string"||!user.id)throw Error(txt("Identidad de sesión inválida"));
   bindSessionTenant(pending,user.tenantId);
   return user;
 }
@@ -139,13 +140,13 @@ export async function me(): Promise<AuthUser> {
  */
 export async function switchCompany(tenantId: string): Promise<void> {
   const { session } = captureSession();
-  if (!session || (session.mode !== "live" && !session.personal) || isDemoSession()) throw new ApiError(403, "La demo no cambia de empresa");
+  if (!session || (session.mode !== "live" && !session.personal) || isDemoSession()) throw new ApiError(403, txt("La demo no cambia de empresa"));
   const result = await apiFetch<{ ok: boolean; tenantId: string; token: string }>("/api/auth/switch-tenant", {
     method: "POST",
     body: { tenantId },
   });
   if (!result?.ok || result.tenantId !== tenantId || typeof result.token !== "string" || !result.token)
-    throw new ApiError(409, "El servidor no confirmó el cambio de empresa");
+    throw new ApiError(409, txt("El servidor no confirmó el cambio de empresa"));
   stopBrowserNotices();
   setSession({ ...session, token: result.token, tenantId });
 }

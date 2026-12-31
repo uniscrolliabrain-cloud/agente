@@ -1,8 +1,9 @@
 // MEDIATECA_V1 - cliente de la mediateca y del buscador del patrimonio.
 import { apiFetch, captureSession, handleUnauthorized } from "./client";
+import { txt } from "../i18n";
 
 export const COLLECTIONS = [
-  { id: "videos", label: "Vídeos" },
+  { id: "videos", label: txt("Vídeos") },
   { id: "reels", label: "Reels" },
   { id: "fotos", label: "Fotos" },
   { id: "marca", label: "Marca" },
@@ -41,9 +42,9 @@ export const readCapture = (signal?: AbortSignal) => apiFetch<CaptureState>("/ap
 export const setCapture = (active: boolean) => apiFetch<CaptureState>("/api/mediateca/captura", { method: "PUT", body: { active } });
 /** Cómo va la lectura de una grabación, dicho para una persona. */
 export const READING: Partial<Record<NonNullable<MediaItem["processing"]>["status"], string>> = {
-  requested: "Pendiente de leer", accepted: "Juan la está leyendo", pending_approval: "Espera tu visto bueno en Aprobaciones", ready: "Tu equipo ya la ha leído",
-  silent: "No se entiende nada en ella", failed: "No se pudo leer", dispatch_failed: "No se pudo leer", denied: "No se pudo leer",
-  too_long: "Es demasiado larga para leerla", not_configured: "Solo guardada",
+  requested: txt("Pendiente de leer"), accepted: txt("Juan la está leyendo"), pending_approval: txt("Espera tu visto bueno en Aprobaciones"), ready: txt("Tu equipo ya la ha leído"),
+  silent: txt("No se entiende nada en ella"), failed: txt("No se pudo leer"), dispatch_failed: txt("No se pudo leer"), denied: txt("No se pudo leer"),
+  too_long: txt("Es demasiado larga para leerla"), not_configured: "Solo guardada",
 };
 
 export function updateMedia(id: string, patch: Partial<Pick<MediaItem, "collection" | "title" | "description" | "tags">>): Promise<MediaItem> {
@@ -53,7 +54,7 @@ export function updateMedia(id: string, patch: Partial<Pick<MediaItem, "collecti
 /** Subida con progreso. La colección es opcional: si no se indica, se deduce del tipo. */
 export function uploadMedia(file: File, collection: Collection | undefined, onProgress: (pct: number) => void, metadata?: { title?: string; tags?: string[]; processKnowledge?: boolean }): Promise<MediaItem> {
   const { session, isCurrent, assertCurrent } = captureSession();
-  if (!session) return Promise.reject(new Error("No hay sesión activa"));
+  if (!session) return Promise.reject(new Error(txt("No hay sesión activa")));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/mediateca");
@@ -62,14 +63,14 @@ export function uploadMedia(file: File, collection: Collection | undefined, onPr
     xhr.upload.onprogress = (e) => { if (isCurrent() && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
     xhr.onload = () => {
       try { assertCurrent(); } catch (error) { reject(error); return; }
-      if (xhr.status === 401) { handleUnauthorized(); reject(new Error("Sesión expirada")); return; }
+      if (xhr.status === 401) { handleUnauthorized(); reject(new Error(txt("Sesión expirada"))); return; }
       let body: unknown;
       try { body = JSON.parse(xhr.responseText); } catch { /* sin cuerpo */ }
       if (xhr.status >= 200 && xhr.status < 300 && body && typeof body === "object") { resolve(body as MediaItem); return; }
       const message = (body as { error?: unknown } | undefined)?.error;
-      reject(new Error(typeof message === "string" ? message : "No se ha podido subir el archivo"));
+      reject(new Error(typeof message === "string" ? message : txt("No se ha podido subir el archivo")));
     };
-    xhr.onerror = () => reject(new Error("Sin conexión con el servidor"));
+    xhr.onerror = () => reject(new Error(txt("Sin conexión con el servidor")));
     const form = new FormData();
     form.append("file", file);
     if (collection) form.append("collection", collection);

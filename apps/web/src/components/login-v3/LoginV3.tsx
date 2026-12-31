@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { txt } from "../../i18n";
 import {
   ArrowRight,
   ArrowUp,
@@ -35,26 +36,26 @@ export interface LoginV3Props {
 const benefits = [
   {
     icon: MessageCircle,
-    title: "Tan natural como conversar",
-    text: "Cuéntale a LAIA qué necesitas. Ella organiza el trabajo con tu equipo.",
+    title: txt("Tan natural como conversar"),
+    text: txt("Cuéntale a LAIA qué necesitas. Ella organiza el trabajo con tu equipo."),
   },
   {
     icon: Folder,
-    title: "Con el contexto de tu negocio",
-    text: "Tus clientes, tu equipo y tus prioridades, en el mismo lugar de trabajo.",
+    title: txt("Con el contexto de tu negocio"),
+    text: txt("Tus clientes, tu equipo y tus prioridades, en el mismo lugar de trabajo."),
   },
   {
     icon: ShieldCheck,
-    title: "Las decisiones importantes, contigo",
-    text: "LAIA prepara y propone. Tú apruebas las decisiones sensibles.",
+    title: txt("Las decisiones importantes, contigo"),
+    text: txt("LAIA prepara y propone. Tú apruebas las decisiones sensibles."),
   },
 ] as const;
 
-const chips = ["Quiero más clientes", "Organizar mi equipo", "Automatizar mi atención"] as const;
+const chips = [txt("Quiero más clientes"), "Organizar mi equipo", txt("Automatizar mi atención")] as const;
 
-const CHAT_NOTICE = "El chat público todavía no está disponible. Tu mensaje no se ha enviado.";
-const PASSWORD_NOTICE = "El acceso con contraseña no está disponible en este entorno.";
-const INVITE_NOTICE = "El servicio de invitaciones no está disponible todavía. No se ha guardado ningún dato.";
+const CHAT_NOTICE = txt("El chat público todavía no está disponible. Tu mensaje no se ha enviado.");
+const PASSWORD_NOTICE = txt("El acceso con contraseña no está disponible en este entorno.");
+const INVITE_NOTICE = txt("El servicio de invitaciones no está disponible todavía. No se ha guardado ningún dato.");
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -176,13 +177,13 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
     let error: string | null = null;
     let invalidField: "email" | "password" | null = null;
     if (!cleanEmail) {
-      error = "Escribe el email de tu empresa.";
+      error = txt("Escribe el email de tu empresa.");
       invalidField = "email";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      error = "Escribe un email válido.";
+      error = txt("Escribe un email válido.");
       invalidField = "email";
     } else if (!password) {
-      error = "Escribe tu contraseña.";
+      error = txt("Escribe tu contraseña.");
       invalidField = "password";
     }
     setPasswordError(error);
@@ -202,7 +203,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
       setPasswordError(
         reason instanceof Error && reason.message
           ? reason.message
-          : "No se pudo iniciar sesión. Inténtalo de nuevo.",
+          : txt("No se pudo iniciar sesión. Inténtalo de nuevo."),
       );
     } finally {
       setPasswordBusy(false);
@@ -247,16 +248,16 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
     let missing: string | null = null;
     let invalidField: "name" | "email" | "company" | null = null;
     if (!invite.name.trim()) {
-      missing = "Indica tu nombre.";
+      missing = txt("Indica tu nombre.");
       invalidField = "name";
     } else if (!cleanEmail) {
-      missing = "Indica el email de tu empresa.";
+      missing = txt("Indica el email de tu empresa.");
       invalidField = "email";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      missing = "Escribe un email válido.";
+      missing = txt("Escribe un email válido.");
       invalidField = "email";
     } else if (!invite.company.trim()) {
-      missing = "Indica el nombre de tu empresa.";
+      missing = txt("Indica el nombre de tu empresa.");
       invalidField = "company";
     }
     setInviteError(missing);
@@ -275,16 +276,14 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
   return (
     <div className="agntia-workspace login-v3">
       <a className="lv3-skip" href="#login-v3-acceso">
-        Ir al acceso
-      </a>
+        {txt("Ir al acceso")}</a>
 
       <header className="login-v3-header">
         <div className="lv3-wrap lv3-header-row">
           <BrandLockup markSize={32} />
           <span className="lv3-pill">
             <ShieldCheck size={14} aria-hidden="true" />
-            Acceso protegido
-          </span>
+            {txt("Acceso protegido")}</span>
         </div>
       </header>
 
@@ -295,16 +294,14 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
             TU EMPRESA, UN EQUIPO DIGITAL.
           </p>
           <h1 id="login-v3-title" className="lv3-anim lv3-d1">
-            Tu empresa, siempre
-            <br className="lv3-h1-break" /> un paso <em>por delante.</em>
+            {txt("Tu empresa, siempre")}<br className="lv3-h1-break" /> {" "}{txt("un paso")}{" "}<em>{txt("por delante.")}</em>
           </h1>
           <div className="lv3-lead lv3-anim lv3-d2">
             <p className={brand?.entryText ? "lv3-lead-strong lv3-company-entry" : "lv3-lead-strong"}>
-              {brand?.entryText || "Imagina poder hablar con tu empresa."}
+              {brand?.entryText || txt("Imagina poder hablar con tu empresa.")}
             </p>
             <p>
-              <b>LAIA</b> coordina un equipo de agentes que trabaja contigo.
-            </p>
+              <b>LAIA</b> {" "}{txt("coordina un equipo de agentes que trabaja contigo.")}</p>
           </div>
 
           <ul className="lv3-benefits lv3-anim lv3-d2">
@@ -326,7 +323,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               </span>
               <div>
                 <span className="lv3-micro">LAIA</span>
-                <p>Hola, soy LAIA. ¿Qué te gustaría quitarte de encima?</p>
+                <p>{txt("Hola, soy LAIA. ¿Qué te gustaría quitarte de encima?")}</p>
               </div>
             </div>
             <div className="lv3-chips">
@@ -342,10 +339,9 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
         <div className="lv3-access" id="login-v3-acceso" tabIndex={-1}>
           <section className="lv3-card lv3-anim lv3-d2" aria-labelledby="login-v3-access-title">
             <h2 id="login-v3-access-title" className="lv3-card-title">
-              Entra en tu cuenta
-            </h2>
+              {txt("Entra en tu cuenta")}</h2>
             <p className="lv3-card-sub">
-              {autonomous ? "Usa tu cuenta de empresa o el acceso de Google o GitHub." : "Usa tu cuenta Agntia, o la de Google o GitHub de tu empresa."}
+              {autonomous ? txt("Usa tu cuenta de empresa o el acceso de Google o GitHub.") : txt("Usa tu cuenta Agntia, o la de Google o GitHub de tu empresa.")}
             </p>
 
             {error && (
@@ -363,18 +359,16 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                   <path fill="#FBBC05" d="M10.3 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.8-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.5 10.7l7.8-6.1z" />
                   <path fill="#34A853" d="M24 48c6.2 0 11.5-2 15.2-5.6l-7.2-5.6c-2 1.4-4.6 2.2-8 2.2-6.4 0-11.8-3.7-13.7-8.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z" />
                 </svg>
-                Continuar con Google
-              </a>
+                {txt("Continuar con Google")}</a>
               <a className="lv3-oauth-btn" href="/api/auth/oauth/github/start">
                 <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
                   <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
                 </svg>
-                Continuar con GitHub
-              </a>
+                {txt("Continuar con GitHub")}</a>
             </div>
 
             <div className="lv3-divider" role="presentation">
-              <span>O CONTINÚA CON</span>
+              <span>{txt("O CONTINÚA CON")}</span>
             </div>
 
             <div className="lv3-laia">
@@ -383,8 +377,8 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                   <Sparkles size={17} />
                 </span>
                 <div>
-                  <h3>Habla con LAIA sin cuenta</h3>
-                  <p>Una primera conversación de 30 minutos, sin registro ni compromiso.</p>
+                  <h3>{txt("Habla con LAIA sin cuenta")}</h3>
+                  <p>{txt("Una primera conversación de 30 minutos, sin registro ni compromiso.")}</p>
                 </div>
               </div>
               <button
@@ -394,7 +388,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                 aria-expanded={chatOpen}
                 aria-controls={chatId}
               >
-                {chatOpen ? "Cerrar chat" : "Hablar con LAIA ahora"}
+                {chatOpen ? txt("Cerrar chat") : txt("Hablar con LAIA ahora")}
                 {!chatOpen && <ArrowRight size={16} aria-hidden="true" />}
               </button>
             </div>
@@ -403,18 +397,17 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               className={`lv3-chat-space lv3-collapse${chatPanel.expanded ? " is-open" : ""}`}
               id={chatId}
               ref={chatSectionRef}
-              aria-label="Conversación con LAIA"
+              aria-label={txt("Conversación con LAIA")}
             >
               {chatPanel.mounted && (
                 <div className="lv3-chat">
                   <div className="lv3-chat-head">
                 <span className="lv3-chat-name">LAIA</span>
-                <span className="lv3-chat-status">Servicio no conectado</span>
+                <span className="lv3-chat-status">{txt("Servicio no conectado")}</span>
               </div>
-                  <div className="lv3-chat-log" role="log" aria-live="polite" aria-label="Mensajes">
+                  <div className="lv3-chat-log" role="log" aria-live="polite" aria-label={txt("Mensajes")}>
                     <p className="lv3-msg lv3-msg-laia">
-                      Hola, soy LAIA. ¿Qué te gustaría quitarte de encima?
-                    </p>
+                      {txt("Hola, soy LAIA. ¿Qué te gustaría quitarte de encima?")}</p>
                   </div>
                   {chatNotice && (
                     <p className="lv3-inline-notice" role="status">
@@ -426,8 +419,8 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                       ref={chatInputRef}
                       value={chatInput}
                       onChange={(event) => setChatInput(event.target.value)}
-                      placeholder="Cuéntale a LAIA qué necesitas…"
-                      aria-label="Mensaje para LAIA"
+                      placeholder={txt("Cuéntale a LAIA qué necesitas…")}
+                      aria-label={txt("Mensaje para LAIA")}
                       autoComplete="off"
                       onKeyDown={(event) => {
                         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
@@ -436,7 +429,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                         }
                       }}
                     />
-                    <button type="submit" className="lv3-send" aria-label="Enviar mensaje">
+                    <button type="submit" className="lv3-send" aria-label={txt("Enviar mensaje")}>
                       <ArrowUp size={16} aria-hidden="true" />
                     </button>
                   </form>
@@ -452,8 +445,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                 aria-expanded={showPassword}
                 aria-controls="login-v3-password-form"
               >
-                Entrar con contraseña
-                <ChevronDown
+                {txt("Entrar con contraseña")}<ChevronDown
                   size={12}
                   aria-hidden="true"
                   className={showPassword ? "lv3-chevron lv3-chevron-open" : "lv3-chevron"}
@@ -463,7 +455,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               <div className={`lv3-collapse${passwordPanel.expanded ? " is-open" : ""}`}>
                 {passwordPanel.mounted && (
                 <form id="login-v3-password-form" className="lv3-form" onSubmit={submitPassword} noValidate>
-                  <label htmlFor="login-v3-email">Email de tu empresa</label>
+                  <label htmlFor="login-v3-email">{txt("Email de tu empresa")}</label>
                   <input
                     id="login-v3-email"
                     ref={emailRef}
@@ -475,7 +467,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                     disabled={passwordBusy}
                   />
 
-                  <label htmlFor="login-v3-password">Contraseña</label>
+                  <label htmlFor="login-v3-password">{txt("Contraseña")}</label>
                   <div className="lv3-input-wrap">
                     <input
                       id="login-v3-password"
@@ -494,7 +486,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                       type="button"
                       className="lv3-reveal"
                       onClick={() => setPasswordVisible((visible) => !visible)}
-                      aria-label={passwordVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      aria-label={passwordVisible ? txt("Ocultar contraseña") : txt("Mostrar contraseña")}
                       aria-pressed={passwordVisible}
                     >
                       {passwordVisible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
@@ -513,7 +505,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                   )}
 
                                       <button type="submit" className="lv3-cta lv3-cta-dark" disabled={passwordBusy}>
-                      {passwordBusy ? "Entrando…" : "Entrar"}
+                      {passwordBusy ? txt("Entrando…") : txt("Entrar")}
                     </button>
                 </form>
                 )}
@@ -522,14 +514,14 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
 
             {onEnterDemo && (
               <div className="lv3-demo">
-                <span>¿Solo quieres ver la interfaz?</span>
+                <span>{txt("¿Solo quieres ver la interfaz?")}</span>
                 <button
                   type="button"
                   className="lv3-underlined"
                   onClick={() => void enterDemo()}
                   disabled={demoBusy}
                 >
-                  {demoBusy ? "Entrando en el espacio de ejemplo…" : "Entrar en el espacio de ejemplo"}
+                  {demoBusy ? txt("Entrando en el espacio de ejemplo…") : txt("Entrar en el espacio de ejemplo")}
                 </button>
               </div>
             )}
@@ -539,10 +531,9 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
         {/* Invitación y legal: en escritorio van bajo la tarjeta; en móvil, al final. */}
         <div className="lv3-access-foot" id="login-v3-foot">
           <section className="lv3-invite lv3-anim lv3-d3" aria-labelledby="login-v3-invite-title">
-            <h2 id="login-v3-invite-title">¿No tienes acceso todavía?</h2>
+            <h2 id="login-v3-invite-title">{txt("¿No tienes acceso todavía?")}</h2>
             <p>
-              AgntiaPro funciona por invitación. Si tu equipo ya está dentro, pide que te inviten.
-            </p>
+              {txt("AgntiaPro funciona por invitación. Si tu equipo ya está dentro, pide que te inviten.")}</p>
             <button
               type="button"
               className="lv3-cta lv3-cta-dark"
@@ -551,26 +542,24 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               aria-expanded={inviteOpen}
               aria-haspopup="dialog"
             >
-              Conseguir una invitación
-              <ArrowRight size={16} aria-hidden="true" />
+              {txt("Conseguir una invitación")}<ArrowRight size={16} aria-hidden="true" />
             </button>
-            <p className="lv3-invite-note">Te avisamos cuando haya sitio para tu empresa.</p>
+            <p className="lv3-invite-note">{txt("Te avisamos cuando haya sitio para tu empresa.")}</p>
           </section>
 
           <footer className="lv3-footer">
-            <span>© 2026 AgntiaPro</span>
+            <span>{txt("© 2026 AgntiaPro")}</span>
             <span aria-hidden="true">·</span>
-            <a href="/legal#aviso-legal">Aviso legal</a>
+            <a href="/legal#aviso-legal">{txt("Aviso legal")}</a>
             <span aria-hidden="true">·</span>
-            <a href="/legal#privacidad">Privacidad</a>
+            <a href="/legal#privacidad">{txt("Privacidad")}</a>
             <span aria-hidden="true">·</span>
-            <a href="/legal#cookies">Cookies</a>
+            <a href="/legal#cookies">{txt("Cookies")}</a>
             <span aria-hidden="true">·</span>
-            <a href="/legal#transparencia-ia">Transparencia IA</a>
+            <a href="/legal#transparencia-ia">{txt("Transparencia IA")}</a>
             <span aria-hidden="true">·</span>
             <button type="button" className="lv3-footer-link" onClick={openCookiePreferences}>
-              Configurar cookies
-            </button>
+              {txt("Configurar cookies")}</button>
           </footer>
         </div>
       </main>
@@ -595,15 +584,15 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
       >
         <div className="lv3-dialog-inner">
           <div className="lv3-dialog-head">
-            <h2 id="login-v3-invite-dialog-title">Conseguir una invitación</h2>
-            <button type="button" className="lv3-icon-btn" onClick={closeInvite} aria-label="Cerrar">
+            <h2 id="login-v3-invite-dialog-title">{txt("Conseguir una invitación")}</h2>
+            <button type="button" className="lv3-icon-btn" onClick={closeInvite} aria-label={txt("Cerrar")}>
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <p className="lv3-dialog-lead">Déjanos un poco de contexto sobre tu empresa.</p>
+          <p className="lv3-dialog-lead">{txt("Déjanos un poco de contexto sobre tu empresa.")}</p>
 
           <form className="lv3-form" onSubmit={submitInvite} noValidate>
-            <label htmlFor="lv3-invite-name">Nombre</label>
+            <label htmlFor="lv3-invite-name">{txt("Nombre")}</label>
             <input
               id="lv3-invite-name"
               ref={inviteNameRef}
@@ -612,7 +601,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               autoComplete="name"
             />
 
-            <label htmlFor="lv3-invite-email">Email de empresa</label>
+            <label htmlFor="lv3-invite-email">{txt("Email de empresa")}</label>
             <input
               id="lv3-invite-email"
               ref={inviteEmailRef}
@@ -622,7 +611,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               autoComplete="email"
             />
 
-            <label htmlFor="lv3-invite-company">Empresa</label>
+            <label htmlFor="lv3-invite-company">{txt("Empresa")}</label>
             <input
               id="lv3-invite-company"
               ref={inviteCompanyRef}
@@ -631,7 +620,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
               autoComplete="organization"
             />
 
-            <label htmlFor="lv3-invite-time">¿Qué te quita más tiempo? (opcional)</label>
+            <label htmlFor="lv3-invite-time">{txt("¿Qué te quita más tiempo? (opcional)")}</label>
             <input
               id="lv3-invite-time"
               value={invite.time}
@@ -650,8 +639,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
             )}
 
             <button type="submit" className="lv3-cta lv3-cta-violet">
-              Pedir invitación
-            </button>
+              {txt("Pedir invitación")}</button>
             <button
               type="button"
               className="lv3-underlined lv3-dialog-alt"
@@ -660,8 +648,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
                 openChat();
               }}
             >
-              Hablar con LAIA sin cuenta
-            </button>
+              {txt("Hablar con LAIA sin cuenta")}</button>
           </form>
         </div>
       </dialog>

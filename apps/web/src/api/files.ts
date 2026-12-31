@@ -1,5 +1,6 @@
 import { addDemoFile } from "../demo/fixtures";
 import { captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
+import { txt } from "../i18n";
 
 export interface UploadedFile {
   id: string;
@@ -26,7 +27,7 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
     };
   }
 
-  if (!session) throw new Error("No hay sesión activa");
+  if (!session) throw new Error(txt("No hay sesión activa"));
   const form = new FormData();
   form.append("file", file);
   const res = await fetch("/api/files", {
@@ -37,7 +38,7 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
   assertCurrent();
   if (res.status === 401) {
     handleUnauthorized();
-    throw new Error("Sesión expirada");
+    throw new Error(txt("Sesión expirada"));
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -68,7 +69,7 @@ export function uploadFileWithProgress(
   }
 
   const { session, isCurrent, assertCurrent } = captureSession();
-  if (!session) return Promise.reject(new Error("No hay sesión activa"));
+  if (!session) return Promise.reject(new Error(txt("No hay sesión activa")));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/files");
@@ -80,12 +81,12 @@ export function uploadFileWithProgress(
       try { assertCurrent(); } catch (error) { reject(error); return; }
       if (xhr.status === 401) {
         handleUnauthorized();
-        reject(new Error("Sesión expirada"));
+        reject(new Error(txt("Sesión expirada")));
         return;
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         try { resolve(JSON.parse(xhr.responseText) as UploadedFile); }
-        catch { reject(new Error("Respuesta inválida")); }
+        catch { reject(new Error(txt("Respuesta inválida"))); }
         return;
       }
       let detail = `Error ${xhr.status}`;
@@ -97,7 +98,7 @@ export function uploadFileWithProgress(
     };
     xhr.onerror = () => {
       try { assertCurrent(); } catch (error) { reject(error); return; }
-      reject(new Error("Error de red"));
+      reject(new Error(txt("Error de red")));
     };
     const form = new FormData();
     form.append("file", file);

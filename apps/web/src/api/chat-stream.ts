@@ -1,3 +1,4 @@
+import { txt } from "../i18n";
 // CHAT_STREAM_MODULE_V1 - lector puro del stream SSE del chat (AG-UI).
 // Sin imports: lo usan la web (api/chat.ts) y los tests del servidor.
 
@@ -30,20 +31,20 @@ export async function readChatEventStream(
     if (!payload || payload === "[DONE]") return;
     assertCurrent();
     const event = JSON.parse(payload) as AgUiEvent;
-    if (!event || typeof event.type !== "string" || finished) throw Error("Evento de chat inválido");
+    if (!event || typeof event.type !== "string" || finished) throw Error(txt("Evento de chat inválido"));
     if ((event.type === "RUN_STARTED" || event.type === "RUN_FINISHED") &&
-      (event.runId !== input.runId || (event.threadId !== undefined && event.threadId !== input.threadId) || (event.type === "RUN_STARTED" && event.threadId !== input.threadId))) throw Error("Respuesta de otra conversación");
+      (event.runId !== input.runId || (event.threadId !== undefined && event.threadId !== input.threadId) || (event.type === "RUN_STARTED" && event.threadId !== input.threadId))) throw Error(txt("Respuesta de otra conversación"));
     // R3: reject explicit foreign correlation on every event before delivery.
     if ((event.runId !== undefined && event.runId !== input.runId) ||
-        (event.threadId !== undefined && event.threadId !== input.threadId)) throw Error("Respuesta de otra conversación");
+        (event.threadId !== undefined && event.threadId !== input.threadId)) throw Error(txt("Respuesta de otra conversación"));
     // AG5_A10_SSE_LIFECYCLE_V1: a terminal requires a unique correlated start.
     if (event.type === "RUN_STARTED") {
-      if (started) throw Error("Evento de inicio duplicado");
+      if (started) throw Error(txt("Evento de inicio duplicado"));
       started = true;
     }
-    if (event.type === "RUN_FINISHED" && !started) throw Error("Respuesta sin evento de inicio");
+    if (event.type === "RUN_FINISHED" && !started) throw Error(txt("Respuesta sin evento de inicio"));
     onEvent(event);
-    if (event.type === "RUN_ERROR") throw Error(typeof event.message === "string" ? event.message : "Error del modelo");
+    if (event.type === "RUN_ERROR") throw Error(typeof event.message === "string" ? event.message : txt("Error del modelo"));
     if (event.type === "RUN_FINISHED") finished = true;
   };
   try {
@@ -62,7 +63,7 @@ export async function readChatEventStream(
         break;
       }
     }
-    if (!finished) throw Error("Respuesta interrumpida antes de completarse");
+    if (!finished) throw Error(txt("Respuesta interrumpida antes de completarse"));
   } finally {
     // The AG-UI terminal settles the turn even when the transport stays open.
     void reader.cancel().catch(() => {});

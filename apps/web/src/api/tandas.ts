@@ -1,5 +1,6 @@
 // TALLER_V1 - contrato de las siete versiones de un archivo: una por agente, con su nota. El servidor manda; aquí se lee y se comprueba. Guía: docs/manual/PATRIMONIO.md.
 import { ApiError, apiFetch } from "./client";
+import { txt } from "../i18n";
 
 export interface Criterio { nombre: string; nota: number }
 export interface VersionAgente {
@@ -24,7 +25,7 @@ export const esTanda = (v: unknown): v is Tanda => esObjeto(v) && texto(v.id) &&
   && lista(v.sops, (s) => esObjeto(s) && texto(s.id) && texto(s.nombre))
   && esObjeto(v.flujo) && esNota(v.flujo.minima) && Number.isSafeInteger(v.flujo.vueltas) && esObjeto(v.flujo.sops) && Object.values(v.flujo.sops).every((s) => lista(s, texto))
   && esObjeto(v.puede) && typeof v.puede.montar === "boolean" && typeof v.puede.cambiarFlujo === "boolean";
-const segura = (v: unknown): Tanda => { if (!esTanda(v)) throw new Error("Las versiones han llegado incompletas."); return v; };
+const segura = (v: unknown): Tanda => { if (!esTanda(v)) throw new Error(txt("Las versiones han llegado incompletas.")); return v; };
 
 const raiz = "/api/patrimonio/tandas", una = (id: string) => `${raiz}/${encodeURIComponent(id)}`;
 /** «sin_conectar»: el servidor aún no tiene esta parte. `null`: este archivo todavía no tiene versiones. */
@@ -38,5 +39,5 @@ export const guardarFlujo = async (t: Tanda, flujo: Flujo) => segura(await apiFe
 /** Lo montado no se guarda en el archivo: nace como propuesta de cambio, que firma el kernel. */
 export async function llevarAPropuesta(t: Tanda, elegidas: Record<string, string>): Promise<string> {
   const v = await apiFetch<unknown>(`${una(t.id)}/montaje`, { method: "POST", body: { revision: t.revision, elegidas } });
-  if (!esObjeto(v) || !texto(v.propuesta)) throw new Error("No sé si se ha creado la propuesta. Míralo en el historial antes de repetir."); return v.propuesta;
+  if (!esObjeto(v) || !texto(v.propuesta)) throw new Error(txt("No sé si se ha creado la propuesta. Míralo en el historial antes de repetir.")); return v.propuesta;
 }
