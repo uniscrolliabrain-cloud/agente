@@ -1,7 +1,7 @@
 <!-- Lo escribe scripts/mapa-codigo.ts. No se edita a mano: los resúmenes se corrigen en docs/mapa/codigo/resumenes.json. -->
 # Aplicación: base
 
-Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 258 archivos, 24.975 líneas. [Volver al mapa](../CODIGO.md).
+Armazón, peticiones al servidor, estado, colores, demostración, portal y piezas de producto. 258 archivos, 25.021 líneas. [Volver al mapa](../CODIGO.md).
 
 ## apps/web
 
@@ -211,8 +211,8 @@ Datos y estado que comparten las pantallas.
 
 ## apps/web/src/juego
 
-- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 163 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
-- [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 80 líneas · lo usa Casa.tsx — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `Cursos`, `TiraCurso`.
+- [Casa.tsx](../../../apps/web/src/juego/Casa.tsx) · 190 líneas · lo usa App.tsx — La casa del espacio de juegos: su portada, su barra lateral y su barra de abajo. Diseño del responsable, siempre en oscuro. Dentro: `Casa`.
+- [Cursos.tsx](../../../apps/web/src/juego/Cursos.tsx) · 92 líneas · lo usa Casa.tsx — Los cursos de Gonzo: la portada de cada juego, su camino de módulos y pasitos, y la tira del curso abierto encima del chat. Dentro: `TarjetaCurso`, `Cursos`, `TiraCurso`.
 - [Llamada.tsx](../../../apps/web/src/juego/Llamada.tsx) · 59 líneas · lo usan 2 — La pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega. Dentro: `CaraViva`, `Llamada`.
 - [Pantallas.tsx](../../../apps/web/src/juego/Pantallas.tsx) · 142 líneas · lo usa Casa.tsx — Las pantallas propias del espacio de juegos: chat de la familia, charla con Maya y Gonzo, crear juego y lo que solo ve quien dirige. Dentro: `Familia`, `conDibujos`, `Hablar`, `CrearJuego`, `SinCode`.
 - [Piezas.tsx](../../../apps/web/src/juego/Piezas.tsx) · 20 líneas · lo usan 5 — Piezas que comparten la portada y las pantallas del espacio de juegos: la cara de cada persona, las de los agentes, la hora y un mensaje. Dentro: `CARAS`, `hora`, `Cara`, `Globo`, `Dibujo`.
@@ -220,7 +220,7 @@ Datos y estado que comparten las pantallas.
 - [caras.ts](../../../apps/web/src/juego/caras.ts) · 11 líneas · lo usan 2 — Los retratos que hablan en el espacio de juegos y dónde tienen la boca y los ojos. Dentro: `RETRATOS`.
 - [grupo-reglas.ts](../../../apps/web/src/juego/grupo-reglas.ts) · 17 líneas · lo usa grupo.ts · 1 prueba — Las reglas de la llamada de la familia: a qué agente le hablan y quién de ellos está dentro. Dentro: `paraQuien`, `juntaAgentes`.
 - [grupo.ts](../../../apps/web/src/juego/grupo.ts) · 114 líneas · lo usa Llamada.tsx — La llamada de la familia: todos se oyen y cada uno mueve su retrato con su voz. Maya y Gonzo entran si se les invita. Dentro: `AGENTES`, `AGENTE_VOZ`, `Grupo`, `Dentro`, `Vista`.
-- [juego.css](../../../apps/web/src/juego/juego.css) · 99 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
+- [juego.css](../../../apps/web/src/juego/juego.css) · 106 líneas · lo usa Casa.tsx — La piel oscura del espacio de juegos. Todo cuelga de .jg: no toca ninguna pantalla de Agntia.
 
 ## apps/web/src/landing
 

@@ -3,7 +3,7 @@
 // CURSOS_JUEGO_V1 - cada persona lleva su camino. Gonzo solo recibe el pasito de ahora; «Logrado» abre el siguiente.
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Play, X } from "lucide-react";
-import { leeCurso, leeCursos, mueveCurso, type Curso, type CursoActivo, type Cursos as Lista } from "../api/juego";
+import { leeCurso, leeCursos, mueveCurso, type Curso, type CursoActivo, type CursoEnLista, type Cursos as Lista } from "../api/juego";
 
 const PORTADAS = import.meta.glob<{ default: string }>("./img/cursos/*.webp", { eager: true, query: "?url" });
 const portada = (slug: string) => PORTADAS[`./img/cursos/${slug}.webp`]?.default;
@@ -11,8 +11,20 @@ const dicho = (e: unknown) => e instanceof Error ? e.message : "No ha salido. Pr
 const alto = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const Avance = ({ hechos, total }: { hechos: number; total: number }) => <span className="jg-avance" role="progressbar" aria-label="Pasitos logrados" aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechos}><i style={{ width: `${hechos / total * 100}%` }} /></span>;
 
-export default function Cursos({ hablar }: { hablar: (texto: string) => void }) {
-  const [lista, setLista] = useState<Lista | null>(null), [n, setN] = useState<number | null>(null), [mal, setMal] = useState("");
+const comoVa = (c: CursoEnLista, abierto: boolean) => c.hechos === c.total ? "Acabado" : c.hechos ? `${c.hechos} de ${c.total} pasitos` : abierto ? "Abierto" : c.lema;
+
+/** PORTADA_MURO_V1 - un curso en grande, para la portada. */
+export function TarjetaCurso({ c, abierto, abrir }: { c: CursoEnLista; abierto: boolean; abrir: () => void }) {
+  return (
+    <button type="button" className="jg-tarjeta" onClick={abrir}>
+      <img src={portada(c.slug)} alt="" loading="lazy" width={840} height={560} />
+      <span><em>{abierto ? "SIGUES AQUÍ" : `CURSO ${c.n}`}</em><b>{c.titulo}</b><small>{comoVa(c, abierto)}</small></span>
+      {c.hechos > 0 && <Avance hechos={c.hechos} total={c.total} />}
+    </button>);
+}
+
+export default function Cursos({ abre = null, hablar }: { /** Entrar directo en uno. */ abre?: number | null; hablar: (texto: string) => void }) {
+  const [lista, setLista] = useState<Lista | null>(null), [n, setN] = useState<number | null>(abre), [mal, setMal] = useState("");
   useEffect(() => { if (n !== null) return; let vivo = true; leeCursos().then((l) => { if (vivo) { setLista(l); setMal(""); } }, (e) => { if (vivo) setMal(dicho(e)); }); return () => { vivo = false; }; }, [n]);
   if (n !== null) return <Uno key={n} n={n} atras={() => setN(null)} hablar={hablar} />;
   if (mal) return <p className="jg-fallo" role="alert">{mal}</p>;
@@ -22,7 +34,7 @@ export default function Cursos({ hablar }: { hablar: (texto: string) => void }) 
       <p>Elige un juego. Lo construyes tú, y Gonzo te lleva pasito a pasito.</p>
       <ul>{lista.cursos.map((c) => <li key={c.n}><button type="button" onClick={() => setN(c.n)}>
         <img src={portada(c.slug)} alt="" loading="lazy" width={840} height={560} />
-        <b>{c.n}. {c.titulo}</b><small>{c.hechos === c.total ? "Acabado" : c.hechos ? `${c.hechos} de ${c.total} pasitos` : lista.activo?.n === c.n ? "Abierto" : c.lema}</small>
+        <b>{c.n}. {c.titulo}</b><small>{comoVa(c, lista.activo?.n === c.n)}</small>
         {c.hechos > 0 && <Avance hechos={c.hechos} total={c.total} />}
       </button></li>)}</ul>
     </div>
