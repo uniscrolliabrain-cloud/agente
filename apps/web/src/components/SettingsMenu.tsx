@@ -2,8 +2,8 @@
 // Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
 // y mismos contratos, con una portada corta y una página por tarea.
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { txt, txtDato } from "../i18n";
-import { AtSign, AudioLines, Download, Gamepad2, Gift, GitBranch, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
+import { cambiaIdioma, idioma, IDIOMAS, txt, txtDato } from "../i18n";
+import { AtSign, AudioLines, Download, Gamepad2, Gift, GitBranch, Globe, Phone, ArrowLeft, Building2, ChevronRight, Code2, Compass, Cpu, LogOut, Mail, Moon, ShieldCheck, Sparkles, Sun, UserRound, X } from "lucide-react";
 import { updateMe, type AuthUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import AntesalaSwitch from "./AntesalaSwitch";
@@ -187,6 +187,7 @@ function SettingsDialog({
                   ))}
                 </div>
               </div>
+              {row(<Globe size={20} aria-hidden="true" />, txt("Idioma"), () => cambiaIdioma(idioma() === "es" ? "en" : "es"), IDIOMAS[idioma()].nombre)}
             </div>
             <div className="aj-group">
               {labBuild && row(<Sparkles size={20} aria-hidden="true" />, "WeLabs", () => setPage("welabs"))}

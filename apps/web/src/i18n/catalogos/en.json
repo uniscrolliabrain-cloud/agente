@@ -5721,5 +5721,6 @@
   "dato|ya no se puede cancelar": "it can no longer be cancelled",
   "dato|Índice del buscador con formato desconocido": "Search index with unknown format",
   "dato|RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requiere DATABASE_URL (Postgres con RLS). PGlite no soporta Row Level Security.": "RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requires DATABASE_URL (Postgres with RLS). PGlite does not support Row Level Security.",
-  "dato|TenantService no disponible": "TenantService not available"
+  "dato|TenantService no disponible": "TenantService not available",
+  "Idioma": "Language"
 }
