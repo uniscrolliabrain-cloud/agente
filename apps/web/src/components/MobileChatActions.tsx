@@ -3,13 +3,13 @@ import { txt } from "../i18n";
 import { ArrowLeft, Camera, CodeXml, FileUp, FolderKanban, Image, ListChecks, Phone, Search, UserRound, Video, WandSparkles, X } from "lucide-react";
 
 const actions = [
-  { label: "Subir archivo", icon: FileUp, accept: "", capture: false },
-  { label: "Subir fotos", icon: Image, accept: "image/*", capture: false },
+  { label: txt("Subir archivo"), icon: FileUp, accept: "", capture: false },
+  { label: txt("Subir fotos"), icon: Image, accept: "image/*", capture: false },
   { label: txt("Cámara"), icon: Camera, accept: "image/*", capture: true },
   { label: txt("Subir vídeo"), icon: Video, accept: "video/*", capture: false },
-  { label: "Cliente", icon: UserRound, placeholder: txt("Nombre del cliente"), prompt: txt("Trabajemos con el cliente") },
-  { label: "Proyecto", icon: FolderKanban, placeholder: txt("Nombre del proyecto"), prompt: txt("Trabajemos en el proyecto") },
-  { label: "Crear SOP", icon: ListChecks, placeholder: txt("Proceso que quieres documentar"), prompt: txt("Ayúdame a redactar un SOP para") },
+  { label: txt("Cliente"), icon: UserRound, placeholder: txt("Nombre del cliente"), prompt: txt("Trabajemos con el cliente") },
+  { label: txt("Proyecto"), icon: FolderKanban, placeholder: txt("Nombre del proyecto"), prompt: txt("Trabajemos en el proyecto") },
+  { label: txt("Crear SOP"), icon: ListChecks, placeholder: txt("Proceso que quieres documentar"), prompt: txt("Ayúdame a redactar un SOP para") },
   { label: txt("Crear vídeo"), icon: WandSparkles, placeholder: txt("Tema del vídeo"), prompt: txt("Ayúdame a preparar un guion para un vídeo sobre") },
   { label: txt("Buscar en la web"), icon: Search, placeholder: txt("Qué quieres buscar"), prompt: txt("Busca en la web información sobre") },
 ];

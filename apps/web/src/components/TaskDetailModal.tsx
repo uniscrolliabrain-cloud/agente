@@ -82,7 +82,7 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <div className="modal-title">{task?.title ?? "Cargando⬦"}</div>
+            <div className="modal-title">{task?.title ?? txt("Cargando⬦")}</div>
             <div className="modal-sub">{task?.id.slice(0, 12)} · {task ? statusLabel(task.status, task.state) : ""}</div>
           </div>
           <button className="ghost-icon-button" onClick={onClose}><X size={17} /></button>

@@ -116,7 +116,7 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   return <>
     {editing ? <>
       {!preview && selection && selection.end > selection.start && <div role="group" aria-label={txt("Formato de selección")} style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: 4, width: "fit-content", maxWidth: "100%", border: "1px solid var(--v2-border)", borderRadius: 8, marginBottom: 6 }}>
-        {([{format:"bold", label:"Negrita", Icon:Bold}, {format:"italic", label:"Cursiva", Icon:Italic}, {format:"heading", label:txt("Título"), Icon:Heading2}, {format:"bullet", label:"Lista", Icon:List}, {format:"quote", label:"Cita", Icon:Quote}, {format:"code", label:txt("Código"), Icon:Code}] as const).map(({format,label,Icon}) =>
+        {([{format:"bold", label:txt("Negrita"), Icon:Bold}, {format:"italic", label:txt("Cursiva"), Icon:Italic}, {format:"heading", label:txt("Título"), Icon:Heading2}, {format:"bullet", label:txt("Lista"), Icon:List}, {format:"quote", label:txt("Cita"), Icon:Quote}, {format:"code", label:txt("Código"), Icon:Code}] as const).map(({format,label,Icon}) =>
           <button key={format} type="button" disabled={saving || disabled || conflict} title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={() => applyFormat(format)} style={{ background:"transparent", border:0, color:"inherit", padding:8, cursor:"pointer" }}><Icon size={15}/></button>)}
       </div>}
       {import.meta.env.VITE_AGNTIA_RESPONSE_SELECTION === "true" && selection && !replacement && draft === base && !conflict &&

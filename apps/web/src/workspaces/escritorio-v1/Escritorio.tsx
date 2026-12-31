@@ -1,7 +1,7 @@
 // ESCRITORIO_V1 - las aplicaciones como en un móvil: páginas que se deslizan, carpetas, buscador y orden propio.
 // La barra de abajo de la aplicación hace de barra fija. Todo se puede hacer también con teclado.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Touch } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { createPortal } from "react-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, Search, Sparkles, X } from "lucide-react";
 import { MODULOS, type ModuloId } from "@agente/domain/fichas";
@@ -101,7 +101,7 @@ export default function Escritorio() {
 
   const tile = (id: string, p: number) => {
     const app = APP.get(id), folder = CARPETA.get(id), name = app?.nombre ?? folder?.nombre ?? "";
-    return <button key={id} type="button" className="ed-app" data-app={id} data-lifted={lifted === id || undefined} data-off={app && !lista(app) || undefined} aria-label={edit ? txt("{nombre}. Usa las flechas para moverla", { nombre: name }) : folder ? `Carpeta ${name}` : name}
+    return <button key={id} type="button" className="ed-app" data-app={id} data-lifted={lifted === id || undefined} data-off={app && !lista(app) || undefined} aria-label={edit ? txt("{nombre}. Usa las flechas para moverla", { nombre: name }) : folder ? txt("Carpeta {nombre}", { nombre: name }) : name}
       onPointerDown={(e) => down(e, id)} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => keys(e, id, p)}
       onClick={(e) => { if (skip.current) { skip.current = false; return; } if (edit) return; if (app) launch(app, e.currentTarget); else if (folder) setOpen({ folder, at: e.currentTarget.querySelector(".ed-icon")!.getBoundingClientRect() }); }}>
       {app ? <Icono app={app} /> : <span className="ed-icon ed-folder" aria-hidden="true">{folder!.dentro.slice(0, 4).map((x) => <Icono key={x} app={APP.get(x)!} mini />)}</span>}
@@ -143,7 +143,7 @@ function Hoy({ onGo }: { onGo: (m: ModuloId, el: Element) => void }) {
   useEffect(() => { const c = new AbortController(); listAvisos(c.signal).then((r) => { if (!c.signal.aborted) setSay(r); }, () => undefined); return () => c.abort(); }, []);
   return (
     <div className="ed-today">
-      <div><small>{now.toLocaleDateString("es-ES", { weekday: "long" })}</small><b>{now.getDate()}</b><small>{now.toLocaleDateString("es-ES", { month: "long" })}</small></div>
+      <div><small>{now.toLocaleDateString(local(), { weekday: "long" })}</small><b>{now.getDate()}</b><small>{now.toLocaleDateString(local(), { month: "long" })}</small></div>
       <div>{say?.items.length ? <>{say.items.slice(0, 2).map((x) => <button key={x.id} type="button" onClick={(e) => onGo(x.modulo, e.currentTarget)}><span><b>{x.nombre}</b><small>{x.aviso} · {MODULOS[x.modulo].nombre}</small></span><ArrowRight size={17} aria-hidden="true" /></button>)}{say.hay > 2 && <small>{txt("y")}{" "}{say.hay - 2} {" "}{txt("más")}</small>}</> : say ? <p>{txt("Nada urgente en tu empresa.")}</p> : null}</div>
     </div>
   );
@@ -152,7 +152,7 @@ function Dentro({ folder, at, onClose, onOpen }: { folder: Carpeta; at: DOMRect;
   const panel = useRef<HTMLDivElement>(null); useSheet(panel, onClose);
   useLayoutEffect(() => { const el = panel.current; if (!el || quiet()) return; const r = el.getBoundingClientRect(); el.animate([{ transform: `translate(${at.x + at.width / 2 - r.x - r.width / 2}px, ${at.y + at.height / 2 - r.y - r.height / 2}px) scale(${at.width / r.width}, ${at.height / r.height})`, opacity: .2 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.25,1.1,.35,1)" }); }, [at]);
   return createPortal(<div className="ed-over pz-root" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div className="ed-panel" ref={panel} role="dialog" aria-modal="true" aria-label={`Carpeta ${folder.nombre}`} tabIndex={-1}><h2>{folder.nombre}</h2><div className="ed-inside">{folder.dentro.map((id) => { const app = APP.get(id)!; return <button key={id} type="button" className="ed-app" data-off={!lista(app) || undefined} onClick={(e) => onOpen(app, e.currentTarget)}><Icono app={app} /><span className="ed-name">{app.nombre}</span></button>; })}</div></div>
+    <div className="ed-panel" ref={panel} role="dialog" aria-modal="true" aria-label={txt("Carpeta {nombre}", { nombre: folder.nombre })} tabIndex={-1}><h2>{folder.nombre}</h2><div className="ed-inside">{folder.dentro.map((id) => { const app = APP.get(id)!; return <button key={id} type="button" className="ed-app" data-off={!lista(app) || undefined} onClick={(e) => onOpen(app, e.currentTarget)}><Icono app={app} /><span className="ed-name">{app.nombre}</span></button>; })}</div></div>
   </div>, document.body);
 }
 function Buscar({ recent, onClose, onOpen }: { recent: string[]; onClose: () => void; onOpen: (app: App, el: Element) => void }) {

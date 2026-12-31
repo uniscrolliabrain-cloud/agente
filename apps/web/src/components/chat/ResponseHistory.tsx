@@ -30,7 +30,7 @@ export default function ResponseHistory({ series, onRestore }: { series: Respons
     </button>
     {open && <div>
       <label>{txt("Versión")}{" "}<select value={selected ?? latest.id} disabled={busy} onChange={e => setSelected(e.target.value)}>
-        {versions.map((v, i) => <option key={v.id} value={v.id}>{i === 0 ? txt("Original") : txt("Versión") + i + " · " + new Date(v.createdAt).toLocaleString()}</option>)}
+        {versions.map((v, i) => <option key={v.id} value={v.id}>{i === 0 ? txt("Original") : txt("Versión") + " " + i + " · " + new Date(v.createdAt).toLocaleString()}</option>)}
       </select></label>
       <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 240, overflow: "auto", margin: "8px 0" }}>{(target ?? latest).content}</div>
       {onRestore && target && target.content !== latest.content && <button type="button" disabled={busy} onClick={() => void restore()}>{busy ? txt("Restaurando…") : txt("Restaurar esta versión")}</button>}

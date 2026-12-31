@@ -1,6 +1,6 @@
 // CORREO_V1 - cliente del correo. La guía con ejemplos está en docs/manual/CORREO.md.
 import { apiFetch, ApiError, captureSession, handleUnauthorized, isDemoSession } from "./client";
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 
 export type AgentId = "laia" | "marcos" | "carla" | "ana-publicista" | "pedro" | "antonio" | "juan" | "lucas";
 export type Folder = "recibidos" | "destacados" | "pospuestos" | "enviados" | "archivo" | "papelera" | "spam" | "todo";
@@ -72,7 +72,7 @@ async function raw(path: string, init: RequestInit): Promise<Response> {
   const response = await fetch(path, { ...init, cache: "no-store", redirect: "error", headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId } });
   assertCurrent();
   if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sesión expirada")); }
-  if (!response.ok) throw new ApiError(response.status, ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? txt("No se pudo completar."));
+  if (!response.ok) throw new ApiError(response.status, txtDato(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "") || txt("No se pudo completar."));
   if (response.headers.get("X-Tenant-Id") !== session.tenantId) { await response.body?.cancel(); throw new ApiError(409, txt("Respuesta de empresa no verificada")); }
   return response;
 }

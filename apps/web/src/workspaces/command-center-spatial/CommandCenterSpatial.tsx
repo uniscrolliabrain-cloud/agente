@@ -127,7 +127,7 @@ function NextStep({
       </h2>
       <p className="cms-next-context">
         {humanKind(task.kind)} · {who}
-        {age ? ` · ${age === "ahora" ? "ahora" : `hace ${age}`}` : ""}
+        {age ? ` · ${age === "ahora" ? txt("ahora") : txt("hace {tiempo}", { tiempo: age })}` : ""}
       </p>
       {canReview ? (
         <>
@@ -220,12 +220,12 @@ export function CommandCenterSpatial({
         { id: "en-marcha" as const, label: txt("En marcha"), value: overview.tasks.running, hint: txt("{n} tareas en total", { n: overview.tasks.total }), art: runningArt },
         {
           id: "agentes" as const,
-          label: "Agentes",
+          label: txt("Agentes"),
           value: overview.agents.filter((agent) => agent.active).length,
           hint: txt("{n} en la empresa", { n: overview.agents.length }),
           art: agentsArt,
         },
-        { id: "equipo" as const, label: "Equipo", value: overview.members.length, hint: txt("Personas con acceso"), art: teamArt },
+        { id: "equipo" as const, label: txt("Equipo"), value: overview.members.length, hint: txt("Personas con acceso"), art: teamArt },
       ]
     : [];
 
@@ -377,7 +377,7 @@ export function CommandCenterSpatial({
                 <RefreshCw size={17} className={refreshing ? "cce-spin" : undefined} aria-hidden="true" />
                 {refreshing ? txt("Actualizando") : txt("Actualizar")}
               </button>
-              {age && <span>{txt("Actualizado")}{" "}{age === "ahora" ? txt("ahora") : `hace ${age}`}.</span>}
+              {age && <span>{txt("Actualizado")}{" "}{age === "ahora" ? txt("ahora") : txt("hace {tiempo}", { tiempo: age })}.</span>}
               {demoSession ? (
                 <>
                   <span>{txt("Estás viendo datos de demostración.")}</span>
@@ -398,7 +398,7 @@ export function CommandCenterSpatial({
           onClose={() => setAgentModal(false)}
           onCreated={async (agent) => {
             setAgentModal(false);
-            setNotice(txt("Agente «{nombre}» creado. Ya aparece en la empresa.", { nombre: agent.name }));
+            setNotice(txt("Agente \"{nombre}\" creado. Ya aparece en la empresa.", { nombre: agent.name }));
             await onReload();
           }}
         />

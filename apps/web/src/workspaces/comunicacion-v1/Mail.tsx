@@ -61,7 +61,7 @@ export default function Mail({ channels }: { channels: ReactNode }) {
   const sending = (d: MailDraft, from: string) => {
     again();
     const wait = Math.max(3000, Date.parse(d.sendAt ?? "") - Date.now() || 10_000);
-    say("Enviando…", () => void undoSend(from, d.id).then(again, (e) => say(message(e))), wait);
+    say(txt("Enviando…"), () => void undoSend(from, d.id).then(again, (e) => say(message(e))), wait);
     setTimeout(() => { void load(true); void refreshHome(); }, wait + 1500);
   };
   const approve = async (d: MailDraft) => { const from = d.box!; try { sending(await sendDraft(from, d.id, d.version), from); } catch (e) { say(message(e)); void load(true); } };
@@ -74,7 +74,7 @@ export default function Mail({ channels }: { channels: ReactNode }) {
       const at = threads?.findIndex((t) => t.id === open?.id) ?? -1, t = threads?.[at];
       if (e.key === "c") { e.preventDefault(); write(); } else if (e.key === "/") { e.preventDefault(); document.querySelector<HTMLInputElement>(".co-search input")?.focus(); }
       else if ((e.key === "j" || e.key === "k") && threads?.length) { const n = threads[Math.min(threads.length - 1, Math.max(0, at + (e.key === "j" ? 1 : -1)))]!; setOpen({ box: n.box, id: n.id }); }
-      else if (e.key === "e" && t) leave(t, { place: "archivo" }, "Archivado", true); else if (e.key === "h" && t) setSheet({ snooze: t }); else if (e.key === "Escape" && open) setOpen(null);
+      else if (e.key === "e" && t) leave(t, { place: "archivo" }, txt("Archivado"), true); else if (e.key === "h" && t) setSheet({ snooze: t }); else if (e.key === "Escape" && open) setOpen(null);
     };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   });
@@ -91,15 +91,15 @@ export default function Mail({ channels }: { channels: ReactNode }) {
         {off && !home ? <Empty title={off}><p>{txt("En cuanto esté listo, aquí tendrás tu bandeja y la de tu equipo.")}</p><button type="button" className="co-soft" onClick={again}>{txt("Volver a mirar")}</button></Empty> : <>
           <div className="co-find">
             <label className="co-search"><Search size={21} aria-hidden="true" /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={txt("Buscar en el correo…")} aria-label={txt("Buscar en el correo")} />{query && <button type="button" aria-label={txt("Borrar la búsqueda")} onClick={() => setQuery("")}><X size={18} /></button>}</label>
-            <button type="button" className="co-box" aria-label={`Buzones. Ahora: ${current?.name ?? "todos"}`} onClick={() => setSheet("boxes")}>{current ? <BoxFace box={current} size={48} /> : <Inbox size={22} />}</button>
+            <button type="button" className="co-box" aria-label={txt("Buzones. Ahora: {buzon}", { buzon: current?.name ?? "todos" })} onClick={() => setSheet("boxes")}>{current ? <BoxFace box={current} size={48} /> : <Inbox size={22} />}</button>
           </div>
           {!looking && <div className="co-tabs" role="group" aria-label={txt("Bandeja")}>{custom && <button type="button" aria-pressed="true">{custom.label}</button>}{TABS.map((t) => <button key={t.id} type="button" aria-pressed={t.id === place} onClick={() => setPlace(t.id)}>{t.label}{t.id === "aprobar" && waiting > 0 && <i>{waiting}</i>}</button>)}</div>}
           {error ? <Empty title={txt("No he podido traer el correo")}><p>{error}</p><button type="button" className="co-soft" onClick={() => void load()}>{txt("Reintentar")}</button></Empty>
-            : view.kind === "drafts" && !looking ? (!drafts ? <Loading /> : !drafts.length ? <Empty title={place === "aprobar" ? txt("Nada por aprobar") : `Sin ${custom?.label.toLowerCase() ?? "borradores"}`}>{place === "aprobar" && <p>{txt("Aquí verás lo que tu equipo te deja escrito. Nada sale sin tu permiso.")}</p>}</Empty>
+            : view.kind === "drafts" && !looking ? (!drafts ? <Loading /> : !drafts.length ? <Empty title={place === "aprobar" ? txt("Nada por aprobar") : txt("Sin {cosas}", { cosas: custom?.label.toLowerCase() ?? "borradores" })}>{place === "aprobar" && <p>{txt("Aquí verás lo que tu equipo te deja escrito. Nada sale sin tu permiso.")}</p>}</Empty>
               : <div className="co-cards">{drafts.map((d) => <DraftCard key={d.id} draft={d} home={home} onOpen={() => write(d.id)} onApprove={() => void approve(d)} />)}</div>)
             : !threads ? <Loading /> : !threads.length ? <Empty title={looking ? txt("No encuentro nada con eso") : place === "importante" ? txt("Todo al día") : txt("Aquí no hay nada")}>{place === "importante" && !looking && <p>{txt("No tienes correo importante por leer.")}</p>}</Empty>
             : <>{sorted.map((g) => <section key={g.name} className="co-group"><h2>{g.name}</h2>{g.items.map((t) => <Row key={t.id} t={t} home={home} sent={view.kind === "threads" && view.folder === "enviados"} many={!box && all.length > 1} on={t.id === open?.id} onOpen={() => { setOpen({ box: t.box, id: t.id }); if (t.unread) void change(t, { unread: false }, false); }}
-                {...(t.place === "recibidos" && !looking ? { onArchive: () => leave(t, { place: "archivo" }, "Archivado"), onSnooze: () => setSheet({ snooze: t }) } : {})} />)}</section>)}
+                {...(t.place === "recibidos" && !looking ? { onArchive: () => leave(t, { place: "archivo" }, txt("Archivado")), onSnooze: () => setSheet({ snooze: t }) } : {})} />)}</section>)}
               {next && <button type="button" className="co-soft co-more" onClick={() => void more()}>{txt("Ver más")}</button>}</>}
           {home && !detail && <Acciones nombre={txt("tu correo")} crear={{ dice: txt("Escribir un correo"), haz: () => write() }}
             cosas={drafts ? drafts.map((d) => ({ id: d.id, nombre: d.subject || txt("Sin asunto"), detalle: d.to.join(", ") })) : (threads ?? []).map((t) => ({ id: t.id, nombre: t.subject || txt("Sin asunto"), detalle: peopleOf(t) }))}
@@ -126,7 +126,7 @@ export default function Mail({ channels }: { channels: ReactNode }) {
         <p className="co-note">{txt("Te resume los correos y te deja respuestas escritas. Enviar, solo tú.")}</p>
         <div className="co-options">{home.agents.map((a) => <button key={a.id} type="button" aria-pressed={a.id === home.assistant} onClick={() => { setSheet(null); void chooseAssistant(a.id as AgentId).then(() => { say(txt("{nombre} te ayuda con el correo", { nombre: a.name })); void refreshHome(); }, (e) => say(message(e))); }}><Avatar name={a.name} email={`${a.direccion}@${home.domain}`} home={home} size={44} /><b>{a.name}</b></button>)}</div>
       </Sheet>}
-      {typeof sheet === "object" && sheet && <Sheet title={txt("Volver a verlo")} onClose={() => setSheet(null)}><Moments onPick={(at) => { const t = sheet.snooze; setSheet(null); leave(t, { snoozeUntil: at.toISOString() }, "Pospuesto", open?.id === t.id); }} /></Sheet>}
+      {typeof sheet === "object" && sheet && <Sheet title={txt("Volver a verlo")} onClose={() => setSheet(null)}><Moments onPick={(at) => { const t = sheet.snooze; setSheet(null); leave(t, { snoozeUntil: at.toISOString() }, txt("Pospuesto"), open?.id === t.id); }} /></Sheet>}
       {toast && <div className="co-toast" role="status" key={toast.n}><span>{toast.text}</span>{toast.undo && <button type="button" onClick={() => { toast.undo?.(); setToast(null); }}><Undo2 size={17} />{txt("Deshacer")}</button>}</div>}
     </div>
   );
@@ -156,7 +156,7 @@ function Row({ t, home, sent, many, on, onOpen, onArchive, onSnooze }: { t: Mail
         onPointerUp={end} onPointerCancel={() => { from.current = null; put(0, true); setSide(0); }} onClick={() => { if (moved.current) { moved.current = false; return; } onOpen(); }}>
         <Avatar name={nameOf(who)} email={who?.email ?? ""} home={home} />
         <span className="co-text">
-          <span className="co-who"><b>{sent ? `Para ${peopleOf(t)}` : peopleOf(t)}</b>{t.starred && <Star size={15} fill="currentColor" aria-label={txt("Destacado")} />}<time dateTime={t.lastAt}>{shortTime(t.lastAt)}</time></span>
+          <span className="co-who"><b>{sent ? txt("Para {nombres}", { nombres: peopleOf(t) }) : peopleOf(t)}</b>{t.starred && <Star size={15} fill="currentColor" aria-label={txt("Destacado")} />}<time dateTime={t.lastAt}>{shortTime(t.lastAt)}</time></span>
           <span className="co-subject"><span>{t.subject || txt("Sin asunto")}</span>{t.attachments > 0 && <Paperclip size={15} aria-label={txt("Con adjuntos")} />}{t.unread && <i aria-label={txt("Sin leer")} />}</span>
           <span className="co-snippet">{t.snippet}</span>
           {(t.aviso || box) && <span className="co-tags">{t.aviso && <em>{t.aviso === "pospuesto" ? txt("Ha vuelto") : txt("No han contestado")}</em>}{box && <small>{box.name}</small>}</span>}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { txt } from "../i18n";
-const positions = ["Estrecho", "Normal", "Amplio", txt("Máximo")];
+const positions = [txt("Estrecho"), txt("Normal"), txt("Amplio"), txt("Máximo")];
 const defaultPosition = 1;
 
 function widths(side: "left" | "right") {

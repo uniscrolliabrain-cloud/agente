@@ -296,7 +296,7 @@ export function CommandCenterEditorial({
           onClose={() => setAgentModal(false)}
           onCreated={async (agent) => {
             setAgentModal(false);
-            setNotice(txt("Agente «{nombre}» creado. Ya aparece en la empresa.", { nombre: agent.name }));
+            setNotice(txt("Agente \"{nombre}\" creado. Ya aparece en la empresa.", { nombre: agent.name }));
             await onReload();
           }}
         />

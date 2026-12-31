@@ -54,7 +54,7 @@ export function EditorialOperational({
     {
       id: "agentes",
       icon: <Bot size={16} aria-hidden="true" />,
-      title: "Agentes",
+      title: txt("Agentes"),
       desc: txt("Quién trabaja y quién está en pausa"),
       num: txt("{n} activos", { n: activeAgents }),
       detail: txt("{activos} de {total} agentes están activos en {empresa}. Los que están en pausa no reciben trabajo nuevo.", { activos: activeAgents, total: overview.agents.length, empresa: overview.tenant.name }),
@@ -72,7 +72,7 @@ export function EditorialOperational({
     {
       id: "aprobaciones",
       icon: <CheckCircle2 size={16} aria-hidden="true" />,
-      title: "Aprobaciones",
+      title: txt("Aprobaciones"),
       desc: txt("Decisiones pendientes del owner"),
       num: waiting === 0 ? txt("Sin pendientes") : txt("{n} pendientes", { n: waiting }),
       detail:
@@ -84,7 +84,7 @@ export function EditorialOperational({
     {
       id: "equipo",
       icon: <Users size={16} aria-hidden="true" />,
-      title: "Equipo",
+      title: txt("Equipo"),
       desc: txt("Personas con acceso a la empresa"),
       num: txt("{n} personas", { n: overview.members.length }),
       detail: txt("{n} personas tienen acceso a {empresa}. El alta de personas la gestiona el owner.", { n: overview.members.length, empresa: overview.tenant.name }),
@@ -93,19 +93,19 @@ export function EditorialOperational({
     {
       id: "incidencias",
       icon: <AlertTriangle size={16} aria-hidden="true" />,
-      title: "Incidencias",
+      title: txt("Incidencias"),
       desc: txt("Tareas fallidas o bloqueadas"),
       num: failed === 0 ? txt("Sin incidencias") : txt("{n} con error", { n: failed }),
       detail:
         failed === 0
           ? txt("Ninguna tarea ha fallado.")
           : txt("{n} tareas han fallado. Ábrelas para ver el error y volver a lanzarlas.", { n: failed }),
-      ...(onOpenTasks ? { action: { label: "Revisar fallos", run: onOpenTasks } } : {}),
+      ...(onOpenTasks ? { action: { label: txt("Revisar fallos"), run: onOpenTasks } } : {}),
     },
     {
       id: "actividad",
       icon: <Activity size={16} aria-hidden="true" />,
-      title: "Actividad",
+      title: txt("Actividad"),
       desc: txt("Tareas registradas en la empresa"),
       num: txt("{n} en total", { n: total }),
       detail: txt("{total} tareas registradas: {enmarcha} en marcha, {esperando} esperando decisión, {cerradas} cerradas y {conerror} con error.", { total, enmarcha: running, esperando: waiting, cerradas: succeeded, conerror: failed }),

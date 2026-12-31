@@ -53,7 +53,7 @@ const LADO: Readonly<Record<string, string>> = { explora: txt("explorar"), aplic
 function Dentro({ m }: { m: PorDentro }) {
   return (
     <details className="el-in"><summary>{txt("Por dentro")}</summary>
-      <p>{txt("Ha notado")}{" "}{ACTO[m.acto] ?? m.acto}.{m.marco ? txt(" Lo ha mirado así: {marco}.", { marco: MARCO[m.marco] ?? m.marco }) : ""}{m.lado ? ` Tira hacia ${LADO[m.lado] ?? m.lado}.` : ""}</p>
+      <p>{txt("Ha notado")}{" "}{ACTO[m.acto] ?? m.acto}.{m.marco ? txt(" Lo ha mirado así: {marco}.", { marco: MARCO[m.marco] ?? m.marco }) : ""}{m.lado ? " " + txt("Tira hacia {lado}.", { lado: LADO[m.lado] ?? m.lado }) : ""}</p>
       {m.viene && <p>{txt("Le ha venido a la cabeza: «")}{m.viene}»</p>}
       {m.callo.length > 0 && <><p>{txt("Se ha callado:")}</p><ul>{m.callo.map((c, i) => <li key={i}>«{c.texto}»{c.pegas.length ? ` (${c.pegas.join(", ")})` : ""}</li>)}</ul></>}
     </details>
@@ -69,7 +69,7 @@ function Recuerdos({ onClose, onClear, onBoss, empty }: { onBoss?: (what: "apren
       <p className="pz-quiet">{txt("Guarda lo que le cuentas de ti, con tus palabras. No se lo dice a nadie. Lo que borres, lo olvida. Si no sabe algo del programa, apunta la pregunta sin tu nombre.")}</p>
       {bad && <p className="pz-error" role="alert">{bad}</p>}
       {all && !all.length && <p>{txt("Todavía nada.")}</p>}
-      <div>{all?.map((r) => <div key={r.id} className="el-memory"><p>{r.texto}<small>{dayOf(r.at)}</small></p><button type="button" className="es-more" disabled={busy} aria-label={`Olvidar: ${r.texto}`} onClick={() => void run(async () => { await forgetEliaMemory(r.id); setAll((x) => x?.filter((y) => y.id !== r.id) ?? null); })}><Trash2 size={19} /></button></div>)}</div>
+      <div>{all?.map((r) => <div key={r.id} className="el-memory"><p>{r.texto}<small>{dayOf(r.at)}</small></p><button type="button" className="es-more" disabled={busy} aria-label={txt("Olvidar: {texto}", { texto: r.texto })} onClick={() => void run(async () => { await forgetEliaMemory(r.id); setAll((x) => x?.filter((y) => y.id !== r.id) ?? null); })}><Trash2 size={19} /></button></div>)}</div>
       {onBoss && <div className="pz-wrap"><button type="button" className="pz-second" onClick={() => onBoss("aprender")}>{txt("Enseñar a Elia")}</button><button type="button" className="pz-second" onClick={() => onBoss("motor")}>{txt("Cambiar de motor")}</button></div>}
       {!empty && (sure ? <><p>{txt("Se borra toda la charla. Sus recuerdos de arriba se quedan hasta que los borres.")}</p><div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => void run(async () => { await clearElia(); onClear(); })}>{txt("Sí, borrar la charla")}</button><button type="button" className="pz-second" onClick={() => setSure(false)}>{txt("No")}</button></div></>
         : <div className="pz-wrap"><button type="button" className="pz-second" onClick={() => setSure(true)}>{txt("Borrar la charla")}</button></div>)}

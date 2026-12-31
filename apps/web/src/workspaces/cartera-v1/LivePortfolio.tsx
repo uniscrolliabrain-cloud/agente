@@ -1,6 +1,6 @@
 // PROYECTOS_V2 - los proyectos de la empresa y las oportunidades guardadas.
 import { useEffect, useRef, useState } from "react";
-import { txt, txtDato } from "../../i18n";
+import { txt, txtDato, local } from "../../i18n";
 import { FolderKanban, Plus, Search } from "lucide-react";
 import { ApiError, apiFetch, captureSession } from "../../api/client";
 import { createProject, deleteProject } from "../../api/projects";
@@ -18,7 +18,7 @@ import "../piel-v1/cuadros.css";
 type Parte = "marcha" | "terminados" | "oportunidades";
 const PARTES: readonly [Parte, string][] = [["marcha", txt("En marcha")], ["terminados", txt("Terminados")], ["oportunidades", txt("Oportunidades")]];
 const ended = (p: PortfolioProject) => p.status === "completed" || p.status === "archived";
-const when = (at: string) => Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString("es-ES", { dateStyle: "medium" }) : "";
+const when = (at: string) => Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString(local(), { dateStyle: "medium" }) : "";
 
 export default function LivePortfolio() {
   const bridge = useAppBridge(), [session] = useState(captureSession), [rows, setRows] = useState<PortfolioProject[]>([]), [cursor, setCursor] = useState<PortfolioCursor | null>(null);

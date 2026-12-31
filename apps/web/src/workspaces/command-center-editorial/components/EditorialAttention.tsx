@@ -38,7 +38,7 @@ export function AttentionCard({
       <h3>{task.title}<ChangeMark observation={`task:${task.id}`} /></h3>
       <p className="cce-card-context">
         {humanKind(task.kind)} · {who}
-        {uncertain ? txt("· verifica el efecto con el proveedor antes de reintentar") : failed ? txt("· revisa el error antes de relanzar") : task.status === "waiting_approval" ? txt("· pendiente de autorización") : isWaiting(task.status) ? txt("· pendiente de información") : ""}
+        {uncertain ? " " + txt("· verifica el efecto con el proveedor antes de reintentar") : failed ? " " + txt("· revisa el error antes de relanzar") : task.status === "waiting_approval" ? " " + txt("· pendiente de autorización") : isWaiting(task.status) ? " " + txt("· pendiente de información") : ""}
       </p>
       <div className="cce-card-actions">
         {canReview && (

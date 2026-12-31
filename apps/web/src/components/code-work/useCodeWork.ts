@@ -1,4 +1,5 @@
 // CODE_WORK_UI_V1 - estado compartido de los trabajos de codigo del usuario.
+import { txt } from "../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { decideCodeWork, delegateCodeWork, listCodeWork, type CodeWorkItem } from "../../api/codeWork";
 import { pollInterval } from "./model";
@@ -49,7 +50,7 @@ export function useCodeWork() {
       setError(null);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo encargar");
+      setError(err instanceof Error ? err.message : txt("No se pudo encargar"));
       throw err;
     } finally {
       if (mounted.current) setBusy(null);
@@ -63,7 +64,7 @@ export function useCodeWork() {
       setError(null);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo enviar la decisión");
+      setError(err instanceof Error ? err.message : txt("No se pudo enviar la decisión"));
     } finally {
       if (mounted.current) setBusy(null);
     }

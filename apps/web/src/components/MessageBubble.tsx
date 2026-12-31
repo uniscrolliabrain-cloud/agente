@@ -52,7 +52,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
 
   return (
     <div className="v2-assistant-row">
-      <div className="v2-assistant-avatar">{message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}</div>
+      <div className="v2-assistant-avatar">{message.author ? message.author.trim().slice(0, 1).toUpperCase() : txt("IA")}</div>
       <div className="v2-assistant-body">
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)" }}>{message.author}</div>}
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
@@ -63,7 +63,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
             <button
               onClick={copy}
-              title={copied ? "Copiado" : "Copiar"}
+              title={copied ? txt("Copiado") : txt("Copiar")}
               aria-label={txt("Copiar mensaje")}
               style={{
                 width: 26, height: 26,

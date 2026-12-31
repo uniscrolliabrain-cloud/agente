@@ -93,7 +93,7 @@ export function EditorialPanels({
                 <span
                   className={`cce-state-dot ${agent.active ? "cce-state-dot--on" : ""}`.trim()}
                   role="img"
-                  aria-label={agent.active ? "Activo" : txt("En pausa")}
+                  aria-label={agent.active ? txt("Activo") : txt("En pausa")}
                 />
               </div>
             ))

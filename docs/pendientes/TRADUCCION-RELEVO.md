@@ -141,11 +141,26 @@ Cuidado: `gift/GiftEntry.tsx` y `workspaces/world-studio-v1/live/coop.ts` miran 
 
 Una fila «Idioma» en Ajustes, hecha con las piezas que ya hay allí, que llame a `cambiaIdioma(…)`. Se guarda en ese navegador. Va la última para que nadie elija inglés con media app en español. Antes de hacerla, capturas de cómo quedaría y el «sí» del fundador.
 
+## Repaso del 31 de diciembre
+
+Rama `traduccion/arreglos`. **Terminada: se puede unir a la del francés.**
+
+- El español vuelve a ser el de antes: se habían perdido espacios en unas diez pantallas.
+- Lo que lee un cliente (recordatorio de pago, posventa, candidatura, reenvío de correo) y lo que dice la voz salen siempre en español. No dependen del idioma de quien usa la app.
+- Unas 250 frases que se habían quedado sin traducir, casi todas de una sola palabra, y las fechas y cifras.
+- Los errores del servidor también se traducen al entrar, en las llamadas, el correo, los archivos y los modelos.
+- El botón de idioma pasa por todos los que haya en `IDIOMAS`.
+- La comprobación avisa si a un idioma le falta un `dato|…` que otro tiene.
+- **La app del hijo** (`juego/`) ya se puede traducir. Sus frases llevan la nota `juego`, así que tienen su propia traducción y su propia voz: `txt("Jugar", undefined, "juego")`.
+- El francés sigue su [léxico](TRADUCCION-FRANCES.md).
+
+Queda en español: el texto de los 27 cursos y las frases de Maya y Gonzo, que manda el servidor; el juego (El Mundo); y los datos de ejemplo de la demostración.
+
 ## Lo que no entra ahora
 
 Cada cosa necesita que el fundador la decida aparte:
 
-- El juego, Sol World y Agntia Code (unos 2.700 textos).
+- El juego (El Mundo), Sol World y Agntia Code (unos 2.500 textos).
 - En qué idioma contestan los agentes. Algunos ya usan el de quien escribe; otros llevan «en español» en sus instrucciones. Cambiarlo obliga a probar con modelos de pago.
 - Voz y teléfono.
 - Correos automáticos y páginas que ve un cliente: hay que saber en qué idioma lee cada uno.

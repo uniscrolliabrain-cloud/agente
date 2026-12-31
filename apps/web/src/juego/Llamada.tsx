@@ -1,4 +1,5 @@
 // LLAMADA_GRUPO_V1 - la pantalla de la llamada de la familia. En pequeño se queda arriba mientras se juega.
+import { txt } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Mic, MicOff, Minimize2, PhoneOff } from "lucide-react";
 import { leeRetratos, type Casa, type Quien, type Retrato } from "../api/juego";
@@ -23,7 +24,7 @@ export default function Llamada({ casa, jugando, cierra }: { casa: Casa; /** El 
   const [vista, setVista] = useState<Vista>({ gente: [], agentes: [], pensando: null, fallo: "" }), [retratos, setRetratos] = useState<Retrato[]>([]), [chica, setChica] = useState(false), [callado, setCallado] = useState(false);
   const yo = casa.personas.find((p) => p.id === casa.yo), grupo = useRef<Grupo | null>(null), raiz = useRef<HTMLElement>(null);
   useEffect(() => {
-    const g = grupo.current = new Grupo({ id: casa.yo, nombre: yo?.nombre ?? "Alguien" }, setVista); void g.entra();
+    const g = grupo.current = new Grupo({ id: casa.yo, nombre: yo?.nombre ?? txt("Alguien", undefined, "juego") }, setVista); void g.entra();
     const adios = () => g.sale(); window.addEventListener("pagehide", adios);
     return () => { window.removeEventListener("pagehide", adios); g.sale(); grupo.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -41,19 +42,19 @@ export default function Llamada({ casa, jugando, cierra }: { casa: Casa; /** El 
     <li key={de} data-de={de}><span>{cara ? <CaraViva {...cara} nombre={nombre} onda={(papel) => grupo.current?.onda(de, papel) ?? null} /> : foto ? <img src={foto} alt={nombre} /> : <b aria-hidden="true">{nombre.trim()[0]?.toUpperCase() ?? "·"}</b>}</span><p>{nombre}{nota && <small>{nota}</small>}</p></li>);
   const total = vista.gente.length + vista.agentes.length;
   return (
-    <section ref={raiz} className="jg-llamada" data-chica={chica || undefined} role="dialog" aria-label="Llamada de la familia">
-      <header><h2>Llamada de la familia</h2><p role="status">{vista.fallo || (vista.pensando ? `${AGENTES[vista.pensando]} está pensando…` : total < 2 ? "Esperando a que entre alguien" : `${total} en la llamada`)}</p></header>
+    <section ref={raiz} className="jg-llamada" data-chica={chica || undefined} role="dialog" aria-label={txt("Llamada de la familia", undefined, "juego")}>
+      <header><h2>{txt("Llamada de la familia", undefined, "juego")}</h2><p role="status">{vista.fallo || (vista.pensando ? txt("{nombre} está pensando…", { nombre: AGENTES[vista.pensando] }, "juego") : total < 2 ? txt("Esperando a que entre alguien", undefined, "juego") : txt("{n} en la llamada", { n: total }, "juego"))}</p></header>
       <ul data-n={Math.min(total, 6)}>
-        {vista.gente.map((g) => { const p = casa.personas.find((x) => x.id === g.persona), r = retratos.find((x) => x.id === g.persona && !x.regalo); return ficha(g.de, g.persona === casa.yo ? "Tú" : p?.nombre.split(" ")[0] ?? "Alguien", r, p?.foto ?? null, g.callado ? "Sin micro" : ""); })}
+        {vista.gente.map((g) => { const p = casa.personas.find((x) => x.id === g.persona), r = retratos.find((x) => x.id === g.persona && !x.regalo); return ficha(g.de, g.persona === casa.yo ? txt("Tú", undefined, "juego") : p?.nombre.split(" ")[0] ?? txt("Alguien", undefined, "juego"), r, p?.foto ?? null, g.callado ? txt("Sin micro", undefined, "juego") : ""); })}
         {vista.agentes.map((q) => ficha(AGENTE_VOZ[q], AGENTES[q], RETRATOS[q], CARAS[q], "IA"))}
       </ul>
-      {vista.agentes.length > 0 && <p className="jg-llamada-nota">Para hablarle, di su nombre: «{AGENTES[vista.agentes[0]!]}, ¿jugamos?»</p>}
-      <div className="jg-invita">{(["maya", "gonzo"] as Quien[]).map((q) => <button key={q} type="button" aria-pressed={vista.agentes.includes(q)} onClick={() => grupo.current?.invita(q)}><img src={CARAS[q]} alt="" />{vista.agentes.includes(q) ? `Quitar a ${AGENTES[q]}` : `Traer a ${AGENTES[q]}`}</button>)}</div>
+      {vista.agentes.length > 0 && <p className="jg-llamada-nota">{txt("Para hablarle, di su nombre: «{nombre}, ¿jugamos?»", { nombre: AGENTES[vista.agentes[0]!] }, "juego")}</p>}
+      <div className="jg-invita">{(["maya", "gonzo"] as Quien[]).map((q) => <button key={q} type="button" aria-pressed={vista.agentes.includes(q)} onClick={() => grupo.current?.invita(q)}><img src={CARAS[q]} alt="" />{vista.agentes.includes(q) ? txt("Quitar a {nombre}", { nombre: AGENTES[q] }, "juego") : txt("Traer a {nombre}", { nombre: AGENTES[q] }, "juego")}</button>)}</div>
       <footer>
         {vista.agentes.length > 0 && !jugando && <Musica llamada habla={() => Boolean(raiz.current?.querySelector("[data-habla]"))} />}
-        <button type="button" aria-pressed={callado} aria-label={callado ? "Activar mi micro" : "Silenciar mi micro"} onClick={() => { setCallado(!callado); grupo.current?.calla(!callado); }}>{callado ? <MicOff size={24} /> : <Mic size={24} />}</button>
-        <button type="button" className="jg-cuelga" aria-label="Salir de la llamada" onClick={cierra}><PhoneOff size={26} /></button>
-        <button type="button" aria-label={chica ? "Ver la llamada grande" : "Hacerla pequeña y seguir jugando"} onClick={() => setChica(!chica)}>{chica ? <Maximize2 size={22} /> : <Minimize2 size={22} />}</button>
+        <button type="button" aria-pressed={callado} aria-label={callado ? txt("Activar mi micro", undefined, "juego") : txt("Silenciar mi micro", undefined, "juego")} onClick={() => { setCallado(!callado); grupo.current?.calla(!callado); }}>{callado ? <MicOff size={24} /> : <Mic size={24} />}</button>
+        <button type="button" className="jg-cuelga" aria-label={txt("Salir de la llamada", undefined, "juego")} onClick={cierra}><PhoneOff size={26} /></button>
+        <button type="button" aria-label={chica ? txt("Ver la llamada grande", undefined, "juego") : txt("Hacerla pequeña y seguir jugando", undefined, "juego")} onClick={() => setChica(!chica)}>{chica ? <Maximize2 size={22} /> : <Minimize2 size={22} />}</button>
       </footer>
     </section>
   );

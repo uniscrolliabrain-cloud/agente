@@ -272,14 +272,14 @@ export default function LiveCall({ mode, chat, onClose, portraits, ambiente = fa
   const who = useMemo(() => status ? agentFor(status.agents, speaker.key) : undefined, [status, speaker.key]);
   const name = who?.name ?? "LAIA";
   const picture = who?.portrait ?? portraits?.[speaker.key] ?? null;
-  const state = phase === "failed" ? "" : phase === "opening" ? "Llamando…"
+  const state = phase === "failed" ? "" : phase === "opening" ? txt("Llamando…")
     : speaker.face === "opening" && !talking && hearing === "no" && !waiting && !chat.streaming ? txt("{nombre} se está conectando…", { nombre: name })
     : hearing === "listening" ? txt("Te escucho") : hearing === "writing" || waiting || (chat.streaming && !talking) ? txt("Un momento…")
     : talking ? "" : muted ? txt("Tienes el micrófono apagado") : txt("Te escucho");
   const time = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
-    <div ref={room} className="live-call" role="dialog" aria-modal="true" aria-label={mode === "video" ? "Videollamada" : "Llamada"} tabIndex={-1}
+    <div ref={room} className="live-call" role="dialog" aria-modal="true" aria-label={mode === "video" ? txt("Videollamada") : txt("Llamada")} tabIndex={-1}
       data-face={speaker.face === "ready" || undefined} data-talking={talking || undefined} data-hearing={hearing === "listening" || undefined}>
       {/* La cara y su sonido llegan por aquí. */}
       <video ref={video} id={VIDEO_ID} className="live-call-face" autoPlay playsInline aria-hidden="true" />

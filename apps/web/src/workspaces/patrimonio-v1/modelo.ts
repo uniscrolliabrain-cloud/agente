@@ -1,7 +1,7 @@
 // PATRIMONIO_V1 - junta lo de Drive y lo de la mediateca en una sola lista, y la filtra, ordena y agrupa. Sin pantalla.
 import type { DriveItem } from "../../api/espacio";
 import type { MediaItem } from "../../api/mediateca";
-import { txt } from "../../i18n";
+import { txt, local, txtN } from "../../i18n";
 
 export type Tipo = "imagenes" | "videos" | "audio" | "documentos" | "otros";
 export const TIPOS: readonly [Tipo, string][] = [["imagenes", txt("Imágenes")], ["videos", txt("Vídeos")], ["audio", txt("Audio")], ["documentos", txt("Documentos")], ["otros", txt("Otros")]];
@@ -37,8 +37,8 @@ export function ordena(piezas: readonly Pieza[], por: Orden, baja: boolean): Pie
   const signo = baja ? -1 : 1;
   return [...piezas].sort((a, b) => signo * (por === "nombre" ? a.nombre.localeCompare(b.nombre, "es", { numeric: true, sensitivity: "base" }) : por === "tamano" ? (a.bytes ?? 0) - (b.bytes ?? 0) : a.at.localeCompare(b.at)) || a.clave.localeCompare(b.clave));
 }
-export const cuantos = (n: number) => `${n.toLocaleString("es-ES")} ${n === 1 ? "elemento" : "elementos"}`;
-export const diaLargo = (iso: string, ahora = new Date()) => { const d = new Date(iso); return d.toLocaleDateString("es-ES", { day: "numeric", month: "long", ...(d.getFullYear() === ahora.getFullYear() ? {} : { year: "numeric" }) }); };
+export const cuantos = (n: number) => txtN(n, "{n} elemento", "{n} elementos");
+export const diaLargo = (iso: string, ahora = new Date()) => { const d = new Date(iso); return d.toLocaleDateString(local(), { day: "numeric", month: "long", ...(d.getFullYear() === ahora.getFullYear() ? {} : { year: "numeric" }) }); };
 
 export interface Nudo { id: string; nombre: string; cuantos: number; dibujo: Tipo | "etiqueta" | "compartido"; filtro: Filtro }
 /** Los nudos salen solo de lo que hay: tipos, la etiqueta más usada y lo compartido. Seis como mucho. */

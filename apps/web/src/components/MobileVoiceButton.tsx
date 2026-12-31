@@ -99,7 +99,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
       <button
         type="button"
         className={`v2-composer-tool mobile-voice-button${listening || recording ? " active" : ""}`}
-        aria-label={listening ? "Detener dictado" : "Dictar texto"}
+        aria-label={listening ? txt("Detener dictado") : txt("Dictar texto")}
         aria-describedby="mobile-voice-help"
         aria-pressed={listening || recording}
         disabled={disabled}

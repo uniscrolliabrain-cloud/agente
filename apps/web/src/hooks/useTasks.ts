@@ -1,8 +1,9 @@
+import { txt } from "../i18n";
 import { listTasks, type TaskOverviewPage } from "../api/tasks";
 import { createSharedPolling } from "./sharedPolling";
 
 const tasks = createSharedPolling<TaskOverviewPage>(
-  { items: [], nextCursor: null }, listTasks, "Error cargando tareas",
+  { items: [], nextCursor: null }, listTasks, txt("Error cargando tareas"),
 );
 
 export function useTasks(enabled: boolean) {

@@ -37,14 +37,14 @@ export function EditorialKpis({
   }[] = [
     {
       id: "aprobaciones",
-      label: "Prioridades",
+      label: txt("Prioridades"),
       value: priorities,
       meta: txt("{waiting} pendientes de decisión o dato · {failed} con error", { waiting, failed }),
       ...(failed > 0 ? { tone: "failed" as const } : waiting > 0 ? { tone: "waiting" as const } : {}),
     },
     { id: "en-marcha", label: txt("En marcha"), value: running, meta: txt("{n} tareas en la empresa", { n: total }) },
-    { id: "agentes", label: "Agentes", value: agentsActive, meta: txt("{n} en la empresa", { n: agentsTotal }) },
-    { id: "equipo", label: "Equipo", value: members, meta: txt("personas con acceso") },
+    { id: "agentes", label: txt("Agentes"), value: agentsActive, meta: txt("{n} en la empresa", { n: agentsTotal }) },
+    { id: "equipo", label: txt("Equipo"), value: members, meta: txt("personas con acceso") },
   ];
 
   return (

@@ -78,7 +78,7 @@ export default function ComposerKeys({ empty, busy, queued, canSend, listening, 
   }, [mode, soon]);
 
   const { Icon, label } = KEY[mode];
-  const text = listening ? "Te escucho…" : notice || soon || HINT[mode];
+  const text = listening ? txt("Te escucho…") : notice || soon || HINT[mode];
   const send = !empty && !busy;
   return (
     <div className="composer-keys">
@@ -129,7 +129,7 @@ export default function ComposerKeys({ empty, busy, queued, canSend, listening, 
         disabled={busy ? false : !send || !canSend}
         tabIndex={send || busy ? 0 : -1}
         aria-hidden={send || busy ? undefined : true}
-        aria-label={busy ? "Detener respuesta" : queued ? "Enviando" : "Enviar mensaje"}
+        aria-label={busy ? txt("Detener respuesta") : queued ? txt("Enviando") : txt("Enviar mensaje")}
         onClick={busy ? onStop : onSend}
       >
         <span className="composer-glyph" key={busy ? "stop" : queued ? "wait" : "send"}>

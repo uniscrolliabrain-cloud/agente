@@ -1,6 +1,6 @@
 // ARCHIVOS_V2 - los archivos de la empresa: buscar, filtrar por tipo y ver.
 import {useEffect,useRef,useState,useSyncExternalStore} from "react";
-import { txt, txtN } from "../../i18n";
+import { txt, txtN, local } from "../../i18n";
 import {FileText,Image as ImageIcon,Search,Trash2} from "lucide-react";
 import {useAppBridge} from "../../lib/app-bridge";
 import {useLiveRefresh} from "../../hooks/useLiveRefresh";
@@ -73,7 +73,7 @@ function ScopedDocuments(){
  :state==="loading"&&!rows.length?<p className="pz-quiet" role="status">{txt("Abriendo…")}</p>
  :!rows.length?<div className="pz-empty"><h2>{txt("Aún no hay archivos")}</h2><p>{txt("Aquí se guardan los archivos que compartes con tu equipo en el chat. Los tuyos están en Drive.")}</p>{bridge&&<button type="button" className="pz-main" onClick={()=>bridge.go("drive")}>{txt("Abrir Drive")}</button>}</div>
  :!visible.length?<div className="pz-empty"><p>{txt("No encuentro nada con eso.")}</p></div>
- :visible.map(d=><div className="es-row" key={d.ref.id}><button type="button" onClick={()=>setSelected(d.ref.id)}><span className="es-icon" data-kind={previewKind(d.mimeType)}>{previewKind(d.mimeType)==="image"?<ImageIcon size={20}/>:<FileText size={20}/>}</span><span><b>{d.name}</b><small>{formatName(d.mimeType)} · {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}</small></span></button></div>)}
+ :visible.map(d=><div className="es-row" key={d.ref.id}><button type="button" onClick={()=>setSelected(d.ref.id)}><span className="es-icon" data-kind={previewKind(d.mimeType)}>{previewKind(d.mimeType)==="image"?<ImageIcon size={20}/>:<FileText size={20}/>}</span><span><b>{d.name}</b><small>{formatName(d.mimeType)} · {formatSize(d.size)} · {new Date(d.createdAt).toLocaleDateString(local(),{day:"numeric",month:"short",year:"numeric"})}</small></span></button></div>)}
  {cursor&&state!=="error"&&<div className="cu-more"><button type="button" className="pz-second" disabled={state==="loading"} onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>{state==="loading"?txt("Un momento…"):txt("Ver más antiguos")}</button></div>}
  </div>
  {state==="ready"&&<Acciones nombre={txt("los archivos")} {...(bridge?{crear:{dice:"Subir a Drive",haz:()=>bridge.go("drive")}}:{})} cosas={visible.map(d=>({id:d.ref.id,nombre:d.name,detalle:`${formatName(d.mimeType)} · ${formatSize(d.size)}`}))}

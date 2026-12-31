@@ -51,16 +51,16 @@ export function puede(m: Modulo, dirige: boolean, actual: string, estado: string
   if (m.decide.includes(actual)) return m.tras?.[actual]?.includes(estado) ?? false;
   const after = despues(m); return !m.decide.includes(estado) && after.includes(actual) === after.includes(estado);
 }
-/** Un mensaje listo para enviar. Lo envía la persona desde su correo o su WhatsApp. */
+/** Un mensaje listo para enviar, siempre en español: lo lee el cliente, no quien usa la app. Lo envía la persona desde su correo o su WhatsApp. */
 export function mensaje(m: Modulo, f: Ficha): string | null {
   const d = f.datos;
-  if (m.id === "cobros") return txt("Hola: te recuerdo el pago de «{nombre}»{importe}{vence}.{enlace} Gracias.", { nombre: f.nombre, importe: typeof d.importe === "number" ? txt(", {cantidad}", { cantidad: euros(d.importe) }) : "", vence: typeof d.vence === "string" ? txt(", para el {fecha}", { fecha: dia(d.vence) }) : "", enlace: d.enlace ? txt(" Puedes pagarlo aquí: {enlace}", { enlace: String(d.enlace) }) : "" });
-  if (m.id === "posventa") return txt("Hola: ¿qué tal te va con «{nombre}»?", { nombre: f.nombre });
-  if (m.id === "atencion") return typeof d.respuesta === "string" ? d.respuesta : txt("Hola: te escribo por «{nombre}».", { nombre: f.nombre });
-  if (m.id === "seleccion") return txt("Hola, {nombre}: te escribo por tu candidatura{puesto}.", { nombre: f.nombre, puesto: typeof d.puesto === "string" ? txt(" para {puesto}", { puesto: d.puesto }) : "" });
+  if (m.id === "cobros") return `Hola: te recuerdo el pago de «${f.nombre}»${typeof d.importe === "number" ? `, ${d.importe.toLocaleString("es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(d.importe) ? 0 : 2, useGrouping: "always" as never })}` : ""}${typeof d.vence === "string" ? `, para el ${dia(d.vence)}` : ""}.${d.enlace ? ` Puedes pagarlo aquí: ${d.enlace}` : ""} Gracias.`;
+  if (m.id === "posventa") return `Hola: ¿qué tal te va con «${f.nombre}»?`;
+  if (m.id === "atencion") return typeof d.respuesta === "string" ? d.respuesta : `Hola: te escribo por «${f.nombre}».`;
+  if (m.id === "seleccion") return `Hola, ${f.nombre}: te escribo por tu candidatura${typeof d.puesto === "string" ? ` para ${d.puesto}` : ""}.`;
   return null;
 }
-const dia = (v: string) => new Date(`${v}T12:00:00`).toLocaleDateString(local(), { day: "numeric", month: "long" });
+const dia = (v: string) => new Date(`${v}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 /** Para WhatsApp: un móvil o fijo de aquí sin prefijo es de España. */
 export const internacional = (tel: string) => { const n = tel.replace(/[^+\d]/g, "").replace(/^00/, "+"); return n.startsWith("+") ? n.slice(1) : n.length === 9 ? `34${n}` : n; };
 export { impuestos, MODULOS };

@@ -178,7 +178,7 @@ export function AddTeamModal({
                         <b>
                           {agent.name} — {agent.role}
                         </b>
-                        <small>{agent.objetivo ?? "Agente de AgntiaPro"}</small>
+                        <small>{agent.objetivo ?? txt("Agente de AgntiaPro")}</small>
                       </span>
                     </button>
                   ))}

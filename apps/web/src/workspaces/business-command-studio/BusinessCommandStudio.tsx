@@ -75,7 +75,7 @@ export default function BusinessCommandStudio() {
         <div className="bcs-header-actions">
           <button
             className="bcs-mode"
-            aria-label={state.editing ? "Modo Game Master" : "Modo Observar"}
+            aria-label={state.editing ? txt("Modo Game Master") : txt("Modo Observar")}
             title={state.editing ? txt("Game Master: edición local habilitada") : txt("Observar: edición deshabilitada")}
             aria-pressed={state.editing}
             onClick={() => dispatch({ type: "editing", value: !state.editing })}
@@ -127,7 +127,7 @@ export default function BusinessCommandStudio() {
               </button>
               <button
                 className="bcs-icon-button bcs-expand"
-                aria-label={expanded ? "Restaurar visualizador" : "Ampliar visualizador"}
+                aria-label={expanded ? txt("Restaurar visualizador") : txt("Ampliar visualizador")}
                 onClick={() => setExpanded((v) => !v)}
               >
                 {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
@@ -166,7 +166,7 @@ export default function BusinessCommandStudio() {
                   ))}
                 </optgroup>
                 <optgroup label={txt("Clientes")}>
-                  <option>{txt("Estudio Norte")}</option>
+                  <option value="Estudio Norte">{txt("Estudio Norte")}</option>
                   <option>ACME</option>
                 </optgroup>
               </select>

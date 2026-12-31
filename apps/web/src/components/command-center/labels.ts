@@ -1,4 +1,5 @@
 // COMMAND_CENTER_LABELS_V1 - etiquetas y filtros del centro de mando.
+import { local, txt } from "../../i18n";
 import type { CompanyRole } from "../../api/company";
 
 export type CommandFilter = "todo" | "aprobaciones" | "en-marcha" | "agentes" | "equipo";
@@ -6,25 +7,25 @@ export type CommandFilter = "todo" | "aprobaciones" | "en-marcha" | "agentes" | 
 export const ROLE_LABEL: Record<CompanyRole, string> = {
   owner: "Owner",
   admin: "Admin",
-  member: "Miembro",
+  member: txt("Miembro"),
 };
 
 /** HECHO_ES_HECHO_V1 - `state` dice si algún paso se quedó sin hacer. */
 export function statusLabel(status: string, state?: Record<string, unknown>): string {
   const kind = (state?.sopOutcome as { kind?: unknown } | undefined)?.kind;
-  if (status === "succeeded" && kind === "partial") return "Hecha a medias";
-  if (status === "succeeded" && kind === "no_op") return "Sin hacer";
-  if (status === "running") return "En curso";
-  if (status === "waiting_approval") return "Tu OK";
-  if (status === "waiting_input") return "Falta dato";
-  if (status === "queued") return "En cola";
-  if (status === "scheduled") return "Programada";
-  if (status === "paused") return "En pausa";
-  if (status === "succeeded") return "Hecha";
-  if (status === "failed") return "Error";
-  if (status === "outcome_unknown") return "Resultado incierto";
-  if (status === "cancelled") return "Cancelada";
-  return "Estado no reconocido";
+  if (status === "succeeded" && kind === "partial") return txt("Hecha a medias");
+  if (status === "succeeded" && kind === "no_op") return txt("Sin hacer");
+  if (status === "running") return txt("En curso");
+  if (status === "waiting_approval") return txt("Tu OK");
+  if (status === "waiting_input") return txt("Falta dato");
+  if (status === "queued") return txt("En cola");
+  if (status === "scheduled") return txt("Programada");
+  if (status === "paused") return txt("En pausa");
+  if (status === "succeeded") return txt("Hecha");
+  if (status === "failed") return txt("Error");
+  if (status === "outcome_unknown") return txt("Resultado incierto");
+  if (status === "cancelled") return txt("Cancelada");
+  return txt("Estado no reconocido");
 }
 
 export function statusTone(status: string): "live" | "waiting" | "failed" | "done" | "idle" {
@@ -36,12 +37,12 @@ export function statusTone(status: string): "live" | "waiting" | "failed" | "don
 }
 
 export function humanKind(kind: string): string {
-  if (kind === "sop") return "Proceso";
-  if (kind === "document") return "Documento";
-  if (kind === "monitor") return "Vigilancia";
-  if (kind === "finance") return "Finanzas";
-  if (kind === "plan") return "Plan";
-  return "Tarea";
+  if (kind === "sop") return txt("Proceso");
+  if (kind === "document") return txt("Documento");
+  if (kind === "monitor") return txt("Vigilancia");
+  if (kind === "finance") return txt("Finanzas");
+  if (kind === "plan") return txt("Plan");
+  return txt("Tarea");
 }
 
 export function isWaiting(status: string): boolean {
@@ -54,7 +55,7 @@ export function isAttention(status: string): boolean {
 }
 
 export function todayLabel(): string {
-  const raw = new Intl.DateTimeFormat("es-ES", {
+  const raw = new Intl.DateTimeFormat(local(), {
     weekday: "long",
     day: "numeric",
     month: "long",

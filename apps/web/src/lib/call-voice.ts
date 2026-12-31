@@ -32,14 +32,14 @@ export interface VoicePorts {
   wait?(ms: number): Promise<void>;
 }
 /** Lo que se dice si la respuesta tarda. Sin promesas: aún no se sabe qué va a contestar. */
-export const FILLERS = [txt("Un momento."), txt("Déjame pensar."), txt("Un segundo.")];
+export const FILLERS = ["Un momento.", "Déjame pensar.", "Un segundo."];
 type Item = { kind: "switch"; key: string } | { kind: "end" } | { kind: "phrase"; key: string; text: string; audio?: Promise<ReadableStream<Uint8Array> | null>; filler?: Filler };
 /** Un «Un momento.» en marcha: si la respuesta llega antes de que suene, sobra. */
 interface Filler { abort: AbortController; sounding: boolean }
 
 /** Lo que se oye: sin marcas de formato, direcciones ni código. */
 export function speakable(text: string): string {
-  return text.replace(/```[\s\S]*?(```|$)/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, txt("el enlace"))
+  return text.replace(/```[\s\S]*?(```|$)/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "el enlace")
     .replace(/^\s*(#{1,6}|[-*•]|\d+[.)])\s+/gm, "").replace(/[*_`#|~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
 }
 /** Corta por frases: la primera sale en cuanto está completa, sin esperar al resto. */

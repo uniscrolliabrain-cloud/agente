@@ -64,7 +64,7 @@ const CHIPS_DEFAULT = [
 const CHIPS_BY_ROLE: Record<string, { id: string; label: string; prompt: string }[]> = {
   legal: [
     { id: "clausula", label: txt("Revisar una clausula"), prompt: txt("Revisa la clausula del ultimo contrato.") },
-    { id: "riesgo", label: "Analizar riesgo legal", prompt: txt("Analiza los riesgos legales del ultimo documento.") },
+    { id: "riesgo", label: txt("Analizar riesgo legal"), prompt: txt("Analiza los riesgos legales del ultimo documento.") },
     { id: "resumen", label: txt("Resumen de mi negocio"), prompt: txt("Dame un resumen de mi negocio.") },
   ],
   finanzas: [
@@ -74,7 +74,7 @@ const CHIPS_BY_ROLE: Record<string, { id: string; label: string; prompt: string 
   ],
   comercial: [
     { id: "lead", label: txt("Analizar un lead"), prompt: txt("Analiza el ultimo lead que ha entrado.") },
-    { id: "propuesta", label: "Preparar propuesta", prompt: txt("Prepara una propuesta comercial.") },
+    { id: "propuesta", label: txt("Preparar propuesta"), prompt: txt("Prepara una propuesta comercial.") },
     { id: "email", label: txt("Redactar un email"), prompt: txt("Redacta un email profesional.") },
   ],
   marketing: [

@@ -2,7 +2,7 @@
 // documentos. Se sube arrastrando o con el botón; cada elemento tiene su ficha
 // (título, colección, etiquetas, descripción) y se abre en un visor.
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { FileText, Film, Image as ImageIcon, Music, Play, Search, Trash2, Upload, X } from "lucide-react";
 import { COLLECTIONS, READING, listMedia, updateMedia, uploadMedia, type Collection, type MediaItem } from "../../api/mediateca";
 import { AVISO_PAPELERA, tiraArchivo } from "../../api/papelera";
@@ -209,7 +209,7 @@ function Viewer({ item, onClose, onSaved }: { item: MediaItem; onClose: () => vo
           <label>{txt("Etiquetas")}<input value={tags} placeholder={txt("navidad, ofertas, logo")} onChange={e => { setTags(e.target.value); setState(""); }} /></label>
           <label>{txt("Descripción")}<textarea rows={4} value={description} placeholder={txt("Para qué sirve, dónde se ha usado…")} onChange={e => { setDescription(e.target.value); setState(""); }} /></label>
           <footer>
-            <small>{size(item.size)} · {new Date(item.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small>
+            <small>{size(item.size)} · {new Date(item.createdAt).toLocaleDateString(local(), { day: "numeric", month: "short", year: "numeric" })}</small>
             <button className="mt-save" disabled={!changed || state === "saving"} onClick={save}>
               {state === "saving" ? txt("Guardando…") : state === "saved" && !changed ? txt("Guardado") : txt("Guardar")}
             </button>

@@ -5,9 +5,9 @@ export type ClaimState=typeof claimStates[number];
 export const claimLabels:Record<ClaimState,string>={
  adapter_confirmed:txt("Confirmado por el adaptador"),
  accepted_unconfirmed:txt("Aceptado, sin confirmación"),
- pending:"Pendiente",
+ pending:txt("Pendiente"),
  no_effect_declared:txt("Ausencia de efecto declarada"),
- uncertain:"Resultado incierto",
+ uncertain:txt("Resultado incierto"),
 };
 export function summarizeClaims(raw:unknown,total:number){
  if(!Number.isSafeInteger(total)||total<0||total>2000||!raw||typeof raw!=="object"||Array.isArray(raw))throw Error(txt("Invalid census"));

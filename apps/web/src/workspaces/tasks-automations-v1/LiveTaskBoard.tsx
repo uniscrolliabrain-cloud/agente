@@ -1,6 +1,6 @@
 // TAREAS_V2 - lo que el equipo tiene entre manos: qué te espera, qué está en marcha, qué viene y qué acabó.
 import { useEffect, useRef, useState } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { ListChecks, Plus, Search } from "lucide-react";
 import { listAgents } from "../../api/agents";
 import { controlTask } from "../../api/tasks";
@@ -16,8 +16,8 @@ import { Foto } from "../piel-v1/Piel";
 import Acciones from "../piel-v1/Acciones";
 import { validatePage, type TaskCursor, type TaskRow } from "./live-task-model";
 
-const GROUPS: readonly [Stage, string][] = [["review", "Te esperan"], ["running", txt("En marcha")], ["pending", txt("Por empezar")], ["interrupted", txt("No salieron")], ["done", "Terminadas"], ["unknown", txt("Sin confirmar")]];
-const when = (iso: string | undefined) => iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+const GROUPS: readonly [Stage, string][] = [["review", txt("Te esperan")], ["running", txt("En marcha")], ["pending", txt("Por empezar")], ["interrupted", txt("No salieron")], ["done", txt("Terminadas")], ["unknown", txt("Sin confirmar")]];
+const when = (iso: string | undefined) => iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString(local(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const SHOWN = 12;
 
 export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario" }) {
@@ -80,13 +80,13 @@ export default function LiveTaskBoard({ view }: { view: "trabajo" | "calendario"
         : !rows.length ? <div className="pz-empty"><h2>{txt("Todo tranquilo")}</h2><p>{txt("Cuando encargues algo a tu equipo, aquí verás cómo va.")}</p>{ask}</div>
         : !items.length ? <div className="pz-empty"><p>{txt("No encuentro nada con eso.")}</p></div>
         : view === "calendario" ? days.length ? <div className="cu-groups">{days.map((d) => (
-          <section className="cu-group" key={d.day}><h2>{new Date(d.entries[0]!.at).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</h2>
-            {d.entries.map((e) => row(e.item, `${new Date(e.at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}${e.elapsed ? txt(", ya pasó la hora") : ""}`))}</section>))}</div>
+          <section className="cu-group" key={d.day}><h2>{new Date(d.entries[0]!.at).toLocaleDateString(local(), { weekday: "long", day: "numeric", month: "long" })}</h2>
+            {d.entries.map((e) => row(e.item, `${new Date(e.at).toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" })}${e.elapsed ? txt(", ya pasó la hora") : ""}`))}</section>))}</div>
           : <div className="pz-empty"><h2>{txt("Nada programado")}</h2><p>{txt("Aquí salen los trabajos que tienen día y hora.")}</p></div>
         : <div className="cu-groups cu-board">{GROUPS.filter(([s]) => groups[s].length).map(([stage, name]) => { const all = groups[stage], list = open.includes(stage) ? all : all.slice(0, SHOWN); return (
           <section className="cu-group" key={stage}><h2>{name} <small>{all.length}</small></h2>{list.map((i) => row(i, when(i.updatedAt)))}
             {all.length > list.length && <div className="cu-more"><button type="button" className="pz-second" onClick={() => setOpen((o) => [...o, stage])}>{txt("Ver las")}{" "}{all.length}</button></div>}</section>); })}</div>}
-      {state !== "error" && <Acciones nombre={txt("tus tareas")} {...(talk ? { crear: { dice: "Encargar algo", haz: () => talk(txt("Quiero encargar un trabajo: ")) } } : {})} cosas={items.map((i) => ({ id: i.ref.id, nombre: i.title, detalle: [i.assignee?.name, workStatusLabel(i)].filter(Boolean).join(" · ") }))}
+      {state !== "error" && <Acciones nombre={txt("tus tareas")} {...(talk ? { crear: { dice: txt("Encargar algo"), haz: () => talk(txt("Quiero encargar un trabajo: ")) } } : {})} cosas={items.map((i) => ({ id: i.ref.id, nombre: i.title, detalle: [i.assignee?.name, workStatusLabel(i)].filter(Boolean).join(" · ") }))}
         {...(bridge ? { editar: (id: string) => bridge.openTask(id) } : {})} borrar={{ dice: txt("Cancelar la tarea"), vale: (id) => { const s = rows.find((t) => t.id === id)?.status ?? ""; return !["completed", "failed", "cancelled", "done"].includes(s); }, aviso: () => txt("Tu equipo deja de trabajar en ella. Lo que ya haya hecho se queda."), haz: async (id) => { await controlTask(id, "cancel"); refresh(true); } }}
           enviar={(id) => { const i = items.find((x) => x.ref.id === id)!; return { titulo: i.title, texto: txt("Tarea{de}. {estado}.", { de: i.assignee ? txt(" de {nombre}", { nombre: i.assignee.name }) : "", estado: workStatusLabel(i) }) }; }} />}
       {cursor && state !== "error" && rows.length > 0 && <div className="cu-more"><button type="button" className="pz-second" disabled={state === "loading"} onClick={() => setRequest((old) => ({ cursor, revision: old.revision + 1 }))}>{state === "loading" ? txt("Un momento…") : txt("Ver tareas más antiguas")}</button></div>}

@@ -35,7 +35,7 @@ export default function Neo({ piezas, onBack, onTaller }: { piezas: readonly Pie
   const linea = (n: NodoNeo, dice: string) => <button key={n.id} type="button" className="nx-linea" onClick={() => ve(n.id)}>{cara(n, 17)}<span><b>{n.nombre}</b><small>{dice}</small></span></button>;
   return (
     <Pantalla className="es-root pt-root nx-root">
-      <header className="nx-head"><button type="button" className="pz-round" onClick={() => camino.length > 1 ? setViaje(camino.slice(0, -1)) : onBack()} aria-label={camino.length > 1 ? "Volver a lo anterior" : "Volver"}><ArrowLeft size={21} /></button><h1>{txt("Neo")}</h1>
+      <header className="nx-head"><button type="button" className="pz-round" onClick={() => camino.length > 1 ? setViaje(camino.slice(0, -1)) : onBack()} aria-label={camino.length > 1 ? txt("Volver a lo anterior") : txt("Volver")}><ArrowLeft size={21} /></button><h1>{txt("Neo")}</h1>
         {aqui && <div className="nx-vistas" role="group" aria-label={txt("Cómo verlo")}>{VISTAS.map(([v, t]) => <button key={v} type="button" aria-pressed={v === vista} onClick={() => setVista(v)}>{t}</button>)}</div>}</header>
       <main className="nx-cielo">
         {!items && !mal && <p className="nx-vacio" role="status">{txt("Abriendo…")}</p>}
@@ -55,7 +55,7 @@ export default function Neo({ piezas, onBack, onTaller }: { piezas: readonly Pie
           {sinFicha.length > 0 && <button type="button" onClick={() => setFaltan(true)}>{sinFicha.length} {" "}{txt("sin ficha")}</button>}
           {aqui.clase === "archivo" && <button type="button" onClick={() => abre(aqui.id)}><PanelBottomOpen size={18} aria-hidden="true" />{txt("Abrir")}</button>}</div>}
         {mal && <p className="pz-error" role="alert">{mal} {!items && <button type="button" onClick={() => void carga()}><u>{txt("Probar otra vez")}</u></button>}</p>}
-        <Pedir hint="Pregunta a Neo" busy={ia.busy} onAsk={pregunta} onStop={ia.stop}>{dicho && <Hecho actions={<><button type="button" className="pz-second" onClick={() => setDicho(null)}>{txt("Cerrar")}</button></>}><p className="nx-dice">{dicho.respuesta}</p>{dicho.fuentes.length > 0 && <ul className="nx-fuentes" aria-label={txt("De dónde sale")}>{dicho.fuentes.map((f, i) => <li key={i}><button type="button" onClick={() => red.nodos.has(f.clave) ? ve(f.clave) : abre(f.clave)}><b>{f.nombre}</b><small>{f.dice}</small></button></li>)}</ul>}</Hecho>}</Pedir>
+        <Pedir hint={txt("Pregunta a Neo")} busy={ia.busy} onAsk={pregunta} onStop={ia.stop}>{dicho && <Hecho actions={<><button type="button" className="pz-second" onClick={() => setDicho(null)}>{txt("Cerrar")}</button></>}><p className="nx-dice">{dicho.respuesta}</p>{dicho.fuentes.length > 0 && <ul className="nx-fuentes" aria-label={txt("De dónde sale")}>{dicho.fuentes.map((f, i) => <li key={i}><button type="button" onClick={() => red.nodos.has(f.clave) ? ve(f.clave) : abre(f.clave)}><b>{f.nombre}</b><small>{f.dice}</small></button></li>)}</ul>}</Hecho>}</Pedir>
       </footer>
       {faltan && <Hoja title={txt("Sin ficha")} onClose={() => setFaltan(false)}><p className="pz-quiet">{txt("Neo aún no sabe con qué unirlos.")}</p><div className="pt-lista">{sinFicha.slice(0, 60).map((p) => <Tarjeta key={p.clave} pieza={p} onAbrir={(x) => { setFaltan(false); setEscribe(x); }} />)}</div></Hoja>}
       {abierta && <Ficha pieza={abierta} onClose={() => { setAbierta(null); void carga(); }} onTaller={onTaller} />}

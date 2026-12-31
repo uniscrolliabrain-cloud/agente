@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { type Gasto, type LineaGasto, type Periodo, readGasto } from "../api/motores";
 import { useSheet } from "../workspaces/agenda-v1/useSheet";
 
-const PERIODOS: { id: Periodo; name: string }[] = [{ id: "hoy", name: "Hoy" }, { id: "semana", name: "Semana" }, { id: "mes", name: "Mes" }];
+const PERIODOS: { id: Periodo; name: string }[] = [{ id: "hoy", name: txt("Hoy") }, { id: "semana", name: txt("Semana") }, { id: "mes", name: txt("Mes") }];
 const money = (n: number) => n > 0 && n < 0.01 ? txt("menos de 0,01 $") : `${n.toLocaleString(local(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 const cost = (l: LineaGasto) => l.usd === null ? txt("Sin precio") : l.usd === 0 ? txt("Gratis") : money(l.usd);
 const times = (n: number) => txtN(n, "{n} vez", "{n} veces");

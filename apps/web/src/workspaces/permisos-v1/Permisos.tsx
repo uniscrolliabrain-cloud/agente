@@ -10,7 +10,7 @@ import "./permisos.css";
 
 const nombre = (q: Quien) => q === "todos" ? "Todos" : q === "laia" ? "Laia" : personOf(q).name;
 const VALORES: readonly [Valor, string][] = [["si", txt("Sí")], ["preguntar", "Pregunta"], ["no", "No"]];
-const PIDE: Record<Operacion, string> = { ver: "ver", leer: "leer", memoria: "recordar", ficha: txt("escribir la ficha de"), crear: txt("crear algo en"), editar: "cambiar", organizar: txt("mover o renombrar"), papelera: txt("tirar a la papelera"), relacionar: txt("proponer conocimiento sobre"), borradores: txt("hacer un borrador de"), evaluar: "repasar", publicar: "publicar" };
+const PIDE: Record<Operacion, string> = { ver: txt("ver"), leer: txt("leer"), memoria: txt("recordar"), ficha: txt("escribir la ficha de"), crear: txt("crear algo en"), editar: txt("cambiar"), organizar: txt("mover o renombrar"), papelera: txt("tirar a la papelera"), relacionar: txt("proponer conocimiento sobre"), borradores: txt("hacer un borrador de"), evaluar: txt("repasar"), publicar: txt("publicar") };
 /** Lo que tiene sentido en cada sitio: a una foto de Conocimiento un agente no puede cambiarla ni tirarla. */
 export const operacionesEn = (en: string, carpeta: boolean, ajeno: boolean): Operacion[] => OPERACIONES.filter((op) => ajeno ? ["ver", "leer", "editar"].includes(op) : /^(?:empresa|coleccion)/.test(en) ? ["ver", "leer", "memoria", "ficha", "relacionar", "evaluar"].includes(op) || op === "crear" && en === "empresa" : op !== "crear" || carpeta);
 
@@ -47,7 +47,7 @@ export default function Permisos({ en, titulo, quien = "todos", onClose }: { en:
         <ul className="pm-lista">{ops.map((op) => { const e = efecto(op), p = porque(op); return <li key={op} data-espera={ocupado === op || ocupado === "todo" || undefined}><div><b id={`pm-${op}`}>{DICE[op].nombre}</b><small>{DICE[op].explica}</small></div><div className="pm-tres" role="radiogroup" aria-labelledby={`pm-${op}`} data-heredado={!dicho(op) || undefined}>{VALORES.filter(([v]) => v !== "preguntar" || DICE[op].pregunta).map(([v, t]) => <button key={v} type="button" role="radio" data-v={v} aria-checked={e.valor === v} disabled={ocupado !== null} onClick={() => void pon(op, { [op]: v })}>{t}</button>)}</div>{p && <em>{p}</em>}</li>; })}</ul>
         {propia && <label className="pz-field"><span>{txt("Lo dicho aquí vale hasta (vacío, siempre)")}</span><input type="date" value={reglas.find((r) => r.en === sitio && r.quien === q)?.hasta?.slice(0, 10) ?? ""} onChange={(e) => void pon("todo", {}, e.target.value ? new Date(`${e.target.value}T23:59:59`).toISOString() : null)} /></label>}
         {q !== "todos" && efecto("memoria").valor === "no" && ops.includes("memoria") && <p className="pz-quiet">{txt("La memoria es una para todo el equipo. Si")}{" "}{nombre(q)} {" "}{txt("no puede recordarlo, sale de ella: los demás tendrán que abrirlo para leerlo.")}</p>}
-        <p className="pz-quiet">{estado.ajeno && sitio === en ? txt("Es de otra persona: también cuentan sus permisos.") : ""}{txt("Compartir, publicar, firmar y borrar para siempre solo puedes hacerlo tú.")}</p>
+        <p className="pz-quiet">{estado.ajeno && sitio === en ? txt("Es de otra persona: también cuentan sus permisos.") + " " : ""}{txt("Compartir, publicar, firmar y borrar para siempre solo puedes hacerlo tú.")}</p>
       </>}
     </Hoja>
   );

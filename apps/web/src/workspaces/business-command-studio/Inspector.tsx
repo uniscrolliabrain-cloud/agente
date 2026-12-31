@@ -76,7 +76,7 @@ export default function Inspector({
   return (
     <aside className="bcs-inspector bcs-panel" aria-label={txt("Inspector contextual")}>
       <header>
-        <span className="bcs-eyebrow">{formOpen ? "CREAR Y ORGANIZAR" : "INSPECTOR · CONTEXTO"}</span>
+        <span className="bcs-eyebrow">{formOpen ? txt("CREAR Y ORGANIZAR") : txt("INSPECTOR · CONTEXTO")}</span>
         {formOpen ? (
           <button
             className="bcs-icon-button"
@@ -159,14 +159,14 @@ export default function Inspector({
             <label>
               {txt("Estado")}<select name="stage" defaultValue={editing ? item?.stage : "Pendiente"}>
                 {stages.map((s) => (
-                  <option key={s}>{txtDato(s)}</option>
+                  <option key={s} value={s}>{txtDato(s)}</option>
                 ))}
               </select>
             </label>
             <label>
               {txt("Prioridad")}<select name="priority" defaultValue={editing ? item?.priority : "Normal"}>
-                <option>{txt("Normal")}</option>
-                <option>{txt("Alta")}</option>
+                <option value="Normal">{txt("Normal")}</option>
+                <option value="Alta">{txt("Alta")}</option>
               </select>
             </label>
           </div>
@@ -242,7 +242,7 @@ export default function Inspector({
                 </div>
                 <div>
                   <dt>{txt("Prioridad")}</dt>
-                  <dd>{item.priority}</dd>
+                  <dd>{txtDato(item.priority)}</dd>
                 </div>
               </dl>
               <div className="bcs-output">
@@ -281,7 +281,7 @@ export default function Inspector({
           )}
           {!item && (
             <div className="bcs-related">
-              <span className="bcs-eyebrow">{txtN(related.length, "{n} actividad vinculada", "{n} actividades vinculadas")}</span>
+              <span className="bcs-eyebrow">{txtN(related.length, "{n} ACTIVIDAD VINCULADA", "{n} ACTIVIDADES VINCULADAS")}</span>
               {related.map((a) => (
                 <button
                   key={a.id}

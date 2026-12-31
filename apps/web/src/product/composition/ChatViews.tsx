@@ -1,6 +1,6 @@
 // VISTAS_CHAT_V1 - lo que enseña un profesional, dentro de la conversación y en grande.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { createPortal } from "react-dom";
 import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { giveOpinion, readTurnSources, type Opinion, type TurnSource, type TurnSources } from "../../api/turn-sources";
@@ -15,7 +15,7 @@ import { glance, viewsAfter } from "./chat-views-model";
 import "../../templates/templates.css";
 
 const noteOf = (v: ChatView) => ("note" in v.envelope.spec && v.envelope.spec.note) || "";
-const at = (v: ChatView) => new Date(v.envelope.generatedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+const at = (v: ChatView) => new Date(v.envelope.generatedAt).toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" });
 
 export function ViewSheet({ view, onClose }: { view: ChatView; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null), person = personOf(view.person), { spec } = view.envelope;
@@ -70,7 +70,7 @@ function Sources({ items }: { items: readonly TurnSource[] }) {
     <details className="vw-sources">
       <summary>{items.length === 1 ? txt("De dónde sale") : txt("De dónde sale ({total})", { total: items.length })}</summary>
       <ul>{items.map((s, i) => <li key={i}>{s.drive && bridge ? <button type="button" onClick={() => bridge.go("drive", s.drive)}>{s.title}</button> : <span>{s.title}</span>}
-        <small>{s.kind === "nota" ? txt("Nota") : txt("Documento")} {" "}{txt("del")}{" "}{new Date(s.at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</small></li>)}</ul>
+        <small>{s.kind === "nota" ? txt("Nota") : txt("Documento")} {" "}{txt("del")}{" "}{new Date(s.at).toLocaleDateString(local(), { day: "numeric", month: "long" })}</small></li>)}</ul>
     </details>
   );
 }

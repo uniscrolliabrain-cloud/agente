@@ -1,15 +1,15 @@
 // MEDIATECA_V1 - cliente de la mediateca y del buscador del patrimonio.
 import { apiFetch, captureSession, handleUnauthorized } from "./client";
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 
 export const COLLECTIONS = [
   { id: "videos", label: txt("Vídeos") },
   { id: "reels", label: "Reels" },
-  { id: "fotos", label: "Fotos" },
-  { id: "marca", label: "Marca" },
-  { id: "audio", label: "Audio" },
-  { id: "documentos", label: "Documentos" },
-  { id: "otros", label: "Otros" },
+  { id: "fotos", label: txt("Fotos") },
+  { id: "marca", label: txt("Marca") },
+  { id: "audio", label: txt("Audio") },
+  { id: "documentos", label: txt("Documentos") },
+  { id: "otros", label: txt("Otros") },
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number]["id"];
 
@@ -68,7 +68,7 @@ export function uploadMedia(file: File, collection: Collection | undefined, onPr
       try { body = JSON.parse(xhr.responseText); } catch { /* sin cuerpo */ }
       if (xhr.status >= 200 && xhr.status < 300 && body && typeof body === "object") { resolve(body as MediaItem); return; }
       const message = (body as { error?: unknown } | undefined)?.error;
-      reject(new Error(typeof message === "string" ? message : txt("No se ha podido subir el archivo")));
+      reject(new Error(typeof message === "string" ? txtDato(message) : txt("No se ha podido subir el archivo")));
     };
     xhr.onerror = () => reject(new Error(txt("Sin conexión con el servidor")));
     const form = new FormData();

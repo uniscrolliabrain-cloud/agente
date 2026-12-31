@@ -1,6 +1,6 @@
 // EL_LIBRO_V1 - el libro de Agntia: se busca, se navega por enlaces, se ve el código y se pregunta a LAIA. Leer no gasta.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { BookOpen, Bot, ChevronRight, ClipboardCheck, Code2, Compass, Download, FileText, Gamepad2, History, LayoutGrid, ListChecks, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { PARTES, type Entrada, type Indice, type Leida, type Parte, type ParteId } from "@agente/domain/libro";
 import { abreCodigo, abreIndice, abrePagina, abreParte, bajaEbook, buscaLibro } from "../../api/libro";
@@ -15,7 +15,7 @@ import "./libro.css";
 
 type Sitio = { en: "portada" } | { en: "parte"; id: ParteId; grupo?: string } | { en: "pagina"; id: string } | { en: "codigo"; ruta: string; desde: number };
 const DIBUJO: Record<ParteId, LucideIcon> = { empieza: Compass, apps: LayoutGrid, agentes: Bot, recetas: ListChecks, juego: Gamepad2, documentos: FileText, dentro: Code2, garantias: ShieldCheck, historia: History };
-const nombreDe = (id: ParteId) => PARTES.find((p) => p.id === id)!.titulo, cuantas = (n: number) => `${n.toLocaleString("es-ES")} ${n === 1 ? txt("página") : txt("páginas")}`;
+const nombreDe = (id: ParteId) => PARTES.find((p) => p.id === id)!.titulo, cuantas = (n: number) => `${n.toLocaleString(local())} ${n === 1 ? txt("página") : txt("páginas")}`;
 const ULTIMA = "agntia.libro.ultima";
 const recuerda = (p: Entrada) => { try { localStorage.setItem(ULTIMA, JSON.stringify({ id: p.id, titulo: p.titulo })); } catch { /* sin sitio: no pasa nada */ } };
 const ultima = (): { id: string; titulo: string } | null => { try { const v = JSON.parse(localStorage.getItem(ULTIMA) ?? "null") as { id?: unknown; titulo?: unknown } | null; return typeof v?.id === "string" && typeof v.titulo === "string" ? { id: v.id, titulo: v.titulo } : null; } catch { return null; } };
@@ -56,7 +56,7 @@ export default function Libro() {
           {sitio.en === "pagina" && <UnaPagina key={clave} id={sitio.id} abre={abre} ir={ir} titulo={setAqui} />}
           {sitio.en === "codigo" && <Codigo key={clave} ruta={sitio.ruta} desde={sitio.desde} abre={abre} />}
         </div>
-        {pregunta && sitio.en !== "codigo" && <Pedir hint="Pregunta a LAIA" busy={false} onStop={() => undefined} chips={[]} onAsk={pregunta} />}
+        {pregunta && sitio.en !== "codigo" && <Pedir hint={txt("Pregunta a LAIA")} busy={false} onStop={() => undefined} chips={[]} onAsk={pregunta} />}
       </div>
       {baja && <Bajar onClose={() => setBaja(false)} />}
     </Pantalla>
@@ -70,8 +70,8 @@ function Portada({ abre, ir }: { abre: (s: Sitio) => void; ir: (id: string) => v
   const { dato, mal, otra } = useLee<Indice>("indice", abreIndice), sigue = ultima(); if (mal) return <Mal que={mal} otra={otra} />; if (!dato) return <p className="pz-quiet" role="status">{txt("Abriendo el libro…")}</p>;
   return <>
     {sigue && <button type="button" className="lb-sigue" onClick={() => ir(sigue.id)}><span><small>{txt("Sigue leyendo")}</small><b>{sigue.titulo}</b></span><ChevronRight size={20} aria-hidden="true" /></button>}
-    <ul className="lb-lista" aria-label={txt("Partes del libro")}>{dato.partes.map((p) => { const D = DIBUJO[p.id]; return <li key={p.id} className="es-row"><button type="button" onClick={() => abre({ en: "parte", id: p.id })}><span className="es-icon"><D size={21} /></span><span><b>{p.titulo}</b><small>{p.que}</small></span></button><em>{p.paginas.toLocaleString("es-ES")}</em></li>; })}</ul>
-    <p className="lb-pie">{cuantas(dato.total)}{txt(". Al día del")}{" "}{new Date(dato.hecho).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}.</p>
+    <ul className="lb-lista" aria-label={txt("Partes del libro")}>{dato.partes.map((p) => { const D = DIBUJO[p.id]; return <li key={p.id} className="es-row"><button type="button" onClick={() => abre({ en: "parte", id: p.id })}><span className="es-icon"><D size={21} /></span><span><b>{p.titulo}</b><small>{p.que}</small></span></button><em>{p.paginas.toLocaleString(local())}</em></li>; })}</ul>
+    <p className="lb-pie">{cuantas(dato.total)}{txt(". Al día del")}{" "}{new Date(dato.hecho).toLocaleDateString(local(), { day: "numeric", month: "long", year: "numeric" })}.</p>
   </>;
 }
 function UnaParte({ id, grupo, abre, ir }: { id: ParteId; grupo?: string | undefined; abre: (s: Sitio) => void; ir: (id: string) => void }) {
@@ -83,7 +83,7 @@ function UnaParte({ id, grupo, abre, ir }: { id: ParteId; grupo?: string | undef
     {dato.paginas.length > 25 && <label className="es-search"><Search size={19} aria-hidden="true" /><input type="search" value={filtro} onChange={(e) => { setFiltro(e.target.value); setVer(150); }} placeholder={txt("Buscar en esta lista")} aria-label={txt("Buscar en esta lista")} /></label>}
     {(enteros ? dato.grupos.map((g) => g.nombre) : [""]).map((g) => { const suyas = (g ? salen.filter((p) => p.grupo === g) : salen).slice(0, ver); return suyas.length > 0 && <section key={g}>{g && <h2 className="lb-grupo">{g}</h2>}<ul className="lb-lista" aria-label={g || txt("Páginas")}>{suyas.map((p) => <Fila key={p.id} p={p} ir={ir} />)}</ul></section>; })}
     {!salen.length && <p className="pz-quiet" role="status">{txt("No hay nada con esas letras.")}</p>}
-    {!enteros && salen.length > ver && <button type="button" className="pz-second lb-mas" onClick={() => setVer((n) => n + 300)}>{txt("Ver más (")}{(salen.length - ver).toLocaleString("es-ES")})</button>}
+    {!enteros && salen.length > ver && <button type="button" className="pz-second lb-mas" onClick={() => setVer((n) => n + 300)}>{txt("Ver más (")}{(salen.length - ver).toLocaleString(local())})</button>}
   </>;
 }
 function UnaPagina({ id, abre, ir, titulo }: { id: string; abre: (s: Sitio) => void; ir: (id: string) => void; titulo: (t: string) => void }) {

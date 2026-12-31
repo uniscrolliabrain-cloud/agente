@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { ArrowLeft, RefreshCw, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { getRealWhatsAppConnection, listRealWhatsAppInbox, listRealWhatsAppDrafts, type WhatsAppDraft, type WhatsAppConnection, type WhatsAppInboxMessage } from "../../api/whatsapp";
 
@@ -10,7 +10,7 @@ const errorText=(_e:unknown)=>txt("No he podido consultar esta información.");
 // Un 503 de la conexión explica qué falta por configurar; el resto de errores no se enseñan en bruto.
 const connectionText=(e:unknown)=>e instanceof ApiError&&e.status===503?e.message:errorText(e);
 const label=(m:WhatsAppInboxMessage)=>m.from.startsWith("+")?m.from:/^\d+$/.test(m.from)?"+"+m.from:m.from;
-const date=(v:string)=>Number.isFinite(Date.parse(v))?new Date(v).toLocaleString("es-ES"):txt("Fecha no disponible");
+const date=(v:string)=>Number.isFinite(Date.parse(v))?new Date(v).toLocaleString(local()):txt("Fecha no disponible");
 
 
 /** Read-only pilot. Real messages never enter the local fixture state.

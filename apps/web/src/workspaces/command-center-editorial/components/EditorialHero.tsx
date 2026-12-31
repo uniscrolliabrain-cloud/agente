@@ -37,7 +37,7 @@ export function EditorialHero({
         <div className="cce-hero-identity">
           <BrandLockup markSize={30} />
           <div className="cce-chips">
-            <span className="cce-chip" title={`Empresa · ${tenantName}`}>
+            <span className="cce-chip" title={txt("Empresa · {empresa}", { empresa: tenantName })}>
               {txt("Empresa ·")}{" "}{tenantName}
             </span>
             <span className="cce-chip cce-chip--active" aria-current="page">{txt("Centro de mando")}</span>
@@ -58,9 +58,9 @@ export function EditorialHero({
             type="button"
             className="cce-icon-btn"
             onClick={() => { if (!refreshing) onRefresh(); }}
-            aria-label={refreshing ? "Actualizando" : "Actualizar"}
+            aria-label={refreshing ? txt("Actualizando") : txt("Actualizar")}
             aria-disabled={refreshing}
-            title={refreshing ? "Actualizando" : "Actualizar"}
+            title={refreshing ? txt("Actualizando") : txt("Actualizar")}
           >
             <RefreshCw size={16} className={refreshing ? "cce-spin" : undefined} aria-hidden="true" />
           </button>
@@ -75,7 +75,7 @@ export function EditorialHero({
             <>
               <span className="cce-dot">·</span>
               <span className="cce-updated-label">
-                {txt("Actualizado")}{" "}{updatedLabel === "ahora" ? txt("ahora") : `hace ${updatedLabel}`}
+                {txt("Actualizado")}{" "}{updatedLabel === "ahora" ? txt("ahora") : txt("hace {tiempo}", { tiempo: updatedLabel })}
               </span>
             </>
           ) : null}

@@ -182,6 +182,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - Conocimiento, tareas, equipo, analítica y Centro de mando salen en inglés con `?idioma=en`; los datos guardados se traducen solo al mostrarlos y en español no cambia nada.
 - La entrada, el regalo y los errores que manda el servidor salen en inglés con `?idioma=en`; las frases de error con variables se quedan en español de momento, y en español no cambia nada.
 - Ajustes tiene una fila discreta «Idioma» que cambia entre español e inglés y lo recuerda en este navegador.
+- Repaso del inglés: en español vuelve a salir igual que antes, los mensajes para clientes van siempre en español y la app del hijo también se puede traducir, con su propia voz.
 
 ### El juego abre siempre tu mundo
 

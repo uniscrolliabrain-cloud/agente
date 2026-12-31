@@ -2,6 +2,7 @@
 // ficha. En una sesion real se mapea lo que ya devuelven /api/company y
 // /api/agent/roles; los datos de ejemplo viven en ../demo/team.ts, que a su vez
 // toma las identidades de ../demo/fixtures.ts.
+import { txt } from "../../i18n";
 import type { AgentRole } from "../../api/agents";
 import type { CompanyOverview } from "../../api/company";
 
@@ -27,9 +28,9 @@ export interface TeamMember {
 }
 
 export const STATUS_LABEL: Record<TeamStatus, string> = {
-  disponible: "Disponible",
-  trabajando: "Trabajando",
-  pausa: "En pausa",
+  disponible: txt("Disponible"),
+  trabajando: txt("Trabajando"),
+  pausa: txt("En pausa"),
 };
 
 export function initialsOf(name: string): string {
@@ -47,7 +48,7 @@ export function initialsOf(name: string): string {
 const ROLE_LABEL: Record<string, string> = {
   owner: "Owner",
   admin: "Admin",
-  member: "Miembro",
+  member: txt("Miembro"),
 };
 
 const firstTask = (overview: CompanyOverview, predicate: (assignedTo?: string, owner?: string) => boolean) =>
@@ -66,7 +67,7 @@ export function teamFromOverview(overview: CompanyOverview, roles: AgentRole[]):
       role: ROLE_LABEL[member.role] ?? member.role,
       email: member.email,
       status: member.active ? "disponible" : "pausa",
-      work: work || "Sin trabajo en curso",
+      work: work || txt("Sin trabajo en curso"),
       activity: [],
       active: member.active,
     };
@@ -79,9 +80,9 @@ export function teamFromOverview(overview: CompanyOverview, roles: AgentRole[]):
       id: `agent-${agent.id}`,
       kind: "ai",
       name: agent.name,
-      role: "Agente IA",
+      role: txt("Agente IA"),
       status: agent.active ? "disponible" : "pausa",
-      work: work || role?.objetivo || "Sin trabajo en curso",
+      work: work || role?.objetivo || txt("Sin trabajo en curso"),
       activity: [],
       active: agent.active,
       ...(role
@@ -103,9 +104,9 @@ export function teamMemberFromRole(role: AgentRole): TeamMember {
     id: `agent-${role.id}`,
     kind: "ai",
     name: role.name,
-    role: "Agente IA",
+    role: txt("Agente IA"),
     status: role.active ? "disponible" : "pausa",
-    work: role.objetivo || "Sin trabajo en curso",
+    work: role.objetivo || txt("Sin trabajo en curso"),
     activity: [],
     active: role.active,
     objetivo: role.objetivo,

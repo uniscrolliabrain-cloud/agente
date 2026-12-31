@@ -8,7 +8,7 @@ import {useTeam} from "../../hooks/useTalkTo";
 import {personOf} from "../../workspaces/agenda-v1/model";
 import {apiFetch,captureSession,ApiError} from "../../api/client";
 import {projectCatalog,filterProcedures,type ProcedureCatalog} from "./catalog";
-const ESTADO={active:txt("Listo para usar"),inactive:"Apagado",unknown:txt("Sin confirmar")} as const;
+const ESTADO={active:txt("Listo para usar"),inactive:txt("Apagado"),unknown:txt("Sin confirmar")} as const;
 export function ProcedureLibrary(){
  const [session]=useState(captureSession);
  const [catalog,setCatalog]=useState<ProcedureCatalog|null>(null);

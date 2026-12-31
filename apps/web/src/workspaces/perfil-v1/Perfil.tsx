@@ -24,7 +24,7 @@ export default function Perfil() {
   useEffect(() => { const go = () => { sessionStorage.removeItem("agntia_perfil"); setOther(null); setTab("cuenta"); }; window.addEventListener("agntia:cuenta", go); return () => window.removeEventListener("agntia:cuenta", go); }, []);
   return (
     <Pantalla className="es-root">
-      <Cabecera title={other ? "Perfil" : TABS.find(([k]) => k === tab)![1]} star onBack={() => other ? setOther(null) : bridge?.go("today")} action={null} />
+      <Cabecera title={other ? txt("Perfil") : TABS.find(([k]) => k === tab)![1]} star onBack={() => other ? setOther(null) : bridge?.go("today")} action={null} />
       {!other && <nav className="es-tabs" aria-label={txt("Partes de tu perfil")}>{TABS.map(([k, label]) => <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => setTab(k)}>{label}</button>)}</nav>}
       {other ? <Pagina key={other} id={other} onPerson={setOther} /> : tab === "muro" ? <Muro write onPerson={setOther} /> : tab === "yo" ? <Pagina onPerson={setOther} /> : tab === "memoria" ? <Memoria /> : tab === "equipo" ? <Personas onPerson={setOther} /> : <div className="es-body"><Cuenta /></div>}
     </Pantalla>

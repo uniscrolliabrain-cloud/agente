@@ -217,7 +217,7 @@ export default function Asistente(props: Props) {
       ? <div className="asv-dot" data-state={state} role="status"><Mic size={15} aria-hidden="true" /><span>{state === "on" ? txt("Te escucho si me llamas") : state === "needs-touch" ? txt("Toca la pantalla y te escucho") : state === "loading" ? txt("Preparándome…") : txt("En pausa")}</span></div>
       : <section className="asv-card" data-phase={view.phase} aria-label={txt("Asistente")} aria-live="polite">
         <header><i className="asv-wave" aria-hidden="true"><b /><b /><b /><b /></i><strong>{name}</strong><span>{say}</span>
-          <button type="button" aria-label={view.phase === "answering" ? "Callar" : "Cerrar"} onClick={() => motor.current?.stop()}>{view.phase === "answering" ? <Square size={17} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}</button></header>
+          <button type="button" aria-label={view.phase === "answering" ? txt("Callar") : txt("Cerrar")} onClick={() => motor.current?.stop()}>{view.phase === "answering" ? <Square size={17} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}</button></header>
         {view.asked && <p className="asv-asked">{view.asked}</p>}
         {view.answer && <p className="asv-answer">{view.answer}</p>}
         {view.problem && <p className="asv-answer" role="alert">{view.problem}</p>}

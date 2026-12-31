@@ -1,6 +1,6 @@
 import { addDemoFile } from "../demo/fixtures";
 import { captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 
 export interface UploadedFile {
   id: string;
@@ -43,7 +43,7 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     assertCurrent();
-    throw new Error(typeof body?.error === "string" ? body.error : `Error ${res.status}`);
+    throw new Error(typeof body?.error === "string" ? txtDato(body.error) : `Error ${res.status}`);
   }
   return (await res.json().finally(assertCurrent)) as UploadedFile;
 }
@@ -92,7 +92,7 @@ export function uploadFileWithProgress(
       let detail = `Error ${xhr.status}`;
       try {
         const body = JSON.parse(xhr.responseText);
-        if (typeof body?.error === "string") detail = body.error;
+        if (typeof body?.error === "string") detail = txtDato(body.error);
       } catch { /* ignorar */ }
       reject(new Error(detail));
     };

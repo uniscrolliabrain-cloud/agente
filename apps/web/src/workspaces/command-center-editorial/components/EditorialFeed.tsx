@@ -13,7 +13,7 @@ import { taskToneClass } from "./task-presentation";
 function feedTime(iso: string): string {
   const value = relativeTime(iso);
   if (!value) return txt("sin fecha");
-  return value === "ahora" ? "ahora" : `hace ${value}`;
+  return value === "ahora" ? txt("ahora") : txt("hace {tiempo}", { tiempo: value });
 }
 
 

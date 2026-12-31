@@ -1,6 +1,6 @@
 // OPORTUNIDADES_V1 - los negocios que la empresa ha aceptado, listos para trabajar con Marcos.
 import { useEffect, useState } from "react";
-import { txt, txtN } from "../../i18n";
+import { txt, txtN, local } from "../../i18n";
 import { captureSession } from "../../api/client";
 import { findLeads, listLeads, webLink, type Lead } from "../../api/leads";
 import { useTalkTo } from "../../hooks/useTalkTo";
@@ -26,7 +26,7 @@ export default function LeadShelf({ query }: { query: string }) {
       <p className="pz-quiet">{found.length === 1 ? txt("1 oportunidad") : txtN(found.length, "{n} oportunidad", "{n} oportunidades")}</p>
       {found.slice(0, shown).map((l) => { const web = webLink(l.website), map = webLink(l.mapsUrl); return (
         <article className="cu-lead" key={l.ref}>
-          <div><b>{l.name}</b><span>{l.address}</span>{l.rating ? <span>{l.rating.toLocaleString("es-ES")} {" "}{txt("de 5")}{l.reviews ? txtN(l.reviews, " · {n} opinión", " · {n} opiniones") : ""}</span> : null}</div>
+          <div><b>{l.name}</b><span>{l.address}</span>{l.rating ? <span>{l.rating.toLocaleString(local())} {" "}{txt("de 5")}{l.reviews ? txtN(l.reviews, " · {n} opinión", " · {n} opiniones") : ""}</span> : null}</div>
           <div className="pz-wrap" role="group" aria-label={txt("Acciones de {nombre}", { nombre: l.name })}>
             {talk && <button type="button" className="pz-second" onClick={() => talk(txt("Ayúdame a preparar el primer contacto con {nombre}, en {direccion}{web}.", { nombre: l.name, direccion: l.address, web: web ? txt(". Su web es {web}", { web }) : txt(". No tiene web guardada") }))}>{txt("Preparar con Marcos")}</button>}
             {l.phone && <a className="pz-second" href={`tel:${l.phone.replace(/[^+\d]/g, "")}`}>{txt("Llamar")}</a>}

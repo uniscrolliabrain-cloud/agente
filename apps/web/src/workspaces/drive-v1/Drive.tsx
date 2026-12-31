@@ -16,7 +16,7 @@ import { envioDe } from "./enviar";
 import "../piel-v1/espacio.css";
 
 const Documento = lazy(() => import("./Documento")), LectorPdf = lazy(() => import("./LectorPdf"));
-const VIEWS: [DriveView, string][] = [["carpeta", "Mi Drive"], ["recientes", "Recientes"], ["compartidos", "Compartido conmigo"], ["destacados", "Destacados"], ["papelera", "Papelera"]];
+const VIEWS: [DriveView, string][] = [["carpeta", txt("Mi Drive")], ["recientes", txt("Recientes")], ["compartidos", txt("Compartido conmigo")], ["destacados", txt("Destacados")], ["papelera", txt("Papelera")]];
 /** Documentos y PDF tienen su propia entrada: la misma pantalla, solo con lo suyo y venga de la carpeta que venga. */
 export type Only = "documentos" | "pdf";
 type Up = { key: string; name: string; part: number; bad?: string; stop: () => void };
@@ -73,13 +73,13 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
   );
   return (
     <Pantalla className="es-root">
-      <Cabecera title={only === "pdf" ? "PDF" : only ? "Documentos" : "Drive"} star onBack={() => folder && data?.camino.length ? go("carpeta", data.camino.length > 1 ? { id: data.camino.at(-2)!.id, de: folder.de } : null) : bridge?.go("today")} action={null} />
+      <Cabecera title={only === "pdf" ? "PDF" : only ? txt("Documentos") : "Drive"} star onBack={() => folder && data?.camino.length ? go("carpeta", data.camino.length > 1 ? { id: data.camino.at(-2)!.id, de: folder.de } : null) : bridge?.go("today")} action={null} />
       {!only && <nav className="es-tabs" aria-label={txt("Partes de Drive")}>{VIEWS.map(([k, label]) => <button key={k} type="button" aria-current={view === k && !text.trim() ? "page" : undefined} onClick={() => go(k)}>{label}</button>)}</nav>}
       <div className="es-body">
         <label className="es-search"><Search size={19} aria-hidden="true" /><input value={text} onChange={(e) => setText(e.target.value)} placeholder={only === "pdf" ? txt("Buscar en tus PDF") : only ? txt("Buscar en tus documentos") : txt("Buscar en tus archivos")} aria-label={only === "pdf" ? txt("Buscar PDF") : only ? txt("Buscar documentos") : txt("Buscar en Drive")} enterKeyHint="search" />{text && <button type="button" aria-label={txt("Borrar la búsqueda")} onClick={() => setText("")}><X size={18} /></button>}</label>
         {path.length > 0 && <nav className="es-path" aria-label={txt("Dónde estás")}><button type="button" onClick={() => go(mine ? "carpeta" : "compartidos")}>{mine ? txt("Mi Drive") : txt("Compartido")}</button>{path.map((p) => <span key={p.id} style={{ display: "contents" }}><ChevronRight size={16} aria-hidden="true" /><button type="button" onClick={() => go("carpeta", { id: p.id, de: folder?.de })}>{p.name}</button></span>)}</nav>}
         {bad && <p className="pz-error" role="alert">{bad}</p>}
-        {ups.map((u) => <div className="es-up" key={u.key}>{u.name}{u.bad ? <small>{u.bad}</small> : <div className="es-bar" role="progressbar" aria-label={`Subiendo ${u.name}`} aria-valuenow={Math.round(u.part * 100)}><i style={{ width: `${Math.max(3, u.part * 100)}%` }} /></div>}<div className="pz-wrap"><button type="button" className="pz-second" onClick={() => u.bad ? setUps((all) => all.filter((x) => x.key !== u.key)) : u.stop()}>{u.bad ? txt("Quitar") : txt("Cancelar")}</button></div></div>)}
+        {ups.map((u) => <div className="es-up" key={u.key}>{u.name}{u.bad ? <small>{u.bad}</small> : <div className="es-bar" role="progressbar" aria-label={txt("Subiendo {nombre}", { nombre: u.name })} aria-valuenow={Math.round(u.part * 100)}><i style={{ width: `${Math.max(3, u.part * 100)}%` }} /></div>}<div className="pz-wrap"><button type="button" className="pz-second" onClick={() => u.bad ? setUps((all) => all.filter((x) => x.key !== u.key)) : u.stop()}>{u.bad ? txt("Quitar") : txt("Cancelar")}</button></div></div>)}
         {view === "papelera" && !text && items.length > 0 && <div className="pz-wrap"><button type="button" className="pz-second" data-danger onClick={() => setSheet({ do: "vaciar" })}><Trash2 size={17} /> {" "}{txt("Vaciar la papelera")}</button></div>}
         {items.map(row)}
         {!data && !bad && <p className="pz-quiet" role="status">{txt("Abriendo…")}</p>}
@@ -87,13 +87,13 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
         {data && view === "carpeta" && !folder && !text && <div className="es-space"><div className="es-bar"><i style={{ width: `${Math.min(100, Math.max(1, data.espacio.usado / data.espacio.total * 100))}%` }} /></div>{sizeOf(data.espacio.usado)} {" "}{txt("de")}{" "}{sizeOf(data.espacio.total)}</div>}
       </div>
       <input ref={pick} type="file" multiple hidden accept={only === "pdf" ? "application/pdf" : undefined} onChange={(e) => { const files = [...e.target.files ?? []]; e.target.value = ""; if (files.length) void upload(files); }} />
-      {mine && !only && <Pedir hint={txt("Pídele a la IA: busca, ordena…")} busy={ai.busy} onAsk={ask} onStop={ai.stop} chips={view === "carpeta" && items.length > 2 ? [txt("Ordena esto en carpetas"), "Busca mis facturas", txt("¿Qué subí esta semana?")] : []}>
+      {mine && !only && <Pedir hint={txt("Pídele a la IA: busca, ordena…")} busy={ai.busy} onAsk={ask} onStop={ai.stop} chips={view === "carpeta" && items.length > 2 ? [txt("Ordena esto en carpetas"), txt("Busca mis facturas"), txt("¿Qué subí esta semana?")] : []}>
         {told && <Hecho actions={told.plan ? <><button type="button" className="pz-main" disabled={busy} onClick={() => accept(told.plan!)}>{txt("Hazlo")}</button><button type="button" className="pz-second" onClick={() => setTold(null)}>{txt("No")}</button></> : <>{told.undo && <button type="button" className="pz-second" disabled={busy} onClick={() => undo(told.undo!)}><RotateCcw size={16} /> {" "}{txt("Deshacer")}</button>}<button type="button" className="pz-second" onClick={() => setTold(null)}>{txt("Vale")}</button></>}>
           {told.text}{told.plan && <ul>{told.plan.pasos.map((p, i) => <li key={i}>{p.dice}</li>)}</ul>}{!told.plan && told.items?.map(row)}
         </Hecho>}
       </Pedir>}
 
-      {data && !ai.busy && <Acciones nombre={only === "pdf" ? txt("tus PDF") : only ? txt("tus documentos") : "Drive"} {...(canAdd ? { crear: { dice: only === "documentos" ? "Documento nuevo" : "Añadir", haz: () => setSheet(only === "documentos" ? { do: "nombre", doc: true } : { do: "nuevo" }) } } : {})}
+      {data && !ai.busy && <Acciones nombre={only === "pdf" ? txt("tus PDF") : only ? txt("tus documentos") : "Drive"} {...(canAdd ? { crear: { dice: only === "documentos" ? txt("Documento nuevo") : txt("Añadir"), haz: () => setSheet(only === "documentos" ? { do: "nombre", doc: true } : { do: "nuevo" }) } } : {})}
         cosas={items.map((n) => ({ id: n.id, nombre: n.name, detalle: lineOf(n) }))}
         {...(mine ? { editar: (id: string) => { const n = items.find((x) => x.id === id); if (n) { if (n.kind === "documento" && !n.trashedAt) onOpen(n); else setSheet({ do: n.trashedAt ? "menu" : "nombre", item: n }); } },
           borrar: { aviso: () => view === "papelera" ? txt("Se borra para siempre y no se podrá recuperar.") : txt("Va a la papelera. Desde ahí puedes recuperarlo."), haz: async (id: string) => { if (view === "papelera") await eraseItem(id); else await changeItem(id, { papelera: true }); await load(); } } } : {})}
@@ -105,7 +105,7 @@ function Lista({ start, only, onOpen }: { start: DriveItem | null; only?: Only |
         <button type="button" onClick={() => bridge?.go("hojas")}><Sheet size={20} />{txt("Hoja de cálculo")}</button></>}
         <button type="button" onClick={() => setSheet({ do: "unir" })}><Layers size={20} />{txt("Unir varios PDF")}</button>
       </div></Hoja>}
-      {sheet?.do === "nombre" && <Nombre title={sheet.item ? "Cambiar el nombre" : sheet.doc ? "Documento nuevo" : "Carpeta nueva"} start={sheet.item?.name ?? ""} action={sheet.item ? "Guardar" : "Crear"} busy={busy} onClose={() => setSheet(null)} onDone={(name) => void act(async () => { if (sheet.item) await changeItem(sheet.item.id, { nombre: name }); else if (sheet.doc) onOpen(await createDoc(name, here)); else await createFolder(name, here); })} />}
+      {sheet?.do === "nombre" && <Nombre title={sheet.item ? txt("Cambiar el nombre") : sheet.doc ? txt("Documento nuevo") : txt("Carpeta nueva")} start={sheet.item?.name ?? ""} action={sheet.item ? txt("Guardar") : txt("Crear")} busy={busy} onClose={() => setSheet(null)} onDone={(name) => void act(async () => { if (sheet.item) await changeItem(sheet.item.id, { nombre: name }); else if (sheet.doc) onOpen(await createDoc(name, here)); else await createFolder(name, here); })} />}
       {sheet?.do === "compartir" && <Compartir item={sheet.item} onClose={() => setSheet(null)} onDone={() => { setSheet(null); void load(); }} />}
       {sheet?.do === "mover" && <Mover item={sheet.item} onClose={() => setSheet(null)} onPick={(to) => void act(() => changeItem(sheet.item.id, { carpeta: to }), { text: txt("«{nombre}» está en su sitio nuevo.", { nombre: sheet.item.name }), undo: [{ id: sheet.item.id, cambio: { parent: sheet.item.parent } }] })} />}
       {sheet?.do === "unir" && <Elegir title={txt("Unir PDF")} action={txt("Unir en este orden")} many accept={(n) => n.mime === "application/pdf"} onClose={() => setSheet(null)} onPick={(all) => void act(async () => { onOpen(await joinPdf(all.map((n) => n.id), freshName("PDF unido", data?.items.map((n) => n.name.replace(/\.pdf$/i, "")) ?? []), here)); })} />}

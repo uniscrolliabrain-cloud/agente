@@ -1,8 +1,9 @@
 // Vigila la traducción: que los textos salgan en su idioma y que ningún catálogo se quede a medias.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { mensaje, MODULOS } from "../src/workspaces/fichas-v1/modelo";
 import { cargaIdioma, idioma, local, txt, txtDato, txtN } from "../src/i18n/index.ts";
-import { catalogo, catalogos, compara, lee, pedidosDeLaWeb, type Pedido } from "../../../scripts/traduccion/comprueba.ts";
+import { catalogo, catalogos, compara, datosQueFaltan, lee, pedidosDeLaWeb, type Pedido } from "../../../scripts/traduccion/comprueba.ts";
 
 test("sin elegir idioma sale el español del código, con sus variables y plurales", async () => {
   await cargaIdioma();
@@ -25,7 +26,17 @@ test("la comprobación encuentra lo que falta, lo que sobra y lo mal puesto", ()
   const r = compara("en", p, { "Hola, {q}": "Hello", "{n} días": { other: "{n} days" }, Sobra: "Left over" });
   assert.equal(r.mal.length, 4); assert.deepEqual(r.faltan, { "tienda|Abierto": "" });
 });
+test("un dato traducido en un idioma tiene que estar en todos", () => {
+  const r = datosQueFaltan({ en: { "dato|Firmado": "Signed", Hoy: "Today" }, fr: { Hoy: "Aujourd’hui" } });
+  assert.deepEqual(r.faltan, { en: [], fr: ["dato|Firmado"] }); assert.equal(r.mal.length, 1);
+});
 test("todos los catálogos están completos", () => {
+  assert.deepEqual(datosQueFaltan(Object.fromEntries(catalogos().map((c) => [c, catalogo(c)]))).mal, []);
   const { pedidos, mal } = pedidosDeLaWeb(); assert.deepEqual(mal, []);
   for (const c of catalogos()) assert.deepEqual(compara(c, pedidos, catalogo(c)).mal, [], c);
+});
+test("lo que lee un cliente sale en español aunque la app esté en inglés", async () => {
+  await cargaIdioma("en");
+  const ficha = { nombre: "Reforma", estado: "Pendiente", datos: { importe: 1200, vence: "2027-01-15" } } as unknown as Parameters<typeof mensaje>[1];
+  assert.match(mensaje(MODULOS.cobros, ficha) ?? "", /^Hola: te recuerdo el pago de «Reforma», 1\.200\s€, para el 15 de enero\. Gracias\.$/);
 });

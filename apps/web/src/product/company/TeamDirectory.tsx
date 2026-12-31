@@ -48,7 +48,7 @@ export function TeamDirectory() {
           <h2 className="cu-title">{txt("Personas")}{" "}{humans.length > 0 && <small>{humans.length}</small>}</h2>
           {people === null ? <><p className="pz-error" role="alert">{txt("Ahora mismo no puedo leer las personas de tu empresa.")}</p>{retry}</>
             : !humans.length ? <p className="pz-quiet">{txt("Nadie coincide con eso.")}</p>
-            : humans.map((p) => <div className="es-row cu-still" key={refKey(p.ref)}><Foto name={p.name} size={44} /><span><b>{p.name}</b><small>{p.description}{p.enabled ? "" : txt("· cuenta apagada")}</small></span></div>)}
+            : humans.map((p) => <div className="es-row cu-still" key={refKey(p.ref)}><Foto name={p.name} size={44} /><span><b>{p.name}</b><small>{p.description}{p.enabled ? "" : " " + txt("· cuenta apagada")}</small></span></div>)}
           {bridge && <div className="cu-more"><button type="button" className="pz-second" onClick={() => bridge.go("chat")}><MessageCircle size={16} /> {" "}{txt("Hablar con tu equipo")}</button></div>}
         </>}
       </div>

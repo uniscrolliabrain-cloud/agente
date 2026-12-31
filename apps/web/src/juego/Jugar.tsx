@@ -1,13 +1,14 @@
 // Los juegos hechos con Agntia Code: la ventana cerrada donde se juegan, sus botones y los que salen en la portada.
 //
 // JUEGOS_MIOS_V1 - un juego lo escribe un modelo: corre en un marco sin sesión, sin internet y sin nada de la app.
+import { txt } from "../i18n";
 import { ChevronRight, Globe, Lock, Play, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { hazPublico, leeJuego, leeJuegoPublico, leeJuegos, vuelveAtras, type MisJuegos } from "../api/juego";
 import "./jugar.css";
 
-const dicho = (e: unknown) => e instanceof Error ? e.message : "No se ha podido.";
+const dicho = (e: unknown) => e instanceof Error ? e.message : txt("No se ha podido.", undefined, "juego");
 
 export function Jugar({ titulo, lee, cerrar, arregla }: { titulo: string; lee: () => Promise<string>; cerrar: () => void; /** Lleva el fallo al mensaje para Agntia Code. */ arregla?: (fallo: string) => void }) {
   const marco = useRef<HTMLIFrameElement>(null), volver = useRef<HTMLButtonElement>(null), cargas = useRef(0), trae = useRef(lee);
@@ -28,9 +29,9 @@ export function Jugar({ titulo, lee, cerrar, arregla }: { titulo: string; lee: (
   const carga = () => { cargas.current += 1; if (cargas.current > 2) cerrar(); };
   return createPortal(
     <div className="jj-ventana" role="dialog" aria-modal="true" aria-label={titulo}>
-      <header><strong>{titulo}</strong><button ref={volver} type="button" aria-label="Cerrar el juego" onClick={cerrar}><X size={22} /></button></header>
+      <header><strong>{titulo}</strong><button ref={volver} type="button" aria-label={txt("Cerrar el juego", undefined, "juego")} onClick={cerrar}><X size={22} /></button></header>
       {mal ? <p role="alert">{mal}</p> : <iframe ref={marco} title={titulo} src="/juego-marco" sandbox="allow-scripts allow-pointer-lock" referrerPolicy="no-referrer" onLoad={carga} />}
-      {fallo && <footer role="alert"><span>El juego ha fallado: {fallo}</span>{arregla && <button type="button" onClick={() => arregla(fallo)}>Pedir que lo arregle</button>}<button type="button" aria-label="Quitar aviso" onClick={() => setFallo("")}><X size={18} /></button></footer>}
+      {fallo && <footer role="alert"><span>{txt("El juego ha fallado: {fallo}", { fallo }, "juego")}</span>{arregla && <button type="button" onClick={() => arregla(fallo)}>{txt("Pedir que lo arregle", undefined, "juego")}</button>}<button type="button" aria-label={txt("Quitar aviso", undefined, "juego")} onClick={() => setFallo("")}><X size={18} /></button></footer>}
     </div>, document.body);
 }
 
@@ -43,12 +44,12 @@ export default function BarraJuego({ sesion, ocupado, escribe }: { sesion: strin
   const mio = datos?.mios.find((j) => j.sesion === sesion); if (!mio) return null;
   const haz = async (que: () => Promise<unknown>, bien: string) => { setYendo(true); setDice(""); try { await que(); await lee(); setDice(bien); } catch (e) { setDice(dicho(e)); } finally { setYendo(false); } };
   return <div className="jj-barra" role="group" aria-label={mio.titulo}>
-    <button type="button" data-si onClick={() => setJugando(true)}><Play size={17} fill="currentColor" aria-hidden="true" />Probar</button>
-    <button type="button" disabled={ocupado || yendo || mio.versiones < 2} onClick={() => void haz(() => vuelveAtras(sesion), "Ha vuelto a como estaba antes.")}><Undo2 size={17} aria-hidden="true" />Volver atrás</button>
-    <button type="button" aria-pressed={mio.publico} disabled={ocupado || yendo} onClick={() => void haz(() => hazPublico(sesion, !mio.publico), mio.publico ? "Ya solo lo ves tú." : "Ya lo ve quien tenga cuenta en El Mundo.")}>{mio.publico ? <Lock size={17} aria-hidden="true" /> : <Globe size={17} aria-hidden="true" />}{mio.publico ? "Hacer privado" : "Hacer público"}</button>
-    {mio.publico && !ocupado && <button type="button" disabled={yendo} onClick={() => void haz(() => hazPublico(sesion, true), "Los demás ya ven esta versión.")}>Publicar esta versión</button>}
+    <button type="button" data-si onClick={() => setJugando(true)}><Play size={17} fill="currentColor" aria-hidden="true" />{txt("Probar", undefined, "juego")}</button>
+    <button type="button" disabled={ocupado || yendo || mio.versiones < 2} onClick={() => void haz(() => vuelveAtras(sesion), txt("Ha vuelto a como estaba antes.", undefined, "juego"))}><Undo2 size={17} aria-hidden="true" />{txt("Volver atrás", undefined, "juego")}</button>
+    <button type="button" aria-pressed={mio.publico} disabled={ocupado || yendo} onClick={() => void haz(() => hazPublico(sesion, !mio.publico), mio.publico ? txt("Ya solo lo ves tú.", undefined, "juego") : txt("Ya lo ve quien tenga cuenta en El Mundo.", undefined, "juego"))}>{mio.publico ? <Lock size={17} aria-hidden="true" /> : <Globe size={17} aria-hidden="true" />}{mio.publico ? txt("Hacer privado", undefined, "juego") : txt("Hacer público", undefined, "juego")}</button>
+    {mio.publico && !ocupado && <button type="button" disabled={yendo} onClick={() => void haz(() => hazPublico(sesion, true), txt("Los demás ya ven esta versión.", undefined, "juego"))}>{txt("Publicar esta versión", undefined, "juego")}</button>}
     {dice && <small role="status">{dice}</small>}
-    {jugando && <Jugar titulo={mio.titulo} lee={() => leeJuego(sesion)} cerrar={cierra} arregla={(f) => { setJugando(false); escribe(`Al probar el juego sale este fallo: ${f}. Arréglalo.`); }} />}
+    {jugando && <Jugar titulo={mio.titulo} lee={() => leeJuego(sesion)} cerrar={cierra} arregla={(f) => { setJugando(false); escribe(txt("Al probar el juego sale este fallo: {fallo}. Arréglalo.", { fallo: f }, "juego")); }} />}
   </div>;
 }
 
@@ -59,9 +60,9 @@ export function JuegosDelMundo() {
   const cierra = useCallback(() => setAbierto(null), []);
   if (!datos || !datos.mios.length && !datos.publicos.length) return null;
   const fila = (clave: string, titulo: string, de: string, lee: () => Promise<string>) => <button key={clave} type="button" className="jg-fila" onClick={() => setAbierto({ titulo, lee })}><span><b>{titulo}</b><small>{de}</small></span><ChevronRight size={18} aria-hidden="true" /></button>;
-  return <section className="jg-hoy jg-dentro"><header><h2>Juegos hechos aquí</h2></header>
-    {datos.mios.map((j) => fila(j.sesion, j.titulo, j.publico ? "Tuyo · público" : "Tuyo · solo lo ves tú", () => leeJuego(j.sesion)))}
-    {datos.publicos.map((j) => fila(j.id, j.titulo, `De ${j.de.split(" ")[0]}`, () => leeJuegoPublico(j.id)))}
+  return <section className="jg-hoy jg-dentro"><header><h2>{txt("Juegos hechos aquí", undefined, "juego")}</h2></header>
+    {datos.mios.map((j) => fila(j.sesion, j.titulo, j.publico ? txt("Tuyo · público", undefined, "juego") : txt("Tuyo · solo lo ves tú", undefined, "juego"), () => leeJuego(j.sesion)))}
+    {datos.publicos.map((j) => fila(j.id, j.titulo, txt("De {nombre}", { nombre: j.de.split(" ")[0]! }, "juego"), () => leeJuegoPublico(j.id)))}
     {abierto && <Jugar titulo={abierto.titulo} lee={abierto.lee} cerrar={cierra} />}
   </section>;
 }

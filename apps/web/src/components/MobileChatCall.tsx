@@ -87,7 +87,7 @@ export default function MobileChatCall({ mode, initialReport, onReport, onClose,
             <span>{finished ? txt("Sesión finalizada") : txt("En curso · {tiempo}", { tiempo: time })}</span>
           </div>
         </div>
-        <button type="button" aria-label={finished ? "Ampliar informe" : "Ampliar llamada"} onClick={() => {
+        <button type="button" aria-label={finished ? txt("Ampliar informe") : txt("Ampliar llamada")} onClick={() => {
           onExpand?.();
           headingRef.current?.focus({ preventScroll: true });
         }}><Maximize2 size={18} aria-hidden="true" /></button>

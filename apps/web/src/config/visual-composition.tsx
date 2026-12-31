@@ -1,3 +1,4 @@
+import { txt } from "../i18n";
 import { MODULO_IDS, type ModuloId } from "@agente/domain/fichas";
 import { MODELO_APP_IDS, type ModeloAppId } from "@agente/domain/modelos-chat";
 import type { CanonicalCodeChatProps } from "../workspaces/code-v1/components/CanonicalCodeChat";
@@ -25,7 +26,7 @@ const ObservabilityApp = lazy(() => import("../workspaces/observability-v1/Obser
 function View({ children }: { children: ReactNode }) {
   return (
     <Suspense
-      fallback={<p style={{ padding: 24, color: "var(--text-2, #6b7280)" }}>Preparando la vista…</p>}
+      fallback={<p style={{ padding: 24, color: "var(--text-2, #6b7280)" }}>{txt("Preparando la vista…")}</p>}
     >
       {children}
     </Suspense>

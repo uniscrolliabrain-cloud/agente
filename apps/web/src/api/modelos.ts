@@ -2,7 +2,7 @@
 import type { AjustesModelo, ChatModelo, MensajeChat, ModeloAppId, ProyectoModelo, VistaModelo } from "@agente/domain/modelos-chat";
 import { demoDecir } from "../demo/modelos";
 import { ApiError, apiFetch, captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 
 const at = (app: ModeloAppId, rest = "") => `/api/modelos/${app}${rest}`;
 export const readModelo = (app: ModeloAppId, signal?: AbortSignal) => apiFetch<VistaModelo>(at(app), { signal });
@@ -24,7 +24,7 @@ export async function decir(app: ModeloAppId, body: Envio, paso: (p: Paso) => vo
   const res = await fetch(at(app, "/decir"), { method: "POST", signal, cache: "no-store", redirect: "error", body: JSON.stringify(body), headers: { "Content-Type": "application/json", Accept: "text/event-stream", Authorization: `Bearer ${session.token}`, "X-Tenant-Id": session.tenantId } });
   assertCurrent();
   if (res.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sesión expirada")); }
-  if (!res.ok || !res.body) { const said = await res.json().catch(() => null) as { error?: string } | null; throw new ApiError(res.status, said?.error || txt("No ha contestado. Prueba otra vez.")); }
+  if (!res.ok || !res.body) { const said = await res.json().catch(() => null) as { error?: string } | null; throw new ApiError(res.status, (said?.error && txtDato(said.error)) || txt("No ha contestado. Prueba otra vez.")); }
   const reader = res.body.getReader(), decoder = new TextDecoder(); let buf = "", end = false;
   try {
     while (!end) {

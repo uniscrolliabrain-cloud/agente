@@ -9,9 +9,9 @@ import {Hoja} from "../piel-v1/Piel";
 import {projectKnowledge,projectSources} from "../../product/knowledge/projection";
 import {searchLibrary,sourceSummary} from "../../product/knowledge/library";
 import {validateList,validateDetail,validRef,type MemoryKind,type Ref,type Detail} from "./knowledge-read-model";
-const CLASES:Record<MemoryKind,[string,string]>={semantic:["Datos",txt("Todavía no hay datos guardados.")],episodic:[txt("Lo que ha pasado"),txt("Todavía no hay nada apuntado.")],procedural:[txt("Cómo se hace"),txt("Todavía no hay maneras de trabajar guardadas.")],autobiographical:[txt("Su historia"),txt("Todavía no hay nada de su historia.")],working:["Ahora mismo",txt("No tienen nada entre manos apuntado.")]};
+const CLASES:Record<MemoryKind,[string,string]>={semantic:[txt("Datos"),txt("Todavía no hay datos guardados.")],episodic:[txt("Lo que ha pasado"),txt("Todavía no hay nada apuntado.")],procedural:[txt("Cómo se hace"),txt("Todavía no hay maneras de trabajar guardadas.")],autobiographical:[txt("Su historia"),txt("Todavía no hay nada de su historia.")],working:[txt("Ahora mismo"),txt("No tienen nada entre manos apuntado.")]};
 /** Cuánto hay que fiarse, dicho para una persona. */
-const SEGURO:Record<string,string>={reported_fact:"Alguien lo dijo",inference:txt("Lo ha deducido tu equipo"),hypothesis:txt("Es una suposición"),contradicted:txt("Se ha desmentido"),verified_fact:"Comprobado"};
+const SEGURO:Record<string,string>={reported_fact:txt("Alguien lo dijo"),inference:txt("Lo ha deducido tu equipo"),hypothesis:txt("Es una suposición"),contradicted:txt("Se ha desmentido"),verified_fact:txt("Comprobado")};
 export default function RealKnowledge(){
  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
  return <ScopedKnowledge key={revision}/>;
@@ -59,7 +59,7 @@ function ScopedKnowledge(){
  {partial&&!loading&&!error&&rows.length>0&&<p className="cu-foot">{txt("Aquí salen")}{" "}{rows.length}{txt(". Puede haber más guardado: pregúntaselo a tu equipo en el chat.")}</p>}
  {selected&&<Hoja title={selected.title} onClose={()=>{setSelected(null);setDetail(null);}}>{detailError?<p className="pz-error" role="alert">{detailError}</p>:!open?<p className="pz-quiet" role="status">{txt("Abriendo…")}</p>:<>
   <div className="cu-part"><p style={{whiteSpace:"pre-wrap"}}>{open.said??(/^[[{]/.test(open.body)?txt("Este recuerdo no tiene un texto que se pueda leer."):open.body)}</p></div>
-  <p className="pz-quiet">{SEGURO[open.epistemic]??txt("Sin confirmar")}.{sources?txtN(sources, " Se apoya en una fuente.", " Se apoya en {n} fuentes."):""}{open.runtimeOutcome?txt("Cuenta cómo acabó un trabajo, no que el objetivo se haya cumplido."):""}</p>
+  <p className="pz-quiet">{SEGURO[open.epistemic]??txt("Sin confirmar")}.{sources?txtN(sources, " Se apoya en una fuente.", " Se apoya en {n} fuentes."):""}{open.runtimeOutcome?" " + txt("Cuenta cómo acabó un trabajo, no que el objetivo se haya cumplido."):""}</p>
   <StudyPanel key={open.id+":"+open.revision} root={{id:open.id,revision:open.revision,kind:"memory"}}/></>}</Hoja>}
  </section>;
 }

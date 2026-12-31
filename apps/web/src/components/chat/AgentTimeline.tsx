@@ -3,7 +3,7 @@
 // CHAT_NUEVO_V1 - sale plegado: un chat nuevo está limpio y lo anterior se abre con un toque.
 // UN_CHAT_POR_AGENTE_V1 - solo lee. Renombrar, mover o borrar actúa sobre la conversación entera, como siempre.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { ChevronDown, History } from "lucide-react";
 import { piecesOf, type ChatAgent, type Piece } from "../../../../../packages/domain/src/agent-timeline";
 import { captureSession } from "../../api/client";
@@ -22,10 +22,10 @@ export interface TimelineActions {
 const SHOWN = 3;
 export function dayOf(iso: string, now = new Date()): string {
   const at = new Date(iso), start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), days = Math.round((start(now) - start(at)) / 86_400_000);
-  const hour = at.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-  if (days === 0) return `Hoy, ${hour}`;
-  if (days === 1) return `Ayer, ${hour}`;
-  return at.toLocaleDateString("es-ES", { day: "numeric", month: "long", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  const hour = at.toLocaleTimeString(local(), { hour: "2-digit", minute: "2-digit" });
+  if (days === 0) return txt("Hoy, {hora}", { hora: hour });
+  if (days === 1) return txt("Ayer, {hora}", { hora: hour });
+  return at.toLocaleDateString(local(), { day: "numeric", month: "long", ...(at.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
 function Reading({ piece }: { piece: Piece }) {

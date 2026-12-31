@@ -1,7 +1,7 @@
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
 import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, isPersonalBrowser, setSession, bindSessionTenant } from "./client";
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 
 export interface AuthUser {
   id: string;
@@ -46,7 +46,7 @@ export function takeFirstTime(): string | null {
 export const inviteToken = () => new URLSearchParams(window.location.hash.slice(1)).get("estrenar") ?? "";
 export async function readInvitation(token: string): Promise<{ direccion: string; nombre: string }> {
   const res = await fetch("/api/auth/agntia/enlace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }), body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof body?.error === "string" ? body.error : txt("No se ha podido comprobar el enlace"));
+  if (!res.ok) throw new Error(typeof body?.error === "string" ? txtDato(body.error) : txt("No se ha podido comprobar el enlace"));
   return body;
 }
 export async function acceptInvitation(token: string, clave: string): Promise<LoginResponse> {
@@ -79,7 +79,7 @@ async function startLogin(path: string, request: RequestInit, personal = false):
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(
-      typeof body?.error === "string" ? body.error : txt("Email o contrasena incorrectos"),
+      typeof body?.error === "string" ? txtDato(body.error) : txt("Email o contrasena incorrectos"),
     );
   }
   const data = (await res.json()) as LoginResponse;

@@ -112,7 +112,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
           </button>
           <button
             className="bcs-icon-button"
-            aria-label={zoom ? "Reducir timeline" : "Ampliar timeline"}
+            aria-label={zoom ? txt("Reducir timeline") : txt("Ampliar timeline")}
             onClick={() => setZoom((v) => !v)}
           >
             {zoom ? <ZoomOut size={17} /> : <ZoomIn size={17} />}
@@ -261,7 +261,7 @@ export default function Timeline({ state, dispatch }: { state: StudioState; disp
       <footer className="bcs-transport">
         <button
           className="bcs-play-button"
-          aria-label={state.playing ? "Pausar jornada" : "Reproducir jornada"}
+          aria-label={state.playing ? txt("Pausar jornada") : txt("Reproducir jornada")}
           onClick={() => dispatch({ type: "play" })}
         >
           {state.playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}

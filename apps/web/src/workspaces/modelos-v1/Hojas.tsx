@@ -1,6 +1,6 @@
 // MODELOS_CHAT_V1 - la lista de chats y proyectos de un modelo, y la ventana de sus ajustes.
 import { useState } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { ChevronLeft, FolderPlus, Folder, MoreHorizontal, Pin, SquarePen } from "lucide-react";
 import { type AjustesModelo, type AppModelo, type Calor, type ChatModelo, type Esfuerzo, type Largo, NIVELES, type ProyectoModelo, type VistaModelo } from "@agente/domain/modelos-chat";
 import { addProyecto, dropChat, dropChats, dropProyecto, readChat, setChat, setProyecto } from "../../api/modelos";
@@ -10,13 +10,13 @@ import { Hoja } from "../piel-v1/Piel";
 const llano = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function dia(at: string): string {
   const d = new Date(at), hoy = new Date(); d.setHours(0, 0, 0, 0); hoy.setHours(0, 0, 0, 0);
-  const n = Math.round((hoy.getTime() - d.getTime()) / 86_400_000); return n <= 0 ? "Hoy" : n === 1 ? "Ayer" : n < 7 ? txt("Esta semana") : n < 31 ? txt("Este mes") : "Antes";
+  const n = Math.round((hoy.getTime() - d.getTime()) / 86_400_000); return n <= 0 ? txt("Hoy") : n === 1 ? txt("Ayer") : n < 7 ? txt("Esta semana") : n < 31 ? txt("Este mes") : txt("Antes");
 }
 interface ListaProps { app: AppModelo; vista: VistaModelo; abierto?: string | undefined; proyecto: string | null; onChat: (c: ChatModelo) => void; onNuevo: (proyecto: string | null) => void; onCambio: () => Promise<unknown>; onBorrado: (chat: string | null) => void; onMovido: (c: ChatModelo) => void; enHoja?: boolean; onClose?: () => void }
 export function Lista(p: ListaProps) {
   const { app, vista } = p, [busca, setBusca] = useState(""), [dentro, setDentro] = useState<string | null>(p.proyecto), [mas, setMas] = useState<ChatModelo | null>(null), [edita, setEdita] = useState<ProyectoModelo | "nuevo" | null>(null);
   const este = vista.proyectos.find((x) => x.id === dentro), q = llano(busca.trim());
-  const chats = vista.chats.filter((c) => (!este || c.proyecto === este.id) && llano(c.titulo).includes(q)), fijos = chats.filter((c) => c.fijado), grupos = new Map<string, ChatModelo[]>(fijos.length ? [["Fijados", fijos]] : []);
+  const chats = vista.chats.filter((c) => (!este || c.proyecto === este.id) && llano(c.titulo).includes(q)), fijos = chats.filter((c) => c.fijado), grupos = new Map<string, ChatModelo[]>(fijos.length ? [[txt("Fijados"), fijos]] : []);
   for (const c of chats) if (!c.fijado) { const d = dia(c.at); grupos.set(d, [...(grupos.get(d) ?? []), c]); }
   const body = <div className="mc-list">
     {este ? <div className="mc-row"><button type="button" className="mc-open" onClick={() => setDentro(null)}><ChevronLeft size={18} aria-hidden="true" /><b>{este.nombre}</b></button><button type="button" className="es-more" aria-label={txt("Opciones del proyecto {nombre}", { nombre: este.nombre })} onClick={() => setEdita(este)}><MoreHorizontal size={19} /></button></div> : null}
@@ -60,8 +60,8 @@ function EditaProyecto({ app, proyecto, onClose, onDone }: { app: AppModelo; pro
     {proyecto && <>{seguro && <p>{txt("Se quita el proyecto. Sus chats se quedan en la lista.")}</p>}<div className="pz-wrap"><button type="button" className="pz-second" data-danger disabled={busy} onClick={() => { if (!seguro) setSeguro(true); else void hacer(async () => { await dropProyecto(app.id, proyecto.id); await onDone(null); }); }}>{seguro ? txt("Sí, quitar") : txt("Quitar el proyecto")}</button></div></>}
   </Hoja>;
 }
-const ESFUERZOS: readonly [Esfuerzo, string][] = [["rapido", txt("Rápido")], ["normal", "Normal"], ["fondo", "A fondo"]], LARGOS: readonly [Largo, string][] = [["corto", "Cortas"], ["normal", "Normales"], ["largo", "Largas"]], CALORES: readonly [Calor, string][] = [["preciso", "Preciso"], ["normal", "Normal"], ["creativo", "Creativo"]];
-export const dinero = (usd: number) => usd > 0 && usd < 0.01 ? txt("menos de 0,01 $") : `${usd.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+const ESFUERZOS: readonly [Esfuerzo, string][] = [["rapido", txt("Rápido")], ["normal", txt("Normal")], ["fondo", txt("A fondo")]], LARGOS: readonly [Largo, string][] = [["corto", txt("Cortas")], ["normal", txt("Normales")], ["largo", txt("Largas")]], CALORES: readonly [Calor, string][] = [["preciso", txt("Preciso")], ["normal", txt("Normal")], ["creativo", txt("Creativo")]];
+export const dinero = (usd: number) => usd > 0 && usd < 0.01 ? txt("menos de 0,01 $") : `${usd.toLocaleString(local(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 export function Ajustes({ app, vista, onAjusta, onClose, onVacio }: { app: AppModelo; vista: VistaModelo; onAjusta: (a: Partial<AjustesModelo>) => Promise<void>; onClose: () => void; onVacio: () => void }) {
   const a = vista.ajustes, modelo = vista.modelos.find((m) => m.id === a.modelo), [dice, setDice] = useState(a.instrucciones), [seguro, setSeguro] = useState(false), { busy, bad, hacer } = useHacer(), [bajando, setBajando] = useState(false), [malo, setMalo] = useState("");
   const elige = <T extends string>(name: string, all: readonly (readonly [T, string])[], now: T, set: (v: T) => void) => <div className="mc-set" role="group" aria-label={name}><h3>{name}</h3><div className="pz-wrap">{all.map(([v, label]) => <button key={v} type="button" className="pz-second" aria-pressed={v === now} onClick={() => set(v)}>{label}</button>)}</div></div>;
@@ -77,7 +77,7 @@ export function Ajustes({ app, vista, onAjusta, onClose, onVacio }: { app: AppMo
     <div className="mc-set" role="radiogroup" aria-label={txt("Modelo")}><h3>{txt("Modelo")}</h3><div>{vista.modelos.map((m) => <button key={m.id} type="button" role="radio" aria-checked={m.id === a.modelo} className="mc-model" onClick={() => void onAjusta({ modelo: m.id })}><i aria-hidden="true" /><span><b>{m.nombre}</b><small>{m.nota}</small></span><em data-nivel={m.nivel}>{NIVELES[m.nivel]}</em></button>)}{!vista.modelos.length && <p className="pz-quiet">{txt("Falta su llave en el servidor.")}</p>}</div>
       {modelo?.nivel === "gratis" && !modelo.id.startsWith("casa/") && <p className="pz-quiet">{txt("Los gratis pueden guardar lo que escribas para aprender. No les cuentes nada privado.")}</p>}</div>
     {elige(txt("Cuánto piensa"), ESFUERZOS, a.esfuerzo, (esfuerzo) => void onAjusta({ esfuerzo }))}
-    {elige("Respuestas", LARGOS, a.largo, (largo) => void onAjusta({ largo }))}
+    {elige(txt("Respuestas"), LARGOS, a.largo, (largo) => void onAjusta({ largo }))}
     {modelo?.calor && elige(txt("Forma de contestar"), CALORES, a.calor, (calor) => void onAjusta({ calor }))}
     <label className="pz-field"><span>{txt("Qué debe saber de ti y cómo quieres que te hable")}</span><textarea rows={4} maxLength={4000} value={dice} onChange={(e) => setDice(e.target.value)} /></label>
     {dice.trim() !== a.instrucciones && <button type="button" className="pz-main" onClick={() => void onAjusta({ instrucciones: dice.trim() })}>{txt("Guardar")}</button>}

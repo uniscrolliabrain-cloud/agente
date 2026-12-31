@@ -1,7 +1,7 @@
 // CALLS_V1 - llamadas con los profesionales. Las llaves viven en el servidor.
 import { serverTimes, type ServerTimes } from "../lib/call-timing";
 import { apiFetch, ApiError, captureSession, handleUnauthorized } from "./client";
-import { txt } from "../i18n";
+import { txt, txtDato } from "../i18n";
 
 export interface CallPick { id: string; name: string }
 /** De quién es la voz: de este servidor (VOZ_PROPIA_V1) o de un modelo de pago (VOZ_MODELOS_V1). */
@@ -57,7 +57,7 @@ async function send(path: string, body: BodyInit, type: string, signal: AbortSig
   assertCurrent();
   if (response.status === 401) { handleUnauthorized(); throw new ApiError(401, txt("Sesión expirada")); }
   if (response.ok && response.headers.get("X-Tenant-Id") !== session.tenantId) { await response.body?.cancel(); throw new ApiError(409, txt("Respuesta de empresa no verificada")); }
-  if (!response.ok) throw new ApiError(response.status, ((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? txt("No se pudo completar."));
+  if (!response.ok) throw new ApiError(response.status, txtDato(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "") || txt("No se pudo completar."));
   return response;
 }
 export async function speech(agent: string, text: string, rate: 16000 | 24000, signal: AbortSignal, onTimes?: (times: ServerTimes) => void): Promise<ReadableStream<Uint8Array>> {

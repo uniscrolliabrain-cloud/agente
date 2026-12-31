@@ -18,7 +18,7 @@ const TYPE_ICON: Record<string, string> = {
 
 /** Nunca se enseña el nombre interno: lo desconocido es un aviso. */
 const TYPE_LABEL: Record<string, string> = {
-  "task-done": "Terminados", review: "Por revisar", input: "Te preguntan", escalate: "Urgentes", "watch-error": "Problemas",
+  "task-done": txt("Terminados"), review: txt("Por revisar"), input: txt("Te preguntan"), escalate: txt("Urgentes"), "watch-error": txt("Problemas"),
 };
 
 export default function NotificationsDropdown() {

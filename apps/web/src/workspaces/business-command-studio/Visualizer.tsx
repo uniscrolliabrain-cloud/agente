@@ -71,7 +71,7 @@ export default function Visualizer({
     return (
       <div className="bcs-kanban" aria-label={txt("Tablero de actividades ACME")}>
         {stages.map((stage) => (
-          <section className="bcs-column" key={txtDato(stage)} data-stage={txtDato(stage)}>
+          <section className="bcs-column" key={stage} data-stage={stage}>
             <h3>
               <span className="bcs-stage-dot" />
               {txtDato(stage)}

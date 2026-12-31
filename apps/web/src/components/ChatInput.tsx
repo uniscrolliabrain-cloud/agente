@@ -356,7 +356,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, h
         )}
       </div>
       {!multimodal && <p id={availabilityId} className="v2-composer-availability">
-        {txt("Próximamente: voz bidireccional y vídeo.")}{!SpeechRecognition && txt("Dictado no disponible.")}
+        {txt("Próximamente: voz bidireccional y vídeo.")}{!SpeechRecognition && " " + txt("Dictado no disponible.")}
       </p>}
       {!multimodal && dictationError && <p className="v2-composer-availability" role="status">{txt("No se pudo iniciar el dictado.")}</p>}
     </div>

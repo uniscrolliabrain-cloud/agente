@@ -12,7 +12,7 @@ import "../piel-v1/espacio.css";
 import "../piel-v1/cuadros.css";
 import "./workspace.css";
 export default function TasksAutomationsWorkspace(){const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);return isSyntheticWorkspace()?<DemoTasks key={revision}/>:<LiveTasks key={revision}/>;}
-const PARTES=[["trabajo","Trabajo"],["calendario","Calendario"],["procesos",txt("Lo que saben hacer")]] as const;
+const PARTES=[["trabajo",txt("Trabajo")],["calendario",txt("Calendario")],["procesos",txt("Lo que saben hacer")]] as const;
 function LiveTasks(){
  const [parte,setParte]=useState<(typeof PARTES)[number][0]>("trabajo"),bridge=useAppBridge();
  return <Pantalla className="es-root cu-wide"><Cabecera title={txt("Tareas")} star onBack={()=>bridge?.go("apps")} action={null}/>

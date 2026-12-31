@@ -51,7 +51,7 @@ const benefits = [
   },
 ] as const;
 
-const chips = [txt("Quiero más clientes"), "Organizar mi equipo", txt("Automatizar mi atención")] as const;
+const chips = [txt("Quiero más clientes"), txt("Organizar mi equipo"), txt("Automatizar mi atención")] as const;
 
 const CHAT_NOTICE = txt("El chat público todavía no está disponible. Tu mensaje no se ha enviado.");
 const PASSWORD_NOTICE = txt("El acceso con contraseña no está disponible en este entorno.");
@@ -291,7 +291,7 @@ function Acceso({ autonomous, onLogin, onEnterDemo, error }: LoginV3Props) {
         <section className="lv3-hero" aria-labelledby="login-v3-title">
           <p className="lv3-eyebrow lv3-anim lv3-d1">
             <span className="lv3-gold-line" aria-hidden="true" />
-            TU EMPRESA, UN EQUIPO DIGITAL.
+            {txt("TU EMPRESA, UN EQUIPO DIGITAL.")}
           </p>
           <h1 id="login-v3-title" className="lv3-anim lv3-d1">
             {txt("Tu empresa, siempre")}<br className="lv3-h1-break" /> {" "}{txt("un paso")}{" "}<em>{txt("por delante.")}</em>

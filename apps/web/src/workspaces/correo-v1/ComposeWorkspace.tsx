@@ -1,6 +1,6 @@
 // CORREO_V1 - «Nuevo correo»: redactar y revisar. El agente propone; enviar es siempre de una persona.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 import { Bold, ChevronDown, FileText, ImageIcon, Italic, List, Paperclip, Send, Settings, X } from "lucide-react";
 import { BrandMark } from "../../components/BrandMark";
 import { useAppBridge } from "../../lib/app-bridge";
@@ -15,7 +15,7 @@ type Attached = { id: string; name: string };
 const EMPTY: MailContent = { to: [], cc: [], bcc: [], subject: "", text: "", html: "", attachments: [] };
 const TONES: [string, string][] = [["Cercano", txt("Hazlo más cercano y cálido, sin ser informal.")], ["Formal", txt("Hazlo más formal y respetuoso.")], ["Directo", txt("Hazlo más directo y claro, sin rodeos.")]];
 const said = (e: unknown) => e instanceof ApiError || e instanceof Error ? e.message : txt("No se pudo completar.");
-const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString(local(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function People({ label, value, names, contacts, onChange }: { label: string; value: string[]; names: Map<string, string>; contacts: MailPerson[]; onChange: (v: string[]) => void }) {
   const [text, setText] = useState(""), [bad, setBad] = useState(false);
@@ -25,7 +25,7 @@ function People({ label, value, names, contacts, onChange }: { label: string; va
     <div className="cor-row cor-people" data-bad={bad || undefined}>
       <label htmlFor={`cor-${label}`}>{label}:</label>
       <div>
-        {value.map((email) => <span className="cor-chip" key={email}><Foto name={names.get(email) || email} size={26} /><b title={email}>{names.get(email) || email}</b><button type="button" aria-label={`Quitar ${names.get(email) || email}`} onClick={() => onChange(value.filter((x) => x !== email))}><X size={16} /></button></span>)}
+        {value.map((email) => <span className="cor-chip" key={email}><Foto name={names.get(email) || email} size={26} /><b title={email}>{names.get(email) || email}</b><button type="button" aria-label={txt("Quitar {nombre}", { nombre: names.get(email) || email })} onClick={() => onChange(value.filter((x) => x !== email))}><X size={16} /></button></span>)}
         <input id={`cor-${label}`} type="email" multiple inputMode="email" autoCapitalize="none" autoComplete="off" spellCheck={false} value={text} aria-invalid={bad}
           onChange={(e) => { setBad(false); if (/[,;]$/.test(e.target.value)) { setText(e.target.value); take(e.target.value); } else setText(e.target.value); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); take(text); } else if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1)); }}
@@ -182,7 +182,7 @@ export default function ComposeWorkspace() {
         <label className="cor-row cor-subject"><span>{txt("Asunto:")}</span><textarea rows={1} maxLength={300} value={content.subject} onChange={(e) => touch({ subject: e.target.value.replace(/[\r\n]+/g, " ") })} /></label>
         <div className="cor-body" ref={body} contentEditable={!sent && busy !== "de"} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={txt("Mensaje")} data-empty={!content.text.trim() || undefined} onInput={() => { setBefore(null); read(); }}
           onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }} onDrop={(e) => e.preventDefault()} />
-        {files.length > 0 && <div className="cor-files">{files.map((f) => <span className="cor-chip" key={f.id}><FileText size={16} /><b>{f.name}</b><button type="button" aria-label={`Quitar ${f.name}`} onClick={() => { setFiles(files.filter((x) => x.id !== f.id)); touch({ attachments: content.attachments.filter((x) => x !== f.id) }); }}><X size={16} /></button></span>)}</div>}
+        {files.length > 0 && <div className="cor-files">{files.map((f) => <span className="cor-chip" key={f.id}><FileText size={16} /><b>{f.name}</b><button type="button" aria-label={txt("Quitar {nombre}", { nombre: f.name })} onClick={() => { setFiles(files.filter((x) => x.id !== f.id)); touch({ attachments: content.attachments.filter((x) => x !== f.id) }); }}><X size={16} /></button></span>)}</div>}
       </fieldset>
       <div className="cor-foot">
         {notice && <p className="pz-note" role="alert">{notice}</p>}

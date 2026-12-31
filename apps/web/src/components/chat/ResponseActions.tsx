@@ -72,7 +72,7 @@ export default function ResponseActions({ text }: { text: string }) {
   const style = { width: 26, height: 26, border: "none", background: "transparent", color: "var(--v2-text-3)", display: "grid", placeItems: "center", cursor: "pointer" } as const;
   return <>
     <button type="button" style={style} onClick={() => void share()} title={txt("Compartir respuesta")} aria-label={txt("Compartir respuesta")}><Share2 size={13} /></button>
-    <button type="button" style={style} onClick={speak} title={speaking ? "Detener lectura" : "Escuchar respuesta"} aria-label={speaking ? "Detener lectura" : "Escuchar respuesta"} aria-pressed={speaking}>{speaking ? <Square size={13} /> : <Volume2 size={13} />}</button>
+    <button type="button" style={style} onClick={speak} title={speaking ? txt("Detener lectura") : txt("Escuchar respuesta")} aria-label={speaking ? txt("Detener lectura") : txt("Escuchar respuesta")} aria-pressed={speaking}>{speaking ? <Square size={13} /> : <Volume2 size={13} />}</button>
     {status && <span role="status" style={{ fontSize: 12 }}>{status}</span>}
   </>;
 }

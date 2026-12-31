@@ -313,7 +313,7 @@ function Application() {
   const abreChat = (who: ChatAgent, fresh = false) => {
     const was = threads.activeId;
     return chats.open(who, fresh).then((thread) => {
-      if (!thread) setAviso({ texto: fresh ? "No he podido empezar el chat nuevo." : "No he podido abrir el chat.", otra: () => { void abreChat(who, fresh); } });
+      if (!thread) setAviso({ texto: fresh ? txt("No he podido empezar el chat nuevo.") : txt("No he podido abrir el chat."), otra: () => { void abreChat(who, fresh); } });
       else { setAviso(null); if (fresh && thread.id === was) activeChat.restart(); }
       return thread;
     });
@@ -394,7 +394,7 @@ function Application() {
     if (entered) setGiftStage("playing");
     setGift(null);
   }} /></Suspense>;
-  if (auth.booting) return <div className="boot-screen" role="status" aria-label="Preparando tu espacio" />;
+  if (auth.booting) return <div className="boot-screen" role="status" aria-label={txt("Preparando tu espacio")} />;
 
   // CUENTA_V1 - quien llega con su enlace elige antes su contraseña, aunque aquí hubiera otra sesión.
   const invited = Boolean(inviteToken());
@@ -402,7 +402,7 @@ function Application() {
     if (auth.personal) return (
       <div className="boot-screen">
         <div className="boot-card" role="status">
-          {auth.error ?? "Abre el chat desde Termux para iniciar la sesión personal."}
+          {auth.error ?? txt("Abre el chat desde Termux para iniciar la sesión personal.")}
         </div>
       </div>
     );
@@ -424,10 +424,10 @@ function Application() {
       ? "ok"
       : "offline";
   const statusLabel = chat.streaming
-    ? "Trabajando..."
+    ? txt("Trabajando...")
     : tasks.workerRunning
-      ? "Agente activo"
-      : "Desconectado";
+      ? txt("Agente activo")
+      : txt("Desconectado");
   // SESSION_TENANT_NOTICE_V1 (E18) - la etiqueta del espacio sale del tenant
   // que devuelve /api/auth/me, no del token demo. El sandbox conserva su
   // etiqueta propia porque su tenant sintetico no existe en el backend.
@@ -582,7 +582,7 @@ function Application() {
     if (current === "command-studio") {
       return (
         <WorkspaceLoadBoundary>
-          <Suspense fallback={<p style={{ padding: 24 }}>Preparando el estudio…</p>}>
+          <Suspense fallback={<p style={{ padding: 24 }}>{txt("Preparando el estudio…")}</p>}>
             {demoSession ? <BusinessCommandStudio /> : <Estudio />}
           </Suspense>
         </WorkspaceLoadBoundary>
@@ -660,8 +660,8 @@ function Application() {
   };
   if (enJuego) return (
     <CompanyBrandContext.Provider value={brand}>
-      <Suspense fallback={<div className="boot-screen" role="status" aria-label="Preparando tu espacio" />}>
-        <CasaJuego nombre={companyName ?? "Juegos"} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat} llamar={(quien, modo) => { setEnLlamada(quien); startCall(modo); }}
+      <Suspense fallback={<div className="boot-screen" role="status" aria-label={txt("Preparando tu espacio")} />}>
+        <CasaJuego nombre={companyName ?? txt("Juegos")} charla={activeChat} hilo={threads.activeId} chatDe={activeChat.agent} abrirChat={abreChat} llamar={(quien, modo) => { setEnLlamada(quien); startCall(modo); }}
           pantalla={(vista) => { const entrada = demoViews[vista as keyof typeof demoViews]; return typeof entrada === "function" ? entrada(selectView) : entrada; }}
           code={(cerrar) => codeArea({ onClose: cerrar, live: true, juego: true, recoveryScope: { tenantId: auth.user!.tenantId!, actorId: auth.user!.id } })}
           ajustes={() => setSettingsOpen(true)} salir={() => { void auth.logout(); }} />
@@ -710,14 +710,14 @@ function Application() {
         <div className="v2-content" data-split={split ? "true" : undefined} ref={splitArea} style={splitStyle}>
           {split ? (
             <>
-              <section className="v2-pane" data-pane="main" aria-label="Vista actual">
+              <section className="v2-pane" data-pane="main" aria-label={txt("Vista actual")}>
                 {renderViewContent(view)}
               </section>
               <div
                 className="v2-split-handle"
                 role="separator"
                 aria-orientation={isMobile ? "horizontal" : "vertical"}
-                aria-label="Ajustar el reparto de la pantalla"
+                aria-label={txt("Ajustar el reparto de la pantalla")}
                 aria-valuemin={Math.round(SPLIT_MIN * 100)}
                 aria-valuemax={Math.round((1 - SPLIT_MIN) * 100)}
                 aria-valuenow={Math.round(splitRatio * 100)}
@@ -727,15 +727,15 @@ function Application() {
               >
                 <span aria-hidden="true" />
               </div>
-              <section className="v2-pane" data-pane="split" aria-label="Vista dividida">
+              <section className="v2-pane" data-pane="split" aria-label={txt("Vista dividida")}>
                 {renderViewContent(split)}
               </section>
               <button
                 type="button"
                 className="v2-split-close"
                 onClick={() => setSplit(null)}
-                aria-label="Cerrar vista dividida"
-                title="Cerrar vista dividida"
+                aria-label={txt("Cerrar vista dividida")}
+                title={txt("Cerrar vista dividida")}
               >
                 <X size={14} />
               </button>
@@ -766,13 +766,13 @@ function Application() {
           ref={chatFabRef}
           className={`chat-fab ${chatOpen ? "open" : ""}`}
           onClick={toggleChat}
-          aria-label={chatOpen ? "Cerrar chat" : `Hablar con ${studio.button ?? "tu agente"}`}
+          aria-label={chatOpen ? txt("Cerrar chat") : txt("Hablar con {agente}", { agente: studio.button ?? "tu agente" })}
           aria-expanded={chatOpen}
         >
           <span className="chat-fab-mark" aria-hidden="true">
             {chatOpen ? <X size={16} /> : <MessageSquare size={16} />}
           </span>
-          <span className="chat-fab-label">{chatOpen ? "Cerrar chat" : studio.button ?? "Chat"}</span>
+          <span className="chat-fab-label">{chatOpen ? txt("Cerrar chat") : studio.button ?? "Chat"}</span>
         </button>
       )}
 
@@ -809,7 +809,7 @@ function Application() {
 
       {call && <Suspense fallback={null}><LiveCall mode={call} chat={chat} onClose={hangUp} /></Suspense>}
 
-      {aviso && <div className="app-aviso" role={aviso.otra ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>Probar otra vez</button>}<button type="button" aria-label="Quitar el aviso" onClick={() => setAviso(null)}><X size={17} /></button></div>}
+      {aviso && <div className="app-aviso" role={aviso.otra ? "alert" : "status"}><span>{aviso.texto}</span>{aviso.otra && <button type="button" onClick={() => { const otra = aviso.otra!; setAviso(null); otra(); }}>{txt("Probar otra vez")}</button>}<button type="button" aria-label={txt("Quitar el aviso")} onClick={() => setAviso(null)}><X size={17} /></button></div>}
 
       <SettingsMenu
         open={settingsOpen}

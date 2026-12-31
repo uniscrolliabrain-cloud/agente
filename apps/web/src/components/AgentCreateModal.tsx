@@ -12,9 +12,9 @@ import {
 } from "../api/agents";
 
 const TONES: { id: AgentTone; label: string }[] = [
-  { id: "warm", label: "Cercano" },
-  { id: "concise", label: "Directo" },
-  { id: "thoughtful", label: "Reflexivo" },
+  { id: "warm", label: txt("Cercano") },
+  { id: "concise", label: txt("Directo") },
+  { id: "thoughtful", label: txt("Reflexivo") },
 ];
 
 export default function AgentCreateModal({
@@ -171,7 +171,7 @@ export default function AgentCreateModal({
               onClick={() => void submit()}
               disabled={busy || !name.trim() || !objetivo.trim()}
             >
-              {busy ? "Creando…" : "Crear agente"}
+              {busy ? txt("Creando…") : txt("Crear agente")}
             </button>
           </div>
         </div>

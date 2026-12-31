@@ -1,5 +1,5 @@
 import type {Coverage} from "../base/contracts";
-import { txt } from "../../i18n";
+import { txt, local } from "../../i18n";
 export type Measure = Readonly<{value:number|null;coverage:Coverage;unit:string;basis:string}>;
 export type Period = Readonly<{from:string;until:string}>;
 const validCount=(n:number)=>Number.isSafeInteger(n)&&n>=0;
@@ -43,7 +43,7 @@ export function series<T>(rows:readonly T[],periods:readonly Period[],at:(row:T)
  });
 }
 /** The value with its unit; amounts are stored in minor units and never shown as such. */
-export function measureLabel(m:Measure,locale="es-ES"):string{
+export function measureLabel(m:Measure,locale=local()):string{
  if(m.value===null||!Number.isFinite(m.value))return txt("Sin datos suficientes");
  if(m.unit==="count")return new Intl.NumberFormat(locale).format(m.value);
  if(m.unit==="percent")return new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:1}).format(m.value/100);

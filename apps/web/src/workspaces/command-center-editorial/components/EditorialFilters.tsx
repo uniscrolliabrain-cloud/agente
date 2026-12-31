@@ -4,11 +4,11 @@ import type { CommandFilter } from "../../../components/command-center/labels";
 
 import { txt } from "../../../i18n";
 const FILTERS: { id: CommandFilter; label: string }[] = [
-  { id: "todo", label: "Todo" },
-  { id: "aprobaciones", label: "Solo aprobaciones" },
+  { id: "todo", label: txt("Todo") },
+  { id: "aprobaciones", label: txt("Solo aprobaciones") },
   { id: "en-marcha", label: txt("En marcha") },
-  { id: "agentes", label: "Agentes" },
-  { id: "equipo", label: "Equipo" },
+  { id: "agentes", label: txt("Agentes") },
+  { id: "equipo", label: txt("Equipo") },
 ];
 
 export function EditorialFilters({

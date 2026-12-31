@@ -198,7 +198,7 @@ export default function MessageListUX({ responseRevisions, onEdit, messages, str
       {streaming && !writing && last?.role !== "assistant" && (
         <div className="cux-stream-row" role="status" aria-live="polite">
           <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
-            IA
+            {txt("IA")}
           </div>
           {tools.length > 0 && <ToolCallsGroup tools={tools} />}
           <ThinkingSpiral />

@@ -135,7 +135,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   return <>
     <button type="button" className="fd-logo" style={position??undefined}
       data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
-      aria-label={status==="idle"?txt("Dictar en el bloque seleccionado"):"Detener dictado"} aria-pressed={status!=="idle"}
+      aria-label={status==="idle"?txt("Dictar en el bloque seleccionado"):txt("Detener dictado")} aria-pressed={status!=="idle"}
       title={txt("Arrastra el logo a un bloque. Pulsa para dictar.")} 
       onPointerDown={down} onPointerMove={move} onPointerUp={upEvent=>up(upEvent)}
       onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)}
