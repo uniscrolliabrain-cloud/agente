@@ -30,6 +30,8 @@ La lista está en `apps/server/src/juego.ts` y se aplica en el servidor. Lo que 
 
 Portada, barra lateral y barra de abajo propias, siempre en oscuro: `apps/web/src/juego/`. Solo sale en la empresa `juego`. El juego, Drive, hojas y perfil son las pantallas de siempre. «Crear juego» prepara el encargo y lo lleva al chat de Gonzo; guardar el proyecto y publicarlo en Roblox todavía no está hecho.
 
+La portada baja como un muro (`PORTADA_MURO_V1`): entre lo de siempre salen los cursos en grande, primero el que se tiene abierto y al final los acabados; Nácar y Aérea; y «Dentro del juego», que dice dónde está cada cosa. Al volver sigue por donde se dejó. Algo nuevo en el espacio tiene que verse también aquí.
+
 Para jugar juntos se pone el mismo código de sala en todos los aparatos: caben ocho. Entre dos, la voz va directa de un aparato a otro; con más, pasa por el servidor sin guardarse. En Rodaje, «mi compañero» sigue pensado para dos.
 
 El chat de la familia y quién está conectado salen de `/api/juego/casa` (`apps/server/src/juego-casa.ts`).

@@ -9,6 +9,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 - En las llamadas de El Mundo suena música tranquila de fondo, que baja sola cuando alguien habla. El botón de la nota abre un reproductor pequeño: parar, otra canción y volumen. También pone las canciones subidas en la mesa de DJ de ese aparato.
 - Las voces de Maya y Gonzo llevan un eco muy pequeño, como de habitación. Las de las personas no cambian.
 
+### Espacio de juegos: la portada baja como un muro
+
+- Al bajar salen los 27 cursos con su portada en grande, el mundo de Nácar y Aérea y una lista de lo que hay dentro del juego. Tocar un curso lo abre. Al volver, sigues por donde ibas.
+
 ### Drive: una foto pequeña en cada archivo
 
 - Las fotos, los vídeos y los PDF enseñan la suya en lugar del icono, también los que ya estaban.
