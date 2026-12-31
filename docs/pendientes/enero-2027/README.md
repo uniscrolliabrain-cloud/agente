@@ -12,19 +12,30 @@ Escrito el 31 de diciembre de 2026 con lo que ha contado el fundador. Lo marcado
 ## Lo que hay que lograr la primera semana
 
 - [ ] Elegir la primera empresa propia y hacer en ella trabajo de verdad.
-- [ ] Sacar de ese trabajo el primer proceso tipado que un agente entienda, llame y sepa contar.
+- [ ] Hacer un trabajo suyo unas cuantas veces, o programarlo directamente, y ajustarlo. El proceso tipado sale cuando el fundador lo dé por excelente, no antes.
 - [ ] Acordar qué pueden ver y hacer Claude y Codex cuando entren por el SDK y el MCP.
 - [ ] Poder seguir un trabajo de principio a fin, desde que el fundador habla o toca algo.
 
 ## Cómo se trabaja: primero el trabajo, después el proceso
 
-Al principio se hacen trampas: se hace el trabajo como sea, a veces sin pasar por el kernel y sin nada determinista. De ahí se compila.
+El principio no se hace con IA ni con agentes: **lo piensa una persona.** Desde ahí solo hay dos maneras de empezar.
 
-1. **Hacer** el trabajo real, a mano o con ayuda.
-2. **Guardar** qué entró, qué se decidió y qué salió.
-3. **Compilar** lo que se repite en un proceso tipado.
-4. **Probar** que el agente lo comprende, lo sabe llamar y sabe comunicarse con los demás.
-5. **Pasarlo al circuito**: kernel, runtime y recibo. Desde ahí es determinista, se puede repetir y se puede auditar.
+**A. A mano hasta que sea excelente**
+
+1. El fundador lo piensa.
+2. Lo mira con la IA y se hace el trabajo, de forma normal.
+3. Se repite y se ajusta las veces que haga falta, hasta considerarlo excelente.
+4. Entonces se descompone en pasos y se programa.
+
+**B. Programarlo directamente**
+
+1. El fundador lo piensa.
+2. Se programa.
+3. Se ajusta lo programado hasta que sea excelente.
+
+No se automatiza sin haberlo hecho unas cuantas veces o sin haberlo pensado bastante para programarlo. Al principio valen las trampas: a veces sin pasar por el kernel y sin nada determinista.
+
+Los dos caminos acaban igual: un proceso tipado que el agente comprende, sabe llamar y sabe contar, dentro del circuito de kernel, runtime y recibo. Desde ahí es determinista, se puede repetir y se puede auditar.
 
 Para que la trampa sirva después *(propuesta)*:
 
@@ -91,5 +102,5 @@ Una campaña está hecha cuando ha servido para un trabajo real, se puede repeti
 ## Por decidir
 
 - [ ] Qué empresa va primero.
-- [ ] Qué trabajo suyo se hace a mano esta semana para compilarlo.
+- [ ] Qué trabajo suyo se empieza esta semana, y por cuál de los dos caminos.
 - [ ] Qué puede ver y hacer un *coach* de fuera.
