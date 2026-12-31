@@ -11,6 +11,7 @@ import type { ChatToolset } from "./engine/chat-tool.ts";
 import { AppError } from "./errors.ts";
 import { backgroundFailure } from "./log.ts";
 import { cuida, type Cuidado } from "./juego-cuidado.ts";
+import { cursoAbierto, cursosRoutes } from "./juego-cursos.ts";
 import { grupo, type GrupoDeps } from "./juego-grupo.ts";
 import { DE_SERIE, promptDe, type Agente, type Quien } from "./juego-gonzo.ts";
 
@@ -30,7 +31,9 @@ export async function leeAgente(db: Db, id: Quien): Promise<Agente> {
 /** El chat de LAIA es aquí el de Maya; cualquier otro, el de Gonzo. */
 export async function agenteDelChat(db: Db, owner: string, threadId?: string, avisa?: (que: Cuidado, quien: Quien, mensaje: string) => Promise<void>, dibuja?: (hilo: string, mensaje: string, signal: AbortSignal) => Promise<ChatToolset | null>) {
   const hilo = threadId ? await db.get<{ id: string; agent?: string }>(owner, "threads", threadId) : null, id: Quien = hilo?.agent === "laia" ? "maya" : "gonzo";
-  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja)), tools: ["remember_fact"],
+  // CURSOS_JUEGO_V1 - Gonzo sigue el curso que tenga abierto quien le habla.
+  const curso = id === "gonzo" && owner ? await cursoAbierto(db, owner) : undefined;
+  return { prompt: promptDe(await leeAgente(db, id), id, Boolean(dibuja), curso), tools: ["remember_fact"],
     // MAYA_IMAGEN_V1 - dibujar, solo Maya.
     ...(dibuja && threadId && id === "maya" ? { suyas: (mensaje: string, signal: AbortSignal) => dibuja(threadId, mensaje, signal) } : {}),
     /** CUIDADO_JUEGO_V1 - si lo escrito pide cuidado, la respuesta ya está decidida y no se llama al modelo. Que falle el aviso no la quita. */
@@ -96,6 +99,7 @@ export function casaRoutes({ db, dentro, personas, dibujos, completa, avisa, aho
     await db.put(CASA, AGENTES, { id, ...leido.data });
     return c.json(leido.data);
   });
+  app.route("/", cursosRoutes(db, async (yo) => (await personas(yo)).find((p) => p.id === yo)));
   app.route("/", llamada.app);
   return app;
 }

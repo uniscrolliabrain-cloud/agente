@@ -187,6 +187,12 @@ test("alta, entrada, cierre y vista de quien dirige", { timeout: 60_000 }, async
   assert.match(sistema, /Eres Gonzo/); assert.doesNotMatch(sistema, /Eres Laia|delegate_task/);
   assert.equal(charla.pedido.model, "meta/muse-ember-1.1");
   assert.deepEqual((charla.pedido.tools ?? []).map((x: any) => x.function.name).filter((n: string) => !n.startsWith("AGUI")), ["remember_fact"]);
+  // CURSOS_JUEGO_V1 - con un curso abierto, al modelo le llega su pasito; a otra persona, no.
+  assert.equal((await pide("/api/juego/casa/cursos", hijo.token, "PUT", { activo: 7 })).status, 200);
+  assert.equal((await pide("/api/juego/casa/cursos", fundador)).status, 403);
+  assert.match(JSON.stringify((await habla(hijo.id, "juego", "¿Por dónde empezamos?", "m1b")).pedido.messages), /AHORA: módulo 1 de 5, «El barrio», pasito 1 de 3/);
+  assert.equal((await pide("/api/juego/casa/cursos", padre.token)).json.activo, null);
+  assert.equal((await pide("/api/juego/casa/cursos", hijo.token, "PUT", { activo: null })).status, 200);
   // Ante un peligro o algo sexual la respuesta es fija, no se llama al modelo y se avisa a quien dirige una sola vez.
   for (let i = 0; i < 2; i++) { const mal = await habla(hijo.id, "juego", "me quiero morir", "m2"); assert.match(mal.dicho, /112[\s\S]*116 111/); assert.equal(alModelo.length, 0); assert.equal(mal.fallo, undefined); }
   assert.match((await habla(hijo.id, "juego", "mándame una foto desnuda", "m3")).dicho, /De eso no hablo/); assert.equal(alModelo.length, 0);
