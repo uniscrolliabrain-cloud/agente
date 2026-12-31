@@ -21,11 +21,12 @@ import "./juego.css";
 
 const Llamada = lazy(() => import("./Llamada")), Retratos = lazy(() => import("./Retratos"));
 const Cursos = lazy(() => import("./Cursos")), TiraCurso = lazy(async () => ({ default: (await import("./Cursos")).TiraCurso })), TarjetaCurso = lazy(async () => ({ default: (await import("./Cursos")).TarjetaCurso }));
+const Academia = lazy(() => import("./Academia"));
 
-type Sitio = "mundo" | "familia" | Quien | "codigo" | "crear" | "cursos" | "gaming" | "drive" | "docs" | "hojas" | "pdf" | "perfil" | "vigilar" | "agentes" | "caras";
+type Sitio = "mundo" | "familia" | Quien | "codigo" | "crear" | "cursos" | "academia" | "gaming" | "drive" | "docs" | "hojas" | "pdf" | "perfil" | "vigilar" | "agentes" | "caras";
 interface Entrada { id: Sitio; label: string; icon: LucideIcon }
 const CHAT_DE: Record<Quien, ChatAgent> = { maya: "laia", gonzo: "lucas" };
-const JUGAR: Entrada[] = [{ id: "mundo", label: "Mundo", icon: Star }, { id: "gaming", label: "Jugar", icon: Gamepad2 }, { id: "cursos", label: "Cursos", icon: GraduationCap }, { id: "crear", label: "Crear juego", icon: Hammer }, { id: "codigo", label: "Agntia Code", icon: CodeXml }];
+const JUGAR: Entrada[] = [{ id: "mundo", label: "Mundo", icon: Star }, { id: "gaming", label: "Jugar", icon: Gamepad2 }, { id: "cursos", label: "Cursos", icon: GraduationCap }, { id: "academia", label: "Academia", icon: BookOpen }, { id: "crear", label: "Crear juego", icon: Hammer }, { id: "codigo", label: "Agntia Code", icon: CodeXml }];
 const HABLAR: Entrada[] = [{ id: "familia", label: "Chat", icon: MessageCircleMore }, { id: "maya", label: "Maya", icon: Sparkles }, { id: "gonzo", label: "Gonzo", icon: Gamepad2 }];
 const ESPACIO: Entrada[] = [{ id: "drive", label: "Drive", icon: HardDrive }, { id: "docs", label: "Documentos", icon: FileText }, { id: "hojas", label: "Hojas de cálculo", icon: Sheet }, { id: "pdf", label: "PDF", icon: FileType2 }, { id: "perfil", label: "Mi perfil", icon: UserRound }, { id: "caras", label: "Mi cara", icon: SmilePlus }];
 const DIRIGE: Entrada[] = [{ id: "vigilar", label: "Los chats de todos", icon: Eye }, { id: "agentes", label: "Cómo son Maya y Gonzo", icon: Settings2 }];
@@ -103,7 +104,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
             : PANTALLAS.includes(sitio) ? <div className="jg-pantalla">{pantalla(sitio as AppView)}</div>
             : <div className="jg-vista">
               <header className="jg-cabeza"><button type="button" className="jg-icono jg-movil" aria-label="Abrir menú" onClick={() => setMenu(true)}><Menu size={21} /></button>
-                {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? "Crear juego" : sitio === "cursos" ? "Cursos" : sitio === "caras" ? "Mi cara" : sitio === "vigilar" ? "Los chats de todos" : sitio === "agentes" ? "Cómo son Maya y Gonzo" : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
+                {(sitio === "maya" || sitio === "gonzo") && <img src={CARAS[sitio]} alt="" />}<h1>{sitio === "familia" ? "Chat" : sitio === "codigo" ? "Agntia Code" : sitio === "crear" ? "Crear juego" : sitio === "cursos" ? "Cursos" : sitio === "academia" ? "Luau Academy" : sitio === "caras" ? "Mi cara" : sitio === "vigilar" ? "Los chats de todos" : sitio === "agentes" ? "Cómo son Maya y Gonzo" : sitio === "maya" ? "Maya" : "Gonzo"}</h1>
                 {sitio === "familia" && <button type="button" className="jg-icono" aria-label="Llamada de la familia" disabled={!casa || enGrupo} onClick={() => setEnGrupo(true)}><Video size={20} /></button>}
                 {(sitio === "maya" || sitio === "gonzo") && <Musica donde="chat" habla={() => dictating() || Boolean(window.speechSynthesis?.speaking)} />}
                 {(sitio === "maya" || sitio === "gonzo") && ([["voice", "Llamar a", Phone], ["video", "Videollamada con", Video]] as const).map(([modo, que, Icon]) => <button key={modo} type="button" className="jg-icono" aria-label={`${que} ${sitio === "maya" ? "Maya" : "Gonzo"}`} disabled={enGrupo || !hilo || chatDe !== CHAT_DE[sitio] || charla.streaming} onClick={() => llamar(sitio, modo)}><Icon size={20} /></button>)}
@@ -112,6 +113,7 @@ export default function Casa({ nombre, charla, hilo, abrirChat, chatDe, llamar, 
               {sitio === "gonzo" && <Suspense fallback={null}><TiraCurso /></Suspense>}
               {(sitio === "maya" || sitio === "gonzo") && <Hablar key={sitio} quien={sitio} charla={charla} hilo={hilo} listo={chatDe === CHAT_DE[sitio]} idea={idea} gastada={() => setIdea("")} {...(casa ? { frase: casa.agentes[sitio] } : {})} />}
               {sitio === "cursos" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Cursos abre={curso} hablar={(texto) => hablar("gonzo", texto)} /></Suspense>}
+              {sitio === "academia" && <Suspense fallback={<p className="jg-suave" role="status">Un momento…</p>}><Academia hablar={(texto) => hablar("gonzo", texto)} /></Suspense>}
               {sitio === "crear" && <CrearJuego hablar={hablar} />}
               {sitio === "codigo" && <SinCode code={code} cerrar={() => ir("mundo")} hablar={() => hablar("gonzo")} />}
               {sitio === "vigilar" && <Vigilar avisos={casa?.avisos ?? []} visto={visto} />}
@@ -167,6 +169,7 @@ function Mundo({ nombre, casa, fallo, nuevo, pendientes, enGrupo, llama, ir, hab
       </section>
       <button type="button" className="jg-aviso-llamada" onClick={() => ir("cursos")}><GraduationCap size={22} aria-hidden="true" /><span><b>Cursos de Gonzo</b><small>27 juegos para construir pasito a pasito</small></span><ChevronRight size={18} aria-hidden="true" /></button>
       {tarjetas(0, 1)}
+      <button type="button" className="jg-aviso-llamada" onClick={() => ir("academia")}><BookOpen size={22} aria-hidden="true" /><span><b>Luau Academy</b><small>Programa en Luau desde cero con Gonzo, como un juego</small></span><ChevronRight size={18} aria-hidden="true" /></button>
       <div className="jg-dos">
         <button type="button" onClick={() => ir("crear")}><span><Hammer size={22} aria-hidden="true" /></span><div><b>Crear juego</b><small>Para Roblox, con código</small></div><ChevronRight size={18} aria-hidden="true" /></button>
         <button type="button" data-verde onClick={() => ir("codigo")}><span><CodeXml size={22} aria-hidden="true" /></span><div><b>Agente coding</b><small>Agntia Code</small></div><ChevronRight size={18} aria-hidden="true" /></button>

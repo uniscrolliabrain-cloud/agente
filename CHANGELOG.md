@@ -4,6 +4,14 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## Unreleased
 
+### Luau Academy en el espacio de juegos (sin probar en móvil real ni con las portadas puestas)
+
+- «Academia», en el menú y en la portada: mapa de 14 mundos. Los Mundos 0 a 3 ya se juegan, con 22 microlecciones y su reto; los demás se ven como «Próximamente».
+- Una pregunta por pantalla: elegir, verdadero/falso, parejas, huecos, ordenar piezas o líneas, predecir y escribir código. Corrige el servidor; no ejecuta código.
+- XP, racha sin castigo, insignias, dominio por competencia y repaso de lo que más ha costado. Cada persona lleva su propio avance.
+- Gonzo recibe en el chat la clase abierta para explicar sin resolver el ejercicio. Abrir un curso cierra la clase de la Academia, y al revés.
+- Las portadas son degradados provisionales. Faltan las ilustraciones y los mundos 4 a 13.
+
 ### Agntia Code en El Mundo, solo para juegos (sin instalar en el servidor y sin probar con el modelo real)
 
 - Se piensa con Gonzo, él entrega el encargo listo para copiar, se pega en «Código» y Agntia Code hace el juego. Si se le pide otra cosa, no la hace.

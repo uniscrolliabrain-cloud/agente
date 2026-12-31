@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { CURSOS, type CursoJuego } from "./juego-cursos-datos.ts";
+import { cierraAcademia } from "./juego-academia.ts";
 
 const CASA = "juego-casa", CAMINOS = "cursos";
 type Db = Pick<TenantScopedStore, "get" | "put">;
@@ -93,6 +94,7 @@ export function cursosRoutes(db: Db, persona: (yo: string) => Promise<{ nombre: 
     }
     const nuevo = { ...v, id: yo, activo };
     await db.put(CASA, CAMINOS, nuevo);
+    if (activo !== null) await cierraAcademia(db, yo);
     return c.json(await vista(nuevo));
   });
   return app;
